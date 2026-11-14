@@ -376,7 +376,7 @@ class ActiveScreen(
   private val timer: ShowTimer,
   private val onIdle: () -> Unit,
 ) {
-  val view: FrameLayout = ui.layer()
+  val view = InertLayer(ui.context)
   private val column = ui.column()
   private val header = ui.row(20f)
   private val time = ui.text(40f, "text")
