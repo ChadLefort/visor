@@ -20,8 +20,8 @@ const said = (message: Message) =>
   message.text.trim() !== '';
 
 /**
- * A chat's latest messages for the frame's read-only view, as plain text: code blocks, where file
- * contents would show, are left out, and anything that looks like a secret is masked.
+ * A chat's latest messages for the frame's read-only view, as their markdown: code blocks, where
+ * file contents would show, are left out, and anything that looks like a secret is masked.
  */
 export const frameChatView = (ticket: Ticket, messages: readonly Message[]): FrameChat => ({
   title: clip(ticket.summary, FRAME_LIMITS.title),

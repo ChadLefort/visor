@@ -221,7 +221,8 @@ export const FrameWorkSchema = z.object({
 
 /**
  * A chat's latest messages for the frame's read-only view: what the owner said and Visor's answers
- * as plain text, without tools, code blocks or anything that looks like a secret.
+ * as their markdown, which the frame draws, without tools, code blocks or anything that looks like
+ * a secret.
  */
 export const FrameChatSchema = z.object({
   title: text,
