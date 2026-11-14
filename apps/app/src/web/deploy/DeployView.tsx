@@ -52,6 +52,7 @@ import { CiStatusIcon } from '@/web/github/CiStatusIcon';
 import { runOptions } from '@/web/github/queries';
 import { RunJobs } from '@/web/github/RunPage';
 
+import { DeployLineBone, DeploySkeleton } from './DeploySkeleton';
 import { clearDispatch, type Dispatching, startDispatch, useDispatchState } from './dispatch-store';
 import { deployOptions, deployPlanOptions, deployRunsOptions } from './queries';
 import './assets/deploy.css';
@@ -714,6 +715,7 @@ const RecentDeploys: FC<{ options: DeployOptions }> = ({ options }) => {
         <h2 id="deploy-recent-title">Recent deploys</h2>
       </header>
       {runs.error && <ErrorNotice>{errorText(runs.error)}</ErrorNotice>}
+      {runs.isPending && <DeployLineBone label="Reading recent deploys" />}
       {runs.data?.length === 0 && <p className="deploy-plan-empty">No deploys from visor yet.</p>}
       {runs.data && runs.data.length > 0 && (
         <div className="deploy-runs">
@@ -794,7 +796,7 @@ export const DeployView: FC = () => {
       </ErrorNotice>
     );
 
-  if (!options.data) return <p className="page-empty">Reading tags from visor…</p>;
+  if (!options.data) return <DeploySkeleton />;
 
   return <DeployForm options={options.data} />;
 };

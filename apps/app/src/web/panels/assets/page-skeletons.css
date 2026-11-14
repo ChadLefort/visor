@@ -1,0 +1,60 @@
+/* Bones that take the size of the text or control they stand in for. */
+
+/* The text is set, unseen, so the bone is exactly as wide; the bar is a line's x-height, centred. */
+.bone.bone-text {
+  position: relative;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  margin-block: 0;
+  border-radius: 0;
+  background: none;
+  color: transparent;
+  white-space: nowrap;
+  user-select: none;
+}
+.bone.bone-text::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 0.7em;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  translate: 0 -50%;
+}
+
+/* A button's outline, quiet whatever kind of button it will be. */
+.button-bone,
+.button-bone.button-primary {
+  border-color: var(--border);
+  background: transparent;
+  cursor: default;
+}
+
+/* A pill on its way, like a state's: its shape in the quiet colours. */
+.pill-bone {
+  background: var(--panel-light);
+  color: var(--muted);
+}
+
+/* Lines stacked as text sets them, each a line high, with no margins collapsing between them. */
+.bone-lines {
+  display: grid;
+}
+/* A heading, a paragraph and a list's items, with the room Markdown leaves between them. */
+.bone-paragraphs {
+  gap: var(--space-2);
+}
+/* Words that wrap like text, each bone a word or a run of them. */
+.bone-words > .bone {
+  display: inline-block;
+  margin-inline-end: 0.3em;
+  vertical-align: top;
+}
+
+/* A title's second line, which only a phone's narrow column wraps it onto. */
+@media (min-width: 761px) {
+  .bone-phone-line {
+    display: none;
+  }
+}
