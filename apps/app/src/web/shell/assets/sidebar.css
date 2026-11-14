@@ -438,6 +438,22 @@
   display: flex;
   flex-direction: column;
 }
+/* The room a list took when it last showed, with as many rows as it had. */
+.sidebar-skeleton-room {
+  flex-shrink: 0;
+  overflow: hidden;
+}
+/* The top bar's project before the dashboard names it: a bone as wide as the folder's name. */
+.breadcrumbs .topbar-project-bone {
+  color: transparent;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+/* Rows still on their way sit under those that landed as one list, until the last read answers. */
+.sidebar-priority .priority-list:has(~ .needs-pending) {
+  margin-bottom: 0;
+}
 @media (min-width: 761px) {
   .app-shell:not(.zen-mode) > .desktop-ticket-sidebar {
     display: block;

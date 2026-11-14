@@ -26,6 +26,7 @@ import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
 
+import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
@@ -53,11 +54,15 @@ type SidebarWorkListProps = Omit<SidebarListsProps, 'remote' | 'attentionKeys' |
 
 const ConversationLists = (props: SidebarListsProps) => {
   const search = useGlobalChatSearch(props.dashboard);
+  const [content, setContent] = useState<HTMLElement | null>(null);
+
+  // The lists as they land and change, for the skeleton the next load shows.
+  useRememberLists(props.dashboard && !search.active ? content : null, props.view);
 
   return (
     <>
       <GlobalChatSearch search={search} />
-      <div className="sidebar-content">
+      <div className="sidebar-content" ref={setContent}>
         {search.active ? (
           <GlobalChatResults search={search} selected={props.selected} onSelect={props.onSelect} />
         ) : (
@@ -93,10 +98,22 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 );
 
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
-  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = useNeeds();
+  const needs = useNeeds();
+  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
+  const last = useNeedsShape();
+  const settled = Boolean(props.dashboard) && !needs.loading;
 
   useAutoArchive();
   usePruneDismissals(stale);
+  useRememberNeeds(
+    settled
+      ? {
+          rows: Math.min(needs.all.length, NEEDS_YOU_SHOWN),
+          more: needs.all.length > NEEDS_YOU_SHOWN,
+          dismissed: dismissed.length > 0,
+        }
+      : undefined,
+  );
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 
@@ -105,21 +122,18 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
-        {props.dashboard ? (
-          <PriorityList
-            items={priority}
-            remote={remote}
-            handoffs={handoffs}
-            dismissed={dismissed}
-            onDismiss={dismiss}
-            selected={props.selected}
-            onSelect={props.onSelect}
-            onNavigate={props.onNavigate}
-            working={false}
-          />
-        ) : (
-          <NeedsYouSkeleton />
-        )}
+        <PriorityList
+          items={priority}
+          remote={remote}
+          handoffs={handoffs}
+          dismissed={dismissed}
+          onDismiss={dismiss}
+          selected={props.selected}
+          onSelect={props.onSelect}
+          onNavigate={props.onNavigate}
+          pending={settled ? undefined : last}
+          working={false}
+        />
       </div>
       <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
         <SidebarSearchSlot value={searchSlot}>
@@ -135,43 +149,32 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   );
 };
 
-/**
- * Needs you before the dashboard lands: its heading and as many rows as it shows before Show more,
- * so a full list, the usual case, lands without moving what's below. A shorter one can only take
- * its room back once its length is known.
- */
-const NeedsYouSkeleton = () => {
-  const { collapsed } = useSectionFold('priorityCollapsed');
+// The lists before the dashboard lands, as this view last showed them, each heading where it will
+// be. Never seen here, it's the view's own list, if it has one.
+const ListsSkeleton = ({ view }: { view: ViewId }) => {
+  const sections = useListsShape(view);
+  const heading = LIST_HEADINGS[view];
 
-  return (
-    <SidebarListSkeleton
-      label="Loading Needs you"
-      heading="Needs you"
-      search={false}
-      rows={collapsed ? 0 : NEEDS_YOU_SHOWN}
-      more={!collapsed}
-    />
-  );
-};
-
-// The lists before the dashboard lands: Working with a row, then the view's own list, so each
-// heading sits where it will. Pinned, Snoozed and Archived arrive below them.
-const ListsSkeleton = ({ heading }: { heading?: string }) => {
-  const working = useSectionFold('workingCollapsed');
-
-  return (
-    <>
-      <SidebarListSkeleton
-        label="Loading Working"
-        heading="Working"
-        search={false}
-        rows={working.collapsed ? 0 : 1}
-      />
-      {heading && (
+  if (!sections)
+    return (
+      heading && (
         <SidebarListSkeleton label="Loading your lists" heading={heading} search={false} action />
-      )}
-    </>
-  );
+      )
+    );
+
+  return sections.map((section, index) => (
+    <SidebarListSkeleton
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- The remembered order is fixed.
+      key={index}
+      label={`Loading ${section.heading || 'your lists'}`}
+      heading={section.heading}
+      action={section.action}
+      open={section.open}
+      search={false}
+      rows={section.rows}
+      height={section.height}
+    />
+  ));
 };
 
 const SidebarLists = ({
@@ -183,10 +186,9 @@ const SidebarLists = ({
   onCreate,
   remote,
 }: SidebarListsProps) => {
-  const heading = LIST_HEADINGS[view];
   const archivedFold = useSectionFold('archivedCollapsed');
 
-  if (!dashboard) return <ListsSkeleton heading={heading} />;
+  if (!dashboard) return <ListsSkeleton view={view} />;
 
   const { priority, pins, excluded } = sidebarItems(dashboard);
 
