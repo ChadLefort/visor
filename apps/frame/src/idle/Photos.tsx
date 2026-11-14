@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 
 import { photoUrl } from '../data/api';
 import { useFrame } from '../data/store';
@@ -18,15 +18,17 @@ const slideOf = (
 /**
  * The album, two stacked slides crossfading, each a photo or two portrait photos side by side.
  * React renders this once per `photos` section and fit; each swap happens on the slides
- * themselves, so no swap re-renders anything. `onSlideshow` hands over the slideshow, for the swipes.
+ * themselves, so no swap re-renders anything. The slideshow goes in `slideshowRef`, for the swipes.
+ * A ref rather than a callback, so the idle screen rendering again, as a minute turns or its cards
+ * arrive, never starts the slideshow over.
  * Paused from the quick controls, it stays on the photo it shows.
  */
 export const Photos = ({
   fit,
-  onSlideshow,
+  slideshowRef,
 }: {
   fit: 'fit' | 'fill';
-  onSlideshow: (slideshow: Slideshow | undefined) => void;
+  slideshowRef: RefObject<Slideshow | undefined>;
 }) => {
   const photos = useFrame('photos');
   const paused = useFrame('paused') === true;
@@ -57,13 +59,13 @@ export const Photos = ({
       box: () => ({ width: element.clientWidth, height: element.clientHeight }),
     });
 
-    onSlideshow(slideshow);
+    slideshowRef.current = slideshow;
 
     return () => {
       slideshow.stop();
-      onSlideshow(undefined);
+      slideshowRef.current = undefined;
     };
-  }, [photos, fit, paused, onSlideshow]);
+  }, [photos, fit, paused, slideshowRef]);
 
   return (
     <div ref={root} className="photos" aria-hidden="true">
