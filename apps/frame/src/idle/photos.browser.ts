@@ -106,7 +106,7 @@ const positions = (page: Page) =>
       .map((photo) => getComputedStyle(photo).objectPosition),
   );
 
-test('crops a filling photo around its faces, and from the bottom without them', async ({
+test('crops a filling photo around its faces, and a little above its middle without them', async ({
   page,
   frame,
   openFrame,
@@ -123,9 +123,9 @@ test('crops a filling photo around its faces, and from the bottom without them',
   // The faces, 1024 px down, come to the middle: 624 of the 907 px go from the top.
   await expect.poll(() => positions(page)).toEqual(['50% 68.8%']);
 
-  // Without faces the top stays.
+  // Without a focus, 0.4 down comes to the middle: 283 of the 907 px go from the top.
   frame.push('photos', fixturePhotos(3600, 'album', ['portrait-a', 'one', 'two']));
-  await expect.poll(() => positions(page)).toEqual(['50% 0%']);
+  await expect.poll(() => positions(page)).toEqual(['50% 31.2%']);
 
   // A pair crops each half by its own faces: the first to its middle, the second as low as it goes.
   frame.push('photos', {

@@ -27,7 +27,7 @@ An album shows its own photos in its own order.
 
 **Fit** is **Whole photo** or **Fill the screen**. A whole photo fills the screen only when that crops at most a tenth of it; otherwise it shows all of it on the theme's background. Two portrait photos in a row show side by side.
 
-Filling the screen crops around the faces Immich found, with bigger faces counting more, or keeps the top of a photo without faces. If Immich refuses to say where faces are, Settings asks you to give Visor's Immich key `face.read`. Visor asks Immich about each photo once, and again a day later about photos where it hadn't found faces yet.
+Filling the screen crops around the faces Immich found, with bigger faces counting more. Immich only finds people's faces, so for a photo without any, such as one of a pet, Visor looks at a small copy of the photo for a subject that stands out from its background and crops around that. When nothing clearly stands out, as in a landscape, the crop keeps a point a little above the middle. If Immich refuses to say where faces are, Settings asks you to give Visor's Immich key `face.read`. Visor asks Immich about each photo once, and again a day later about photos where it hadn't found faces yet; it looks for a photo's subject once, and again only if the photo is edited.
 
 Visor sends an album's photos, not its videos, up to 500, each at most 1280 by 800 pixels. A frame loads only the photos of the chosen source, though a paired frame may change that source from its [quick controls](/docs/frame/quick-controls/), as Settings can. The frame never talks to Immich itself, and Immich's key never leaves Visor. [Immich](/docs/connect/immich/#photos-on-the-frame) has how Visor keeps the photos.
 

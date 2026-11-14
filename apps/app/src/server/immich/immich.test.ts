@@ -2,7 +2,6 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { crc32, deflateSync } from 'node:zlib';
 
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame';
@@ -11,6 +10,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 
 import { applyImmichUpdate, parseImmichUpdate } from './config';
 import { createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';
+import { encodePng, paint } from './png.fixture';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);
@@ -33,36 +33,8 @@ const folder = async () => {
 };
 
 // A plain RGB PNG of one color, so tests make their own photos.
-const png = (width: number, height: number) => {
-  const chunk = (type: string, data: Uint8Array) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const length = Buffer.alloc(4);
-    const sum = Buffer.alloc(4);
-
-    length.writeUInt32BE(data.length);
-    sum.writeUInt32BE(crc32(body));
-
-    return Buffer.concat([length, body, sum]);
-  };
-
-  const header = Buffer.alloc(13);
-
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)]);
-  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
-
-  return new Uint8Array(
-    Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      chunk('IHDR', header),
-      chunk('IDAT', pixels),
-      chunk('IEND', new Uint8Array()),
-    ]),
-  );
-};
+const png = (width: number, height: number) =>
+  encodePng(paint(width, height, () => [120, 120, 120]));
 
 // Answers like Immich's API and records each request's path and key.
 const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer> } = {}) => {
