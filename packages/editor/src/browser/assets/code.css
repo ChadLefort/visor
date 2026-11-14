@@ -604,17 +604,6 @@
   overflow: hidden;
 }
 
-/* Phones open the tree on its own, so the skeleton shows only the file. */
-@media (max-width: 760px) {
-  .code-content-skeleton {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .code-content-skeleton > :not(.code-file-pane) {
-    display: none;
-  }
-}
-
 .file-editor-read-only {
   flex-shrink: 0;
   color: var(--dim);
