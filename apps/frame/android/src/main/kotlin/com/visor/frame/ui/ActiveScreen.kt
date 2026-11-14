@@ -19,6 +19,8 @@ import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.data.TabLayout
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Formats
+import com.visor.frame.logic.ShowTimer
+import com.visor.frame.logic.ShowTimes
 import com.visor.frame.logic.WeatherText
 
 /** What the active frame shows: a tab by its id (null keeps the one on screen), or a detail screen for one entity. */
@@ -350,6 +352,7 @@ class ActiveScreen(
   private val formats: Formats,
   private val actions: Actions,
   quickHost: QuickHost,
+  private val timer: ShowTimer,
   private val onIdle: () -> Unit,
 ) {
   val view: FrameLayout = ui.layer()
@@ -387,6 +390,8 @@ class ActiveScreen(
   private val sheet = EntitySheet(ui, store, formats, actions) { show(Screen(screen.tab)) }
   val quick = QuickSheet(ui, store, formats, actions, quickHost)
   private val quickButton = ui.iconButton("settings", "Quick controls")
+  // The screens shown so far, by name, for the log to tell a first show from another.
+  private val seen = HashSet<String>()
 
   var screen = Screen()
     private set
@@ -507,8 +512,8 @@ class ActiveScreen(
   }
 
   /** A tab at its first page, or another, as a tap on the tab or the way back from the photos opens it. */
-  fun showTab(id: String, page: Int = 0) {
-    show(Screen(id))
+  fun showTab(id: String, page: Int = 0, times: ShowTimes? = timer.begin()) {
+    show(Screen(id), times = times)
     screens[id]?.let { tab -> tab.go(if (page < 0) tab.pageCount - 1 else page, animate = false) }
     onShown()
   }
@@ -530,9 +535,14 @@ class ActiveScreen(
     showTab(next, if (direction > 0) 0 else -1)
   }
 
-  fun show(next: Screen, now: Long = System.currentTimeMillis()) {
+  /** Shows a tab or a detail; `times` follows a tapped show to the log. */
+  fun show(next: Screen, now: Long = System.currentTimeMillis(), times: ShowTimes? = timer.begin()) {
     val tab = next.tab ?: screen.tab ?: store.screens.first().id
     screen = next.copy(tab = tab)
+    times?.let {
+      it.name = next.detail?.kind?.name?.lowercase() ?: tab
+      it.first = seen.add(it.name)
+    }
     // An event's, a to-do's or a smaller kind's card lies over the tab, which stays in view; the
     // rest replace it.
     val full = next.detail != null && !overTab(next.detail.kind)
@@ -573,7 +583,10 @@ class ActiveScreen(
       }
     }
     camera.visible(next.detail?.kind == DetailKind.CAMERA && view.isShown)
+    times?.built()
     current()?.render(now)
+    times?.bound()
+    times?.let { logWhenDrawn(view, it) }
     onShown()
   }
 

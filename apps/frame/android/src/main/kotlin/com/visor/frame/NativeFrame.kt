@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.View
@@ -22,6 +23,7 @@ import com.visor.frame.logic.Formats
 import com.visor.frame.logic.IdleAfter
 import com.visor.frame.logic.Quick
 import com.visor.frame.logic.Schedule
+import com.visor.frame.logic.ShowTimer
 import com.visor.frame.logic.VoiceGate
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.FrameStream
@@ -79,6 +81,7 @@ class NativeFrame(
   } else null
   private val actions: Actions? = api?.let { Actions(it, store, io) }
   private val gate = VoiceGate()
+  private val timer = ShowTimer(SystemClock::uptimeMillis)
 
   val root: FrameLayout = ui.layer()
   private val idle: IdleScreen = IdleScreen(ui, store, formats, { wake() }, { slideshow.swipe(it) })
@@ -474,6 +477,9 @@ class NativeFrame(
     }
   }
 
+  /** A finger lifted at `at`, its event's uptime: the screen it brings is timed to the log. */
+  fun tapped(at: Long) = timer.tapped(at)
+
   private fun cancelIdle() {
     main.removeCallbacks(goIdle)
     idleAt = null
@@ -499,7 +505,7 @@ class NativeFrame(
   private fun activeScreen(): ActiveScreen? {
     val current = active
     if (current != null || actions == null) return current
-    return ActiveScreen(screensUi, store, formats, actions, quickHost) { sleep() }.also {
+    return ActiveScreen(screensUi, store, formats, actions, quickHost, timer) { sleep() }.also {
       active = it
       it.onShown = ::reportShowing
       it.view.visibility = View.GONE
@@ -509,11 +515,12 @@ class NativeFrame(
 
   /** A tap on the photos or the night clock: the dashboard, on Today. The night clock asked for now ends with it. */
   private fun wake() {
+    val times = timer.begin()
     val screen = activeScreen() ?: return
     showingActive = true
     store.set(Key.NIGHT_NOW, null)
     slideshow.stop()
-    screen.showTab(screen.tabs().first())
+    screen.showTab(screen.tabs().first(), times = times)
     renderActive()
     screen.view.visibility = View.VISIBLE
     idle.view.visibility = View.INVISIBLE
@@ -521,6 +528,7 @@ class NativeFrame(
     applyBacklight()
     renderVoice()
     touched()
+    times?.bound()
   }
 
   /** Back to the photos: a question left open goes, and so does any answer still on its way. */

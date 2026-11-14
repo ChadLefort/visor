@@ -333,7 +333,12 @@ class MainActivity : Activity() {
       }
       MotionEvent.ACTION_POINTER_DOWN -> if (e.pointerCount == 2) armMenu(e) else cancelMenu()
       MotionEvent.ACTION_MOVE -> if (menuArmed && movedTooFar(e)) cancelMenu()
-      MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> cancelMenu()
+      MotionEvent.ACTION_UP -> {
+        cancelMenu()
+        // Before the screens see it: the screen a tap brings is timed from its lift.
+        native?.tapped(e.eventTime)
+      }
+      MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> cancelMenu()
     }
     return super.dispatchTouchEvent(e)
   }

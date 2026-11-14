@@ -108,3 +108,37 @@ adb shell dumpsys gfxinfo "$APP" reset >/dev/null
 for x in 691 791 599 691 791 599; do adb shell input tap "$x" 48; sleep 1; done
 frames "Tab switches"
 echo "PSS after the dashboard: $(pss)"
+
+# Tapped shows, timed by the app's own log ("Shown <screen> first|again: click, build, bind, layout,
+# draw, total"): from a cold start, 3 s after the first photo, wake, each tab, an event's card over
+# Today and a chat's screen, back to the photos, then all of it again.
+described() {
+  adb shell uiautomator dump /sdcard/visor-ui.xml >/dev/null
+  adb shell cat /sdcard/visor-ui.xml | tr '>' '\n' | grep -F "content-desc=\"$1\"" | head -1 |
+    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/'
+}
+tapDescribed() {
+  local box
+  box=$(described "$1")
+  [ -n "$box" ] || { echo "Nothing on screen says \"$1\"" >&2; return 1; }
+  set -- $box
+  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+  sleep 1.5
+}
+adb shell am force-stop "$APP"
+sleep 2
+adb logcat -c
+adb shell am start -n "$APP/.MainActivity" >/dev/null
+for _ in $(seq 50); do adb logcat -d -s VisorFrame:I | grep -q "First photo" && break; sleep 0.2; done
+sleep 3
+for _ in 1 2; do
+  adb shell input tap 640 300
+  sleep 1.5
+  for x in 691 791 599; do adb shell input tap "$x" 48; sleep 1.5; done
+  tapDescribed "Dentist"
+  tapDescribed "Close"
+  tapDescribed "Porch lights at sunset"
+  tapDescribed "Back to Today"
+  tapDescribed "Back to photos"
+done
+adb logcat -d -s VisorFrame:I | grep -o "Shown .*" || echo "Tapped shows: none logged"
