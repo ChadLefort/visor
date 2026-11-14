@@ -4,6 +4,7 @@ import { IconButton } from '@visor/ui/controls';
 import { useCopy } from '@visor/ui/useCopy';
 import { Clipboard, ClipboardCheck } from 'lucide-react';
 import type * as React from 'react';
+import { Children, createElement } from 'react';
 
 import {
   MarkdownImage,
@@ -30,7 +31,10 @@ type MarkdownProps = {
   imagePolicy?: React.ComponentProps<typeof MarkdownImageProvider>['policy'];
   /** Keeps single line breaks, the way people type messages. */
   breaks?: boolean;
-  /** Still arriving, so a heading, quote or list item with nothing in it yet stays hidden. */
+  /**
+   * Still arriving, so a heading, quote or list item with nothing in it yet stays hidden, and each
+   * word fades in as it comes.
+   */
   streaming?: boolean;
   /** Draws `@` mentions with `Chip`, with these files attached, as the owner's messages do. */
   mentions?: { files: readonly string[]; Chip: React.FC<MentionChipProps> };
@@ -96,6 +100,58 @@ const COMPONENTS = {
 
 const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 
+/**
+ * A streaming reply's text with each word in a span of its own. React keeps the spans already
+ * there as the reply grows, so only the words that just arrived are new elements, and those fade
+ * in (`.stream-word` in markdown.css). Code keeps its own elements, so it shows as it comes.
+ */
+const words = (children: React.ReactNode) =>
+  Children.map(children, (child, index) =>
+    typeof child === 'string'
+      ? child.split(/(\s+)/).map((part, at) =>
+          part.trim() ? (
+            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Words only ever append.
+            <span key={`${index}:${at}`} className="stream-word">
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )
+      : child,
+  );
+
+const WORD_TAGS = [
+  'p',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'td',
+  'th',
+  'strong',
+  'em',
+  'del',
+];
+
+type WordsProps = { children?: React.ReactNode };
+
+/** The elements a reply's words sit in, each drawing its words one span apiece. */
+const STREAMING_WORDS = {
+  ...Object.fromEntries(
+    WORD_TAGS.map((tag) => [
+      tag,
+      ({ children, ...props }: WordsProps) => createElement(tag, props, words(children)),
+    ]),
+  ),
+  a: ({ href, children }: React.ComponentProps<'a'>) => (
+    <MarkdownLink href={href}>{words(children)}</MarkdownLink>
+  ),
+};
+
 /** The blocks alone, so parts of one text can share a `markdown-body` and its spacing. */
 export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
   text,
@@ -108,7 +164,8 @@ export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
 }) => {
   const options = parseOptions({ breaks, streaming, html, mentions: mentions?.files });
   const blocks = highlightCode ? HIGHLIGHTED_COMPONENTS : COMPONENTS;
-  const components = mentions ? { ...blocks, 'pi-mention': mentions.Chip } : blocks;
+  const shown = streaming ? { ...blocks, ...STREAMING_WORDS } : blocks;
+  const components = mentions ? { ...shown, 'pi-mention': mentions.Chip } : shown;
 
   return (
     <MarkdownImageProvider policy={imagePolicy}>

@@ -32,6 +32,7 @@ import { MessageSkeleton } from './ConversationSkeleton';
 import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';
 import { splitStreaming } from './messages/streaming-markdown';
+import { useSmoothText } from './messages/useSmoothText';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import {
   conversationMessages,
@@ -426,9 +427,10 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
 type PartialMessageProps = { text: string };
 
 // The settled head keeps the same text as the reply grows, so only the tail renders again. Both
-// share one body, so the gap between them is the one the whole reply has once it's done.
+// share one body, so the gap between them is the one the whole reply has once it's done. The text
+// arrives in bursts and shows a few words at a time, each fading in.
 const PartialMessage = ({ text }: PartialMessageProps) => {
-  const { head, tail } = splitStreaming(text);
+  const { head, tail } = splitStreaming(useSmoothText(text));
 
   return (
     <div className="message message-assistant message-partial">

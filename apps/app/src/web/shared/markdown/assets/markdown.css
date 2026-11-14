@@ -219,3 +219,20 @@
   border-radius: var(--radius-sm);
   font: 14px/1.6 var(--mono);
 }
+
+/* A streaming reply's words fade in as they arrive; only opacity moves, so it stays on the compositor. */
+.stream-word {
+  animation: stream-word-in 360ms var(--ease-out) both;
+}
+
+@keyframes stream-word-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-word {
+    animation: none;
+  }
+}
