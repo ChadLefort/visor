@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
@@ -152,6 +153,7 @@ createRoot(document.getElementById('root')!).render(
           <LinkSettings />
         </>
       )}
+      <Toasts />
     </QueryClientProvider>
   </PreferencesProvider>,
 );
