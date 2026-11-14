@@ -180,7 +180,11 @@ class NativeFrame(
   private val lingerEnd = Runnable { renderVoice() }
   private val ringEnd = Runnable { renderRing() }
   private val noticeEnd = Runnable { active?.renderNotice(System.currentTimeMillis()) }
-  private val buildActive = Runnable { activeScreen() }
+  private val buildActive = Runnable {
+    activeScreen()
+    main.post(buildAhead)
+  }
+  private val buildAhead = Runnable { buildNextTab() }
   private val pairRetry = Runnable { pairCode?.let(::pair) }
   private val awakeEnd = Runnable {
     if (!Quick.awake(store.awake, System.currentTimeMillis())) store.set(Key.AWAKE, null) else followAwake()
@@ -348,6 +352,7 @@ class NativeFrame(
     main.removeCallbacks(minute)
     cancelIdle()
     main.removeCallbacks(buildActive)
+    main.removeCallbacks(buildAhead)
     main.removeCallbacks(pairRetry)
     main.removeCallbacks(awakeEnd)
   }
@@ -436,6 +441,7 @@ class NativeFrame(
       }
     }
     active?.relayout(now)
+    if (!showingActive) main.post(buildAhead)
     placeIdle(now)
     renderAll()
     // The photo on screen is drawn again for a new fit or blur.
@@ -509,9 +515,19 @@ class NativeFrame(
     return ActiveScreen(screensUi, store, formats, actions, quickHost, timer) { sleep() }.also {
       active = it
       it.onShown = ::reportShowing
-      it.view.visibility = View.GONE
+      // Hidden but laid out, as the photos are under the dashboard, so a tap finds it ready.
+      it.view.visibility = View.INVISIBLE
       root.addView(it.view, 1, FrameLayout.LayoutParams(-1, -1))
     }
+  }
+
+  /**
+   * The dashboard's tabs not ready yet, made, drawn and laid out one per turn of the main loop
+   * while the photos show, so a tab's first tap doesn't wait for them; once all are, nothing runs.
+   */
+  private fun buildNextTab() {
+    if (!started || showingActive) return
+    if (active?.buildAhead(System.currentTimeMillis()) == true) main.post(buildAhead)
   }
 
   /** A tap on the photos or the night clock: the dashboard, on Today. The night clock asked for now ends with it. */
@@ -543,9 +559,11 @@ class NativeFrame(
     actions?.leaveDashboard()
     active?.quick?.close()
     active?.visible(false)
-    active?.view?.visibility = View.GONE
+    active?.view?.visibility = View.INVISIBLE
     idle.view.visibility = View.VISIBLE
     renderAll()
+    // A tab the owner added, or one a swipe interrupted, is made ahead now.
+    main.post(buildAhead)
     if (started && !idle.dark && !ringScreen.shown) slideshow.start()
     renderVoice()
   }

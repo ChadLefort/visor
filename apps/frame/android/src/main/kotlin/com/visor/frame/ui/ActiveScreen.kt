@@ -102,8 +102,9 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private var pages: List<List<LayoutCard>> = emptyList()
   // Whether the cards were made under the area chips, on their narrower cells.
   private var underChips = false
-  // Whether its cards were made since the store last drew them.
-  private var unbound = true
+  /** Whether its cards were made since the store last drew them. */
+  var unbound = true
+    private set
   // What the chips and the dots were last made from, to make them again only when it changes.
   private var chipsFrom: Any? = null
   private var dotsFrom: Any? = null
@@ -522,12 +523,26 @@ class ActiveScreen(
     show(screen.copy(tab = tab), now)
   }
 
-  /** A tab's screen, made the first time it shows. */
+  /**
+   * A tab's screen, made the first time it shows or ahead of it. Hidden, it stays laid out
+   * (invisible, not gone), so showing it costs no new layout.
+   */
   private fun screenFor(id: String): TabScreen? = screens[id] ?: store.screens.firstOrNull { it.id == id }?.let { layout ->
     TabScreen(deps, layout).also {
       screens[id] = it
+      it.view.visibility = View.INVISIBLE
       body.addView(it.view, 0, ui.frame(ui.match(), ui.match()))
     }
+  }
+
+  /**
+   * Makes and draws the first tab not ready yet (never made, or made again by a new layout), for
+   * the photos' idle time; answers whether another is left. One a turn keeps each step short.
+   */
+  fun buildAhead(now: Long): Boolean {
+    val next = store.screens.firstOrNull { screens[it.id]?.unbound != false } ?: return false
+    screenFor(next.id)?.render(now)
+    return store.screens.any { screens[it.id]?.unbound != false }
   }
 
   /** A tab at its first page, or another, as a tap on the tab or the way back from the photos opens it. */
@@ -570,7 +585,7 @@ class ActiveScreen(
     val shownTab = if (!full) screenFor(tab) else null
     for ((id, tabScreen) in screens) {
       val visible = shownTab != null && id == tab && view.isShown
-      tabScreen.view.shown(id == tab && !full)
+      tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
       tabScreen.shown(visible)
     }
     light.view.shown(next.detail?.kind == DetailKind.LIGHT)
