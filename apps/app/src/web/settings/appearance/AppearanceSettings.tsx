@@ -10,6 +10,7 @@ import {
 } from '@visor/shared/appearance/themes';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
+import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useEffect, useEffectEvent, useState } from 'react';
 import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
@@ -132,7 +133,11 @@ const SidesSwitch: FC = () => {
           device and linked instance.
         </span>
       </span>
-      <span className="switch-track" aria-hidden="true" />
+      {appearance ? (
+        <span className="switch-track" aria-hidden="true" />
+      ) : (
+        <Bone width={36} height={20} />
+      )}
     </Switch>
   );
 };
@@ -264,6 +269,7 @@ const ThemeActions: FC<ThemeActionsProps> = ({
   setDeleting,
 }) => (
   <div className="settings-actions">
+    {!loaded && <Bone width={220} height="var(--control-height)" className="bone-box" />}
     {loaded && appearance.custom.length < MAX_CUSTOM_THEMES && (
       <Button
         className="button"

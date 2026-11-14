@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
+import { Bone } from '@visor/ui/Skeleton';
 import { hc } from 'hono/client';
 import { ChevronDown, FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -25,6 +26,10 @@ import { useDashboardPart } from '@/web/data/dashboard';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 
 import { optionalText, type SettingsGroupProps } from './draft';
+import { useJiraSet } from './jira-set';
+import { ProjectRowBones } from './ProjectSkeleton';
+import { useRememberCounts } from './remembered-counts';
+import { InlineBone } from './SettingsBones';
 import { SettingsPanel } from './SettingsPanel';
 import { VisorInUse } from './VisorInUse';
 import './assets/settings.css';
@@ -42,7 +47,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({
 }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
   // Like the Jira view, it only applies once a Jira token is set.
-  const jira = Boolean(useDashboardPart((dashboard) => dashboard.jira.panel).data);
+  const jira = useJiraSet();
 
   // Saving refuses it anyway; this says why on the field rather than only in the save bar.
   const worktreeError =
@@ -64,7 +69,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({
           value={value}
           onChange={onChange}
           disabled={disabled}
-          projects={projects.data ?? []}
+          projects={projects.data}
         />
       )}
       <TextField
@@ -113,13 +118,16 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
   const edit = useEditProject();
   const providerOf = useProjectProviders(list);
 
+  useRememberCounts(projects && { projects: projects.length });
+
   return (
     <SettingsPanel
       title="Projects"
       toolbar={
         <>
           <span className="settings-panel-count">
-            {list.length} {list.length === 1 ? 'project' : 'projects'}
+            {projects ? list.length : <InlineBone chars={2} />}{' '}
+            {list.length === 1 ? 'project' : 'projects'}
           </span>
           <span data-setting-id="projects.list">
             <AddProject projects={list} label="Add a project" className="button button-quiet" />
@@ -127,7 +135,8 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
         </>
       }
     >
-      {list.length ? (
+      {!projects && <ProjectRowBones editable={editable} />}
+      {projects && list.length > 0 && (
         <ul className="repository-list">
           {list.map((project) => (
             <li key={project.path} title={project.path}>
@@ -155,18 +164,20 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
             </li>
           ))}
         </ul>
-      ) : (
+      )}
+      {projects?.length === 0 && (
         <p className="repository-list-empty">
-          {projects
-            ? 'No projects yet. Add a repository, or every repository in a folder like ~/development.'
-            : 'Loading projects…'}
+          No projects yet. Add a repository, or every repository in a folder like ~/development.
         </p>
       )}
     </SettingsPanel>
   );
 };
 
-type JiraProjectSelectProps = SettingsGroupProps & { projects: Project[] };
+type JiraProjectSelectProps = SettingsGroupProps & {
+  /** None while the dashboard loads, when the pick and its hint are bones. */
+  projects: Project[] | undefined;
+};
 
 // What to do next: add a project, pick one, or pick another once the chosen one is gone.
 const jiraHint = (projects: Project[], chosen: string | undefined) => {
@@ -184,7 +195,7 @@ const jiraHint = (projects: Project[], chosen: string | undefined) => {
 };
 
 const JiraProjectSelect: FC<JiraProjectSelectProps> = ({ value, onChange, disabled, projects }) => {
-  const { hint, error } = jiraHint(projects, value.jiraWorkspace);
+  const { hint, error } = projects ? jiraHint(projects, value.jiraWorkspace) : {};
 
   return (
     <Select
@@ -194,20 +205,25 @@ const JiraProjectSelect: FC<JiraProjectSelectProps> = ({ value, onChange, disabl
       placeholder="Choose a project"
       value={value.jiraWorkspace ?? null}
       onChange={(key) => onChange({ jiraWorkspace: key === null ? undefined : String(key) })}
-      isDisabled={disabled || (!projects.length && !value.jiraWorkspace)}
+      isDisabled={disabled || !projects || (!projects.length && !value.jiraWorkspace)}
       isInvalid={Boolean(error)}
       data-setting-field
     >
       <Label>Jira tickets start in</Label>
       <Button className="select-trigger">
-        <SelectValue />
+        {projects ? <SelectValue /> : <Bone width="40%" />}
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       {hint && <Text slot="description">{hint}</Text>}
+      {!projects && (
+        <Text slot="description">
+          <Bone width="45%" />
+        </Text>
+      )}
       <FieldError>{error}</FieldError>
       <Popover className="popover">
         <ListBox>
-          {projects.map((project) => (
+          {(projects ?? []).map((project) => (
             <ListBoxItem key={project.path} id={project.path} textValue={project.name}>
               {project.name}
             </ListBoxItem>

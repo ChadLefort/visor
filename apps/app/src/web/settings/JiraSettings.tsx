@@ -5,6 +5,7 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, RefreshCw, TriangleAlert } from 'lucide-react';
@@ -30,7 +31,41 @@ import { PersonAvatar } from '@/web/jira/PersonAvatar';
 import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
 
 import type { SectionProps } from './sections';
+import { InlineBone } from './SettingsBones';
 import './assets/jira-settings.css';
+
+// The site and the account while they load: the site's name, the account's picture, name and
+// email, and whether it's connected, each a bone.
+const ConnectionBones: FC = () => (
+  <dl className="jira-connection" {...skeleton('Loading the Jira connection')}>
+    <div>
+      <dt>Site</dt>
+      <dd className="mono">
+        <Bone width="22ch" className="settings-inline-bone" />
+      </dd>
+    </div>
+    <div>
+      <dt>Account</dt>
+      <dd className="jira-connection-account">
+        <Bone width={36} height={36} className="bone-round" />
+        <span>
+          <strong>
+            <Bone width="12ch" className="settings-inline-bone" />
+          </strong>
+          <span>
+            <Bone width="20ch" className="settings-inline-bone" />
+          </span>
+        </span>
+        <span className="jira-connection-status">
+          <span aria-hidden="true" />
+          <span>
+            <Bone width="9ch" className="settings-inline-bone" />
+          </span>
+        </span>
+      </dd>
+    </div>
+  </dl>
+);
 
 const Connection: FC = () => {
   const connection = useJiraConnection();
@@ -43,6 +78,7 @@ const Connection: FC = () => {
         Visor uses the jira CLI's site and login, with your API token. Change them there.
       </p>
       {connection.error && <ErrorNotice>{errorText(connection.error)}</ErrorNotice>}
+      {connection.isPending && <ConnectionBones />}
       {data && (
         <dl className="jira-connection">
           <div>
@@ -98,7 +134,7 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
       >
         <Label>Default board</Label>
         <Button className="select-trigger">
-          <SelectValue />
+          {list.data ? <SelectValue /> : <Bone width="40%" />}
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
         <Popover className="popover">
@@ -158,9 +194,8 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
       </div>
       <div className="jira-refresh" data-setting-id="jira.refresh">
         <span className="jira-settings-note">
-          {list.data
-            ? `Boards and columns read ${relativeTime(list.data.readAt)}.`
-            : 'Reading boards…'}
+          Boards and columns read{' '}
+          {list.data ? relativeTime(list.data.readAt) : <InlineBone chars={14} />}.
         </span>
         <Button
           className="button"

@@ -4,10 +4,13 @@ import { TriangleAlert } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Checkbox, Form } from 'react-aria-components';
 
+import { TextBones } from '../SettingsBones';
 import '../assets/checkbox.css';
 
 type LocalTrustSettingsProps = {
   metadata: AuthenticationMetadata | null;
+  /** While the sign-in details are read, when the warning they may bring is a bone. */
+  reading?: boolean;
   disabled: boolean;
   pending: boolean;
   connected: boolean;
@@ -16,6 +19,7 @@ type LocalTrustSettingsProps = {
 
 export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
   metadata,
+  reading = false,
   disabled,
   pending,
   connected,
@@ -52,7 +56,17 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
             </div>
           </div>
         )}
-        {!metadata && <p>Sign-in details are unavailable. Refresh before changing them.</p>}
+        {reading && (
+          <div className="notice notice-warning">
+            <TriangleAlert size={17} aria-hidden="true" />
+            <div>
+              <TextBones text="No password is set. Set one first or keep the owner recovery command available, or you may lose access." />
+            </div>
+          </div>
+        )}
+        {!metadata && !reading && (
+          <p>Sign-in details are unavailable. Refresh before changing them.</p>
+        )}
         {!connected && <p>Device sign-in controls are unavailable.</p>}
         <div className="settings-action-row">
           <Checkbox

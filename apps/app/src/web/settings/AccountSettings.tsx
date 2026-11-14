@@ -50,7 +50,12 @@ const useAuthenticationMetadata = (session: Session) => {
     return result.data;
   };
 
-  return { metadata: authentication.data, refreshMetadata, updateAuthentication };
+  return {
+    metadata: authentication.data,
+    reading: authentication.isPending && session.authenticated,
+    refreshMetadata,
+    updateAuthentication,
+  };
 };
 
 type OwnerProps = { session: Session; saving: boolean };
@@ -86,7 +91,8 @@ const Owner: FC<OwnerProps> = ({ session, saving }) => {
 };
 
 export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, disabled }) => {
-  const { metadata, refreshMetadata, updateAuthentication } = useAuthenticationMetadata(session);
+  const { metadata, reading, refreshMetadata, updateAuthentication } =
+    useAuthenticationMetadata(session);
 
   return (
     <>
@@ -99,6 +105,7 @@ export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, 
       <AuthenticationSettings
         key={session.owner?.id}
         metadata={metadata}
+        reading={reading}
         onRefreshMetadata={refreshMetadata}
         onSetPassword={(password) => updateAuthentication(() => setOwnerPassword(password))}
         onChangePassword={(current, password) =>

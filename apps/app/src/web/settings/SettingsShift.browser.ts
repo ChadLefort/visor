@@ -30,7 +30,7 @@ for (const width of [1440, 2576])
     page,
     openFixture,
   }) => {
-    const release = await openHeldSection(page, openFixture, 'account', answerLogins(true), {
+    const release = await openHeldSection(page, openFixture, 'advanced', answerLogins(true), {
       width,
     });
 
@@ -130,3 +130,87 @@ for (const [width, height, more] of [
     await expectSectionStill(page, release, [...SCREENS, ...more]);
     await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
   });
+
+// Each section that waits on a read of its own, what that read answers, and what shows once it has.
+const SECTIONS: {
+  section: string;
+  answers: Record<string, unknown>;
+  loaded: string;
+}[] = [
+  {
+    section: 'notifications',
+    answers: { '/api/push': { publicKey: 'fixture-key', devices: 2 } },
+    loaded: '2 devices get them.',
+  },
+  {
+    section: 'instances',
+    answers: { '/api/link': { linked: false } },
+    loaded: 'Or start a group here',
+  },
+  {
+    section: 'browser-extension',
+    answers: { '/api/browser-extension/pairings': { pairings: [] } },
+    loaded: 'No extensions connected.',
+  },
+  {
+    section: 'devices',
+    answers: {
+      '/api/devices': {
+        devices: [],
+        tools: {
+          xcode: { path: '/Applications/Xcode.app/Contents/Developer' },
+          android: { path: '/Users/chell/Library/Android/sdk' },
+          hub: { version: '1.4.0', running: true },
+        },
+      },
+    },
+    loaded: 'expo-device-hub 1.4.0, running',
+  },
+  {
+    section: 'jira',
+    answers: {
+      '/api/jira/connection': {
+        connected: true,
+        site: 'https://example.atlassian.net',
+        account: { name: 'Chell Johnson', email: 'chell@aperture.example' },
+      },
+      '/api/jira/boards': { boards: [], complete: true, readAt: new Date().toISOString() },
+    },
+    loaded: 'Chell Johnson',
+  },
+  {
+    section: 'image-generation',
+    answers: { '/api/setup/models': logins(true) },
+    loaded: 'ChatGPT images',
+  },
+  {
+    section: 'account',
+    answers: {
+      '/api/auth/metadata': { passwordConfigured: false, localTrust: 'enabled', authSource: null },
+    },
+    loaded: 'On for this app',
+  },
+];
+
+for (const { section, answers, loaded } of SECTIONS)
+  for (const width of [1440, 390])
+    test(`${section} loads into its bones without a shift at ${width}px`, async ({
+      page,
+      openFixture,
+    }) => {
+      const release = await openHeldSection(
+        page,
+        openFixture,
+        section,
+        (request) => {
+          const answer = answers[new URL(request.url).pathname];
+
+          return answer === undefined ? undefined : Response.json(answer);
+        },
+        { width },
+      );
+
+      await expect(page.locator('.settings-page-body .bone').first()).toBeAttached();
+      await expectSectionStill(page, release, ['.settings-section', '.field', '.switch']);
+      await expect(page.getByText(loaded).first()).toBeVisible();
+    });

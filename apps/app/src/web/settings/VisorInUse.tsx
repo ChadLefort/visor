@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   CLI_CAPABILITIES_VERSION,
   type CliCapabilities,
@@ -7,8 +8,9 @@ import { SquareTerminal } from 'lucide-react';
 import { type FC, useId } from 'react';
 
 import type { CliInUse } from '@/server/cli/executable';
-import { useInstalledTools } from '@/web/data/installed-tools';
+import { installedToolsOptions } from '@/web/data/installed-tools';
 
+import { VisorInUseBones } from './ProjectSkeleton';
 import { SettingsPanel } from './SettingsPanel';
 
 const OFFERS: Record<CliCapability, string> = {
@@ -94,7 +96,10 @@ const problemOf = (inUse: CliInUse, answer: CliCapabilities) => {
 
 /** Which Visor CLI Visor runs, what it offers, and why Visor can't use it when it can't. */
 export const VisorInUse: FC = () => {
-  const visor = useInstalledTools()?.visor;
+  const tools = useQuery(installedToolsOptions);
+  const visor = tools.data?.visor;
+
+  if (tools.isPending) return <VisorInUseBones />;
 
   if (!visor) return null;
 
