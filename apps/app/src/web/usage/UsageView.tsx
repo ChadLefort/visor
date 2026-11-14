@@ -24,26 +24,38 @@ const models = hc<ModelsApp>('/api');
 const shown = (usage: ProviderUsageSnapshot) =>
   usage.reason !== 'account-not-configured' && !(usage.state === 'loading' && !usage.account);
 
-const UsageCardSkeleton = ({ index, windows }: { index: number; windows: string[] }) => (
+// A window's bones in the real window's classes, so a phone lays them out the same way: its name,
+// the track, the percent and when it resets.
+const WindowBone = ({ index }: { index: number }) => (
+  <div className="limits-window">
+    <div className="limits-window-meter">
+      <div className="limits-window-row">
+        <span className="limits-window-name">
+          <Bone width={14} height={14} className="bone-icon" />
+          <Bone width={index ? '4em' : '5.5em'} />
+        </span>
+        <div className="limits-window-track" />
+        <strong>
+          <Bone width="3em" />
+        </strong>
+      </div>
+    </div>
+    <p className="limits-reset">
+      <Bone width={150} />
+    </p>
+  </div>
+);
+
+const UsageCardSkeleton = ({ index, windows }: { index: number; windows: number }) => (
   <li className="usage-card limits-dialog" style={wave(index * 3)}>
     <h2>
-      <Bone width={index ? 170 : 200} />
+      <Bone width={18} height={18} className="bone-round" />
+      <Bone width={index ? 70 : 90} />
     </h2>
     <section className="limits-account">
       <div className="limits-windows">
-        {windows.map((window) => (
-          <div key={window} className="limits-window">
-            <div className="limits-window-row">
-              <span>{window}</span>
-              <Bone height={16} className="bone-icon" />
-              <strong>
-                <Bone width="100%" />
-              </strong>
-            </div>
-            <p className="limits-reset">
-              <Bone width={150} />
-            </p>
-          </div>
+        {Array.from({ length: windows }, (_, window) => (
+          <WindowBone key={window} index={window} />
         ))}
       </div>
     </section>
@@ -139,11 +151,29 @@ const useProviderUsage = () => {
   return { usage, providers, reading, refresh };
 };
 
+// The limit closest to running out, which nearly every signed-in account has, then the cards.
 const UsageSkeleton: FC = () => (
-  <ul className="usage-cards" {...skeleton('Reading usage')}>
-    <UsageCardSkeleton index={0} windows={['5-hour', 'Weekly', 'Extra usage']} />
-    <UsageCardSkeleton index={1} windows={['5-hour', 'Weekly']} />
-  </ul>
+  <>
+    <section className="usage-tightest" {...skeleton('Reading usage')}>
+      <h2>
+        <Bone width={18} height={18} className="bone-round" />
+        <Bone width="9em" />
+      </h2>
+      <p className="usage-tightest-reset">
+        <Bone width="9em" />
+      </p>
+      <div className="usage-tightest-meter">
+        <strong>
+          <Bone width="2.4em" />
+        </strong>
+        <div className="limits-window-track" />
+      </div>
+    </section>
+    <ul className="usage-cards" aria-hidden="true" data-skeleton="">
+      <UsageCardSkeleton index={0} windows={3} />
+      <UsageCardSkeleton index={1} windows={2} />
+    </ul>
+  </>
 );
 
 export const UsageView: FC = () => {
