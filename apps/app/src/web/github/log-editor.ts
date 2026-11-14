@@ -1,12 +1,11 @@
-import type { Range, Text } from '@codemirror/state';
-import type { Decoration, DecorationSet } from '@codemirror/view';
+// oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Only LogEditor uses this, the lazy chunk LogView loads.
+import { type Range, StateField, Text } from '@codemirror/state';
+// oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Only LogEditor uses this, the lazy chunk LogView loads.
+import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
 import { logLineParts } from '@visor/shared/ci/log';
 
-const { StateField, Text: LogText } = await import('@codemirror/state');
-const { Decoration: LogDecoration, EditorView, WidgetType } = await import('@codemirror/view');
-
 // Lines break only at \n, so the editor's lines match the step's line count.
-export const logDocument = (text: string) => LogText.of(text.split('\n'));
+export const logDocument = (text: string) => Text.of(text.split('\n'));
 
 class LogTime extends WidgetType {
   constructor(readonly timestamp: string) {
@@ -37,25 +36,23 @@ const decorateLines = (doc: Text) => {
     const { timestamp, prefix, marker, markerLength } = logLineParts(line.text);
 
     if (marker === 'endgroup') {
-      decorations.push(LogDecoration.replace({ block: true }).range(line.from, line.to));
+      decorations.push(Decoration.replace({ block: true }).range(line.from, line.to));
       continue;
     }
 
     if (marker) {
       decorations.push(
-        LogDecoration.line({ attributes: { 'data-log-kind': marker } }).range(line.from),
+        Decoration.line({ attributes: { 'data-log-kind': marker } }).range(line.from),
       );
     }
 
     const hidden = prefix + markerLength;
 
-    if (hidden) decorations.push(LogDecoration.replace({}).range(line.from, line.from + hidden));
+    if (hidden) decorations.push(Decoration.replace({}).range(line.from, line.from + hidden));
 
     if (timestamp) {
       decorations.push(
-        LogDecoration.widget({ widget: new LogTime(timestamp), side: -1 }).range(
-          line.from + hidden,
-        ),
+        Decoration.widget({ widget: new LogTime(timestamp), side: -1 }).range(line.from + hidden),
       );
     }
   }
@@ -65,10 +62,8 @@ const decorateLines = (doc: Text) => {
 
 // The editor only ever swaps its whole document, so each change decorates it afresh.
 export const logDecorations = StateField.define<DecorationSet>({
-  create: (state) => LogDecoration.set(decorateLines(state.doc), true),
+  create: (state) => Decoration.set(decorateLines(state.doc), true),
   update: (decorations, transaction) =>
-    transaction.docChanged
-      ? LogDecoration.set(decorateLines(transaction.newDoc), true)
-      : decorations,
+    transaction.docChanged ? Decoration.set(decorateLines(transaction.newDoc), true) : decorations,
   provide: (field) => EditorView.decorations.from(field),
 });
