@@ -311,6 +311,29 @@ const TodoModal = ({
   );
 };
 
+/**
+ * A link tapped in a chat: its address on a card, since the frame has no browser and a tap must
+ * never leave the page. A tap outside or Close closes it.
+ */
+export const LinkCard = ({
+  href,
+  words,
+  onClose,
+}: {
+  href: string;
+  words: string;
+  onClose: () => void;
+}) => (
+  <ModalCard
+    icon={<Glyph size={ICON_SIZE}>{LINK_GLYPHS.web}</Glyph>}
+    title={words && words !== href ? words : 'Link'}
+    when="The frame has no browser, so open it on your phone or computer."
+    onClose={onClose}
+  >
+    <Fact label="Address">{href}</Fact>
+  </ModalCard>
+);
+
 /** An event's or a to-do's card over the tab it was opened from. */
 export const ItemModal = ({
   detail,

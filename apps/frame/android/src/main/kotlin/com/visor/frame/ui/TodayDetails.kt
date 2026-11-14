@@ -12,11 +12,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.visor.frame.Actions
 import com.visor.frame.data.Chat
+import com.visor.frame.data.ChatMessage
 import com.visor.frame.data.Event
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
 import com.visor.frame.logic.Formats
+import com.visor.frame.logic.Markdown
 
 /**
  * An event's or a to-do's card over the tab, which stays in view behind the scrim's tint: 640 px
@@ -281,7 +283,12 @@ class ItemModal(
  * a voice satellite listening, whose request goes to this chat.
  */
 class ChatDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
-  override val view: LinearLayout = ui.column()
+  override val view: FrameLayout = ui.layer()
+  private val screen = ui.column()
+  private val linkCard = LinkCard(ui)
+  // Each message's row, made once from its words (a reply's from its markdown, parsed once): a
+  // poll that brings a new message makes its row, and the rest go back as they were.
+  private val rows = HashMap<String, Pair<String, View>>()
   private val header = DetailHeader(ui, onBack, "Back to Today")
   private val working = ui.row(8f)
   private val list = ui.column(22f)
@@ -315,7 +322,9 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   }
 
   init {
-    view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
+    view.addView(screen, ui.frame(ui.match(), ui.match()))
+    view.addView(linkCard.view, ui.frame(ui.match(), ui.match()))
+    screen.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     ui.surface(working, "accent-soft", 18f)
     working.pad(ui, 14f, 0f)
     working.addView(ui.dot("accent"))
@@ -331,7 +340,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     body.addView(scroll, ui.linear(ui.match(), 0, 1f))
     body.addView(quiet, ui.linear(ui.match(), ui.wrap()))
     body.addView(buildBar(), ui.linear(ui.match(), ui.px(96)))
-    view.addView(body, ui.linear(ui.match(), 0, 1f))
+    screen.addView(body, ui.linear(ui.match(), 0, 1f))
   }
 
   private fun buildBar(): View {
@@ -366,7 +375,9 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
       failed = false
       shown = null
       listening = null
+      rows.clear()
     }
+    linkCard.close()
     this.key = key
     main.removeCallbacks(poll)
     read(key)
@@ -447,7 +458,8 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     if (content == shown) return
     shown = content
     list.removeAllViews()
-    for (message in messages) list.addView(if (message.fromOwner) owner(message.text) else visor(message.text), place(message.fromOwner))
+    rows.keys.retainAll(messages.mapTo(HashSet()) { it.id })
+    for (message in messages) list.addView(rowOf(message), place(message.fromOwner))
     if (listening != null) list.addView(owner("Listening…", listeningBubble = true), place(true))
     // The latest message in view, as the conversation grows.
     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
@@ -526,18 +538,28 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
   }
 
+  private fun rowOf(message: ChatMessage): View {
+    rows[message.id]?.let { (text, row) -> if (text == message.text) return row }
+    val row = if (message.fromOwner) owner(message.text) else visor(message.text)
+    rows[message.id] = message.text to row
+    return row
+  }
+
   private fun visor(text: String): View {
     val row = ui.row(14f, center = false)
     val mark = SentinelView(ui.context, ui.px(36))
     ui.bind(mark) { mark.theme(it) }
     row.addView(mark, ui.linear(ui.px(36), ui.px(36)))
-    row.addView(ui.text(19f, "text", lines = 0).apply {
-      this.text = text
-      maxWidth = ui.px(850)
-      setLineSpacing(0f, 1.55f)
-    }, ui.linear(ui.wrap(), ui.wrap()))
+    row.addView(ReplyView(ui, Markdown.parse(text), ::openLink), ui.linear(ui.wrap(), ui.wrap()))
     return row
   }
+
+  /**
+   * What a tapped link in a reply does: the frame has no browser and opens nothing, so its address
+   * shows on a card. The one place to change it, say to send the link to Visor for the owner's
+   * other devices.
+   */
+  private fun openLink(href: String, words: String) = linkCard.show(href, words)
 
   // The owner's on the right.
   private fun place(owner: Boolean) = LinearLayout.LayoutParams(ui.wrap(), ui.wrap()).apply {
@@ -549,6 +571,67 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     const val LISTEN_MS = 60_000L
     const val BREATH_MS = 1300L
   }
+}
+
+/**
+ * A link tapped in a chat: its address on a card over the conversation, since the frame has no
+ * browser. A tap outside or Close closes it. The web frame's `LinkCard` is the same card.
+ */
+class LinkCard(private val ui: Ui) {
+  val view: FrameLayout = ui.layer()
+  private val card = ui.column(20f)
+  private val title = ui.text(26f, "text", 600, lines = 3)
+  private val address = ui.text(18f, "text", lines = 0)
+
+  init {
+    ui.bind(view) { view.setBackgroundColor(it["scrim"]) }
+    view.isClickable = true
+    view.contentDescription = "Close, outside the card"
+    view.setOnClickListener { close() }
+    card.isClickable = true
+    ui.surface(card, "panel", 20f, "border")
+    card.pad(ui, 32f, 28f, 32f, 32f)
+    val head = ui.row(16f, center = false)
+    val icon = ui.layer()
+    ui.surface(icon, "panel-light", 14f)
+    icon.addView(ui.icon("link", 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
+    head.addView(icon, ui.linear(ui.px(56), ui.px(56)))
+    val titles = ui.column(4f)
+    titles.pad(ui, 0f, 2f, 0f, 0f)
+    titles.addView(title)
+    titles.addView(ui.text(18f, "muted", lines = 2).apply { text = "The frame has no browser, so open it on your phone or computer." })
+    head.addView(titles, ui.linear(0, ui.wrap(), 1f))
+    val close = ui.iconButton("close", "Close")
+    close.setOnClickListener { close() }
+    head.addView(close)
+    card.addView(head)
+    val fact = ui.row(16f, center = false)
+    fact.addView(ui.text(15f, "muted").apply {
+      text = "Address"
+      setPadding(0, ui.px(2), 0, 0)
+    }, ui.linear(ui.px(96), ui.wrap()))
+    fact.addView(address, ui.linear(0, ui.wrap(), 1f))
+    val divided = ui.column()
+    divided.addView(View(ui.context).also { line -> ui.bind(line) { line.setBackgroundColor(it["border-subtle"]) } }, ui.linear(ui.match(), ui.px(1)))
+    fact.pad(ui, 0f, 14f, 0f, 14f)
+    divided.addView(fact, ui.linear(ui.match(), ui.wrap()))
+    card.addView(divided, ui.linear(ui.match(), ui.wrap()))
+    view.addView(card, ui.frame(ui.px(640), ui.wrap(), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = ui.px(120) })
+    view.shown(false)
+  }
+
+  /** Shows `href`, titled by the link's words unless they're only the address again. */
+  fun show(href: String, words: String) {
+    title.say(if (words.isNotBlank() && words != href) words else "Link")
+    address.say(href)
+    view.shown(true)
+    // It rises 12 px as it fades in, as the to-do's card does.
+    card.alpha = 0f
+    card.translationY = ui.pxf(Fades.RISE)
+    card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(card).start()
+  }
+
+  fun close() = view.shown(false)
 }
 
 /**

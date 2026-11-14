@@ -7,6 +7,8 @@ import { showNotice, useFrame } from '../data/store';
 import { DetailHeader } from '../home/DetailHeader';
 import { Icon } from '../ui/Icon';
 import { Sentinel } from '../ui/Sentinel';
+import { LinkCard } from './ItemModal';
+import { type OpenLink, Reply, type TappedLink } from './Reply';
 
 /** How often an open conversation looks for new messages. */
 const POLL_MS = 5000;
@@ -118,7 +120,15 @@ const Mark = ({ size = 36 }: { size?: number }) => (
   </span>
 );
 
-const Messages = ({ chat, listening }: { chat: FrameChat; listening: boolean }) => {
+const Messages = ({
+  chat,
+  listening,
+  onLink,
+}: {
+  chat: FrameChat;
+  listening: boolean;
+  onLink: OpenLink;
+}) => {
   const list = useRef<HTMLOListElement>(null);
   const last = chat.messages.at(-1)?.id;
 
@@ -137,7 +147,7 @@ const Messages = ({ chat, listening }: { chat: FrameChat; listening: boolean }) 
         ) : (
           <li key={message.id} className="chat-visor">
             <Mark />
-            <p>{message.text}</p>
+            <Reply text={message.text} onLink={onLink} />
           </li>
         ),
       )}
@@ -188,9 +198,44 @@ const TalkBar = ({
   );
 
 /**
+ * What's under the conversation: that the chat is gone, that it's on a linked instance and only
+ * read here, or the bar that talks to it.
+ */
+const ChatFoot = ({
+  chat,
+  gone,
+  talk,
+}: {
+  chat: FrameChat | undefined;
+  gone: boolean | undefined;
+  talk: ReturnType<typeof useListen>;
+}) => {
+  if (gone)
+    return (
+      <p className="chat-bar chat-gone">
+        This chat finished or moved on, so the frame no longer shows it.
+      </p>
+    );
+
+  // Voice answers only this Visor's chats, so one on a linked instance is only read here.
+  if (chat?.on)
+    return (
+      <div className="chat-bar">
+        <Icon name="lock" size={24} />
+        <div className="chat-bar-text">
+          <strong>Read only here</strong>
+          <span>This chat is on {chat.on}. Answer it there.</span>
+        </div>
+      </div>
+    );
+
+  return <TalkBar {...talk} ready={chat !== undefined} />;
+};
+
+/**
  * A chat Today lists, read-only: its latest messages, the owner's in bubbles on the right and
- * Visor's beside its mark, and a bar that starts a voice satellite listening, whose request goes
- * to this chat rather than the day's Home Assistant chat.
+ * Visor's, with their markdown, beside its mark, and a bar that starts a voice satellite listening,
+ * whose request goes to this chat rather than the day's Home Assistant chat.
  */
 export const ChatDetail = ({
   chat: key,
@@ -203,6 +248,8 @@ export const ChatDetail = ({
 }) => {
   const { chat, gone, failed } = useChat(key);
   const talk = useListen(key);
+  // What a tapped link in a reply does: shows its address on a card. The one place to change it.
+  const [link, openLink] = useState<TappedLink>();
 
   const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
 
@@ -220,7 +267,11 @@ export const ChatDetail = ({
       </DetailHeader>
       <div className="chat-body">
         {chat ? (
-          <Messages chat={chat} listening={talk.satellite !== undefined && !gone} />
+          <Messages
+            chat={chat}
+            listening={talk.satellite !== undefined && !gone}
+            onLink={openLink}
+          />
         ) : (
           !gone && (
             <p className="chat-quiet">
@@ -228,23 +279,9 @@ export const ChatDetail = ({
             </p>
           )
         )}
-        {gone ? (
-          <p className="chat-bar chat-gone">
-            This chat finished or moved on, so the frame no longer shows it.
-          </p>
-        ) : chat?.on ? (
-          // Voice answers only this Visor's chats, so one on a linked instance is only read here.
-          <div className="chat-bar">
-            <Icon name="lock" size={24} />
-            <div className="chat-bar-text">
-              <strong>Read only here</strong>
-              <span>This chat is on {chat.on}. Answer it there.</span>
-            </div>
-          </div>
-        ) : (
-          <TalkBar {...talk} ready={chat !== undefined} />
-        )}
+        <ChatFoot chat={chat} gone={gone} talk={talk} />
       </div>
+      {link && <LinkCard {...link} onClose={() => openLink(undefined)} />}
     </div>
   );
 };

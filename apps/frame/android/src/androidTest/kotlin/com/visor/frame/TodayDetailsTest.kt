@@ -1,5 +1,11 @@
 package com.visor.frame
 
+import android.graphics.Rect
+import android.text.Spanned
+import android.view.Gravity
+import android.widget.HorizontalScrollView
+import android.widget.TableLayout
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.visor.frame.Device.described
 import com.visor.frame.Device.onMain
@@ -8,8 +14,17 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
+import com.visor.frame.ui.FaceSpan
+import com.visor.frame.ui.GroundSpan
+import com.visor.frame.ui.LeadSpan
+import com.visor.frame.ui.LinkSpan
+import com.visor.frame.ui.MarkdownText
 import com.visor.frame.ui.PhotosView
+import com.visor.frame.ui.ReplyView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,6 +119,65 @@ class TodayDetailsTest {
     tapDescribed("Stop listening")
     Device.waitOff("the stop") { paths().any { it.endsWith("/stop") } }
     waitFor("the bar again") { text("Read only here") != null }
+  }
+
+  @Test
+  fun aReplyShowsItsMarkdownAndATappedLinkItsAddress() {
+    tapDescribed("Porch lights at sunset")
+    waitFor("the conversation") { text("Setting it up for Monday to Friday now.") != null }
+    Device.settle()
+    val reply = onMain { Device.views(Device.rootView()).filterIsInstance<ReplyView>().first { it.isShown } }
+    val texts = onMain { Device.views(reply).filterIsInstance<MarkdownText>().filter { it.parent === reply }.toList() }
+    // Its words with their styles as spans, none of markdown's characters left showing.
+    val words = onMain { texts.joinToString("\n") { it.text.toString() } }
+    for (mark in listOf("**", "`", "| :--", "](", "> Sunset", "1. Turn")) assertFalse("$mark in $words", words.contains(mark))
+    val first = onMain { texts.first().text as Spanned }
+    val faces = covered(first, FaceSpan::class.java)
+    assertTrue("bold in $faces", "Home Assistant automation" in faces)
+    assertTrue("italic in $faces", "on" in faces)
+    assertEquals(listOf("23:00"), covered(first, GroundSpan::class.java))
+    // Two numbered items and the bullet under the second, each with its hanging indent.
+    assertEquals(3, first.getSpans(0, first.length, LeadSpan::class.java).size)
+    // The table: real columns, a number set right, in a box that scrolls sideways.
+    val table = onMain { Device.views(reply).filterIsInstance<TableLayout>().single() }
+    assertTrue(onMain { table.parent is HorizontalScrollView })
+    val cells = onMain { Device.views(table).filterIsInstance<TextView>().toList() }
+    assertEquals(listOf("When", "Lights", "Brightness", "Sunset", "On", "80%", "11 PM", "Off", "0%"), onMain { cells.map { it.text.toString() } })
+    assertEquals(Gravity.END, onMain { cells[5].gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK })
+    // Every column starts where the header's does.
+    assertEquals(onMain { cells.take(3).map { it.left } }, onMain { cells.drop(3).take(3).map { it.left } })
+    assertEquals(emptyList<String>(), targetsFit())
+    capture("chat-markdown")
+    // A tapped link shows its address on a card and opens nothing.
+    val address = "https://www.home-assistant.io/docs/automation/"
+    val (x, y) = onMain { linkPoint(texts.last(), address) }
+    Device.tapAt(x, y)
+    waitFor("the link's card") { text(address) != null && text("the automation docs") != null }
+    assertNotNull("still the frame", Device.activity)
+    assertEquals(emptyList<String>(), targetsFit())
+    capture("chat-link")
+    tapDescribed("Close")
+    waitFor("the card closed") { text(address) == null }
+    assertTrue(onMain { text("Read only here")?.isShown == true })
+  }
+
+  /** The words each span of a kind covers. */
+  private fun covered(spanned: Spanned, kind: Class<*>) =
+    spanned.getSpans(0, spanned.length, kind).map { spanned.subSequence(spanned.getSpanStart(it), spanned.getSpanEnd(it)).toString() }
+
+  /** The middle of a link's first line on screen, brought into view first. */
+  private fun linkPoint(view: MarkdownText, href: String): Pair<Float, Float> {
+    val spanned = view.text as Spanned
+    val link = spanned.getSpans(0, spanned.length, LinkSpan::class.java).first { it.href == href }
+    val layout = view.layout
+    val start = spanned.getSpanStart(link)
+    val line = layout.getLineForOffset(start)
+    val end = minOf(spanned.getSpanEnd(link), layout.getLineEnd(line))
+    val x = (layout.getPrimaryHorizontal(start) + layout.getPrimaryHorizontal(end)) / 2
+    val y = (layout.getLineTop(line) + layout.getLineBaseline(line)) / 2f
+    view.requestRectangleOnScreen(Rect(x.toInt(), y.toInt() - 20, x.toInt() + 1, y.toInt() + 20), true)
+    val at = IntArray(2).also(view::getLocationOnScreen)
+    return at[0] + view.totalPaddingLeft + x to at[1] + view.totalPaddingTop + y
   }
 
   @Test
