@@ -1,0 +1,23 @@
+:host {
+  --diffs-bg-selection-override: var(--orange);
+  --diffs-bg-selection-number-override: var(--orange);
+  --diffs-selection-number-fg: var(--text);
+}
+
+[data-line][data-selected-line] {
+  background-color: color-mix(in srgb, var(--orange) 25%, var(--panel-solid));
+}
+
+[data-column-number][data-selected-line] {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--orange) 35%, var(--panel-solid));
+}
+
+@media (forced-colors: active) {
+  [data-line][data-selected-line],
+  [data-column-number][data-selected-line] {
+    color: HighlightText;
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+}

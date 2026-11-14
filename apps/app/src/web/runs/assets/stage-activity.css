@@ -1,0 +1,52 @@
+.stage-activity {
+  border-top: 1px solid var(--border);
+  padding-block: 8px;
+  font-size: 1rem;
+}
+.stage-activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stage-activity-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+}
+.stage-activity[data-state='queued'] .stage-activity-label {
+  color: var(--muted);
+}
+.stage-activity-label svg {
+  flex-shrink: 0;
+}
+.stage-activity[data-state='approval'] .stage-activity-label,
+.stage-activity[data-state='waiting'] .stage-activity-label {
+  color: var(--warning);
+}
+.stage-activity[data-state='blocked'] .stage-activity-label {
+  color: var(--danger);
+}
+.stage-activity[data-state='blocked'] {
+  margin-block: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--red) 6%, transparent);
+}
+.stage-activity[data-state='blocked'] .stage-activity-label {
+  font-weight: 500;
+}
+.stage-activity-error,
+.stage-activity-detail {
+  margin: 6px 0 0 24px;
+  overflow-wrap: anywhere;
+}
+.stage-activity-error {
+  color: var(--text);
+}
+.stage-activity-detail {
+  color: var(--muted);
+}

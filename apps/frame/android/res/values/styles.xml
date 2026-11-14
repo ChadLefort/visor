@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Visor's One Dark page colour behind everything, so nothing flashes white while the page loads. -->
+  <style name="Frame" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+    <item name="android:windowBackground">@color/background</item>
+    <item name="android:colorBackground">@color/background</item>
+  </style>
+  <color name="background">#1b1f24</color>
+</resources>

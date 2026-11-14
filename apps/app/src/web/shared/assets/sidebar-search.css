@@ -1,0 +1,97 @@
+/* Right-aligned, so the field opens leftward from the search button. */
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  height: var(--control-height);
+  min-height: var(--control-height);
+}
+
+.sidebar-search > .icon-button,
+.sidebar-search .filter-control > .icon-button {
+  flex-shrink: 0;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0;
+}
+
+.sidebar-search > .filter-control {
+  flex-shrink: 0;
+  margin-left: var(--space-1);
+}
+
+.conversation-search-input {
+  display: flex;
+  flex: 0 1 0;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    flex-grow 180ms ease,
+    margin-right 180ms ease,
+    opacity 180ms ease;
+}
+
+.sidebar-search[data-expanded] .conversation-search-input {
+  flex-grow: 1;
+  margin-right: var(--space-1);
+  opacity: 1;
+}
+
+.sidebar-search .search-field {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  margin: 0;
+  padding-block: 0;
+}
+
+.sidebar-search input {
+  min-width: 0;
+  height: 100%;
+  padding-block: 0;
+  text-overflow: ellipsis;
+}
+
+.sidebar-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-search-input {
+    transition: none;
+  }
+}
+
+.conversation-filter-trigger {
+  position: relative;
+}
+
+.conversation-filter-trigger[data-active] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* How many choices are on, in the button's corner so it keeps its size. */
+.filter-trigger-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 var(--text-xs) / 16px var(--mono);
+  text-align: center;
+}
+
+.sidebar-search .search-field[data-empty] [slot='clear'] {
+  display: none;
+}

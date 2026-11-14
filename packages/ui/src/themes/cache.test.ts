@@ -1,0 +1,65 @@
+import { afterEach, expect, it } from 'bun:test';
+
+import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+
+import { themeCache, themeScript } from './cache';
+
+const saved = memoryStorage();
+
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, 'window');
+  Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'CSSStyleSheet');
+});
+
+const page = () => {
+  const replaced: string[] = [];
+  const document: { adoptedStyleSheets: unknown[] } = { adoptedStyleSheets: [] };
+  const window: Window = Object.create(null);
+
+  Object.assign(globalThis, {
+    window,
+    document,
+    CSSStyleSheet: class {
+      replaceSync(css: string) {
+        replaced.push(css);
+      }
+    },
+  });
+
+  return { replaced, document, window };
+};
+
+it('paints the theme drawn last before anything loads', () => {
+  themeCache.setState({ css: ':root{--bg-solid:#fff}', syntax: 'github-light', scheme: 'light' });
+
+  const { replaced, document, window } = page();
+
+  new Function(themeScript)();
+
+  expect(replaced).toEqual([':root{--bg-solid:#fff}']);
+  expect(document.adoptedStyleSheets).toHaveLength(1);
+  expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);
+});
+
+it('paints a theme cached under the earlier key', () => {
+  saved.set('visor:theme', JSON.stringify({ css: ':root{--bg-solid:#000}' }));
+
+  const { replaced } = page();
+
+  new Function(themeScript)();
+
+  expect(replaced).toEqual([':root{--bg-solid:#000}']);
+});
+
+it('keeps the sheet it already drew when the router runs the script again', () => {
+  themeCache.setState({ css: ':root{--bg-solid:#fff}' });
+
+  const { document, window } = page();
+
+  new Function(themeScript)();
+  new Function(themeScript)();
+
+  expect(document.adoptedStyleSheets).toHaveLength(1);
+  expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);
+});

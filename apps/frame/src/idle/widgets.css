@@ -1,0 +1,139 @@
+/*
+ * A card over the photos: its tab card's parts, on a panel of the theme's background as
+ * see-through as the owner chose (`--panel-opacity`, set on `.widgets`), drawn under the parts so
+ * the words stay whole. A blur the owner asked for is set on each card where it's drawn.
+ */
+.widget {
+  position: relative;
+  z-index: 0;
+  container-type: size;
+  margin: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  justify-content: flex-end;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  contain: content;
+}
+
+.widget::before,
+.needs-pill::before,
+.voice.is-docked:not(.is-night)::before {
+  position: absolute;
+  top: var(--ground-top, 0);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  background: var(--bg-solid);
+  opacity: var(--panel-opacity);
+  content: '';
+}
+
+.clock-card {
+  gap: var(--space-1);
+  padding: 20px 28px 22px;
+}
+
+.clock-card-time {
+  /* About 112 px in the default 5 by 3 card. */
+  font-size: clamp(40px, min(28cqw, 50cqh), 200px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+
+.clock-card-date {
+  font-size: clamp(18px, min(6cqw, 11cqh), 32px);
+  font-weight: 500;
+}
+
+.clock-card-weather {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.clock-card-icon {
+  display: inline-flex;
+}
+
+/* The weather now card itself, its border and ground the panel's. */
+.weather-widget > .weather-card {
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+
+/* Over the photos the day's now dot is ringed in the panel's ground. */
+.widget .day-now::after {
+  border-color: var(--bg-solid);
+}
+
+.list-widget {
+  justify-content: flex-start;
+  padding: var(--space-5);
+}
+
+.list-widget-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}
+
+.list-widget-head .card-title {
+  margin-bottom: 0;
+}
+
+/* As many whole rows as fit: one that doesn't wraps into a column past the card's edge. */
+.widget-rows {
+  display: flex;
+  flex: 1 1 auto;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: var(--space-1);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.widget-rows > * {
+  flex: none;
+  width: 100%;
+}
+
+.widget-todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+
+.todo-box.is-quiet {
+  border-color: var(--muted);
+}
+
+.needs-pill {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  align-self: start;
+  justify-self: end;
+  margin: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.needs-pill::before {
+  opacity: var(--panel-strong);
+}

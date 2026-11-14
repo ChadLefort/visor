@@ -1,0 +1,542 @@
+import { afterEach, expect, it } from 'bun:test';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { TranscriptContext } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import type { GhCommand } from '@/server/github/commands';
+import type { Application } from '@/server/runtime/application';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+  settleChat,
+} from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { BoardDoc } from '@/server/workflow/documents';
+import type { Engine } from '@/server/workflow/engine';
+
+import { createChatStarter, parseNewChat } from './actions';
+
+const roots: string[] = [];
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+});
+
+it("opens a chat with a skill's text when its first message is /skill:name, titled as typed", async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-chat-skills-'));
+
+  roots.push(root);
+  await mkdir(join(root, 'pr-description'));
+  await writeFile(
+    join(root, 'pr-description', 'SKILL.md'),
+    '---\nname: pr-description\ndescription: Write PR descriptions.\n---\n\n# PR descriptions\n',
+  );
+
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const createChat = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({ skillsRoot: root, agentsRoot: root }),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+  });
+
+  await createChat({ content: '/skill:pr-description for #42', mode: 'folder' });
+
+  const [chat] = admitted;
+
+  expect(chat?.summary).toBe('/skill:pr-description for #42');
+  expect(chat?.description).toContain('<skill name="pr-description"');
+  expect(chat?.description).toContain('# PR descriptions');
+  expect(chat?.description).toEndWith('for #42');
+});
+
+it('opens a chat with only an image, and still needs one or a message', async () => {
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const createChat = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({
+      skillsRoot: tmpdir(),
+      agentsRoot: join(tmpdir(), 'no-fixture-agents'),
+    }),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+  });
+
+  const image = { mimeType: 'image/png', data: 'iVBORw0KGgo=' } as const;
+
+  await createChat({ content: '', images: [image], mode: 'folder' });
+
+  expect(admitted[0]).toMatchObject({ summary: 'Chat', images: [image] });
+  expect(() => parseNewChat({ content: ' ', mode: 'folder' })).toThrow('an image');
+});
+
+it("keeps a chat's background out of its first message and title, for Visor to read", async () => {
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const createChat = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({
+      skillsRoot: tmpdir(),
+      agentsRoot: join(tmpdir(), 'no-fixture-agents'),
+    }),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+  });
+
+  await createChat({ content: 'Why that?', context: 'The parent chat.', mode: 'folder' });
+
+  expect(admitted[0]).toMatchObject({
+    summary: 'Why that?',
+    description: 'Why that?',
+    sendNote: { context: 'The parent chat.' },
+  });
+});
+
+it('starts a folder chat in a worktree on the board, but not in any other folder', async () => {
+  const worktree = await mkdtemp(join(tmpdir(), 'visor-chat-worktree-'));
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  roots.push(worktree);
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const createChat = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({
+      skillsRoot: tmpdir(),
+      agentsRoot: join(tmpdir(), 'no-fixture-agents'),
+    }),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+    worktrees: async () => [worktree],
+  });
+
+  await createChat({ content: 'About this line', folder: worktree, mode: 'folder' });
+
+  expect(admitted[0]).toMatchObject({ sourceRepo: worktree, workspaceMode: 'folder' });
+  await expect(
+    createChat({ content: 'Elsewhere', folder: tmpdir(), mode: 'folder' }),
+  ).rejects.toThrow('Choose one of your projects');
+  await expect(
+    createChat({ content: 'Branch off', folder: worktree, mode: 'worktree' }),
+  ).rejects.toThrow('Choose one of your projects');
+});
+
+const PULL_URL = 'https://github.com/acme/bookshop/pull/1329';
+
+const pullAnswer = JSON.stringify({
+  data: {
+    viewer: { login: 'owner' },
+    repository: {
+      pullRequest: {
+        repository: { nameWithOwner: 'acme/bookshop' },
+        number: 1329,
+        title: 'Footer links',
+        url: PULL_URL,
+        headRefName: 'PROJ-5334-footer-links',
+        state: 'OPEN',
+      },
+    },
+  },
+});
+
+type Read = (answer: string | Error) => void;
+
+// GitHub through a stand-in gh whose pull request read waits until the test answers it.
+const openWithPull = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-chat-pull-'));
+  const reads: Read[] = [];
+  const readers: ((read: Read) => void)[] = [];
+  const models = createFixtureModels();
+  const requests: TranscriptContext[] = [];
+
+  roots.push(root);
+  models.faux.setResponses(
+    Array.from({ length: 10 }, () => (transcript: TranscriptContext) => {
+      requests.push(transcript);
+
+      return fauxAssistantMessage('Looking.');
+    }),
+  );
+
+  const gh: GhCommand = async (args) => {
+    if (!args.some((arg) => arg.includes('pullRequest(number')))
+      return JSON.stringify({ data: {} });
+
+    const answer = await new Promise<string | Error>((resolve) => {
+      const reader = readers.shift();
+
+      if (reader) reader(resolve);
+      else reads.push(resolve);
+    });
+
+    if (answer instanceof Error) throw answer;
+
+    return answer;
+  };
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+    modelOptions: models.options,
+    integrationCommands: { gh },
+  });
+
+  // Answers the next read, once gh makes it.
+  const answer = async (value: string | Error) => {
+    const read = reads.shift() ?? (await new Promise<Read>((resolve) => readers.push(resolve)));
+
+    read(value);
+  };
+
+  const chat = async (key: string) =>
+    (await app.dashboard()).chats?.find((item) => item.key === key);
+
+  return { app, reads, requests, answer, chat };
+};
+
+const startFromPull = async (app: Application, linkedTicket?: { key: string }) => {
+  const input = NewChatSchema.parse({
+    content: 'Review it',
+    mode: 'folder',
+    links: { pullRequest: PULL_URL, ...(linkedTicket ? { linkedTicket } : {}) },
+  });
+
+  return app.chats.createChat(input, FIXTURE_OWNER);
+};
+
+it('starts a chat from a pull request at once, and links its ticket when GitHub answers', async () => {
+  const { app, requests, answer, chat } = await openWithPull();
+
+  try {
+    // Creation came back while the read waits, which it does until the test answers it.
+    const started = await startFromPull(app);
+
+    await settleChat(app, started.key);
+    expect(requests).toHaveLength(1);
+    expect(started.pullRequests).toEqual([{ number: 1329, url: PULL_URL }]);
+    expect(started.linkedTicket).toBeUndefined();
+
+    await answer(pullAnswer);
+    await eventually(async () => (await chat(started.key))?.linkedTicket?.key === 'PROJ-5334');
+    await app.conversations.message(started.key, 'And the tests?', 'followUp', 'next');
+    await settleChat(app, started.key);
+    expect(requests).toHaveLength(2);
+
+    const [first, next] = requests;
+
+    const system = (request?: TranscriptContext) =>
+      request?.messages.filter((message) => message.role === 'system');
+
+    // The agent hears of it in a note that only appends: the prompt's sections stay as they were,
+    // rather than all being sent again around a new one.
+    expect(system(next)).toEqual(system(first));
+    expect(JSON.stringify(next?.messages)).toContain('This chat is about Jira PROJ-5334');
+    // The note is for the agent; the owner's transcript doesn't show it.
+    expect(JSON.stringify((await app.conversations.snapshot(started.key)).messages)).not.toContain(
+      'Jira PROJ-5334',
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+it('keeps a ticket linked while GitHub was still answering', async () => {
+  const { app, answer, chat, requests } = await openWithPull();
+
+  try {
+    const started = await startFromPull(app);
+
+    await app.conversations.link(started.key, { linkedTicket: { key: 'PROJ-1' } });
+    await answer(pullAnswer);
+
+    // A later chat's ticket lands, so the first one's answer has long been handled.
+    const later = await startFromPull(app);
+
+    await answer(pullAnswer);
+    await eventually(async () => (await chat(later.key))?.linkedTicket?.key === 'PROJ-5334');
+    expect((await chat(started.key))?.linkedTicket).toEqual({ key: 'PROJ-1' });
+    await app.conversations.message(started.key, 'Go on', 'followUp', 'go-on');
+    await settleChat(app, started.key);
+
+    const goOn = requests.find((request) => JSON.stringify(request.messages).includes('Go on'));
+
+    expect(JSON.stringify(goOn?.messages)).not.toContain('Jira PROJ-5334');
+  } finally {
+    await app.close();
+  }
+});
+
+it("keeps the ticket the owner chose, and doesn't ask GitHub for one", async () => {
+  const { app, reads } = await openWithPull();
+
+  try {
+    const started = await startFromPull(app, { key: 'PROJ-1' });
+
+    expect(started.linkedTicket).toEqual({ key: 'PROJ-1' });
+    expect(reads).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
+it("leaves a chat linked to just its pull request when GitHub can't read it", async () => {
+  const { app, answer, chat } = await openWithPull();
+
+  try {
+    const started = await startFromPull(app);
+
+    await answer(new Error('gh is signed out'));
+
+    // A later chat's read lands, so the first one's failure has long been handled.
+    const later = await startFromPull(app);
+
+    await answer(pullAnswer);
+    await eventually(async () => (await chat(later.key))?.linkedTicket?.key === 'PROJ-5334');
+
+    const after = await chat(started.key);
+
+    expect(after?.pullRequests).toEqual([{ number: 1329, url: PULL_URL }]);
+    expect(after?.linkedTicket).toBeUndefined();
+  } finally {
+    await app.close();
+  }
+});
+
+it('tells the agent when the owner links or unlinks, without showing it in the transcript', async () => {
+  const { app, requests } = await openWithPull();
+
+  try {
+    const started = await app.chats.createChat(
+      NewChatSchema.parse({ content: 'Hello', mode: 'folder' }),
+      FIXTURE_OWNER,
+    );
+
+    await settleChat(app, started.key);
+    expect(requests).toHaveLength(1);
+    await app.conversations.link(
+      started.key,
+      ItemLinksSchema.parse({
+        linkedTicket: { key: 'PROJ-3', summary: 'Fix it' },
+        pullRequest: PULL_URL,
+      }),
+    );
+    await app.conversations.link(started.key, { unlinkPullRequest: PULL_URL });
+    await app.conversations.message(started.key, 'Go on', 'followUp', 'go-on');
+    await settleChat(app, started.key);
+    expect(requests).toHaveLength(2);
+
+    const heard = JSON.stringify(requests[1]?.messages);
+
+    expect(heard).toContain('This chat is about Jira PROJ-3 (Fix it)');
+    expect(heard).toContain(`This chat is about pull request ${PULL_URL}.`);
+    expect(heard).toContain(`The owner unlinked pull request ${PULL_URL} from this chat.`);
+    expect(JSON.stringify((await app.conversations.snapshot(started.key)).messages)).not.toContain(
+      'Jira PROJ-3',
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+const gitIn = (cwd: string, ...args: string[]) => {
+  const run = Bun.spawnSync(
+    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', ...args],
+    { cwd },
+  );
+
+  if (run.exitCode !== 0) throw new Error(run.stderr.toString());
+};
+
+// A project with one of its worktrees, and the app on it.
+const openWithWorktree = async (home?: string) => {
+  const root = await realpath(await mkdtemp(join(home ?? tmpdir(), 'visor-chat-worktree-')));
+  const repository = join(root, 'site');
+  const worktree = join(root, '.worktrees', 'fix');
+  const models = createFixtureModels();
+  const requests: TranscriptContext[] = [];
+
+  roots.push(root);
+  gitIn(root, 'init', '-q', '-b', 'main', 'site');
+  gitIn(repository, 'commit', '-q', '--allow-empty', '-m', 'base');
+  gitIn(repository, 'worktree', 'add', '-q', '-b', 'PROJ-12-fix', worktree);
+  models.faux.setResponses(
+    Array.from({ length: 4 }, () => (transcript: TranscriptContext) => {
+      requests.push(transcript);
+
+      return fauxAssistantMessage('Looking.');
+    }),
+  );
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), database: join(root, 'profile', 'state.sqlite') },
+    modelOptions: models.options,
+    ...(home ? { home } : {}),
+  });
+
+  await app.projects.addProject({ path: repository });
+
+  return { app, root, repository, worktree, requests };
+};
+
+it("starts a chat in a project's worktree, as the project's, linked from the first turn", async () => {
+  const { app, root, repository, worktree, requests } = await openWithWorktree();
+
+  try {
+    const chat = await app.chats.createChat(
+      NewChatSchema.parse({
+        content: 'Pick up the review',
+        folder: repository,
+        mode: 'worktree',
+        worktree,
+        links: { linkedTicket: { key: 'PROJ-12' }, pullRequest: PULL_URL },
+      }),
+      FIXTURE_OWNER,
+    );
+
+    // It's the project's chat, so the sidebar lists it under the project, working in the worktree.
+    expect(chat).toMatchObject({
+      repository,
+      workspace: worktree,
+      branch: 'PROJ-12-fix',
+      workspaceMode: 'worktree',
+      linkedTicket: { key: 'PROJ-12' },
+      pullRequests: [{ number: 1329, url: PULL_URL }],
+    });
+    await settleChat(app, chat.key);
+    expect(requests).toHaveLength(1);
+
+    const heard = JSON.stringify(requests[0]);
+
+    const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+      chat.key
+    ];
+
+    expect(heard).toContain('This chat is about Jira PROJ-12.');
+    expect(heard).toContain(PULL_URL);
+    expect(id && (await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT))?.cwd).toBe(
+      worktree,
+    );
+
+    // Only the repository's own worktrees, and a new worktree needs its project.
+    await expect(
+      app.chats.createChat(
+        { content: 'Elsewhere', folder: repository, mode: 'worktree', worktree: root },
+        FIXTURE_OWNER,
+      ),
+    ).rejects.toThrow("Choose one of the project's worktrees.");
+    await expect(
+      app.chats.createChat(
+        { content: 'Elsewhere', folder: worktree, mode: 'worktree' },
+        FIXTURE_OWNER,
+      ),
+    ).rejects.toThrow('Choose one of your projects');
+  } finally {
+    await app.close();
+  }
+});
+
+it("starts the owner's chat in any folder of theirs, plain or a repository, and refuses the rest", async () => {
+  // A home of the test's own, which the app is told is the owner's: never the one the process has.
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-owner-home-')));
+  const { app, requests } = await openWithWorktree(home);
+  const plain = join(home, 'homelab');
+
+  roots.push(home);
+
+  await mkdir(plain, { recursive: true });
+  await mkdir(join(home, '.ssh'), { recursive: true });
+  await symlink(join(home, '.ssh'), join(home, 'keys'));
+
+  try {
+    const chat = await app.chats.createChat(
+      { content: 'Check the stacks', folder: '~/homelab', mode: 'folder' },
+      FIXTURE_OWNER,
+    );
+
+    expect(chat).toMatchObject({ repository: plain, plainFolder: true, workspaceMode: 'folder' });
+    await settleChat(app, chat.key);
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0])).toContain('It is not a git repository');
+
+    for (const [folder, reason] of [
+      ['~/.ssh', 'Hidden folders'],
+      ['~/keys', 'Hidden folders'],
+      ['~', 'is too broad'],
+      ['/etc', "not one of the system's"],
+    ])
+      await expect(
+        app.chats.createChat({ content: 'No', folder, mode: 'folder' }, FIXTURE_OWNER),
+      ).rejects.toThrow(reason);
+  } finally {
+    await app.close();
+  }
+});
+
+it("never lets an agent's or a cron's starter work in a folder outside the owner's projects", async () => {
+  const plain = await realpath(await mkdtemp(join(tmpdir(), 'visor-agent-chosen-')));
+  const admitted: unknown[] = [];
+
+  roots.push(plain);
+
+  const createChat = createChatStarter({
+    engine: () =>
+      ({
+        admit: async (input: Parameters<Engine['admit']>[0]) => {
+          admitted.push(input);
+
+          return { key: input.key };
+        },
+      }) as unknown as Engine,
+    settings: async () => ({
+      skillsRoot: tmpdir(),
+      agentsRoot: join(tmpdir(), 'no-fixture-agents'),
+    }),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+  });
+
+  await expect(createChat({ content: 'Somewhere', folder: plain, mode: 'folder' })).rejects.toThrow(
+    'Choose one of your projects',
+  );
+  expect(admitted).toEqual([]);
+});

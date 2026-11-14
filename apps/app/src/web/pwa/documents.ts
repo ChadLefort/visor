@@ -1,0 +1,107 @@
+import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
+import {
+  INSTANCE_QUERY,
+  NOTIFICATION_ICON,
+  NOTIFICATION_ITEM_PATTERN,
+  pwaIconPath,
+  WORKER_MESSAGE,
+} from '@visor/shared/web-shell';
+
+import { offlineCsp, offlineHtml } from './offline-page';
+
+/**
+ * The icons' sizes, each with the mark's width in it, in whole pixels to each of the mark's. 180 is
+ * the iPhone's home screen icon, which iOS only rounds, so its sphere fills about four fifths of it.
+ * The others are maskable, so the sphere stays inside the central circle those keep.
+ */
+export const ICON_MARKS = { 180: 192, 192: 128, 512: 448 } as const;
+
+export const manifest = {
+  id: '/',
+  name: 'Visor',
+  short_name: 'Visor',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: LAUNCH_BACKGROUND,
+  theme_color: LAUNCH_BACKGROUND,
+  icons: [192, 512].map((size) => ({
+    src: pwaIconPath(size),
+    sizes: `${size}x${size}`,
+    type: 'image/png',
+    purpose: 'any maskable',
+  })),
+};
+
+// No lifecycle takeover: an update waits until existing app windows close.
+export const serviceWorker = `const offlineHtml = ${JSON.stringify(offlineHtml)};
+const APP_PAGE = new RegExp(${JSON.stringify(NOTIFICATION_ITEM_PATTERN)});
+const PLANNING_PAGE = /^\\/(calendar|todos)$/;
+const text = (value) => (typeof value === 'string' ? value : '');
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  event.waitUntil(self.registration.showNotification(text(data.title) || 'Visor', {
+    body: text(data.body),
+    tag: text(data.tag) || undefined,
+    icon: ${JSON.stringify(NOTIFICATION_ICON)},
+    data: { url: text(data.url) }
+  }));
+});
+// Links open app pages only: this instance's, or another instance's over HTTPS.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const value = event.notification.data?.url;
+  if (typeof value !== 'string') return;
+  let url;
+  try { url = new URL(value, self.location.origin); } catch { return; }
+  const page = APP_PAGE.exec(url.pathname);
+  // A reminder opens its event in Calendar or its to-do in To-dos.
+  const planning = PLANNING_PAGE.test(url.pathname);
+  const here = url.origin === self.location.origin;
+  if ((!page && !planning) || (!here && url.protocol !== 'https:')) return;
+  // Tickets, chats and reminders open through the app's router, so a draft in the open window survives.
+  const ticket = here && page ? decodeURIComponent(page[2]) : undefined;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = windows.find((item) => new URL(item.url).origin === self.location.origin);
+    // Another instance's page opens inside this app, not in a Safari sheet.
+    if (!here && app) {
+      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.instance)}, url: url.href });
+      await app.focus();
+    } else if (!here) {
+      await self.clients.openWindow(${JSON.stringify('/?' + INSTANCE_QUERY + '=')} + encodeURIComponent(url.href));
+    } else if (app && planning) {
+      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.page)}, path: url.pathname + url.search });
+      await app.focus();
+    } else if (app) {
+      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.ticket)}, ticket });
+      await app.focus();
+    } else {
+      await self.clients.openWindow(url.href);
+    }
+  })());
+});
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || request.method !== 'GET' || request.mode !== 'navigate') return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/auth/') || url.pathname === '/auth') return;
+  const offline = () => new Response(offlineHtml, {
+    status: 503,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': ${JSON.stringify(offlineCsp)},
+      'X-Content-Type-Options': 'nosniff'
+    }
+  });
+  // A proxy in front answers 502 to 504 while the backend is down or restarting.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  event.respondWith(fetch(request, { cache: 'no-store', signal: controller.signal })
+    .then((response) => (response.status >= 502 && response.status <= 504 ? offline() : response))
+    .catch(offline)
+    .finally(() => clearTimeout(timer)));
+});
+`;

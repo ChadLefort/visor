@@ -1,0 +1,111 @@
+import { defineDoc } from '@earendil-works/pi-durable';
+import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import {
+  type Todo,
+  TodoEditSchema,
+  type TodoInput,
+  TodoInputSchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+  TodoSchema,
+  todoSeries,
+} from '@visor/shared/todo-list';
+
+import type { OwnerPrincipal } from '@/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { changedAt } from '@/server/planning/tombstones';
+
+export type StoredTodo = Todo & { owner: OwnerPrincipal };
+
+// `durable.todos` is taken by a conversation's own todo list.
+export const TodoListDoc = defineDoc<{ todos: Record<string, StoredTodo>; order: string[] }>({
+  kind: 'durable.todo-list',
+  version: 1,
+  ...LATEST_DOC_OPTIONS,
+  initial: () => ({ todos: {}, order: [] }),
+});
+
+type StoredTodos = Record<string, StoredTodo>;
+
+/** The series a schedule or link naming `id` follows: its to-do's, or `id` once that's gone. */
+export const namedSeries = (todos: StoredTodos, id: string) => {
+  const named = Object.hasOwn(todos, id) ? todos[id] : undefined;
+
+  return named ? todoSeries(named) : id;
+};
+
+/**
+ * What a schedule or link naming a to-do means now: that to-do while it's open, or else the open
+ * occurrence of its series, found even once the occurrence it named is completed or deleted.
+ */
+export const todoLinks = (todos: StoredTodos) => {
+  const open = new Map<string, StoredTodo>();
+
+  for (const todo of Object.values(todos))
+    if (!todo.completedAt && !open.has(todoSeries(todo))) open.set(todoSeries(todo), todo);
+
+  return (id: string) => {
+    const named = Object.hasOwn(todos, id) ? todos[id] : undefined;
+
+    return named && !named.completedAt
+      ? named
+      : (open.get(named ? todoSeries(named) : id) ?? named);
+  };
+};
+
+// Parsing makes nested values independent of a transaction's document proxies.
+export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);
+
+const TODO_ERROR =
+  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs.';
+
+// Empty optional fields are the same as none sent, so an edit clears them.
+const normalized = (todo: TodoInput): TodoInput => ({
+  title: todo.title,
+  notes: todo.notes,
+  ...(todo.dueAt === undefined ? {} : { dueAt: todo.dueAt }),
+  ...(todo.timeZone === undefined ? {} : { timeZone: todo.timeZone }),
+  ...(todo.repeat === undefined ? {} : { repeat: todo.repeat }),
+  ...(todo.conversationKeys?.length ? { conversationKeys: todo.conversationKeys } : {}),
+  ...(todo.urls?.length ? { urls: todo.urls } : {}),
+});
+
+export const parseTodo = (input: unknown) =>
+  normalized(parseRequest(TodoInputSchema, input, TODO_ERROR));
+
+export const parseTodoEdit = (input: unknown) => {
+  const { revision, ...todo } = parseRequest(TodoEditSchema, input, TODO_ERROR);
+
+  return { ...normalized(todo), revision };
+};
+
+export const parseTodoRevision = (input: unknown) =>
+  parseRequest(TodoRevisionSchema, input, 'Provide the current to-do revision.');
+
+export const parseTodoMove = (input: unknown) =>
+  parseRequest(TodoMoveSchema, input, 'Name the to-do to move before, or null for the end.');
+
+export const requireTodo = (
+  todo: StoredTodo | undefined,
+  owner: OwnerPrincipal,
+  revision?: number,
+) => {
+  if (!todo || todo.owner.id !== owner.id) {
+    throw new WorkflowControlError('invalid-request', 'To-do not found.');
+  }
+
+  if (revision !== undefined && todo.revision !== revision) {
+    throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
+  }
+
+  return todo;
+};
+
+export const bumpRevision = (todo: StoredTodo, now: string) => {
+  if (todo.revision >= Number.MAX_SAFE_INTEGER) {
+    throw new WorkflowControlError('unavailable', 'The to-do revision limit has been reached.');
+  }
+
+  todo.revision++;
+  todo.updatedAt = changedAt(now, todo.updatedAt);
+};

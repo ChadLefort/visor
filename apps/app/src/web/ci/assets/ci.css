@@ -1,0 +1,204 @@
+.ticket-links {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.header-link {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* A chip that knows where its ticket or pull request stands splits in two: the key, then the
+   status on a tint of its stage color, still one link. */
+.header-link:has(> .status-label) {
+  overflow: hidden;
+  padding-right: 0;
+}
+.header-link > .status-label {
+  align-self: stretch;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-3);
+  border-left: 1px solid var(--border);
+  background: var(--stage-soft);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.header-link[data-hovered],
+a.header-link:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.header-link-group {
+  display: inline-flex;
+  min-width: 0;
+}
+
+/* A to-do's or event's title, cut short so one long name leaves room for the rest. */
+.header-link-title {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A chat's chip drops its link from an × at its end, shown on hover or keyboard focus and always
+   on touch. */
+.header-link-group > .header-link-remove {
+  display: none;
+  min-width: 30px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.header-link-group:hover > .header-link-remove,
+.header-link-group:focus-within > .header-link-remove {
+  display: inline-grid;
+}
+
+.header-link-group:hover > .header-link,
+.header-link-group:focus-within > .header-link {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+@media (hover: none) {
+  .header-link-group > .header-link-remove {
+    display: inline-grid;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .header-link-group > .header-link {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+.push-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+/* A conversation with several pull requests picks whose checks show, each with its own state. */
+.checks-pulls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.checks-pull {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.checks-pull[data-hovered] {
+  color: var(--text);
+}
+
+.checks-pull[data-selected] {
+  border-color: var(--border-strong);
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.checks-pull[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A pull request in the header's menu: its state in the icon column, beside the first line, then
+   repo#number with where it stands at the far end, and its title below. */
+.run-actions-menu .pull-state-icon {
+  align-self: start;
+  margin-top: 2px;
+}
+
+.pulls-menu-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pulls-menu-label > .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulls-menu-label > .status-label {
+  flex: none;
+}
+
+.pulls-menu-unknown {
+  align-self: start;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.container-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.container-chip > span,
+.resource-link > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-link {
+  max-width: 100%;
+}
+
+.resource-menu [slot='description'] {
+  overflow-wrap: anywhere;
+}
+
+.resource-menu [slot='label'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.container-chip > svg,
+.container-chip > button {
+  flex-shrink: 0;
+}

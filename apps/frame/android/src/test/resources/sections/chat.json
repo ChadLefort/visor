@@ -1,0 +1,26 @@
+{
+  "title": "Porch lights at sunset",
+  "running": true,
+  "messages": [
+    {
+      "id": "m1",
+      "from": "owner",
+      "text": "Can the porch lights come on at sunset?"
+    },
+    {
+      "id": "m2",
+      "from": "visor",
+      "text": "Yes. I can add a Home Assistant automation that turns on the porch lights at sunset and off at 11 PM."
+    },
+    {
+      "id": "m3",
+      "from": "owner",
+      "text": "Weekdays only."
+    },
+    {
+      "id": "m4",
+      "from": "visor",
+      "text": "Setting it up for Monday to Friday now."
+    }
+  ]
+}

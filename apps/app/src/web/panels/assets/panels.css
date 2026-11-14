@@ -1,0 +1,743 @@
+/* Full pages for GitHub and Jira: list pages, item pages with a sidebar, and their shared parts. */
+.main-content:has(> .page) {
+  max-width: none;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-5);
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: var(--space-6) 0 var(--space-8);
+}
+.page-wide {
+  width: min(100%, 1320px);
+}
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.page-title h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.page-title-detail {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.page-actions .search-field {
+  flex: 0 1 auto;
+  width: 420px;
+  min-width: 0;
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+.page-actions .search-field input {
+  font-size: var(--input-text);
+}
+/* Tabs, then the filters that narrow the open tab. */
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.page-toolbar .page-tabs {
+  align-self: center;
+}
+.page-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.page-tabs {
+  align-self: flex-start;
+}
+.page-tabs .segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  text-decoration: none;
+}
+.page-tabs .segment:hover {
+  color: var(--text);
+}
+.page-tabs .segment[aria-current='page'] {
+  background: var(--panel-light);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.page-empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Cards of rows, like GitHub's lists. */
+/* A skeleton keeps the page's rhythm between its parts. */
+.page-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.page-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.page-card-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.page-card-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.page-card-heading .mono {
+  color: var(--text);
+}
+.page-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-rows > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 120ms;
+}
+a.page-row:hover {
+  background: var(--surface-hover);
+}
+a.page-row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.page-row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.page-row-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.page-row:hover .page-row-title {
+  color: var(--accent);
+}
+.page-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.page-row-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-row-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+.page-row-linked {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+/* Item pages. */
+.page-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.page-crumbs a {
+  color: var(--muted);
+}
+.page-crumbs a:hover {
+  color: var(--accent);
+}
+.page-crumbs > :last-child {
+  color: var(--text);
+}
+/* A link's tap area reaches past its text without moving the row. */
+@media (pointer: coarse) {
+  .page-crumbs a {
+    position: relative;
+  }
+  .page-crumbs a::after {
+    content: '';
+    position: absolute;
+    inset: -11px calc(-1 * var(--space-1));
+  }
+}
+.page-underline-tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow: auto hidden;
+  box-shadow: inset 0 -1px var(--border);
+  scrollbar-width: none;
+}
+.page-underline-tabs a {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.page-underline-tabs a:hover {
+  color: var(--text);
+}
+.page-underline-tabs a[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+.page-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: var(--space-6);
+}
+.page-columns[hidden] {
+  display: none;
+}
+.page-aside {
+  position: sticky;
+  /* Below the pinned top bar, where there is one. */
+  top: calc(var(--topbar-height, 0px) + var(--space-4));
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.page-aside-section {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.page-aside-section h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* A section's title, anything that qualifies it, then its own actions at the right edge. */
+.aside-heading {
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 28px;
+}
+.aside-heading .badge {
+  font-size: var(--text-xs);
+}
+.aside-heading-action {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+.aside-heading-action:first-of-type {
+  margin-left: auto;
+}
+.aside-heading-action[data-hovered] {
+  color: var(--text);
+}
+.aside-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.aside-link:hover {
+  color: var(--accent);
+}
+.aside-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.aside-facts {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+}
+.aside-fact-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.aside-fact-row dt {
+  color: var(--muted);
+}
+.aside-fact-row dd {
+  margin: 0;
+  min-width: 0;
+}
+.aside-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.aside-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.avatar-initials {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--panel-light);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.reviewer-list {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reviewer-list li {
+  display: grid;
+  /* The avatar, the name, asking again or taking the request back, and where they stand. */
+  grid-template-columns: 24px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  font-size: var(--text-sm);
+}
+.reviewer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reviewer-state {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+}
+.reviewer-state[data-state='approved'] {
+  color: var(--teal);
+}
+.reviewer-state[data-state='changes'] {
+  color: var(--red);
+}
+.reviewer-action {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+}
+.reviewer-action[data-hovered] {
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .reviewer-action {
+    width: 44px;
+    height: 44px;
+  }
+}
+.reviewer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.avatar-image {
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--panel-light);
+  object-fit: cover;
+}
+.avatar-empty {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+/* Item page headers: title, state pill and facts. */
+.pull-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.pull-header-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3);
+  min-width: min(100%, 420px);
+}
+.pull-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pull-number {
+  color: var(--dim);
+  font-weight: 400;
+}
+.pull-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.issue-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.issue-key > .mono {
+  margin-right: var(--space-1);
+}
+.pull-status-row {
+  display: contents;
+}
+.pull-refresh-phone {
+  display: none;
+}
+.pull-refresh-wide {
+  display: contents;
+}
+.pull-header-meta strong {
+  color: var(--text);
+}
+.pull-state-pill,
+.run-state-pill,
+.issue-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Conversations: description, comments and review threads. */
+.feed {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.feed-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.feed-card[data-review='approved'] {
+  border-color: var(--accent-border);
+}
+.feed-card[data-review='changes'] {
+  border-color: var(--danger-border);
+}
+.feed-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.feed-card-heading strong {
+  color: var(--text);
+}
+.feed-card-heading time {
+  margin-left: auto;
+  color: var(--dim);
+}
+.feed-card-body {
+  margin: 0;
+  padding: var(--space-4);
+}
+.feed-thread-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-composer {
+  display: grid;
+  gap: var(--space-3);
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+.feed-composer textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+}
+.feed-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.thread-comments {
+  display: grid;
+}
+.thread-comment {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+.thread-comment + .thread-comment {
+  border-top: 1px solid var(--border-subtle);
+}
+.thread-comment-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.thread-comment-heading time {
+  color: var(--dim);
+}
+
+/* Linked chats and runs. */
+.panel-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.panel-linked {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.panel-linked h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* "+ Link" sits in the heading beside Start a chat, as short as its icon buttons, or a full touch
+   target on touch. */
+.aside-heading .panel-linked-add {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+}
+
+@media (hover: none) {
+  .aside-heading .panel-linked-add {
+    min-height: 44px;
+  }
+}
+.panel-linked-list {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-linked-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.panel-linked-item {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2);
+  color: var(--text);
+  text-align: left;
+}
+.panel-linked-summary {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-aside {
+    position: static;
+    order: -1;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+}
+@media (max-width: 760px) {
+  .page {
+    padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
+  }
+  .page-actions {
+    width: 100%;
+  }
+  .page-actions .search-field {
+    flex: 1;
+  }
+  .page-row {
+    flex-wrap: wrap;
+  }
+  .page-row-main {
+    flex-basis: calc(100% - 40px);
+  }
+  .page-row-side {
+    flex-wrap: wrap;
+    padding-left: 34px;
+  }
+  .page-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .page-tabs .segment {
+    flex-shrink: 0;
+    padding-inline: var(--space-3);
+    white-space: nowrap;
+  }
+  .page-underline-tabs a {
+    padding-inline: var(--space-3);
+  }
+  .page-underline-tabs a > svg {
+    display: none;
+  }
+  .pull-header h1 {
+    font-size: var(--text-xl);
+  }
+  /* Refresh moves up beside the status, and the labelled actions share the row evenly. A Jira
+     issue's refresh stays in the row at its own size. */
+  .pull-status-row {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pull-refresh-phone {
+    display: inline-flex;
+  }
+  .pull-refresh-wide {
+    display: none;
+  }
+  .pull-header .page-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .pull-header .page-actions > .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-row {
+    transition: none;
+  }
+}
+.feed-card-collapsible > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.feed-card-collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+.feed-card-collapsible > summary::before {
+  content: '›';
+  display: inline-block;
+  width: 1ch;
+  font: 18px/1 var(--mono);
+}
+.feed-card-collapsible[open] > summary::before {
+  transform: rotate(90deg);
+}
+.feed-card-collapsible:not([open]) > summary {
+  border-bottom: 0;
+}
+.feed-card-collapsible > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

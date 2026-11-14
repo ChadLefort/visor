@@ -1,0 +1,319 @@
+import { describe, expect, test } from 'bun:test';
+
+import { attachDesktopHost, type DesktopHost } from './host';
+import { createDesktopLifecycle } from './lifecycle';
+import { classifyNavigation, nativeNavigationRules, ownedOrigin } from './navigation';
+import { createTrustedClaim } from './protocol';
+
+const deferred = () => {
+  let resolve = () => {};
+
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+
+  return { promise, resolve };
+};
+
+describe('desktop navigation', () => {
+  const origin = 'http://127.0.0.1:54231';
+
+  test('uses only an explicit private loopback origin', () => {
+    expect(ownedOrigin(`${origin}/`)).toBe(origin);
+
+    for (const value of [
+      'http://localhost:54231/',
+      'http://127.0.0.1/',
+      `${origin}/path`,
+      `${origin}/?secret=x`,
+      'https://example.com/',
+    ]) {
+      expect(() => ownedOrigin(value)).toThrow();
+    }
+
+    expect(JSON.parse(nativeNavigationRules(origin))).toEqual(['^*', `${origin}/*`]);
+    expect(
+      JSON.parse(nativeNavigationRules(origin, [origin, 'https://visor-tower.example.com'])),
+    ).toEqual(['^*', `${origin}/*`, 'https://visor-tower.example.com/*']);
+  });
+  test('distinguishes exact-origin navigation and vetted web links', () => {
+    expect(classifyNavigation(`${origin}/tickets?q=one`, origin)).toBe('owned');
+
+    for (const url of [
+      'https://example.com/path',
+      'http://127.0.0.1:54232/',
+      'https://127.0.0.1:54231/',
+      'http://127.0.0.1.evil.test:54231/',
+    ]) {
+      expect(classifyNavigation(url, origin)).toBe('external');
+    }
+
+    for (const url of [
+      'file:///tmp/secret',
+      'javascript:alert(1)',
+      'durable://claim',
+      'https://user:secret@example.com/',
+      '//example.com',
+      'https://example.com\\evil',
+      'https://example.com/\n',
+      undefined,
+      {},
+    ]) {
+      expect(classifyNavigation(url, origin)).toBe('reject');
+    }
+  });
+});
+
+const drainingLifecycle = (calls: string[], closing: ReturnType<typeof deferred>) =>
+  createDesktopLifecycle(
+    {
+      rejectNewRequests: () => {
+        calls.push('reject');
+      },
+      close: async () => {
+        calls.push('close');
+        await closing.promise;
+        calls.push('release');
+      },
+    },
+    () => {
+      calls.push('quit');
+    },
+  );
+
+const failingLifecycle = (calls: string[], failure: string) => {
+  const operation = (name: string) => {
+    calls.push(name);
+
+    if (name === failure) throw new Error(name);
+  };
+
+  return createDesktopLifecycle(
+    {
+      rejectNewRequests: () => operation('reject'),
+      close: async () => {
+        operation('close');
+        operation('release');
+      },
+    },
+    () => operation('quit'),
+  );
+};
+
+describe('desktop lifecycle', () => {
+  test('vetoes shutdown synchronously, drains once, releases lock, then quits', async () => {
+    const calls: string[] = [];
+    const closing = deferred();
+    const lifetime = drainingLifecycle(calls, closing);
+    const first = lifetime.shutdown();
+
+    expect(lifetime.shutdown()).toBe(first);
+    expect(calls).toEqual(['reject']);
+    expect(() => lifetime.assertRunning()).toThrow();
+    await Promise.resolve();
+    expect(calls).toEqual(['reject', 'close']);
+    closing.resolve();
+    await first;
+    expect(calls).toEqual(['reject', 'close', 'release', 'quit']);
+    expect(lifetime.state).toBe('closed');
+  });
+  test('reentrant quit while closing the request gate shares cleanup', async () => {
+    let reentry: Promise<void> | undefined;
+    let closes = 0;
+
+    const lifecycle = createDesktopLifecycle(
+      {
+        rejectNewRequests: () => {
+          reentry = lifecycle.shutdown();
+        },
+        close: async () => {
+          closes += 1;
+        },
+      },
+      () => {},
+    );
+
+    const pending = lifecycle.shutdown();
+
+    expect(reentry).toBe(pending);
+    await pending;
+    expect(closes).toBe(1);
+  });
+  test.each(['reject', 'close', 'release'])('fails closed when %s fails', async (failure) => {
+    const calls: string[] = [];
+    const lifetime = failingLifecycle(calls, failure);
+
+    await expect(lifetime.shutdown()).rejects.toThrow(failure);
+    expect(lifetime.state).toBe('failed');
+    expect(calls).not.toContain('quit');
+
+    if (failure !== 'release') expect(calls).not.toContain('release');
+  });
+});
+
+test('trusted claim returns exactly once and issuer failure cannot reissue', async () => {
+  const claim = createTrustedClaim(
+    async () => ({ claim: 'fixture' }),
+    () => {},
+  );
+
+  expect(await claim()).toEqual({ claim: 'fixture' });
+  await expect(claim()).rejects.toThrow('consumed');
+
+  const failed = createTrustedClaim(
+    async () => {
+      throw new Error('issuer failed');
+    },
+    () => {},
+  );
+
+  await expect(failed()).rejects.toThrow('issuer failed');
+  await expect(failed()).rejects.toThrow('consumed');
+});
+
+test('claim is private, consumed before awaiting, and rejected during shutdown', async () => {
+  const pending = deferred();
+  let running = true;
+
+  const claim = createTrustedClaim(
+    async () => {
+      await pending.promise;
+
+      return { claim: 'fixture-only' };
+    },
+    () => {
+      if (!running) throw new Error('closing');
+    },
+  );
+
+  const first = claim();
+
+  await expect(claim()).rejects.toThrow('consumed');
+  running = false;
+  pending.resolve();
+  await expect(first).rejects.toThrow('closing');
+});
+
+type FakeHostState = {
+  beforeQuit: (event: { response?: { allow: boolean } }) => void;
+  escape: () => void;
+  toggle: () => void;
+  fullscreen: boolean;
+};
+
+const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
+  createWindow: () => ({
+    setFullScreen: (enabled) => {
+      state.fullscreen = enabled;
+      calls.push(`fullscreen:${enabled}`);
+    },
+    isFullScreen: () => state.fullscreen,
+  }),
+  onBeforeQuit: (handler) => {
+    state.beforeQuit = handler;
+  },
+  onQuit: () => {},
+  onEscape: (handler) => {
+    state.escape = handler;
+  },
+  onToggleFullScreen: (handler) => {
+    state.toggle = handler;
+  },
+  openExternal: () => {
+    calls.push('external');
+
+    return true;
+  },
+  quit: () => {
+    const event = {};
+
+    state.beforeQuit(event);
+    expect(event).toEqual({});
+    calls.push('quit');
+  },
+  reportShutdownFailure: () => {
+    calls.push('failure');
+  },
+});
+
+const fakeApplication = (calls: string[]) => ({
+  origin: 'http://127.0.0.1:54231',
+  claimSession: async () => ({ claim: 'fixture' }),
+  rejectNewRequests: () => {
+    calls.push('reject');
+  },
+  close: async () => {
+    calls.push('close');
+    calls.push('release');
+  },
+});
+
+test('fake host supports native Escape, fullscreen menu and cancelled quit', async () => {
+  const calls: string[] = [];
+
+  const state: FakeHostState = {
+    beforeQuit: () => {},
+    escape: () => {},
+    toggle: () => {},
+    fullscreen: false,
+  };
+
+  const desktop = attachDesktopHost(fakeApplication(calls), fakeHost(calls, state));
+
+  expect(state.fullscreen).toBe(false);
+  expect(calls).toEqual([]);
+  state.escape();
+  state.toggle();
+  expect(calls).toEqual(['fullscreen:false', 'fullscreen:true']);
+  expect(desktop.openExternal('file:///tmp/secret')).toBe(false);
+  expect(desktop.openExternal('https://example.com')).toBe(true);
+
+  const event = {};
+
+  state.beforeQuit(event);
+  expect(event).toEqual({ response: { allow: false } });
+  expect(calls.at(-1)).toBe('reject');
+  await desktop.lifecycle.shutdown();
+  expect(calls.slice(-4)).toEqual(['reject', 'close', 'release', 'quit']);
+  expect(() => desktop.openExternal('https://example.com')).toThrow();
+});
+
+test('Restart Backend stops it, then opens Visor again as the window quits; a failed stop does neither', async () => {
+  const run = async (failing: boolean) => {
+    const calls: string[] = [];
+    let stop: (restart?: boolean) => Promise<void> = async () => {};
+
+    const state: FakeHostState = {
+      beforeQuit: () => {},
+      escape: () => {},
+      toggle: () => {},
+      fullscreen: false,
+    };
+
+    attachDesktopHost(
+      {
+        ...fakeApplication(calls),
+        stopBackend: async () => {
+          calls.push('stop');
+
+          if (failing) throw new Error('drain failed');
+        },
+      },
+      {
+        ...fakeHost(calls, state),
+        onStopBackend: (callback) => {
+          stop = callback;
+        },
+        relaunch: () => {
+          calls.push('relaunch');
+        },
+      },
+    );
+    await stop(true);
+
+    return calls;
+  };
+
+  expect(await run(false)).toEqual(['stop', 'relaunch', 'reject', 'close', 'release', 'quit']);
+  expect(await run(true)).toEqual(['stop', 'failure']);
+});

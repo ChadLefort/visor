@@ -1,0 +1,123 @@
+import { randomBytes } from 'node:crypto';
+import { constants } from 'node:fs';
+import { lstat, open } from 'node:fs/promises';
+
+import { isLoopbackHost } from '@visor/shared/network';
+import type { SettingsValues } from '@visor/shared/settings';
+import { eq } from 'drizzle-orm';
+
+import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
+import { account, owner, secrets, user } from '@/server/database/schema';
+import { createSqliteFacade } from '@/server/database/sqlite-facade';
+import { privateFilePath } from '@/server/files/private-files';
+import { initializeSettings } from '@/server/settings/repository';
+import { defaultSettings, parseSettings } from '@/server/settings/settings';
+
+import { createAuthEngine } from '../engine';
+import { type DeviceOptions, enrollLocalDevice } from '../local-device';
+import { type LocalOwnerName, validateLocalOwnerName } from '../policy';
+
+const validatePasswordlessSettings = (input: SettingsValues = defaultSettings()) => {
+  const settings = parseSettings(input);
+
+  if (!isLoopbackHost(new URL(settings.origin).hostname) || !isLoopbackHost(settings.host))
+    throw new Error('A passwordless owner requires an exact loopback bind and origin.');
+
+  return settings;
+};
+
+const startLocalAuth = (store: OwnedStore, origin: string, secret: string, name: LocalOwnerName) =>
+  store.access.run(async () => {
+    const initialized = createAuthEngine({ store, origin, secret, bootstrap: name });
+
+    await initialized.session(new Headers());
+
+    return initialized;
+  });
+
+const createdOwner = (store: OwnedStore, id: string) => {
+  const created = store.db
+    .select({ id: user.id, username: user.username, name: user.name })
+    .from(user)
+    .where(eq(user.id, id))
+    .get();
+
+  if (!created?.username) throw new Error('Named owner creation did not complete.');
+
+  return { id: created.id, username: created.username, name: created.name };
+};
+
+const initializePasswordlessOwner = async (
+  store: OwnedStore,
+  input: {
+    device: DeviceOptions;
+    owner: LocalOwnerName;
+    settings?: SettingsValues;
+  },
+) => {
+  const name = validateLocalOwnerName(input.owner);
+  const settings = validatePasswordlessSettings(input.settings);
+  const secret = randomBytes(48).toString('base64url');
+  const auth = await startLocalAuth(store, settings.origin, secret, name);
+  let credential: { remove: () => Promise<void> } | undefined;
+
+  try {
+    return await createSqliteFacade(store.connection, store.access).transaction(async () => {
+      if (
+        store.db.select().from(user).limit(1).get() ||
+        store.db.select().from(owner).limit(1).get() ||
+        store.db.select().from(account).limit(1).get()
+      )
+        throw new Error('Existing accounts cannot be claimed by local setup.');
+
+      const result = await auth.bootstrap();
+
+      store.db.insert(owner).values({ singleton: 1, userId: result.id }).run();
+      store.db.insert(secrets).values({ name: 'betterAuth', value: secret }).run();
+      await initializeSettings(store, settings);
+      credential = await enrollLocalDevice(store, result.id, input.device);
+
+      return createdOwner(store, result.id);
+    });
+  } catch (error) {
+    if (credential) await credential.remove();
+
+    throw error;
+  }
+};
+
+export const bootstrapLocalProfile = async (input: {
+  database: string;
+  device: DeviceOptions;
+  owner: LocalOwnerName;
+  settings?: SettingsValues;
+}) => {
+  validateLocalOwnerName(input.owner);
+  validatePasswordlessSettings(input.settings);
+
+  const identity = await input.device.identity();
+  const database = await privateFilePath(input.database, identity.uid, true);
+
+  const fresh = await open(
+    database,
+    constants.O_CREAT | constants.O_EXCL | constants.O_RDWR | constants.O_NOFOLLOW,
+    0o600,
+  );
+
+  const created = await fresh.stat();
+
+  await fresh.close();
+
+  const store = await openOwnedStore({ database });
+
+  try {
+    const current = await lstat(store.path);
+
+    if (created.dev !== current.dev || created.ino !== current.ino)
+      throw new Error('Fresh profile identity changed. Existing profiles cannot be claimed.');
+
+    return await initializePasswordlessOwner(store, input);
+  } finally {
+    await store.close();
+  }
+};

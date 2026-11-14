@@ -1,0 +1,90 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { copyLocal, parseDestination, remoteCommands } from './copy';
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+});
+
+const tempFolder = async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-ha-copy-'));
+
+  folders.push(folder);
+
+  return folder;
+};
+
+test('host:path goes over SSH, and anything else is a local folder', () => {
+  expect(parseDestination('ha@homeassistant:/config')).toEqual({
+    kind: 'remote',
+    host: 'ha@homeassistant',
+    path: '/config',
+  });
+  expect(parseDestination('/srv/ha/config')).toEqual({ kind: 'local', path: '/srv/ha/config' });
+  expect(parseDestination('./ha:config').kind).toBe('local');
+  expect(() => parseDestination(undefined)).toThrow('configuration.yaml');
+  expect(() => parseDestination('  ')).toThrow('configuration.yaml');
+});
+
+test('replaces the integration in a local config folder, leaving the rest alone', async () => {
+  const config = await tempFolder();
+  const old = join(config, 'custom_components', 'visor');
+
+  await writeFile(join(config, 'configuration.yaml'), 'default_config:\n');
+  await mkdir(join(config, 'custom_components', 'other'), { recursive: true });
+  await mkdir(old, { recursive: true });
+  await writeFile(join(old, 'stale.py'), '');
+  await mkdir(join(old, '__pycache__'));
+  await writeFile(join(old, '__pycache__', 'api.cpython-314.pyc'), '');
+
+  const target = await copyLocal(config);
+  const files = await readdir(target);
+
+  expect(files).toContain('manifest.json');
+  expect(files).not.toContain('stale.py');
+  // Home Assistant's own cache stays, since it may belong to another user.
+  expect(files).toContain('__pycache__');
+  expect((await readdir(join(config, 'custom_components'))).sort()).toEqual(['other', 'visor']);
+  expect(JSON.parse(await readFile(join(target, 'manifest.json'), 'utf8')).domain).toBe('visor');
+});
+
+test('refuses a folder that is not a Home Assistant config folder', async () => {
+  const folder = await tempFolder();
+
+  await expect(copyLocal(folder)).rejects.toThrow('no configuration.yaml');
+  expect(await readdir(folder)).toEqual([]);
+});
+
+test('over SSH it packs the folder, then checks the config and replaces all but the cache', () => {
+  const { pack, unpack } = remoteCommands(
+    { host: 'ha', path: "/home/o'neil/config/" },
+    '/src/visor',
+  );
+
+  expect(pack).toEqual([
+    'tar',
+    '--no-xattrs',
+    '--exclude',
+    '__pycache__',
+    '-czf',
+    '-',
+    '-C',
+    '/src',
+    'visor',
+  ]);
+  expect(unpack).toEqual([
+    'ssh',
+    'ha',
+    [
+      "test -f '/home/o'\\''neil/config/configuration.yaml'",
+      "mkdir -p '/home/o'\\''neil/config/custom_components/visor'",
+      "find '/home/o'\\''neil/config/custom_components/visor' -mindepth 1 -maxdepth 1 ! -name __pycache__ -exec rm -rf {} +",
+      "tar -xzf - -C '/home/o'\\''neil/config/custom_components'",
+    ].join(' && '),
+  ]);
+});

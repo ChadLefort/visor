@@ -1,0 +1,113 @@
+import {
+  JiraAssigneeInputSchema,
+  JiraCommentInputSchema,
+  JiraTransitionInputSchema,
+} from '@visor/shared/jira-panel';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { Hono } from 'hono';
+import * as z from 'zod';
+
+import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
+
+import { READ_FAILED } from './panel';
+
+const ISSUE = '/jira/issues/:key';
+const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+
+// A board by Jira's id; left out, the default board.
+const boardQuery = queryOf(z.object({ board: z.optional(BOARD_ID) }));
+const boardParam = paramOf(z.object({ id: BOARD_ID }));
+
+// Without an API token there's no Jira to ask, which the connection says rather than failing.
+const connection = async ({ jira }: Panels, signal: AbortSignal) => {
+  try {
+    return await jira().connection(signal);
+  } catch (error) {
+    if (!(error instanceof WorkflowControlError)) throw error;
+
+    return { connected: false, error: error.message };
+  }
+};
+
+// Avatars load through the backend so the page keeps its same-origin image policy.
+const avatar = async ({ jira }: Panels, request: Request, url: string) => {
+  const image = await jira().avatar(url, request.signal);
+
+  return new Response(image.body, {
+    headers: {
+      'Content-Type': image.type,
+      'Cache-Control': 'private, max-age=86400',
+    },
+  });
+};
+
+export const createJiraImageRoutes = (panels: Panels) =>
+  new Hono<ApiEnv>().get('/jira/avatar', (c) =>
+    avatar(panels, c.req.raw, c.req.query('u') ?? '').catch((error: unknown) => {
+      if (error instanceof WorkflowControlError) throw error;
+
+      return new Response(null, { status: 404 });
+    }),
+  );
+
+export const createJiraRoutes = (panels: Panels) => {
+  const { jira, jiraBoards: boards } = panels;
+
+  return new Hono<ApiEnv>()
+    .onError(panelFailure(READ_FAILED))
+    .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
+    .get('/jira/boards', async (c) => c.json(await boards.list(c.req.raw.signal)))
+    .get('/jira/boards/search', search, async (c) => {
+      const query = c.req.valid('query').q.trim();
+
+      if (!query || query.length > 100 || /\p{Cc}/u.test(query))
+        throw new WorkflowControlError('invalid-request', 'Search for up to 100 characters.');
+
+      return c.json(await boards.search(query, c.req.raw.signal));
+    })
+    .post('/jira/boards/refresh', async (c) => c.json(await boards.refresh(c.req.raw.signal)))
+    .post('/jira/boards/:id/open', boardParam, async (c) =>
+      c.json(await boards.open(c.req.valid('param').id, c.req.raw.signal)),
+    )
+    .post('/jira/boards/:id/default', boardParam, async (c) =>
+      c.json(await boards.setDefault(c.req.valid('param').id, c.req.raw.signal)),
+    )
+    .get('/jira/issues/board', boardQuery, async (c) =>
+      c.json(await jira().board(c.req.valid('query').board, c.req.raw.signal)),
+    )
+    .get('/jira/issues/board/subtasks', boardQuery, async (c) =>
+      c.json(await jira().subtasks(c.req.valid('query').board, c.req.raw.signal)),
+    )
+    .get('/jira/issues/search', search, async (c) =>
+      c.json(await jira().search(c.req.valid('query').q, c.req.raw.signal)),
+    )
+    .get(ISSUE, ticket, async (c) =>
+      c.json(await jira().issue(c.req.valid('param').key, c.req.raw.signal)),
+    )
+    .get(`${ISSUE}/users`, ticket, search, async (c) =>
+      c.json(
+        await jira().users(c.req.valid('param').key, c.req.valid('query').q, c.req.raw.signal),
+      ),
+    )
+    .get(`${ISSUE}/transitions`, ticket, async (c) =>
+      c.json(await jira().transitions(c.req.valid('param').key, c.req.raw.signal)),
+    )
+    .post(`${ISSUE}/comments`, ticket, jsonBody(JiraCommentInputSchema), async (c) => {
+      await jira().comment(c.req.valid('param').key, c.req.valid('json').body);
+
+      return c.json(ok);
+    })
+    .post(`${ISSUE}/transitions`, ticket, jsonBody(JiraTransitionInputSchema), async (c) => {
+      await jira().transition(c.req.valid('param').key, c.req.valid('json').id);
+
+      return c.json(ok);
+    })
+    .post(`${ISSUE}/assignee`, ticket, jsonBody(JiraAssigneeInputSchema), async (c) => {
+      await jira().assign(c.req.valid('param').key, c.req.valid('json').accountId);
+
+      return c.json(ok);
+    });
+};
+
+export type JiraApp = ReturnType<typeof createJiraRoutes>;

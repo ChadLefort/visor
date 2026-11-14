@@ -1,0 +1,968 @@
+/*
+ * The frame drawn at its own size, 1280 by 800 with 80 px cells and the frame's type sizes, then
+ * scaled whole with one transform. Sizes here are the frame's pixels, not the page's, so they match
+ * the frame's own stylesheets rather than the app's type scale.
+ *
+ * Colors follow Visor's theme through the app's tokens, as the frame's do; the frame's own fixed
+ * colors are in `frame-settings.css`.
+ */
+.frame-stage-box {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.frame-stage-frame {
+  position: relative;
+  box-sizing: content-box;
+  overflow: hidden;
+  border: 6px solid var(--frame-bezel);
+  border-radius: 14px;
+}
+
+.frame-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  background: var(--bg-solid) center / cover no-repeat;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+  transform-origin: 0 0;
+}
+
+.frame-stage[data-night] {
+  display: grid;
+  place-items: center;
+  background: var(--frame-night);
+}
+
+.frame-stage-night {
+  color: var(--dim);
+  font-size: 200px;
+  font-weight: 200;
+}
+
+/* The frame's header: row 0, one 80 px cell high. */
+.frame-stage-header {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  height: 80px;
+  padding: 0 15px;
+}
+
+.frame-stage-sentinel {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--frame-sentinel);
+  box-shadow: inset 0 0 0 13px var(--frame-sentinel-ring);
+}
+
+.frame-stage-time {
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.frame-stage-date {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.frame-stage-tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: 64px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: 19px;
+}
+
+.frame-stage-tabs > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.frame-stage-tabs > span[data-on] {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* A tab's area chips, under the header as the frame draws them: 48 px chips, 8 px below. */
+.frame-stage-chips {
+  position: absolute;
+  /* Over the grid, whose row 0 runs under the chips. */
+  z-index: 1;
+  top: 80px;
+  right: 16px;
+  left: 16px;
+  display: flex;
+  gap: 10px;
+  height: 48px;
+  overflow: hidden;
+}
+
+.frame-stage-chips button {
+  margin: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.frame-stage-chips :is(span, button) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.frame-stage-chips [data-on] {
+  border-color: var(--accent-border);
+  background: var(--panel-light);
+  color: var(--accent);
+}
+
+/* The grid over the stage: 16 by 10 cells, row 0 under the header. */
+.frame-grid {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * Under area chips the frame fits rows 1 to 9 into what's left: 79 by 72 px cells from 152 px
+ * down, 16 px apart, so the grid here is drawn the same and cards land exactly where it puts them.
+ */
+.frame-grid[data-chips] {
+  top: 72px;
+  right: auto;
+  bottom: auto;
+  left: 8px;
+  width: 1264px;
+  height: 720px;
+}
+
+.frame-grid[data-drop-target] {
+  outline: 6px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+.frame-grid-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(10, 1fr) / repeat(16, 1fr);
+  pointer-events: none;
+}
+
+.frame-grid-cells span {
+  border-right: 1px dashed var(--border-subtle);
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+/* A card fills its cells less 8 px each side, as on the frame. */
+.frame-grid-card,
+.frame-wall-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.frame-grid-card {
+  cursor: grab;
+  outline: none;
+  /* A finger on a card drags it; anywhere else the page scrolls. */
+  touch-action: none;
+}
+
+.frame-grid-card[data-picked] .fc {
+  border: 4px solid var(--accent);
+}
+
+.frame-grid-card[data-overlap] .fc {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.frame-grid-card[data-focus-visible] .fc {
+  outline: 4px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.frame-grid-resize {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 20px;
+  height: 20px;
+  border-right: 4px solid var(--accent);
+  border-bottom: 4px solid var(--accent);
+  border-bottom-right-radius: 8px;
+  opacity: 0;
+  cursor: nwse-resize;
+}
+
+.frame-grid-card[data-picked] .frame-grid-resize,
+.frame-grid-card:hover .frame-grid-resize {
+  opacity: 1;
+}
+
+/* A card's face, in the frame's own sizes. */
+.fc {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 15px 19px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 17px;
+  background: var(--panel);
+}
+
+.frame-stage[data-photo] .fc {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--bg-solid) var(--fc-panel-opacity), transparent);
+}
+
+.frame-stage[data-blur] .fc {
+  -webkit-backdrop-filter: blur(var(--fc-panel-blur));
+  backdrop-filter: blur(var(--fc-panel-blur));
+}
+
+.fc-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 21px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.fc-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.fc-body:has(.fc-rows, .fc-lines) {
+  justify-content: flex-start;
+}
+
+.fc-muted {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.fc-big {
+  font-size: 56px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.fc-bigger {
+  font-size: 64px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.fc-value {
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+/* A small device: a chip, its name and state. */
+.fc-chip {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.fc-tile[data-domain='light'] .fc-chip {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.fc-tile[data-domain='climate'] .fc-chip {
+  background: var(--panel-dark);
+  color: var(--blue);
+}
+
+.fc-tile-name {
+  overflow: hidden;
+  font-size: 19px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-tile-state {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* A small device's control under its header: cover buttons, an action, or a toggle. */
+.fc-chevron {
+  flex: none;
+  color: var(--dim);
+}
+
+/* A cover's buttons: up, stop when it can, down; 40 px boxes like the header's icon, 10 px apart. */
+.fc-controls {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.fc-controls span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* A vacuum's first two routines, side by side, each name cut short when it must be. */
+.fc-routines {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.fc-routines .fc-action {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  line-height: 46px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A lock's or scene's one button, across the card. */
+.fc-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-dark);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.fc-toggle {
+  position: relative;
+  align-self: flex-start;
+  width: 64px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.fc-toggle span {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.fc-toggle[data-on] {
+  background: var(--accent);
+}
+
+.fc-toggle[data-on] span {
+  left: 32px;
+}
+
+/* A dimmable light: its name and level, a 22 px track with the steps marked, the steps as buttons. */
+/*
+ * Every card with the shared header: the same 48 px icon box at the same offset and the title
+ * beside it, whatever the card's size; its controls start 12 px under it, with 12 px or more below.
+ */
+.fc-light {
+  justify-content: flex-start;
+  gap: 12px;
+  /* A 2-row card under room chips is 128 px tall: this leaves 13 px under a 40 px control row. */
+  padding: 14px 18px 12px;
+}
+
+.fc-light-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  height: 48px;
+  min-width: 0;
+}
+
+/* The title level with the icon box's top, the status under it; both inside its 48 px. */
+.fc-head-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  height: 48px;
+}
+
+.fc-head-text[data-alone] {
+  justify-content: center;
+}
+
+.fc-head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+}
+
+.fc-head-title .fc-tile-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 21px;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-head-status {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-light-head .fc-chip,
+.fc-light-main .fc-chip {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+}
+
+.fc-track {
+  position: relative;
+  flex: none;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-dark);
+}
+
+.fc-track-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+
+.fc-mark {
+  position: absolute;
+  background: var(--border-strong);
+}
+
+.fc-mark[data-axis='x'] {
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.fc-mark[data-axis='y'] {
+  right: 25%;
+  left: 25%;
+  height: 2px;
+  margin-bottom: -1px;
+}
+
+.fc-step-buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.fc-step-buttons span {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.fc-step-buttons span[data-on] {
+  border-color: var(--accent-border);
+  background: var(--panel-light);
+  color: var(--accent);
+}
+
+.fc-light-main {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  min-height: 0;
+}
+
+.fc-light-main .fc-column {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.fc-light-main .fc-bar {
+  position: relative;
+  flex: 0 1 45%;
+  width: auto;
+}
+
+.fc-light-main .fc-bar > span:not(.fc-mark) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* A thermostat's dial, minus and plus, and its modes. */
+.fc-dial-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.fc-dial-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.fc-dial {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  max-height: 100%;
+}
+
+.fc-dial path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+.fc-dial-track {
+  stroke: var(--border-subtle);
+}
+
+.fc-dial-fill {
+  stroke: var(--blue);
+}
+
+.fc-dial-wrap[data-mode='heat'] .fc-dial-fill {
+  stroke: var(--orange);
+}
+
+.fc-dial-knob {
+  fill: var(--text);
+}
+
+.fc-dial text {
+  text-anchor: middle;
+}
+
+.fc-dial-action {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.fc-dial-target {
+  fill: var(--text);
+  font-size: 34px;
+  font-weight: 300;
+}
+
+.fc-dial-now {
+  fill: var(--dim);
+  font-size: 9px;
+}
+
+.fc-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 57px;
+  height: 57px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.fc-modes {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  height: 57px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 13px;
+  background: var(--panel-dark);
+}
+
+.fc-modes span {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--dim);
+}
+
+.fc-modes span[data-on] {
+  background: var(--blue);
+  color: var(--on-accent);
+}
+
+.fc-dial-wrap[data-mode='heat'] .fc-modes span[data-on] {
+  background: var(--orange);
+}
+
+.fc-dial-steps {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 24px;
+}
+
+.fc-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.fc-split {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+}
+
+.fc-column {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.fc-graph {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+}
+
+/* A sensor: its value under the title, the graph across the right, out to the card's edges. */
+.fc-sensor {
+  position: relative;
+  justify-content: flex-start;
+}
+
+.fc-sensor .fc-graph {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 38%;
+  width: auto;
+  height: 62%;
+  min-height: 0;
+}
+
+.fc-graph-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.fc-graph-area {
+  fill: var(--accent);
+  fill-opacity: 0.25;
+}
+
+.fc-bar {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  width: 56px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--panel-dark);
+}
+
+.fc-bar > span:not(.fc-mark) {
+  width: 100%;
+  background: var(--frame-warm-white);
+}
+
+/* The weather now: the temperature and condition on its sky band, the feels-like line under it. */
+.fc-sky {
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fc-sky-band {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--frame-sky-text);
+}
+
+.fc-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.fc-ground,
+.fc-shapes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+}
+
+.fc-ground {
+  left: 0;
+  width: 100%;
+}
+
+.fc-weather-temp {
+  position: relative;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.fc-weather-text {
+  position: relative;
+  margin-top: 6px;
+  color: var(--frame-sky-text-soft);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.fc-weather-more {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.fc-hours {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+
+.fc-hours > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+}
+
+/* A list row: 56 px, as on the frame. */
+.fc-rows,
+.fc-lines {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fc-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 19px;
+}
+
+.fc-row:last-child {
+  border-bottom: 0;
+}
+
+.fc-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-row-meta {
+  flex: none;
+  color: var(--dim);
+  font-size: 16px;
+}
+
+.fc-row-meta[data-warn] {
+  color: var(--warning);
+}
+
+.fc-line {
+  flex: none;
+  height: 12px;
+  margin: 22px 0;
+  border-radius: 6px;
+  background: var(--border-subtle);
+}
+
+.fc-video {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--frame-camera);
+  color: var(--frame-camera-text);
+}
+
+.fc-live {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--frame-camera-badge);
+  font-size: 17px;
+}
+
+.fc-live span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.fc-clock {
+  font-size: 96px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+/* A server card's preview: its three meters, yellow from 80% and red from 90%. */
+.fc-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-meter {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 64px;
+  align-items: center;
+  column-gap: 14px;
+  font-size: 19px;
+}
+
+.fc-meter > span:first-child {
+  color: var(--muted);
+}
+
+.fc-meter > span:last-child {
+  font-weight: 500;
+  text-align: right;
+}
+
+.fc-meter-track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--border-subtle);
+}
+
+.fc-meter-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: light-dark(oklch(from var(--blue) 0.55 0.15 h), oklch(from var(--blue) 0.6 0.11 h));
+}
+
+.fc-meter[data-tone='warning'] .fc-meter-track > span {
+  background: var(--warning);
+}
+
+.fc-meter[data-tone='danger'] .fc-meter-track > span {
+  background: var(--danger);
+}

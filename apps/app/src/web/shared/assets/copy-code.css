@@ -1,0 +1,9 @@
+.copy-code {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.copy-code input {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,134 @@
+.code-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.code-field-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.code-field-language {
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.4 var(--mono);
+}
+
+.code-field-bar .vim-mode {
+  margin-left: auto;
+}
+
+/* The box the other fields have, holding CodeMirror or its stand-in. */
+.code-field-box {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--file-editor-fg, var(--text));
+  font: var(--input-text) / 1.6 var(--mono);
+  font-variant-ligatures: none;
+}
+
+.code-field-box[data-invalid] {
+  border-color: var(--danger);
+}
+
+/* A ring after Tab; with Vim on it always shows while typing, in the mode's color. */
+:root[data-tab-focus] .code-field-box:focus-within,
+.code-field[data-vim] .code-field-box:has(.cm-content:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.code-field[data-vim='insert'] .code-field-box:has(.cm-content:focus) {
+  outline-color: var(--accent);
+}
+
+.code-field[data-vim^='visual'] .code-field-box:has(.cm-content:focus) {
+  outline-color: var(--warning);
+}
+
+/* Two lines to start, growing with each command up to eight, then it scrolls. */
+.code-field-box .cm-editor {
+  min-height: calc(2 * 1.6em + 2 * var(--space-2));
+  max-height: calc(8 * 1.6em + 2 * var(--space-2));
+  color: inherit;
+  font: inherit;
+}
+
+.code-field-box .cm-editor.cm-focused {
+  outline: none;
+}
+
+/* Fills the box, so a click below the last line still lands in the text. */
+.code-field-box .cm-scroller {
+  flex: 1;
+  min-height: 0;
+  font: inherit;
+  line-height: inherit;
+  overflow: auto;
+}
+
+.code-field-box .cm-content {
+  padding: var(--space-2) 0;
+}
+
+.code-field-box .cm-line {
+  padding: 0 var(--space-3) 0 var(--space-2);
+}
+
+.code-field-box .cm-gutters {
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--dim);
+}
+
+.code-field-box .cm-gutterElement,
+.code-field-stand-in-numbers > span {
+  min-width: 2ch;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  text-align: right;
+}
+
+.code-field-box .cm-placeholder {
+  color: var(--dim);
+}
+
+.code-field-box .cm-cursor {
+  border-left-color: var(--text);
+}
+
+.code-field-box .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+
+/* The stand-in draws the same numbers and text, so the field doesn't move when CodeMirror arrives. */
+.code-field-stand-in {
+  display: flex;
+  min-height: calc(2 * 1.6em + 2 * var(--space-2));
+  max-height: calc(8 * 1.6em + 2 * var(--space-2));
+  overflow: hidden;
+}
+
+.code-field-stand-in-numbers {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-2);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--dim);
+}
+
+.code-field-stand-in-text {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

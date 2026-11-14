@@ -1,0 +1,47 @@
+.route-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(100% - 32px, 640px);
+  margin: 12dvh auto;
+  text-align: center;
+}
+.route-state h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.route-state p {
+  margin: 0;
+  color: var(--muted);
+}
+.route-state-icon {
+  color: var(--muted);
+}
+.route-state-danger {
+  color: var(--danger);
+}
+.route-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.route-state-details {
+  width: 100%;
+  margin-top: var(--space-4);
+  text-align: left;
+}
+.route-state-details pre {
+  max-height: 320px;
+  margin: var(--space-3) 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-xs) / 1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

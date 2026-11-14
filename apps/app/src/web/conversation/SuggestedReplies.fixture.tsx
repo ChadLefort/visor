@@ -1,0 +1,163 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { Message } from '@visor/shared/types';
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
+import { setVimMode } from '@/web/keys/vim-preference';
+import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+
+import '@/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+
+import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '@/web/router/search';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { useVimNavigation } from '@/web/vim/useVimNavigation';
+
+import { activitySnapshot } from './activity-data.fixture';
+import { Conversation } from './Conversation';
+
+const base = activitySnapshot('waiting', '');
+
+/** The session, settings and models the conversation reads, beside the dashboard. */
+export const seedSuggestedReplies = (client: QueryClient) => {
+  client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+  client.setQueryData(SETTINGS_KEY, settingsFixture);
+  client.setQueryData(modelCatalogKey(base.ticket.key), {
+    models: [base.agent.model],
+    workspace: { path: null, branch: null },
+  });
+};
+
+const offer = (id: string, replies: string[], question?: string): Message => ({
+  id,
+  role: 'tool',
+  text: 'Shown under your answer.',
+  toolCallId: id,
+  toolName: 'suggest_replies',
+  toolPhase: 'result',
+  toolArguments: JSON.stringify({ question, replies }),
+});
+
+// Two turns that each ended on an offer; the owner already answered the first. A `legacy` offer is
+// one from before the agent named the question it answers.
+const initial = (legacy: boolean): ConversationSnapshot => ({
+  ...base,
+  ticket: { ...base.ticket, kind: 'chat', status: 'waiting' },
+  messages: [
+    { id: 'ask', role: 'user', text: 'The login redirect is broken.' },
+    { id: 'plan', role: 'assistant', text: 'I can patch the fallback or rewrite the redirect.' },
+    offer('first-offer', ['Patch the fallback', 'Rewrite the redirect']),
+    { id: 'pick', role: 'user', text: 'Patch the fallback' },
+    { id: 'done', role: 'assistant', text: 'Patched. Want tests or a pull request next?' },
+    offer(
+      'latest-offer',
+      ['Add a test first', 'Open the pull request', 'Stop here'],
+      legacy ? undefined : 'Tests or a pull request next?',
+    ),
+  ],
+});
+
+/**
+ * The backend takes the message and the next snapshot carries it, with Visor working on a reply.
+ * `sent` holds what reached it.
+ */
+export const suggestedRepliesBackend = (hold = false) => {
+  const sent: string[] = [];
+  const held: (() => void)[] = [];
+
+  const handleRequest = async (request: Request) => {
+    if (request.method !== 'POST' || !new URL(request.url).pathname.endsWith('/messages'))
+      return Response.json({ error: 'Unexpected fixture request.' }, { status: 404 });
+
+    const { content } = (await request.json()) as { content: string };
+
+    sent.push(content);
+
+    // `?hold` keeps each send going until `release` lets it through.
+    if (hold) await new Promise<void>((resolve) => held.push(resolve));
+
+    setTimeout(() => window.dispatchEvent(new CustomEvent('fixture-sent', { detail: content })));
+
+    return Response.json({ ok: true });
+  };
+
+  return { sent, handleRequest, release: () => held.shift()?.() };
+};
+
+/** Two turns of a conversation that each ended on suggested replies. */
+export const SuggestedRepliesFixture = ({ legacy = false }: { legacy?: boolean }) => {
+  const [snapshot, setSnapshot] = useState(() => initial(legacy));
+
+  useVimNavigation();
+
+  useEffect(() => {
+    const deliver = (event: Event) => {
+      const text = event instanceof CustomEvent ? String(event.detail) : '';
+
+      setSnapshot((current) => ({
+        ...current,
+        ticket: { ...current.ticket, status: 'running' },
+        messages: [
+          ...current.messages,
+          { id: `sent-${current.messages.length}`, role: 'user', text },
+        ],
+      }));
+    };
+
+    window.addEventListener('fixture-sent', deliver);
+
+    return () => window.removeEventListener('fixture-sent', deliver);
+  }, []);
+
+  return (
+    <main id="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+      <Conversation snapshot={snapshot} />
+    </main>
+  );
+};
+
+const root = document.getElementById('root');
+
+if (root) {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+  const search = new URLSearchParams(location.search);
+  const backend = suggestedRepliesBackend(search.has('hold'));
+
+  client.setQueryData(DASHBOARD_KEY, dashboard);
+  seedSuggestedReplies(client);
+  window.fetch = Object.assign(
+    (input: RequestInfo | URL, init?: RequestInit) =>
+      backend.handleRequest(new Request(new URL(String(input), location.origin), init)),
+    { preconnect: fetch.preconnect },
+  );
+  Object.assign(window, { suggestedReplies: { sent: backend.sent, release: backend.release } });
+  setVimMode(search.has('vim'));
+
+  const router = createRouter({
+    routeTree: createRootRoute({
+      validateSearch: DashboardSearchSchema,
+      component: SuggestedRepliesFixture,
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  createRoot(root).render(
+    <PreferencesProvider>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PreferencesProvider>,
+  );
+}

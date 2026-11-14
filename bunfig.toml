@@ -1,0 +1,224 @@
+# Scripts, tests and the dev server never read .env files.
+env = false
+
+# Packages link from the top of node_modules; apps/app/desktop/stage.ts and Vite's chunk rules expect it.
+[install]
+linker = "hoisted"
+
+[test]
+preload = ["./apps/app/src/test-setup.ts"]
+# Other agents' checkouts of this repository live here.
+pathIgnorePatterns = [".claude/**", ".cache/**", "**/dist/**"]
+
+[fmt]
+printWidth = 100
+singleQuote = true
+semi = true
+sortImports = true
+sortTailwindcss = true
+sortPackageJson = true
+ignorePatterns = [
+  # Other agents' checkouts of this repository, as for tests.
+  ".claude/**",
+  "apps/app/src/routeTree.gen.ts",
+  ".research/**",
+  ".tools/**",
+  ".tanstack/**",
+  "**/dist/**",
+  ".cache/**",
+  ".output/**",
+  "apps/app/storybook-static/**",
+  "apps/app/perf/build/**",
+  "apps/app/perf/results/**",
+  "apps/app/e2e/.build/**",
+  "**/fonts/*",
+  # Skills agents read, some kept close to their upstream text; padded tables only cost tokens.
+  "apps/app/desktop/skills/**",
+  # Written by `bun run design:system`, which its test compares byte for byte.
+  "packages/design-system/tokens.json",
+  # Written by `bun run brand:build`, which `bun run brand:check` compares byte for byte.
+  "packages/design-system/assets/Logos/sentinel-*.svg",
+  "packages/design-system/components/Cover/preview.html",
+  "packages/brand/renders.json",
+  # Written by `bun run --cwd apps/frame sections`, which its test compares byte for byte.
+  "apps/frame/android/src/test/resources/sections/**",
+]
+
+[lint]
+plugins = ["oxlint-plugin-react-doctor"]
+ignorePatterns = [
+  "apps/app/src/routeTree.gen.ts",
+  ".research/**",
+  ".tools/**",
+  ".tanstack/**",
+  "**/dist/**",
+  ".cache/**",
+  ".output/**",
+  "apps/app/storybook-static/**",
+  "apps/app/perf/build/**",
+  "apps/app/e2e/.build/**",
+]
+
+[lint.rules]
+# Counts code only, so blank lines and comments never push a function over.
+"max-lines-per-function" = ["error", { max = 80, skipBlankLines = true, skipComments = true }]
+"react-doctor/only-export-components" = "warn"
+"react-doctor/async-await-in-loop" = "warn"
+"react-doctor/server-sequential-independent-await" = "warn"
+"react-doctor/prefer-dynamic-import" = "warn"
+# A keyboard-first app opens its dialogs and fields ready to type.
+"react-doctor/no-autofocus" = "off"
+# The lists it flags are short, so a Set or Map buys nothing.
+"react-doctor/js-set-map-lookups" = "off"
+"react/rules-of-hooks" = "error"
+"react/exhaustive-deps" = "error"
+"react/static-components" = "error"
+"react/use-memo" = "error"
+"react/void-use-memo" = "error"
+"react/preserve-manual-memoization" = "error"
+"react/incompatible-library" = "error"
+"react/immutability" = "error"
+"react/globals" = "error"
+"react/refs" = "error"
+"react/set-state-in-effect" = "error"
+"react/error-boundaries" = "error"
+"react/purity" = "error"
+"react/set-state-in-render" = "error"
+"react/unsupported-syntax" = "error"
+"react/config" = "error"
+"react/gating" = "error"
+
+# Test suites are one long describe, so size doesn't apply to them.
+[[lint.overrides]]
+files = [
+  "**/*.test.{ts,tsx}",
+  "**/*.fixture.{ts,tsx}",
+  "**/*.stories.tsx",
+  "**/*.bench.ts",
+  "**/*.e2e.ts",
+  "**/*.visual.ts",
+  "**/*.browser.ts",
+  "apps/cli/tests/**",
+  "packages/cli-shared/tests/**",
+]
+
+[lint.overrides.rules]
+"max-lines-per-function" = "off"
+
+# A test never works out a path from the home folder: run from a folder that doesn't load the test
+# home, it would write to or delete the real one. A test makes its own folder with mkdtemp and hands
+# it to the code under test.
+[[lint.overrides]]
+files = [
+  "**/*.test.{ts,tsx}",
+  "**/*.fixture.{ts,tsx}",
+  "**/*.e2e.ts",
+  "**/*.visual.ts",
+  "**/*.browser.ts",
+  "apps/cli/tests/**",
+  "packages/cli-shared/tests/**",
+]
+
+[lint.overrides.rules]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "ImportSpecifier[imported.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's folder. Make a folder with mkdtemp and pass it in." },
+  { selector = "VariableDeclarator > ObjectPattern > Property[key.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's folder. Make a folder with mkdtemp and pass it in." },
+  { selector = "CallExpression[callee.property.name=/^(homedir|userInfo)$/]", message = "A test must not find the owner's home. Make a folder with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
+  { selector = "VariableDeclarator[init.object.name=/^(process|Bun)$/][init.property.name='env'] > ObjectPattern > Property[key.name=/^(HOME|USERPROFILE)$/]", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
+  # Git given no folder runs in the checkout, whose history and state a test can't count on.
+  { selector = "CallExpression[callee.property.name=/^(spawn|spawnSync)$/][arguments.length=1] > ArrayExpression.arguments[elements.0.value='git']:not([elements.1.value=/^(init|-C)$/])", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
+  { selector = "TaggedTemplateExpression[tag.object.name='Bun'][tag.property.name='$'][quasi.quasis.0.value.raw=/^git /]:not(MemberExpression[property.name='cwd'] > .object)", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
+]
+
+# Functions that were already over 80 lines when the limit arrived, capped so they can't keep growing.
+[[lint.overrides]]
+files = [
+  "apps/browser-extension/src/capture/picker.ts",
+  "apps/browser-extension/src/capture/screenshot.ts",
+  "apps/browser-extension/src/connection/backend.ts",
+  "apps/browser-extension/src/connection/bindings.ts",
+  "apps/browser-extension/src/control/controller.ts",
+  "apps/browser-extension/src/control/dom.ts",
+  "apps/browser-extension/src/worker.ts",
+  "packages/cli-shared/src/views/dev-containers/useDevContainers.ts",
+  "packages/cli-shared/src/views/worktrees/create/WorktreeCreate.tsx",
+  "apps/app/desktop/electrobun-host.ts",
+  "apps/app/desktop/helper-bundles.ts",
+  "packages/editor/src/tabs/EditorTabs.tsx",
+  "apps/app/src/desktop/interaction-preload.ts",
+  "apps/app/src/server/browser-extension/control-service.ts",
+  "apps/app/src/server/browser-extension/control.ts",
+  "apps/app/src/server/browser-extension/pairing.ts",
+  "apps/app/src/server/browser-extension/route.ts",
+  "apps/app/src/server/code/search/finders.ts",
+  "apps/app/src/server/github/panel.ts",
+  "apps/app/src/server/google/account.ts",
+  "apps/app/src/server/link/browser-extension.ts",
+  "apps/app/src/server/vault/bitwarden.ts",
+  "apps/app/src/web/ci/MobileJobHeading.tsx",
+  "apps/app/src/web/conversation/composer/useComposerDraft.ts",
+]
+
+[lint.overrides.rules]
+"max-lines-per-function" = ["error", { max = 400, skipBlankLines = true, skipComments = true }]
+
+# Fixtures, Storybook metadata and route files are not Fast Refresh component modules.
+[[lint.overrides]]
+files = [
+  "**/*.fixture.tsx",
+  "**/*.stories.tsx",
+  "apps/app/.storybook/preview.tsx",
+  "apps/app/src/routes/**",
+]
+
+[lint.overrides.rules]
+"react-doctor/only-export-components" = "off"
+
+# Servers, build scripts and CLIs do things in order on purpose, and nothing there waits on a render.
+[[lint.overrides]]
+files = [
+  "apps/app/src/server/**",
+  "apps/app/src/build/**",
+  "tooling/**",
+  "packages/brand/tooling/**",
+  "packages/design-system/tooling/**",
+  "apps/app/src/demo/**",
+  "apps/app/src/desktop/**",
+  "apps/app/src/dev-demo.ts",
+  "apps/app/e2e/**",
+  "playwright.config.ts",
+  "playwright.e2e.config.ts",
+  "**/*.server.ts",
+  "apps/app/desktop/**",
+  "apps/cli/**",
+  "packages/cli-shared/**",
+]
+
+[lint.overrides.rules]
+"react-doctor/async-await-in-loop" = "off"
+"react-doctor/server-sequential-independent-await" = "off"
+
+# The whole editor package loads lazily, so its imports are already split from the app.
+[[lint.overrides]]
+files = ["packages/editor/src/**"]
+
+[lint.overrides.rules]
+"react-doctor/prefer-dynamic-import" = "off"
+
+# OpenTUI has no Fast Refresh or DOM; its compiler rules still apply.
+[[lint.overrides]]
+files = ["apps/cli/**/*.{ts,tsx}", "packages/cli-shared/**/*.{ts,tsx}"]
+[lint.overrides.rules]
+"react-doctor/only-export-components" = "off"
+"no-unused-vars" = "error"
+"typescript/consistent-type-imports" = "error"
+"react/todo" = "error"
+"react/invariant" = "error"
+"react/syntax" = "error"
+"react/component-hook-factories" = "error"
+"react/rule-suppression" = "error"

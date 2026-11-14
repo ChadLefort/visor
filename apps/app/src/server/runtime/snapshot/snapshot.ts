@@ -1,0 +1,178 @@
+import type { Models } from '@earendil-works/pi-ai/models';
+import {
+  type ConversationId,
+  InboxDoc,
+  type InboxItem,
+  LiveDoc,
+  type LiveState,
+  type Tx,
+} from '@earendil-works/pi-durable';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { readSendMessage } from '@visor/shared/send-notes';
+import type { ShellCommand } from '@visor/shared/shell-command';
+import { type LiveTool, type Message, type PendingMessage, type Ticket } from '@visor/shared/types';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
+
+import { HandOffsDoc, visibleHandOffs } from '@/server/chats/hand-offs';
+import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/documents';
+import { readTicket } from '@/server/conversations/tickets';
+import { readAgentStatus } from '@/server/models/agent';
+import type { ProviderUsageSelection } from '@/server/models/usage/provider-usage';
+import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '@/server/workflow/documents';
+import { AgentsDoc, agentStatus } from '@/server/workflow/subagents/documents';
+
+import { readSessionUsage } from './session-usage';
+import { snapshotMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
+
+const PAGE = TRANSCRIPT_PAGE;
+
+// The messages of `pages` pages of entries before the latest `skip`, and whether any are older.
+const readMessages = async (tx: Tx, id: ConversationId, pages: number, skip = 0) => {
+  const page = await tx.scanEntries(
+    { conversationId: id, order: 'descending' },
+    PAGE * pages + skip,
+  );
+
+  const entries = page.items.slice(skip);
+  const shells: Record<string, ShellCommand> = {};
+  const running: Record<string, ShellCommand> = {};
+
+  for (const entry of entries) {
+    if (entry.kind !== SHELL_ENTRY) continue;
+
+    const initial = entry.data as ShellCommand;
+    const stored = await tx.doc(ShellCommandDoc, id, initial.requestId, initial);
+    const { task: _task, ...shell } = stored;
+
+    // A running command's message stays as it started, so it doesn't change with every line of
+    // output; that goes beside the messages until it ends.
+    if (shell.status === 'running') running[String(entry.id)] = shell;
+
+    shells[String(entry.id)] = shell.status === 'running' ? initial : shell;
+  }
+
+  return {
+    messages: snapshotMessages(entries, shells),
+    ...(page.next ? { earlier: true as const } : {}),
+    ...(Object.keys(running).length ? { shells: running } : {}),
+  };
+};
+
+/** Older messages than the latest page shows, `pages` pages of them, for a reader scrolling up. */
+export const readEarlier = async (tx: Tx, id: ConversationId, pages: number) => {
+  const { shells: _shells, ...earlier } = await readMessages(tx, id, pages, PAGE);
+
+  return earlier;
+};
+
+// The latest visible messages and in-flight output of one conversation, primary or subagent.
+export const readTranscript = async (
+  tx: Tx,
+  id: ConversationId,
+): Promise<{
+  messages: Message[];
+  earlier?: true;
+  shells?: Record<string, ShellCommand>;
+  partial: string;
+  tools: LiveTool[];
+}> => {
+  const latest = await readMessages(tx, id, 1);
+  const live = await tx.doc(LiveDoc, id);
+
+  return {
+    ...latest,
+    partial:
+      live.generation?.message?.content
+        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+        .join('') ?? '',
+    tools:
+      live.tools
+        ?.filter((tool) => tool.status !== 'done')
+        .map((tool) => ({
+          id: tool.callId,
+          name: tool.name,
+          arguments: '',
+          output: tool.output ?? '',
+        })) ?? [],
+  };
+};
+
+// What the turn is doing while nothing shows yet: since when, thinking, or waiting to retry.
+const responseActivity = async (tx: Tx, live: LiveState) => {
+  const run = live.run;
+
+  if (!run) return undefined;
+
+  const startedAt = (await tx.task(run.taskId))?.startedAt;
+  const { generation } = live;
+
+  return {
+    id: String(run.taskId),
+    ...(startedAt ? { since: new Date(startedAt).toISOString() } : {}),
+    ...(generation?.message?.content.some((block) => block.type === 'thinking')
+      ? { thinking: true as const }
+      : {}),
+    ...(generation?.retry ? { retryAt: new Date(generation.retry.at).toISOString() } : {}),
+  };
+};
+
+// A message waiting for the next boundary, as the owner wrote it.
+const pendingMessage = (item: Exclude<InboxItem, { mode: 'write' }>): PendingMessage => {
+  const { content } = item;
+
+  return {
+    id: String(item.id),
+    mode: item.mode,
+    ...readSendMessage(userText(content), item.entry),
+    images:
+      typeof content === 'string' ? 0 : content.filter((block) => block.type === 'image').length,
+  };
+};
+
+export const readSnapshot = async (
+  tx: Tx,
+  id: ConversationId,
+  {
+    models,
+    workflow,
+    contextTokens,
+    providerUsage,
+    archived,
+  }: {
+    models: Models;
+    /** Names the ticket's stages. */
+    workflow: WorkflowConfig;
+    contextTokens: number;
+    providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
+    /** Marks the ticket archived while it is, as the dashboard no longer lists it then. */
+    archived: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
+  },
+): Promise<ConversationSnapshot> => {
+  // oxlint-disable-next-line react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap.
+  const ticket = await archived(tx, await readTicket(tx, id, workflow));
+  const live = await tx.doc(LiveDoc, id);
+  const inbox = await tx.doc(InboxDoc, id);
+  const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
+
+  return {
+    ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
+    agents: await Promise.all(
+      agents.map(async ({ conversationId: _conversationId, call: _call, ...agent }) => ({
+        ...agent,
+        status: await agentStatus(tx, agent),
+      })),
+    ),
+    todos: (await tx.doc(TodosDoc, id)).items.map((item) => ({ ...item })),
+    artifacts: (await tx.doc(ArtifactsDoc, id)).items.map((item) => ({
+      ...item,
+      versions: [...item.versions],
+    })),
+    handOffs: visibleHandOffs((await tx.doc(HandOffsDoc, id)).items),
+    agent: await readAgentStatus(tx, id, models, contextTokens, providerUsage),
+    ticket,
+    ...(await readTranscript(tx, id)),
+    pending: inbox.items.filter(isOwnerMessage).map(pendingMessage),
+    usage: await readSessionUsage(tx, id),
+  };
+};

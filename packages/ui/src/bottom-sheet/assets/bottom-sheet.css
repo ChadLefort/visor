@@ -1,0 +1,177 @@
+.bottom-sheet-overlay {
+  z-index: 120;
+  /* React Aria sizes this from a measured page width, which a rotation can leave stale. */
+  max-width: 100vw;
+}
+
+.bottom-sheet-backdrop {
+  background: var(--overlay-tint);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+}
+
+/* The sheet slides on React Aria's oversized scroller, which must never show a scrollbar. */
+.bottom-sheet-overlay [data-sheet-scroll]::-webkit-scrollbar {
+  display: none;
+}
+
+.bottom-sheet {
+  width: 100%;
+  max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top) - 16px));
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.bottom-sheet .bottom-sheet-content {
+  box-sizing: border-box;
+  max-height: inherit;
+  overflow-y: auto;
+  padding: 0 max(var(--space-3), env(safe-area-inset-right))
+    calc(var(--space-3) + env(safe-area-inset-bottom) + var(--sheet-scroll-padding-y, 0px))
+    max(var(--space-3), env(safe-area-inset-left));
+  outline: none;
+}
+
+.bottom-sheet-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  background: var(--panel);
+}
+
+.bottom-sheet-heading h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+
+.bottom-sheet-heading .icon-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+
+.bottom-sheet-content .filter-menu header {
+  display: none;
+}
+
+.bottom-sheet-content [role='menu'],
+.bottom-sheet-content [role='listbox'] {
+  min-width: 0;
+  outline: none;
+}
+
+/* A sheet's menu runs edge to edge, with its text lined up under the title. */
+.bottom-sheet-content :is([role='menu'], [role='listbox']) {
+  margin-inline: calc(var(--space-3) * -1);
+}
+
+:where(.bottom-sheet-content) [role='menuitem'],
+:where(.bottom-sheet-content) [role='menuitemradio'],
+:where(.bottom-sheet-content) [role='menuitemcheckbox'],
+:where(.bottom-sheet-content) [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bottom-sheet .bottom-sheet-content [role='menuitem'],
+.bottom-sheet .bottom-sheet-content [role='menuitemradio'],
+.bottom-sheet .bottom-sheet-content [role='menuitemcheckbox'],
+.bottom-sheet .bottom-sheet-content [role='option'] {
+  min-height: 44px;
+  font-size: var(--text-md);
+  padding: var(--space-3);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  outline: none;
+  cursor: pointer;
+}
+
+.bottom-sheet-content .filter-menu [slot='label'] {
+  min-width: 0;
+}
+
+/* The count sits under the sheet's close button. */
+.bottom-sheet-content .filter-chip-count {
+  flex: 0 0 44px;
+  text-align: center;
+}
+
+.bottom-sheet-content .filter-chip-count:empty {
+  display: none;
+}
+
+.bottom-sheet-content .run-actions-menu {
+  padding: 0;
+}
+
+.bottom-sheet-content .run-actions-menu [role^='menuitem'] {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.bottom-sheet-content [role]:has(> .menu-option-check) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+}
+
+.bottom-sheet-content .menu-option-check {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.bottom-sheet-content [role]:has(> .menu-option-check) > :not(.menu-option-check) {
+  grid-column: 1;
+}
+
+.bottom-sheet-content .run-actions-menu .menu-option-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bottom-sheet-content .menu-option-plain > [aria-hidden='true']:empty {
+  display: none;
+}
+
+.bottom-sheet-content .menu-option-plain > [slot='description'] {
+  grid-column: 1;
+}
+
+.bottom-sheet-content [role^='menuitem'] > svg,
+.bottom-sheet-content [role='option'] > svg {
+  flex-shrink: 0;
+}
+
+.bottom-sheet-content [role^='menuitem'][data-focused],
+.bottom-sheet-content [role='option'][data-focused] {
+  background: var(--surface-hover);
+}
+
+.bottom-sheet-content [role^='menuitem'][data-selected],
+.bottom-sheet-content [role='option'][data-selected] {
+  color: var(--accent);
+}
+
+.bottom-sheet-content [role^='menuitem'][data-disabled],
+.bottom-sheet-content [role='option'][data-disabled] {
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+.bottom-sheet-content [role^='menuitem'][data-focus-visible],
+.bottom-sheet-content [role='option'][data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

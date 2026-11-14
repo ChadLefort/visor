@@ -1,0 +1,262 @@
+import { expect, test } from 'bun:test';
+
+import {
+  boardBacklog,
+  boardWarnings,
+  guessStage,
+  type JiraBoardRead,
+  reconcileBoard,
+  savedBoard,
+} from './jira-boards';
+import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraMapping } from './jira-panel';
+
+// Aperture's TEST Sprint board as Jira's board configuration reads it.
+const read: JiraBoardRead = {
+  id: 1,
+  name: 'TEST Sprint board',
+  projectKeys: ['TEST'],
+  columns: [
+    { name: 'To Do', statuses: [{ id: '10000', name: 'To Do', category: 'new' }] },
+    {
+      name: 'In Progress',
+      statuses: [
+        { id: '3', name: 'In Progress', category: 'indeterminate' },
+        { id: '10030', name: 'Blocked', category: 'indeterminate' },
+      ],
+    },
+    {
+      name: 'Code Review',
+      statuses: [{ id: '10002', name: 'Code Review', category: 'indeterminate' }],
+    },
+    { name: 'QA', statuses: [{ id: '10040', name: 'Acceptance', category: 'indeterminate' }] },
+    { name: 'Done', statuses: [{ id: '10006', name: 'Done', category: 'done' }] },
+  ],
+};
+
+test('guesses a stage from the common names first, then from the Jira category', () => {
+  expect(guessStage(' Code review ')).toEqual({ stage: 'review', sure: true });
+  expect(guessStage('QA Passed', 'indeterminate')).toEqual({ stage: 'approved', sure: true });
+  expect(guessStage('Acceptance', 'indeterminate')).toEqual({ stage: 'building', sure: false });
+  expect(guessStage('Shelved', 'done')).toEqual({ stage: 'done', sure: false });
+  expect(guessStage('Mystery')).toEqual({ stage: 'new', sure: false });
+});
+
+test('a board Visor has not seen gets a guess for every status, flagging the unsure ones', () => {
+  const { board, unsure } = reconcileBoard(read);
+
+  expect(board).toMatchObject({ id: 1, name: 'TEST Sprint board', projectKeys: ['TEST'] });
+  expect(board.stages).toEqual({
+    10000: 'new',
+    3: 'building',
+    10030: 'building',
+    10002: 'review',
+    // Acceptance is only in progress to Jira, and it sits after Code Review.
+    10040: 'review',
+    10006: 'done',
+  });
+  expect(unsure).toEqual(['10040']);
+  expect(board.columns[0]).toEqual({ name: 'To Do', statuses: [{ id: '10000', name: 'To Do' }] });
+});
+
+test('a guess from the category never comes before the stage of a status to its left', () => {
+  const sprint: JiraBoardRead = {
+    id: 2,
+    name: 'TEST Sprint board',
+    projectKeys: ['TEST'],
+    columns: [
+      {
+        name: 'In Progress',
+        statuses: [{ id: '1', name: 'In Progress', category: 'indeterminate' }],
+      },
+      {
+        name: 'In Review',
+        statuses: [
+          { id: '2', name: 'In Review', category: 'indeterminate' },
+          { id: '3', name: 'Ready to Test', category: 'indeterminate' },
+        ],
+      },
+      { name: 'In QA', statuses: [{ id: '4', name: 'In QA', category: 'indeterminate' }] },
+      {
+        name: 'Done',
+        statuses: [
+          { id: '5', name: "Won't Do", category: 'done' },
+          { id: '6', name: 'Shipped', category: 'done' },
+          { id: '7', name: 'Reopened', category: 'indeterminate' },
+        ],
+      },
+    ],
+  };
+
+  const { board, unsure } = reconcileBoard(sprint);
+
+  expect(board.stages).toEqual({
+    1: 'building',
+    2: 'review',
+    3: 'review',
+    4: 'testing',
+    5: 'stopped',
+    // Done and Stopped both end a ticket, so a done status after Won't Do is still Done.
+    6: 'done',
+    7: 'stopped',
+  });
+  expect(unsure).toEqual(['3', '6', '7']);
+});
+
+test('the mapping is kept by status id when columns are renamed or statuses move', () => {
+  const { board: saved } = reconcileBoard(read);
+  const mapped = { ...saved, stages: { ...saved.stages, 10040: 'testing' as const } };
+
+  const moved: JiraBoardRead = {
+    ...read,
+    columns: [
+      { name: 'Backlog', statuses: [{ id: '10000', name: 'To Do' }] },
+      {
+        name: 'Doing',
+        statuses: [
+          { id: '3', name: 'In Progress' },
+          { id: '10040', name: 'Acceptance' },
+        ],
+      },
+      { name: 'Code Review', statuses: [{ id: '10002', name: 'Peer review' }] },
+      {
+        name: 'Blocked',
+        statuses: [
+          { id: '10030', name: 'Blocked' },
+          { id: '10006', name: 'Done' },
+        ],
+      },
+    ],
+  };
+
+  const { board, unsure } = reconcileBoard(moved, mapped);
+
+  expect(unsure).toEqual([]);
+  expect(board.stages).toEqual(mapped.stages);
+  expect(board.columns.map(({ name }) => name)).toEqual([
+    'Backlog',
+    'Doing',
+    'Code Review',
+    'Blocked',
+  ]);
+});
+
+test('a new column stays unmapped and is flagged, and a removed one flags its stage', () => {
+  const { board: saved } = reconcileBoard(read);
+  const mapped = { ...saved, stages: { ...saved.stages, 10040: 'testing' as const } };
+
+  const changed: JiraBoardRead = {
+    ...read,
+    columns: [
+      ...read.columns.filter(({ name }) => name !== 'QA'),
+      { name: 'Design Review', statuses: [{ id: '10050', name: 'Design Review' }] },
+    ],
+  };
+
+  const { board } = reconcileBoard(changed, mapped);
+
+  expect(board.stages['10050']).toBeUndefined();
+  expect(boardWarnings(board)).toEqual([
+    { kind: 'unmapped', column: 'Design Review', statuses: ['Design Review'] },
+    { kind: 'uncovered', stage: 'testing', removed: true },
+  ]);
+
+  const fixed = { ...board, stages: { ...board.stages, 10050: 'testing' as const } };
+  const ignored = { ...fixed, stages: { ...fixed.stages, 3: 'ignore', 10030: 'ignore' } as const };
+
+  expect(boardWarnings(fixed)).toEqual([]);
+  expect(boardWarnings(ignored)).toEqual([
+    { kind: 'uncovered', stage: 'building', removed: false },
+  ]);
+});
+
+test('a saved board is found by id among the default and opened boards', () => {
+  const opened = { ...DEFAULT_JIRA_BOARD, id: 3, name: 'Gel Kanban' };
+  const settings = { jiraBoard: { ...DEFAULT_JIRA_BOARD, id: 1 }, jiraBoards: [opened] };
+
+  expect(savedBoard(settings, 3)).toBe(opened);
+  expect(savedBoard(settings, 1)?.id).toBe(1);
+  expect(savedBoard(settings, 9)).toBeUndefined();
+  expect(savedBoard(settings, null)).toBeUndefined();
+});
+
+// The owner's board: a Backlog column of statuses waiting to start, then To Do and the rest.
+const waiting: JiraBoardRead = {
+  ...read,
+  columns: [
+    {
+      name: 'Ideas',
+      statuses: [
+        { id: '10050', name: 'Solutioning', category: 'new' },
+        { id: '10051', name: 'Ready', category: 'new' },
+      ],
+    },
+    ...read.columns,
+  ],
+};
+
+const opened = (board: JiraBoardRead) => reconcileBoard(board).board;
+
+// Sets every status in the column to one place, as the workflow mapping does.
+const mapColumn = (board: JiraBoard, column: string, place: JiraMapping): JiraBoard => {
+  const ids = board.columns.find(({ name }) => name === column)?.statuses.map(({ id }) => id) ?? [];
+
+  return {
+    ...board,
+    stages: { ...board.stages, ...Object.fromEntries(ids.map((id) => [id, place])) },
+  };
+};
+
+test('a backlog Jira names is kept on the board and wins over the guesses', () => {
+  const board = opened({ ...waiting, backlog: 'To Do' });
+
+  expect(board.backlog).toBe('To Do');
+  expect(boardBacklog(board)).toBe('To Do');
+  // Read again without it, the board loses it, and the saved mapping doesn't bring it back.
+  expect(reconcileBoard(waiting, board).board.backlog).toBeUndefined();
+  // A column Jira names that Visor doesn't show is no backlog.
+  expect(boardBacklog(mapColumn(board, 'To Do', 'ignore'))).toBeUndefined();
+});
+
+test('a read that couldn’t learn the backlog keeps the one saved, and a new board has none', () => {
+  const saved = opened({ ...waiting, backlog: 'Ideas' });
+
+  expect(reconcileBoard({ ...waiting, backlogUnread: true }, saved).board.backlog).toBe('Ideas');
+  expect(reconcileBoard({ ...waiting, backlogUnread: true }).board.backlog).toBeUndefined();
+});
+
+test('without Jira’s word, a first column of To do statuses before another To do is the backlog', () => {
+  const board = opened(waiting);
+
+  expect(boardBacklog(board)).toBe('Ideas');
+  // With the second To do column mapped elsewhere, it's just where work starts.
+  expect(boardBacklog(mapColumn(board, 'To Do', 'building'))).toBeUndefined();
+  // A first column that isn't all To do isn't one either.
+  expect(boardBacklog(mapColumn(board, 'Ideas', 'building'))).toBeUndefined();
+});
+
+test('a first column named Backlog, in any case, is the backlog', () => {
+  const named = opened({
+    ...read,
+    columns: [
+      { name: 'BACKLOG', statuses: [{ id: '3', name: 'In Progress' }] },
+      ...read.columns.slice(1),
+    ],
+  });
+
+  expect(boardBacklog(named)).toBe('BACKLOG');
+  // Ignored, it isn't on the board to hide.
+  expect(boardBacklog(mapColumn(named, 'BACKLOG', 'ignore'))).toBeUndefined();
+});
+
+test('a board with neither has no backlog, nor one whose backlog is all it shows', () => {
+  expect(boardBacklog(opened(read))).toBeUndefined();
+  expect(boardBacklog(DEFAULT_JIRA_BOARD)).toBeUndefined();
+
+  const alone = opened({
+    ...read,
+    backlog: 'Backlog',
+    columns: [{ name: 'Backlog', statuses: [{ id: '10000', name: 'To Do', category: 'new' }] }],
+  });
+
+  expect(boardBacklog(alone)).toBeUndefined();
+});

@@ -1,0 +1,236 @@
+# Visor's firmware for the Home Assistant Voice Preview Edition.
+#
+# It is the official firmware (github.com/esphome/home-assistant-voice-pe, release 26.9.0, commit
+# 2644f4c794271d735d182ca7ebf899ed46164f4e) with the LED ring's voice animations restyled to move like
+# Visor's Sentinel and drawn in the colors Visor sends with the `set_visor_palette` action. Timers,
+# volume, the jack, Improv, factory reset and everything else are the official firmware's.
+#
+# Install it from the ESPHome Device Builder: see README.md beside this file.
+
+# Your device: keep the name and friendly name your Voice PE already has, and its API key from the
+# YAML the Device Builder made when you took control of it.
+substitutions:
+  name: home-assistant-voice-REPLACEME
+  friendly_name: Home Assistant Voice
+  api_encryption_key: REPLACEME
+  # Colors that stay the same in every theme: muted in plain red, speaking in Sentinel's outer ring.
+  visor_muted_color: '0xff0800'
+  visor_speaking_color: '0x286558'
+
+packages:
+  home-assistant-voice: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml@26.9.0
+
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+  friendly_name: ${friendly_name}
+  # The project Home Assistant shows as the device's maker and model; Visor finds rings by it.
+  project:
+    name: Nabu Casa.Home Assistant Voice PE
+    version: 26.9.0-visor.2
+
+api:
+  encryption:
+    key: ${api_encryption_key}
+  actions:
+    # Visor calls this as esphome.<name>_set_visor_palette with each color as [red, green, blue].
+    - action: set_visor_palette
+      variables:
+        accent: int[]
+        warning: int[]
+        danger: int[]
+        info: int[]
+      then:
+        - lambda: |-
+            auto pack = [](const std::vector<int32_t> &rgb, uint32_t kept) -> uint32_t {
+              if (rgb.size() != 3) return kept;
+              uint32_t packed = 0;
+              for (auto channel : rgb) packed = (packed << 8) | uint32_t(std::clamp<int32_t>(channel, 0, 255));
+              return packed;
+            };
+            id(visor_accent) = pack(accent, id(visor_accent));
+            id(visor_warning) = pack(warning, id(visor_warning));
+            id(visor_danger) = pack(danger, id(visor_danger));
+            id(visor_info) = pack(info, id(visor_info));
+        - script.execute: control_leds
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# The official firmware follows voice_kit on its moving dev branch; this source comes after it, so
+# ESPHome builds the component from the same release as the rest.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/esphome/home-assistant-voice-pe
+      ref: 26.9.0
+    components:
+      - voice_kit
+
+# Theme colors as 0xRRGGBB, kept across restarts. They start as Visor's One Dark.
+globals:
+  - id: visor_accent
+    type: uint32_t
+    restore_value: true
+    initial_value: '0x4ec9b0'
+  - id: visor_warning
+    type: uint32_t
+    restore_value: true
+    initial_value: '0xdcdcaa'
+  - id: visor_danger
+    type: uint32_t
+    restore_value: true
+    initial_value: '0xff8e87'
+  - id: visor_info
+    type: uint32_t
+    restore_value: true
+    initial_value: '0x569cd6'
+
+# Effects are added beside the official ones; the phase scripts below switch to them. LED 0 is
+# opposite the speaker marker (6), between the two microphone markers (3 and 9).
+light:
+  - id: !extend voice_assistant_leds
+    effects:
+      # Wake: the whole ring rises to the accent in about 180 ms and holds.
+      - addressable_lambda:
+          name: Visor Wake
+          update_interval: 16ms
+          lambda: |-
+            static uint32_t start = 0;
+            if (initial_run) start = millis();
+            float rise = std::min(1.0f, (millis() - start) / 180.0f);
+            rise = 1.0f - (1.0f - rise) * (1.0f - rise);
+            it.all() = Color(id(visor_accent)) * uint8_t(rise * 255);
+      # Listening: the whole ring breathes unevenly in the accent, Sentinel's halo over 2.6 s.
+      - addressable_lambda:
+          name: Visor Listening
+          update_interval: 20ms
+          lambda: |-
+            static const float at[] = {0.0f, 0.18f, 0.30f, 0.46f, 0.62f, 0.80f, 1.0f};
+            static const float level[] = {0.5f, 0.85f, 0.6f, 1.0f, 0.55f, 0.9f, 0.5f};
+            static uint32_t start = 0;
+            if (initial_run) start = millis();
+            float t = ((millis() - start) % 2600) / 2600.0f;
+            uint8_t k = 0;
+            while (k < 5 && t > at[k + 1]) k++;
+            float f = (t - at[k]) / (at[k + 1] - at[k]);
+            f = f * f * (3.0f - 2.0f * f);
+            float value = level[k] + (level[k + 1] - level[k]) * f;
+            it.all() = Color(id(visor_accent)) * uint8_t(value * 255);
+      # Thinking: a 3-LED arc steps one LED at a time across the speaker's half (centered on LED 6)
+      # and back, like Sentinel's scanning pupil: 12 steps, 1.4 s for the whole cycle there and back.
+      - addressable_lambda:
+          name: Visor Thinking
+          update_interval: 20ms
+          lambda: |-
+            static const int8_t offset[] = {0, -1, -2, -3, -2, -1, 0, 1, 2, 3, 2, 1};
+            static uint32_t start = 0;
+            if (initial_run) start = millis();
+            uint8_t step = ((millis() - start) * 12 / 1400) % 12;
+            uint8_t center = (18 + offset[step]) % 12;
+            Color accent(id(visor_accent));
+            it.all() = Color::BLACK;
+            it[center] = accent;
+            it[(center + 1) % 12] = accent * uint8_t(115);
+            it[(center + 11) % 12] = accent * uint8_t(115);
+      # Speaking: the whole ring pulses in Sentinel's outer ring color, whatever the theme, with uneven
+      # peaks over 1.1 s.
+      - addressable_lambda:
+          name: Visor Replying
+          update_interval: 20ms
+          lambda: |-
+            static const float at[] = {0.0f, 0.12f, 0.24f, 0.38f, 0.55f, 0.70f, 0.85f, 1.0f};
+            static const float level[] = {0.55f, 1.0f, 0.7f, 0.95f, 0.6f, 1.0f, 0.65f, 0.55f};
+            static uint32_t start = 0;
+            if (initial_run) start = millis();
+            float t = ((millis() - start) % 1100) / 1100.0f;
+            uint8_t k = 0;
+            while (k < 6 && t > at[k + 1]) k++;
+            float f = (t - at[k]) / (at[k + 1] - at[k]);
+            f = f * f * (3.0f - 2.0f * f);
+            float value = level[k] + (level[k + 1] - level[k]) * f;
+            it.all() = Color(${visor_speaking_color}) * uint8_t(value * 255);
+      # Error: the whole ring pulses in the danger color three times, 1 s each, then goes dark.
+      - addressable_lambda:
+          name: Visor Error
+          update_interval: 16ms
+          lambda: |-
+            static uint32_t start = 0;
+            if (initial_run) start = millis();
+            uint32_t elapsed = millis() - start;
+            if (elapsed >= 3000) {
+              it.all() = Color::BLACK;
+              return;
+            }
+            float value = 0.5f - 0.5f * cosf(2.0f * M_PI * (elapsed % 1000) / 1000.0f);
+            it.all() = Color(id(visor_danger)) * uint8_t(value * 255);
+      # Muted or silent: the official markers, in one plain red whatever the theme.
+      - addressable_lambda:
+          name: Visor Muted or Silent
+          update_interval: 16ms
+          lambda: |-
+            Color muted_color(${visor_muted_color});
+            auto light_color = id(led_ring).current_values;
+            Color color(light_color.get_red() * 255, light_color.get_green() * 255,
+                  light_color.get_blue() * 255);
+            for (uint8_t i = 0; i < 12; i++) {
+              if ( light_color.get_state() ) {
+                it[i] = color;
+              } else {
+                it[i] = Color::BLACK;
+              }
+            }
+            if ( id(master_mute_switch).state ) {
+              it[2] = Color::BLACK;
+              it[3] = muted_color;
+              it[4] = Color::BLACK;
+              it[8] = Color::BLACK;
+              it[9] = muted_color;
+              it[10] = Color::BLACK;
+            }
+            if ( id(external_media_player).volume == 0.0f || id(external_media_player).is_muted() ) {
+              it[5] = Color::BLACK;
+              it[6] = muted_color;
+              it[7] = Color::BLACK;
+            }
+
+# Each phase script runs one action, written as a mapping so it replaces the official action
+# rather than adding to it. Brightness is the official: the LED Ring's own, at least 20%.
+script:
+  - id: !extend control_leds_voice_assistant_waiting_for_command_phase
+    then:
+      light.turn_on:
+        brightness: !lambda return max( id(led_ring).current_values.get_brightness() , 0.2f );
+        id: voice_assistant_leds
+        effect: Visor Wake
+  - id: !extend control_leds_voice_assistant_listening_for_command_phase
+    then:
+      light.turn_on:
+        brightness: !lambda return max( id(led_ring).current_values.get_brightness() , 0.2f );
+        id: voice_assistant_leds
+        effect: Visor Listening
+  - id: !extend control_leds_voice_assistant_thinking_phase
+    then:
+      light.turn_on:
+        brightness: !lambda return max( id(led_ring).current_values.get_brightness() , 0.2f );
+        id: voice_assistant_leds
+        effect: Visor Thinking
+  - id: !extend control_leds_voice_assistant_replying_phase
+    then:
+      light.turn_on:
+        brightness: !lambda return max( id(led_ring).current_values.get_brightness() , 0.2f );
+        id: voice_assistant_leds
+        effect: Visor Replying
+  - id: !extend control_leds_voice_assistant_error_phase
+    then:
+      light.turn_on:
+        brightness: !lambda return min ( max( id(led_ring).current_values.get_brightness() , 0.2f ) + 0.1f , 1.0f );
+        id: voice_assistant_leds
+        effect: Visor Error
+  - id: !extend control_leds_muted_or_silent
+    then:
+      light.turn_on:
+        brightness: !lambda return max( id(led_ring).current_values.get_brightness() , 0.2f );
+        id: voice_assistant_leds
+        effect: Visor Muted or Silent

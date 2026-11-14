@@ -1,0 +1,15 @@
+.page-search {
+  width: 360px;
+  max-width: 100%;
+  min-width: 0;
+}
+.page-search .sidebar-search .search-field {
+  flex: 1;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .page-search {
+    flex: 1;
+    width: 0;
+  }
+}

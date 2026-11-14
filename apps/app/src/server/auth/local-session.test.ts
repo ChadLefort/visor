@@ -1,0 +1,118 @@
+import { afterEach, expect, it } from 'bun:test';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import { eq } from 'drizzle-orm';
+
+import { createApiHandler } from '@/server/api';
+import { openOwnedStore } from '@/server/database/owned-store';
+import { session } from '@/server/database/schema';
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { openApplication } from '@/server/runtime/application';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { createMemorySettings } from '@/server/settings/settings.fixture';
+
+import { createLocalFixture } from './local.fixture';
+import { openProfileAuthentication } from './service';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+for (const reason of ['expiry', 'revocation'] as const)
+  it(`closes local SSE after ${reason} without closing the application harness`, async () => {
+    const f = await createLocalFixture();
+
+    cleanups.push(f.close);
+
+    const config = loadConfig({});
+
+    const app = await openApplication({
+      config,
+      settings: createMemorySettings(config),
+      secrets: createMemorySecretRows(),
+      storage: new MemoryStorage(),
+    });
+
+    const api = createApiHandler(app, config, f.auth);
+
+    cleanups.push(async () => {
+      await api.close();
+      await app.close();
+    });
+
+    const login = await f.login();
+    const headers = new Headers(login.headers);
+
+    headers.set('host', new URL(f.origin).host);
+
+    const response = await api.fetch(new Request(`${f.origin}/api/events`, { headers }));
+    const reader = response.body?.getReader();
+
+    if (!reader) throw new Error('Missing event stream.');
+
+    expect((await reader.read()).done).toBe(false);
+
+    if (reason === 'revocation') await f.auth.revokeLocalTrust(login.headers);
+    else {
+      const current = await f.auth.session(login.headers);
+
+      if (!current) throw new Error('Missing local session.');
+
+      await f.store.access.run(() =>
+        f.store.db
+          .update(session)
+          .set({ expiresAt: new Date(Date.now() - 1000) })
+          .where(eq(session.id, current.sessionId))
+          .run(),
+      );
+    }
+
+    let done = false;
+
+    for (let index = 0; index < 4 && !done; index++) done = Boolean((await reader.read()).done);
+
+    expect(done).toBe(true);
+    let closed = false;
+
+    void app.harness.closed.then(() => {
+      closed = true;
+    });
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    expect(await app.dashboard()).toBeDefined();
+  });
+
+it('persists the real local session across a strict close/reopen and canonical ancestor aliases', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const login = await f.login();
+
+  f.auth.close();
+  await f.store.close();
+
+  const alias = await mkdtemp(join(tmpdir(), 'visor-profile-canonical-'));
+
+  cleanups.push(() => rm(alias, { recursive: true, force: true }));
+  await symlink(f.root, join(alias, 'ancestor'));
+
+  const store = await openOwnedStore({ database: join(alias, 'ancestor/profile/local.sqlite') });
+
+  cleanups.push(store.close);
+
+  const auth = await openProfileAuthentication(store, f.origin, {
+    device: { ...f.device, credential: join(alias, 'ancestor/keys/device.json') },
+  });
+
+  expect(store.path).toBe(f.store.path);
+  expect(await auth.session(login.headers)).toMatchObject({
+    owner: f.owner,
+    authSource: 'trusted-local',
+  });
+});

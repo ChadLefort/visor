@@ -1,0 +1,210 @@
+import { afterEach, expect, it } from 'bun:test';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { childHome, removeChildHomes, runBun } from '@/lib/bun-child.fixture';
+
+import { createDiscoveryCredentials } from './discovery-storage';
+import { readPiJson } from './settings/global-settings-file';
+import { WRITE_CHECK } from './write-probe.fixture';
+
+const runtimeUrl = new URL('./model-runtime.ts', import.meta.url).href;
+const discoveryUrl = new URL('./discovery-runtime.ts', import.meta.url).href;
+
+afterEach(removeChildHomes);
+
+// A whole model runtime in a child of its own, with only the home it's given.
+const child = (home: string, source: string) =>
+  runBun(['--eval', source], { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC', PI_OFFLINE: '1' });
+
+const catalogProbe = `
+  import assert from 'node:assert/strict';
+  import { existsSync } from 'node:fs';
+  import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};
+  let network = 0;
+  ${WRITE_CHECK}
+  globalThis.fetch = async () => { network++; throw new Error('Unexpected network'); };
+  const app = await createApplicationModels({provider:'anthropic',model:'unknown-fixture'});
+  const models = app.models;
+  assert.ok(models.getModels('anthropic').length > 1);
+  if (existsSync(process.env.HOME + '/.pi/agent/models-store.json')) assert.ok(models.getModel('anthropic','cached-fixture'));
+  await models.refresh({allowNetwork:true});
+  await models.getAvailable();
+  await models.getAllAvailable();
+  await models.checkAuth('anthropic');
+  await assert.rejects(models.getAuth('anthropic'));
+  await assert.rejects(models.login('anthropic','api_key',{}));
+  await assert.rejects(models.logout('anthropic'));
+  assert.equal(network,0);
+  assert.deepEqual(settled(),[]);
+  console.log(JSON.stringify({available:(await models.getAvailable('anthropic')).length,network,writes:settled().length}));
+`;
+
+const cachedModelsStore = () =>
+  JSON.stringify({
+    anthropic: {
+      models: [
+        {
+          id: 'cached-fixture',
+          name: 'Cached fixture',
+          provider: 'anthropic',
+          api: 'anthropic-messages',
+          baseUrl: 'https://unused.invalid',
+          input: ['text'],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          reasoning: false,
+          contextWindow: 1234,
+          maxTokens: 100,
+        },
+      ],
+      lastModified: Date.now() + 1e11,
+    },
+  });
+
+it('uses the real SDK catalog with zero helper, network, or Pi-file effects, including a missing auth parent', async () => {
+  const home = await childHome('visor-discovery-');
+  const agentDir = join(home, '.pi/agent');
+  const marker = join(home, 'helper-called');
+
+  const missing = await child(home, catalogProbe);
+
+  expect(missing.status).toBe(0);
+  expect(missing.stderr).toBe('');
+  expect(JSON.parse(missing.stdout)).toEqual({ available: 0, network: 0, writes: 0 });
+  expect(existsSync(join(home, '.pi'))).toBe(false);
+  mkdirSync(agentDir, { recursive: true });
+
+  const auth = JSON.stringify({
+    anthropic: { type: 'api_key', key: `!printf called > '${marker}'; printf fixture-key` },
+  });
+
+  writeFileSync(join(agentDir, 'auth.json'), auth, { mode: 0o400 });
+  writeFileSync(join(agentDir, 'settings.json'), '{}', { mode: 0o400 });
+
+  const cache = cachedModelsStore();
+
+  writeFileSync(join(agentDir, 'models-store.json'), cache, { mode: 0o400 });
+
+  const configured = await child(home, catalogProbe);
+
+  expect(configured.status).toBe(0);
+  expect(configured.stderr).toBe('');
+  expect(JSON.parse(configured.stdout).available).toBeGreaterThan(1);
+  expect(existsSync(marker)).toBe(false);
+  expect(readFileSync(join(agentDir, 'auth.json'), 'utf8')).toBe(auth);
+  expect(readFileSync(join(agentDir, 'models-store.json'), 'utf8')).toBe(cache);
+  expect(existsSync(join(agentDir, 'auth.json.lock'))).toBe(false);
+  expect(existsSync(join(agentDir, 'settings.json.lock'))).toBe(false);
+});
+
+it('defers writable and helper-resolving SDK auth until a real scripted model request', async () => {
+  const home = await childHome('visor-execution-');
+  const agentDir = join(home, '.pi/agent');
+  const marker = join(home, 'helper-called');
+
+  mkdirSync(agentDir, { recursive: true });
+  writeFileSync(
+    join(agentDir, 'auth.json'),
+    JSON.stringify({
+      fixture: { type: 'api_key', key: `!printf called > '${marker}'; printf fixture-key` },
+    }),
+  );
+
+  const result = await child(
+    home,
+    `
+    import assert from 'node:assert/strict';
+    import { existsSync } from 'node:fs';
+    import { fauxProvider, fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+    import { createDiscoveryRuntime } from ${JSON.stringify(discoveryUrl)};
+    const models = await createDiscoveryRuntime();
+    const faux = fauxProvider({provider:'fixture',models:[{id:'fixture'}],tokensPerSecond:Infinity});
+    faux.setResponses([fauxAssistantMessage('fixture reply')]);
+    models.registerNativeProvider({...faux.provider,auth:{apiKey:{name:'Fixture',resolve:async({credential}) => ({auth:{apiKey:credential?.key}})}}});
+    assert.equal((await models.getAvailable('fixture')).length,1);
+    assert.equal(existsSync(${JSON.stringify(marker)}),false);
+    const controller = new AbortController(); controller.abort();
+    await assert.rejects(models.completeSimple(faux.getModel(),{messages:[]},{signal:controller.signal}));
+    assert.equal(existsSync(${JSON.stringify(marker)}),false);
+    const reply = await models.completeSimple(faux.getModel(),{messages:[{role:'user',content:'fixture',timestamp:1}]});
+    assert.equal(reply.stopReason,'stop');
+    assert.equal(faux.state.callCount,1);
+    assert.equal(existsSync(${JSON.stringify(marker)}),true);
+  `,
+  );
+
+  expect(result.status).toBe(0);
+  expect(result.stderr).toBe('');
+});
+
+it('bounds discovery sources and rejects symlinks, devices, malformed and unsupported credentials', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-discovery-files-'));
+  const path = join(home, 'auth.json');
+
+  try {
+    expect(readPiJson(path)).toBeUndefined();
+    writeFileSync(path, ' '.repeat(262145));
+    expect(() => readPiJson(path)).toThrow('unavailable');
+    rmSync(path);
+    symlinkSync('/dev/null', path);
+    expect(() => readPiJson(path)).toThrow('unavailable');
+    expect(() => readPiJson('/dev/null')).toThrow('unavailable');
+    rmSync(path);
+    writeFileSync(path, JSON.stringify({ anthropic: { type: 'api_key', key: 4 } }));
+    await expect(createDiscoveryCredentials(home).read('anthropic')).rejects.toThrow('unavailable');
+    writeFileSync(
+      path,
+      JSON.stringify({ anthropic: { type: 'api_key', key: '${MISSING_DISCOVERY_FIXTURE}' } }),
+    );
+    expect(await createDiscoveryCredentials(home).read('anthropic')).toEqual({
+      type: 'api_key',
+      key: undefined,
+    });
+
+    const store = createDiscoveryCredentials(home);
+
+    await expect(store.modify('anthropic', async () => undefined)).rejects.toThrow('cannot modify');
+    await expect(store.delete('anthropic')).rejects.toThrow('cannot modify');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+it('a sign-in after the backend started counts without a restart', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-discovery-signin-'));
+  const auth = join(home, 'auth.json');
+
+  try {
+    writeFileSync(auth, JSON.stringify({ first: { type: 'api_key', key: 'one' } }));
+
+    const credentials = createDiscoveryCredentials(home);
+
+    expect((await credentials.list()).map((entry) => entry.providerId)).toEqual(['first']);
+
+    writeFileSync(
+      auth,
+      JSON.stringify({
+        first: { type: 'api_key', key: 'one' },
+        second: { type: 'api_key', key: 'two' },
+      }),
+    );
+    utimesSync(auth, new Date(), new Date(Date.now() + 5000));
+
+    expect((await credentials.list()).map((entry) => entry.providerId)).toEqual([
+      'first',
+      'second',
+    ]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});

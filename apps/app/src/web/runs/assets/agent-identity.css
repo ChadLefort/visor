@@ -1,0 +1,37 @@
+.agent-identity {
+  color: var(--color-one-teal);
+}
+/* Agent frontmatter colors, from the One Dark palette. */
+.agent-identity[data-color='red'] {
+  color: var(--color-one-red);
+}
+.agent-identity[data-color='orange'] {
+  color: var(--orange);
+}
+.agent-identity[data-color='yellow'] {
+  color: var(--color-one-yellow);
+}
+.agent-identity[data-color='green'] {
+  color: var(--green);
+}
+.agent-identity[data-color='cyan'] {
+  color: var(--cyan);
+}
+.agent-identity[data-color='blue'] {
+  color: var(--color-one-blue);
+}
+.agent-identity[data-color='purple'],
+.agent-identity[data-color='magenta'] {
+  color: var(--color-one-purple);
+}
+.agent-identity[data-color='gray'] {
+  color: var(--muted);
+}
+
+.agent-glyph {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.4em;
+  font-family: 'Nerd Glyphs', var(--mono);
+  font-weight: 400;
+}

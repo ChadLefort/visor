@@ -1,0 +1,13 @@
+{
+  "name": "@visor/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "design:system": "bun tooling/generate.ts"
+  },
+  "devDependencies": {
+    "@visor/shared": "workspace:*",
+    "@visor/ui": "workspace:*"
+  }
+}

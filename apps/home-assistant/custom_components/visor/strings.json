@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Pair with Visor",
+        "description": "In Visor, open Bot, Connectors, Home Assistant and choose Set up voice. Paste the setup code it shows.",
+        "data": { "setup_code": "Setup code" }
+      },
+      "reconfigure": {
+        "title": "Pair again",
+        "description": "Make a new setup code in Visor and paste it here.",
+        "data": { "setup_code": "Setup code" }
+      }
+    },
+    "error": {
+      "invalid_setup_code": "That isn't a Visor setup code. Copy the whole code again.",
+      "invalid_key": "Visor doesn't know this setup code anymore. Make a new one.",
+      "cannot_connect": "Couldn't reach Visor. Check that the desktop app is running with LAN sharing on."
+    },
+    "abort": {
+      "already_configured": "Visor is already set up. Its pairing was updated.",
+      "reconfigure_successful": "Paired again."
+    }
+  }
+}

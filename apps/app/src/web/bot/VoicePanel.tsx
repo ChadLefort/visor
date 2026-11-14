@@ -1,0 +1,205 @@
+import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech';
+import { errorText } from '@visor/ui/api';
+import { Button } from '@visor/ui/controls';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { AudioLines, ChevronDown } from 'lucide-react';
+import { type FC, useState } from 'react';
+import {
+  Label,
+  ListBox,
+  ListBoxItem,
+  Popover,
+  Select,
+  SelectValue,
+  Switch,
+} from 'react-aria-components';
+
+import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import {
+  useSaveListen,
+  useSaveVoice,
+  useSpeech,
+  useSpeechReady,
+  useSpokenClip,
+} from '@/web/speech/hooks';
+import { VoicePlayer } from '@/web/speech/VoicePlayer';
+
+const Preview: FC<{ voice: VoiceInfo }> = ({ voice }) => {
+  const spoken = useSpokenClip(voice.sample, voice.id);
+
+  if (spoken.error) return <p className="bot-muted">{errorText(spoken.error)}</p>;
+
+  if (!spoken.data)
+    return (
+      <p className="bot-muted" role="status">
+        {voice.installed ? 'Warming up…' : `Downloading ${voice.name}…`}
+      </p>
+    );
+
+  return <VoicePlayer clip={spoken.data} label={`${voice.name} sample`} autoPlay />;
+};
+
+type VoicePickerProps = {
+  voices: VoiceInfo[];
+  value: VoiceId;
+  onChange: (voice: VoiceId) => void;
+  disabled: boolean;
+};
+
+const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }) => (
+  <Select
+    className="field voice-picker"
+    value={value}
+    onChange={(key) => {
+      const chosen = voices.find((voice) => voice.id === key);
+
+      if (chosen) onChange(chosen.id);
+    }}
+    isDisabled={disabled}
+    data-setting-field
+  >
+    <Label>Visor speaks as</Label>
+    <Button className="select-trigger">
+      <SelectValue />
+      <ChevronDown size={16} aria-hidden="true" />
+    </Button>
+    <Popover className="popover">
+      <ListBox>
+        {voices.map((voice) => (
+          <ListBoxItem key={voice.id} id={voice.id}>
+            {voice.name}
+          </ListBoxItem>
+        ))}
+      </ListBox>
+    </Popover>
+  </Select>
+);
+
+const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
+  const [previewing, setPreviewing] = useState(false);
+  const save = useSaveVoice();
+  // The streamed dashboard, which every reply speaks from, so a change elsewhere shows here too.
+  const chosen = useSpeechReady()?.voice ?? status.voice;
+  const selected = save.isPending ? save.variables : chosen;
+  const voice = status.voices.find((option) => option.id === selected);
+
+  if (!voice) return null;
+
+  return (
+    <div className="bot-card voice-option">
+      <div className="voice-about">
+        <VoicePicker
+          voices={status.voices}
+          value={voice.id}
+          onChange={(chosen) => mutateWithRetry(save.mutate, chosen, "Couldn't change the voice")}
+          disabled={!status.speaking}
+        />
+        <span>{voice.description}</span>
+        {!voice.installed && (
+          <span className="voice-download">
+            Downloads the first time Visor speaks as {voice.name}
+          </span>
+        )}
+      </div>
+      {previewing ? (
+        // A new voice remounts the preview, so it plays the voice now chosen.
+        <Preview key={voice.id} voice={voice} />
+      ) : (
+        <Button
+          className="voice-listen"
+          onPress={() => setPreviewing(true)}
+          isDisabled={!status.speaking}
+        >
+          <AudioLines size={14} aria-hidden="true" />
+          Preview
+        </Button>
+      )}
+    </div>
+  );
+};
+
+const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
+  const saved = useSpeechReady()?.listen ?? false;
+  const save = useSaveListen();
+
+  return (
+    <div className="bot-card voice-option">
+      <Switch
+        className="switch voice-fast"
+        isSelected={save.isPending ? save.variables : saved}
+        onChange={(enabled) =>
+          mutateWithRetry(save.mutate, enabled, `Couldn't turn ${enabled ? 'on' : 'off'} Listen`)
+        }
+        isDisabled={!status.speaking}
+        data-setting-field
+      >
+        <span className="voice-fast-label" data-setting-label>
+          <strong>Listen on Visor's replies</strong>
+          <span>
+            In every conversation, replies get a Listen button and a voice message gets a spoken
+            reply. <code>/voice</code> changes it for one conversation.
+          </span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </Switch>
+    </div>
+  );
+};
+
+const SpeechSetup: FC<{ status: SpeechStatus }> = ({ status }) => {
+  if (!status.missing.length) return null;
+
+  return (
+    <div className="bot-card voice-setup">
+      <h3>Finish setting up speech</h3>
+      <p className="bot-muted">
+        Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:
+      </p>
+      <ul>
+        {status.missing.map((item) => (
+          <li key={item}>
+            <code>{item}</code>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+export const VoicePanel: FC = () => {
+  const speech = useSpeech();
+
+  return (
+    <section className="bot-panel" aria-labelledby="voice-title">
+      <header className="bot-panel-heading">
+        <div>
+          <h2 id="voice-title">Voice</h2>
+          <p>
+            Send Visor a voice message from any conversation or on Discord. On Discord, Visor
+            answers a voice message out loud; in the app it writes back unless Listen is on.
+          </p>
+        </div>
+      </header>
+      {speech.error && <ErrorNotice>{errorText(speech.error)}</ErrorNotice>}
+      {speech.isPending && (
+        <div className="bot-card voice-option" {...skeleton('Loading voices')}>
+          <div className="voice-about">
+            <strong>
+              <Bone width={190} />
+            </strong>
+            <Bone width="62%" />
+          </div>
+          <Bone width={96} height={32} className="bone-box" />
+        </div>
+      )}
+      {speech.data && (
+        <>
+          <SpeechSetup status={speech.data} />
+          <VoiceCard status={speech.data} />
+          <ListenSetting status={speech.data} />
+        </>
+      )}
+    </section>
+  );
+};

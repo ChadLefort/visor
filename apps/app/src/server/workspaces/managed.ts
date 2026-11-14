@@ -1,0 +1,560 @@
+import { access, realpath } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+import type { Context } from '@earendil-works/chord';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
+import type { ManagedEndpoint, ManagedService } from '@visor/shared/managed-protocol';
+import { workspaceHost } from '@visor/shared/managed-workspace';
+import type { SettingsValues } from '@visor/shared/settings';
+import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/types';
+
+import { worktreeFolderOf } from '@/server/chats/projects';
+import { captureGit } from '@/server/processes/git';
+import type { Config } from '@/server/runtime/config';
+import { BoardDoc, ItemDoc, WorkspaceDoc } from '@/server/workflow/documents';
+
+import { type ManagedCli, managedCli, ManagedError } from './managed-cli';
+import { installPushHook } from './push-hook';
+
+const logger = getLogger(['visor', 'workspaces', 'managed']);
+
+type WorkspaceRequest = {
+  key: string;
+  sourceRepo: string;
+  branch: string;
+  services: string[];
+};
+
+// On the host a proxy name is also served at localhost, which storage buckets and the like may only
+// allow; a container's published port isn't one the app's API accepts, so it gets no fallback.
+const endpoints = (
+  services: ManagedEndpoint[],
+  mode: WorkspaceRuntime,
+  catalog: ManagedService[],
+): TicketService[] =>
+  services.map(({ service, origin, port }) => {
+    const kind = catalog.find(({ id }) => id === service)?.kind;
+
+    return {
+      service,
+      origin,
+      ...(kind ? { kind } : {}),
+      ...(mode === 'host' && new URL(origin).hostname.endsWith('.localhost')
+        ? { local: `http://localhost:${port}` }
+        : {}),
+    };
+  });
+
+const gitOutput = async (cwd: string, args: string[]) => {
+  const result = await captureGit(args, { cwd, timeout: 5000 }).catch(
+    () => /* Missing Git metadata is represented as an unknown workspace fact. */ undefined,
+  );
+
+  return result?.ok ? result.stdout.trim() : undefined;
+};
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
+// visor keeps a worktree's managed state in its Git folder, so a folder that's gone, isn't in a
+// repository, or whose repository moved has nothing the CLI could find or stop.
+const isWorktree = async (path: string) =>
+  Boolean(await gitOutput(path, ['rev-parse', '--absolute-git-dir']));
+
+const commonDir = (cwd: string) =>
+  gitOutput(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+
+/**
+ * Worktrees are named after their branch. A folder already holding another repository or branch
+ * gets the next free numbered name, while this repository's worktree on the branch is reused.
+ */
+export const worktreeName = async (root: string, sourceRepo: string, branch: string) => {
+  const repository = await commonDir(sourceRepo);
+
+  for (let attempt = 1; ; attempt += 1) {
+    const name = attempt === 1 ? branch : `${branch}-${attempt}`;
+    const path = join(root, name);
+
+    if (!(await exists(path))) return name;
+
+    const [common, head] = await Promise.all([
+      commonDir(path),
+      gitOutput(path, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    ]);
+
+    if (repository && common === repository && head === branch) return name;
+  }
+};
+
+type WorkspaceOptions = {
+  config: Config;
+  settings: () => Promise<SettingsValues>;
+  harness: () => Harness;
+  /** The conversation whose board lists every item, to find who holds a worktree. */
+  root: () => Conversation;
+  cliFor?: (sourceRepo: string) => ManagedCli;
+};
+
+type ManagedState = {
+  options: WorkspaceOptions;
+  started: Set<ConversationId>;
+  starting: Set<Promise<unknown>>;
+  /** Items whose Remove was refused because their services wouldn't stop; the next one goes ahead. */
+  unstopped: Set<ConversationId>;
+};
+
+const cliFor = (options: WorkspaceOptions, sourceRepo: string) =>
+  options.cliFor?.(sourceRepo) ?? managedCli();
+
+const commit = (options: WorkspaceOptions, change: (tx: Tx) => Promise<void>) =>
+  options.harness().commit(change, BACKGROUND_CONTEXT);
+
+const setServices = (
+  options: WorkspaceOptions,
+  owner: ConversationId,
+  services: TicketService[],
+  container?: Ticket['container'],
+) =>
+  commit(options, async (tx) => {
+    const { item } = await tx.doc(ItemDoc, owner);
+
+    if (!item) return;
+
+    if (services.length) item.services = services;
+    else {
+      delete item.services;
+      delete item.phone;
+    }
+
+    if (container) item.container = container;
+    else delete item.container;
+
+    item.updatedAt = new Date().toISOString();
+  });
+
+const listServices = async (options: WorkspaceOptions, sourceRepo: string, context: Context) =>
+  (await cliFor(options, sourceRepo).services(sourceRepo, context.abortSignal)).map(
+    ({ id, kind, dependencies }) => ({ id, kind, dependencies }),
+  );
+
+const unclaim = (options: WorkspaceOptions, owner: ConversationId) =>
+  commit(options, async (tx) => {
+    const doc = await tx.doc(WorkspaceDoc, owner);
+
+    delete doc.workspace;
+    delete doc.branch;
+    delete doc.baseCommit;
+    delete doc.mode;
+  });
+
+// Starting is idempotent in the CLI, so resuming a ticket just asks again.
+const startServices = async (state: ManagedState, owner: ConversationId, context: Context) => {
+  const { options } = state;
+  const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
+
+  if (!doc?.sourceRepo || !doc.workspace || (!doc.services?.length && doc.mode !== 'container'))
+    return { services: [], notes: [] };
+
+  const cli = cliFor(options, doc.sourceRepo);
+  const mode = doc.mode ?? 'host';
+  const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
+  // The CLI refuses a different name later, so a ticket linked after preparing doesn't rename it.
+  const host = doc.host ?? workspaceHost(item, doc.branch ?? item?.branch ?? 'workspace');
+  const ports = mode === 'host' ? { portRange: (await options.settings()).managedPortRange } : {};
+
+  state.started.add(owner);
+
+  const result = await cli.start(
+    { workspace: doc.workspace, services: doc.services ?? [], mode, host, ...ports },
+    context.abortSignal,
+  );
+
+  const catalog = await cli.services(doc.sourceRepo, context.abortSignal);
+  const services = endpoints(result.services, mode, catalog);
+
+  await setServices(options, owner, services, result.container);
+
+  return { services, notes: result.notes ?? [] };
+};
+
+const phone = async (
+  state: ManagedState,
+  owner: ConversationId,
+  service: string,
+  context: Context,
+) => {
+  const { options } = state;
+  const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
+
+  if (doc?.mode === 'container')
+    throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
+
+  if (!doc?.sourceRepo || !doc.workspace || !doc.branch)
+    throw new ManagedError('Prepare a host worktree before opening a client on your phone.');
+
+  const cli = cliFor(options, doc.sourceRepo);
+
+  state.started.add(owner);
+
+  const result = await cli.phone(doc.workspace, service, context.abortSignal);
+
+  await commit(options, async (tx) => {
+    const { item } = await tx.doc(ItemDoc, owner);
+
+    if (!item) return;
+
+    item.phone = [
+      ...(item.phone ?? []).filter((entry) => entry.service !== result.service),
+      { service: result.service, urls: result.urls },
+    ];
+    item.updatedAt = new Date().toISOString();
+  });
+
+  return result;
+};
+
+// Symlinked folders, like macOS's /tmp, name one worktree two ways.
+const canonical = (path: string) =>
+  realpath(path).catch(() =>
+    /* A removed worktree still needs a stable lexical path for ownership checks. */ resolve(path),
+  );
+
+const worktreeHolder = async (
+  options: WorkspaceOptions,
+  owner: ConversationId,
+  folder: string,
+  context: Context,
+) => {
+  const harness = options.harness();
+  const target = await canonical(folder);
+  const tickets = (await harness.snapshot(BoardDoc, options.root().id, context))?.tickets ?? {};
+
+  const holders = await Promise.all(
+    Object.entries(tickets)
+      .filter(([, id]) => id !== owner)
+      .map(async ([key, id]) => {
+        const workspace = (await harness.snapshot(WorkspaceDoc, id, context))?.workspace;
+
+        return workspace && (await canonical(workspace)) === target ? key : undefined;
+      }),
+  );
+
+  return holders.find(Boolean);
+};
+
+const removeUnfinished = async (
+  options: WorkspaceOptions,
+  owner: ConversationId,
+  target: string,
+  context: Context,
+) => {
+  const claimed = await options.harness().snapshot(WorkspaceDoc, owner, context);
+
+  if (!claimed?.workspace || claimed.branch || !claimed.sourceRepo) return;
+
+  const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
+
+  if (
+    (claimed.mode ?? 'host') === (item?.workspaceRuntime ?? 'host') &&
+    (await canonical(claimed.workspace)) === (await canonical(target))
+  )
+    return;
+
+  const cli = cliFor(options, claimed.sourceRepo);
+  const action = claimed.mode === 'container' ? cli.remove : cli.stop;
+
+  try {
+    await action(claimed.workspace, context.abortSignal);
+  } catch (error) {
+    // A deleted checkout, or one cut off from its repository, leaves the CLI nothing to find.
+    if (await isWorktree(claimed.workspace)) throw error;
+  }
+};
+
+const prepareInput = async (
+  options: WorkspaceOptions,
+  owner: ConversationId,
+  request: WorkspaceRequest,
+  context: Context,
+) => {
+  const settings = await options.settings();
+
+  const root = await worktreeFolderOf(
+    options.harness(),
+    options.root(),
+    context,
+    request.sourceRepo,
+    settings.worktreeRoot,
+  );
+
+  if (!root) throw new ManagedError('Set a worktree folder in Settings before preparing.');
+
+  const name = await worktreeName(root, request.sourceRepo, request.branch);
+  const holder = await worktreeHolder(options, owner, join(root, name), context);
+
+  // Sharing a checkout would mix two items' files, and removing one would stop the other's servers.
+  if (holder)
+    throw new ManagedError(
+      `${holder} already has ${request.branch} checked out in its worktree. Pick another branch, or remove ${holder} first.`,
+    );
+
+  await removeUnfinished(options, owner, join(root, name), context);
+
+  return options.harness().commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, owner);
+
+    if (!item) throw new ManagedError('This workspace has no item.');
+
+    const existing = await tx.doc(WorkspaceDoc, owner);
+
+    const mode =
+      existing.workspace && existing.branch
+        ? (existing.mode ?? 'host')
+        : (item.workspaceRuntime ?? 'host');
+
+    const host = existing.host ?? workspaceHost(item, request.branch);
+
+    Object.assign(existing, {
+      sourceRepo: request.sourceRepo,
+      workspace: join(root, name),
+      mode,
+      host,
+      services: request.services,
+    });
+
+    return {
+      sourceRepo: request.sourceRepo,
+      root,
+      name,
+      branch: request.branch,
+      setupFiles: settings.managedSetupFiles ?? [],
+      host,
+      mode,
+    };
+  }, context);
+};
+
+const abandon = async (
+  state: ManagedState,
+  owner: ConversationId,
+  input: Awaited<ReturnType<typeof prepareInput>>,
+  error: unknown,
+  context: Context,
+): Promise<never> => {
+  if (input.mode === 'container') {
+    const workspace = join(input.root, input.name);
+    const cli = cliFor(state.options, input.sourceRepo);
+
+    const removed = await cli.remove(workspace, context.abortSignal).then(
+      () => true,
+      async () => !(await isWorktree(workspace)),
+    );
+
+    if (!removed) throw error;
+
+    state.started.delete(owner);
+  }
+
+  await unclaim(state.options, owner);
+
+  throw error;
+};
+
+const createWorktree = async (
+  state: ManagedState,
+  owner: ConversationId,
+  request: WorkspaceRequest,
+  progress: (step: string) => void,
+  context: Context,
+) => {
+  const { options } = state;
+  const input = await prepareInput(options, owner, request, context);
+  const mode = input.mode;
+
+  // Prepare can start infrastructure before returning, so even a failed prepare needs cleanup.
+  if (mode === 'container') state.started.add(owner);
+
+  progress('Creating the worktree and installing dependencies');
+
+  const cli = cliFor(options, request.sourceRepo);
+
+  const prepared = await cli
+    .prepare(input, context.abortSignal)
+    .catch((error: unknown) => abandon(state, owner, input, error, context));
+
+  await installPushHook(prepared.workspace);
+  await commit(options, async (tx) => {
+    Object.assign(await tx.doc(WorkspaceDoc, owner), {
+      sourceRepo: request.sourceRepo,
+      workspace: prepared.workspace,
+      branch: prepared.branch,
+      baseCommit: prepared.baseCommit,
+      services: request.services,
+      mode,
+    });
+  });
+
+  if (request.services.length) progress('Starting dev servers');
+
+  const started = await startServices(state, owner, context);
+
+  return { workspace: prepared.workspace, branch: prepared.branch, mode, ...started };
+};
+
+const prepare = async (
+  state: ManagedState,
+  owner: ConversationId,
+  request: WorkspaceRequest,
+  progress: (step: string) => void,
+  context: Context,
+) => {
+  const existing = await state.options.harness().snapshot(WorkspaceDoc, owner, context);
+
+  if (!existing?.workspace || !existing.branch)
+    return createWorktree(state, owner, request, progress, context);
+
+  // A worktree made before Visor had its hook gets it the next time it's prepared.
+  await installPushHook(existing.workspace);
+
+  if (request.services.length) {
+    await commit(state.options, async (tx) => {
+      (await tx.doc(WorkspaceDoc, owner)).services = request.services;
+    });
+    progress('Starting dev servers');
+  }
+
+  return {
+    workspace: existing.workspace,
+    branch: existing.branch,
+    mode: existing.mode ?? 'host',
+    ...(await startServices(state, owner, context)),
+  };
+};
+
+const stopReason = (error: unknown) => {
+  if (error instanceof ManagedError && error.failure === 'timeout')
+    return "The visor CLI didn't answer in time.";
+
+  if (!(error instanceof ManagedError) || error.failure !== 'refused')
+    return "Visor couldn't run the visor CLI.";
+
+  const line = error.message.split('\n')[0]?.trim() ?? '';
+
+  // An older visor passes on a failed command's own output, which isn't written for the owner.
+  if (!line || line.startsWith('Command failed')) return "The visor CLI couldn't stop them.";
+
+  return /[.!?]$/.test(line) ? line : `${line}.`;
+};
+
+const stopFailure = (workspace: string, mode: WorkspaceRuntime, error: unknown) =>
+  mode === 'container'
+    ? `Visor couldn't stop the containers for ${workspace}. ${stopReason(error)} They may still be running; Docker Desktop lists them. Try again to remove it anyway.`
+    : `Visor couldn't stop the dev servers in ${workspace}. ${stopReason(error)} They may still be running: run visor ports to list them and visor kill with a port to stop one. Try again to remove it anyway.`;
+
+// Stopping is cleanup on the way out, so Remove refuses once, saying what may still run, and the
+// next Remove goes ahead whether or not the services stop then.
+const stopServices = async (
+  state: ManagedState,
+  owner: ConversationId,
+  doc: { sourceRepo: string; workspace: string; mode?: WorkspaceRuntime | undefined },
+  remove: boolean,
+  context: Context,
+) => {
+  const cli = cliFor(state.options, doc.sourceRepo);
+  const action = remove && doc.mode === 'container' ? cli.remove : cli.stop;
+
+  try {
+    await action(doc.workspace, context.abortSignal);
+  } catch (error) {
+    if (!remove) throw error;
+
+    if (!state.unstopped.has(owner)) {
+      state.unstopped.add(owner);
+      throw new ManagedError(stopFailure(doc.workspace, doc.mode ?? 'host', error));
+    }
+
+    logger.warning('Removed an item whose services could not be stopped.');
+  }
+
+  state.unstopped.delete(owner);
+};
+
+const stop = async (
+  state: ManagedState,
+  owner: ConversationId,
+  context: Context,
+  remove = false,
+) => {
+  const { options } = state;
+  const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
+
+  state.started.delete(owner);
+
+  if (!doc?.sourceRepo || !doc.workspace) return;
+
+  if (!doc.services?.length && doc.mode !== 'container') {
+    const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
+
+    if (!item?.phone?.length) return;
+  }
+
+  // The CLI finds a workspace's servers, and a container's Compose project, through its Git
+  // folder, so without one there's nothing to stop, and asking would only fail.
+  if (await isWorktree(doc.workspace))
+    await stopServices(
+      state,
+      owner,
+      { sourceRepo: doc.sourceRepo, workspace: doc.workspace, mode: doc.mode },
+      remove,
+      context,
+    );
+
+  await setServices(options, owner, []);
+};
+
+// Close waits for work still starting, so it's tracked until it settles.
+const tracked = <T>(state: ManagedState, starting: Promise<T>) => {
+  state.starting.add(starting);
+
+  return starting.finally(() => state.starting.delete(starting));
+};
+
+/** Managed worktrees and their dev servers, through the provider visor picks for each repository. */
+export const createWorkspaces = (options: WorkspaceOptions) => {
+  const state: ManagedState = {
+    options,
+    started: new Set<ConversationId>(),
+    starting: new Set<Promise<unknown>>(),
+    unstopped: new Set<ConversationId>(),
+  };
+
+  return {
+    listServices: (sourceRepo: string, context: Context) =>
+      listServices(options, sourceRepo, context),
+    prepare: (
+      owner: ConversationId,
+      request: WorkspaceRequest,
+      progress: (step: string) => void,
+      context: Context,
+    ) => tracked(state, prepare(state, owner, request, progress, context)),
+    startServices: (owner: ConversationId, context: Context) =>
+      tracked(state, startServices(state, owner, context)),
+    phone: (owner: ConversationId, service: string, context: Context) =>
+      tracked(state, phone(state, owner, service, context)),
+    stop: (owner: ConversationId, context: Context) => stop(state, owner, context),
+    remove: (owner: ConversationId, context: Context) => stop(state, owner, context, true),
+    close: async () => {
+      await Promise.allSettled(state.starting);
+      await Promise.allSettled(
+        [...state.started].map((owner) => stop(state, owner, BACKGROUND_CONTEXT)),
+      );
+    },
+  };
+};
+
+export type Workspaces = ReturnType<typeof createWorkspaces>;

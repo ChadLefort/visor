@@ -1,0 +1,68 @@
+import { APP_ICON } from '@visor/shared/web-shell';
+
+import { json } from '@/lib/http/response.server';
+
+/** API paths, which the API checks itself, so servers bringing a key can reach it with no Origin. */
+export const isApiPath = (path: string) => path.startsWith('/api/');
+
+// Chromium and WebKitGTK can send a null Origin with same-origin fetch metadata that pages cannot forge.
+export const requestOrigin = (request: Request, own: string) => {
+  const origin = request.headers.get('origin');
+
+  return origin === 'null' && request.headers.get('sec-fetch-site') === 'same-origin'
+    ? own
+    : origin;
+};
+
+// Another instance's offline page loads this public icon to see whether this one answers.
+export const isOfflineProbe = (request: Request) =>
+  (request.method === 'GET' || request.method === 'HEAD') &&
+  request.headers.get('sec-fetch-dest') === 'image' &&
+  new URL(request.url).pathname === APP_ICON;
+
+/** Whether the request came to `origin`'s host, by the transport Host, not headers a client forwards. */
+export const atHost = (request: Request, origin: string) =>
+  request.headers.get('host') === new URL(origin).host;
+
+const rejectUntrustedHost = (request: Request, origin: string) =>
+  atHost(request, origin) ? undefined : json(403, { error: 'Unexpected Host. Use PUBLIC_ORIGIN.' });
+
+// A request another site's page sent, or one naming an origin other than this one.
+const fromElsewhere = (request: Request, own: string) => {
+  const origin = requestOrigin(request, own);
+
+  return (
+    Boolean(origin && origin !== own) ||
+    (request.headers.get('sec-fetch-site') === 'cross-site' && !isOfflineProbe(request))
+  );
+};
+
+const crossOrigin = () => json(403, { error: 'Cross-origin requests are not permitted.' });
+
+// Servers bringing a key send no Origin, but another site's page still can't reach their routes.
+const rejectForeignOrigin = (request: Request, origin: string) =>
+  fromElsewhere(request, origin) ? crossOrigin() : undefined;
+
+const rejectCrossOrigin = (request: Request, origin: string) =>
+  fromElsewhere(request, origin) ||
+  (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
+    requestOrigin(request, origin) !== origin)
+    ? crossOrigin()
+    : undefined;
+
+/**
+ * The API's checks, in the order it runs them: every request's Host, then a foreign page's Origin
+ * before the keyed routes, then any other site's or a write naming no Origin past them.
+ */
+export const requestPolicy = {
+  host: rejectUntrustedHost,
+  foreignOrigin: rejectForeignOrigin,
+  crossOrigin: rejectCrossOrigin,
+};
+
+/** Pages and assets; the API runs these same checks itself, around its keyed routes. */
+export const rejectUntrustedRequest = (
+  request: Request,
+  config: { origin: string },
+): Response | undefined =>
+  rejectUntrustedHost(request, config.origin) ?? rejectCrossOrigin(request, config.origin);

@@ -1,0 +1,245 @@
+import {
+  GithubCommentInputSchema,
+  GithubDescriptionInputSchema,
+  GithubLabelChangeSchema,
+  GithubMergeInputSchema,
+  GithubPullsQuerySchema,
+  GithubRerunInputSchema,
+  GithubReviewerChangeSchema,
+  GithubReviewInputSchema,
+} from '@visor/shared/github';
+import { Hono } from 'hono';
+import * as z from 'zod';
+
+import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { fetchImage } from '@/server/images/remote-image';
+import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
+
+import { READ_FAILED } from './panel';
+
+const PULL = '/github/pulls/:owner/:name/:number';
+
+const JOB = '/github/jobs/:owner/:name/:id';
+
+const Name = z.string().regex(/^[\w.-]{1,100}$/);
+
+const Id = (digits: number) =>
+  z
+    .string()
+    .regex(new RegExp(`^\\d{1,${digits}}$`))
+    .transform(Number);
+
+const repository = ({ owner, name }: { owner: string; name: string }) => `${owner}/${name}`;
+
+const repo = paramOf(z.object({ owner: Name, name: Name }).transform(repository));
+
+const pull = paramOf(
+  z
+    .object({ owner: Name, name: Name, number: Id(9) })
+    .transform((value) => ({ repository: repository(value), number: value.number })),
+);
+
+const job = paramOf(
+  z
+    .object({ owner: Name, name: Name, id: Id(20) })
+    .transform((value) => ({ repository: repository(value), id: value.id })),
+);
+
+// GitHub photos come only from its avatar host, so the route can't be pointed anywhere else.
+const githubAvatar = async (request: Request, url: string) => {
+  const target = URL.canParse(url) ? new URL(url) : undefined;
+
+  const image =
+    target?.protocol === 'https:' && target.host === 'avatars.githubusercontent.com'
+      ? await fetchImage(target.href, request.signal)
+      : undefined;
+
+  if (!image) return new Response(null, { status: 404 });
+
+  return new Response(image.bytes, {
+    headers: {
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'Content-Type': image.type,
+      'Cache-Control': 'private, max-age=86400',
+    },
+  });
+};
+
+const githubImage = async (
+  { github }: Panels,
+  request: Request,
+  pull: { repository: string; number: number; source: string },
+) => {
+  const image = await github.readImage(pull.repository, pull.number, pull.source, request.signal);
+
+  if (!image) {
+    return new Response(null, {
+      status: 404,
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
+  }
+
+  return new Response(image.bytes, {
+    headers: {
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Type': image.type,
+      'Cache-Control': 'private, no-store',
+    },
+  });
+};
+
+// Pictures in pull requests and the people on them, which fail as not found or like any route.
+export const createGithubImageRoutes = (panels: Panels) =>
+  new Hono<ApiEnv>()
+    .get(`${PULL}/image`, pull, (c) =>
+      githubImage(panels, c.req.raw, {
+        ...c.req.valid('param'),
+        source: c.req.query('source') ?? '',
+      }),
+    )
+    .get('/github/avatar', (c) => githubAvatar(c.req.raw, c.req.query('u') ?? ''));
+
+const createGithubReadRoutes = ({ github, pullReview }: Panels) =>
+  new Hono<ApiEnv>()
+    .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
+      c.json(await github.readPulls(c.req.raw.signal, c.req.valid('query').state)),
+    )
+    .get('/github/pulls/search', search, async (c) =>
+      c.json(await github.searchPulls(c.req.valid('query').q, c.req.raw.signal)),
+    )
+    .get(PULL, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      return c.json(await github.readPull(repository, number, c.req.raw.signal));
+    })
+    .get(`${PULL}/diff`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      return c.json(await github.readPullDiff(repository, number, c.req.raw.signal));
+    })
+    // The hot spots and diff a chat about the pull request starts from.
+    .get(`${PULL}/review`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      return c.json(await pullReview(repository, number, c.req.raw.signal));
+    })
+    .get(`${PULL}/reviewer-candidates`, pull, search, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      return c.json(
+        await github.readReviewerCandidates(
+          repository,
+          number,
+          c.req.valid('query').q.slice(0, 100),
+          c.req.raw.signal,
+        ),
+      );
+    })
+    .get('/github/repos/:owner/:name/labels', repo, async (c) =>
+      c.json(await github.readLabels(c.req.valid('param'), c.req.raw.signal)),
+    )
+    .get('/github/tickets/:key/pulls', ticket, async (c) =>
+      c.json(await github.readTicketPulls(c.req.valid('param').key, c.req.raw.signal)),
+    );
+
+const createGithubWriteRoutes = ({ github }: Panels) =>
+  new Hono<ApiEnv>()
+    .post(`${PULL}/comments`, pull, jsonBody(GithubCommentInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.comment(repository, number, c.req.valid('json').body);
+
+      return c.json(ok);
+    })
+    // A description can be emptied, but a request without one changes nothing.
+    .post(`${PULL}/description`, pull, jsonBody(GithubDescriptionInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.describe(repository, number, c.req.valid('json').body);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/reviews`, pull, jsonBody(GithubReviewInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.review(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/draft`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.draft(repository, number);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/ready`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.ready(repository, number);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/merge`, pull, jsonBody(GithubMergeInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.merge(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/labels`, pull, jsonBody(GithubLabelChangeSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.changeLabel(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/reviewers`, pull, jsonBody(GithubReviewerChangeSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.changeReviewer(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    });
+
+const createGithubCiRoutes = ({ github }: Panels) =>
+  new Hono<ApiEnv>()
+    .get('/github/runs', async (c) => c.json(await github.readRuns(c.req.raw.signal)))
+    .get('/github/runs/:owner/:name/:id', job, async (c) => {
+      const { repository, id } = c.req.valid('param');
+
+      return c.json(await github.readRun(repository, id, c.req.raw.signal));
+    })
+    .get(`${JOB}/log`, job, async (c) => {
+      const { repository, id } = c.req.valid('param');
+
+      return c.json(await github.readJobLog(repository, id, c.req.raw.signal));
+    })
+    .post(
+      '/github/runs/:owner/:name/:id/rerun',
+      job,
+      jsonBody(GithubRerunInputSchema),
+      async (c) => {
+        const { repository, id } = c.req.valid('param');
+
+        await github.rerunRun(repository, id, c.req.valid('json'));
+
+        return c.json(ok);
+      },
+    )
+    .post(`${JOB}/rerun`, job, async (c) => {
+      const { repository, id } = c.req.valid('param');
+
+      await github.rerunJob(repository, id);
+
+      return c.json(ok);
+    });
+
+export const createGithubRoutes = (panels: Panels) =>
+  new Hono<ApiEnv>()
+    .onError(panelFailure(READ_FAILED))
+    .route('/', createGithubReadRoutes(panels))
+    .route('/', createGithubWriteRoutes(panels))
+    .route('/', createGithubCiRoutes(panels));
+
+export type GithubApp = ReturnType<typeof createGithubRoutes>;

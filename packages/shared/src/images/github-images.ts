@@ -1,0 +1,33 @@
+const ATTACHMENT =
+  /^\/(?:user-attachments\/assets|[\w.-]+\/[\w.-]+\/assets\/\d+)\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+const UPLOADED_IMAGE = /^\/\d+\/[\w.-]+\.(?:png|jpe?g|gif|webp)$/i;
+const CAMO_IMAGE = /^\/[\da-f]{40,64}\/[\da-f]+$/i;
+
+const IMAGE_PATHS = new Map([
+  ['github.com', ATTACHMENT],
+  ['user-images.githubusercontent.com', UPLOADED_IMAGE],
+  ['private-user-images.githubusercontent.com', UPLOADED_IMAGE],
+  ['camo.githubusercontent.com', CAMO_IMAGE],
+]);
+
+/** Only GitHub's attachment and image-proxy addresses, never repository pages or arbitrary hosts. */
+export const githubImageUrl = (src: string) => {
+  if (src.length > 8192 || /[\s\\]/.test(src) || !URL.canParse(src)) {
+    return undefined;
+  }
+
+  const url = new URL(src);
+
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    return undefined;
+  }
+
+  if (!IMAGE_PATHS.get(url.hostname)?.test(url.pathname)) {
+    return undefined;
+  }
+
+  url.hash = '';
+
+  return url.href;
+};

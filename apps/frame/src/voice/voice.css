@@ -1,0 +1,449 @@
+/*
+ * The only loops on the frame, and they run only while a voice phase is on: `.is-idle`, the reply
+ * left up after the satellite goes quiet, has none. They follow the motion Visor shares with the
+ * Voice PE's ring: listening breathes unevenly over 2.6 s, thinking scans in whole pixels over
+ * 1.4 s, speaking pulses unevenly over 1.1 s. The halo eases its opacity alone; the pupil steps.
+ */
+
+.voice {
+  z-index: 20;
+  color: var(--text);
+}
+
+.voice.is-full {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 104px 140px 0;
+  background: var(--bg);
+}
+
+.voice.is-docked {
+  position: fixed;
+  right: 160px;
+  bottom: var(--space-10);
+  left: 160px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 160px;
+  padding: var(--space-4) 72px var(--space-4) var(--space-4);
+  border-radius: var(--radius-xl);
+  animation: voice-dock 0.26s ease-out both;
+  contain: content;
+}
+
+.voice.is-docked.is-night {
+  background: var(--night-panel);
+  color: var(--night-text);
+}
+
+.is-night .voice-heard,
+.is-night .voice-status,
+.is-night .voice-dismiss {
+  color: var(--night-text);
+}
+
+.voice-close {
+  position: absolute;
+  top: var(--space-8);
+  left: var(--space-8);
+}
+
+.voice-dismiss {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--muted);
+}
+
+.voice-mark {
+  position: relative;
+  flex: none;
+}
+
+/* The one glow: a fixed shadow whose opacity moves, never its blur. */
+.voice-halo {
+  position: absolute;
+  top: 11%;
+  left: 12.5%;
+  width: 75%;
+  height: 75%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 64px 14px var(--accent-glow),
+    0 0 16px 3px var(--accent-glow-near);
+  opacity: 0.5;
+}
+
+.is-docked .voice-halo {
+  box-shadow:
+    0 0 26px 6px var(--accent-glow),
+    0 0 7px 1px var(--accent-glow-near);
+}
+
+.voice-mark .sentinel {
+  position: relative;
+}
+
+.voice-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  margin-top: var(--space-8);
+}
+
+.voice-bar {
+  width: 10px;
+  height: 40px;
+  background: var(--border-strong);
+  transform: scaleY(0.125);
+}
+
+.voice-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.is-full .voice-words {
+  align-items: center;
+  margin-top: var(--space-8);
+  text-align: center;
+}
+
+.is-docked .voice-words {
+  flex-grow: 1;
+}
+
+.voice-said {
+  font-size: 34px;
+  line-height: 1.35;
+}
+
+.is-docked .voice-said {
+  font-size: 28px;
+}
+
+.voice-heard {
+  color: var(--muted);
+  font-size: 26px;
+  line-height: 1.4;
+}
+
+.is-docked .voice-heard {
+  font-size: 22px;
+}
+
+.voice-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.voice-spin {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.voice-caret {
+  display: inline-block;
+  width: 3px;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+}
+
+.voice-word {
+  display: inline-block;
+  margin-right: 0.28em;
+  opacity: 0.45;
+}
+
+/* Listening: the pupil looks about, the halo follows the voice, the bars meter it. */
+.is-listening .voice-halo {
+  animation:
+    voice-halo-rise 0.18s ease-out,
+    voice-halo-listen 2.6s ease-in-out 0.18s infinite;
+}
+
+.is-listening .sentinel-pupil {
+  animation: voice-look 4s steps(1, end) infinite;
+}
+
+.is-listening .voice-bar {
+  background: var(--muted);
+  animation-name: voice-bar;
+  animation-timing-function: steps(7, end);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.is-listening .voice-caret {
+  animation: voice-blink 1s steps(1, end) infinite;
+}
+
+/* Thinking: the loader's scan. */
+.is-thinking .voice-halo {
+  animation: voice-halo-think 1.6s ease-in-out infinite alternate;
+}
+
+.is-thinking .sentinel-pupil {
+  animation: voice-scan 1.4s steps(1, end) infinite;
+}
+
+.is-thinking .voice-spin {
+  animation: voice-spin 1s linear infinite;
+}
+
+/* Speaking: the halo and the bars follow the reply, and its words come up once. */
+.is-speaking .voice-halo {
+  animation: voice-halo-speak 1.1s ease-in-out infinite;
+}
+
+.is-speaking .voice-bar {
+  background: var(--accent);
+  animation-name: voice-bar;
+  animation-timing-function: steps(7, end);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.is-speaking .voice-word {
+  animation: voice-word 0.18s ease-out forwards;
+}
+
+.is-idle .voice-word {
+  opacity: 1;
+}
+
+@keyframes voice-dock {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The wake: the halo rises once as the satellite starts listening. */
+@keyframes voice-halo-rise {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes voice-halo-listen {
+  0% {
+    opacity: 0.5;
+  }
+
+  18% {
+    opacity: 0.85;
+  }
+
+  30% {
+    opacity: 0.6;
+  }
+
+  46% {
+    opacity: 1;
+  }
+
+  62% {
+    opacity: 0.55;
+  }
+
+  80% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes voice-halo-think {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes voice-halo-speak {
+  0% {
+    opacity: 0.55;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  24% {
+    opacity: 0.7;
+  }
+
+  38% {
+    opacity: 0.95;
+  }
+
+  55% {
+    opacity: 0.6;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 0.65;
+  }
+
+  100% {
+    opacity: 0.55;
+  }
+}
+
+/* Whole mark pixels: the SVG's user units are the mark's pixels. */
+@keyframes voice-look {
+  0% {
+    transform: translate(0, 1px);
+  }
+
+  35% {
+    transform: translate(-1px, 1px);
+  }
+
+  55% {
+    transform: translate(0, 1px);
+  }
+
+  80% {
+    transform: translate(1px, 1px);
+  }
+
+  100% {
+    transform: translate(0, 1px);
+  }
+}
+
+@keyframes voice-scan {
+  0% {
+    transform: translateX(0);
+  }
+
+  8% {
+    transform: translateX(-1px);
+  }
+
+  16% {
+    transform: translateX(-2px);
+  }
+
+  24% {
+    transform: translateX(-3px);
+  }
+
+  32% {
+    transform: translateX(-2px);
+  }
+
+  40% {
+    transform: translateX(-1px);
+  }
+
+  48% {
+    transform: translateX(0);
+  }
+
+  56% {
+    transform: translateX(1px);
+  }
+
+  64% {
+    transform: translateX(2px);
+  }
+
+  72% {
+    transform: translateX(3px);
+  }
+
+  80% {
+    transform: translateX(2px);
+  }
+
+  88% {
+    transform: translateX(1px);
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes voice-bar {
+  from {
+    transform: scaleY(0.125);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes voice-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes voice-word {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes voice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice,
+  .voice * {
+    animation: none !important;
+  }
+
+  .voice-word {
+    opacity: 1;
+  }
+}

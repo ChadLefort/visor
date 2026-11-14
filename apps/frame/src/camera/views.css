@@ -1,0 +1,94 @@
+/*
+ * A camera's live views. A card's video covers the card, cropped top and bottom about its
+ * middle, since the doorbell's picture is portrait. Until its first frame nothing in the card is
+ * filled, so the loader draws on the card's own surface. The doorbell filling the frame keeps the
+ * whole picture on the theme's background.
+ */
+
+.camera-live {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.camera-live-video,
+.ring-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.camera-live-video {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.ring-video {
+  object-fit: contain;
+  background: var(--bg);
+}
+
+.ring-takeover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.ring-takeover::backdrop {
+  background: var(--bg);
+}
+
+.ring-dismiss {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ring-banner {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 400px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--over-photo-strong);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.ring-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.ring-banner strong {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.ring-takeover .camera-waiting {
+  pointer-events: none;
+}
+
+.ring-takeover .camera-waiting .button {
+  pointer-events: auto;
+}

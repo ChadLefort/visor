@@ -1,0 +1,161 @@
+/* A conversation's messages: who wrote each and when, the owner's own, notes from Visor, and the welcome. */
+.message-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 27px;
+  margin-bottom: 5px;
+}
+
+.message-heading strong {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.message-heading > span {
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.message-user .message-text {
+  color: var(--text);
+}
+
+.message-user .message-body {
+  background: color-mix(in srgb, var(--panel), var(--text) 2%);
+  padding: 0 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 44%, transparent);
+  border-radius: 0 7px 7px;
+}
+
+.message-user .message-heading {
+  padding-top: 5px;
+}
+
+.streaming-dot {
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+.cursor {
+  display: inline-block;
+  width: 5px;
+  height: 12px;
+  background: var(--teal);
+  margin-left: 4px;
+  vertical-align: middle;
+  animation: blink 1s step-end infinite;
+}
+
+.system-message {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font: 9px/1.8 var(--mono);
+  color: var(--dim);
+  margin: 0 0 20px 38px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.system-message svg {
+  margin-top: 2px;
+}
+
+.system-error {
+  color: var(--red);
+}
+
+.conversation-welcome {
+  text-align: center;
+  padding: 50px 20px;
+}
+
+.conversation-welcome > .agent-avatar {
+  width: 45px;
+  height: 45px;
+  margin: 0 auto 17px;
+}
+
+.conversation-welcome h3 {
+  font-size: 16px;
+  font-weight: 450;
+  margin-bottom: 9px;
+}
+
+.conversation-welcome p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--dim);
+  max-width: 300px;
+  margin: auto;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .message-heading strong {
+    font-size: 10px;
+  }
+  .message-heading > span {
+    font-size: 8px;
+  }
+}
+
+.message-heading {
+  min-height: 30px;
+  gap: var(--space-2);
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+
+.message-heading strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.message-heading > span {
+  font-size: var(--text-xs);
+}
+
+.message-user .message-body {
+  padding: 3px 15px 14px;
+}
+
+.system-message {
+  font-size: var(--meta-size);
+  margin-left: 42px;
+}
+
+.conversation-welcome h3 {
+  font-size: 23px;
+}
+
+.conversation-welcome p {
+  font-size: var(--body-size);
+  max-width: 370px;
+}
+
+.conversation-welcome > .agent-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 760px) {
+  .system-message {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .message-user .message-body {
+    padding: 3px 10px 12px;
+  }
+}

@@ -1,0 +1,254 @@
+import type { Page } from '@playwright/test';
+
+import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { FIXTURE_CHAT } from '../testing/sections.fixture';
+
+test.use(FRAME_SCREEN);
+
+const openToday = async (page: Page) => {
+  await photoShown(page);
+  await page.getByRole('button', { name: 'Show today' }).tap();
+};
+
+/** Every button in `scope` at least 48 px each way, as the frame's touch targets are. */
+const targetsFit = (page: Page, scope: string) =>
+  page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(`${selector} button`)]
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.width > 0)
+        .every((box) => box.width >= 48 && box.height >= 48),
+    scope,
+  );
+
+test('an event opens as a card over Today, closed by its button or a tap outside', async ({
+  page,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+
+  const row = page.locator('.card.events').getByRole('button', { name: /Dentist/ });
+
+  await row.tap();
+
+  const card = page.getByRole('dialog', { name: 'Dentist' });
+
+  await expect(card).toBeVisible();
+  await expect(
+    // Four hours on, which is tomorrow late in the evening.
+    card.getByText(/^(Today|Tomorrow), \d{1,2}:\d{2}(\s[AP]M)? to \d{1,2}:\d{2}\s[AP]M$/),
+  ).toBeVisible();
+  await expect(card.getByText(/^In \d/)).toBeVisible();
+  await expect(card.getByText('Maple Dental, 12 Main St')).toBeVisible();
+  await expect(card.getByText('Family')).toBeVisible();
+  await expect(
+    card.getByText(/Bring the insurance card\.\s+Ask about the night guard\./),
+  ).toBeVisible();
+
+  // The card sits inside the frame, and Today stays behind it.
+  const box = await card.locator('.modal-card').boundingBox();
+
+  expect(box?.width).toBe(640);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+  expect(await targetsFit(page, '.modal-card')).toBe(true);
+
+  await card.getByRole('button', { name: 'Close' }).tap();
+  await expect(card).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // An event without a place or notes leaves those rows out.
+  await page
+    .locator('.card.events')
+    .getByRole('button', { name: /Standup/ })
+    .tap();
+  await expect(page.getByRole('dialog', { name: 'Standup' })).toBeVisible();
+  await expect(page.getByText('Where', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Notes', { exact: true })).toHaveCount(0);
+  await page.mouse.click(40, 760);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+});
+
+test('a to-do opens as a card and is marked done there; its box still ticks it', async ({
+  page,
+  frame,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+
+  const todos = page.locator('.card.todos');
+
+  await todos.getByRole('checkbox', { name: 'Done: Replace furnace filter' }).tap();
+  await expect.poll(() => frame.calls.map(({ path }) => path)).toContain('/todos/filter');
+
+  await todos.getByRole('button', { name: /Call the plumber/ }).tap();
+
+  const card = page.getByRole('dialog', { name: 'Call the plumber' });
+
+  await expect(card.getByText(/^Due \w+day, \w+ \d+$/)).toBeVisible();
+  await expect(card.getByText('Overdue', { exact: true })).toBeVisible();
+  await expect(card.getByText('To-dos')).toBeVisible();
+  await expect(
+    card.getByText('The kitchen sink drains slowly. Ask for Thursday morning.'),
+  ).toBeVisible();
+  // Its links: a chat the frame can show opens; a ticket and a web page are named only.
+  await expect(card.getByText('TEST-1187 Fix the export')).toBeVisible();
+  await expect(card.getByText('plumbing.example.com')).toBeVisible();
+  await expect(card.getByRole('button', { name: /TEST-1187|plumbing/ })).toHaveCount(0);
+  expect(await targetsFit(page, '.modal-card')).toBe(true);
+
+  await card.getByRole('button', { name: 'Mark done' }).tap();
+  await expect(card.getByRole('button', { name: 'Mark not done', pressed: true })).toBeVisible();
+  expect(frame.calls.at(-1)).toEqual({ path: '/todos/plumber', body: { done: true } });
+
+  await card.getByRole('button', { name: /Porch lights at sunset/ }).tap();
+  await expect(
+    page.getByRole('heading', { name: 'Porch lights at sunset', level: 1 }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^Back to/ }).tap();
+  await todos.getByRole('button', { name: /Book the oil change/ }).tap();
+  await expect(page.getByRole('dialog').getByText("Comes back once it's done")).toBeVisible();
+});
+
+test('a chat on Working opens read-only, and Talk about it starts a satellite for it', async ({
+  page,
+  frame,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+
+  const working = page.locator('.card.working');
+
+  // A ticket's row doesn't open: only a chat outside every project does, here or on Mac M3.
+  await expect(working.getByRole('button')).toHaveCount(2);
+  await working.getByRole('button', { name: /Porch lights at sunset/ }).tap();
+
+  await expect(
+    page.getByRole('heading', { name: 'Porch lights at sunset', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('Working', { exact: true })).toBeVisible();
+
+  const messages = page.getByRole('log', { name: 'Conversation' }).getByRole('listitem');
+
+  await expect(messages).toHaveCount(4);
+  await expect(messages.last()).toContainText('Setting it up for Monday to Friday now.');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByText('Read only here')).toBeVisible();
+  expect(await targetsFit(page, '.active')).toBe(true);
+
+  await page.getByRole('button', { name: 'Talk about it' }).tap();
+  await expect(page.getByRole('status')).toContainText('Listening on Kitchen Voice');
+  await expect(messages.last()).toHaveText('Listening…');
+  expect(frame.calls.at(-1)?.path).toBe(`/chats/${FIXTURE_CHAT}/listen`);
+
+  await page.getByRole('button', { name: 'Stop listening' }).tap();
+  await expect(page.getByRole('button', { name: 'Talk about it' })).toBeVisible();
+  await expect.poll(() => frame.calls.at(-1)?.path).toBe(`/chats/${FIXTURE_CHAT}/stop`);
+});
+
+test("a question in Needs you opens its chat; a linked instance's opens without Talk", async ({
+  page,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+
+  // The question's words open its chat; its answers stay buttons of their own.
+  await page
+    .locator('.card.needs')
+    .getByRole('button', { name: /Turn them on at sunset on weekdays only/ })
+    .tap();
+  await expect(
+    page.getByRole('heading', { name: 'Porch lights at sunset', level: 1 }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^Back to/ }).tap();
+
+  await page
+    .locator('.card.working')
+    .getByRole('button', { name: /Sync the photo albums/ })
+    .tap();
+  await expect(
+    page.getByRole('heading', { name: 'Sync the photo albums', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('On Mac M3', { exact: true })).toBeVisible();
+  await expect(page.getByText('This chat is on Mac M3. Answer it there.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Talk about it' })).toHaveCount(0);
+  expect(await targetsFit(page, '.active')).toBe(true);
+});
+
+test('a chat Visor no longer shows says so rather than its bar', async ({
+  page,
+  frame,
+  openFrame,
+}) => {
+  const today = frame.section('today') as { working: { chat?: string }[] };
+
+  frame.push('today', {
+    ...today,
+    working: today.working.map((work) =>
+      work.chat ? { ...work, chat: 'chat-00000000-0000-4000-8000-000000000000' } : work,
+    ),
+  });
+  await openFrame();
+  await openToday(page);
+  await page
+    .locator('.card.working')
+    .getByRole('button', { name: /Porch lights/ })
+    .tap();
+
+  await expect(page.getByText('No longer on Today')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Talk about it' })).toHaveCount(0);
+});
+
+test('a weather card opens the full weather: now, its readings, 12 hours and the week', async ({
+  page,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+  await page.getByRole('button', { name: 'Weather' }).tap();
+  await page.getByRole('button', { name: 'Full forecast' }).nth(1).tap();
+
+  await expect(page.getByRole('heading', { name: 'Weather', level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Now' })).toContainText('Feels like 44°');
+
+  const details = page.getByRole('region', { name: 'Details' });
+
+  for (const [label, value] of [
+    ['Wind', '8 mph NW'],
+    ['Humidity', '62%'],
+    ['UV index', '2, low'],
+    ['Dew point', '36°'],
+    ['Pressure', '30.1 inHg'],
+    ['Visibility', '10 mi'],
+  ])
+    await expect(details.locator('.wd-tile', { hasText: label })).toContainText(value);
+
+  // Six tiles at most: cloud cover is the one past them.
+  await expect(details.locator('.wd-tile')).toHaveCount(6);
+
+  await expect(page.locator('.wd-hour')).toHaveCount(12);
+  await expect(page.getByText(/^Sunrise /)).toBeVisible();
+  await expect(page.locator('.wd-day')).toHaveCount(7);
+  // Everything fits the frame, nothing to scroll.
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.wd-body .weather-card, .wd-tiles')]
+        .filter(
+          (card) =>
+            card.scrollHeight > card.clientHeight + 1 || card.getBoundingClientRect().bottom > 800,
+        )
+        .map((card) => `${card.className} ${card.scrollHeight}/${card.clientHeight}`),
+    ),
+  ).toEqual([]);
+  expect(await targetsFit(page, '.active')).toBe(true);
+
+  await page.getByRole('button', { name: 'Back to Weather' }).tap();
+  await expect(page.getByRole('button', { name: 'Weather' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});

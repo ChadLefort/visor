@@ -1,0 +1,61 @@
+import { expect, it } from 'bun:test';
+
+import { type Todo, TodoInputSchema, TodoSchema } from './todo-list';
+
+const todo: Todo = {
+  id: 'todo-12345678-1234-4234-8234-123456789abc',
+  revision: 0,
+  title: 'Water the plants',
+  notes: '',
+  createdAt: '2099-01-01T00:00:00Z',
+  updatedAt: '2099-01-01T00:00:00Z',
+};
+
+const input = { title: todo.title, notes: todo.notes };
+
+it('accepts optional dates, repeats and bounded links', () => {
+  expect(TodoInputSchema.parse(input)).toEqual(input);
+  expect(
+    TodoInputSchema.parse({
+      ...input,
+      dueAt: '2099-01-01T09:00:00-05:00',
+      timeZone: 'America/New_York',
+      repeat: { kind: 'weekly', days: [1, 3], times: ['09:00'] },
+      conversationKeys: ['PROJ-123', 'chat-12345678-1234-4234-8234-123456789abc'],
+      urls: ['https://example.test/notes'],
+    }),
+  ).toMatchObject({ conversationKeys: ['PROJ-123', 'chat-12345678-1234-4234-8234-123456789abc'] });
+  expect(
+    TodoSchema.safeParse({
+      ...todo,
+      completedAt: '2099-01-01T14:00:00Z',
+      workflow: 'task-12345678-1234-4234-8234-123456789abc',
+    }).success,
+  ).toBe(true);
+});
+
+it.each([
+  { title: '   ' },
+  { notes: 'a'.repeat(30_001) },
+  { dueAt: '2099-02-30T09:00:00Z' },
+  { dueAt: '2099-01-01T09:00:00' },
+  { dueAt: 'tomorrow' },
+  { timeZone: 'not/a-zone' },
+  { repeat: { kind: 'once', at: '2099-01-01T09:00' } },
+  { repeat: { kind: 'weekly', days: [1], times: ['09:00'] } },
+  { dueAt: '2099-01-01T09:00:00Z', repeat: { kind: 'interval', every: 24, unit: 'hours' } },
+  { conversationKeys: ['../../secrets'] },
+  { conversationKeys: ['PROJ-123', 'PROJ-123'] },
+  { conversationKeys: Array.from({ length: 33 }, (_, i) => `PROJ-${i}`) },
+  { urls: ['not a URL'] },
+  { urls: ['javascript:alert(1)'] },
+  { urls: ['file:///etc/passwd'] },
+  { urls: ['https://owner:secret@example.test/'] },
+  { urls: ['https://example.test/', 'https://example.test/'] },
+  { urls: Array.from({ length: 21 }, (_, i) => `https://example.test/${i}`) },
+  { urls: [`https://example.test/${'a'.repeat(2048)}`] },
+  { completedAt: '2099-01-01T00:00:00Z' },
+  { workflow: 'task-12345678-1234-4234-8234-123456789abc' },
+])('rejects invalid or unbounded to-do input: %j', (fields) => {
+  expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
+});

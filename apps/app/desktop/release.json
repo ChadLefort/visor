@@ -1,0 +1,12 @@
+{
+  "title": "Visor",
+  "providers": ["anthropic", "openai", "codex-images", "github-copilot"],
+  "skills": [
+    "agent-desktop",
+    "gh-stack",
+    "merge-conflict",
+    "pr-babysit",
+    "pr-description",
+    "visor-cli"
+  ]
+}

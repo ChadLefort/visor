@@ -1,0 +1,20 @@
+/* A Needs you mark's tone, in the sidebar and on Home, from its row's `data-state`: a handoff warns,
+   one ready to merge or test is accent, a blocked or failing one is danger, a coming event is blue. */
+.needs-you-mark {
+  color: var(--warning);
+}
+:is([data-state='ready-to-merge'], [data-state='ready-for-qa']) .needs-you-mark {
+  color: var(--accent);
+}
+:is([data-state='merge-blocked'], [data-state='failing']) .needs-you-mark {
+  color: var(--danger);
+}
+[data-state='upcoming'] .needs-you-mark {
+  color: var(--blue);
+}
+
+/* Show dismissed lists what's hidden under Needs you as its own rows, muted, mark and all. */
+.dismissed-need,
+.dismissed-need .needs-you-mark {
+  color: var(--muted);
+}

@@ -1,0 +1,250 @@
+.conversation-progress {
+  min-width: 0;
+  max-height: min(34dvh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.progress-group {
+  border-top: 1px solid var(--color-one-border);
+  padding-block: 6px;
+}
+.progress-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 2px;
+  color: var(--color-one-blue);
+  font-size: 1rem;
+  font-weight: 500;
+}
+/* Closes the section on this device; `/progress` brings it back. */
+.progress-heading > .progress-close {
+  flex-shrink: 0;
+  min-width: 28px;
+  min-height: 28px;
+  margin-inline-start: auto;
+  padding: 0;
+}
+.conversation-progress:empty {
+  display: none;
+}
+.progress-heading span {
+  color: var(--color-one-muted);
+}
+.progress-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-inline: -4px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.progress-toggle > svg {
+  transition: transform 120ms;
+}
+.progress-group[data-expanded] .progress-toggle > svg {
+  transform: rotate(90deg);
+}
+.progress-toggle[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.progress-tree {
+  list-style: none;
+  padding: 0 0 0 14px;
+  margin: 0;
+}
+.progress-tree > li {
+  position: relative;
+  border-left: 1px solid var(--color-one-border);
+  padding-left: 12px;
+}
+.progress-tree > li::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  left: 0;
+  top: 17px;
+  border-top: 1px solid var(--color-one-border);
+}
+.progress-tree > li:last-child {
+  border-left-color: transparent;
+}
+.progress-tree > li:last-child::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0;
+  height: 17px;
+  border-left: 1px solid var(--color-one-border);
+}
+.progress-disclosure {
+  min-width: 0;
+}
+.progress-disclosure h4,
+.progress-overflow h4 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+.progress-row,
+.progress-more {
+  border: 0;
+  background: transparent;
+  color: var(--color-one-text);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+  min-height: 34px;
+  padding: 3px 0;
+  width: 100%;
+  min-width: 0;
+}
+.progress-row svg {
+  flex-shrink: 0;
+  color: var(--color-one-muted);
+}
+.progress-row[data-focus-visible],
+div.progress-row:focus-visible,
+.progress-more[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.progress-active .progress-row {
+  color: var(--color-one-blue);
+}
+.progress-active .progress-row > svg:first-child {
+  color: var(--color-one-yellow);
+}
+.progress-owner {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  color: var(--color-one-muted);
+  font-size: var(--text-xs);
+}
+.progress-todo[data-status='completed'] .progress-status {
+  color: var(--color-one-teal);
+}
+.progress-todo[data-status='completed'] .progress-truncate {
+  color: var(--color-one-muted);
+}
+.progress-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.progress-agent-name {
+  color: var(--color-one-teal);
+  font-weight: 500;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.progress-chevron {
+  margin-left: auto;
+}
+.progress-disclosure[data-expanded] > h4 .progress-chevron,
+.progress-overflow[data-expanded] > h4 svg {
+  transform: rotate(90deg);
+}
+.progress-activity-inline {
+  flex-shrink: 0;
+  color: var(--color-one-muted);
+  font-size: var(--text-sm);
+}
+.progress-row[data-hovered] .progress-truncate {
+  color: var(--text);
+}
+.progress-row[data-hovered] .progress-open {
+  color: var(--text);
+}
+.progress-detail {
+  margin-left: 21px;
+  color: var(--color-one-muted);
+  overflow-wrap: anywhere;
+}
+.progress-detail p {
+  margin: 4px 0 8px;
+}
+.progress-more {
+  color: var(--color-one-muted);
+  padding-left: 20px;
+}
+@media (max-width: 600px) {
+  .progress-row,
+  .progress-more {
+    min-height: 44px;
+    gap: 5px;
+  }
+  .progress-tree > li::before {
+    top: 22px;
+  }
+  .progress-tree > li:last-child::after {
+    height: 22px;
+  }
+  .agent-model {
+    max-width: 14ch;
+  }
+  .progress-agent-name {
+    max-width: 10ch;
+  }
+  .agent-thinking {
+    max-width: 7ch;
+    overflow: hidden;
+  }
+}
+/* Phones fit the folded headings on one line, with just their counts, packed together with a short
+   divider between each; an open one takes the full width. */
+@media (max-width: 760px) {
+  .conversation-progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    border-top: 1px solid var(--color-one-border);
+  }
+  .progress-wordy {
+    display: none;
+  }
+  /* Folded headings share one line, so a section's X shows once it's open. */
+  .progress-group:not([data-expanded]) .progress-close {
+    display: none;
+  }
+  .progress-group {
+    position: relative;
+    flex: 0 0 auto;
+    border-top: 0;
+  }
+  .progress-group[data-expanded] {
+    flex-basis: 100%;
+  }
+  .progress-group[data-expanded]:not(:first-child) {
+    border-top: 1px solid var(--color-one-border);
+  }
+  .progress-group:not([data-expanded]) + .progress-group:not([data-expanded])::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--space-3) / -2);
+    height: 16px;
+    border-left: 1px solid var(--color-one-border);
+    transform: translateY(-50%);
+  }
+}

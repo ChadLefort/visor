@@ -1,0 +1,211 @@
+import type { Dashboard } from '@visor/shared/dashboard';
+import type { Instance } from '@visor/shared/instances';
+import {
+  type Todo,
+  TodoEditSchema,
+  TodoInputSchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+} from '@visor/shared/todo-list';
+import * as z from 'zod/mini';
+
+import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+
+import { todo } from './todo.fixture';
+
+/** `instances` are the linked ones, each answering and signing the owner in unless `unanswered`. */
+export type TodosSeed = {
+  todos?: Todo[];
+  /** Completed more than a week ago, so the dashboard counts them and pages hold them. */
+  olderDone?: Todo[];
+  /** Reads of completed pages after the first fail while this says so. */
+  moreFails?: () => boolean;
+  dashboard?: Partial<Dashboard>;
+  instances?: Instance[];
+  unanswered?: boolean;
+};
+
+type Saved = { path: string; body: unknown };
+
+const read = (
+  path: string,
+  current: () => Dashboard,
+  { instances = [], unanswered }: TodosSeed,
+) => {
+  if (path === '/api/dashboard') return Response.json(current());
+
+  if (path === '/api/settings')
+    return Response.json({
+      ...settingsFixture,
+      settings: { ...settingsFixture.settings, instances },
+    });
+
+  if (path === '/api/instances/status') return Response.json({ online: !unanswered });
+
+  if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
+
+  if (path === '/api/models/available') return Response.json({ models: [] });
+
+  if (path === '/api/tools') return Response.json({ cli: [] });
+
+  return path.startsWith('/api/') ? Response.json([]) : undefined;
+};
+
+/**
+ * A to-dos backend holding `seed`'s to-dos, one due in 2099 by default. It answers what the page
+ * reads and saves, records each save in `requests`, and fails them while `state.fail` is set.
+ */
+export const todosBackend = (seed: TodosSeed = {}) => {
+  let todos: Todo[] = seed.todos ?? [
+    { ...todo, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
+  ];
+
+  let older: Todo[] = seed.olderDone ?? [];
+
+  const requests: Saved[] = [];
+  const state = { fail: false };
+
+  const current = (): Dashboard => ({
+    ...dashboard,
+    localTasks: [],
+    ...seed.dashboard,
+    todos,
+    doneTodos: todos.filter((item) => item.completedAt).length + older.length,
+  });
+
+  // The backend's reads that take a query: completed pages, the latest first, and look-ups by id.
+  const query = (url: URL) => {
+    if (url.pathname === '/api/todos/lookup') {
+      const ids = url.searchParams.getAll('ids');
+
+      return Response.json({
+        items: [...todos, ...older].filter((item) => ids.includes(item.id)),
+      });
+    }
+
+    if (url.pathname !== '/api/todos/done') return undefined;
+
+    const start = Number(url.searchParams.get('cursor') ?? 0);
+
+    if (start && seed.moreFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
+
+    const done = [...todos, ...older]
+      .filter((item) => item.completedAt)
+      .toSorted((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+
+    const end = start + Number(url.searchParams.get('limit') ?? 50);
+
+    return Response.json({
+      items: done.slice(start, end),
+      total: done.length,
+      ...(end < done.length ? { next: String(end) } : {}),
+    });
+  };
+
+  // A completed one from the older pages that's reopened joins the dashboard's again.
+  const replace = (next: Todo) => {
+    const paged = older.some((item) => item.id === next.id);
+
+    older = older.filter((item) => item.id !== next.id);
+    todos = paged
+      ? next.completedAt
+        ? todos
+        : [...todos, next]
+      : todos.map((item) => (item.id === next.id ? next : item));
+
+    if (paged && next.completedAt) older = [next, ...older];
+
+    return Response.json(next);
+  };
+
+  const change = (found: Todo, path: string, body: unknown) => {
+    if (path.endsWith('/move')) {
+      const { beforeId } = TodoMoveSchema.parse(body);
+      const rest = todos.filter((item) => item.id !== found.id);
+      const at = beforeId ? rest.findIndex((item) => item.id === beforeId) : rest.length;
+
+      todos = rest.toSpliced(at, 0, found);
+
+      return Response.json(todos);
+    }
+
+    if (path.endsWith('/edit')) {
+      const { revision, ...input } = TodoEditSchema.parse(body);
+
+      if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
+
+      return replace({ ...found, ...input, revision: revision + 1 });
+    }
+
+    const { revision } = TodoRevisionSchema.parse(body);
+
+    if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
+
+    if (path.endsWith('/delete')) {
+      todos = todos.filter((item) => item.id !== found.id);
+      older = older.filter((item) => item.id !== found.id);
+
+      return Response.json({ deleted: true });
+    }
+
+    if (path.endsWith('/complete'))
+      return replace({ ...found, revision: revision + 1, completedAt: '2099-07-14T10:00:00.000Z' });
+
+    if (path.endsWith('/reopen')) {
+      const { completedAt: _completedAt, ...reopened } = found;
+
+      return replace({ ...reopened, revision: revision + 1 });
+    }
+
+    if (path.endsWith('/start')) {
+      const task = { id: 'task-77777777-1234-4234-8234-123456789abc' };
+      const started = { ...found, revision: revision + 1, workflow: task.id };
+
+      todos = todos.map((item) => (item.id === found.id ? started : item));
+
+      return Response.json({ todo: started, task });
+    }
+
+    return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });
+  };
+
+  const handleRequest = async (request: Request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (request.method !== 'POST') return query(url) ?? read(path, current, seed);
+
+    const body: unknown = await request.json();
+
+    requests.push({ path, body });
+
+    if (path === '/api/link/sign-in') {
+      const { url } = z.object({ url: z.string() }).parse(body);
+
+      return Response.json({ url: `${url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fboard` });
+    }
+
+    if (state.fail) return Response.json({ error: 'Fixture save failed.' }, { status: 409 });
+
+    if (path === '/api/todos') {
+      const created = {
+        ...todo,
+        ...TodoInputSchema.parse(body),
+        id: `todo-${crypto.randomUUID()}`,
+      };
+
+      todos = [...todos, created];
+
+      return Response.json(created, { status: 201 });
+    }
+
+    const found = [...todos, ...older].find((item) => path.includes(item.id));
+
+    if (!found) return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });
+
+    return change(found, path, body);
+  };
+
+  return { handleRequest, requests, state, current };
+};

@@ -1,0 +1,358 @@
+/*
+ * Today's details. An event or a to-do is a card over the tab, which stays in view behind the
+ * scrim's tint (no blur, as the frame's base rules); a chat is a full screen, read only, with a
+ * bar that starts a voice satellite in place of a composer.
+ */
+
+.item-modal {
+  align-items: flex-start;
+  padding-top: 120px;
+}
+
+.modal-outside {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.modal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 640px;
+  max-height: 660px;
+  padding: 28px 32px 32px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  animation: dialog-in 0.18s ease-out both;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.modal-icon,
+.modal-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.modal-close {
+  border: 1px solid var(--border);
+}
+
+.modal-close:active {
+  background: var(--surface-active);
+}
+
+.modal-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.modal-titles h2 {
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.modal-pills {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.modal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.modal-pill.is-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.modal-pill.is-neutral {
+  border-color: var(--border);
+  background: var(--panel-light);
+  color: var(--muted);
+}
+
+.modal-pill.is-warning {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.modal-facts {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.modal-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.modal-fact.is-notes {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-label {
+  flex: none;
+  width: 96px;
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.modal-value {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Notes scroll in place, so the card never outgrows the screen. */
+.modal-notes {
+  width: 100%;
+  max-height: 180px;
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.modal-footer {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+
+.modal-action,
+.modal-dismiss {
+  min-height: 60px;
+  border-radius: 14px;
+  font-size: 19px;
+}
+
+.modal-action {
+  flex: 1;
+  gap: 10px;
+}
+
+.modal-dismiss {
+  flex: none;
+  width: 168px;
+}
+
+/* A chat: its messages, the newest at the foot, over the bar that talks to it. */
+.chat-working {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: 0 var(--space-8) 24px;
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 24px var(--space-5);
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* The newest at the foot when the conversation is short. */
+.chat-messages > :first-child {
+  margin-top: auto;
+}
+
+.chat-owner {
+  align-self: flex-end;
+  max-width: 720px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--border-subtle);
+  font-size: 19px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-owner.is-listening {
+  border: 2px dashed var(--accent-border);
+  background: transparent;
+  color: var(--accent);
+}
+
+.chat-visor {
+  display: flex;
+  gap: 14px;
+  max-width: 900px;
+  font-size: 19px;
+  line-height: 1.55;
+}
+
+.chat-visor p {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-mark {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+}
+
+.chat-quiet {
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.chat-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  height: 96px;
+  padding: 0 var(--space-4) 0 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--dim);
+}
+
+.chat-bar.is-listening {
+  padding-left: 20px;
+  border-color: var(--accent-border);
+}
+
+.chat-gone {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.chat-bar-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.chat-bar-text strong {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.chat-bar-button {
+  flex: none;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 28px;
+  border-radius: 14px;
+  font-size: 19px;
+}
+
+/* Sentinel in a ring that breathes while the satellite listens; still with reduced motion. */
+.chat-ring {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  animation: chat-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes chat-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-ring,
+  .modal-card {
+    animation: none;
+  }
+}
+
+/* Today's rows that open a detail. */
+.row-button {
+  width: calc(100% + 2 * var(--space-2));
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.row-button:active {
+  background: var(--surface-active);
+}

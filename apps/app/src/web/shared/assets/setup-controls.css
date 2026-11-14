@@ -1,0 +1,251 @@
+.setup-muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+p.setup-muted {
+  margin: 0;
+}
+
+.setup-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  animation: setup-step-in 260ms ease both;
+}
+
+.setup-banner svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.setup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setup-choices p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.setup-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.setup-providers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-provider {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--panel) 55%, var(--bg));
+  transition:
+    border-color 200ms,
+    translate 200ms;
+}
+
+.setup-provider:hover {
+  border-color: color-mix(in srgb, var(--border), var(--text) 20%);
+  translate: 0 -1px;
+}
+
+.setup-provider[data-signed-in] {
+  border-color: var(--accent-border);
+}
+
+/* One card across Settings rather than a row of them, so it reads in a line. */
+.image-sign-in {
+  margin-block: var(--space-3);
+}
+
+.image-sign-in .setup-provider {
+  grid-template-rows: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.image-sign-in .setup-provider-text {
+  align-self: center;
+}
+
+.setup-provider-signed-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.setup-provider-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-light);
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.setup-provider-mark[data-provider='anthropic'] {
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+  color: var(--orange);
+}
+
+.setup-provider-text {
+  display: grid;
+  align-self: start;
+  gap: 2px;
+}
+
+.setup-provider-text > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.setup-login {
+  display: grid;
+  gap: var(--space-4);
+  padding: 18px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel));
+  animation: setup-step-in 260ms ease both;
+}
+
+.setup-login p {
+  margin: 0;
+}
+
+.setup-login-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.setup-login-heading strong {
+  flex: 1;
+}
+
+.setup-login > .button {
+  justify-self: start;
+}
+
+.setup-waiting {
+  flex-shrink: 0;
+}
+
+.setup-login-steps {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: login-step;
+}
+
+.setup-login-steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  counter-increment: login-step;
+}
+
+.setup-login-steps li > span:first-child {
+  padding-top: 1px;
+  font-weight: 500;
+}
+
+.setup-login-steps li::before {
+  content: counter(login-step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 var(--text-xs) / 1 var(--mono);
+}
+
+.setup-login-steps li > * {
+  grid-column: 2;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.setup-login-steps li > :first-child {
+  grid-row: 1;
+}
+
+.setup-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setup-code {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-xl);
+  letter-spacing: 0.12em;
+}
+
+.setup-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.setup-answer .field {
+  margin: 0;
+}
+
+.setup-answer > :is(.notice, [role='alert']) {
+  grid-column: 1 / -1;
+}
+
+.setup-summary-bar .setup-muted {
+  font-weight: 400;
+}
+
+@keyframes setup-step-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-banner,
+  .setup-login {
+    animation: none;
+  }
+}

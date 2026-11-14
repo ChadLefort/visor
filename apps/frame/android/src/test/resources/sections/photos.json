@@ -1,0 +1,19 @@
+{
+  "album": "Family",
+  "seconds": 8,
+  "order": "album",
+  "photos": [
+    {
+      "id": "one"
+    },
+    {
+      "id": "two"
+    },
+    {
+      "id": "three"
+    },
+    {
+      "id": "four"
+    }
+  ]
+}

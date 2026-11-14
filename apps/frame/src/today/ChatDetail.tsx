@@ -1,0 +1,250 @@
+import type { FrameChat } from '@visor/shared/frame';
+import { useEffect, useRef, useState } from 'react';
+
+import { FrameRequestError } from '../data/api';
+import { fetchChat, listenForChat, stopListening } from '../data/details-api';
+import { showNotice, useFrame } from '../data/store';
+import { DetailHeader } from '../home/DetailHeader';
+import { Icon } from '../ui/Icon';
+import { Sentinel } from '../ui/Sentinel';
+
+/** How often an open conversation looks for new messages. */
+const POLL_MS = 5000;
+
+/** How long the bar says a satellite listens when Home Assistant never says it started. */
+const LISTEN_MS = 60_000;
+
+type Loaded = { chat?: FrameChat; gone?: boolean; failed?: boolean };
+
+/**
+ * A chat as Visor sends it to the frame, read again every few seconds while it shows. Visor answers
+ * 404 once Today no longer lists it, and the screen says so.
+ */
+const useChat = (key: string) => {
+  const [loaded, setLoaded] = useState<Loaded>({});
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let reading = false;
+
+    const load = () => {
+      if (reading) return;
+
+      reading = true;
+      void fetchChat(key, abort.signal)
+        .then(
+          (chat) => setLoaded({ chat }),
+          (error: unknown) => {
+            if (abort.signal.aborted) return;
+
+            // Today no longer lists it: no point asking again.
+            if (error instanceof FrameRequestError && error.status === 404) {
+              clearInterval(timer);
+              setLoaded((current) => ({ ...current, gone: true }));
+
+              return;
+            }
+
+            setLoaded((current) => ({ ...current, failed: true }));
+          },
+        )
+        .finally(() => {
+          reading = false;
+        });
+    };
+
+    const timer = setInterval(load, POLL_MS);
+
+    load();
+
+    return () => {
+      abort.abort();
+      clearInterval(timer);
+    };
+  }, [key]);
+
+  return loaded;
+};
+
+type Listening = { satellite: string; voiceAt: string | undefined };
+
+/**
+ * The voice satellite listening for this chat: from Talk until Home Assistant's exchange ends (the
+ * voice section changes and comes back to idle), Stop listening, or a minute without either.
+ */
+const useListen = (key: string) => {
+  const voice = useFrame('voice');
+  const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState<Listening>();
+
+  const over = listening !== undefined && voice?.phase === 'idle' && voice.at !== listening.voiceAt;
+
+  if (over) setListening(undefined);
+
+  useEffect(() => {
+    if (!listening) return undefined;
+
+    const timer = setTimeout(() => setListening(undefined), LISTEN_MS);
+
+    return () => clearTimeout(timer);
+  }, [listening]);
+
+  const listen = () => {
+    setBusy(true);
+    void listenForChat(key).then(
+      ({ satellite }) => {
+        setBusy(false);
+        setListening({ satellite, voiceAt: voice?.at });
+      },
+      () => {
+        setBusy(false);
+        showNotice("Couldn't start a voice satellite. Try again in a moment.");
+      },
+    );
+  };
+
+  const stop = () => {
+    setListening(undefined);
+    void stopListening(key).catch(() => undefined);
+  };
+
+  return { busy, satellite: listening?.satellite, listen, stop };
+};
+
+/** Visor's mark beside its messages: Sentinel, small. */
+const Mark = ({ size = 36 }: { size?: number }) => (
+  <span className="chat-mark">
+    <Sentinel size={size} />
+  </span>
+);
+
+const Messages = ({ chat, listening }: { chat: FrameChat; listening: boolean }) => {
+  const list = useRef<HTMLOListElement>(null);
+  const last = chat.messages.at(-1)?.id;
+
+  // The latest message in view, as the conversation grows.
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [last, listening]);
+
+  return (
+    <ol ref={list} className="chat-messages" role="log" aria-label="Conversation">
+      {chat.messages.map((message) =>
+        message.from === 'owner' ? (
+          <li key={message.id} className="chat-owner">
+            {message.text}
+          </li>
+        ) : (
+          <li key={message.id} className="chat-visor">
+            <Mark />
+            <p>{message.text}</p>
+          </li>
+        ),
+      )}
+      {!chat.messages.length && <li className="chat-quiet">No messages yet.</li>}
+      {listening && <li className="chat-owner is-listening">Listening…</li>}
+    </ol>
+  );
+};
+
+/** In place of a composer: the chat is read only here, and the Voice PE answers it. */
+const TalkBar = ({
+  ready,
+  busy,
+  satellite,
+  listen,
+  stop,
+}: ReturnType<typeof useListen> & { ready: boolean }) =>
+  satellite ? (
+    <div className="chat-bar is-listening" role="status">
+      <span className="chat-ring">
+        <Sentinel size={40} />
+      </span>
+      <div className="chat-bar-text">
+        <strong>Listening on {satellite}</strong>
+        <span>Say your reply…</span>
+      </div>
+      <button type="button" className="button chat-bar-button" onClick={stop}>
+        Stop listening
+      </button>
+    </div>
+  ) : (
+    <div className="chat-bar">
+      <Icon name="lock" size={24} />
+      <div className="chat-bar-text">
+        <strong>Read only here</strong>
+        <span>Talk about it, and the Voice PE listens. What you say goes to this chat.</span>
+      </div>
+      <button
+        type="button"
+        className="button is-primary chat-bar-button"
+        disabled={busy || !ready}
+        onClick={listen}
+      >
+        <Icon name="mic" size={24} />
+        Talk about it
+      </button>
+    </div>
+  );
+
+/**
+ * A chat Today lists, read-only: its latest messages, the owner's in bubbles on the right and
+ * Visor's beside its mark, and a bar that starts a voice satellite listening, whose request goes
+ * to this chat rather than the day's Home Assistant chat.
+ */
+export const ChatDetail = ({
+  chat: key,
+  back,
+  onBack,
+}: {
+  chat: string;
+  back: string;
+  onBack: () => void;
+}) => {
+  const { chat, gone, failed } = useChat(key);
+  const talk = useListen(key);
+
+  const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
+
+  const subtitle = [chat?.on && !gone && `On ${chat.on}`, state].filter(Boolean).join(' · ');
+
+  return (
+    <div className="detail chat-screen">
+      <DetailHeader title={chat?.title ?? 'Chat'} subtitle={subtitle} back={back} onBack={onBack}>
+        {chat?.running && !gone && (
+          <span className="chat-working">
+            <span className="dot is-accent" />
+            Working
+          </span>
+        )}
+      </DetailHeader>
+      <div className="chat-body">
+        {chat ? (
+          <Messages chat={chat} listening={talk.satellite !== undefined && !gone} />
+        ) : (
+          !gone && (
+            <p className="chat-quiet">
+              {failed ? "Visor didn't answer. Trying again." : 'Loading the conversation…'}
+            </p>
+          )
+        )}
+        {gone ? (
+          <p className="chat-bar chat-gone">
+            This chat finished or moved on, so the frame no longer shows it.
+          </p>
+        ) : chat?.on ? (
+          // Voice answers only this Visor's chats, so one on a linked instance is only read here.
+          <div className="chat-bar">
+            <Icon name="lock" size={24} />
+            <div className="chat-bar-text">
+              <strong>Read only here</strong>
+              <span>This chat is on {chat.on}. Answer it there.</span>
+            </div>
+          </div>
+        ) : (
+          <TalkBar {...talk} ready={chat !== undefined} />
+        )}
+      </div>
+    </div>
+  );
+};

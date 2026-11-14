@@ -1,0 +1,234 @@
+{
+  "connected": true,
+  "areas": [
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "icon": "utensils"
+    },
+    {
+      "id": "living",
+      "name": "Living room",
+      "icon": "sofa"
+    },
+    {
+      "id": "outside",
+      "name": "Outside"
+    },
+    {
+      "id": "office",
+      "name": "Office"
+    }
+  ],
+  "entities": [
+    {
+      "sensitive": false,
+      "id": "climate.thermostat",
+      "kind": "climate",
+      "name": "Thermostat",
+      "area": "living",
+      "state": "cool",
+      "current": 72,
+      "target": 71,
+      "unit": "°F",
+      "humidity": 41,
+      "hvacAction": "idle",
+      "hvacModes": [
+        "off",
+        "heat",
+        "cool"
+      ],
+      "fanMode": "auto",
+      "fanModes": [
+        "on",
+        "auto",
+        "diffuse"
+      ],
+      "preset": "PermanentHold",
+      "presets": [
+        "NoHold",
+        "HoldUntil",
+        "PermanentHold",
+        "TemporaryHold",
+        "VacationHold"
+      ]
+    },
+    {
+      "sensitive": false,
+      "id": "light.kitchen_ceiling",
+      "kind": "light",
+      "name": "Kitchen ceiling",
+      "area": "kitchen",
+      "state": "on",
+      "brightness": 80,
+      "colorTemp": 2700,
+      "minColorTemp": 2200,
+      "maxColorTemp": 6500
+    },
+    {
+      "sensitive": false,
+      "id": "light.island",
+      "kind": "light",
+      "name": "Island pendants",
+      "area": "kitchen",
+      "state": "on",
+      "brightness": 60,
+      "colorTemp": 2200,
+      "minColorTemp": 2200,
+      "maxColorTemp": 6500
+    },
+    {
+      "sensitive": false,
+      "id": "light.living_lamp",
+      "kind": "light",
+      "name": "Living room lamp",
+      "area": "living",
+      "state": "off"
+    },
+    {
+      "sensitive": false,
+      "id": "light.porch",
+      "kind": "light",
+      "name": "Porch light",
+      "area": "outside",
+      "state": "off"
+    },
+    {
+      "sensitive": true,
+      "id": "lock.front_door",
+      "kind": "lock",
+      "name": "Front door",
+      "area": "outside",
+      "state": "locked",
+      "battery": 82,
+      "doorOpen": false
+    },
+    {
+      "sensitive": false,
+      "id": "sensor.living_temperature",
+      "kind": "sensor",
+      "name": "Temperature",
+      "area": "living",
+      "state": "71.7",
+      "unit": "°F"
+    },
+    {
+      "sensitive": false,
+      "id": "sensor.living_humidity",
+      "kind": "sensor",
+      "name": "Humidity",
+      "area": "living",
+      "state": "61.8",
+      "unit": "%"
+    },
+    {
+      "sensitive": false,
+      "id": "cover.pigs_desk",
+      "kind": "cover",
+      "name": "Pig's Desk",
+      "area": "office",
+      "state": "closed",
+      "canStop": true
+    },
+    {
+      "sensitive": false,
+      "id": "cover.living_blinds",
+      "kind": "cover",
+      "name": "Living room blinds",
+      "area": "living",
+      "state": "open",
+      "deviceClass": "blind",
+      "canStop": true,
+      "position": 50,
+      "tilt": 50
+    },
+    {
+      "sensitive": true,
+      "id": "cover.garage",
+      "kind": "cover",
+      "name": "Garage door",
+      "area": "outside",
+      "state": "closed",
+      "deviceClass": "garage",
+      "canStop": true
+    },
+    {
+      "sensitive": false,
+      "id": "media.kitchen",
+      "kind": "media",
+      "name": "Kitchen speaker",
+      "area": "kitchen",
+      "state": "playing",
+      "mediaTitle": "Morning playlist",
+      "mediaArtist": "Bon Iver",
+      "mediaAlbum": "Bon Iver",
+      "mediaDuration": 336,
+      "mediaPosition": 134,
+      "mediaPositionAt": "2026-11-12T15:00:00.000Z",
+      "mediaSource": "Spotify",
+      "mediaArt": "art1",
+      "volume": 45,
+      "muted": false,
+      "shuffle": false,
+      "repeat": "all",
+      "groupMembers": [
+        "media.kitchen"
+      ],
+      "mediaControls": [
+        "seek",
+        "volume",
+        "shuffle",
+        "repeat",
+        "group"
+      ]
+    },
+    {
+      "sensitive": false,
+      "id": "binary_sensor.back_door",
+      "kind": "binary_sensor",
+      "name": "Back door",
+      "area": "outside",
+      "state": "off"
+    },
+    {
+      "sensitive": false,
+      "id": "switch.fan",
+      "kind": "switch",
+      "name": "Ceiling fan",
+      "area": "living",
+      "state": "off"
+    },
+    {
+      "sensitive": false,
+      "id": "fan.bedroom",
+      "kind": "fan",
+      "name": "Bedroom fan",
+      "area": "living",
+      "state": "on",
+      "percentage": 50,
+      "speeds": 4,
+      "oscillating": true,
+      "direction": "forward",
+      "preset": "normal",
+      "presets": [
+        "normal",
+        "breeze",
+        "sleep"
+      ]
+    },
+    {
+      "sensitive": false,
+      "id": "scene.movie",
+      "kind": "scene",
+      "name": "Movie",
+      "state": "scening"
+    },
+    {
+      "sensitive": false,
+      "id": "scene.night",
+      "kind": "scene",
+      "name": "Good night",
+      "state": "scening"
+    }
+  ]
+}

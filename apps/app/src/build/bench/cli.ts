@@ -1,0 +1,449 @@
+import { mkdir, readdir } from 'node:fs/promises';
+import { arch, cpus, hostname, loadavg, platform, release, totalmem } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+
+import { combineRuns, formatSpreads } from './baseline';
+import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './browser';
+import { buildApp, measureBundle, root } from './build';
+import { type Change, compareResults, comparisonWarnings, formatComparison } from './compare';
+import { startDemo } from './demo';
+import { measureEndpoints } from './endpoints';
+import { measureFrame } from './frame';
+import { DEFAULT_HISTORY, formatHistory, recordResult, type RunStatus } from './history';
+import {
+  assertMeasurementContract,
+  CONTRACT_VERSION,
+  formatValue,
+  type Group,
+  GROUPS,
+  measured,
+  type Metric,
+  type Result,
+  ResultSchema,
+  table,
+} from './metrics';
+import { runMicroBenchmarks } from './micro';
+import { withSignalCleanup } from './process';
+import { measureIdle, measureRender, measureServer, seeded, settle } from './server';
+import { readSource } from './source';
+import { measureVisor } from './visor';
+
+const GROUP_NAMES = Object.keys(GROUPS) as Group[];
+
+const USAGE = `Usage:
+  bun run bench [--only ${GROUP_NAMES.join(',')}] [--compare [ref|file]] [--no-fail]
+                [--record] [--history file] [--baseline file]
+  bun run bench:micro
+  bun run bench:baseline [--runs N] [--baseline file]
+  bun run bench:report [--last N] [--history file]`;
+
+const RESULTS = join(root, 'perf/results');
+export const BASELINE = join(root, 'perf/baseline.json');
+
+const fail = (message: string): never => {
+  throw new Error(`${message}\n\n${USAGE}`);
+};
+
+const isGroup = (value: string): value is Group => GROUP_NAMES.some((group) => group === value);
+
+const parseGroups = (value: string) =>
+  value.split(',').map((group) => (isGroup(group) ? group : fail(`Unknown group ${group}.`)));
+
+const parseCount = (flag: string, value: string) => {
+  const count = Number.parseInt(value, 10);
+
+  return count > 0 ? count : fail(`${flag} needs a positive number.`);
+};
+
+const parseFlags = (args: string[]) => {
+  const flags: {
+    only?: Group[];
+    compare?: string;
+    record: boolean;
+    history: string;
+    baseline: string;
+    last: number;
+    runs: number;
+  } = {
+    record: false,
+    history: DEFAULT_HISTORY,
+    baseline: BASELINE,
+    last: 10,
+    runs: 3,
+  };
+
+  const value = (index: number) =>
+    args[index + 1]?.startsWith('--') ? undefined : args[index + 1];
+
+  for (let index = 0; index < args.length; index += 1) {
+    const flag = args[index];
+    const given = value(index);
+
+    if (flag === '--no-fail') continue;
+    else if (flag === '--record') flags.record = true;
+    else if (flag === '--compare') flags.compare = given ?? '';
+    else if (given === undefined) fail(`Unknown option ${flag}, or it needs a value.`);
+    else if (flag === '--only') flags.only = parseGroups(given);
+    else if (flag === '--baseline') flags.baseline = resolve(given);
+    else if (flag === '--history') flags.history = resolve(given);
+    else if (flag === '--last') flags.last = parseCount(flag, given);
+    else if (flag === '--runs') flags.runs = parseCount(flag, given);
+    else fail(`Unknown option ${flag}.`);
+
+    if (given !== undefined && flag !== '--record') index += 1;
+  }
+
+  if (flags.compare === '') flags.compare = flags.baseline;
+
+  return flags;
+};
+
+const git = (args: string[]) => {
+  const { stdout, exitCode } = Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'ignore' });
+
+  return exitCode === 0 ? stdout.toString().trim() : undefined;
+};
+
+const readResult = async (path: string) => ResultSchema.parse(await Bun.file(path).json());
+
+/** Result files, oldest first; their names are `<sha>-<time>.json`. */
+const resultFiles = async (sha?: string) =>
+  (await readdir(RESULTS).catch(() => []))
+    .filter((file) => file.endsWith('.json') && (!sha || file.startsWith(sha.slice(0, 12))))
+    .toSorted((a, b) => a.slice(13).localeCompare(b.slice(13)))
+    .map((file) => join(RESULTS, file));
+
+/** The baseline, a result file, or the newest result measured at a Git ref. */
+const comparisonTarget = async (target: string) => {
+  if (await Bun.file(target).exists())
+    return { label: basename(target, '.json'), result: await readResult(target) };
+
+  const sha = git(['rev-parse', '--verify', '--quiet', `${target}^{commit}`]);
+
+  if (!sha) throw new Error(`${target} is neither a result file nor a Git ref.`);
+
+  const path = (await resultFiles(sha)).at(-1);
+
+  if (!path)
+    throw new Error(`perf/results has no run of ${target}. Run bun run bench there first.`);
+
+  return { label: target, result: await readResult(path) };
+};
+
+const measure = async (
+  groups: readonly Group[],
+  metrics: Metric[],
+  progress: (message: string) => void,
+  demoLog: string[],
+) => {
+  const step = async <T>(name: string, run: () => Promise<T>) => {
+    const started = performance.now();
+    const value = await run();
+
+    progress(`bench: ${name} ${((performance.now() - started) / 1000).toFixed(1)}s`);
+
+    return value;
+  };
+
+  const asked = new Set(groups);
+  const wants = (...names: Group[]) => names.some((name) => asked.has(name));
+
+  // Microbenchmarks run first, on an otherwise quiet machine.
+  if (wants('micro')) metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
+
+  // The API's own cost, in a fixture backend of the bench's own, needs no build either.
+  if (wants('endpoints')) metrics.push(...(await step('endpoints', measureEndpoints)));
+
+  // The frame's page builds and serves itself, with no app build or demo.
+  if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
+
+  if (!wants('bundle', 'visor', 'server', 'loads', 'stream', 'idle')) return;
+
+  await step('build', buildApp);
+
+  if (wants('bundle')) metrics.push(...(await step('bundle', measureBundle)));
+
+  // visor needs no demo, and its startup moves more with one running.
+  if (wants('visor')) metrics.push(...(await step('visor', measureVisor)));
+
+  const demo = wants('server', 'loads', 'stream', 'idle')
+    ? await step('demo start', () => startDemo(demoLog))
+    : undefined;
+
+  try {
+    if (demo) await step('demo seeding', () => seeded(demo.origin));
+
+    if (demo && wants('server')) {
+      metrics.push(measured('rss', 'server: demo rss after seeding', await demo.rss()));
+      metrics.push(...(await step('server', () => measureServer(demo.origin))));
+      metrics.push(...(await step('render', () => measureRender(demo.origin))));
+    }
+
+    if (demo && wants('loads')) {
+      metrics.push(...(await step('cold loads', () => measureLoads(demo.origin))));
+      metrics.push(...(await step('growth', () => measureGrowth(demo.origin))));
+    }
+
+    // A chat that finishes mid-stream would add its own updates to the streaming numbers.
+    if (demo && wants('stream', 'idle')) await step('demo settling', () => settle(demo.origin));
+
+    if (demo && wants('stream')) {
+      metrics.push(...(await step('streaming', () => measureStreaming(demo.origin))));
+      metrics.push(measured('rss', 'stream: demo rss after streaming', await demo.rss()));
+    }
+
+    if (demo && wants('idle'))
+      metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
+  } finally {
+    await closeBrowser();
+    await demo?.stop();
+  }
+
+  return;
+};
+
+const warnIfBusy = (load: number, progress: (message: string) => void) => {
+  if (load > cpus().length)
+    progress(
+      `bench: the machine is busy (load ${load.toFixed(1)} on ${cpus().length} cores), so timings will be noisy.`,
+    );
+};
+
+/**
+ * Other work on the machine, like another checkout's tests, slows timings unevenly, so the load
+ * average is sampled through the run.
+ */
+const watchLoad = (progress: (message: string) => void) => {
+  let highest = loadavg()[0];
+
+  warnIfBusy(highest, progress);
+
+  const timer = setInterval(() => {
+    highest = Math.max(highest, loadavg()[0]);
+  }, 2000);
+
+  timer.unref();
+
+  return () => {
+    clearInterval(timer);
+    highest = Math.max(highest, loadavg()[0]);
+    warnIfBusy(highest, progress);
+
+    return highest;
+  };
+};
+
+const describeRun = (
+  metrics: Metric[],
+  durationMs: number,
+  load: number,
+  source: Awaited<ReturnType<typeof readSource>>,
+): Result => {
+  return {
+    contractVersion: CONTRACT_VERSION,
+    ...source,
+    date: new Date().toISOString(),
+    machine: {
+      host: hostname(),
+      platform: platform(),
+      arch: arch(),
+      cpu: cpus()[0]?.model ?? 'unknown',
+      cores: cpus().length,
+      memoryGB: Math.round(totalmem() / 1024 ** 3),
+      os: `${platform()} ${release()} ${arch()}`,
+      bun: Bun.version,
+      load: Math.round(load * 10) / 10,
+    },
+    durationMs,
+    runs: 1,
+    metrics,
+  };
+};
+
+export type Outcome = {
+  result: Result;
+  status: RunStatus;
+  changes: Change[];
+  warnings: string[];
+  demoLog: string[];
+  reason?: string;
+};
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+const conditionWarnings = ({ dirty, machine }: Result) => [
+  ...(dirty ? ['Source had uncommitted changes during the run.'] : []),
+  ...(machine.load > machine.cores
+    ? [
+        `Machine was busy: load ${machine.load.toFixed(1)} on ${machine.cores} cores; timings may be noisy.`,
+      ]
+    : []),
+];
+
+const report = (
+  { result, changes, warnings, reason }: Outcome,
+  label: string | undefined,
+  log: (message: string) => void,
+  progress: (message: string) => void,
+) => {
+  for (const warning of warnings) log(`Warning: ${warning}`);
+
+  if (reason) progress(`bench: ${reason}`);
+
+  log(
+    table([
+      ['metric', 'value', 'budget'],
+      ...result.metrics.map(({ name, value, unit, budget }) => [
+        name,
+        formatValue(value, unit),
+        budget === undefined ? '' : `${formatValue(budget, unit)}${value > budget ? ' OVER' : ''}`,
+      ]),
+    ]),
+  );
+  log(`Measured in ${(result.durationMs / 1000).toFixed(0)}s`);
+
+  if (label === undefined) return;
+
+  const regressions = changes.filter((change) => change.regressed);
+
+  log(`\n${formatComparison(changes, label)}`);
+  log(
+    regressions.length
+      ? `\n${regressions.length} regression${regressions.length === 1 ? '' : 's'} past tolerance: ${regressions.map(({ name }) => name).join(', ')}`
+      : '\nNo regressions past tolerance.',
+  );
+};
+
+export const runBench = async (args: string[], quiet = false): Promise<Outcome> => {
+  const log = quiet ? () => {} : console.log;
+  const progress = quiet ? () => {} : console.error;
+  const flags = parseFlags(args);
+  const source = await readSource(root);
+  const result = describeRun([], 0, loadavg()[0], source);
+
+  if (flags.only) result.focused = true;
+
+  const outcome: Outcome = { result, status: 'ok', changes: [], warnings: [], demoLog: [] };
+  let target: Awaited<ReturnType<typeof comparisonTarget>> | undefined;
+  let measuring = false;
+
+  try {
+    if (flags.compare !== undefined) {
+      target = await comparisonTarget(flags.compare);
+      outcome.warnings.push(...comparisonWarnings(target.result, result));
+    }
+
+    measuring = true;
+
+    const started = performance.now();
+    const highestLoad = watchLoad(progress);
+
+    try {
+      await measure(flags.only ?? GROUP_NAMES, result.metrics, progress, outcome.demoLog);
+    } finally {
+      result.durationMs = Math.round(performance.now() - started);
+      result.machine.load = highestLoad();
+
+      const after = await readSource(root);
+      const changed = after.sourceFingerprint !== source.sourceFingerprint;
+
+      result.dirty ||= after.dirty || changed;
+
+      if (changed)
+        outcome.warnings.push('Tracked source changed during the run; measurements were retained.');
+    }
+
+    assertMeasurementContract(result);
+  } catch (error) {
+    outcome.status = measuring ? 'failed' : 'refused';
+    outcome.reason = errorMessage(error);
+    result.metrics = result.metrics.filter((metric) => Number.isFinite(metric.value));
+  }
+
+  if (target && result.metrics.length) {
+    try {
+      outcome.changes = compareResults(target.result, result, flags.only);
+
+      if (!outcome.reason && outcome.changes.some((change) => change.regressed))
+        outcome.status = 'regressed';
+    } catch (error) {
+      if (!outcome.reason) {
+        outcome.status = 'refused';
+        outcome.reason = errorMessage(error);
+      }
+    }
+  }
+
+  outcome.warnings.push(...conditionWarnings(result));
+
+  if (result.metrics.length) {
+    const path = join(
+      RESULTS,
+      `${result.sha.slice(0, 12)}-${result.date.replace(/[:.]/g, '-')}.json`,
+    );
+
+    await mkdir(RESULTS, { recursive: true });
+    await Bun.write(path, `${JSON.stringify(result, null, 2)}\n`);
+    log(`\n${path}`);
+  }
+
+  if (flags.record) await recordResult(flags.history, result, outcome.status, outcome.changes);
+
+  report(outcome, flags.compare === undefined ? undefined : (target?.label ?? ''), log, progress);
+
+  return outcome;
+};
+
+const writeBaseline = async (runs: number, baseline: string) => {
+  const all = await Promise.all((await resultFiles()).map(readResult));
+  const full = all.filter((result) => !result.focused);
+  const sha = full.at(-1)?.sha ?? fail('No full runs yet. Run bun run bench first.');
+  const results = full.filter((result) => result.sha === sha).slice(-runs);
+
+  if (results.length < runs)
+    fail(`perf/results has ${results.length} of the ${runs} full runs of ${sha.slice(0, 12)}.`);
+
+  const combined = combineRuns(results);
+
+  console.log(formatSpreads(results));
+  console.log(
+    `\nRecorded conditions: ${results.map(({ dirty, machine }) => `dirty=${dirty}, load=${machine.load} on ${machine.cores} cores`).join('; ')}`,
+  );
+
+  if (combined.dirty || combined.machine.load > combined.machine.cores)
+    console.log('Warning: baseline includes dirty or busy measurements; timings may be noisy.');
+
+  await Bun.write(baseline, `${JSON.stringify(combined, null, 2)}\n`);
+  console.log(
+    `\n${baseline} now holds the medians of ${runs} runs of ${sha.slice(0, 12)}${results.some((result) => result.dirty) ? ', with uncommitted changes' : ''}. Review and commit it.`,
+  );
+};
+
+if (import.meta.main)
+  await withSignalCleanup(async () => {
+    const [command, ...rest] = process.argv.slice(2);
+
+    if (command === 'micro') {
+      if (rest.length) fail('bench:micro takes no options.');
+
+      console.log((await runMicroBenchmarks()).table);
+    } else if (command === 'baseline') {
+      const { runs, baseline } = parseFlags(rest);
+
+      await writeBaseline(runs, baseline);
+    } else if (command === 'report') {
+      const flags = parseFlags(rest);
+
+      console.log(await formatHistory(flags.history, flags.last));
+    } else {
+      const args = process.argv.slice(2);
+      const outcome = await runBench(args);
+
+      if (outcome.reason) process.exitCode = 2;
+      else if (outcome.changes.some((change) => change.regressed) && !args.includes('--no-fail'))
+        process.exitCode = 1;
+    }
+  }).catch((error: unknown) => {
+    console.error(`bench: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 2;
+  });

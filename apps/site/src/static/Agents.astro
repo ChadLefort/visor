@@ -1,0 +1,23 @@
+---
+import { CopyButton } from '@visor/ui/controls';
+
+import { SITE } from '../links';
+
+// One line to paste into any coding agent; llms.txt gives it the rest.
+const PROMPT = `Read ${SITE}/llms.txt, then help me install Visor on this machine and walk me through first launch.`;
+---
+
+<section id="agents" class="band band-dark agents" aria-labelledby="agents-title">
+  <div class="agents-copy">
+    <h2 id="agents-title" class="display">Give this to your agent</h2>
+    <p class="lede">
+      Visor keeps a reading list for agents at <a href="/llms.txt">/llms.txt</a>, with everything in
+      one file at <a href="/llms-full.txt">/llms-full.txt</a>. Paste this into your coding agent and
+      it can set Visor up with you.
+    </p>
+  </div>
+  <div class="agent-prompt">
+    <code>{PROMPT}</code>
+    <CopyButton client:visible label="Copy the prompt" value={PROMPT} />
+  </div>
+</section>

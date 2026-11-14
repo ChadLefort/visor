@@ -1,0 +1,32 @@
+.snooze-modal [role='dialog'] {
+  outline: none;
+}
+.snooze-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.snooze-choice {
+  width: 100%;
+  min-height: 48px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: start;
+  gap: 4px 16px;
+}
+.snooze-return-time {
+  color: var(--muted);
+  font-weight: 400;
+}
+.snooze-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.snooze-custom .field,
+.snooze-custom .input {
+  min-width: 0;
+  width: 100%;
+}

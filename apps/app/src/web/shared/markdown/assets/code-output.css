@@ -1,0 +1,31 @@
+.tool-code {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.tool-code pre {
+  background: var(--panel) !important;
+  margin: 0;
+  padding: 14px;
+  max-height: 560px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre;
+  font: 14px/1.6 var(--mono);
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+
+.tool-code[data-numbered] .line::before {
+  counter-increment: tool-line;
+  content: counter(tool-line);
+  display: inline-block;
+  width: calc(var(--tool-line-digits) * 1ch);
+  margin-right: var(--space-3);
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}

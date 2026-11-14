@@ -1,0 +1,470 @@
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { forgetOwnerEnvironment } from '@/lib/owner-environment.server';
+import { freePort } from '@/lib/ports.server';
+import { bundleEnvironment } from '@/server/runtime/app-bundle';
+
+import { DEMO_IDLE, DEMO_USAGE, demoArguments, demoBanner } from './demo/arguments';
+import { demoIdle } from './demo/idle';
+
+// Parsed before anything starts, so help or a mistyped flag never takes the demo's port.
+const options = (() => {
+  try {
+    return demoArguments(process.argv.slice(2));
+  } catch (error) {
+    console.error(`${error instanceof Error ? error.message : String(error)}\n\n${DEMO_USAGE}`);
+    process.exit(2);
+  }
+})();
+
+if (options.help) {
+  console.log(DEMO_USAGE);
+  process.exit(0);
+}
+
+// A throwaway Visor with a scripted model, seeded tickets and a fixture site. It never
+// reads the owner's profile or credentials and never calls a real model, Jira or GitHub.
+const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
+let stopChrome: (() => Promise<void>) | undefined;
+let stopSite: (() => Promise<void>) | undefined;
+let stopRuntime: (() => Promise<void>) | undefined;
+let cleaning: Promise<void> | undefined;
+
+const cleanup = () =>
+  (cleaning ??= (async () => {
+    await Promise.allSettled([stopChrome?.(), stopSite?.(), stopRuntime?.()]);
+    await rm(root, { recursive: true, force: true });
+  })());
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => void cleanup().finally(() => process.exit(0)));
+
+try {
+  const home = join(root, 'home');
+  // With --desktop, the desktop app's inline browser replaces the demo Chrome.
+  const { open, fresh, desktop, linked, jira } = options;
+
+  // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
+  // can take it meanwhile; the origin has to be known before then, for the profile.
+  const reserved =
+    options.port === 0
+      ? Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => {} } })
+      : undefined;
+
+  const PORT = reserved?.port ?? options.port;
+  // The calendar, to-dos and reminders are seeded around it, so end-to-end runs pass a fixed one.
+  const startedAt = options.now ?? Date.now();
+
+  forgetOwnerEnvironment(process.env);
+
+  Object.assign(process.env, {
+    HOME: home,
+    PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
+    XDG_CONFIG_HOME: join(home, '.config'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_AUTHOR_NAME: 'Chell Johnson',
+    GIT_AUTHOR_EMAIL: 'chell.johnson@aperture.example',
+    GIT_COMMITTER_NAME: 'Chell Johnson',
+    GIT_COMMITTER_EMAIL: 'chell.johnson@aperture.example',
+    // The skills a release build carries, for setup's Skills step.
+    ...bundleEnvironment({ skills: join(root, 'bundled-skills') }),
+  });
+
+  // Imported after HOME changes so nothing resolves the owner's real profile.
+  const runtime = await import('./lib/runtime.server');
+
+  stopRuntime = runtime.closeRuntime;
+
+  const [
+    { createServer },
+    { default: developmentConfig },
+    { sharedProfilePaths },
+    { hashKey },
+    { prepareLocalProfile },
+    { defaultSettings },
+    { parseNewChat },
+    { DEMO_MARKER },
+    { DEMO_CI_JOBS, demoCiRunner },
+    { demoCliCapabilities, demoCliInUse, demoDeploy },
+    { createDemoGithub },
+    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, demoGh, demoJiraReader, demoJiraRest },
+    { DEMO_JIRA_BOARD },
+    { DEMO_MODEL, createDemoModels },
+    { seedPlanning },
+    { createDemoHome },
+    { createDemoGoogle },
+    { createDemoBeszel },
+    { createDemoResponder, demoScenarios },
+    { createDemoBundledSkills, createDemoSkills },
+    { startDemoSite },
+    { createDemoRepository, demoManagedCli, demoRepositoryProvider, shareChamberMockup },
+    { createDemoModelLogin, demoToolRunner },
+    { createDemoDevices },
+    { answerAsGlados, demoLinkedSecrets },
+    { CHROME },
+  ] = await Promise.all([
+    import('vite'),
+    import('../vite.config'),
+    import('./server/database/profile-paths'),
+    import('./server/auth/key-hash'),
+    import('./server/auth/profiles/prepared-profile'),
+    import('./server/settings/settings'),
+    import('./server/chats/actions'),
+    import('./demo/desktop-home'),
+    import('./demo/ci'),
+    import('./demo/deploy'),
+    import('./demo/github'),
+    import('./demo/integrations'),
+    import('./demo/jira-boards'),
+    import('./demo/models'),
+    import('./demo/planning'),
+    import('./demo/home-assistant'),
+    import('./demo/google'),
+    import('./demo/beszel'),
+    import('./demo/script'),
+    import('./demo/skills'),
+    import('./demo/site'),
+    import('./demo/workspace'),
+    import('./demo/setup'),
+    import('./demo/devices'),
+    import('./demo/linked'),
+    import('@visor/testing/chrome'),
+  ]);
+
+  // A separate Chrome profile with remote debugging, so the browser tools have something to drive.
+  // With --no-open it runs headless, so a demo started from a script opens no windows at all.
+  const startChrome = async () => {
+    if (!existsSync(CHROME)) return;
+
+    const port = freePort();
+
+    const child = Bun.spawn(
+      [
+        CHROME,
+        `--remote-debugging-port=${port}`,
+        `--user-data-dir=${join(root, 'chrome')}`,
+        '--no-first-run',
+        '--no-default-browser-check',
+        // A fresh profile otherwise asks the macOS Keychain for Chrome Safe Storage.
+        '--use-mock-keychain',
+        '--password-store=basic',
+        ...(open ? [] : ['--headless=new']),
+        'about:blank',
+      ],
+      { env: process.env, stdout: 'ignore', stderr: 'ignore' },
+    );
+
+    const stop = async () => {
+      child.kill('SIGTERM');
+
+      const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+
+      try {
+        await child.exited;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    stopChrome = stop;
+
+    const endpoint = `http://127.0.0.1:${port}`;
+
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (
+        await fetch(`${endpoint}/json/version`).then(
+          (response) => response.ok,
+          () => false,
+        )
+      )
+        return { endpoint };
+
+      await Bun.sleep(250);
+    }
+
+    await stop();
+  };
+
+  const site = startDemoSite();
+
+  stopSite = async () => {
+    await site.stop(true);
+  };
+
+  const chrome = desktop || !options.chrome ? undefined : await startChrome();
+  // The repository sits in the demo HOME, as the owner's would, outside its hidden folders, where
+  // Visor's data and Pi's fork storage live, so it can be a project.
+  const repository = join(home, 'development', 'test-chambers');
+
+  await mkdir(repository, { recursive: true });
+  await createDemoRepository(repository);
+  await createDemoSkills(join(home, '.agents/skills'), fresh);
+  await createDemoBundledSkills(join(root, 'bundled-skills'));
+
+  const origin = `http://127.0.0.1:${PORT}`;
+
+  if (linked) answerAsGlados(origin);
+
+  // The canonical profile path for the demo HOME, so the backend publishes its control descriptor.
+  const database = sharedProfilePaths(home).database;
+
+  await mkdir(dirname(database), { recursive: true, mode: 0o700 });
+
+  if (desktop) await writeFile(join(home, DEMO_MARKER), '');
+
+  const profile = await prepareLocalProfile({
+    database,
+    freshOwner: { username: 'cjohnson', name: 'Chell Johnson' },
+    device: {
+      credential: join(root, 'device/key.json'),
+      identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('visor demo') }),
+    },
+    initialSettings: {
+      ...defaultSettings(),
+      port: PORT,
+      origin,
+      provider: 'anthropic',
+      model: DEMO_MODEL,
+      // Intake watches the fixture Jira at its shortest poll, so one of Chell's tickets moved to In
+      // Progress starts soon after. A fresh demo leaves it off, like a new install, and so does the
+      // bench, whose idle measurement each poll would disturb.
+      jiraEnabled: jira && !fresh,
+      jiraIntervalMs: 15_000,
+      jiraBoard: DEMO_JIRA_BOARD,
+      workflowDefaultMode: 'manual',
+      // A fresh demo has no projects yet, so Jira tickets have nowhere to start.
+      ...(fresh ? {} : { jiraWorkspace: repository }),
+      worktreeRoot: join(home, 'worktrees'),
+      chromeEndpoint: chrome?.endpoint,
+      ...(fresh ? { setupComplete: false } : {}),
+    },
+  });
+
+  // The demo has throwaway data on loopback, and the request checks still reject other hosts and
+  // origins, so every request is the owner's and there is no sign-in.
+  const session = profile.auth.session;
+
+  profile.auth.session = async (headers, signal) =>
+    (await session(headers, signal)) ?? {
+      owner: profile.auth.owner,
+      sessionId: 'demo',
+      authSource: 'trusted-local',
+    };
+
+  const scenarios = demoScenarios(site.url.origin);
+  const demoHome = createDemoHome(startedAt);
+  const demoGoogle = createDemoGoogle(startedAt);
+  const demoBeszel = createDemoBeszel();
+  const models = createDemoModels(createDemoResponder(scenarios));
+
+  const { app } = await runtime.getRuntime({
+    profile,
+    overrides: {
+      modelOptions: models,
+      managedCli: demoManagedCli,
+      cliCapabilities: demoCliCapabilities,
+      cliInUse: demoCliInUse,
+      repositoryProvider: demoRepositoryProvider,
+      ciRun: demoCiRunner,
+      integrationCommands: {
+        gh: demoGh,
+        jiraRest: demoJiraRest,
+        github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
+        deploy: demoDeploy,
+      },
+      readJiraSite: async () => DEMO_JIRA_SITE,
+      jiraReader: demoJiraReader,
+      homeAssistantFetch: demoHome.fetch,
+      googleFetch: demoGoogle.fetch,
+      beszelFetch: demoBeszel.fetch,
+      gws: demoGoogle.gws,
+      devices: createDemoDevices(),
+      ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
+      setup: {
+        modelLogin: createDemoModelLogin(site.url.origin),
+        toolRunner: demoToolRunner,
+        // The demo says which pane it would open rather than opening the owner's System Settings.
+      },
+    },
+  });
+
+  const server = await createServer({
+    ...(await developmentConfig({ command: 'serve', mode: 'development' })),
+    configFile: false,
+  });
+
+  await runtime.bindRuntimeListener(() => {
+    reserved?.stop(true);
+
+    return server.listen();
+  });
+
+  const setDefaultMode = async (mode: 'manual' | 'auto') => {
+    const current = await profile.settings.read();
+
+    await profile.settings.update({
+      revision: current.revision,
+      settings: { ...current.settings, workflowDefaultMode: mode },
+    });
+  };
+
+  if (desktop) {
+    console.log(
+      `Waiting for the desktop app. Launch it with: open --env HOME=${home} "<path to Visor.app>"`,
+    );
+
+    while (!(await app.dashboard()).capabilities.chrome) await Bun.sleep(500);
+  }
+
+  // A weekday briefing that has run once, an hourly error triage that crowds the calendar, an
+  // afternoon cake check, and a weekend review in the project that's switched off.
+  const seedCrons = async () => {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    const briefing = await app.crons.createCron({
+      name: 'Morning briefing',
+      prompt: [
+        'Summarize what changed in test-chambers yesterday and what needs me today.',
+        '',
+        '## Sections',
+        '',
+        '- **Overnight**: alerts and anything on the incident channel',
+        '- **Today**: meetings and pull requests waiting on me',
+        '- **Release**: what is still open for Test Chambers 4.12',
+        '',
+        '## Rules',
+        '',
+        '1. Keep it short enough to read on a phone.',
+        '2. Skip any section with nothing new.',
+        '3. End with the one thing that matters most today.',
+      ].join('\n'),
+      schedule: { kind: 'weekly', days: [1, 2, 3, 4, 5], times: ['07:00'] },
+      timeZone,
+      enabled: true,
+    });
+
+    await app.crons.runCron(briefing.id);
+    await app.crons.createCron({
+      name: 'Triage new error reports',
+      prompt:
+        'Group the error reports since the last run by cause and flag anything that touches checkout or the neurotoxin alarms.',
+      schedule: { kind: 'interval', every: 1, unit: 'hours' },
+      timeZone,
+      enabled: true,
+    });
+    await app.crons.createCron({
+      name: 'Cake delivery check',
+      prompt:
+        'Check whether the cake for chamber 09 has shipped. If it has not, say so plainly and move on.',
+      schedule: { kind: 'weekly', days: [1, 2, 3, 4, 5], times: ['15:00'] },
+      timeZone,
+      enabled: true,
+    });
+    await app.crons.createCron({
+      name: 'Weekend dependency review',
+      prompt:
+        'Review open dependency update pull requests and list the ones that are safe to merge.',
+      schedule: { kind: 'weekly', days: [6], times: ['09:00', '13:00', '17:00'] },
+      timeZone,
+      project: repository,
+      enabled: false,
+    });
+  };
+
+  // Once TEST-436's research is done, the owner shares the design mockup in the conversation.
+  const shareMockupLater = () =>
+    (async () => {
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        if ((await app.conversations.snapshot('TEST-436')).ticket.status === 'approval') break;
+
+        await Bun.sleep(500);
+      }
+
+      await shareChamberMockup(app.conversations);
+    })();
+
+  // The last of the seeded work to start, which the demo is idle only after.
+  let mockupShared = Promise.resolve();
+
+  // Needs you lists the longest waiting first, so each ticket finishes its scripted work before the
+  // next starts, and every run stamps them in the same order.
+  const seedDemo = async () => {
+    // The demo repository is a project, which Jira tickets start in.
+    await app.projects.addProject({ path: repository });
+
+    for (const mode of ['manual', 'auto'] as const) {
+      await setDefaultMode(mode);
+
+      for (const { key, summary, description } of scenarios.filter((item) => item.mode === mode)) {
+        await app.jira.createTicket({ key, summary, description });
+        await demoIdle(app);
+      }
+    }
+
+    await setDefaultMode('manual');
+
+    // A chat about TEST-428 in the project links the ticket and a pull request while working in
+    // the checkout, and a chat stays busy for a minute. A general chat sits in Chat.
+    await app.chats.createChat(
+      parseNewChat({ content: 'Draft a short changelog entry for this week.', mode: 'folder' }),
+    );
+    await app.chats.createChat(
+      parseNewChat({
+        content: 'People land back on /login after signing in. Can you fix it? It is TEST-428.',
+        folder: repository,
+        mode: 'folder',
+      }),
+    );
+    // It links the ticket partway through its turn, which stamps it, so it ends before the next.
+    await demoIdle(app);
+    await app.chats.createChat(
+      parseNewChat({
+        content: 'Look over the chamber board and take your time.',
+        folder: repository,
+        mode: 'folder',
+      }),
+    );
+
+    await app.memory.save({
+      soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',
+      user: [
+        'Chell is a senior engineer on the Test Chambers team at Aperture Laboratories.',
+        'Likes short replies with the answer first.',
+        'Reviews pull requests after lunch.',
+      ].join('\n\n'),
+      memory: [
+        'test-chambers runs its checks with bun test.',
+        'Dependency updates are reviewed on Saturdays.',
+      ].join('\n\n'),
+    });
+
+    await seedCrons();
+    await seedPlanning(app, repository, startedAt);
+    await demoHome.seed(app);
+    await demoGoogle.seed(app);
+    await demoBeszel.seed(app);
+    mockupShared = shareMockupLater();
+  };
+
+  // A fresh demo starts empty, like a new install, so setup is all there is.
+  if (!fresh) await seedDemo();
+
+  console.log(demoBanner(origin));
+  console.log(
+    `Demo site: ${site.url.origin}${chrome ? `, Chrome debugging: ${chrome.endpoint}` : ''}`,
+  );
+  console.log('Ctrl-C stops the demo and deletes its data.');
+
+  void mockupShared.then(() => demoIdle(app)).then(() => console.log(DEMO_IDLE));
+
+  if (open && !desktop)
+    Bun.spawn(['/usr/bin/open', origin], { stdout: 'ignore', stderr: 'ignore' });
+} catch (error) {
+  await cleanup();
+  throw error;
+}

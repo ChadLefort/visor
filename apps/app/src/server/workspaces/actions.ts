@@ -1,0 +1,94 @@
+import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
+import { configure, type Conversation, type Harness } from '@earendil-works/pi-durable';
+import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/conversation';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { isChat, requiresRepository, type Ticket } from '@visor/shared/types';
+
+import { projectFolders } from '@/server/chats/projects';
+import { requireProject } from '@/server/repositories/repositories';
+import { ItemDoc, WorkspaceDoc } from '@/server/workflow/documents';
+import { type Engine } from '@/server/workflow/engine';
+import { type Workspaces } from '@/server/workspaces/managed';
+
+const context = BACKGROUND_CONTEXT;
+
+type WorkspaceActionDependencies = {
+  harness: Harness;
+  root: Conversation;
+  engine: Engine;
+  workspaces: Pick<Workspaces, 'phone'>;
+};
+
+const setWorkspaceRuntime = async (
+  { harness, engine }: WorkspaceActionDependencies,
+  snapshot: (key: string) => Promise<ConversationSnapshot>,
+  key: string,
+  mode: NonNullable<Ticket['workspaceRuntime']>,
+) => {
+  const conversation = await engine.conversationFor(key);
+
+  await harness.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, conversation.id);
+
+    if (!item || !isChat(item))
+      throw new WorkflowControlError(
+        'invalid-request',
+        'Only chats can change their workspace runtime.',
+      );
+
+    const workspace = await tx.doc(WorkspaceDoc, conversation.id);
+
+    if (item.workspace || workspace.workspace)
+      throw new WorkflowControlError('stale', 'The worktree runtime is already fixed.');
+
+    item.workspaceRuntime = mode;
+    item.updatedAt = new Date().toISOString();
+  }, context);
+
+  return snapshot(key);
+};
+
+// A coding item can switch repositories until its worktree exists.
+const setRepository = async (
+  { harness, root, engine }: WorkspaceActionDependencies,
+  snapshot: (key: string) => Promise<ConversationSnapshot>,
+  key: string,
+  input: RepositoryInput,
+) => {
+  const path = requireProject(await projectFolders(harness, root, context), input.path);
+  const conversation = await engine.conversationFor(key);
+
+  await harness.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, conversation.id);
+
+    if (!item || !requiresRepository(item))
+      throw new WorkflowControlError('invalid-request', 'Only coding tasks use a repository.');
+
+    if (item.workspace)
+      throw new WorkflowControlError(
+        'stale',
+        'The worktree already exists, so the repository can no longer change.',
+      );
+
+    item.sourceRepo = path;
+    await configure(tx, conversation.id, { cwd: path });
+  }, context);
+
+  return snapshot(key);
+};
+
+export const createWorkspaceActions = (
+  core: WorkspaceActionDependencies,
+  snapshot: (key: string) => Promise<ConversationSnapshot>,
+) => ({
+  setWorkspaceRuntime: (key: string, mode: NonNullable<Ticket['workspaceRuntime']>) =>
+    setWorkspaceRuntime(core, snapshot, key, mode),
+  phone: async (key: string, service: string, signal: AbortSignal) => {
+    const conversation = await core.engine.conversationFor(key);
+
+    await core.workspaces.phone(conversation.id, service, withAbortSignal(signal, context));
+
+    return snapshot(key);
+  },
+  setRepository: (key: string, input: RepositoryInput) => setRepository(core, snapshot, key, input),
+});

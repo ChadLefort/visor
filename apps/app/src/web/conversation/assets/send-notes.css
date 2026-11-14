@@ -1,0 +1,76 @@
+/* What a message did as it was sent: the model it switched to, and the chats it started. The one
+   column keeps to the message's width, so a long title gives way instead of the message. */
+.send-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.switch-note {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.started-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.started-chat[data-hovered] {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+
+.started-chat[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.started-chat-on {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.started-chat-instance {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.started-chat > .instance-badge {
+  flex-shrink: 0;
+}
+
+.started-chat-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hand-off-failed p {
+  margin: 0;
+}
+
+.hand-off-failed .instance-badge {
+  vertical-align: middle;
+}
+
+.hand-off-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

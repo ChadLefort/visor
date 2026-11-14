@@ -1,0 +1,143 @@
+import { afterEach, expect, test } from 'bun:test';
+import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+
+import type { SandboxRule } from './rules';
+import { createSandboxedCodingTools } from './tools';
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
+// A chat folder with a file, a folder and a hidden folder beside them.
+const setup = async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
+
+  folders.push(root);
+  await mkdir(join(root, 'src'));
+  await mkdir(join(root, 'secret'));
+  await writeFile(join(root, 'notes.md'), 'open note');
+  await writeFile(join(root, 'secret', 'token.txt'), 'secret token');
+
+  const rules: SandboxRule[] = [{ path: join(root, 'secret'), access: 'hidden' }];
+  const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];
+
+  // The error a file tool throws, sandboxed unless the chat says otherwise.
+  const failure = async (name: string, args: Record<string, unknown>, sandboxed = true) => {
+    const api = {
+      env: new NodeExecutionEnv({ cwd: root }),
+      conversationId: 'chat',
+      snapshot: async () => ({ item: sandboxed ? { sandboxed: true } : {} }),
+    } as unknown as ToolExecutionApi;
+
+    try {
+      await tools
+        .find((tool) => tool.name === name)
+        ?.execute(args as never, api, BACKGROUND_CONTEXT);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+
+    throw new Error(`${name} succeeded.`);
+  };
+
+  return { root, failure };
+};
+
+const edits = [{ oldText: 'open', newText: 'changed' }];
+
+test('a missing file names the folder relative paths start from and points to find_files', async () => {
+  const { root, failure } = await setup();
+
+  for (const sandboxed of [true, false]) {
+    for (const path of ['AGENTS.md', 'docs/AGENTS.md', join(root, 'missing.ts')])
+      expect(await failure('read', { path }, sandboxed)).toBe(
+        `${path} doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
+      );
+
+    expect(await failure('edit', { path: 'new.ts', edits }, sandboxed)).toBe(
+      `new.ts doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name. To make a new file, use write.`,
+    );
+  }
+});
+
+test('a folder says it is one and how to list it', async () => {
+  const { root, failure } = await setup();
+
+  const listed =
+    'is a folder, not a file. find_files with `src/` as the query lists what it holds.';
+
+  for (const sandboxed of [true, false]) {
+    expect(await failure('read', { path: 'src' }, sandboxed)).toBe(`src ${listed}`);
+    expect(await failure('read', { path: join(root, 'src') }, sandboxed)).toBe(
+      `${join(root, 'src')} ${listed}`,
+    );
+    expect(await failure('read', { path: '.' }, sandboxed)).toBe(
+      '. is a folder, not a file. find_files with `./` as the query lists what it holds.',
+    );
+    expect(await failure('write', { path: 'src', content: 'x' }, sandboxed)).toBe(`src ${listed}`);
+    expect(await failure('edit', { path: 'src', edits }, sandboxed)).toBe(`src ${listed}`);
+  }
+
+  // find_files only searches the chat's folder, so a folder outside it is listed with ls.
+  expect(await failure('read', { path: tmpdir() })).toBe(
+    `${tmpdir()} is a folder, not a file. ls in bash lists what it holds.`,
+  );
+});
+
+test('a path through a file says so without the system text', async () => {
+  const { failure } = await setup();
+
+  for (const name of ['read', 'write', 'edit'])
+    expect(await failure(name, { path: 'notes.md/inner.ts', content: 'x', edits })).toBe(
+      'Part of notes.md/inner.ts is a file, so nothing can be inside it.',
+    );
+});
+
+test.skipIf(process.getuid?.() === 0)(
+  'a file the machine won’t open says its permissions stop it',
+  async () => {
+    const { root, failure } = await setup();
+
+    await chmod(join(root, 'notes.md'), 0o000);
+
+    expect(await failure('read', { path: 'notes.md' })).toBe(
+      "This machine's file permissions don't let Visor read notes.md.",
+    );
+  },
+);
+
+test('a hidden path reads as private whether it exists, and as missing outside the sandbox', async () => {
+  const { root, failure } = await setup();
+  const hidden = "That's private to the app: no conversation can read or change it.";
+
+  for (const path of ['secret/token.txt', 'secret/missing.txt', 'secret', 'secret/nested/x.ts']) {
+    expect(await failure('read', { path })).toBe(hidden);
+    expect(await failure('write', { path, content: 'x' })).toBe(hidden);
+    expect(await failure('edit', { path, edits })).toBe(hidden);
+  }
+
+  expect(await failure('read', { path: 'secret/missing.txt' }, false)).toBe(
+    `secret/missing.txt doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
+  );
+});
+
+test('other failures keep their own text', async () => {
+  const { failure } = await setup();
+
+  expect(await failure('edit', { path: 'notes.md', edits: [{ oldText: 'x', newText: 'y' }] })).toBe(
+    'Could not find the exact text in notes.md. The old text must match exactly including all whitespace and newlines.',
+  );
+  expect(await failure('read', { path: 'notes.md', offset: 10 })).toBe(
+    'Offset 10 is beyond end of file (1 lines total)',
+  );
+});

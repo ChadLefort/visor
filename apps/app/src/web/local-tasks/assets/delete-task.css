@@ -1,0 +1,9 @@
+.icon-button.task-delete-trigger {
+  color: var(--red);
+}
+.run-toolbar .icon-button.task-delete-trigger {
+  color: var(--muted);
+}
+.board-card-actions .task-delete-trigger {
+  margin-left: auto;
+}

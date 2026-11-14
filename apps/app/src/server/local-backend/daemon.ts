@@ -1,0 +1,105 @@
+import { getLogger } from '@logtape/logtape';
+import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+
+import { sharedProfilePaths } from '@/server/database/profile-paths';
+
+import { prepareSharedProfile } from '../auth/profiles/shared-profile';
+import { configureLogging } from '../logging/logging';
+import { type DesktopServerEntry, startDesktopApplication } from './application';
+import { defaultBackendResources, parseDaemonArguments } from './arguments';
+import { keepBackendLogRotated } from './log-file';
+import { enterOwnerEnvironment } from './owner-environment';
+
+const ENVIRONMENT_READY = DESKTOP_RUNTIME.ownerEnvironmentReady;
+const environmentReady = import.meta.main && process.argv[2] === ENVIRONMENT_READY;
+
+if (environmentReady) process.argv.splice(2, 1);
+
+const logger = getLogger(['visor', 'backend']);
+
+const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEntry) => void) => {
+  if (args.length === 1 && args[0] === '--help') {
+    console.log(
+      'Usage: shared-backend [--root ABSOLUTE_PATH] [--resources ABSOLUTE_PATH] [--port PORT]\nDefaults: ~/.config/visor, application resources and port 3141 for a new profile. No execution permissions are granted by these options.',
+    );
+
+    return;
+  }
+
+  const options = parseDaemonArguments(args);
+
+  if (options.help) {
+    return;
+  }
+
+  if (!process.execArgv.includes('--no-env-file')) {
+    throw new Error('Backend requires --no-env-file.');
+  }
+
+  if (import.meta.main && !environmentReady) {
+    return enterOwnerEnvironment([
+      ...process.execArgv,
+      import.meta.path,
+      ENVIRONMENT_READY,
+      ...args,
+    ]);
+  }
+
+  const profilePath = options.root ?? sharedProfilePaths().root;
+
+  keepBackendLogRotated(profilePath);
+
+  const application = await startDesktopApplication(
+    {
+      resourcesPath: options.resourcesPath ?? defaultBackendResources(),
+      profilePath,
+    },
+    {
+      prepareProfile: ({ profilePath, onCompromised }) =>
+        prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
+      loadServer: async (path) => {
+        const entry = await import(path);
+
+        entry.enableRuntimeRestart();
+        loaded(entry);
+
+        return entry;
+      },
+      listen: (options) => Bun.serve(options),
+    },
+  );
+
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(signal, () => {
+      void application.close().catch(() => {
+        logger.error('Visor backend could not drain; ownership retained.');
+        process.exitCode = 1;
+      });
+    });
+  }
+};
+
+export const startBackendDaemon = async (args: string[]) => {
+  let entry: DesktopServerEntry | undefined;
+
+  try {
+    await runBackendDaemon(args, (loaded) => {
+      entry = loaded;
+    });
+  } catch (error) {
+    await configureLogging();
+    logger.fatal(
+      'Visor backend could not start or close safely. Check owner login shell configuration, the private profile and port configuration. {reason}',
+      { reason: error instanceof Error ? error.message : '' },
+    );
+    process.exitCode = 1;
+  }
+
+  // Once the runtime has ended, open connector sockets would otherwise keep this alive.
+  void entry?.runtimeEnded().then(() => process.exit());
+};
+
+if (import.meta.main) {
+  process.umask(0o077);
+  await startBackendDaemon(process.argv.slice(2));
+}

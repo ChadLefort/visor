@@ -1,0 +1,79 @@
+import { afterAll, beforeEach, expect, it } from 'bun:test';
+
+import { configure } from '@logtape/logtape';
+import { Hono } from 'hono';
+
+import { loggingConfig } from '@/server/logging/logging';
+
+import { requestLog } from './middleware.server';
+
+const lines: string[] = [];
+const write = (...args: unknown[]) => lines.push(args.map(String).join(' '));
+const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
+const token = 'a1b2c3d4'.repeat(8);
+
+afterAll(() => configure({ ...loggingConfig(), reset: true }));
+
+beforeEach(async () => {
+  lines.length = 0;
+  await configure({
+    ...loggingConfig({ env: { VISOR_LOG_LEVEL: 'debug' }, terminal: false, output }),
+    reset: true,
+  });
+});
+
+// Like the API: a route with a value in its path, and a sign-in check every later path goes through.
+const api = new Hono()
+  .use(requestLog)
+  .get('/api/auth/local-launch/:token', (c) => c.body(null, 204))
+  .use(async (c, next) => (c.req.header('cookie') ? next() : c.json({}, 401)))
+  .post('/api/tickets/:key/todos', (c) => c.body(null, 204));
+
+const send = (path: string, init?: RequestInit) => api.request(`http://127.0.0.1${path}`, init);
+
+it('logs the route template, never the path, query, headers or body', async () => {
+  const response = await send(`/api/tickets/${token}/todos?token=query-secret`, {
+    method: 'POST',
+    headers: { authorization: 'Bearer header-secret', cookie: 'session=cookie-secret' },
+    body: 'body-secret',
+  });
+
+  expect(response.status).toBe(204);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatch(/\[DBG\] visor·http: POST \/api\/tickets\/:key\/todos 204 \d+ms$/);
+
+  for (const secret of [token, 'query-secret', 'header-secret', 'cookie-secret', 'body-secret'])
+    expect(lines[0]).not.toContain(secret);
+});
+
+it('hides a token however its path is encoded, and names the route a sign-in check refused', async () => {
+  const encoded = [...token].map((char) => `%${char.charCodeAt(0).toString(16)}`).join('');
+
+  await send(`/api/auth/local-launch/${encoded}`);
+  await send(`/api/tickets/${token}/todos`, { method: 'POST' });
+
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toMatch(/GET \/api\/auth\/local-launch\/:token 204 \d+ms$/);
+  expect(lines[1]).toMatch(/POST \/api\/tickets\/:key\/todos 401 \d+ms$/);
+
+  for (const line of lines) {
+    expect(line).not.toContain(token);
+    expect(line).not.toContain(encoded.slice(0, 12));
+  }
+});
+
+it('logs a fixed label for a path no route answers', async () => {
+  const response = await send(`/api/unknown/${token}`, { headers: { cookie: 'session=x' } });
+
+  expect(response.status).toBe(404);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatch(/GET \(unmatched\) 404 \d+ms$/);
+  expect(lines[0]).not.toContain(token);
+});
+
+it('stays quiet at the default level', async () => {
+  await configure({ ...loggingConfig({ env: {}, terminal: false, output }), reset: true });
+  await send('/api/auth/local-launch/x');
+
+  expect(lines).toEqual([]);
+});

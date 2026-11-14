@@ -1,0 +1,13 @@
+/* A camera card: its name and last ring or motion, and its live video below once it's big enough. */
+
+.card.camera-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* The small cards' padding, so its header sits where theirs does. */
+  padding: 14px 18px var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  contain: content;
+}

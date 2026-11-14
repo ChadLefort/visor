@@ -1,0 +1,45 @@
+package com.visor.frame.logic
+
+import com.visor.frame.data.Entity
+import com.visor.frame.data.EntityKind
+import com.visor.frame.data.Instants
+import com.visor.frame.generated.FrameCardRules
+import com.visor.frame.generated.FrameWeather
+import java.util.Locale
+import java.util.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The native ports of the shared rules, against the cases `tools/generate.ts` writes from `@visor/shared`. */
+class SharedCasesTest {
+  @Test
+  fun tellsWhetherALightDimsAndItsColorAsTheSharedRulesDo() {
+    for (case in FrameCardRules.LIGHT_CASES) {
+      val kind = if (case.kind == "light") EntityKind.LIGHT else EntityKind.SWITCH
+      val entity = Entity(
+        "light.case", kind, "Case", null, "off", false,
+        brightness = case.brightness, colorTemp = case.colorTemp, minColorTemp = case.minColorTemp, rgb = case.rgb,
+        dimmable = case.dimmable,
+      )
+      assertEquals(case.name, case.dims, Entities.dimmable(entity))
+      assertEquals(case.name, case.color, Entities.bulbColor(entity))
+    }
+  }
+
+  @Test
+  fun saysWhenAToDoIsDueAsTheSharedRulesDo() {
+    val zone = TimeZone.getTimeZone("America/New_York")
+    val formats = Formats(Locale.US, zone, is24 = false)
+    for (case in FrameCardRules.DUE_CASES) {
+      val noon = Instants.parse("${case.today}T12:00:00", zone) ?: error("Bad day ${case.today}")
+      assertEquals("${case.due} on ${case.today}", case.label, formats.due(case.due, case.overdue, noon))
+    }
+  }
+
+  @Test
+  fun tellsNightFromTheNextSunriseAndSunsetAsTheSharedRulesDo() {
+    for (case in FrameWeather.SUN_CASES) {
+      assertEquals(case.name, case.down, WeatherText.down(case.sunrise, case.sunset, case.now))
+    }
+  }
+}

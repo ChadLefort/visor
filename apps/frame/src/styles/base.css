@@ -1,0 +1,344 @@
+/*
+ * The frame's base. It runs in WebView 106 on a slow ARM board: flat fills only (no blur, no
+ * color-mix, no nesting, no :has), six-digit hex or rgba(), transitions on opacity and transform,
+ * and no animation that never ends outside a voice phase.
+ */
+
+@font-face {
+  font-family: Roboto;
+  src: url('../assets/fonts/roboto.woff2') format('woff2');
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../assets/fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+/*
+ * The stage: always the frame's 1280 by 800. In a browser of another size, `stage.ts` scales it
+ * whole into the window, letterboxed on the theme's ground.
+ */
+#root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* In rem, 1280 by 800, so the owner's scale leaves the stage itself alone. */
+  width: 80rem;
+  height: 50rem;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  margin: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: var(--focus-ring-offset);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* Always in place, so showing it changes no layout. */
+.active-host {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+/* Laid out but neither painted, touched nor read out while the photos show. */
+.active-host.is-hidden {
+  visibility: hidden;
+}
+
+/*
+ * The owner's brightness inside a modal dialog's card, which the top layer puts above the page's
+ * dim (ui/Dim.tsx), at the same level.
+ */
+.has-dim::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  border-radius: inherit;
+  background: #000;
+  opacity: var(--screen-dim, 0);
+  pointer-events: none;
+  content: '';
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.dot.is-warning {
+  background: var(--warning);
+}
+
+.dot.is-accent {
+  background: var(--accent);
+}
+
+.todo-box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--warning);
+  border-radius: var(--radius-xs);
+}
+
+.sentinel {
+  display: block;
+  flex: none;
+}
+
+.stale {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-light);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.button.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button:active {
+  background: var(--surface-active);
+}
+
+.button.is-primary:active {
+  background: var(--accent-hover);
+}
+
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.icon-button:active {
+  background: var(--surface-active);
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-10);
+  text-align: center;
+}
+
+.pair h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.pair .button {
+  min-height: 56px;
+  padding: 0 var(--space-8);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.pair-note {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.pair p {
+  max-width: 640px;
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: 30;
+  max-width: 880px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 18px;
+  transform: translateX(-50%);
+}
+
+/*
+ * Weather icons in the theme's colors, each read at 3:1 on the page and its cards. Partly cloudy
+ * strokes its sun and its cloud apart.
+ */
+.wx-sun {
+  color: var(--wx-sun);
+}
+
+.wx-storm {
+  color: var(--wx-bolt);
+}
+
+.wx-moon {
+  color: var(--wx-moon);
+}
+
+.wx-cloud,
+.wx-partly {
+  color: var(--wx-cloud);
+}
+
+.wx-fog {
+  color: var(--wx-fog);
+}
+
+.wx-rain {
+  color: var(--wx-rain);
+}
+
+.wx-snow {
+  color: var(--wx-snow);
+}
+
+.wx-wind {
+  color: var(--wx-wind);
+}
+
+.wx-alert {
+  color: var(--wx-alert);
+}
+
+/* A weather icon's parts, each in its own color: a sun and its cloud, a cloud and its rain. */
+.icon-sun {
+  stroke: var(--wx-sun);
+}
+
+.icon-cloud {
+  stroke: var(--wx-cloud);
+}
+
+.icon-rain {
+  stroke: var(--wx-rain);
+}
+
+.icon-snow {
+  stroke: var(--wx-snow);
+}
+
+.icon-bolt {
+  stroke: var(--wx-bolt);
+}
+
+/* The frame's 16 by 10 grid of 80 px cells, over the whole stage: a tab's, or the idle photos'. */
+.frame-grid {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  pointer-events: none;
+}

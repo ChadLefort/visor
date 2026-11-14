@@ -1,0 +1,49 @@
+import { now, toCalendarDateTime } from '@internationalized/date';
+import type { CronInput } from '@visor/shared/crons';
+import type { FC } from 'react';
+
+import { browserTimeZone } from '@/web/shared/time-zone';
+
+import { CronEditor } from './CronEditor';
+
+export type ScheduledAgentDialogProps = {
+  context: NonNullable<CronInput['context']>;
+  name: string;
+  prompt?: string;
+  project?: string;
+  timeZone?: string;
+  at?: string;
+  onClose: () => void;
+};
+
+export const ScheduledAgentDialog: FC<ScheduledAgentDialogProps> = ({
+  context,
+  name,
+  prompt = '',
+  project,
+  timeZone = browserTimeZone(),
+  at,
+  onClose,
+}) => (
+  <CronEditor
+    template={{
+      name,
+      prompt,
+      context,
+      project,
+      timeZone,
+      enabled: false,
+      schedule: {
+        kind: 'once',
+        at:
+          at ??
+          toCalendarDateTime(now(timeZone))
+            .add({ days: 1 })
+            .set({ hour: 9, minute: 0, second: 0, millisecond: 0 })
+            .toString()
+            .slice(0, 16),
+      },
+    }}
+    onClose={onClose}
+  />
+);

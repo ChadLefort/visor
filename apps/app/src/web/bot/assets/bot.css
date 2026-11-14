@@ -1,0 +1,765 @@
+.bot-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: var(--space-6) 0 var(--space-8);
+}
+
+.bot-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bot-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.bot-facts li[data-state='on'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bot-facts li[data-state='error'] {
+  color: var(--danger);
+}
+
+/* Section tabs share the segmented control's look. */
+.bot-tabs {
+  display: flex;
+  align-self: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.bot-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-4);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bot-tab:hover {
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .bot-tab {
+    min-height: 44px;
+  }
+}
+
+.bot-tab[aria-current='page'] {
+  background: var(--panel-light);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+
+.bot-tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.6 var(--mono);
+  text-align: center;
+}
+
+.bot-tab[aria-current='page'] .bot-tab-count {
+  background: var(--bg);
+}
+
+.bot-tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.bot-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bot-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.bot-panel-heading h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.bot-panel-heading p {
+  max-width: 72ch;
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.bot-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.bot-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.bot-card-footer .bot-count {
+  margin-right: auto;
+}
+
+.bot-count,
+.bot-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.bot-saved {
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.memory-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The memory files are a few thousand characters at most, so their editors start shorter. */
+.memory-card .markdown-editor-panel {
+  min-height: 0;
+}
+
+.memory-card .markdown-editor-field .cm-editor {
+  min-height: 220px;
+}
+
+.memory-skeleton-field {
+  min-height: 274px;
+  padding: 72px var(--space-4) var(--space-4);
+  font: var(--text-sm) / 1.7 var(--mono);
+}
+
+.memory-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.memory-meter-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+}
+
+.memory-meter-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.memory-meter-track > span[data-full] {
+  background: var(--warning);
+}
+
+.connectors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.connector-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.connector-header h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.connector-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.connector[data-state='on'] .connector-icon {
+  color: var(--accent);
+}
+
+.connector-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.connector-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.connector[data-state='on'] .connector-dot {
+  background: var(--accent);
+}
+
+.connector[data-state='error'] .connector-dot {
+  background: var(--danger);
+}
+
+.connector[data-state='error'] .connector-status {
+  color: var(--danger);
+}
+
+.connector-description {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.connector-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.connector-voice,
+.connector-wide,
+.connector-fields > .bot-card-footer {
+  grid-column: 1 / -1;
+}
+
+.token-input {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.token-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+.token-remove {
+  flex-shrink: 0;
+  color: var(--danger);
+}
+
+.connector-problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.connector-voice,
+.voice-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connector-voice {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.connector-voice .voice-model-picker p {
+  margin: 0;
+}
+
+.connector-voice h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.connector-voice p {
+  margin: calc(var(--space-2) * -1) 0 0;
+}
+
+/* One save for every connector, pinned to the bottom like Settings. */
+.connectors-save {
+  position: sticky;
+  bottom: max(var(--space-4), var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel-light);
+  box-shadow: var(--shadow-popover);
+}
+
+.connectors-save-status {
+  flex: 1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.connectors-save > .notice {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+}
+
+.connectors-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.connector-remove {
+  margin-right: auto;
+  color: var(--danger);
+}
+
+.voice-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+}
+
+/* The integration's folder path wraps on a phone. */
+.voice-steps code {
+  overflow-wrap: anywhere;
+}
+
+/* The heartbeat: a status bar with its switch, then its settings and notes, then its checks. */
+.heartbeat-status {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.heartbeat-on {
+  flex: 1;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.heartbeat-on-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.heartbeat-on-label strong {
+  font-weight: 500;
+}
+
+.heartbeat-on-label span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heartbeat-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.heartbeat-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heartbeat-section + .heartbeat-section {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.heartbeat-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.heartbeat-section h3 span {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.heartbeat-windows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heartbeat-window {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 2px 2px var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--dim);
+}
+
+.heartbeat-window .date-input {
+  min-height: 32px;
+  padding-inline: var(--space-1);
+  border: 0;
+  background: transparent;
+}
+
+.heartbeat-window .icon-button {
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.heartbeat-never {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.heartbeat-pace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.heartbeat-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heartbeat-source {
+  font-size: var(--text-sm);
+}
+
+.heartbeat-beats h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.heartbeat-beats ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heartbeat-beat {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-3);
+}
+
+.heartbeat-beat + .heartbeat-beat {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.heartbeat-beat time {
+  color: var(--dim);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.heartbeat-beat-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heartbeat-beat-body strong {
+  font-weight: 500;
+}
+
+.heartbeat-beat[data-outcome='sent'] strong {
+  color: var(--accent);
+}
+
+.heartbeat-beat[data-outcome='held'] strong {
+  color: var(--warning);
+}
+
+.heartbeat-beat-error,
+.heartbeat-beat[data-outcome='failed'] strong {
+  color: var(--danger);
+}
+
+.heartbeat-noticed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.heartbeat-noticed li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heartbeat-beat a {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .heartbeat-status {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .heartbeat-on-label span {
+    white-space: normal;
+  }
+
+  .heartbeat-pace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heartbeat-beat {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .heartbeat-beat time {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .connector-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .bot-view {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));
+  }
+
+  .bot-card {
+    padding: var(--space-4);
+  }
+
+  /* The top bar already says Bot, so the page opens on what's useful. */
+  .bot-panel:has(> .filter-bar) > .bot-panel-heading h2,
+  .bot-panel:has(> .filter-bar) .bot-new-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bot-facts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bot-facts li {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .bot-panel-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* New cron sits beside the filters, as a plus, so the first card starts higher. */
+  .bot-panel:has(> .filter-bar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+
+  .bot-panel:has(> .filter-bar) > .bot-panel-heading {
+    display: contents;
+  }
+
+  .bot-panel:has(> .filter-bar) > .bot-panel-heading .button-primary {
+    grid-area: 1 / 2;
+    align-self: center;
+    width: var(--control-height);
+    min-width: var(--control-height);
+    padding: 0;
+  }
+
+  .bot-panel:has(> .filter-bar) > .filter-bar {
+    grid-area: 1 / 1;
+    flex-wrap: nowrap;
+  }
+
+  .bot-panel:has(> .filter-bar) > .filter-bar .search-field {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .bot-panel:has(> .filter-bar) > :not(.bot-panel-heading, .filter-bar) {
+    grid-column: 1 / -1;
+  }
+
+  .bot-tabs {
+    display: flex;
+    align-self: stretch;
+  }
+
+  .bot-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 6px var(--space-2);
+  }
+
+  .bot-tab svg,
+  .bot-tab-count {
+    display: none;
+  }
+}
+
+/* Voice: the voice picker and its preview beside it. */
+.voice-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.voice-option > .voice-player,
+.voice-option > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.voice-about {
+  display: grid;
+  gap: 2px;
+}
+
+.voice-picker {
+  max-width: 320px;
+  margin-bottom: var(--space-1);
+}
+
+.voice-about > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.voice-about .voice-download {
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.voice-setup h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.voice-setup code {
+  font-size: var(--text-sm);
+}
+
+.voice-setup ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* The persona editor's skeleton: the field's height, with room for its toolbar above the text. */
+.persona-skeleton-field {
+  min-height: 446px;
+  padding: 72px var(--space-4) var(--space-4);
+  font: var(--text-sm) / 1.7 var(--mono);
+}

@@ -1,0 +1,427 @@
+import {
+  getClaudeKeychainToken,
+  readClaudeCodeFileToken,
+  refreshClaudeKeychainToken,
+} from '../auth/anthropic';
+import {
+  type AnthropicUsageSlot,
+  formatCacheAge,
+  isAnthropicUsageFresh,
+  readAnthropicUsageCache,
+  recordAnthropicRateLimit,
+  recordAnthropicSuccess,
+} from '../auth/anthropic-cache';
+import { claudeCodeLoginExpiresSoon, refreshClaudeCodeLogin } from '../auth/claude-code-refresh';
+import { readPiAnthropicCredentials, refreshPiAnthropicCredentials } from '../auth/pi-agent';
+import { formatResetDate } from '../formatting';
+import type { UsageRequestOptions } from '../request';
+import {
+  type AiUsageProvider,
+  createNotConfiguredResult,
+  createProviderErrorResult,
+  STATIC_USAGE_PROVIDERS,
+} from '../results';
+import type { KeychainCredentials, ProviderResult, UsageLimit } from '../types';
+
+const validBuckets = new Set([
+  'extra_usage',
+  'five_minute',
+  'session',
+  'five_hour',
+  'twenty_four_hour',
+  'seven_day',
+  'thirty_day',
+  'monthly',
+  'rolling',
+]);
+
+const labelMap: Record<string, string> = {
+  extra_usage: 'Extra usage',
+  five_minute: '5-min limit',
+  session: 'Session limit',
+  five_hour: '5-hour limit',
+  twenty_four_hour: '24-hour limit',
+  seven_day: 'Weekly limit',
+  thirty_day: '30-day limit',
+  monthly: 'Monthly limit',
+  rolling: 'Rolling limit',
+};
+
+const windowOrder = new Map<string, number>([
+  ['five_minute', 1],
+  ['session', 2],
+  ['five_hour', 3],
+  ['twenty_four_hour', 4],
+  ['seven_day', 5],
+  ['thirty_day', 6],
+  ['monthly', 7],
+  ['rolling', 8],
+  ['extra_usage', 9],
+]);
+
+const formatLabel = (key: string): string =>
+  labelMap[key] ?? `${key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} limit`;
+
+const createAnthropicError = (errorMessage: string): ProviderResult => ({
+  id: 'anthropic',
+  family: 'anthropic',
+  name: 'Anthropic',
+  status: 'error',
+  limits: [],
+  errorMessage,
+});
+
+const getAnthropicApiError = (data: Record<string, unknown>) => {
+  if (!data.error) return null;
+
+  const errorObject = data.error as Record<string, unknown>;
+
+  if (typeof errorObject.message === 'string') return errorObject.message;
+
+  if (typeof data.error === 'string') return data.error;
+
+  return 'Unknown error';
+};
+
+// Only the date Anthropic gives: extra usage often has none, and a guessed one would read as fact.
+const getBucketResetAt = (bucket: Record<string, unknown>): string | null =>
+  typeof bucket.resets_at === 'string' ? bucket.resets_at : null;
+
+const extractAnthropicBuckets = (data: Record<string, unknown>) => {
+  const buckets: { key: string; pct: number; resetsAt: string | null }[] = [];
+
+  for (const [key, value] of Object.entries(data)) {
+    if (!validBuckets.has(key) || !value || typeof value !== 'object' || Array.isArray(value))
+      continue;
+
+    const bucket = value as Record<string, unknown>;
+
+    // Extra usage is monthly paid credits, reported even while it is switched off.
+    if (key === 'extra_usage' && bucket.is_enabled !== true) continue;
+
+    if (typeof bucket.utilization !== 'number' || !Number.isFinite(bucket.utilization)) continue;
+
+    buckets.push({
+      key,
+      pct: bucket.utilization,
+      resetsAt: getBucketResetAt(bucket),
+    });
+  }
+
+  return buckets;
+};
+
+const sortAnthropicBuckets = (buckets: { key: string; pct: number; resetsAt: string | null }[]) => {
+  buckets.sort((left, right) => {
+    const leftOrder = windowOrder.get(left.key) ?? 999;
+    const rightOrder = windowOrder.get(right.key) ?? 999;
+
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+
+    return left.key.localeCompare(right.key);
+  });
+
+  return buckets;
+};
+
+const failedAnthropicResponse = (response: Response): ProviderResult => {
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get('retry-after'));
+    const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
+
+    const retryHint = retryAfterSeconds
+      ? ` Retry after ${retryAfterSeconds}s.`
+      : ' Wait a minute before refreshing.';
+
+    return {
+      ...createAnthropicError(`Rate limited (HTTP 429).${retryHint}`),
+      retryAfterSeconds,
+    };
+  }
+
+  if (response.status === 401) return createAnthropicError('OAuth token expired or invalid');
+
+  if (response.status === 403) return createAnthropicError('Token is missing required usage scope');
+
+  return createAnthropicError(`HTTP ${response.status}: ${response.statusText}`);
+};
+
+export const fetchAnthropicUsage = async (
+  token: string,
+  options: UsageRequestOptions = {},
+): Promise<ProviderResult> => {
+  try {
+    const response = await (options.fetch ?? fetch)('https://api.anthropic.com/api/oauth/usage', {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'anthropic-beta': 'oauth-2025-04-20',
+      },
+    });
+
+    if (!response.ok) return failedAnthropicResponse(response);
+
+    const data = (await response.json()) as Record<string, unknown>;
+    const apiError = getAnthropicApiError(data);
+
+    if (apiError) {
+      return createAnthropicError(apiError);
+    }
+
+    const buckets = extractAnthropicBuckets(data);
+
+    if (buckets.length === 0) {
+      return {
+        id: 'anthropic',
+        family: 'anthropic',
+        name: 'Anthropic',
+        status: 'success',
+        detail: 'Active',
+        limits: [],
+      };
+    }
+
+    const limits: UsageLimit[] = sortAnthropicBuckets(buckets).map((bucket) => ({
+      label: formatLabel(bucket.key),
+      percentage: Math.round(bucket.pct * 10) / 10,
+      resetAt: formatResetDate(bucket.resetsAt),
+    }));
+
+    return {
+      id: 'anthropic',
+      family: 'anthropic',
+      name: 'Anthropic',
+      status: 'success',
+      limits,
+    };
+  } catch (error) {
+    return createAnthropicError(error instanceof Error ? error.message : 'Unknown error');
+  }
+};
+
+const INVALID_OAUTH_TOKEN_ERROR = 'OAuth token expired or invalid';
+
+type AuthenticatedUsage = {
+  token: string;
+  result: ProviderResult;
+};
+
+const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credentials.expiresAt;
+
+const fetchPiUsage = async (): Promise<AuthenticatedUsage | null> => {
+  let credentials = readPiAnthropicCredentials();
+
+  if (!credentials) return null;
+
+  let attemptedRefresh = false;
+
+  if (isExpired(credentials) && credentials.refreshToken) {
+    attemptedRefresh = true;
+    credentials = (await refreshPiAnthropicCredentials(credentials)) ?? credentials;
+  }
+
+  let result = await fetchAnthropicUsage(credentials.accessToken);
+
+  if (
+    result.errorMessage === INVALID_OAUTH_TOKEN_ERROR &&
+    !attemptedRefresh &&
+    credentials.refreshToken
+  ) {
+    const refreshed = await refreshPiAnthropicCredentials(credentials);
+
+    if (refreshed) {
+      credentials = refreshed;
+      result = await fetchAnthropicUsage(credentials.accessToken);
+    }
+  }
+
+  return { token: credentials.accessToken, result };
+};
+
+const fetchClaudeKeychainUsage = async (): Promise<AuthenticatedUsage | null> => {
+  let credentials: KeychainCredentials | null = await getClaudeKeychainToken();
+
+  if (!credentials) return null;
+
+  let attemptedRefresh = false;
+
+  if (isExpired(credentials) && credentials.refreshToken) {
+    attemptedRefresh = true;
+    credentials = (await refreshClaudeKeychainToken()) ?? credentials;
+  }
+
+  let result = await fetchAnthropicUsage(credentials.accessToken);
+
+  if (
+    result.errorMessage === INVALID_OAUTH_TOKEN_ERROR &&
+    !attemptedRefresh &&
+    credentials.refreshToken
+  ) {
+    const refreshed = await refreshClaudeKeychainToken();
+
+    if (refreshed) {
+      credentials = refreshed;
+      result = await fetchAnthropicUsage(credentials.accessToken);
+    }
+  }
+
+  return { token: credentials.accessToken, result };
+};
+
+const claudeCodeSignInRequired = (): ProviderResult => ({
+  ...createProviderErrorResult(
+    STATIC_USAGE_PROVIDERS['claude-code'],
+    'Claude Code sign-in expired. Run claude and /login to sign in again.',
+  ),
+  signInRequired: true,
+});
+
+// Refreshes Claude Code's file login before it expires or after the usage API turns it away.
+const fetchClaudeCodeFileUsage = async (
+  login: KeychainCredentials,
+  options: UsageRequestOptions = {},
+): Promise<ProviderResult> => {
+  let current = login;
+  const refreshFirst = claudeCodeLoginExpiresSoon(login.expiresAt);
+
+  if (refreshFirst) {
+    const refreshed = await refreshClaudeCodeLogin(login.accessToken, options);
+
+    if (refreshed === 'sign-in-required') return claudeCodeSignInRequired();
+
+    if (refreshed) current = refreshed;
+  }
+
+  const result = await fetchAnthropicUsage(current.accessToken, options);
+
+  if (refreshFirst || result.errorMessage !== INVALID_OAUTH_TOKEN_ERROR) return result;
+
+  const refreshed = await refreshClaudeCodeLogin(current.accessToken, options);
+
+  if (refreshed === 'sign-in-required') return claudeCodeSignInRequired();
+
+  return refreshed ? fetchAnthropicUsage(refreshed.accessToken, options) : result;
+};
+
+type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
+
+/** Anthropic through Pi's own login, read-only: an expired login isn't refreshed. */
+export const fetchReadOnlyAnthropicUsage = async (
+  options: ReadOnlyOptions,
+): Promise<ProviderResult | null> => {
+  options.signal.throwIfAborted();
+
+  const pi = readPiAnthropicCredentials();
+
+  if (!pi) return null;
+
+  options.onSource?.('pi-oauth');
+
+  return fetchAnthropicUsage(pi.accessToken, options);
+};
+
+/**
+ * Claude Code's own login: its credentials file, refreshed as Claude Code would, or on macOS the
+ * Keychain entry, only read with the `security` tool the way Claude Code reads it.
+ */
+export const fetchReadOnlyClaudeCodeUsage = async (
+  options: ReadOnlyOptions,
+): Promise<ProviderResult | null> => {
+  options.signal.throwIfAborted();
+
+  const file = readClaudeCodeFileToken();
+
+  if (file) {
+    options.onSource?.('claude-code');
+
+    return fetchClaudeCodeFileUsage(file, options);
+  }
+
+  const keychain = process.platform === 'darwin' ? await getClaudeKeychainToken() : null;
+
+  if (!keychain) return null;
+
+  options.onSource?.('claude-code');
+
+  return fetchAnthropicUsage(keychain.accessToken, options);
+};
+
+// Claude Code signs in with a file on Linux and the Keychain on macOS; its usage is its own account.
+const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
+  const claudeCode = STATIC_USAGE_PROVIDERS['claude-code'];
+  const file = readClaudeCodeFileToken();
+
+  const usage = file
+    ? { result: await fetchClaudeCodeFileUsage(file) }
+    : await fetchClaudeKeychainUsage();
+
+  return usage ? { ...usage.result, ...claudeCode } : createNotConfiguredResult(claudeCode);
+};
+
+const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>
+  (await fetchPiUsage())?.result ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
+
+const formatTime = (timestamp: number) =>
+  new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+const fromCache = (slot: AnthropicUsageSlot, problem: string): ProviderResult | null => {
+  const { last } = readAnthropicUsageCache(slot);
+
+  return last
+    ? { ...last.result, detail: `Cached ${formatCacheAge(last.fetchedAt)} · ${problem}` }
+    : null;
+};
+
+const rateLimitedUntil = (
+  slot: AnthropicUsageSlot,
+  provider: AiUsageProvider,
+  blockedUntil: number,
+) => {
+  const problem = `Anthropic rate limited, retrying after ${formatTime(blockedUntil)}`;
+
+  return (
+    fromCache(slot, problem) ?? {
+      ...provider,
+      status: 'error' as const,
+      limits: [],
+      errorMessage: `${problem}.`,
+    }
+  );
+};
+
+const cachedUsage = async (
+  slot: AnthropicUsageSlot,
+  provider: AiUsageProvider,
+  fetchUsage: () => Promise<ProviderResult>,
+): Promise<ProviderResult> => {
+  const cache = readAnthropicUsageCache(slot);
+
+  if (cache.last && isAnthropicUsageFresh(cache)) return cache.last.result;
+
+  if (cache.blockedUntil > Date.now()) return rateLimitedUntil(slot, provider, cache.blockedUntil);
+
+  const result = await fetchUsage();
+
+  if (result.status === 'success') {
+    recordAnthropicSuccess(result, slot);
+
+    return result;
+  }
+
+  if (result.retryAfterSeconds !== undefined)
+    return rateLimitedUntil(
+      slot,
+      provider,
+      recordAnthropicRateLimit(result.retryAfterSeconds, slot),
+    );
+
+  if (result.status === 'error')
+    return fromCache(slot, result.errorMessage ?? 'refresh failed') ?? result;
+
+  return result;
+};
+
+export const fetchConfiguredAnthropicUsage = (): Promise<ProviderResult> =>
+  cachedUsage('anthropic-usage', STATIC_USAGE_PROVIDERS.anthropic, fetchPiOnlyUsage);
+
+export const fetchConfiguredClaudeCodeUsage = (): Promise<ProviderResult> =>
+  cachedUsage('claude-code-usage', STATIC_USAGE_PROVIDERS['claude-code'], fetchClaudeCodeUsage);

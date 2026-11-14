@@ -1,0 +1,35 @@
+import { afterEach, expect, it } from 'bun:test';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { sandboxRules } from '@/server/sandbox/rules';
+
+import { attachable } from './client';
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(folders.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+});
+
+it('never posts a hidden file, even through a link named like an image', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'discord-files-'));
+  const profile = join(home, '.config', 'visor');
+
+  folders.push(home);
+  await mkdir(join(profile, 'chats'), { recursive: true });
+
+  const secret = join(profile, 'state.sqlite');
+  const shared = join(profile, 'chats', 'chart.png');
+  const link = join(home, 'innocent.png');
+
+  await writeFile(secret, 'secret database');
+  await writeFile(shared, 'a chart');
+  await symlink(secret, link);
+
+  const rules = sandboxRules({ profile, home, platform: process.platform, agentDir: home });
+  const files = await attachable([secret, link, shared, join(home, 'missing.png')], rules);
+
+  expect(files).toEqual([{ attachment: Buffer.from('a chart'), name: 'chart.png' }]);
+});

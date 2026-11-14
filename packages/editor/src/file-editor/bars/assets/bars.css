@@ -1,0 +1,27 @@
+/* The code finder's field rows, sized for a bar over the code instead of a dialog. */
+.file-bar {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.file-bar .finder-prompt {
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-block: 0;
+}
+
+.file-bar .finder-prompt + .finder-prompt {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.file-bar .finder-search input {
+  font: var(--text-sm) var(--mono);
+}
+
+.file-bar .finder-count {
+  min-width: 6ch;
+  text-align: right;
+}
+
+.file-bar .button {
+  min-height: 30px;
+}

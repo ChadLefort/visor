@@ -1,0 +1,79 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type Appearance,
+  parseAppearance,
+  resolveTheme,
+  type Theme,
+} from '@visor/shared/appearance/themes';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { call } from '@visor/ui/api';
+import { themeCache, themeSheet } from '@visor/ui/themes/cache';
+import { themeCss } from '@visor/ui/themes/css';
+import { setSyntaxTheme } from '@visor/ui/themes/syntax';
+import { hc } from 'hono/client';
+import { useLayoutEffect } from 'react';
+
+import type { AppearanceApp } from '@/server/appearance/route';
+import { useDashboardPart } from '@/web/data/dashboard';
+import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { updateDashboard } from '@/web/data/update-dashboard';
+import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+
+const api = hc<AppearanceApp>('/api');
+
+/** Draws the page and its code in a theme. `preview` leaves the device's cached theme alone. */
+export const drawTheme = (theme: Theme, preview = false) => {
+  const css = themeCss(theme);
+
+  themeSheet().replaceSync(css);
+  setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
+
+  // Without storage the theme still draws now; the next load just starts in One Dark.
+  if (!preview) themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
+};
+
+export const useAppearance = (): Appearance | undefined =>
+  parseAppearance(useDashboardPart(({ appearance }) => appearance).data);
+
+export const useThemeSync = () => {
+  const appearance = useAppearance();
+  const signature = appearance ? JSON.stringify(appearance) : '';
+
+  useLayoutEffect(() => {
+    const parsed = signature ? parseAppearance(JSON.parse(signature)) : undefined;
+
+    if (parsed) drawTheme(resolveTheme(parsed));
+  }, [signature]);
+};
+
+/**
+ * Saves a change to the owner's appearance; every device on this instance follows. Changes run one
+ * at a time, each on what the one before saved.
+ */
+export const useSaveAppearance = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    scope: { id: 'appearance' },
+    mutationFn: (change: (appearance: Appearance) => Appearance) => {
+      const saved = parseAppearance(client.getQueryData<Dashboard>(DASHBOARD_KEY)?.appearance);
+
+      // Saving replaces every custom theme, so it waits until it knows which there are.
+      if (!saved) throw new Error('Your themes are still loading. Try again in a moment.');
+
+      return call(api.appearance.$post({ json: change(saved) }));
+    },
+    onSuccess: (appearance) => {
+      drawTheme(resolveTheme(appearance));
+      updateDashboard(client, (dashboard) => ({ ...dashboard, appearance }));
+    },
+  });
+};
+
+/** Picks a theme, and says so in a toast if it isn't saved. */
+export const pickTheme = (save: ReturnType<typeof useSaveAppearance>, id: string) =>
+  mutateWithRetry(
+    save.mutate,
+    (saved: Appearance) => ({ ...saved, theme: id }),
+    "Couldn't change the theme",
+  );

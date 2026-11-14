@@ -1,0 +1,149 @@
+.instance-switcher {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 62%;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* Searching needs the row, and the badge alone still says which system this is. */
+.sidebar-instance:has(.sidebar-search[data-expanded]) .instance-switcher {
+  padding: 0 var(--space-1);
+}
+.sidebar-instance:has(.sidebar-search[data-expanded]) .instance-switcher > :not(.instance-badge) {
+  display: none;
+}
+
+.instance-popover[data-placement] {
+  width: max(var(--trigger-width), 240px);
+}
+
+.instance-switcher[data-hovered],
+.instance-switcher[data-pressed],
+.instance-switcher[data-focus-visible] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.instance-switcher-name {
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  color: var(--text);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-actions-menu.instance-menu [role='menuitemradio'] {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+.instance-menu [slot='label'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.instance-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Edge to edge, like the app itself: the framed instance makes room for the insets this app hands it. */
+.instance-frame {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2000;
+  height: var(--visual-viewport-height, 100dvh);
+  background: var(--bg);
+}
+
+/* iOS colors the status bar from what's at the top of this page, not from inside the frame. */
+@media (max-width: 760px) {
+  .instance-frame {
+    background: var(--sidebar);
+  }
+}
+
+.instance-recovery {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(var(--safe-top), var(--space-6)) var(--space-6)
+    max(var(--safe-bottom), var(--space-6));
+  background: var(--bg);
+}
+.instance-recovery-card {
+  width: min(100%, 36rem);
+  color: var(--text);
+}
+.instance-recovery-card p {
+  color: var(--muted);
+}
+.instance-recovery-card ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* Measures this app's insets, the keyboard's included, for the framed instance. */
+.instance-frame-insets {
+  position: fixed;
+  top: 0;
+  left: 0;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.instance-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Hidden until its page has loaded, so its blank first page never flashes white. */
+.instance-frame iframe:not([data-loaded]) {
+  visibility: hidden;
+}
+
+.instance-connection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.instance-unanswered {
+  display: block;
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+/* Beside a control whose menu closed as it opened something, on the same line. */
+.unanswered-beside {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.unanswered-beside > .instance-unanswered {
+  margin: 0;
+  padding: 0;
+}

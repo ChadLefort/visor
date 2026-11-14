@@ -1,0 +1,176 @@
+{
+  "weather": {
+    "temperature": 48,
+    "unit": "°F",
+    "condition": "partlycloudy",
+    "high": 54,
+    "low": 39
+  },
+  "events": [
+    {
+      "id": "standup",
+      "title": "Standup",
+      "start": "2026-11-12T16:48:00.000Z",
+      "end": "2026-11-12T17:00:00.000Z",
+      "allDay": false,
+      "calendar": "Work"
+    },
+    {
+      "id": "dentist",
+      "title": "Dentist",
+      "start": "2026-11-12T19:18:00.000Z",
+      "end": "2026-11-12T20:00:00.000Z",
+      "allDay": false,
+      "calendar": "Family",
+      "location": "Maple Dental, 12 Main St",
+      "notes": "Bring the insurance card.\nAsk about the night guard."
+    },
+    {
+      "id": "soccer",
+      "title": "Soccer practice",
+      "start": "2026-11-13T01:48:00.000Z",
+      "end": "2026-11-13T03:00:00.000Z",
+      "allDay": false
+    }
+  ],
+  "tomorrow": {
+    "id": "tomorrow",
+    "title": "Standup",
+    "start": "2026-11-13T16:48:00.000Z",
+    "end": "2026-11-13T17:00:00.000Z",
+    "allDay": false
+  },
+  "todos": [
+    {
+      "id": "plumber",
+      "title": "Call the plumber",
+      "due": "2026-11-11",
+      "overdue": true,
+      "done": false,
+      "notes": "The kitchen sink drains slowly. Ask for Thursday morning.",
+      "links": [
+        {
+          "kind": "chat",
+          "label": "Porch lights at sunset",
+          "chat": "chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60"
+        },
+        {
+          "kind": "chat",
+          "label": "TEST-1187 Fix the export"
+        },
+        {
+          "kind": "web",
+          "label": "plumbing.example.com"
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Replace furnace filter",
+      "due": "2026-11-12",
+      "overdue": false,
+      "done": false
+    },
+    {
+      "id": "oil",
+      "title": "Book the oil change",
+      "due": "2026-11-13",
+      "overdue": false,
+      "done": false,
+      "repeats": true
+    },
+    {
+      "id": "gutters",
+      "title": "Clean the gutters",
+      "due": "2026-11-15",
+      "overdue": false,
+      "done": false
+    },
+    {
+      "id": "passport",
+      "title": "Renew passport",
+      "due": "2026-11-27",
+      "overdue": false,
+      "done": false
+    },
+    {
+      "id": "ink",
+      "title": "Order printer ink",
+      "overdue": false,
+      "done": false
+    },
+    {
+      "id": "recycling",
+      "title": "Take out recycling",
+      "overdue": false,
+      "done": true
+    }
+  ],
+  "needs": [
+    {
+      "id": "TEST-1234",
+      "kind": "approval",
+      "title": "Fix the export timeout on large boards",
+      "ref": "TEST-1234",
+      "detail": "Validate passed",
+      "actions": [
+        {
+          "id": "approve",
+          "label": "Start Publish",
+          "primary": true
+        },
+        {
+          "id": "snooze",
+          "label": "Snooze"
+        }
+      ]
+    },
+    {
+      "id": "kitchen-question",
+      "kind": "question",
+      "title": "Turn them on at sunset on weekdays only, or every day?",
+      "detail": "Kitchen lights",
+      "actions": [
+        {
+          "id": "reply:0",
+          "label": "Weekdays"
+        },
+        {
+          "id": "reply:1",
+          "label": "Every day"
+        }
+      ],
+      "chat": "chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60"
+    }
+  ],
+  "needsCount": 2,
+  "working": [
+    {
+      "id": "TEST-1187",
+      "title": "Implement",
+      "ref": "TEST-1187",
+      "stage": "Implement",
+      "detail": "running tests",
+      "running": true
+    },
+    {
+      "id": "agent:chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60",
+      "title": "Porch lights at sunset",
+      "running": true,
+      "chat": "chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60"
+    },
+    {
+      "id": "linked:sync",
+      "title": "Sync the photo albums",
+      "detail": "Mac M3",
+      "running": true,
+      "chat": "linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83"
+    },
+    {
+      "id": "deps",
+      "title": "Dependency check",
+      "running": false,
+      "next": "2026-11-13T09:00:00.000Z"
+    }
+  ]
+}

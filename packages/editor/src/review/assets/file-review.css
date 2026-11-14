@@ -1,0 +1,68 @@
+.file-review-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-3);
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.file-review-text {
+  display: flex;
+  overflow: hidden;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.file-review-count {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.file-review-bar .button,
+.file-review-actions .button {
+  flex-shrink: 0;
+  min-height: 24px;
+  padding-block: 0;
+  font-size: var(--text-xs);
+}
+
+/* Past the editor's own rule for the cursor's line, which would hide it there. */
+.file-editor .cm-line.cm-review-line {
+  background-color: color-mix(in srgb, var(--git-added) 14%, transparent);
+}
+
+.file-review-slot {
+  font-family: var(--sans);
+  white-space: normal;
+}
+
+.file-review-change {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-review-old {
+  overflow: auto;
+  max-height: 40cqh;
+  margin: 0;
+  padding-inline: 6px;
+  background-color: color-mix(in srgb, var(--git-deleted) 14%, transparent);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  line-height: 23px;
+  white-space: pre;
+}
+
+.file-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+}

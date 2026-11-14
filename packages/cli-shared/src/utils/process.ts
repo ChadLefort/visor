@@ -1,0 +1,198 @@
+import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import type { PortRange } from '@visor/shared/network';
+
+import type { RunningProcess } from '../types/common';
+import type { Result } from '../types/result';
+import { isRunning, ownsProcess, readProcessOwner } from './process-owner';
+import { runCapture } from './shell';
+
+const detectProcessDetail = (fullCmd: string): string => {
+  if (fullCmd.indexOf('--inspect') !== -1 || fullCmd.indexOf('--debug') !== -1)
+    return '(node debugger)';
+
+  if (fullCmd.indexOf('vite') !== -1) return '(vite dev server)';
+
+  if (fullCmd.indexOf('nest') !== -1) return '(nest cli)';
+
+  if (fullCmd.indexOf('next') !== -1) return '(next.js)';
+
+  if (fullCmd.indexOf('webpack') !== -1) return '(webpack dev server)';
+
+  if (fullCmd.indexOf('nodemon') !== -1) return '(nodemon)';
+
+  const scriptMatch = fullCmd.match(/\/([^/]+\.js)/);
+
+  if (scriptMatch) return `(${scriptMatch[1].slice(0, 20)})`;
+
+  return '';
+};
+
+const EXCLUDED_PROCESSES = [
+  /Raycast/i,
+  /Electron/i,
+  /Code Helper/i,
+  /Chrome/i,
+  /Chromium/i,
+  /Safari/i,
+  /Firefox/i,
+  /Slack/i,
+  /Discord/i,
+  /Spotify/i,
+  /1Password/i,
+  /Ghostty/i,
+  /iTerm/i,
+  /Terminal/i,
+  /copilot/i,
+  /^pi(?:$|\s)/,
+  /pi-coding-agent/i,
+  /fff-mcp/i,
+  // Visor's own app and backend, which a dev-server sweep must never take down: anything inside the
+  // Mac app, and the backend's entry wherever the app is installed.
+  /Visor[^/]*\.app\//,
+  new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', '\\.')}(?:\\s|$)`),
+];
+
+export const parseLsofOutput = (
+  output: string,
+  matchers: string[] = ['vite', 'nest', '^node\\s'],
+): RunningProcess[] => {
+  const lines = output.split('\n').filter(Boolean);
+  const processes: RunningProcess[] = [];
+  const seenPorts = new Set<number>();
+
+  const matcherRegexes = matchers.map((m) => new RegExp(m));
+  const listenLines = lines.filter((line) => line.includes('LISTEN'));
+
+  for (const line of listenLines) {
+    const matchesAny = matcherRegexes.some((re) => re.test(line));
+
+    if (!matchesAny) continue;
+
+    const parts = line.split(/\s+/);
+
+    if (parts.length < 9) continue;
+
+    const processName = parts[0];
+    const pid = parseInt(parts[1], 10);
+    const addrPort = parts[8];
+    const port = parseInt(addrPort.split(':').pop() || '', 10);
+
+    if (Number.isNaN(port) || Number.isNaN(pid)) continue;
+
+    if (seenPorts.has(port)) continue;
+
+    seenPorts.add(port);
+
+    processes.push({
+      port,
+      pid,
+      process: processName,
+      detail: '',
+    });
+  }
+
+  return processes;
+};
+
+const parsePsOutput = (stdout: string) => {
+  const commandsByPid = new Map<number, string>();
+
+  for (const line of stdout.trim().split('\n')) {
+    const trimmed = line.trim();
+    const match = trimmed.match(/^(\d+)\s+(.*)$/);
+
+    if (!match) continue;
+
+    const pid = parseInt(match[1], 10);
+    const command = match[2].trim();
+
+    if (!Number.isNaN(pid)) {
+      commandsByPid.set(pid, command);
+    }
+  }
+
+  return commandsByPid;
+};
+
+const isExcludedProcess = (command: string) =>
+  EXCLUDED_PROCESSES.some((regex) => regex.test(command));
+
+const enrichProcesses = (processes: RunningProcess[], commandsByPid: Map<number, string>) => {
+  const filtered: RunningProcess[] = [];
+
+  for (const process of processes) {
+    const command = commandsByPid.get(process.pid);
+
+    if (command) {
+      if (isExcludedProcess(command)) continue;
+
+      process.detail = detectProcessDetail(command);
+    }
+
+    filtered.push(process);
+  }
+
+  return filtered;
+};
+
+export const getRunningProcesses = async (matchers?: string[]): Promise<RunningProcess[]> => {
+  const result = await runCapture('lsof', ['-i', '-P', '-n']);
+
+  if (!result.stdout) {
+    if (result.exitCode !== 0 && result.stderr.trim()) {
+      throw new Error(`Unable to inspect running processes: ${result.stderr.trim()}`);
+    }
+
+    return [];
+  }
+
+  const processes = parseLsofOutput(result.stdout, matchers);
+
+  if (processes.length === 0) return [];
+
+  const pids = processes.map((process) => String(process.pid));
+  const psResult = await runCapture('ps', ['-p', pids.join(','), '-o', 'pid=,args=']);
+
+  const commandsByPid =
+    psResult.exitCode === 0 && psResult.stdout
+      ? parsePsOutput(psResult.stdout)
+      : new Map<number, string>();
+
+  return enrichProcesses(processes, commandsByPid);
+};
+
+// Checked without `ps`: the PID was ours a moment ago, and nothing reuses one that quickly.
+const waitForExit = async (pid: number) => {
+  for (const deadline = Date.now() + 500; ;) {
+    if (!isRunning(pid)) return true;
+
+    if (Date.now() >= deadline) return false;
+
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+};
+
+export const killProcess = async (pid: number): Promise<Result<{ method: string }>> => {
+  const owner = await readProcessOwner(pid);
+
+  if (!owner.started) return { ok: true, data: { method: 'killed' } };
+
+  for (const [signal, target] of [
+    ['-TERM', -pid],
+    ['-TERM', pid],
+    ['-9', -pid],
+    ['-9', pid],
+  ] as const) {
+    if (!(await ownsProcess(owner))) return { ok: true, data: { method: 'killed' } };
+
+    await runCapture('kill', [signal, String(target)]);
+
+    if (await waitForExit(pid))
+      return { ok: true, data: { method: signal === '-9' ? 'force killed' : 'killed' } };
+  }
+
+  return { ok: false, error: `Failed to kill process ${pid}` };
+};
+
+export const filterByPortRange = (processes: RunningProcess[], { min, max }: PortRange) =>
+  processes.filter((process) => process.port >= min && process.port <= max);

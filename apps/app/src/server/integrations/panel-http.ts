@@ -1,0 +1,56 @@
+import { getLogger } from '@logtape/logtape';
+import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { type ErrorHandler } from 'hono';
+import * as z from 'zod';
+
+import { type ApiEnv, failure, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { json } from '@/lib/http/response.server';
+import { type createGithubPanel, GithubError } from '@/server/github/panel';
+import type { createPullReview } from '@/server/github/pull-review';
+import type { JiraView } from '@/server/jira/board-reads';
+import type { JiraBoards } from '@/server/jira/boards';
+import { JiraError } from '@/server/jira/panel';
+
+export type Panels = {
+  github: ReturnType<typeof createGithubPanel>;
+  pullReview: ReturnType<typeof createPullReview>;
+  jira: () => JiraView;
+  jiraBoards: JiraBoards;
+};
+
+// What's typed into a search box; left out, it searches for nothing, and given twice, the first.
+export const search = queryOf(
+  z.object({
+    q: z
+      .union([z.string(), z.array(z.string()).transform((values) => values[0] ?? '')])
+      .default(''),
+  }),
+);
+
+// A Jira key, for the issue itself or the pull requests that name it.
+export const ticket = paramOf(z.object({ key: z.string().regex(JIRA_KEY) }));
+
+export const ok = { ok: true } as const;
+
+// What GitHub or Jira says went wrong answers as a bad gateway; anything else is logged and
+// answers with the integration's hint at the usual cause.
+export const panelFailure =
+  (fallback: string): ErrorHandler<ApiEnv> =>
+  (error, c) => {
+    if (error instanceof WorkflowControlError) return failure(error, c);
+
+    if (error instanceof GithubError || error instanceof JiraError) {
+      if (error.cause)
+        getLogger(['visor', 'integrations', 'panel']).warn('{message}: {error}', {
+          message: error.message,
+          error: error.cause,
+        });
+
+      return json(502, { error: error.message });
+    }
+
+    getLogger(['visor', 'integrations', 'panel']).error('Panel request failed: {error}', { error });
+
+    return json(502, { error: fallback });
+  };

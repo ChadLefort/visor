@@ -1,0 +1,57 @@
+import {
+  BrowserFrameInputSchema,
+  BrowserPickInputSchema,
+  BrowserTabInputSchema,
+} from '@visor/shared/conversation';
+import { Hono } from 'hono';
+
+import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import type { createBrowserActions } from '@/server/browser/actions';
+import { TICKET } from '@/server/conversations/paths';
+
+const ok = { ok: true } as const;
+
+type ConversationBrowser = Pick<
+  ReturnType<typeof createBrowserActions>,
+  'openBrowser' | 'stopBrowser' | 'browserTab' | 'frameMessage' | 'pickInBrowser'
+>;
+
+export const createConversationBrowserRoutes = (app: ConversationBrowser) =>
+  new Hono<ApiEnv>()
+    .post(`${TICKET}/open-browser`, async (c) => {
+      await app.openBrowser(c.req.param('key'));
+
+      return c.json(ok);
+    })
+    .post(`${TICKET}/stop-browser`, async (c) => {
+      await app.stopBrowser(c.req.param('key'));
+
+      return c.json(ok);
+    })
+    .post(
+      `${TICKET}/browser-tab`,
+      jsonBody(BrowserTabInputSchema, { message: 'Say which tab, and add, select or close.' }),
+      async (c) => {
+        await app.browserTab(c.req.param('key'), c.req.valid('json'), c.req.raw.signal);
+
+        return c.json(ok);
+      },
+    )
+    .post(`${TICKET}/browser-frame`, jsonBody(BrowserFrameInputSchema), async (c) => {
+      const reply = await app.frameMessage(
+        c.req.param('key'),
+        c.req.valid('json'),
+        c.req.raw.signal,
+      );
+
+      return c.json({ reply: reply ?? null });
+    })
+    .post(`${TICKET}/browser-pick`, jsonBody(BrowserPickInputSchema), async (c) => {
+      const pick = await app.pickInBrowser(
+        c.req.param('key'),
+        c.req.valid('json').mode,
+        c.req.raw.signal,
+      );
+
+      return c.json({ pick: pick ?? null });
+    });

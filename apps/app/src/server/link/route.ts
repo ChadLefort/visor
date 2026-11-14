@@ -1,0 +1,46 @@
+import {
+  LinkInviteSchema,
+  LinkJoinSchema,
+  LinkMemberChoiceSchema,
+  LinkRestartSchema,
+  LinkSyncChoiceSchema,
+} from '@visor/shared/link';
+import { Hono } from 'hono';
+
+import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import type { Application } from '@/server/runtime/application.ts';
+
+/** Other instances: whether they answer, and the owner's side of linking with them, from Settings. */
+export const createLinkRoutes = (link: Application['link'], instances: Application['instances']) =>
+  new Hono<ApiEnv>()
+    .get('/instances/status', async (c) => {
+      const url = c.req.query('url');
+
+      if (url) return c.json({ online: await instances.check(url) });
+
+      return c.json(await instances.all(c.req.query('refresh') === 'true'));
+    })
+    .get('/link', (c) => c.json(link.view()))
+    .get('/link/now', async (c) => c.json(await link.linkedNow()))
+    .get('/link/backends', async (c) => c.json(await link.backends(c.req.query('url'))))
+    .post('/link/restart', jsonBody(LinkRestartSchema), async (c) =>
+      c.json(await link.restartBackend(c.req.valid('json'))),
+    )
+    .post('/link/invite', jsonBody(LinkInviteSchema), async (c) =>
+      c.json(await link.invite(c.req.valid('json'))),
+    )
+    .post('/link/join', jsonBody(LinkJoinSchema), async (c) =>
+      c.json(await link.join(c.req.valid('json'))),
+    )
+    .post('/link/master', jsonBody(LinkMemberChoiceSchema), async (c) =>
+      c.json(await link.setMaster(c.req.valid('json'))),
+    )
+    .post('/link/sync', jsonBody(LinkSyncChoiceSchema), async (c) =>
+      c.json(await link.setSync(c.req.valid('json'))),
+    )
+    .post('/link/remove', jsonBody(LinkMemberChoiceSchema), async (c) =>
+      c.json(await link.remove(c.req.valid('json'))),
+    )
+    .post('/link/sign-in', jsonBody(LinkMemberChoiceSchema), async (c) =>
+      c.json(await link.signIn(c.req.valid('json'))),
+    );

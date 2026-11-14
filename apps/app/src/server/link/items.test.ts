@@ -1,0 +1,190 @@
+import { expect, test } from 'bun:test';
+
+import { LinkedItemsSchema } from '@visor/shared/link';
+import type { Ticket } from '@visor/shared/types';
+
+import { linkedItems } from './items';
+
+const chat: Ticket = {
+  key: 'chat-1',
+  source: 'local',
+  kind: 'chat',
+  summary: 'Release',
+  description: '',
+  conversationId: 'conversation-1',
+  mode: 'manual',
+  status: 'waiting',
+  stage: 'research',
+  stages: [],
+  results: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+test('a chat asking the owner goes to linked instances with its question', () => {
+  const items = linkedItems({
+    tickets: [],
+    chats: [chat, { ...chat, key: 'chat-2', question: 'Force push now?' }],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { worktrees: false, chrome: false },
+  });
+
+  expect(LinkedItemsSchema.parse({ items }).items).toEqual([
+    {
+      key: 'chat-2',
+      summary: 'Release',
+      status: 'waiting',
+      kind: 'chat',
+      question: 'Force push now?',
+      readable: true,
+      updatedAt: chat.updatedAt,
+    },
+  ]);
+});
+
+test("only a chat outside every project and sandbox says another instance's frame may show it", () => {
+  const items = linkedItems({
+    tickets: [{ ...chat, key: 'TEST-2', kind: 'coding', status: 'running' }],
+    chats: [
+      { ...chat, key: 'chat-general', status: 'running' },
+      { ...chat, key: 'chat-repo', status: 'running', repository: '/code/visor' },
+      { ...chat, key: 'chat-sandbox', status: 'running', container: { project: 'visor' } },
+    ],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { worktrees: false, chrome: false },
+  });
+
+  expect(items.map(({ key, readable }) => [key, readable])).toEqual([
+    ['TEST-2', undefined],
+    ['chat-general', true],
+    ['chat-repo', undefined],
+    ['chat-sandbox', undefined],
+  ]);
+});
+
+test('a chat another instance asked for shows there only while it works, never as needing the owner', () => {
+  const linkedFrom = {
+    instance: { url: 'https://mac.example.test', name: 'MacBook' },
+    chat: { key: 'chat-origin', summary: 'Fix the login bug', path: '/chat/chat-origin' },
+  };
+
+  const items = linkedItems({
+    tickets: [],
+    chats: [
+      { ...chat, key: 'chat-asked', question: 'Force push now?', linkedFrom },
+      { ...chat, key: 'chat-blocked', status: 'blocked', linkedFrom },
+      { ...chat, key: 'chat-working', status: 'running', linkedFrom },
+    ],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { worktrees: false, chrome: false },
+  });
+
+  expect(items.map(({ key }) => key)).toEqual(['chat-working']);
+});
+
+test("a chat whose chat on another instance waits on the owner goes out saying who's waiting", () => {
+  const remoteWaiting = {
+    instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
+    chat: { key: 'chat-remote', summary: 'Run the audit' },
+    kind: 'question' as const,
+  };
+
+  const items = linkedItems({
+    tickets: [],
+    chats: [{ ...chat, remoteWaiting }],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { worktrees: false, chrome: false },
+  });
+
+  expect(LinkedItemsSchema.parse({ items }).items).toEqual([
+    {
+      key: 'chat-1',
+      summary: 'Release',
+      status: 'waiting',
+      kind: 'chat',
+      remoteWaiting,
+      readable: true,
+      updatedAt: chat.updatedAt,
+    },
+  ]);
+});
+
+test('a reply that reached the owner where they asked goes to linked instances only while it works', () => {
+  const there = { origin: 'voice', repliedThere: true } as const;
+
+  const items = linkedItems({
+    tickets: [],
+    chats: [
+      { ...chat, ...there, key: 'chat-finished', unseenCompletion: true },
+      { ...chat, ...there, key: 'chat-asked', origin: 'discord', question: 'Which light?' },
+      { ...chat, ...there, key: 'chat-working', status: 'running' },
+      { ...chat, key: 'chat-missed', origin: 'discord', unseenCompletion: true },
+      { ...chat, key: 'chat-cron', origin: 'cron', repliedThere: true, unseenCompletion: true },
+    ],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { worktrees: false, chrome: false },
+  });
+
+  expect(LinkedItemsSchema.parse({ items }).items).toEqual([
+    {
+      key: 'chat-working',
+      summary: 'Release',
+      status: 'running',
+      kind: 'chat',
+      origin: 'voice',
+      repliedThere: true,
+      readable: true,
+      updatedAt: chat.updatedAt,
+    },
+    {
+      key: 'chat-missed',
+      summary: 'Release',
+      status: 'waiting',
+      kind: 'chat',
+      unseenCompletion: true,
+      origin: 'discord',
+      readable: true,
+      updatedAt: chat.updatedAt,
+    },
+    {
+      key: 'chat-cron',
+      summary: 'Release',
+      status: 'waiting',
+      kind: 'chat',
+      unseenCompletion: true,
+      origin: 'cron',
+      repliedThere: true,
+      readable: true,
+      updatedAt: chat.updatedAt,
+    },
+  ]);
+});
+
+test("reads a linked item without an origin, as older instances send, and one it doesn't know as missing", () => {
+  const item = {
+    key: 'chat-1',
+    summary: 'Release',
+    status: 'waiting',
+    updatedAt: chat.updatedAt,
+  } as const;
+
+  expect(LinkedItemsSchema.parse({ items: [item] }).items).toEqual([item]);
+  expect(LinkedItemsSchema.parse({ items: [{ ...item, origin: 'smoke-signal' }] }).items).toEqual([
+    item,
+  ]);
+});

@@ -1,0 +1,172 @@
+/* A voice message, drawn like Discord's: play, the waveform with a playhead, and the time. */
+.voice-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(100%, 380px);
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+}
+
+.voice-play {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.voice-play[data-hovered] {
+  filter: brightness(1.1);
+}
+
+.voice-play[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.voice-wave {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-track {
+  position: relative;
+  height: 30px;
+  cursor: pointer;
+}
+
+.voice-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.voice-bars > span {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--dim);
+}
+
+/* The played part is the same bars in a brighter color, clipped at the playhead. */
+.voice-bars[data-played] {
+  clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0);
+}
+
+.voice-bars[data-played] > span {
+  background: var(--text);
+}
+
+.voice-playhead {
+  /* React Aria centers the thumb on its point, so it sits at the track's middle. */
+  top: 50%;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+/* The playhead shows once there's a position to mark. */
+.voice-player:not([data-started]) .voice-playhead:not([data-focus-visible]) {
+  opacity: 0;
+}
+
+.message-body > .voice-player {
+  margin-bottom: var(--space-2);
+}
+
+.voice-playhead[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.voice-time {
+  flex-shrink: 0;
+  min-width: 4ch;
+  color: var(--muted);
+  font: var(--text-xs) / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Waiting on Visor's voice: a quiet placeholder the size of the player. */
+.voice-player[data-loading] .voice-bars > span {
+  animation: voice-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes voice-wait {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+.voice-message {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.voice-transcript {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.voice-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.voice-listen[data-hovered] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-player[data-loading] .voice-bars > span {
+    animation: none;
+  }
+}
+
+.composer-record[data-state='recording'] {
+  color: var(--danger);
+  animation: voice-recording 1s ease-in-out infinite alternate;
+}
+
+@keyframes voice-recording {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-record[data-state='recording'] {
+    animation: none;
+  }
+}

@@ -1,0 +1,670 @@
+/*
+ * Edit screens: the whole window. A bar on top, the strip of screens, then the cards to add, the
+ * frame itself and the picked thing's panel. Nothing scrolls sideways.
+ */
+.se-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-solid);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.se-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.se-bar h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.se-back {
+  padding-left: 4px;
+}
+
+/* The strip: every screen in order. */
+.se-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 118px;
+  box-sizing: border-box;
+  padding: 12px 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.se-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.se-shot .sb-thumb {
+  width: 112px;
+  border-color: var(--border);
+}
+
+.se-shot[data-on] .sb-thumb {
+  border: 2px solid var(--teal);
+}
+
+.se-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.se-shot[data-on] .se-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.se-shot[data-on] .se-name svg {
+  color: var(--teal);
+}
+
+.se-other,
+.se-tab {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.se-other[data-focus-visible],
+.se-tab[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.se-other[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.se-tab {
+  position: relative;
+}
+
+/* The grip a tab is moved by, with the pointer or with the keyboard. */
+.se-drag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-solid) 75%, transparent);
+  color: var(--muted);
+  opacity: 0;
+  cursor: grab;
+}
+
+.se-tab[data-hovered] .se-drag,
+.se-tab[data-focus-visible] .se-drag,
+.se-drag[data-focus-visible] {
+  opacity: 1;
+}
+
+.se-drag[data-focus-visible] {
+  outline: var(--focus-ring);
+}
+
+.se-tab[data-dragging] {
+  opacity: 0.4;
+}
+
+.se-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.se-tabs {
+  display: flex;
+  gap: 10px;
+}
+
+.se-tabs .react-aria-DropIndicator[data-drop-target] {
+  outline: 1px solid var(--teal);
+}
+
+.se-add-thumb {
+  border-style: dashed;
+  background: transparent;
+  color: var(--dim);
+}
+
+.se-pill {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.se-pill-back {
+  border-color: var(--accent-border);
+  color: var(--teal);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.se-pill-back[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The panels and the frame between them. */
+.se-body {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 20px;
+}
+
+.se-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.se-add-panel {
+  width: 252px;
+}
+
+.se-picked {
+  gap: 16px;
+  width: 272px;
+  padding: 16px;
+}
+
+.se-picked h2 {
+  margin: 2px 0 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.se-center {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.se-label {
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.se-note {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.se-center > .se-note {
+  font-size: var(--text-sm);
+}
+
+.se-foot {
+  margin-top: auto;
+}
+
+.se-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.se-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.se-search.search-field-inline {
+  width: 100%;
+}
+
+.se-menus {
+  display: flex;
+  gap: 8px;
+}
+
+.se-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.se-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.se-link[data-disabled] {
+  color: var(--dim);
+  cursor: default;
+}
+
+/* The cards and devices to add. */
+.se-kinds,
+.se-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+}
+
+.se-kind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  outline: none;
+}
+
+.se-device {
+  padding: 7px 8px;
+}
+
+.se-kind[data-hovered],
+.se-kind[data-focused] {
+  background: var(--surface-hover);
+}
+
+.se-kind[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.se-kind small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.se-kind-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.se-device-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.se-device > svg {
+  flex: none;
+  color: var(--dim);
+}
+
+.se-device > svg.se-placed {
+  color: var(--teal);
+}
+
+.se-group-name {
+  padding: 8px 8px 2px;
+}
+
+/* A room's icon button, and the icon picked beside the picker's search. */
+.se-icon {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--panel-dark);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.se-icon[data-focus-visible] {
+  outline: var(--focus-ring);
+}
+
+.se-icon-now {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+
+.se-icon-options .react-aria-ListBox > p {
+  padding: var(--space-2) var(--space-3);
+}
+
+/* A light's five brightness steps. */
+.se-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.se-step input {
+  padding: 0;
+  text-align: center;
+}
+
+.se-steps[data-invalid] input {
+  border-color: var(--danger);
+}
+
+.se-check {
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+
+.se-remove {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-left: 0;
+  color: var(--danger);
+}
+
+.se-picked .sb-spacer {
+  display: none;
+}
+
+.se-picked .frame-segmented-inline .segmented {
+  display: flex;
+}
+
+.se-picked .frame-segmented-inline .segment {
+  flex: 1;
+  text-align: center;
+}
+
+@media (max-width: 1340px) {
+  .se-add-panel {
+    width: 220px;
+  }
+
+  .se-picked {
+    width: 248px;
+  }
+}
+
+/* A tab's rooms, each with its chip's icon. */
+.se-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.se-room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+}
+
+.se-room-icon {
+  flex: none;
+  width: 34px;
+}
+
+.se-room-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.se-icon-popover {
+  width: 260px;
+  padding: 12px;
+}
+
+/* A touch screen gets the touch hint, a keyboard the keys'. */
+.se-hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .se-hint-keys {
+    display: none;
+  }
+
+  .se-hint-touch {
+    display: block;
+  }
+}
+
+/*
+ * Below 900 px, one column: the strip scrolling sideways on its own, the frame at full width, the
+ * picked thing's panel, then what can be added, under a bar that stays at the top.
+ */
+@media (max-width: 900px) {
+  .se-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .se-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg-solid);
+  }
+
+  .se-bar .lp-hint,
+  .se-bar h1 {
+    min-width: 0;
+  }
+
+  .se-strip {
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+
+  .se-body {
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .se-center {
+    order: 1;
+  }
+
+  .se-center .frame-stage-box {
+    flex: none;
+    aspect-ratio: 16 / 10;
+  }
+
+  .se-picked {
+    order: 2;
+  }
+
+  .se-add-panel {
+    order: 3;
+  }
+
+  .se-add-panel,
+  .se-picked {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .se-foot {
+    margin-top: 0;
+  }
+}
+
+/* A tab's pages under it in the strip: small numbered thumbnails, and a way to add one. */
+.se-pages {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.se-page-shot {
+  position: relative;
+  width: 34px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.se-page-shot .sb-thumb {
+  border: 0;
+  border-radius: 3px;
+}
+
+.se-page-shot > span:last-child {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: var(--text-xs);
+}
+
+.se-page-shot[aria-pressed='true'] {
+  border-color: var(--teal);
+}
+
+.se-page-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.se-page-shot[data-focus-visible],
+.se-page-add[data-focus-visible],
+.se-page-row[data-focus-visible] {
+  outline: var(--focus-ring);
+}
+
+/* A tab's pages in its panel: grip, thumbnail, name and count, remove. */
+.se-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.se-page-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+}
+
+.se-page-row[data-selected] {
+  background: var(--accent-soft);
+}
+
+.se-page-grip {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  cursor: grab;
+}
+
+.se-page-thumb {
+  flex: none;
+  width: 48px;
+}
+
+.se-page-name {
+  flex: 1 1 auto;
+  font-size: var(--text-sm);
+}
+
+.se-page-name small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.se-page-remove {
+  width: 32px;
+  height: 32px;
+}
+
+.se-page-remove[data-disabled] {
+  opacity: 0.4;
+}
+
+.se-add-page {
+  align-self: flex-start;
+}

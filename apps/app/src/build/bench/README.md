@@ -1,0 +1,22 @@
+# Performance bench
+
+Measures Visor's bundle size, server, page loads, streaming and idle cost against fixture workloads, and compares runs.
+
+## Run
+
+From the repository root:
+
+```sh
+bun run bench                     # a full run, saved under apps/app/perf/results/
+bun run bench --only bundle       # selected groups
+bun run bench --compare           # against apps/app/perf/baseline.json
+bun run bench:report              # trends from the recorded history
+```
+
+## Where it fits
+
+Build tooling for the app, in `apps/app/src/build/bench`. It builds this checkout into ignored `apps/app/perf/build/` and never uses ports 3141 or 3142, paid models or the installed app.
+
+## Docs
+
+Commands, nightly runs, history and metrics: [performance bench](../../../../../docs/internal/bench.md), and [testing](../../../../../docs/internal/testing.md#performance) for when to run it.

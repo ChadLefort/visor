@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tsconfig.cli.json",
+  "compilerOptions": {
+    "paths": {
+      "@visor/cli-shared/*": ["../../../packages/cli-shared/src/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx"]
+}

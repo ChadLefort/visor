@@ -1,0 +1,210 @@
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import * as native from '@/server/files/native';
+
+import { duplicateCodeFile, trashCodeEntry } from './file-ops';
+import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from './files';
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  mock.restore();
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
+const fixture = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-code-files-'));
+
+  folders.push(root);
+  await mkdir(join(root, 'src'));
+  await mkdir(join(root, 'outside'));
+  await writeFile(join(root, 'src', 'file.txt'), 'original');
+  await writeFile(join(root, 'outside', 'file.txt'), 'secret');
+
+  return root;
+};
+
+test('a save refuses a file changed while its replacement was written', async () => {
+  const root = await fixture();
+  const original = native.nativeOpen;
+
+  spyOn(native, 'nativeOpen').mockImplementation((...args) => {
+    if (args[1].startsWith('.pi-')) writeFileSync(join(root, 'src', 'file.txt'), 'external');
+
+    return original(...args);
+  });
+
+  const opened = await readCodeFile(root, 'src/file.txt');
+
+  if ('unavailable' in opened) throw new Error(opened.unavailable);
+
+  await expect(
+    writeCodeFile(root, { path: 'src/file.txt', text: 'my edit', revision: opened.revision }),
+  ).rejects.toThrow('changed on disk');
+
+  expect(await readFile(join(root, 'src', 'file.txt'), 'utf8')).toBe('external');
+  expect(await readdir(join(root, 'src'))).toEqual(['file.txt']);
+});
+
+// NFS, sshfs, SMB, FUSE and exFAT turn down the atomic rename flags.
+test('a copy reads its acquired source after a link replaces the pathname', async () => {
+  const root = await fixture();
+  const original = native.nativeOpen;
+
+  spyOn(native, 'nativeOpen').mockImplementation((...args) => {
+    if (args[1].startsWith('.pi-copy-')) {
+      rmSync(join(root, 'src', 'file.txt'));
+      symlinkSync(join(root, 'outside', 'file.txt'), join(root, 'src', 'file.txt'));
+    }
+
+    return original(...args);
+  });
+
+  const copy = await duplicateCodeFile(root, 'src/file.txt');
+
+  expect(await readFile(join(root, copy), 'utf8')).toBe('original');
+});
+
+test('Trash moves from the acquired parent when its pathname is replaced', async () => {
+  const root = await fixture();
+  const dataHome = join(root, 'trash');
+  const original = native.nativeMove;
+  let swapped = false;
+
+  spyOn(native, 'nativeMove').mockImplementation((...args) => {
+    if (args[1] === 'file.txt' && !swapped) {
+      swapped = true;
+      renameSync(join(root, 'src'), join(root, 'original'));
+      symlinkSync(join(root, 'outside'), join(root, 'src'));
+    }
+
+    return original(...args);
+  });
+
+  await trashCodeEntry(root, 'src/file.txt', dataHome);
+  expect(await readFile(join(dataHome, 'Trash', 'files', 'file.txt'), 'utf8')).toBe('original');
+  expect(await readFile(join(root, 'outside', 'file.txt'), 'utf8')).toBe('secret');
+});
+
+test('text reads follow safe links, including linked parents and large files', async () => {
+  const root = await fixture();
+
+  await symlink('src/file.txt', join(root, 'link.txt'));
+  await symlink('src', join(root, 'linked'));
+  expect(await readCodeFile(root, 'link.txt')).toMatchObject({ text: 'original' });
+  expect(await readCodeFile(root, 'linked/file.txt')).toMatchObject({ text: 'original' });
+
+  await writeFile(join(root, 'src/large.txt'), 'x'.repeat(2 * 1024 * 1024 + 1));
+  await symlink('src/large.txt', join(root, 'large.txt'));
+
+  const large = await readLargeCodeFile(root, 'large.txt');
+
+  expect(large).toBeInstanceOf(ReadableStream);
+  expect((await new Response(large as ReadableStream).json()).text.length).toBe(
+    2 * 1024 * 1024 + 1,
+  );
+});
+
+test('text links cannot reach outside, ignored paths or .git, and images and saves still reject links', async () => {
+  const root = await fixture();
+
+  Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
+  await writeFile(join(root, '.gitignore'), 'outside/\n');
+  await symlink('outside/file.txt', join(root, 'ignored.txt'));
+  await symlink('.git/config', join(root, 'config.txt'));
+  await symlink('/etc/passwd', join(root, 'escape.txt'));
+  await symlink('src/file.txt', join(root, 'safe.png'));
+  await expect(readCodeFile(root, 'ignored.txt')).rejects.toThrow('Git ignores');
+  await expect(readCodeFile(root, 'config.txt')).rejects.toThrow('inside this folder');
+  await expect(readCodeFile(root, 'escape.txt')).rejects.toThrow('inside this folder');
+  await expect(readCodeImage(root, 'safe.png')).rejects.toThrow('link to another file');
+  await expect(writeCodeFile(root, { path: 'safe.png', text: 'no' })).rejects.toThrow(
+    'link to another file',
+  );
+});
+
+test.skipIf(process.platform !== 'darwin')(
+  'macOS Trash hands the file to the system tool, whose own timeout stops it',
+  async () => {
+    const root = await fixture();
+    const tool = join(root, 'trash-fixture');
+    const result = join(root, 'trashed.json');
+    const spawned: { command: string[]; timeout?: number }[] = [];
+
+    await writeFile(
+      tool,
+      `#!${process.execPath}
+import { readFileSync, writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(result)}, JSON.stringify({ path: process.argv[2], text: readFileSync(process.argv[2], 'utf8') }));
+`,
+    );
+    await chmod(tool, 0o755);
+
+    const spawn = Bun.spawn;
+
+    spyOn(Bun, 'spawn').mockImplementation(((
+      command: string[],
+      options: Parameters<typeof Bun.spawn>[1],
+    ) => {
+      spawned.push({ command, timeout: options?.timeout });
+
+      return spawn(
+        command.map((arg) => (arg === '/usr/bin/trash' ? tool : arg)),
+        options,
+      );
+    }) as typeof Bun.spawn);
+
+    await trashCodeEntry(root, 'src/file.txt');
+
+    const { path, text } = JSON.parse(await readFile(result, 'utf8'));
+
+    expect(spawned.find(({ command }) => command[0] === '/usr/bin/trash')?.timeout).toBeGreaterThan(
+      0,
+    );
+    expect(await realpath(path)).toBe(await realpath(join(root, 'src/file.txt')));
+    expect(text).toBe('original');
+  },
+);
+
+test.each([0o755, 0o600])('duplicate preserves source permissions %o', async (mode) => {
+  const root = await fixture();
+
+  await chmod(join(root, 'src/file.txt'), mode);
+
+  const copy = await duplicateCodeFile(root, 'src/file.txt');
+
+  expect((await stat(join(root, copy))).mode & 0o777).toBe(mode);
+  expect(await readFile(join(root, copy), 'utf8')).toBe('original');
+});
+
+test('duplicate retries keep every byte when the earlier copy names already exist', async () => {
+  const root = await fixture();
+  const bytes = Buffer.alloc(128 * 1024 + 7, 0xa5);
+
+  await writeFile(join(root, 'src/file.txt'), bytes);
+  await writeFile(join(root, 'src/file copy.txt'), 'keep first');
+  await writeFile(join(root, 'src/file copy 2.txt'), 'keep second');
+
+  const copy = await duplicateCodeFile(root, 'src/file.txt');
+
+  expect(await readFile(join(root, copy))).toEqual(bytes);
+  expect(await readFile(join(root, 'src/file copy.txt'), 'utf8')).toBe('keep first');
+  expect(await readFile(join(root, 'src/file copy 2.txt'), 'utf8')).toBe('keep second');
+});

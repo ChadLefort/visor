@@ -1,0 +1,55 @@
+/* Callers set the size and may set --tracking; the video's titles track at 0.04em. */
+.typed-text {
+  --tracking: 0.04em;
+  --typing: calc(var(--letters) * var(--letter-ms));
+  margin-right: calc(-1 * var(--tracking));
+  font-family: var(--mono);
+  font-weight: 100;
+  letter-spacing: var(--tracking);
+  white-space: nowrap;
+}
+.typed-letters {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: typed-letters var(--typing) steps(var(--letters)) both;
+}
+.typed-text::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.95em;
+  margin-left: 0.08em;
+  vertical-align: -0.1em;
+  background: var(--accent);
+  /* It blinks twice after the last letter, then goes, so a finished line doesn't keep a caret. */
+  animation: typed-caret 1.6s step-end var(--typing) forwards;
+}
+@keyframes typed-letters {
+  from {
+    width: 0;
+  }
+  to {
+    width: calc(var(--letters) * (1ch + var(--tracking)));
+  }
+}
+@keyframes typed-caret {
+  25% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typed-letters {
+    animation: none;
+  }
+  .typed-text::after {
+    display: none;
+  }
+}

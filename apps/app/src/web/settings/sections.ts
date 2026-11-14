@@ -1,0 +1,405 @@
+import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
+import type { Session } from '@visor/shared/auth';
+import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
+import { VIEWS } from '@visor/shared/views';
+import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
+
+import type { SettingsGroupProps } from './draft';
+
+export type SectionProps = SettingsGroupProps & {
+  local: ReturnType<typeof useEditorPreferences>;
+  /** A theme being edited lives outside the draft, so it counts as unsaved too. */
+  onEditingChange: (editing: boolean) => void;
+  snapshot: SettingsSnapshot;
+  session: Session;
+  unsaved: boolean;
+};
+
+export type SectionPlace = {
+  windowLook: boolean;
+  background: boolean;
+  permissions: boolean;
+  imageGeneration: boolean;
+};
+
+export const GROUPS = ['General', 'AI', 'Work', 'Connections', 'This Mac', 'Advanced'] as const;
+
+export const GROUP_ICONS = {
+  General: SlidersHorizontal,
+  AI: Sparkles,
+  Work: BriefcaseBusiness,
+  Connections: Plug,
+  'This Mac': Laptop,
+  Advanced: Wrench,
+};
+
+type SettingControl = { id: SettingId | `${string}.${string}`; label: string };
+
+type SectionDefinition = {
+  id: string;
+  group: (typeof GROUPS)[number];
+  title: string;
+  settings: readonly SettingControl[];
+  terms?: readonly string[];
+  visible?: (place: SectionPlace) => boolean;
+  heading?: boolean;
+  ownForms?: boolean;
+  summary?: (settings: SettingsValues) => string | undefined;
+};
+
+const SECTION_LIST = [
+  {
+    id: 'account',
+    group: 'General',
+    title: 'Account',
+    settings: [
+      { id: 'profile.name', label: 'Name' },
+      { id: 'account.signIn', label: 'Sign-in' },
+      { id: 'account.password', label: 'Change password' },
+      { id: 'account.localTrust', label: 'Device sign-in' },
+      { id: 'account.setup', label: 'Setup' },
+    ],
+    terms: ['profile', 'password', 'sign out', 'owner'],
+    heading: true,
+    ownForms: true,
+  },
+  {
+    id: 'appearance',
+    group: 'General',
+    title: 'Appearance',
+    settings: [
+      { id: 'appearance.theme', label: 'Theme' },
+      { id: 'appearance.pets', label: 'Working pets' },
+      { id: 'appearance.sidebar', label: 'Sidebar' },
+    ],
+    terms: ['colors', 'dark', 'light', 'density', 'pets'],
+  },
+  {
+    id: 'keyboard',
+    group: 'General',
+    title: 'Keyboard',
+    settings: [{ id: 'keyboard.keys', label: 'Keys' }],
+    terms: ['shortcuts', 'keybindings', 'vim', 'leader'],
+  },
+  {
+    id: 'editor',
+    group: 'General',
+    title: 'Editor',
+    settings: [
+      { id: 'editor.enabled', label: 'Edit files in Visor' },
+      { id: 'editor.formatOnSave', label: 'Format on save' },
+      { id: 'editor.autosave', label: 'Autosave' },
+      { id: 'editor.copilot', label: 'Copilot suggestions' },
+      { id: 'editor.wordWrap', label: 'Word wrap' },
+      { id: 'editor.relativeNumbers', label: 'Relative line numbers' },
+      { id: 'editor.indentGuides', label: 'Indent guides' },
+      { id: 'editor.breadcrumbs', label: 'Breadcrumbs' },
+      { id: 'editor.languages', label: 'Languages' },
+      { id: 'editor.vimMappings', label: 'Vim mappings' },
+      { id: 'editor.preferred', label: 'Preferred editor' },
+    ],
+    terms: ['code', 'indent', 'ssh', 'herdr'],
+  },
+  {
+    id: 'notifications',
+    group: 'General',
+    title: 'Notifications',
+    settings: [
+      { id: 'eventReminder', label: 'Default event reminder' },
+      { id: 'eventNotifications', label: 'Event reminders' },
+      { id: 'todoNotifications', label: 'To-do reminders' },
+    ],
+    terms: ['push', 'bell', 'alerts'],
+    summary: (settings) =>
+      settings.eventNotifications === false && settings.todoNotifications === false
+        ? 'Reminders off'
+        : undefined,
+  },
+  {
+    id: 'calendars',
+    group: 'General',
+    title: 'Calendars',
+    settings: [{ id: 'newEventCalendar', label: 'New events go to' }],
+    terms: ['hidden calendars', 'google', 'home assistant', 'events', 'calendar colors', 'icons'],
+    summary: (settings) =>
+      settings.hiddenCalendars?.length ? `${settings.hiddenCalendars.length} hidden` : undefined,
+  },
+  {
+    id: 'sidebar',
+    group: 'General',
+    title: 'Sidebar',
+    settings: [
+      ...VIEWS.map(({ id, title, railLabel = title }) => ({
+        id: `sidebar.${id}` as const,
+        label: railLabel,
+      })),
+      { id: 'sidebar.addDivider', label: 'Add divider' },
+      { id: 'sidebar.reset', label: 'Reset to default' },
+    ],
+    terms: ['rail', 'divider', 'order', 'features', 'turn off', 'hide'],
+    heading: true,
+    summary: (settings) =>
+      settings.sidebarOff?.length ? `${settings.sidebarOff.length} off` : undefined,
+  },
+  {
+    id: 'models',
+    group: 'AI',
+    title: 'Models',
+    settings: [
+      { id: 'models.default', label: 'Default model' },
+      { id: 'thinkingLevel', label: 'Thinking' },
+      { id: 'fastMode', label: 'Fast mode' },
+      { id: 'promptCache', label: 'Keep conversations cached for' },
+      { id: 'provider', label: 'Provider ID' },
+      { id: 'model', label: 'Model ID' },
+    ],
+    terms: ['claude', 'openai', 'prompt cache'],
+  },
+  {
+    id: 'instructions',
+    group: 'AI',
+    title: 'Instructions',
+    settings: [
+      { id: 'instructions.agents', label: 'AGENTS.md' },
+      { id: 'instructions.append', label: 'APPEND_SYSTEM.md' },
+    ],
+    terms: ['global instructions', 'system prompt', 'rules', 'prompt'],
+    ownForms: true,
+  },
+  {
+    id: 'image-generation',
+    group: 'AI',
+    title: 'Image generation',
+    settings: [{ id: 'models.images', label: 'Image generation' }],
+    terms: ['images', 'chatgpt'],
+    visible: (place) => place.imageGeneration,
+  },
+  {
+    id: 'tools',
+    group: 'AI',
+    title: 'Tools, skills and MCP',
+    settings: [
+      { id: 'webSearchProvider', label: 'Web search' },
+      { id: 'webFetchProvider', label: 'Reading web pages' },
+      { id: 'disabledTools', label: 'Tools' },
+      { id: 'disabledSkills', label: 'Skills' },
+      { id: 'disabledMcpServers', label: 'MCP servers' },
+      { id: 'skillsRoot', label: 'Skills directory' },
+      { id: 'agentsRoot', label: 'Agents directory' },
+    ],
+    terms: ['subagents', 'folders', 'brave', 'firecrawl'],
+    heading: true,
+  },
+  {
+    id: 'workflow',
+    group: 'Work',
+    title: 'Workflow',
+    settings: [
+      { id: 'workflowDefaultMode', label: 'Default mode for new tasks' },
+      { id: 'jiraEnabled', label: 'Start assigned Jira tickets automatically' },
+      { id: 'jiraIntervalMs', label: 'Check Jira every (seconds)' },
+      { id: 'automaticRunsPaused', label: 'Pause automatic runs' },
+      { id: 'automaticSpendCap', label: 'Daily spend cap for automatic runs' },
+      { id: 'botChatRetentionDays', label: 'Keep bot chats (days)' },
+      { id: 'projectChatRetentionDays', label: 'Keep project chats (days)' },
+    ],
+    terms: ['manual', 'auto', 'cleanup', 'retention', 'cron', 'heartbeat', 'budget', 'cost'],
+    summary: (settings) => (settings.workflowDefaultMode === 'auto' ? 'Auto' : 'Manual'),
+  },
+  {
+    id: 'stages',
+    group: 'Work',
+    title: 'Workflow stages',
+    settings: [
+      { id: 'stages.file', label: 'Import or export a workflow file' },
+      { id: 'stages.list', label: 'Stages' },
+      { id: 'stages.stage', label: 'What the agent is told' },
+      { id: 'stages.commands', label: 'Commands that check the work' },
+      { id: 'stages.rules', label: 'What Visor enforces here' },
+      { id: 'stages.returns', label: 'Can go back to' },
+      { id: 'stages.draft', label: 'Open pull requests as drafts' },
+      { id: 'stages.jira', label: 'Jira ticket moves' },
+    ],
+    terms: [
+      'prompts',
+      'instructions',
+      'skills',
+      'validation',
+      'commands',
+      'pull requests',
+      'drafts',
+      'jira',
+      'import',
+      'export',
+      'pipeline',
+      'read-only',
+    ],
+    ownForms: true,
+    // Only a workflow with stages switched off says how many run.
+    summary: ({ workflow }) => {
+      const running = workflow.stages.filter((stage) => stage.enabled).length;
+
+      if (running === workflow.stages.length) return undefined;
+
+      return `${running} ${running === 1 ? 'stage runs' : 'stages run'}`;
+    },
+  },
+  {
+    id: 'projects',
+    group: 'Work',
+    title: 'Projects',
+    settings: [
+      { id: 'projects.list', label: 'Projects' },
+      { id: 'projects.cli', label: 'Visor CLI' },
+      { id: 'jiraWorkspace', label: 'Jira tickets start in' },
+      { id: 'worktreeRoot', label: 'Worktree folder' },
+    ],
+    terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH'],
+  },
+  {
+    id: 'github',
+    group: 'Work',
+    title: 'GitHub',
+    settings: [{ id: 'githubRepositories', label: 'Repositories' }],
+    terms: ['pull requests', 'organizations'],
+  },
+  {
+    id: 'jira',
+    group: 'Work',
+    title: 'Jira',
+    settings: [
+      { id: 'jira.connection', label: 'Connection' },
+      { id: 'jira.defaultBoard', label: 'Default board' },
+      { id: 'jira.projects', label: 'Project keys Visor links' },
+      { id: 'jira.refresh', label: 'Refresh boards' },
+      { id: 'jiraBoard', label: 'Workflow' },
+      { id: 'jira.mappedBoard', label: 'Board to map' },
+    ],
+    terms: ['board', 'columns', 'statuses', 'mapping', 'stages', 'tickets', 'atlassian'],
+    summary: (settings) => settings.jiraBoard.name,
+  },
+  {
+    id: 'instances',
+    group: 'Connections',
+    title: 'Instances',
+    settings: [
+      { id: 'instanceName', label: "This instance's name" },
+      { id: 'instances.name', label: 'Name' },
+      { id: 'instances.address', label: 'Address' },
+      { id: 'instances.links', label: 'Linked instances' },
+      { id: 'instances.invite', label: 'Invite code' },
+      { id: 'instances.syncTodos', label: 'Sync to-dos' },
+      { id: 'instances.syncCalendar', label: 'Sync the calendar' },
+    ],
+    terms: ['switcher', 'link', 'badge', 'sync'],
+    summary: (settings) =>
+      settings.instances?.length ? `${settings.instances.length} more` : undefined,
+  },
+  {
+    id: 'browser',
+    group: 'Connections',
+    title: 'Browser',
+    settings: [{ id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' }],
+    terms: ['chrome', 'cdp'],
+  },
+  {
+    id: 'browser-extension',
+    group: 'Connections',
+    title: 'Browser extension',
+    settings: [
+      { id: 'extension.pair', label: 'Generate connection code' },
+      { id: 'extension.clients', label: 'Connected extensions' },
+    ],
+    terms: ['chrome', 'captures'],
+  },
+  {
+    id: 'frame',
+    group: 'Connections',
+    title: 'Frame',
+    settings: [
+      { id: 'frame.open', label: 'Open the dashboard' },
+      { id: 'frame.pair', label: 'Pair a frame' },
+      { id: 'frame.now', label: 'On the wall now' },
+      { id: 'frame.devices', label: 'Where it shows' },
+      { id: 'frame.brightness', label: 'Brightness' },
+      { id: 'frame.photos', label: 'Photos' },
+      { id: 'frame.screens', label: 'Screens' },
+      { id: 'frame.night', label: 'Night' },
+    ],
+    terms: [
+      'photo frame',
+      'wall',
+      'kiosk',
+      'immich',
+      'album',
+      'recent photos',
+      'brightness',
+      'home assistant',
+      'adb',
+      'tablet',
+      'tiles',
+      'columns',
+      'tabs',
+    ],
+    ownForms: true,
+  },
+  {
+    id: 'window',
+    group: 'This Mac',
+    title: 'Mac app window',
+    settings: [
+      { id: 'window.opacity', label: 'Opacity' },
+      { id: 'window.blur', label: 'Blur' },
+    ],
+    terms: ['transparency', 'glass'],
+    visible: (place) => place.windowLook,
+  },
+  {
+    id: 'background',
+    group: 'This Mac',
+    title: 'Background',
+    settings: [{ id: 'background.login', label: 'Start Visor when you log in' }],
+    terms: ['login', 'backend'],
+    visible: (place) => place.background,
+  },
+  {
+    id: 'mac-permissions',
+    group: 'This Mac',
+    title: 'macOS permissions',
+    settings: [{ id: 'permissions.mac', label: 'macOS permissions' }],
+    terms: ['accessibility', 'screen recording', 'microphone'],
+    visible: (place) => place.permissions,
+  },
+  {
+    id: 'devices',
+    group: 'This Mac',
+    title: 'Simulators',
+    settings: [{ id: 'devices.tools', label: 'Simulators and emulators' }],
+    terms: ['ios', 'android', 'xcode', 'emulator', 'device'],
+  },
+  {
+    id: 'advanced',
+    group: 'Advanced',
+    title: 'Advanced',
+    settings: [
+      { id: 'host', label: 'Listen address' },
+      { id: 'port', label: 'Port' },
+      { id: 'origin', label: 'Browser address' },
+      { id: 'managedPortRange.min', label: 'First port' },
+      { id: 'managedPortRange.max', label: 'Last port' },
+    ],
+    terms: ['network', 'host', 'ports'],
+    heading: true,
+  },
+] as const satisfies readonly SectionDefinition[];
+
+export type SectionId = (typeof SECTION_LIST)[number]['id'];
+
+export type Section = Omit<SectionDefinition, 'id'> & { id: SectionId };
+
+export const SECTIONS: readonly Section[] = SECTION_LIST;
+
+export const sectionById = (id: string) => SECTIONS.find((section) => section.id === id);
+
+export const visibleSections = (place: SectionPlace) =>
+  SECTIONS.filter((section) => section.visible?.(place) ?? true);

@@ -1,0 +1,102 @@
+.settings-section.mac-permissions,
+.setup-section.mac-permissions {
+  container: mac-permissions / inline-size;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mac-permissions:is(.settings-section, .setup-section) > * + * {
+  margin-top: 0;
+}
+
+.mac-permissions-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mac-permissions-heading h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.mac-permissions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mac-permission-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mac-permission-row:last-child {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mac-permission-row > svg {
+  align-self: start;
+  margin-top: var(--space-1);
+  color: var(--dim);
+}
+
+.mac-permission-row[data-verified='true'] > svg,
+.mac-permission-row[data-verified='true'] .mac-permission-text .mac-permission-guide {
+  color: var(--dim);
+}
+
+.mac-permission-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mac-permission-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.mac-permission-status {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.mac-permission-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: var(--space-1);
+  width: 224px;
+  max-width: 100%;
+}
+
+.mac-permission-actions .icon-button {
+  min-height: var(--control-height);
+}
+
+.mac-permission-feedback {
+  grid-column: 2 / -1;
+}
+
+.mac-permission-feedback:empty {
+  display: none;
+}
+
+@container mac-permissions (max-width: 560px) {
+  .mac-permission-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .mac-permission-actions {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,33 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@source '../../';
+@source '../../../../packages';
+
+@theme static {
+  --color-one-bg: var(--bg);
+  --color-one-panel: var(--panel);
+  --color-one-hover: var(--surface-active);
+  --color-one-border: var(--border-strong);
+  --color-one-text: var(--text);
+  --color-one-muted: var(--muted);
+  --color-one-teal: var(--teal);
+  --color-one-blue: var(--blue);
+  --color-one-purple: var(--purple);
+  --color-one-yellow: var(--yellow);
+  --color-one-red: var(--red);
+  --color-one-shell: var(--border-strong);
+  --color-one-shell-mid: color-mix(in srgb, var(--border-strong), var(--text) 8%);
+  --color-one-shell-light: color-mix(in srgb, var(--border-strong), var(--text) 18%);
+  --font-sans: Roboto, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

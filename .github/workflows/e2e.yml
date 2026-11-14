@@ -1,0 +1,56 @@
+# The end-to-end and visual suites, by hand only: each run spends Actions minutes. Both run in the
+# pinned Playwright container through apps/app/e2e/container.ts, the same image the baselines come from.
+name: E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    # arm64, the platform apps/app/e2e/container.ts pins, so the baselines made on a Mac match.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only to start the container; the suites install and run inside it.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: End-to-end
+        id: e2e
+        run: bun apps/app/e2e/container.ts --project=e2e
+
+      - name: Upload the end-to-end report
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14
+
+      - name: Visual
+        id: visual
+        if: ${{ !cancelled() }}
+        run: bun apps/app/e2e/container.ts --project=visual
+
+      # The report shows each failing capture beside its baseline and the difference.
+      - name: Upload the visual report
+        if: failure() && steps.visual.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14

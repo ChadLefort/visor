@@ -1,0 +1,703 @@
+/* A pull request in its stage's color, the same as its ticket's lane (shared/assets/stage.css). */
+.pull-state-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--stage);
+}
+.pull-state-pill[data-stage] {
+  background: var(--stage-soft);
+  color: var(--stage-text);
+}
+.pull-state-button {
+  border: 0;
+  cursor: pointer;
+}
+.pull-state-button[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+@media (pointer: coarse) {
+  .pull-state-button {
+    min-height: 44px;
+  }
+}
+.run-state-pill[data-state='neutral'],
+.run-state-pill[data-state='none'] {
+  background: var(--panel-light);
+  color: var(--muted);
+}
+.run-state-pill[data-state='failed'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.run-state-pill[data-state='running'] {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.run-state-pill .ci-status {
+  color: inherit;
+}
+.diff-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+.diff-stat-added {
+  color: var(--teal);
+}
+.diff-stat-removed {
+  color: var(--red);
+}
+.diff-stat-blocks {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+}
+.diff-stat-blocks > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--panel-light);
+}
+.diff-stat-blocks > [data-kind='added'] {
+  background: var(--teal);
+}
+.diff-stat-blocks > [data-kind='removed'] {
+  background: var(--red);
+}
+/* A long branch wraps, and each line keeps the chip's padding and corners. */
+.branch-chip {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--info-soft);
+  color: var(--blue);
+  font-size: var(--text-xs);
+}
+
+.pull-panel-frame {
+  display: flex;
+  flex-direction: column;
+  height: max(520px, calc(100dvh - 260px));
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--sidebar);
+}
+.pull-panel-frame > .pull-checks {
+  flex: 1;
+  min-height: 0;
+}
+/* Full screen covers the whole window, above the sidebar and top bar. */
+.pull-panel-frame[data-expanded] {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  height: 100dvh;
+  padding-top: var(--safe-top);
+  border: 0;
+  border-radius: 0;
+}
+.pull-files-hint {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 200px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.pull-files-hint > svg {
+  flex-shrink: 0;
+}
+.pull-files-hint-short {
+  display: none;
+}
+/* On a phone the checks, the job and its log follow each other down the page, which scrolls. */
+@media (max-width: 760px) {
+  .pull-checks-frame:not([data-expanded]) {
+    height: auto;
+  }
+  .pull-checks-frame:not([data-expanded]) :is(.checks-runs, .step-log) {
+    max-height: none;
+    overflow: visible;
+  }
+}
+/* Phones hide page titles, as the top bar already names the page, which would leave search and
+   refresh alone on their row. Keep the mark and the account the list reads as beside them, as
+   Jira keeps its board chip; only the heading hides. The id outweighs the phone rule's. */
+@media (max-width: 760px) {
+  .app-shell .page-header .page-title:has(#github-title) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .app-shell .page-header .page-title:has(#github-title) > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .app-shell .page-header:has(#github-title) > .page-actions {
+    width: auto;
+    flex: 1;
+    justify-content: flex-end;
+  }
+}
+/* One row on a phone: Files, a short hint and full screen. */
+@media (max-width: 760px) {
+  .pull-files .diff-toolbar {
+    flex-wrap: nowrap;
+  }
+  .pull-files .diff-toolbar > * {
+    flex-shrink: 0;
+  }
+  .pull-files .diff-toolbar > .pull-files-hint {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .pull-files-hint-long {
+    display: none;
+  }
+  .pull-files-hint-short {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.pull-pending {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 2;
+  align-self: center;
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-sm);
+}
+.review-line-existing {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.review-line-existing > .badge {
+  margin: var(--space-2) var(--space-4) 0;
+}
+
+.review-modal {
+  width: min(560px, calc(100vw - 32px));
+}
+.review-dialog {
+  display: grid;
+  gap: var(--space-4);
+  outline: none;
+}
+.review-dialog h2 {
+  margin: 0;
+}
+.review-dialog textarea {
+  width: 100%;
+  resize: vertical;
+}
+.review-dialog-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+.review-verdicts {
+  display: grid;
+  gap: var(--space-2);
+}
+.review-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.review-verdict > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.review-verdict [slot='description'] {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.review-verdict[data-selected] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.review-verdict[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.review-verdict[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.review-verdict-dot {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+}
+.review-verdict[data-selected] .review-verdict-dot {
+  border: 5px solid var(--accent);
+}
+
+.job-list {
+  display: grid;
+  gap: var(--space-4);
+}
+.job-card[data-state='failed'] {
+  border-color: var(--danger-border);
+}
+/* On a phone the links wrap under the job's name rather than squeezing it. */
+.job-card-heading {
+  flex-wrap: wrap;
+}
+.job-card-heading h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.job-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.pull-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+.pull-stack-list {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pull-stack-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+.pull-stack-item:hover {
+  background: var(--surface-hover);
+}
+.pull-stack-item[aria-current] {
+  background: var(--surface-active);
+}
+.pull-stack-item .pull-state-icon {
+  margin-top: 2px;
+}
+.pull-stack-text {
+  display: grid;
+  min-width: 0;
+}
+.pull-stack-title,
+.pull-stack-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pull-stack-title {
+  font-size: var(--text-sm);
+}
+.pull-stack-meta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.pull-stack-meta > .status-label {
+  vertical-align: bottom;
+}
+.pull-stack-base {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+}
+
+/* The Merge section: where merging stands, then merging as GitHub's own button does. */
+.pull-merge-status > svg {
+  flex-shrink: 0;
+}
+.pull-merge-status[data-state='merged'] > svg {
+  color: var(--stage-merged);
+}
+.pull-merge-status[data-conflicting] {
+  color: var(--danger);
+}
+.pull-merge-status[data-state='closed'] > svg,
+.pull-merge-status > code {
+  color: var(--muted);
+}
+.pull-merge {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.pull-merge .field .react-aria-Label {
+  color: var(--muted);
+}
+.pull-merge .field .select-trigger {
+  min-height: 34px;
+  font-size: var(--text-sm);
+}
+.pull-merge > .button {
+  width: 100%;
+}
+
+/* Labels: the name in the app's colors, with the label's own color in its dot. */
+.label-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.label-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.label-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--label-color, var(--muted));
+}
+.page-row-main .label-list {
+  margin-top: var(--space-1);
+}
+.label-option .label-pill {
+  justify-self: start;
+}
+.label-option [slot='description'] {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.label-option-check {
+  color: var(--accent);
+}
+
+/* Outranks the shared menu row for room to fit the avatar. */
+.run-actions-menu.reviewer-picker .reviewer-option {
+  grid-template-columns: 24px minmax(0, 1fr) 16px;
+  min-height: 44px;
+}
+.reviewer-option > :is(.avatar-image, .avatar-initials) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.reviewer-option [slot='label'],
+.reviewer-option [slot='description'] {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reviewer-option-check {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  color: var(--accent);
+}
+
+.pull-merge-bypass {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.pull-merge-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-xs);
+  background: var(--panel-dark);
+  color: transparent;
+  font-size: 13px;
+}
+
+.pull-merge-bypass[data-selected] .pull-merge-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pull-merge-bypass[data-focus-visible] .pull-merge-check {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.feed-card-action {
+  /* Overhangs the heading's padding, so the card's heading keeps the height of the others. */
+  margin-block: calc(var(--space-2) * -1 - 2px);
+  margin-left: auto;
+}
+/* After the time, which already takes the heading's spare room. */
+.feed-card-heading time + .feed-card-action {
+  margin-left: 0;
+}
+
+.pull-description-editor {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pull-description-editor .feed-composer-actions {
+  gap: var(--space-2);
+}
+
+/* On a wide screen the tabs stay under the top bar, and take the title along once they're pinned. */
+.pull-tabs-title {
+  display: none;
+}
+@media (min-width: 761px) {
+  /* The pinned tabs' height (one row of underline tabs), so the side column stops under them too. */
+  .pull-page {
+    --pull-tabs-height: 48px;
+  }
+  .pull-page .page-aside {
+    top: calc(
+      var(--topbar-height, 0px) + var(--space-2) + var(--pull-tabs-height) + var(--space-3)
+    );
+  }
+  .pull-tabs {
+    position: sticky;
+    /* A small gap under the top bar, so the pinned strip floats as its own rounded bar. */
+    top: calc(var(--topbar-height, 0px) + var(--space-2));
+    z-index: 10;
+    align-items: center;
+    /* A little wider than the page, so pinned tabs and the title have room at the ends without
+       shifting when the strip sticks. */
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+  }
+  /* Pinned, it wears the top bar's fill and blur, so the two read as one header. */
+  .pull-tabs[data-stuck] {
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--pinned-bar);
+    box-shadow:
+      inset 0 0 0 1px var(--border-subtle),
+      var(--shadow-raised);
+  }
+  :root[data-window-translucent] .pull-tabs[data-stuck] {
+    -webkit-backdrop-filter: var(--pinned-blur);
+    backdrop-filter: var(--pinned-blur);
+  }
+  .pull-tabs[data-stuck] .pull-tabs-title {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 40%;
+    margin-right: var(--space-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .pull-tabs-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.pull-ready-button {
+  width: 100%;
+}
+
+/* A stack folds into one row with the layers mark; opened, its parts hang on a timeline, top
+   first, each with its place in the stack, down to the branch it targets. */
+.pull-stack-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.pull-stack-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pull-stack-toggle[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.pull-stack-toggle[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.pull-stack-toggle > .ci-status {
+  margin-inline-start: auto;
+}
+
+.pull-stack-chevron {
+  flex: none;
+  transition: transform 120ms;
+}
+
+.pull-stack-group[data-expanded] .pull-stack-chevron {
+  transform: rotate(90deg);
+}
+
+.pull-stack-timeline {
+  gap: 0;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  list-style: none;
+}
+
+.pull-stack-timeline > li:has([aria-current]) > .pull-stack-step {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.pull-stack-timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+}
+
+/* The line joins each step to the next, from the top part down to the base. */
+.pull-stack-timeline > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 13px;
+  border-left: 1px solid var(--border-strong);
+}
+
+.pull-stack-timeline > li:first-child::before {
+  top: 50%;
+}
+
+.pull-stack-timeline > li:last-child::before {
+  bottom: 50%;
+}
+
+.pull-stack-timeline > li:only-child::before {
+  display: none;
+}
+
+.pull-stack-step {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel-solid);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.pull-stack-timeline > li > .ticket-item,
+.pull-stack-timeline > li > .page-row {
+  margin-bottom: 0;
+}
+
+/* The base's step lines up under the parts' steps, without the padding it has elsewhere. */
+.pull-stack-timeline > .pull-stack-base {
+  min-height: 32px;
+  padding: 0;
+}
+
+.pull-stack-base > .branch-chip {
+  justify-self: start;
+}
+
+/* On the GitHub page a stack occupies one row of the card. */
+.page-stack .pull-stack-toggle {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 0;
+}
+
+.page-stack .pull-stack-timeline {
+  padding-inline-start: var(--space-3);
+}
+
+.page-stack .pull-stack-timeline > li > .page-row {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+@media (max-width: 760px) {
+  .pull-stack-toggle {
+    min-height: 44px;
+  }
+}
+
+/* On the timeline the step already says where a part sits, so its row drops the 2/3 mark. */
+.pull-stack-timeline .pull-stack {
+  display: none;
+}

@@ -1,0 +1,77 @@
+import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { TicketStage } from '@visor/shared/types';
+import { Button } from '@visor/ui/controls';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { ChevronRight } from 'lucide-react';
+import type * as React from 'react';
+import { useState } from 'react';
+
+import { ProgressSection } from '@/web/conversation/ProgressSection';
+
+import { AGENT_STATUS_LABELS, AgentGlyph, agentLabel, AgentStatusIcon } from './agent-identity';
+import { AgentRuntime, AgentSheet } from './AgentSheet';
+
+type StageAgentsProps = {
+  ticketKey: string;
+  stages?: readonly TicketStage[];
+  agents: StageAgentProgress[];
+};
+
+export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = [], agents }) => {
+  const [open, setOpen] = useState<StageAgentProgress>();
+
+  if (!agents.length) return null;
+
+  const active = agents.filter((agent) => agent.status === 'running').length;
+
+  return (
+    <ProgressSection
+      id="agents"
+      label="Agents"
+      title={
+        <>
+          Agents{' '}
+          <span>
+            · {active}
+            <span className="progress-wordy"> working</span>
+          </span>
+        </>
+      }
+    >
+      <ul className="progress-tree">
+        {agents.map((agent) => (
+          <li key={agent.id} className={agent.status === 'running' ? 'progress-active' : undefined}>
+            <Button
+              className="progress-row"
+              aria-label={`Open ${agentLabel(agent)}: ${AGENT_STATUS_LABELS[agent.status]}. ${agent.assignment}`}
+              onPress={() => setOpen(agent)}
+              {...{ [VIM.item]: true }}
+            >
+              <AgentStatusIcon status={agent.status} />
+              <strong className="progress-agent-name agent-identity" data-color={agent.color}>
+                <AgentGlyph agent={agent} />
+                {agentLabel(agent)}
+              </strong>
+              <AgentRuntime ticketKey={ticketKey} agent={agent} />
+              <span className="progress-truncate">{agent.assignment}</span>
+              <span className="progress-activity-inline">
+                {agent.background && agent.status === 'running'
+                  ? 'Working in background'
+                  : AGENT_STATUS_LABELS[agent.status]}
+              </span>
+              <ChevronRight size={13} className="progress-open" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <AgentSheet
+          ticketKey={ticketKey}
+          stages={stages}
+          agent={open}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+    </ProgressSection>
+  );
+};

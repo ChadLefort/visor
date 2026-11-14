@@ -1,0 +1,665 @@
+import type { EditorView } from '@codemirror/view';
+import { useQuery } from '@tanstack/react-query';
+import { useFieldVim } from '@visor/editor/vim/useFieldVim';
+import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { Button, IconButton } from '@visor/ui/controls';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { useVimPreference } from '@visor/ui/vim/preference';
+import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
+import { ImagePlus } from 'lucide-react';
+import { type FC, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { FileTrigger, Label, Tab, TabList, TabPanel, Tabs, Toolbar } from 'react-aria-components';
+
+import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
+import { imageFiles, readImage } from '@/web/shared/attachments/images';
+import { Markdown } from '@/web/shared/markdown/Markdown';
+
+import { focusWhenMounted } from './focus-markdown-editor';
+import { type Format, FORMATS } from './formats';
+import { applyEdit, type Edit, editOf, insertText } from './markdown-editing';
+import { MarkdownField } from './MarkdownField';
+import './assets/markdown-editor.css';
+
+type MentionSuggestion = { id: string; label: string; icon?: ReactNode; markdown: string };
+
+type MarkdownEditorProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Pasted and attached images; without these the editor takes text only. */
+  images?: ImageAttachment[];
+  onImagesChange?: (images: ImageAttachment[]) => void;
+  /** Typing @ suggests people; choosing one inserts their mention Markdown. */
+  mentions?: { key: readonly unknown[]; load: (query: string) => Promise<MentionSuggestion[]> };
+  isDisabled?: boolean;
+  maxLength: number;
+  placeholder?: string;
+  /** Focus the text when the editor appears, once a mounting parent has attached it. */
+  autoFocus?: boolean;
+  /**
+   * No Write and Preview tabs, for inside a CodeMirror editor. Tabs renders its children into a
+   * hidden template where it's placed, and the template's patched `firstChild` breaks the walk
+   * React makes through a focused contenteditable on every commit, which stops the page updating.
+   */
+  compact?: boolean;
+};
+
+const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,30})$/u;
+
+// The composer's Vim, starting in insert mode so typing works as usual. Enter in normal mode moves
+// down a line: forms post on their buttons or their own keys, so a reflex can't send a half-written
+// comment. A parent emptying the box after sending starts it over.
+const useMarkdownVim = (value: string, onChange: (value: string) => void) => {
+  const own = useRef(value);
+  const vim = useFieldVim(useVimPreference(), {});
+
+  const change = (next: string) => {
+    own.current = next;
+    onChange(next);
+  };
+
+  useEffect(() => {
+    if (!value && own.current) {
+      own.current = '';
+      vim.insert();
+    }
+  });
+
+  return { ...vim, change };
+};
+
+type MarkdownVim = ReturnType<typeof useMarkdownVim>;
+
+type EditorText = {
+  view: RefObject<EditorView | null>;
+  /** Edits the text and selection, unless the edit would pass the length limit. */
+  apply: (edit: (current: Edit) => Edit) => void;
+};
+
+const useEditorText = (maxLength: number): EditorText => {
+  const view = useRef<EditorView>(null);
+
+  const apply = (edit: (current: Edit) => Edit) => {
+    const editor = view.current;
+    const next = editor && edit(editOf(editor));
+
+    if (editor && next && next.text.length <= maxLength) applyEdit(editor, next);
+  };
+
+  return { view, apply };
+};
+
+type Mention = { query: string; start: number; top: number; left: number };
+
+const MENTION_WIDTH = 240;
+
+// An @ at a word start, followed by the caret, opens the people list under it, inside the panel.
+const findMention = (view: EditorView, show: (mention: Mention | undefined) => void) => {
+  const edit = editOf(view);
+  const match = edit.start === edit.end ? MENTION_QUERY.exec(edit.text.slice(0, edit.start)) : null;
+
+  if (!match || !view.hasFocus) {
+    show(undefined);
+
+    return;
+  }
+
+  const query = match[2] ?? '';
+  const start = edit.start - query.length - 1;
+
+  view.requestMeasure({
+    read: () => ({
+      caret: view.coordsAtPos(start),
+      panel: view.dom.closest('[data-markdown-editor-panel]')?.getBoundingClientRect(),
+    }),
+    write: ({ caret, panel }) => {
+      if (!caret || !panel) return;
+
+      show({
+        query,
+        start,
+        top: caret.bottom - panel.top + 4,
+        left: Math.min(caret.left - panel.left, panel.width - MENTION_WIDTH),
+      });
+    },
+  });
+};
+
+const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorText) => {
+  const [mention, setMention] = useState<Mention>();
+  const [active, setActive] = useState(0);
+  const listId = useId();
+
+  const suggestions = useQuery({
+    queryKey: [...(mentions?.key ?? []), 'mentions', mention?.query],
+    queryFn: () => mentions?.load(mention?.query ?? '') ?? Promise.resolve([]),
+    enabled: Boolean(mentions && mention),
+    staleTime: 60_000,
+  });
+
+  const choices = mention ? (suggestions.data ?? []) : [];
+
+  // Only while typing, so moving through the text in normal mode leaves the list shut.
+  const trackMention = (view: EditorView, typing: boolean) => {
+    if (!mentions) return;
+
+    if (!typing) {
+      setMention(undefined);
+
+      return;
+    }
+
+    findMention(view, (next) => {
+      if (next?.query !== mention?.query) setActive(0);
+
+      setMention(next);
+    });
+  };
+
+  const choose = (choice: MentionSuggestion) => {
+    if (!mention) return;
+
+    const inserted = `${choice.markdown} `;
+    const caret = mention.start + inserted.length;
+
+    setMention(undefined);
+    editor.apply((edit) => ({
+      text: `${edit.text.slice(0, mention.start)}${inserted}${edit.text.slice(edit.end)}`,
+      start: caret,
+      end: caret,
+    }));
+  };
+
+  const close = () => setMention(undefined);
+
+  return { mention, active, setActive, listId, choices, trackMention, choose, close };
+};
+
+type Mentions = ReturnType<typeof useMentions>;
+
+const useImageAttach = (
+  images: ImageAttachment[],
+  onImagesChange: MarkdownEditorProps['onImagesChange'],
+  editor: EditorText,
+) => {
+  const [error, setError] = useState<string>();
+
+  // Each image is referenced in the text as [Image #n], like Visor does.
+  const attach = async (files: File[]) => {
+    if (!onImagesChange) return;
+
+    setError(undefined);
+
+    const room = MAX_IMAGES - images.length;
+
+    if (!files.length) return;
+
+    if (room <= 0) {
+      setError(`Attach up to ${MAX_IMAGES} images.`);
+
+      return;
+    }
+
+    try {
+      const read = await Promise.all(files.slice(0, room).map(readImage));
+
+      const references = read
+        .map((_image, index) => `[Image #${images.length + index + 1}]`)
+        .join(' ');
+
+      onImagesChange([...images, ...read]);
+      editor.apply((edit) => {
+        const spacer = /\S$/.test(edit.text.slice(0, edit.start)) ? ' ' : '';
+
+        return insertText(edit, `${spacer}${references}`);
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The image could not be attached.');
+    }
+  };
+
+  const attachFiles = (transfer: DataTransfer | null, event: Event) => {
+    const files = transfer && onImagesChange ? imageFiles(transfer.items) : [];
+
+    if (!files.length) return false;
+
+    event.preventDefault();
+    void attach(files);
+
+    return true;
+  };
+
+  return { error, attach, attachFiles };
+};
+
+const mentionKeyDown = (event: KeyboardEvent, list: Mentions) => {
+  if (!list.choices.length) return false;
+
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+
+  if (step) {
+    list.setActive((list.active + step + list.choices.length) % list.choices.length);
+
+    return true;
+  }
+
+  const choice = list.choices[list.active];
+
+  if ((event.key === 'Enter' || event.key === 'Tab') && choice) {
+    list.choose(choice);
+
+    return true;
+  }
+
+  if (event.key === 'Escape') {
+    list.close();
+
+    return true;
+  }
+
+  return false;
+};
+
+const formatKeyDown = (event: KeyboardEvent, editor: EditorText) => {
+  const format = FORMATS.find((item) => item.keys && matchesAction(event, item.keys));
+
+  if (!format) return false;
+
+  editor.apply(format.apply);
+
+  return true;
+};
+
+const formatLabel = (format: Format) => {
+  const key = format.keys && keyLabel(format.keys);
+
+  return key ? `${format.label} (${key})` : format.label;
+};
+
+type FormattingToolbarProps = {
+  isDisabled?: boolean;
+  canAttach: boolean;
+  onFormat: (format: Format) => void;
+  onAttach: (files: File[]) => void;
+};
+
+const FormattingToolbar: FC<FormattingToolbarProps> = ({
+  isDisabled,
+  canAttach,
+  onFormat,
+  onAttach,
+}) => {
+  useKeybindings();
+
+  return (
+    <Toolbar aria-label="Formatting" className="markdown-toolbar">
+      {FORMATS.map((format) => (
+        <IconButton
+          key={format.label}
+          label={formatLabel(format)}
+          isDisabled={isDisabled}
+          onPress={() => onFormat(format)}
+        >
+          <format.icon size={17} />
+        </IconButton>
+      ))}
+      {canAttach && (
+        <FileTrigger
+          acceptedFileTypes={[...IMAGE_TYPES]}
+          allowsMultiple
+          onSelect={(files) => onAttach(files ? Array.from(files) : [])}
+        >
+          <IconButton label="Attach images" isDisabled={isDisabled}>
+            <ImagePlus size={17} />
+          </IconButton>
+        </FileTrigger>
+      )}
+    </Toolbar>
+  );
+};
+
+type EditorTextFieldProps = Pick<
+  MarkdownEditorProps,
+  'value' | 'isDisabled' | 'maxLength' | 'placeholder'
+> & {
+  labelId: string;
+  focusOnMount: boolean;
+  vim: MarkdownVim;
+  editor: EditorText;
+  list: Mentions;
+  onFiles: (transfer: DataTransfer | null, event: Event) => boolean;
+};
+
+const EditorTextField: FC<EditorTextFieldProps> = ({ vim, editor, list, onFiles, ...field }) => {
+  const typing = !vim.mode || vim.mode === 'insert';
+  const active = list.choices[list.active] ? `${list.listId}-${list.active}` : undefined;
+
+  return (
+    <MarkdownField
+      {...field}
+      onChange={vim.change}
+      viewRef={editor.view}
+      menu={list.choices.length ? { id: list.listId, active } : undefined}
+      vim={vim.extension}
+      onFiles={onFiles}
+      onUpdate={(view) => list.trackMention(view, typing)}
+      onKeyDown={(event) => mentionKeyDown(event, list) || (typing && formatKeyDown(event, editor))}
+    />
+  );
+};
+
+type EditorBarProps = {
+  label: string;
+  labelId: string;
+  mode: VimModeName | undefined;
+  children?: ReactNode;
+};
+
+const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, children }) => (
+  <div className="markdown-editor-bar">
+    <Label className="markdown-editor-label" id={labelId}>
+      {label}
+    </Label>
+    <VimMode mode={mode} />
+    {children}
+  </div>
+);
+
+const EditorTabs: FC<{ label: string }> = ({ label }) => (
+  <TabList aria-label={`${label} view`} className="markdown-editor-tabs">
+    <Tab id="write">Write</Tab>
+    <Tab id="preview">Preview</Tab>
+  </TabList>
+);
+
+type MarkdownPreviewProps = {
+  value: string;
+};
+
+const MarkdownPreview: FC<MarkdownPreviewProps> = ({ value }) => (
+  <TabPanel id="preview" className="markdown-editor-panel markdown-editor-preview">
+    {value.trim() ? (
+      <Markdown text={value} />
+    ) : (
+      <p className="markdown-editor-empty">Nothing to preview.</p>
+    )}
+  </TabPanel>
+);
+
+// Tabs put a template in the page, which crashes React inside the editor's contentEditable, so a
+// comment among a file's lines gets plain buttons that look the same.
+const PlainTabs: FC<{ previewing: boolean; onPreview: (previewing: boolean) => void }> = ({
+  previewing,
+  onPreview,
+}) => (
+  <div className="markdown-editor-tabs">
+    <Button
+      className="markdown-editor-tab"
+      aria-pressed={!previewing}
+      data-selected={!previewing || undefined}
+      onPress={() => onPreview(false)}
+    >
+      Write
+    </Button>
+    <Button
+      className="markdown-editor-tab"
+      aria-pressed={previewing}
+      data-selected={previewing || undefined}
+      onPress={() => onPreview(true)}
+    >
+      Preview
+    </Button>
+  </div>
+);
+
+const PlainPreview: FC<MarkdownPreviewProps> = ({ value }) => (
+  <div className="markdown-editor-panel markdown-editor-preview" data-markdown-editor-panel>
+    {value.trim() ? (
+      <Markdown text={value} />
+    ) : (
+      <p className="markdown-editor-empty">Nothing to preview.</p>
+    )}
+  </div>
+);
+
+type MentionListProps = {
+  list: Mentions;
+};
+
+const MentionList: FC<MentionListProps> = ({ list }) => (
+  <ul
+    className="mention-list"
+    id={list.listId}
+    role="listbox"
+    aria-label="People"
+    style={{ top: list.mention?.top, left: list.mention?.left }}
+  >
+    {list.choices.map((choice, index) => (
+      <li
+        key={choice.id}
+        id={`${list.listId}-${index}`}
+        role="option"
+        aria-selected={index === list.active}
+        className="mention-option"
+        // Choosing must not blur the text first.
+        onMouseDown={(event) => {
+          event.preventDefault();
+          list.choose(choice);
+        }}
+      >
+        {choice.icon}
+        {choice.label}
+      </li>
+    ))}
+  </ul>
+);
+
+type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
+  compact: boolean;
+  /** Vim's waiting for the rest of a command, so Space isn't the leader. */
+  pending: boolean;
+  value: string;
+  write: ReactNode;
+  attachments: ReactNode;
+  /** Back from Preview to the text. */
+  onWrite: () => void;
+};
+
+// The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
+const CompactEditorLayout: FC<
+  Pick<EditorLayoutProps, 'onWrite' | 'value' | 'write' | 'attachments'> & {
+    bar: EditorBarProps;
+    previewing: boolean;
+    setPreviewing: (value: boolean) => void;
+    vimAttributes: { [VIM.editor]?: string; [VIM.pending]?: boolean; [VIM.pane]: string };
+  }
+> = ({ bar, previewing, setPreviewing, onWrite, value, vimAttributes, write, attachments }) => {
+  return (
+    <div className="markdown-editor" {...vimAttributes} {...{ [VIM.markdownEditor]: true }}>
+      <EditorBar {...bar}>
+        <PlainTabs
+          previewing={previewing}
+          onPreview={(next) => {
+            setPreviewing(next);
+
+            if (!next) onWrite();
+          }}
+        />
+      </EditorBar>
+      <div
+        className="markdown-editor-panel"
+        hidden={previewing}
+        inert={previewing}
+        data-markdown-editor-panel
+      >
+        {write}
+      </div>
+      {previewing && <PlainPreview value={value} />}
+      {attachments}
+    </div>
+  );
+};
+
+const EditorLayout: FC<EditorLayoutProps> = ({
+  compact,
+  pending,
+  value,
+  write,
+  attachments,
+  onWrite,
+  ...bar
+}) => {
+  // The field's toolbar and tabs are part of it, not panes of their own.
+  const vimAttributes = {
+    [VIM.editor]: bar.mode,
+    [VIM.pending]: pending || undefined,
+    [VIM.pane]: 'off',
+  };
+
+  const [previewing, setPreviewing] = useState(false);
+
+  if (compact)
+    return (
+      <CompactEditorLayout
+        {...{ bar, previewing, setPreviewing, onWrite, value, vimAttributes, write, attachments }}
+      />
+    );
+
+  return (
+    <Tabs
+      className="markdown-editor"
+      {...vimAttributes}
+      onSelectionChange={(key) => {
+        if (key === 'write') onWrite();
+      }}
+      {...{ [VIM.markdownEditor]: true }}
+    >
+      <EditorBar {...bar}>
+        <EditorTabs label={bar.label} />
+      </EditorBar>
+      <TabPanel
+        id="write"
+        className="markdown-editor-panel"
+        shouldForceMount
+        data-markdown-editor-panel
+      >
+        {write}
+      </TabPanel>
+      <MarkdownPreview value={value} />
+      {attachments}
+    </Tabs>
+  );
+};
+
+type EditorWriteProps = EditorTextFieldProps & {
+  canAttach: boolean;
+  onAttach: (files: File[]) => void;
+};
+
+const EditorWrite: FC<EditorWriteProps> = ({ canAttach, onAttach, ...field }) => (
+  <>
+    <FormattingToolbar
+      isDisabled={field.isDisabled}
+      canAttach={canAttach}
+      onFormat={(format) => field.editor.apply(format.apply)}
+      onAttach={onAttach}
+    />
+    <EditorTextField {...field} />
+    {field.list.choices.length > 0 && <MentionList list={field.list} />}
+  </>
+);
+
+type EditorAttachmentsProps = {
+  error?: string;
+  images: ImageAttachment[];
+  onImagesChange?: (images: ImageAttachment[]) => void;
+  isDisabled?: boolean;
+};
+
+const EditorAttachments: FC<EditorAttachmentsProps> = ({
+  error,
+  images,
+  onImagesChange,
+  isDisabled,
+}) => (
+  <>
+    {error && <ErrorNotice>{error}</ErrorNotice>}
+    {onImagesChange && (
+      <ImageAttachments
+        images={images}
+        label="Images in the description"
+        onRemove={
+          isDisabled
+            ? undefined
+            : (index) => onImagesChange(images.filter((_image, position) => position !== index))
+        }
+      />
+    )}
+  </>
+);
+
+// A Markdown box with a formatting toolbar, list continuation, pasted images and a preview.
+export const MarkdownEditor: FC<MarkdownEditorProps> = ({
+  label,
+  value,
+  onChange,
+  images = [],
+  onImagesChange,
+  mentions,
+  isDisabled,
+  maxLength,
+  placeholder,
+  autoFocus = false,
+  compact = false,
+}) => {
+  const vim = useMarkdownVim(value, onChange);
+  const editor = useEditorText(maxLength);
+  const list = useMentions(mentions, editor);
+  const { error, attach, attachFiles } = useImageAttach(images, onImagesChange, editor);
+  const labelId = useId();
+
+  const write = (
+    <EditorWrite
+      labelId={labelId}
+      value={value}
+      isDisabled={isDisabled}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      focusOnMount={autoFocus}
+      canAttach={Boolean(onImagesChange)}
+      vim={vim}
+      editor={editor}
+      list={list}
+      onAttach={(files) => void attach(files)}
+      onFiles={attachFiles}
+    />
+  );
+
+  const attachments = (
+    <EditorAttachments
+      error={error}
+      images={images}
+      onImagesChange={onImagesChange}
+      isDisabled={isDisabled}
+    />
+  );
+
+  return (
+    <EditorLayout
+      compact={compact}
+      label={label}
+      labelId={labelId}
+      mode={vim.mode}
+      pending={Boolean(vim.pending)}
+      value={value}
+      write={write}
+      attachments={attachments}
+      // A box that takes focus when it appears takes it back from Preview once the text shows again.
+      onWrite={() => {
+        if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
+      }}
+    />
+  );
+};

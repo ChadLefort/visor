@@ -1,0 +1,64 @@
+type CacheOptions = {
+  ttlMs?: number;
+  maxEntries?: number;
+  cacheErrors?: boolean;
+  /** Keeps each key's last answer through rereads, even failed ones, for `last` to show. */
+  lastGood?: boolean;
+  now?: () => number;
+};
+
+type Entry<Value> = { at: number; value: Promise<Value>; last?: { value: Value } };
+
+export const createPromiseCache = <Key, Value>({
+  ttlMs = Infinity,
+  maxEntries = 1,
+  cacheErrors = false,
+  lastGood = false,
+  now = Date.now,
+}: CacheOptions = {}) => {
+  const entries = new Map<Key, Entry<Value>>();
+
+  return {
+    read: (key: Key, load: () => Promise<Value>, refresh = false) => {
+      const cached = entries.get(key);
+
+      if (!refresh && cached && now() - cached.at < ttlMs) return cached.value;
+
+      const entry: Entry<Value> = { at: now(), value: load(), last: cached?.last };
+
+      entries.delete(key);
+      entries.set(key, entry);
+
+      if (entries.size > maxEntries) {
+        const oldest = entries.keys().next();
+
+        if (!oldest.done) entries.delete(oldest.value);
+      }
+
+      if (lastGood)
+        void entry.value.then(
+          (value) => {
+            entry.last = { value };
+          },
+          () => {},
+        );
+
+      if (!cacheErrors) {
+        void entry.value.catch(() => {
+          if (entries.get(key) === entry) entries.delete(key);
+        });
+      }
+
+      return entry.value;
+    },
+    /** The last answer `key` got, with `lastGood`, while it may be read again. */
+    last: (key: Key) => entries.get(key)?.last,
+    clear: () => entries.clear(),
+  };
+};
+
+export const memoPromise = <Value>(load: () => Promise<Value>, options?: CacheOptions) => {
+  const cache = createPromiseCache<undefined, Value>(options);
+
+  return Object.assign(() => cache.read(undefined, load), { clear: cache.clear });
+};

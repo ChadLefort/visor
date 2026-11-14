@@ -1,0 +1,109 @@
+import { useQueryClient } from '@tanstack/react-query';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { copyText } from '@visor/ui/useCopy';
+import { type FC, type ReactNode, useState } from 'react';
+
+import { cachedConversation, useArchiveConversations } from '@/web/archive/archive';
+import { ticketLinksOptions } from '@/web/ci/queries';
+import { BulkMenu, type BulkRequest } from '@/web/conversation-list/bulk';
+import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { useSnoozeConversations } from '@/web/notifications/snooze';
+import { SnoozeDialog } from '@/web/notifications/SnoozeDialog';
+import { useSetPins } from '@/web/pins/hooks';
+import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+
+import { bulkMenuSections, type Picked, pickedItems } from './menu';
+import { RemoveSelected } from './RemoveSelected';
+
+type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };
+
+const copy = (text: string) => void copyText(text);
+
+const chats = (items: readonly Picked[]) => `${items.length} chats`;
+
+/** The menu for any list's picked rows and the dialogs it opens, mounted once for the app. */
+export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
+  const client = useQueryClient();
+  const openMenu = useContextMenu();
+  const setPins = useSetPins();
+  const wake = useSnoozeConversations();
+  const archive = useArchiveConversations();
+  const [dialog, setDialog] = useState<BulkDialog>();
+
+  const copyLinks = (items: readonly Picked[]) => {
+    void Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket))))
+      .then((links) =>
+        copy(
+          links
+            .flatMap((link) => (link.jira.state === 'available' ? [link.jira.url] : []))
+            .join('\n'),
+        ),
+      )
+      .catch(() => undefined);
+  };
+
+  const sections = (items: readonly Picked[], current: string) =>
+    bulkMenuSections(items, {
+      setPinned: (pinned) =>
+        mutateWithRetry(
+          setPins.mutate,
+          {
+            pins: items
+              .filter((item) => item.pinned !== pinned)
+              .map((item) => ({ kind: 'item' as const, key: item.ticket.key })),
+            pinned,
+          },
+          `Couldn't ${pinned ? 'pin' : 'unpin'} ${chats(items)}`,
+        ),
+      snooze: () => setDialog({ kind: 'snooze', items, current }),
+      unsnooze: () =>
+        mutateWithRetry(
+          wake.mutate,
+          items.map((item) => ({ key: item.ticket.key, seconds: null })),
+          `Couldn't wake ${chats(items)}`,
+        ),
+      setArchived: (archived) =>
+        mutateWithRetry(
+          archive.mutate,
+          items.map((item) => ({ key: item.ticket.key, archived })),
+          `Couldn't ${archived ? 'archive' : 'unarchive'} ${chats(items)}`,
+        ),
+      copyKeys: () => copy(items.map((item) => item.ticket.key).join('\n')),
+      copyLinks: () => copyLinks(items),
+      remove: () => setDialog({ kind: 'remove', items, current }),
+      pending: wake.isPending || archive.isPending,
+    });
+
+  const open = ({ event, keys, current }: BulkRequest) => {
+    const items = pickedItems(
+      client.getQueryData<Dashboard>(DASHBOARD_KEY),
+      keys,
+      keys.flatMap((key) => cachedConversation(client, key) ?? []),
+    );
+
+    if (items.length < 2) return;
+
+    openMenu?.(event, sections(items, current));
+  };
+
+  const close = () => setDialog(undefined);
+
+  return (
+    <BulkMenu value={{ open }}>
+      {children}
+      <SnoozeDialog
+        conversationKeys={
+          dialog?.kind === 'snooze' ? dialog.items.map((item) => item.ticket.key) : []
+        }
+        isOpen={dialog?.kind === 'snooze'}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) close();
+        }}
+      />
+      {dialog?.kind === 'remove' && (
+        <RemoveSelected items={dialog.items} current={dialog.current} onClose={close} />
+      )}
+    </BulkMenu>
+  );
+};

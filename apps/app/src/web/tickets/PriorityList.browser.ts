@@ -1,0 +1,108 @@
+import type { Page } from '@playwright/test';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+
+// Stays in Chrome: these are the sidebar rows' layout at its widths and densities.
+
+const open = async (
+  page: Page,
+  openFixture: (entry: URL, options?: { search?: string }) => Promise<void>,
+  search: string,
+) => {
+  // Asked right before opening something there: GLaDOS doesn't answer.
+  await fakeBackend(page, (request) =>
+    new URL(request.url).pathname === '/api/instances/status'
+      ? Response.json({ online: false })
+      : undefined,
+  );
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), { search });
+  await expect(page.locator('.ticket-item')).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+};
+
+const row = (page: Page, text: string) => page.locator('.ticket-item').filter({ hasText: text });
+
+// Where the row's title and its warning sit, and how wide the title is.
+const lines = (page: Page, text: string) =>
+  row(page, text).evaluate((item) => {
+    const box = (selector: string) => item.querySelector(selector)?.getBoundingClientRect();
+    const summary = box('.ticket-summary');
+    const warning = box('.instance-unanswered');
+
+    return {
+      summary: Math.round(summary?.width ?? 0) > 60,
+      ownLine: !!summary && !!warning && warning.top >= summary.bottom - 1,
+      inside: !!warning && warning.right <= item.getBoundingClientRect().right + 1,
+    };
+  });
+
+test("a compact linked row that isn't answered keeps its title and says so on a line of its own", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?cards=compact&width=320');
+  await row(page, 'Show saved carts').click();
+  await expect(row(page, 'Show saved carts').getByRole('status')).toHaveText(
+    "GLaDOS isn't answering.",
+  );
+  expect(await lines(page, 'Show saved carts')).toEqual({
+    summary: true,
+    ownLine: true,
+    inside: true,
+  });
+});
+
+test("a chat waiting on an instance that isn't answering says so and opens its own conversation", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?cards=compact&width=320');
+  await row(page, 'Audit the staging migrations').click();
+  await expect(row(page, 'Audit the staging migrations').getByRole('status')).toHaveText(
+    "GLaDOS isn't answering.",
+  );
+  await expect(page.getByLabel('Opened')).toHaveText('chat-audit');
+  expect(await lines(page, 'Audit the staging migrations')).toEqual({
+    summary: true,
+    ownLine: true,
+    inside: true,
+  });
+});
+
+test("a chat's line about another instance quotes names and titles as they are", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?cards=comfortable&width=320');
+
+  // innerText reads the text as drawn, case and all.
+  const detail = (text: string) =>
+    row(page, text)
+      .locator('.ticket-item-stage')
+      .evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''));
+
+  expect(await detail('Draft release notes')).toBe('from GLaDOS · release notes for the week');
+  expect(await detail('Audit the staging migrations')).toBe('GLaDOS asks a question');
+});
+
+for (const width of [320, 220])
+  test(`a compact ticket row keeps its key and a readable title at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, `?cards=compact&width=${width}`);
+
+    const sizes = await row(page, 'Fix the login redirect').evaluate((item) => {
+      const key = item.querySelector('.ticket-item-top > .mono');
+      const title = item.querySelector('.ticket-summary');
+
+      return {
+        wholeKey: !!key && key.scrollWidth <= key.clientWidth,
+        title: title?.getBoundingClientRect().width ?? 0,
+      };
+    });
+
+    // A normal sidebar shows the whole key; at its narrowest the title keeps room to read.
+    if (width === 320) expect(sizes.wholeKey).toBe(true);
+
+    expect(sizes.title).toBeGreaterThan(40);
+  });

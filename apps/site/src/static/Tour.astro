@@ -1,0 +1,15 @@
+---
+import { Image } from 'astro:assets';
+import { Play } from 'lucide-react';
+
+import { TOUR } from '../links';
+import thumbnail from '@visor/brand/media/tour-thumbnail.jpg';
+---
+
+<section id="tour" class="band band-black tour" aria-labelledby="tour-title">
+  <h2 id="tour-title" class="visually-hidden">Watch the tour</h2>
+  <a class="tour-link" href={TOUR} aria-label="Watch the Visor tour on YouTube">
+    <Image src={thumbnail} alt="" loading="lazy" />
+    <span class="tour-play" aria-hidden="true"><Play size={16} fill="currentColor" />Watch on YouTube</span>
+  </a>
+</section>

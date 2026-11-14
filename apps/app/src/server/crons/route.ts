@@ -1,0 +1,51 @@
+import { CRON_ID } from '@visor/shared/crons';
+import { Hono } from 'hono';
+import * as z from 'zod';
+
+import {
+  anyBody,
+  type ApiEnv,
+  noQuery,
+  paramOf,
+  parsedBody,
+  stillSignedIn,
+} from '@/lib/http/middleware.server';
+import { json } from '@/lib/http/response.server';
+
+import type { CronActions } from './actions';
+import { parseCronEdit, parseCronInput, parseEnabled } from './documents';
+
+type Crons = Pick<
+  CronActions,
+  'createCron' | 'editCron' | 'setCronEnabled' | 'runCron' | 'deleteCron'
+>;
+
+const notFound = () => json(404, { error: 'Cron endpoint not found.' });
+const cron = paramOf(z.object({ id: z.string().regex(CRON_ID) }), notFound);
+const signedIn = stillSignedIn('Sign in to manage crons.');
+
+/** The owner's crons: made, edited, switched on or off, run now or deleted, all by POST. */
+export const createCronRoutes = (app: Crons) =>
+  new Hono<ApiEnv>()
+    .basePath('/crons')
+    .use(noQuery('Cron actions take no query parameters.'))
+    .post('/', parsedBody(parseCronInput), signedIn, async (c) =>
+      c.json(await app.createCron(c.req.valid('json'), c.var.session.owner), 201),
+    )
+    .post('/:id/edit', cron, parsedBody(parseCronEdit), signedIn, async (c) =>
+      c.json(await app.editCron(c.req.valid('param').id, c.req.valid('json'))),
+    )
+    .post('/:id/enabled', cron, parsedBody(parseEnabled), signedIn, async (c) =>
+      c.json(await app.setCronEnabled(c.req.valid('param').id, c.req.valid('json'))),
+    )
+    .post('/:id/run', cron, anyBody, signedIn, async (c) =>
+      c.json(await app.runCron(c.req.valid('param').id)),
+    )
+    .post('/:id/delete', cron, anyBody, signedIn, async (c) =>
+      c.json(await app.deleteCron(c.req.valid('param').id)),
+    )
+    .all('*', (c) =>
+      c.req.method === 'POST' ? notFound() : c.json({ error: 'Use POST for crons.' }, 405),
+    );
+
+export type CronsApp = ReturnType<typeof createCronRoutes>;

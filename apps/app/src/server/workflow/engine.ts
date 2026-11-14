@@ -1,0 +1,927 @@
+import {
+  configure,
+  type Conversation,
+  type ConversationId,
+  InboxDoc,
+  type Tx,
+  type UserInput,
+} from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
+import type { ItemLinks } from '@visor/shared/chats';
+import {
+  type CommentChange,
+  type RestoredMessage,
+  RestoredMessageSchema,
+} from '@visor/shared/conversation';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import {
+  readSendMessage,
+  SEND_ENTRY,
+  sendEntry,
+  type SendNote,
+  withSendNote,
+} from '@visor/shared/send-notes';
+import {
+  acceptsFeedback,
+  type AgentSettings,
+  isChat,
+  isChatKind,
+  isGeneralChat,
+  requiresRepository,
+  type Stage,
+  type Ticket,
+  type WorkflowContext,
+} from '@visor/shared/types';
+import { firstStage } from '@visor/shared/workflow-config';
+import type { WorkflowMode } from '@visor/shared/workflow-policy';
+
+import type { OwnerPrincipal } from '@/server/auth/principal';
+import type { ChatScopes } from '@/server/chats/scope';
+import { readTicket } from '@/server/conversations/tickets';
+import { FastDoc } from '@/server/models/fast-mode';
+import { PlanningSourcesSchema } from '@/server/planning/sources';
+import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { Workspaces } from '@/server/workspaces/managed';
+
+import { removeArtifacts } from './artifacts';
+import { addOwnerTodo } from './checklist';
+import { changeAgentComment, noteSentComments } from './code-comments';
+import {
+  BoardDoc,
+  isOwnerMessage,
+  ItemDoc,
+  releaseHoldTo,
+  requireItem,
+  type StoredItem,
+  ticketId,
+  TodosDoc,
+  userText,
+  WORKFLOW_ENTRY,
+  WorkspaceDoc,
+} from './documents';
+import { addPull, pullRequestsOf, removePull } from './pulls';
+import { type SendNow } from './send-now';
+import {
+  ARTIFACT_GUIDANCE,
+  kickoffPrompt,
+  type ReadWorkflow,
+  stageInstructions,
+  workflowContext,
+} from './transitions';
+
+const logger = getLogger(['visor', 'workflow', 'engine']);
+
+type Admission = {
+  key: string;
+  source: 'jira' | 'local';
+  kind: Ticket['kind'];
+  summary: string;
+  description: string;
+  sourceRepo?: string;
+  images?: ImageAttachment[];
+  sendNote?: SendNote;
+  workspaceMode?: Ticket['workspaceMode'];
+  workspaceRuntime?: Ticket['workspaceRuntime'];
+  /** A worktree that already exists, which a chat starts in rather than making its own. */
+  workspace?: string;
+  branch?: string;
+  plainFolder?: true;
+  /** The model a new chat starts with, chosen before its first message. */
+  agent?: AgentSettings;
+  linkedTicket?: Ticket['linkedTicket'];
+  pullRequest?: Ticket['pullRequest'];
+  origin?: Ticket['origin'];
+  planningSources?: StoredItem['planningSources'];
+  /** A chat a ticket's agent started keeps the ticket's hard rules (see guard.ts). */
+  guarded?: true;
+  /** A sandboxed cron's chat, or one a sandboxed chat started: its tools work in the sandbox. */
+  sandboxed?: true;
+  /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
+  unattended?: true;
+};
+
+/** Runs inside the commit that creates a new item, so whatever it records exists only with it. */
+export type AdmissionLink = (tx: Tx, key: string) => Promise<void>;
+
+const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
+  if (plainFolder)
+    return 'Edit directly in the working directory. It is not a git repository, so there are no worktrees: never call `prepare_workspace`.';
+
+  return mode === 'worktree'
+    ? 'Work in your own worktree. If it does not exist yet, call `prepare_workspace` with a short branch name before editing.'
+    : 'Edit directly in the working directory unless the owner asks for a worktree; then call `prepare_workspace` with a short branch name.';
+};
+
+// A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
+const chatInstructions = (mode: Ticket['workspaceMode'], plainFolder?: true) =>
+  [
+    'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
+    whereToEdit(mode, plainFolder),
+    !plainFolder &&
+      'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
+    'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`. Use `link` with kind `url` or `container` for other URLs or Docker names; optional `title` labels them and `remove: true` removes them. Managed services and containers appear automatically. The owner sees these links beside the conversation.',
+    ARTIFACT_GUIDANCE,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+// A general chat is the bot: its own folder, and no repository work.
+const GENERAL_INSTRUCTIONS = [
+  "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own folder, not in the owner's repositories.",
+  'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
+  ARTIFACT_GUIDANCE,
+].join('\n');
+
+// Staged items get theirs from their stage; chats know where they work from the start.
+// A general chat's scope; the day's voice chat starts with its tools loaded.
+const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
+  origin === 'voice' ? scopes.voice : scopes.general;
+
+const admissionInstructions = (input: Admission) => {
+  if (isGeneralChat(input)) return { instructions: GENERAL_INSTRUCTIONS };
+
+  return isChat(input)
+    ? { instructions: chatInstructions(input.workspaceMode, input.plainFolder) }
+    : {};
+};
+
+// Visor takes plain text, or text followed by image blocks.
+const userContent = (text: string, images: ImageAttachment[] = []) =>
+  images.length
+    ? [
+        { type: 'text' as const, text },
+        ...images.map((image) => ({ type: 'image' as const, ...image })),
+      ]
+    : text;
+
+type EngineOptions = FeatureContext & {
+  sendNow: Pick<SendNow, 'send'>;
+  workspaces: () => Workspaces;
+  agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
+  defaultMode: () => Promise<WorkflowMode>;
+  /** The owner's workflow: what each stage tells the agent and which stages run. */
+  workflow: ReadWorkflow;
+  /** General chats' own folder, outside every project, where tasks without one research too. */
+  chatWorkspace: () => Promise<string>;
+  scopes: ChatScopes;
+};
+
+type Tickets = Readonly<Record<string, ConversationId>>;
+
+// The board's keys, followed as they change rather than read whole on every lookup: streams, chat
+// turns and actions look a conversation up by key many times a second.
+const followBoard = (options: EngineOptions) => {
+  let tickets: Tickets | undefined;
+  let following: Promise<unknown> | undefined;
+
+  const follow = () =>
+    options
+      .harness()
+      .observeDoc(
+        BoardDoc,
+        options.root().id,
+        {
+          advance: (call) => {
+            if (call.kind === 'value') tickets = call.value.tickets;
+          },
+          end: () => {
+            tickets = undefined;
+            following = undefined;
+          },
+        },
+        options.context,
+      )
+      .then((observation) => {
+        tickets ??= observation?.value.tickets;
+
+        if (!observation) following = undefined;
+      });
+
+  return async (key: string) => {
+    // A failed follow is logged and tried again on the next lookup; this one reads the board.
+    following ??= follow().catch((error: unknown) => {
+      logger.warning('Visor could not follow the board: {error}', { error });
+      following = undefined;
+    });
+    await following;
+
+    return ticketId(
+      tickets
+        ? { tickets }
+        : await options.harness().snapshot(BoardDoc, options.root().id, options.context),
+      key,
+    );
+  };
+};
+
+const boards = new WeakMap<EngineOptions, ReturnType<typeof followBoard>>();
+
+const conversationFor = async (options: EngineOptions, key: string) => {
+  const { context } = options;
+  const harness = options.harness();
+  let lookup = boards.get(options);
+
+  if (!lookup) {
+    lookup = followBoard(options);
+    boards.set(options, lookup);
+  }
+
+  const id = await lookup(key);
+  const item = id && (await harness.snapshot(ItemDoc, id, context))?.item;
+
+  const conversation = item ? await harness.conversation(item.conversationId, context) : undefined;
+
+  if (!conversation) throw new RequestError('not-found', 'Ticket not found.');
+
+  return conversation;
+};
+
+const update = async (
+  { context, workflow }: EngineOptions,
+  conversation: Conversation,
+  change: (item: StoredItem) => void,
+) => {
+  const read = await workflow();
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    change(item);
+    item.updatedAt = new Date().toISOString();
+
+    return readTicket(tx, conversation.id, read);
+  }, context);
+};
+
+const send = async (
+  options: EngineOptions,
+  conversation: Conversation,
+  content: string,
+  requestId: string,
+  whenBusy: 'steer' | 'followUp' = 'followUp',
+  images?: ImageAttachment[],
+  note?: SendNote,
+) => {
+  const entry = sendEntry(content, note);
+
+  await conversation.submit(
+    {
+      type: 'input',
+      content: userContent(note ? withSendNote(content, note) : content, images),
+      requestId,
+      whenBusy,
+      entry,
+    },
+    options.context,
+  );
+};
+
+// Stage instructions the app sends show as workflow cards, not as the owner's messages.
+const instruct = async (
+  options: EngineOptions,
+  conversation: Conversation,
+  content: string,
+  requestId: string,
+  workflow: WorkflowContext,
+  images?: ImageAttachment[],
+) => {
+  await conversation.submit(
+    {
+      type: 'input',
+      content: userContent(content, images),
+      requestId,
+      entry: { kind: WORKFLOW_ENTRY, data: workflow },
+    },
+    options.context,
+  );
+};
+
+const admissionFields = ({
+  sourceRepo,
+  images: _images,
+  agent: _agent,
+  sendNote: _sendNote,
+  planningSources: references,
+  ...fields
+}: Admission) => {
+  const planningSources =
+    references === undefined ? undefined : parseRequest(PlanningSourcesSchema, references);
+
+  return {
+    ...fields,
+    workspaceRuntime: fields.workspaceRuntime ?? ('host' as const),
+    ...(sourceRepo ? { sourceRepo } : {}),
+    ...(planningSources ? { planningSources } : {}),
+  };
+};
+
+const createItem = async (
+  options: EngineOptions,
+  root: Conversation,
+  input: Admission,
+  owner: { principal: OwnerPrincipal; stage: Stage },
+  link?: AdmissionLink,
+) => {
+  const fields = admissionFields(input);
+  const agent = await options.agentDefaults(input.agent);
+  const mode = await options.defaultMode();
+  const general = isGeneralChat(input);
+
+  const cwd =
+    (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
+    (await options.chatWorkspace());
+
+  return root.commit(async (tx) => {
+    const board = await tx.doc(BoardDoc, root.id);
+    const existing = board.tickets[input.key];
+
+    // Checked again inside the commit: two quick starts of one key make one item.
+    if (existing && (await tx.doc(ItemDoc, existing)).item) return existing;
+
+    await link?.(tx, input.key);
+
+    const conversation = await tx.createConversation({ ownership: { kind: 'ownerless' } });
+    const now = new Date().toISOString();
+
+    await configure(tx, conversation.id, {
+      model: { provider: agent.provider, modelId: agent.modelId },
+      thinkingLevel: agent.thinkingLevel,
+      cwd,
+      ...(general ? generalScope(options.scopes, input.origin) : options.scopes.work),
+      ...admissionInstructions(input),
+    });
+
+    if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
+
+    const item: StoredItem = {
+      ...fields,
+      conversationId: conversation.id,
+      owner: owner.principal,
+      mode,
+      status: 'running',
+      // Chats have no stages, but every item names one: where staged work would start.
+      stage: owner.stage,
+      results: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    if (isChat(input)) noteSentComments(item, input.description);
+
+    (await tx.doc(ItemDoc, conversation.id)).item = item;
+    board.tickets[input.key] = conversation.id;
+
+    return conversation.id;
+  }, options.context);
+};
+
+// `kickoffNote` runs once the item exists and before its first message, for work elsewhere that
+// links back to it, like hand-offs to other instances.
+const admit = async (
+  options: EngineOptions,
+  input: Admission,
+  owner: OwnerPrincipal,
+  link?: AdmissionLink,
+  kickoffNote?: () => Promise<SendNote>,
+): Promise<Ticket> => {
+  const { context } = options;
+  const harness = options.harness();
+  const root = options.root();
+  const workflow = await options.workflow();
+  const existing = ticketId(await harness.snapshot(BoardDoc, root.id, context), input.key);
+
+  if (
+    existing &&
+    (await harness.snapshot(ItemDoc, existing, context))?.item &&
+    (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
+  )
+    return harness.commit((tx) => readTicket(tx, existing, workflow), context);
+
+  if (requiresRepository(input) && !input.sourceRepo)
+    throw new WorkflowControlError(
+      'unavailable',
+      input.source === 'jira'
+        ? 'Choose the project Jira tickets start in, in Settings, before starting a ticket.'
+        : 'Choose a project before starting a coding task.',
+    );
+
+  const first = firstStage(workflow).id;
+  const id = await createItem(options, root, input, { principal: owner, stage: first }, link);
+  const conversation = await harness.conversation(id, context);
+
+  if (!conversation) throw new Error('The new ticket conversation is missing.');
+
+  const { kind } = input;
+
+  if (isChatKind(kind))
+    await send(
+      options,
+      conversation,
+      input.description,
+      `kickoff:${id}`,
+      'followUp',
+      input.images,
+      kickoffNote ? await kickoffNote() : input.sendNote,
+    );
+  else
+    await instruct(
+      options,
+      conversation,
+      kickoffPrompt({ ...input, kind }, workflow),
+      `kickoff:${id}`,
+      workflowContext(first, input),
+      input.images,
+    );
+
+  return harness.commit((tx) => readTicket(tx, id, workflow), context);
+};
+
+const message = async (
+  options: EngineOptions,
+  key: string,
+  content: string,
+  whenBusy: 'steer' | 'followUp',
+  requestId: string,
+  images?: ImageAttachment[],
+  note?: SendNote,
+) => {
+  const conversation = await conversationFor(options, key);
+
+  let running = false;
+
+  const ticket = await update(options, conversation, (item) => {
+    if (['blocked', 'stopped'].includes(item.status)) {
+      item.status = 'running';
+      delete item.blocker;
+    }
+
+    // The stored status: an idle running item shows as waiting, and a reply resumes it too.
+    running = item.status === 'running';
+    noteSentComments(item, content);
+  });
+
+  // The message still goes in when the services don't start, so the owner can talk it through.
+  const servicesFailed =
+    running && ticket.services === undefined && ticket.workspace
+      ? await options
+          .workspaces()
+          .startServices(conversation.id, options.context)
+          .then(
+            () => undefined,
+            (error: unknown) => {
+              logger.warning('Workspace services could not resume before the message was sent.');
+
+              return error instanceof Error && error.message ? error.message : 'They failed.';
+            },
+          )
+      : undefined;
+
+  const notes = [
+    ticket.status === 'approval' &&
+      `(The ${ticket.stage} stage is not approved yet. Answer without starting it.)`,
+    servicesFailed &&
+      `(The worktree's dev services didn't start again: ${servicesFailed} Don't rely on them; tell the owner if the work needs them.)`,
+  ].filter(Boolean);
+
+  await send(
+    options,
+    conversation,
+    [content, ...notes].join('\n\n'),
+    requestId,
+    whenBusy,
+    images,
+    note,
+  );
+
+  return ticket;
+};
+
+// Feedback the heartbeat hands over: pushes wait for the owner before the conversation sees it. A
+// conversation that moved to waiting on the owner while the heartbeat read its pull request is
+// left alone, so the feedback doesn't undo their blocker or approval; it comes once it runs again.
+const handOff = async (
+  options: EngineOptions,
+  key: string,
+  content: string,
+  pull: string,
+  requestId: string,
+) => {
+  const conversation = await conversationFor(options, key);
+
+  const held = await conversation.commit(async (tx) => {
+    // Handed over already, before a restart: the hold and the conversation have moved on since.
+    if (await tx.submissionByRequest(conversation.id, requestId)) return 'sent';
+
+    const item = await requireItem(tx, conversation.id);
+
+    if (!acceptsFeedback(item)) return 'refused';
+
+    item.pushHold = { pull, since: new Date().toISOString() };
+    item.updatedAt = new Date().toISOString();
+
+    return 'held';
+  }, options.context);
+
+  if (held === 'held') await message(options, key, content, 'followUp', requestId);
+
+  return held !== 'refused';
+};
+
+// The owner's reply is their review, so the conversation may push again if it says to. The hold is
+// kept with the reply's request, in case the owner withdraws it before it's read.
+const releasePushes = async (
+  { context }: EngineOptions,
+  conversation: Conversation,
+  requestId: string,
+) =>
+  conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (!item.pushHold) return;
+
+    item.releasedHold = { ...item.pushHold, requestId };
+    delete item.pushHold;
+  }, context);
+
+// The instruction goes in before the item runs again, under a request for this approval, so a
+// retry after a failure between them sends it once.
+const approve = async (options: EngineOptions, key: string) => {
+  const conversation = await conversationFor(options, key);
+  const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
+
+  if (item?.status !== 'approval')
+    throw new WorkflowControlError('stale', 'This ticket is not waiting for approval.');
+
+  const { stage } = item;
+  // Every move into approval records a result, so its time names this approval.
+  const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
+
+  await instruct(
+    options,
+    conversation,
+    `Approved. ${stageInstructions(stage, await options.workflow(), pullRequestsOf(item))}`,
+    `approve:${conversation.id}:${stage}:${since}`,
+    workflowContext(stage),
+  );
+  await update(options, conversation, (current) => {
+    if (current.status === 'approval' && current.stage === stage) current.status = 'running';
+  });
+};
+
+// Stop ends the current response; the item waits for the owner, whose reply carries on. Inputs
+// that aren't the owner's, like a subagent's report, go back in as writes once it has stopped,
+// since a write sent while the turn runs waits behind it. They land without starting a turn, so
+// the owner's reply finds them there.
+const stop = async (options: EngineOptions, key: string) => {
+  const conversation = await conversationFor(options, key);
+
+  const inbox = await options.harness().snapshot(InboxDoc, conversation.id, options.context);
+
+  await conversation.abort(options.context, { background: true });
+
+  for (const input of inbox?.items ?? []) {
+    if (input.mode === 'write' || !input.entry || input.entry.kind === SEND_ENTRY) continue;
+
+    await conversation.submit(
+      {
+        type: 'write',
+        requestId: `stopped:${input.id}`,
+        entry: {
+          kind: input.entry.kind,
+          ...(input.entry.data === undefined ? {} : { data: input.entry.data }),
+          model: [{ role: 'user', content: input.content as UserInput, timestamp: Date.now() }],
+        },
+      },
+      options.context,
+    );
+  }
+};
+
+// Summarizes the conversation so far, with the owner's focus if given. It runs alongside a turn
+// and its summary goes in when the conversation is next idle.
+const compact = async (options: EngineOptions, key: string, instructions?: string) => {
+  await (await conversationFor(options, key)).compact(instructions, options.context);
+};
+
+// A message the owner sent while the agent works waits in the inbox until the next tool boundary.
+// Until it's read, the owner can take it back; it settles unanswered, as an abort's inputs do.
+const withdraw = async (
+  options: EngineOptions,
+  key: string,
+  id: string,
+): Promise<RestoredMessage> => {
+  const conversation = await conversationFor(options, key);
+
+  return conversation.commit(async (tx) => {
+    // Every read before the first write, as a commit requires.
+    const inbox = await tx.doc(InboxDoc, conversation.id);
+    const stored = await requireItem(tx, conversation.id);
+    const index = inbox.items.findIndex((item) => String(item.id) === id && isOwnerMessage(item));
+    const item = inbox.items[index];
+
+    if (!item || !isOwnerMessage(item))
+      throw new WorkflowControlError('stale', 'Visor has already read that message.');
+
+    await releaseHoldTo(tx, stored, { withdrawn: [item.id] });
+
+    inbox.items.splice(index, 1);
+    tx.settleSubmission(item.id, { status: 'unanswered', reason: 'withdrawn' });
+
+    return RestoredMessageSchema.parse({
+      content: readSendMessage(userText(item.content), item.entry).text,
+      images:
+        typeof item.content === 'string'
+          ? []
+          : item.content.flatMap((block) =>
+              block.type === 'image' ? [{ data: block.data, mimeType: block.mimeType }] : [],
+            ),
+    });
+  }, options.context);
+};
+
+const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) => {
+  const conversation = await conversationFor(options, key);
+
+  const ticket = await update(options, conversation, (item) => {
+    item.mode = mode;
+  });
+
+  if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
+};
+
+// Removes the ticket from the board; its conversation and worktree stay on disk.
+const remove = async (options: EngineOptions, key: string) => {
+  const { context } = options;
+  const conversation = await conversationFor(options, key);
+
+  await conversation.abort(context, { background: true });
+  await options.workspaces().remove(conversation.id, context);
+  await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
+  await options.root().commit(async (tx) => {
+    delete (await tx.doc(BoardDoc, options.root().id)).tickets[key];
+  }, context);
+};
+
+// A general chat moves into a project: Visor carries on in that repository's folder.
+const moveToProject = async (options: EngineOptions, key: string, folder: string) => {
+  const conversation = await conversationFor(options, key);
+  const workflow = await options.workflow();
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (!isChat(item) || item.sourceRepo)
+      throw new WorkflowControlError('stale', 'Only a chat outside a project can move into one.');
+
+    item.sourceRepo = folder;
+    item.workspaceMode = 'folder';
+    item.updatedAt = new Date().toISOString();
+    await configure(tx, conversation.id, {
+      cwd: folder,
+      instructions: chatInstructions('folder'),
+      ...options.scopes.work,
+    });
+
+    return readTicket(tx, conversation.id, workflow);
+  }, options.context);
+};
+
+// A staged item leaves the workflow as a plain chat, keeping its session, folder and worktree.
+// `leave` takes it off the board in the same commit.
+const continueAsChat = async (
+  options: EngineOptions,
+  key: string,
+  leave: (tx: Tx) => Promise<void>,
+) => {
+  const conversation = await conversationFor(options, key);
+  const chatWorkspace = await options.chatWorkspace();
+  const workflow = await options.workflow();
+
+  await conversation.abort(options.context, { background: true });
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (isChat(item)) throw new WorkflowControlError('stale', 'This is already a chat.');
+
+    await leave(tx);
+
+    const mode = item.workspace ? 'worktree' : 'folder';
+
+    item.kind = 'chat';
+    item.workspaceMode = mode;
+    item.status = 'running';
+    delete item.blocker;
+    item.updatedAt = new Date().toISOString();
+
+    // Without a repository it's a general chat now, so it becomes the bot's.
+    await configure(
+      tx,
+      conversation.id,
+      isGeneralChat(item)
+        ? { instructions: GENERAL_INSTRUCTIONS, cwd: chatWorkspace, ...options.scopes.general }
+        : { instructions: chatInstructions(mode) },
+    );
+
+    return readTicket(tx, conversation.id, workflow);
+  }, options.context);
+};
+
+const stageChat = async (
+  tx: Tx,
+  conversationId: ConversationId,
+  item: StoredItem,
+  task: Parameters<typeof startStages>[2],
+  stage: Stage,
+) => {
+  const workspace = await tx.doc(WorkspaceDoc, conversationId);
+
+  item.workspaceRuntime = workspace.workspace
+    ? (workspace.mode ?? 'host')
+    : (task.workspaceRuntime ?? 'host');
+  item.kind = item.sourceRepo ? 'coding' : 'general';
+  item.summary = task.summary;
+  item.description = task.description;
+  item.status = 'running';
+  item.stage = stage;
+  item.results = [];
+  // A chat that ran its stages before plans them again from the workflow as it is now.
+  delete item.stagePlan;
+  delete item.stageOutline;
+  item.updatedAt = new Date().toISOString();
+  delete item.blocker;
+  delete item.workspaceMode;
+  delete item.guarded;
+
+  return item.kind;
+};
+
+// A chat's Board card starts the stages in the chat's own conversation, so Visor keeps every turn,
+// link and worktree it had. A chat without a repository becomes a read-only general task.
+const startStages = async (
+  options: EngineOptions,
+  key: string,
+  task: {
+    summary: string;
+    description: string;
+    repository?: string;
+    images?: ImageAttachment[];
+    workspaceRuntime?: Ticket['workspaceRuntime'];
+  },
+) => {
+  const conversation = await conversationFor(options, key);
+  const workflow = await options.workflow();
+  const first = firstStage(workflow).id;
+
+  const { ticket, kind } = await conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (!isChat(item))
+      throw new WorkflowControlError('stale', 'This chat has already started its stages.');
+
+    if (item.sourceRepo !== task.repository)
+      throw new WorkflowControlError(
+        'invalid-request',
+        "Set the card's repository to the chat's before starting it.",
+      );
+
+    const general = isGeneralChat(item);
+    const staged = await stageChat(tx, conversation.id, item, task, first);
+
+    // Staged items take their instructions from each stage, and a general chat gets the work tools.
+    await configure(tx, conversation.id, {
+      instructions: null,
+      ...(general ? options.scopes.work : {}),
+    });
+
+    return { ticket: await readTicket(tx, conversation.id, workflow), kind: staged };
+  }, options.context);
+
+  await instruct(
+    options,
+    conversation,
+    [
+      'This task continues the conversation above. Build on what it already settled, and keep its worktree and branch if it has one.',
+      kickoffPrompt({ ...ticket, kind }, workflow),
+    ].join('\n\n'),
+    // A chat can go onto the Board and start again after it continued as a chat.
+    `stages:${conversation.id}:${ticket.updatedAt}`,
+    workflowContext(first, ticket),
+    task.images,
+  );
+
+  return ticket;
+};
+
+const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
+  update(options, await conversationFor(options, key), (item) => {
+    if (links.linkedTicket === null) delete item.linkedTicket;
+    else if (links.linkedTicket) item.linkedTicket = links.linkedTicket;
+
+    if (links.pullRequest === null && item.pullRequest) removePull(item, item.pullRequest.url);
+    else if (links.pullRequest) addPull(item, links.pullRequest);
+
+    if (links.unlinkPullRequest) removePull(item, links.unlinkPullRequest);
+  });
+
+// The owner's own hand on the agent's comments. It leaves `updatedAt` be, since clearing a card
+// shouldn't bring the conversation back up its list.
+const codeComment = async (options: EngineOptions, key: string, change: CommentChange) => {
+  const conversation = await conversationFor(options, key);
+  const workflow = await options.workflow();
+
+  return conversation.commit(async (tx) => {
+    changeAgentComment(await requireItem(tx, conversation.id), change, new Date().toISOString());
+
+    return readTicket(tx, conversation.id, workflow);
+  }, options.context);
+};
+
+// Like a comment, a new name leaves `updatedAt` be so the chat stays where it was in its list.
+const rename = async (options: EngineOptions, key: string, title: string) => {
+  const conversation = await conversationFor(options, key);
+  const workflow = await options.workflow();
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (!isChat(item)) throw new WorkflowControlError('stale', 'Only a chat can be renamed.');
+
+    item.summary = title;
+
+    return readTicket(tx, conversation.id, workflow);
+  }, options.context);
+};
+
+const addTodo = async (options: EngineOptions, key: string, subject: string) => {
+  const conversation = await conversationFor(options, key);
+
+  await conversation.commit(async (tx) => {
+    const todos = await tx.doc(TodosDoc, conversation.id);
+
+    addOwnerTodo(todos, subject);
+  }, options.context);
+};
+
+export const createEngine = (options: EngineOptions) => {
+  const { send } = options.sendNow;
+
+  return {
+    /** The owner's workflow, which names a ticket's stages. */
+    workflow: options.workflow,
+    admit: (
+      input: Admission,
+      owner: OwnerPrincipal,
+      link?: AdmissionLink,
+      kickoffNote?: () => Promise<SendNote>,
+    ) => admit(options, input, owner, link, kickoffNote),
+    message: (
+      key: string,
+      content: string,
+      whenBusy: 'steer' | 'followUp',
+      requestId: string,
+      images?: ImageAttachment[],
+      note?: SendNote,
+    ) => message(options, key, content, whenBusy, requestId, images, note),
+    /** The owner's own message, which also ends a push hold once it's in. */
+    reply: async (
+      key: string,
+      content: string,
+      whenBusy: 'steer' | 'followUp',
+      requestId: string,
+      images?: ImageAttachment[],
+      note?: SendNote,
+    ) => {
+      const ticket = await message(options, key, content, whenBusy, requestId, images, note);
+
+      await releasePushes(options, await conversationFor(options, key), requestId);
+
+      return ticket;
+    },
+    handOff: (key: string, content: string, pull: string, requestId: string) =>
+      handOff(options, key, content, pull, requestId),
+    addTodo: (key: string, subject: string) => addTodo(options, key, subject),
+    approve: (key: string) => approve(options, key),
+    stop: (key: string) => stop(options, key),
+    compact: (key: string, instructions?: string) => compact(options, key, instructions),
+    withdraw: (key: string, id: string) => withdraw(options, key, id),
+    sendNow: async (key: string, id: string) =>
+      send(await conversationFor(options, key), [id], options.context),
+    sendAllNow: async (key: string, ids: string[]) =>
+      send(await conversationFor(options, key), ids, options.context),
+    setMode: (key: string, mode: WorkflowMode) => setMode(options, key, mode),
+    remove: (key: string) => remove(options, key),
+    moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
+    continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
+      continueAsChat(options, key, leave),
+    startStages: (key: string, task: Parameters<typeof startStages>[2]) =>
+      startStages(options, key, task),
+    link: (key: string, links: ItemLinks) => link(options, key, links),
+    rename: (key: string, title: string) => rename(options, key, title),
+    codeComment: (key: string, change: CommentChange) => codeComment(options, key, change),
+    conversationFor: (key: string) => conversationFor(options, key),
+  };
+};
+
+export type Engine = ReturnType<typeof createEngine>;

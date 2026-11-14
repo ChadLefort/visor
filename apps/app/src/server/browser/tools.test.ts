@@ -1,0 +1,1433 @@
+import { afterEach, describe, expect, it } from 'bun:test';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { runInNewContext } from 'node:vm';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type {
+  ToolExecutionApi,
+  ToolExecutionResult,
+  ToolRegistration,
+} from '@earendil-works/pi-durable';
+import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+
+import { toolSearchTool } from '@/server/runtime/tool-search';
+import type { NewLogin, Vault } from '@/server/vault/bitwarden';
+
+import { CommandTimedOut } from './cdp';
+import { type BrowserConfig, createBrowserTools } from './tools';
+
+const cleanup: (() => Promise<unknown>)[] = [];
+
+afterEach(async () => {
+  for (const clean of cleanup.splice(0).reverse()) await clean();
+});
+
+const origin = 'http://127.0.0.1:43210';
+
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+
+const api = {} as ToolExecutionApi;
+
+const invoke = (
+  tools: ToolRegistration[],
+  name: string,
+  args: Record<string, unknown> = {},
+  signal?: AbortSignal,
+  toolApi = api,
+) => {
+  const tool = tools.find((item) => item.name === name);
+
+  if (!tool) throw new Error('Missing test tool.');
+
+  return tool.execute(args, toolApi, {
+    ...BACKGROUND_CONTEXT,
+    ...(signal ? { abortSignal: signal } : {}),
+  });
+};
+
+const parsed = (result: ToolExecutionResult): unknown => {
+  const item = result.output?.[0];
+
+  if (!item || item.type !== 'text') throw new Error('Missing text output.');
+
+  return JSON.parse(item.text);
+};
+
+const snapshotText = async (tools: ToolRegistration[], args: Record<string, unknown> = {}) => {
+  const item = (await invoke(tools, 'screen_snapshot', { screen: 'page1', ...args })).output?.[0];
+
+  if (!item || item.type !== 'text') throw new Error('Missing text output.');
+
+  return item.text;
+};
+
+const snapshot = async (tools: ToolRegistration[]) => {
+  const ref = /\[(e\d+)\]/.exec(await snapshotText(tools))?.[1];
+
+  if (!ref) throw new Error('Missing element number.');
+
+  return ref;
+};
+
+const chromeState = () => ({
+  url: `${origin}/login`,
+  loader: 'loader1',
+  connected: true,
+  type: 'text',
+  autocomplete: '',
+  value: '',
+  disabled: false,
+  readOnly: false,
+  // The node is in a frame, or is no field at all.
+  inFrame: false,
+  plain: false,
+  clicks: 0,
+  closed: 0,
+  active: 0,
+  frameReads: 0,
+  metadataReads: 0,
+  redirectAt: 0,
+  redirectTo: 'https://remote.invalid/login',
+  raceUrl: '',
+  websocketUrl: '',
+  metadataRedirect: false,
+  metadataSilent: false,
+  socketRedirect: '',
+  oversizedMetadata: false,
+  // Pages other conversations or parked views hold, listed before this one's.
+  parked: 0,
+  malformed: false,
+  oversized: false,
+  silent: false,
+  // A command Chrome takes this long to answer.
+  slow: { method: '', ms: 0 },
+  maliciousError: '',
+  // What Chrome answers a navigation with when the page's server refuses it.
+  navigateError: '',
+  axName: 'Email',
+  axValue: 'never-return-input-value',
+  extraAxNodes: 0,
+  screenshot: PNG,
+  // How many times the page answers that it is still loading.
+  loading: 0,
+  commands: [] as { method: string; params: Record<string, unknown> }[],
+});
+
+type ChromeState = ReturnType<typeof chromeState>;
+
+const fakeDom = (state: ChromeState) => {
+  const document = {};
+
+  class Input {
+    isConnected = true;
+    get ownerDocument() {
+      return state.inFrame ? {} : document;
+    }
+    get disabled() {
+      return state.disabled;
+    }
+    get readOnly() {
+      return state.readOnly;
+    }
+    get type() {
+      return state.type;
+    }
+    get value() {
+      return state.value;
+    }
+    set value(value: string) {
+      state.value = value;
+    }
+    getAttribute() {
+      return state.autocomplete;
+    }
+    dispatchEvent() {
+      return true;
+    }
+    click() {
+      state.clicks++;
+    }
+  }
+  class Textarea {}
+
+  // A heading or other element that isn't a field.
+  const plain = {
+    isConnected: true,
+    ownerDocument: document,
+    disabled: undefined,
+    readOnly: undefined,
+    click() {
+      state.clicks++;
+    },
+  };
+
+  return { document, element: new Input(), plain, Input, Textarea };
+};
+
+type FakeDom = ReturnType<typeof fakeDom>;
+
+const metadataResponse = (state: ChromeState, request: Request, port: number | undefined) => {
+  state.metadataReads++;
+
+  if (state.metadataSilent)
+    return new Promise<Response>((resolve) => {
+      request.signal.addEventListener('abort', () => resolve(new Response('cancelled')), {
+        once: true,
+      });
+    });
+
+  if (state.metadataRedirect) return Response.redirect('https://remote.invalid/json/list');
+
+  if (state.oversizedMetadata) return new Response(' '.repeat(1_000_001));
+
+  return Response.json([
+    ...Array.from({ length: state.parked }, (_, index) => ({
+      id: `parked${index}`,
+      type: 'page',
+      url: 'about:blank',
+      webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/page/parked${index}`,
+    })),
+    {
+      id: 'remote',
+      type: 'page',
+      url: 'https://remote.invalid/',
+      webSocketDebuggerUrl: 'ws://remote.invalid/socket',
+    },
+    {
+      id: 'page1',
+      type: 'page',
+      title: 'Not retained',
+      url: state.url,
+      webSocketDebuggerUrl: state.websocketUrl || `ws://127.0.0.1:${port}/devtools/page/page1`,
+    },
+  ]);
+};
+
+const axNodes = (state: ChromeState) => [
+  {
+    nodeId: '1',
+    backendDOMNodeId: 7,
+    ignored: false,
+    role: { value: 'textbox' },
+    name: { value: state.axName },
+    value: { value: state.axValue },
+    properties: [{ name: 'value', value: state.axValue }],
+    childIds: ['2'],
+  },
+  {
+    nodeId: '2',
+    role: { value: 'StaticText' },
+    name: { value: 'input-descendant-content' },
+    childIds: ['3'],
+  },
+  { nodeId: '3', role: { value: 'InlineTextBox' }, name: { value: state.axValue } },
+  {
+    nodeId: '4',
+    role: { value: 'StaticText' },
+    name: { value: `reflected ${state.axValue}` },
+  },
+  ...Array.from({ length: state.extraAxNodes }, (_unused, index) => ({
+    nodeId: `extra${index}`,
+    backendDOMNodeId: 100 + index,
+    role: { value: 'button' },
+    name: { value: `Action ${index}` },
+  })),
+];
+
+const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, unknown>) => {
+  if (state.raceUrl) state.url = state.raceUrl;
+
+  dom.element.isConnected = state.connected;
+
+  const location = new URL(state.url);
+  const window: { top?: unknown } = {};
+
+  window.top = window;
+
+  const args = (params.arguments as { value: unknown }[]).map((item) => item.value);
+
+  const value = runInNewContext(`(${params.functionDeclaration}).apply(element,args)`, {
+    element: state.plain ? dom.plain : dom.element,
+    args,
+    document: dom.document,
+    location,
+    window,
+    HTMLInputElement: dom.Input,
+    HTMLTextAreaElement: dom.Textarea,
+    Event: class {},
+  });
+
+  return { result: { value } };
+};
+
+const cdpResult = (
+  state: ChromeState,
+  dom: FakeDom,
+  method: string,
+  params: Record<string, unknown>,
+) => {
+  switch (method) {
+    case 'Page.getFrameTree':
+      state.frameReads++;
+
+      if (state.redirectAt && state.frameReads >= state.redirectAt) state.url = state.redirectTo;
+
+      return { frameTree: { frame: { id: 'frame1', loaderId: state.loader, url: state.url } } };
+    case 'Accessibility.getFullAXTree':
+      return { nodes: axNodes(state) };
+    case 'Page.createIsolatedWorld':
+      return { executionContextId: 11 };
+    case 'DOM.resolveNode':
+      return { object: { objectId: 'object7' } };
+    case 'Page.navigate':
+      if (state.navigateError) return { frameId: 'frame1', errorText: state.navigateError };
+
+      state.url = String(params.url);
+      state.loader = 'loader2';
+
+      return { frameId: 'frame1' };
+    case 'Runtime.callFunctionOn':
+      return callFunction(state, dom, params);
+    case 'Runtime.evaluate':
+      return { result: { value: state.loading-- <= 0 } };
+    case 'Page.captureScreenshot':
+      return { data: state.screenshot };
+    default:
+      throw new Error(`Unexpected test CDP method ${method}`);
+  }
+};
+
+const cdpMessage = (
+  state: ChromeState,
+  dom: FakeDom,
+  socket: { send: (data: string) => unknown },
+  message: string,
+) => {
+  if (state.silent) return;
+
+  if (state.malformed) {
+    socket.send('{not-json');
+
+    return;
+  }
+
+  if (state.oversized) {
+    const padding = JSON.stringify({ method: 'Fixture.padding', params: { pad: ' '.repeat(1e6) } });
+
+    for (let sent = 0; sent < 33; sent++) socket.send(padding);
+
+    return;
+  }
+
+  const { id, method, params } = JSON.parse(message) as {
+    id: number;
+    method: string;
+    params: Record<string, unknown>;
+  };
+
+  state.commands.push({ method, params });
+
+  if (method === 'Runtime.callFunctionOn' && state.maliciousError) {
+    socket.send(JSON.stringify({ id, error: { message: state.maliciousError } }));
+
+    return;
+  }
+
+  const reply = JSON.stringify({ id, result: cdpResult(state, dom, method, params) });
+
+  if (method === state.slow.method) setTimeout(() => socket.send(reply), state.slow.ms);
+  else socket.send(reply);
+};
+
+const fakeChrome = () => {
+  const state = chromeState();
+  const dom = fakeDom(state);
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch(request, server) {
+      const url = new URL(request.url);
+
+      if (url.pathname.startsWith('/devtools/page/')) {
+        if (state.socketRedirect) return Response.redirect(state.socketRedirect);
+
+        if (server.upgrade(request)) return;
+
+        return new Response('upgrade failed', { status: 400 });
+      }
+
+      return metadataResponse(state, request, server.port);
+    },
+    websocket: {
+      // Room to queue more than a snapshot takes, for the oversized answer.
+      backpressureLimit: 64_000_000,
+      open() {
+        state.active++;
+      },
+      close() {
+        state.active--;
+        state.closed++;
+      },
+      message(socket, message) {
+        cdpMessage(state, dom, socket, String(message));
+      },
+    },
+  });
+
+  cleanup.push(async () => {
+    await server.stop(true);
+  });
+
+  const config: BrowserConfig = { chromeEndpoint: `http://127.0.0.1:${server.port}` };
+
+  return { state, config, tools: createBrowserTools(config) };
+};
+
+const credentials = async (
+  contents = 'ADMIN_EMAIL="local-admin@example.invalid"\nADMIN_PASSWORD="fake-private-password#123"\n',
+) => {
+  const path = await mkdtemp(join(tmpdir(), 'visor-browser-'));
+
+  cleanup.push(() => rm(path, { recursive: true, force: true }));
+  await writeFile(join(path, '.env.agent.local'), contents);
+
+  return path;
+};
+
+// A socket closes on its own schedule, which a busy machine stretches well past a few frames.
+const connectionsClosed = async (state: { active: number }) => {
+  const deadline = Date.now() + 3000;
+
+  while (state.active && Date.now() < deadline) await delay(5);
+
+  expect(state.active).toBe(0);
+};
+
+const suite = 'supervised local browser tools';
+
+const pageListTests = () => {
+  it('is disabled without a browser; only reads are replay safe', async () => {
+    for (const config of [{}, { workspace: '/tmp/workspace' }]) {
+      const tools = createBrowserTools(config);
+
+      await expect(invoke(tools, 'screen_list')).rejects.toThrow('disabled');
+      expect(tools.filter((tool) => tool.replay === 'safe').map((tool) => tool.name)).toEqual([
+        'screen_list',
+        'screen_snapshot',
+        'screen_screenshot',
+        'vault_logins',
+      ]);
+    }
+  });
+
+  it('filters remote pages, omits URLs queries/fragments, uses real fixed CDP commands and opaque snapshot handles', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.url = `${origin}/login?private=query#hash`;
+    expect(parsed(await invoke(tools, 'screen_list'))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: `${origin}/login` },
+    ]);
+
+    const node = await snapshot(tools);
+
+    expect(node).not.toBe('7');
+
+    const captured = JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' }));
+
+    expect(captured).not.toContain(state.axValue);
+
+    const fresh = await snapshot(tools);
+
+    await invoke(tools, 'screen_type', { screen: 'page1', node: fresh, text: 'ordinary text' });
+    expect(state.value).toBe('ordinary text');
+    // One snapshot serves several actions on the same document.
+    await invoke(tools, 'screen_click', { screen: 'page1', node: fresh });
+    await invoke(tools, 'screen_click', { screen: 'page1', node: await snapshot(tools) });
+    expect(state.clicks).toBe(2);
+    await connectionsClosed(state);
+  });
+};
+
+const endpointTests = () => {
+  it('navigates to any web address or local file and rejects other schemes before network use', async () => {
+    const { state, tools } = fakeChrome();
+
+    for (const url of ['javascript:alert(1)', 'data:text/html,hi', 'chrome://settings'])
+      await expect(invoke(tools, 'screen_navigate', { screen: 'page1', url })).rejects.toThrow();
+
+    expect(state.metadataReads).toBe(0);
+    await invoke(tools, 'screen_navigate', { screen: 'page1', url: 'https://example.com/' });
+    await invoke(tools, 'screen_navigate', { screen: 'page1', url: 'http://localhost:43211/' });
+    await invoke(tools, 'screen_navigate', { screen: 'page1', url: 'http://user:pw@localhost/' });
+    await invoke(tools, 'screen_navigate', {
+      screen: 'page:page1',
+      kind: 'page',
+      url: 'file:///tmp/report.html',
+    });
+    expect(parsed(await invoke(tools, 'screen_list'))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: 'file:///tmp/report.html' },
+    ]);
+    await invoke(tools, 'screen_click', { screen: 'page1', node: await snapshot(tools) });
+    expect(state.clicks).toBe(1);
+    await invoke(tools, 'screen_navigate', { screen: 'page1', url: `${origin}/dashboard` });
+    expect(state.url).toBe(`${origin}/dashboard`);
+    expect(
+      state.commands.findLast((command) => command.method === 'Page.navigate')?.params,
+    ).toEqual({
+      url: `${origin}/dashboard`,
+    });
+  });
+
+  it('keeps a sandboxed conversation off local files, which Chrome reads outside the sandbox', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, sandboxed: true });
+    const url = 'file:///tmp/report.html';
+
+    await expect(invoke(tools, 'screen_navigate', { screen: 'page1', url })).rejects.toThrow(
+      'sandboxed',
+    );
+    await expect(invoke(tools, 'screen_open', { url })).rejects.toThrow('sandboxed');
+
+    // Nor one a link led to.
+    state.url = url;
+    expect(parsed(await invoke(tools, 'screen_list'))).toEqual([]);
+    await expect(snapshot(tools)).rejects.toThrow('not found');
+  });
+
+  it('rejects remote, cross-port, cross-target and credentialed debugger URLs without opening sockets', async () => {
+    const { state, tools, config } = fakeChrome();
+
+    for (const url of [
+      'ws://remote.invalid/devtools/page/page1',
+      'ws://127.0.0.1:1/devtools/page/page1',
+      `${config.chromeEndpoint?.replace('http:', 'ws:')}/devtools/page/other`,
+      `${config.chromeEndpoint?.replace('http://', 'ws://user:password@')}/devtools/page/page1`,
+    ]) {
+      state.websocketUrl = url;
+      await expect(snapshot(tools)).rejects.toThrow();
+    }
+
+    expect(state.active).toBe(0);
+
+    for (const endpoint of [
+      'https://remote.invalid',
+      'http://127.0.0.1:1/not-an-origin',
+      'http://user:pass@localhost:1',
+    ])
+      await expect(
+        invoke(createBrowserTools({ ...config, chromeEndpoint: endpoint }), 'screen_list'),
+      ).rejects.toThrow();
+  });
+
+  it('rejects HTTP redirects and bounded oversized metadata without following remote URLs', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.metadataRedirect = true;
+    await expect(invoke(tools, 'screen_list')).rejects.toThrow();
+    state.metadataRedirect = false;
+    state.oversizedMetadata = true;
+    await expect(invoke(tools, 'screen_list')).rejects.toThrow('too large');
+  });
+};
+
+const mutationGuardTests = () => {
+  it('guards loader changes, disconnected nodes and origin redirects including the final mutation race', async () => {
+    const { state, tools } = fakeChrome();
+    let node = await snapshot(tools);
+
+    state.loader = 'new-loader';
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node })).rejects.toThrow('Stale');
+    node = await snapshot(tools);
+    state.connected = false;
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node })).rejects.toThrow(
+      'no longer on the page',
+    );
+    state.connected = true;
+    node = await snapshot(tools);
+    state.redirectAt = state.frameReads + 2;
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node })).rejects.toThrow();
+    expect(state.clicks).toBe(0);
+    state.redirectAt = 0;
+    state.url = `${origin}/login`;
+    node = await snapshot(tools);
+    state.raceUrl = 'https://remote.invalid/';
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node })).rejects.toThrow(
+      'moved to another address',
+    );
+    expect(state.clicks).toBe(0);
+  });
+
+  it('never fills password fields through generic fill, though usernames and codes are plain text', async () => {
+    const { state, tools } = fakeChrome();
+
+    for (const field of [
+      { type: 'password', autocomplete: '' },
+      { type: 'text', autocomplete: 'current-password' },
+      { type: 'text', autocomplete: 'new-password' },
+      { type: 'text', autocomplete: 'webauthn' },
+    ]) {
+      Object.assign(state, field);
+      await expect(
+        invoke(tools, 'screen_type', {
+          screen: 'page1',
+          node: await snapshot(tools),
+          text: 'not-a-secret',
+        }),
+      ).rejects.toThrow('credential');
+      expect(state.value).toBe('');
+    }
+
+    Object.assign(state, { type: 'text', autocomplete: 'section-login username' });
+    await invoke(tools, 'screen_type', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      text: 'pi-agent',
+    });
+    expect(state.value).toBe('pi-agent');
+  });
+};
+
+const credentialFillTests = () => {
+  it('privately parses only allowlisted credential keys; output, errors and model args never contain values', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const args = { screen: 'page1', node: await snapshot(tools), key: 'ADMIN_PASSWORD' };
+
+    state.type = 'password';
+
+    const result = await invoke(tools, 'screen_fill_credential', args);
+
+    expect(state.value).toBe('fake-private-password#123');
+    expect(parsed(result)).toBe('filled credential field');
+    expect(JSON.stringify({ args, result })).not.toContain(state.value);
+    state.axName = `echo ${state.value}`;
+    expect(
+      JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' })),
+    ).not.toContain(state.value);
+    state.maliciousError = `remote error ${state.value}`;
+    let failure: string | undefined;
+
+    await invoke(tools, 'screen_fill_credential', { ...args, node: await snapshot(tools) }).catch(
+      (error: unknown) => {
+        failure = String(error);
+      },
+    );
+    expect(failure).toContain('Chrome command failed');
+    expect(failure).not.toContain(state.value);
+    await expect(
+      invoke(tools, 'screen_fill_credential', { ...args, key: 'MEMBER_NAME' }),
+    ).rejects.toThrow('_EMAIL, _PASSWORD or _USERNAME');
+    expect(JSON.stringify(args)).not.toContain('fake-private');
+  });
+
+  it('fills any sign-in key the file has, not only the usual roles', async () => {
+    const { state, config } = fakeChrome();
+    const workspace = await credentials('BILLING_ADMIN_USERNAME="billing"\n');
+    const tools = createBrowserTools({ ...config, workspace });
+
+    await invoke(tools, 'screen_fill_credential', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      key: 'BILLING_ADMIN_USERNAME',
+    });
+    expect(state.value).toBe('billing');
+  });
+
+  it('fills credentials on a .localhost dev host, one action at a time', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+
+    for (const name of ['screen_click', 'screen_type', 'screen_fill_credential', 'screen_navigate'])
+      expect(tools.find((tool) => tool.name === name)?.executionMode).toBe('sequential');
+
+    state.url = 'http://app.localhost:5173/login';
+    state.type = 'password';
+    await invoke(tools, 'screen_fill_credential', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      key: 'ADMIN_PASSWORD',
+    });
+    expect(state.value).toBe('fake-private-password#123');
+  });
+
+  it('never inserts a privately loaded credential after a redirect or a mutation-time race', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const node = await snapshot(tools);
+
+    state.raceUrl = 'https://remote.invalid/login';
+    await expect(
+      invoke(tools, 'screen_fill_credential', { screen: 'page1', node, key: 'ADMIN_PASSWORD' }),
+    ).rejects.toThrow('moved to another address');
+    expect(state.value).toBe('');
+  });
+};
+
+const credentialFileTests = () => {
+  it('rejects missing, symlinked, oversized credential files and disabled workspaces without exposing file data', async () => {
+    const { state, config } = fakeChrome();
+    const root = await credentials('ADMIN_PASSWORD="fake-private"\n');
+    const linkRoot = await mkdtemp(join(tmpdir(), 'visor-browser-link-'));
+
+    cleanup.push(() => rm(linkRoot, { force: true, recursive: true }));
+    await symlink(join(root, '.env.agent.local'), join(linkRoot, '.env.agent.local'));
+
+    const bigRoot = await credentials('ADMIN_PASSWORD=' + 'x'.repeat(65537));
+    const missingRoot = await mkdtemp(join(tmpdir(), 'visor-browser-missing-'));
+
+    cleanup.push(() => rm(missingRoot, { force: true, recursive: true }));
+
+    for (const extra of [
+      { workspace: undefined },
+      { workspace: linkRoot },
+      { workspace: bigRoot },
+      { workspace: missingRoot },
+    ]) {
+      const tools = createBrowserTools({ ...config, ...extra });
+      const node = await snapshot(tools);
+      const before = state.metadataReads;
+
+      await expect(
+        invoke(tools, 'screen_fill_credential', { screen: 'page1', node, key: 'ADMIN_PASSWORD' }),
+      ).rejects.toThrow(/credential/i);
+      expect(state.metadataReads).toBe(before);
+      expect(state.value).toBe('');
+    }
+
+    const tools = createBrowserTools({ ...config, workspace: root });
+
+    await expect(
+      invoke(tools, 'screen_fill_credential', {
+        screen: 'page1',
+        node: await snapshot(tools),
+        key: 'EDITOR_PASSWORD',
+      }),
+    ).rejects.toThrow('Local credential unavailable');
+  });
+};
+
+const scopeAndRedactionTests = () => {
+  it('isolates snapshot handles and credentials by dynamically resolved owner workspace', async () => {
+    const { state, config } = fakeChrome();
+    let workspace = await credentials('ADMIN_PASSWORD="owner-one-private"\n');
+    const second = await credentials('ADMIN_PASSWORD="owner-two-private"\n');
+    const tools = createBrowserTools(config, async () => ({ ...config, workspace }));
+    const firstHandle = await snapshot(tools);
+
+    workspace = second;
+    // The other scope's own snapshot never hands out the first one's numbers.
+    expect(await snapshot(tools)).not.toBe(firstHandle);
+    await expect(
+      invoke(tools, 'screen_fill_credential', {
+        screen: 'page1',
+        node: firstHandle,
+        key: 'ADMIN_PASSWORD',
+      }),
+    ).rejects.toThrow('Stale');
+    expect(state.value).toBe('');
+    await invoke(tools, 'screen_fill_credential', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      key: 'ADMIN_PASSWORD',
+    });
+    expect(state.value).toBe('owner-two-private');
+  });
+
+  it('omits editable descendants and reflected values, and redacts escaped credentials before truncation/serialization', async () => {
+    const { state, config } = fakeChrome();
+    const secret = 'private-"quote\\backslash-' + 'x'.repeat(350);
+    const workspace = await credentials(`ADMIN_PASSWORD='${secret}'\n`);
+    const tools = createBrowserTools({ ...config, workspace });
+    const initial = JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' }));
+
+    expect(initial).not.toContain(state.axValue);
+    expect(initial).not.toContain('input-descendant-content');
+    await invoke(tools, 'screen_fill_credential', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      key: 'ADMIN_PASSWORD',
+    });
+    expect(state.value).toBe(secret);
+    state.axName = secret;
+
+    const result = JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' }));
+
+    expect(result).toContain('[redacted]');
+    expect(result).not.toContain('private-');
+    expect(result).not.toContain('backslash');
+  });
+};
+
+const boundsTests = () => {
+  it('numbers elements for the whole document and reports only what changed', async () => {
+    const { state, tools } = fakeChrome();
+
+    expect(await snapshotText(tools)).toContain('- textbox "Email" [e1]');
+    expect(await snapshotText(tools, { changes: true })).toContain('unchanged since your last');
+    state.axName = 'Work email';
+
+    const changed = await snapshotText(tools, { changes: true });
+
+    expect(changed).toContain('added:\n- textbox "Work email" [e1]');
+    expect(changed).toContain('removed:\n- textbox "Email" [e1]');
+    await invoke(tools, 'screen_navigate', { screen: 'page1', url: `${origin}/next` });
+    expect(await snapshotText(tools, { changes: true })).toContain('- textbox "Work email" [e2]');
+  });
+
+  it('bounds rendered snapshots and rejects oversized accessibility trees', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.extraAxNodes = 450;
+
+    const lines = (await snapshotText(tools)).split('\n');
+
+    expect(lines.filter((line) => line.startsWith('- '))).toHaveLength(400);
+    expect(lines.at(-1)).toContain('stopped at 400 lines');
+    expect(lines.join('\n')).toContain('[e399]');
+    expect(lines.join('\n')).not.toContain('[e400]');
+    await expect(invoke(tools, 'screen_click', { screen: 'page1', node: 'e400' })).rejects.toThrow(
+      'Stale',
+    );
+    state.extraAxNodes = 60001;
+    await expect(snapshot(tools)).rejects.toThrow();
+  });
+
+  it('does not follow WebSocket upgrade redirects to a different endpoint', async () => {
+    const { state, tools } = fakeChrome();
+    let contacted = 0;
+
+    const other = Bun.serve({
+      hostname: '127.0.0.1',
+      port: 0,
+      fetch() {
+        contacted++;
+
+        return new Response('refused', { status: 400 });
+      },
+    });
+
+    cleanup.push(() => other.stop(true));
+    state.socketRedirect = `http://127.0.0.1:${other.port}/devtools/page/page1`;
+    await expect(snapshot(tools)).rejects.toThrow();
+    expect(contacted).toBe(0);
+    expect(state.active).toBe(0);
+  });
+
+  it('bounds metadata timeouts and honors an already-aborted request without opening a socket', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.metadataSilent = true;
+    await expect(invoke(tools, 'screen_list')).rejects.toThrow();
+
+    const controller = new AbortController();
+
+    controller.abort();
+    await expect(
+      invoke(tools, 'screen_snapshot', { screen: 'page1' }, controller.signal),
+    ).rejects.toThrow();
+    expect(state.active).toBe(0);
+  });
+};
+
+const cdpFailureTests = () => {
+  // Each says what happened: a broken socket, an answer too large, a command with no answer, or a
+  // cancelled call.
+  const reasons = {
+    malformed: 'Chrome connection closed.',
+    oversized: 'The page is too large to snapshot',
+    silent: "Chrome didn't answer Page.getFrameTree in time.",
+    abort: 'Browser operation cancelled.',
+  };
+
+  for (const failure of ['malformed', 'oversized', 'silent', 'abort'] as const) {
+    it(`bounds ${failure} CDP responses and closes the socket`, async () => {
+      const { state, tools } = fakeChrome();
+
+      if (failure === 'abort') state.silent = true;
+      else state[failure] = true;
+
+      const controller = new AbortController();
+      const pending = snapshotWithSignal(tools, controller.signal);
+
+      // Abort once the socket is open, so there is one to close.
+      if (failure === 'abort') {
+        while (!state.active) await delay(2);
+
+        controller.abort();
+      }
+
+      await expect(pending).rejects.toThrow(reasons[failure]);
+      await connectionsClosed(state);
+      expect(state.closed).toBe(1);
+    });
+  }
+
+  it('says a page that could not load could not, at its address without the query', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.navigateError = 'net::ERR_CONNECTION_REFUSED';
+    await expect(
+      invoke(tools, 'screen_navigate', { screen: 'page1', url: `${origin}/next?token=private` }),
+    ).rejects.toThrow(
+      `The page at ${origin}/next couldn't load (net::ERR_CONNECTION_REFUSED). The browser is open`,
+    );
+  });
+
+  it('says a page slow to start loading was, and that the browser is open', async () => {
+    const { config } = fakeChrome();
+
+    const owned = {
+      list: async () => new Set(['page1']),
+      open: async () => {
+        throw new CommandTimedOut('Page.navigate');
+      },
+    };
+
+    const failure = invoke(createBrowserTools({ ...config, owned }), 'screen_open', {
+      url: `${origin}/slow?token=private`,
+    });
+
+    await expect(failure).rejects.toThrow(
+      `The page at ${origin}/slow took too long to start loading. The browser is open`,
+    );
+    await expect(failure).rejects.not.toThrow('private');
+  });
+};
+
+// Each failure says what happened and what to do next, never what the page or a secret holds.
+const clearFailureTests = () => {
+  it('says an answer from Chrome was too big, not that the connection closed', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.oversized = true;
+    await expect(snapshot(tools)).rejects.toThrow('too large');
+    await expect(snapshot(tools)).rejects.toThrow('screen_screenshot');
+  });
+
+  it('says a page has too many elements to snapshot, and what to use instead', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.extraAxNodes = 60001;
+    await expect(snapshot(tools)).rejects.toThrow('screen_screenshot');
+  });
+
+  it('says why a field was not filled instead of pointing at credentials', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.type = 'date';
+
+    const fill = invoke(tools, 'screen_type', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      text: '2026-01-01',
+    });
+
+    await expect(fill).rejects.toThrow('a date');
+    await expect(fill).rejects.not.toThrow('screen_fill_credential');
+  });
+
+  it('says why each refused action did nothing, in its own words and none of the page’s', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+
+    state.axName = 'page-private-label';
+
+    const cases = [
+      [{ disabled: true }, 'screen_click', 'disabled'],
+      [{ readOnly: true }, 'screen_type', 'read-only'],
+      [{ inFrame: true }, 'screen_click', 'inside a frame'],
+      [{ plain: true }, 'screen_type', 'isn’t a text field'],
+      [{ type: 'number' }, 'screen_type', 'number field'],
+      [{ type: 'password' }, 'screen_type', 'screen_fill_credential'],
+      [
+        { url: 'https://news.example.org/login?q=query-private' },
+        'screen_fill_credential',
+        'local page',
+      ],
+    ] as const;
+
+    for (const [page, name, reason] of cases) {
+      const fresh = chromeState();
+
+      Object.assign(state, page);
+
+      const failure = await invoke(tools, name, {
+        screen: 'page1',
+        node: await snapshot(tools),
+        text: 'typed-private-text',
+        key: 'ADMIN_PASSWORD',
+      }).then(
+        () => '',
+        (error: unknown) => String(error),
+      );
+
+      expect(failure, reason).toContain(reason);
+
+      for (const hidden of ['typed-private', 'fake-private', 'page-private', 'query-private'])
+        expect(failure, reason).not.toContain(hidden);
+
+      // Only a plain fill of a secret field is sent to the credential tool, which names itself only
+      // to say where it fills.
+      if (reason !== 'screen_fill_credential' && reason !== 'local page')
+        expect(failure, reason).not.toContain('screen_fill_credential');
+
+      expect(state.value).toBe('');
+      expect(state.clicks).toBe(0);
+      Object.assign(state, {
+        disabled: fresh.disabled,
+        readOnly: fresh.readOnly,
+        inFrame: fresh.inFrame,
+        plain: fresh.plain,
+        type: fresh.type,
+        url: fresh.url,
+      });
+    }
+  });
+
+  it('says the browser itself is not answering, and what the owner can do', async () => {
+    const closed = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
+    const endpoint = `http://127.0.0.1:${closed.port}`;
+
+    await closed.stop(true);
+
+    const failure = invoke(createBrowserTools({ chromeEndpoint: endpoint }), 'screen_list');
+
+    await expect(failure).rejects.toThrow(`The browser at ${endpoint} isn't answering`);
+    await expect(failure).rejects.toThrow('Visor desktop app');
+    await expect(failure).rejects.not.toThrow('ECONNREFUSED');
+  });
+
+  it('says a page address too long to read is, without the address', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.url = `${origin}/${'a'.repeat(9000)}`;
+
+    const failure = invoke(tools, 'screen_list');
+
+    await expect(failure).rejects.toThrow('longer than 8192 characters');
+    await expect(failure).rejects.not.toThrow('aaaa');
+  });
+
+  it('gives a screenshot longer than other commands while Chrome draws the page', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.slow = { method: 'Page.captureScreenshot', ms: 2500 };
+    expect((await screenshot(tools)).output).toEqual([
+      { type: 'image', mimeType: 'image/png', data: PNG },
+    ]);
+    await connectionsClosed(state);
+  });
+
+  it('keeps an earlier number working after a snapshot within one element', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.extraAxNodes = 2;
+
+    const page = await snapshotText(tools);
+    const field = /textbox "Email" \[(e\d+)\]/.exec(page)?.[1];
+    const button = /button "Action 0" \[(e\d+)\]/.exec(page)?.[1];
+
+    expect(await snapshotText(tools, { within: button })).not.toContain(`[${field}]`);
+    await invoke(tools, 'screen_click', { screen: 'page1', node: field });
+    await invoke(tools, 'screen_type', { screen: 'page1', node: field, text: 'later' });
+    expect(state).toMatchObject({ clicks: 1, value: 'later' });
+  });
+
+  // One search for the screen tools, in the words the prompt uses, brings the tool that lists screens,
+  // so a model never opens a page without learning what is open.
+  it('loads screen_list with the other screen tools in one search', async () => {
+    const tools = createBrowserTools({ chromeEndpoint: undefined });
+
+    const agent = {
+      agent: async () => ({ deferred: tools, tools: [] }),
+    } as unknown as ToolExecutionApi;
+
+    for (const query of ['screen tools', 'screen browser open navigate screenshot']) {
+      const found = await toolSearchTool.execute({ query }, agent, BACKGROUND_CONTEXT);
+
+      expect(found.details).toEqual({ loaded: expect.arrayContaining(['screen_list']) });
+    }
+  });
+};
+
+const screenshot = (tools: ToolRegistration[], pageId = 'page1') =>
+  invoke(tools, 'screen_screenshot', { screen: pageId });
+
+const screenshotTests = () => {
+  it('shows an owned page as an image and refuses the pages a snapshot refuses', async () => {
+    const { state, config, tools } = fakeChrome();
+
+    expect((await screenshot(tools)).output).toEqual([
+      { type: 'image', mimeType: 'image/png', data: PNG },
+    ]);
+
+    for (const pageId of ['remote', 'other'])
+      await expect(screenshot(tools, pageId)).rejects.toThrow('not found');
+
+    const owned = { list: async () => new Set(['other']), open: async () => 'other' };
+
+    await expect(screenshot(createBrowserTools({ ...config, owned }))).rejects.toThrow('not found');
+    state.screenshot = PNG.slice(0, 20);
+    expect((await screenshot(tools)).isError).toBe(true);
+    await connectionsClosed(state);
+  });
+
+  it('waits for a loading page to finish before capturing it', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.loading = 2;
+    await screenshot(tools);
+
+    const methods = state.commands.map((command) => command.method);
+
+    expect(methods.filter((method) => method === 'Runtime.evaluate')).toHaveLength(3);
+    expect(methods.at(-1)).toBe('Page.captureScreenshot');
+    expect(state.commands.find((command) => command.method === 'Runtime.evaluate')?.params).toEqual(
+      expect.objectContaining({ contextId: 11, awaitPromise: true }),
+    );
+  });
+
+  it('saves the full-size PNG where asked, never where a sandboxed chat may not write', async () => {
+    const { config } = fakeChrome();
+    const home = await mkdtemp(join(tmpdir(), 'visor-browser-shots-'));
+    const profile = join(home, '.config', 'visor');
+
+    cleanup.push(() => rm(home, { recursive: true, force: true }));
+    await mkdir(profile, { recursive: true });
+
+    const tools = createBrowserTools(config, undefined, [{ path: profile, access: 'hidden' }]);
+
+    const apiFor = (item: { sandboxed?: true }) =>
+      ({
+        env: new NodeExecutionEnv({ cwd: home }),
+        snapshot: async () => ({ item }),
+      }) as unknown as ToolExecutionApi;
+
+    const save = (path: string, item: { sandboxed?: true } = {}) =>
+      invoke(tools, 'screen_screenshot', { screen: 'page1', path }, undefined, apiFor(item));
+
+    expect((await save('shots/home.png')).output).toEqual([
+      { type: 'text', text: `Saved the screenshot to ${join(home, 'shots', 'home.png')}.` },
+      { type: 'image', mimeType: 'image/png', data: PNG },
+    ]);
+    expect((await readFile(join(home, 'shots', 'home.png'))).toString('base64')).toBe(PNG);
+    await expect(save(join(profile, 'shot.png'), { sandboxed: true })).rejects.toThrow(
+      'private to the app',
+    );
+    await save('shots/sandboxed.png', { sandboxed: true });
+  });
+
+  it('shows a page even while a field shows a privately filled value', async () => {
+    const { state, config } = fakeChrome();
+    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+
+    state.type = 'password';
+    await invoke(tools, 'screen_fill_credential', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      key: 'ADMIN_PASSWORD',
+    });
+    state.type = 'text';
+    expect((await screenshot(tools)).output).toEqual([
+      { type: 'image', mimeType: 'image/png', data: PNG },
+    ]);
+  });
+};
+
+// This machine's devices, as the screen tools reach them, noting what they were asked to do.
+const fakeDevices = () => {
+  const asked: unknown[] = [];
+
+  const devices = {
+    list: async () => [
+      {
+        screen: 'device:SIM-1',
+        kind: 'device' as const,
+        name: 'iPhone',
+        platform: 'ios' as const,
+        version: 'iOS 27.0',
+        booted: true,
+      },
+    ],
+    boot: async (screen: string) => `${screen}-booted`,
+    screenshot: async () => Buffer.from(PNG, 'base64'),
+    tap: async (screen: string, point: unknown) => void asked.push({ tap: screen, point }),
+    swipe: async (screen: string, from: unknown, to: unknown) =>
+      void asked.push({ swipe: screen, from, to }),
+    type: async (screen: string, text: string) => void asked.push({ type: screen, text }),
+    press: async (screen: string, button: string) => void asked.push({ press: screen, button }),
+  };
+
+  return { asked, devices: () => devices };
+};
+
+const textOf = (result: { output?: readonly { type: string; text?: string }[] }) =>
+  result.output?.flatMap((item) => (item.type === 'text' ? [item.text ?? ''] : [])).join('\n') ??
+  '';
+
+const deviceTests = () => {
+  it('lists devices beside pages, and alone when there is no browser', async () => {
+    const { config } = fakeChrome();
+    const { devices } = fakeDevices();
+
+    const listed = (tools: ToolRegistration[]) =>
+      invoke(tools, 'screen_list').then(
+        (result) => JSON.parse(textOf(result)) as { screen: string }[],
+      );
+
+    expect(
+      (await listed(createBrowserTools(config, undefined, [], devices))).map((item) => item.screen),
+    ).toEqual(['page:page1', 'device:SIM-1']);
+    expect(
+      (await listed(createBrowserTools({}, undefined, [], devices))).map((item) => item.screen),
+    ).toEqual(['device:SIM-1']);
+
+    // A sandboxed conversation sees none, and can't reach one it names.
+    const sandboxed = createBrowserTools({ ...config, sandboxed: true }, undefined, [], devices);
+
+    expect((await listed(sandboxed)).map((item) => item.screen)).toEqual(['page:page1']);
+    await expect(
+      invoke(sandboxed, 'screen_screenshot', { screen: 'device:SIM-1' }),
+    ).rejects.toThrow('sandboxed');
+  });
+
+  it('shows a device, then clicks, swipes and types where its screenshot says', async () => {
+    const { config } = fakeChrome();
+    const { asked, devices } = fakeDevices();
+    const tools = createBrowserTools(config, undefined, [], devices);
+    const screen = 'device:SIM-1';
+
+    // Nothing to point into until the device has been seen.
+    await expect(invoke(tools, 'screen_click', { screen, x: 0, y: 0 })).rejects.toThrow(
+      'screen_screenshot',
+    );
+
+    const shot = await invoke(tools, 'screen_screenshot', { screen });
+
+    expect(shot.output?.[0]).toEqual({ type: 'image', mimeType: 'image/png', data: PNG });
+    expect(textOf(shot)).toContain('1 by 1 pixels');
+
+    await invoke(tools, 'screen_click', { screen, x: 1, y: 0 });
+    await invoke(tools, 'screen_swipe', { screen, fromX: 0, fromY: 1, toX: 0, toY: 0 });
+    await invoke(tools, 'screen_type', { screen, text: 'hi' });
+    await invoke(tools, 'screen_press', { screen, button: 'home' });
+    expect(asked).toEqual([
+      { tap: screen, point: { x: 1, y: 0 } },
+      { swipe: screen, from: { x: 0, y: 1 }, to: { x: 0, y: 0 } },
+      { type: screen, text: 'hi' },
+      { press: screen, button: 'home' },
+    ]);
+
+    await expect(invoke(tools, 'screen_click', { screen, x: 5, y: 0 })).rejects.toThrow(
+      'off the 1 by 1',
+    );
+    await expect(invoke(tools, 'screen_click', { screen, node: 'e1' })).rejects.toThrow('x and y');
+    expect(textOf(await invoke(tools, 'screen_boot', { screen }))).toContain('device:SIM-1-booted');
+  });
+
+  it('keeps each kind of screen to the tools that work on it', async () => {
+    const { config } = fakeChrome();
+    const { asked, devices } = fakeDevices();
+    const tools = createBrowserTools(config, undefined, [], devices);
+
+    for (const name of ['screen_snapshot', 'screen_navigate', 'screen_fill_credential'])
+      await expect(
+        invoke(tools, name, {
+          screen: 'device:SIM-1',
+          url: `${origin}/`,
+          node: 'e1',
+          key: 'ADMIN_EMAIL',
+        }),
+      ).rejects.toThrow('browser pages');
+
+    for (const [name, args] of [
+      ['screen_swipe', { fromX: 0, fromY: 0, toX: 0, toY: 0 }],
+      ['screen_press', { button: 'home' }],
+      ['screen_boot', {}],
+    ] as const)
+      await expect(invoke(tools, name, { screen: 'page:page1', ...args })).rejects.toThrow(
+        'works on devices',
+      );
+
+    await expect(
+      invoke(tools, 'screen_click', { screen: 'page:page1', x: 1, y: 1 }),
+    ).rejects.toThrow('node');
+    await expect(
+      invoke(createBrowserTools(config), 'screen_press', {
+        screen: 'device:SIM-1',
+        button: 'home',
+      }),
+    ).rejects.toThrow('no simulators');
+    expect(asked).toEqual([]);
+  });
+};
+
+const SECRETS = { username: 'pi', password: 'vault-private-pass', code: '654321' };
+
+const fakeVault = () => {
+  const saved: NewLogin[] = [];
+
+  const vault: Vault = {
+    check: async () => ({ connected: true }),
+    logins: async () => [
+      { id: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
+    ],
+    secret: async (_id, field) => SECRETS[field],
+    saveLogin: async (login) => {
+      saved.push(login);
+
+      return { id: 'login-2', password: 'generated-private-pass' };
+    },
+    reset: async () => {},
+  };
+
+  return { vault, saved };
+};
+
+const generalChat = () => {
+  const chrome = fakeChrome();
+  const { vault, saved } = fakeVault();
+  // A general chat only ever sees the pages it opened.
+  const owned = { list: async () => new Set(['page1']), open: async () => 'page1' };
+  const tools = createBrowserTools({ ...chrome.config, vault, owned });
+
+  chrome.state.url = 'https://forum.example.com/login';
+  chrome.state.type = 'password';
+
+  return { ...chrome, tools, saved };
+};
+
+const fillLogin = async (tools: ToolRegistration[], field: string) =>
+  invoke(tools, 'screen_fill_login', {
+    screen: 'page1',
+    node: await snapshot(tools),
+    login: 'login-1',
+    field,
+  });
+
+const vaultFillTests = () => {
+  it("fills vault logins only on the login's own sites over HTTPS, and passwords only into password fields", async () => {
+    const { state, tools } = generalChat();
+    const result = JSON.stringify(await fillLogin(tools, 'password'));
+
+    expect(state.value).toBe('vault-private-pass');
+    expect(result).not.toContain('vault-private-pass');
+
+    for (const url of [
+      'https://evil.example.net/login',
+      'http://forum.example.com/login',
+      'https://forum.example.com.evil.net/login',
+    ]) {
+      state.value = '';
+      state.url = url;
+      await expect(fillLogin(tools, 'password')).rejects.toThrow('login’s own sites');
+      expect(state.value).toBe('');
+    }
+
+    state.url = 'https://accounts.forum.example.com/login';
+    await fillLogin(tools, 'password');
+    expect(state.value).toBe('vault-private-pass');
+
+    state.value = '';
+    state.type = 'text';
+    await expect(fillLogin(tools, 'password')).rejects.toThrow('only into a password field');
+    await fillLogin(tools, 'code');
+    expect(state.value).toBe('654321');
+    state.type = 'password';
+    await expect(fillLogin(tools, 'username')).rejects.toThrow('doesn’t go into a password field');
+  });
+
+  it('keeps filled vault secrets out of later snapshots', async () => {
+    const { state, tools } = generalChat();
+
+    await fillLogin(tools, 'password');
+    state.axName = 'vault-private-pass';
+    expect(
+      JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' })),
+    ).not.toContain('vault-private-pass');
+  });
+
+  it("saves a new login for the page's own site and fills the password it made", async () => {
+    const { state, tools, saved } = generalChat();
+
+    const result = JSON.stringify(
+      await invoke(tools, 'vault_save_login', {
+        screen: 'page1',
+        node: await snapshot(tools),
+        name: 'Forum',
+        username: 'pi',
+      }),
+    );
+
+    expect(saved).toEqual([{ name: 'Forum', site: 'https://forum.example.com', username: 'pi' }]);
+    expect(state.value).toBe('generated-private-pass');
+    expect(result).not.toContain('generated-private-pass');
+  });
+};
+
+const vaultAccessTests = () => {
+  it('finds its own page however many other pages Chrome holds', async () => {
+    const { state, tools } = generalChat();
+
+    state.parked = 250;
+    expect(parsed(await invoke(tools, 'screen_list'))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: state.url },
+    ]);
+  });
+
+  it('opens the whole web, still keeping passwords out of plain fills', async () => {
+    const { state, tools } = generalChat();
+
+    state.url = 'https://news.example.org/';
+    expect(parsed(await invoke(tools, 'screen_list'))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: 'https://news.example.org/' },
+    ]);
+    await expect(
+      invoke(tools, 'screen_type', { screen: 'page1', node: await snapshot(tools), text: 'x' }),
+    ).rejects.toThrow('screen_fill_credential');
+
+    state.type = 'text';
+    state.autocomplete = 'one-time-code';
+    await invoke(tools, 'screen_type', {
+      screen: 'page1',
+      node: await snapshot(tools),
+      text: '111222',
+    });
+    expect(state.value).toBe('111222');
+  });
+
+  it('lists logins without passwords, and the vault tools need a vault', async () => {
+    const { tools } = generalChat();
+
+    expect(parsed(await invoke(tools, 'vault_logins', { search: 'forum' }))).toEqual([
+      { login: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
+    ]);
+    await expect(invoke(fakeChrome().tools, 'vault_logins')).rejects.toThrow(
+      'Vault logins only work',
+    );
+  });
+};
+
+describe(suite, () => {
+  pageListTests();
+  endpointTests();
+  mutationGuardTests();
+  credentialFillTests();
+  credentialFileTests();
+  scopeAndRedactionTests();
+  vaultFillTests();
+  vaultAccessTests();
+  boundsTests();
+  cdpFailureTests();
+  clearFailureTests();
+  screenshotTests();
+  deviceTests();
+});
+
+const snapshotWithSignal = (tools: ToolRegistration[], signal: AbortSignal) =>
+  invoke(tools, 'screen_snapshot', { screen: 'page1' }, signal);

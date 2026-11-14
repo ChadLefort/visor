@@ -1,0 +1,102 @@
+import { expect, test } from 'bun:test';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
+
+import { EvidencePanel } from './RunDetails';
+import { RunHeader } from './RunHeader';
+
+// A container's services answer inside it, where a phone on the network can't reach them.
+test.each([
+  ['host', true],
+  ['container', false],
+] as const)('a %s worktree offers its app on a phone: %p', async (mode, offered) => {
+  const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+
+  Object.assign(snapshot.ticket, {
+    kind: 'chat',
+    workspace: '/repo/change',
+    branch: 'change',
+    workspaceRuntime: mode,
+    services: [{ service: 'App', kind: 'client', origin: 'http://change.app.localhost' }],
+    ...(mode === 'container' ? { container: { project: 'change' } } : {}),
+  });
+
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <RunHeader ticket={snapshot.ticket} />
+        <EvidencePanel snapshot={snapshot} />
+      </>
+    ),
+  });
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
+  const html = renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+
+  expect(html.includes('Open on phone')).toBe(offered);
+});
+
+// Results name their stages as the ticket does, one gone from the workflow too, never by id.
+test('stage results name their stages, and where the work went back to', async () => {
+  const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+  const at = '2026-01-01T00:00:00Z';
+
+  Object.assign(snapshot.ticket, {
+    kind: 'coding',
+    stage: 'stage-k3x9q2ab',
+    stages: [
+      { id: 'plan', name: 'Plan it' },
+      { id: 'stage-k3x9q2ab', name: 'Accessibility review' },
+    ],
+    results: [
+      { stage: 'plan', outcome: 'completed', summary: 'Planned.', recordedAt: at },
+      { stage: 'old-step', outcome: 'skipped', summary: 'Removed.', recordedAt: at },
+      {
+        stage: 'stage-k3x9q2ab',
+        outcome: 'returned',
+        summary: 'Rework.',
+        recordedAt: at,
+        returnedTo: 'plan',
+      },
+    ],
+  });
+
+  const root = createRootRoute({ component: () => <EvidencePanel snapshot={snapshot} /> });
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
+  const html = renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+
+  expect(html).toContain('Plan it');
+  expect(html).toContain('Old step');
+  expect(html).toContain('Accessibility review → Plan it');
+  expect(html).not.toContain('stage-k3x9q2ab');
+});

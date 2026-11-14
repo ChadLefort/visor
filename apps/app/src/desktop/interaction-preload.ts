@@ -1,0 +1,159 @@
+import type { WindowLook } from '@visor/shared/appearance/window-look';
+
+import type { DesktopBrowserBridge, DesktopInstance } from './interactions';
+import type { DesktopMenuAction } from './menu';
+import { ownedOrigin } from './navigation';
+
+/** This Mac's pages send with `home`; other instances' pages only ever hold `switching`. */
+export type DesktopBridgeTokens = { home: string; switching: string };
+
+// The token keeps frames that can reach the Electrobun host bridge from forging requests. Other
+// instances get the bridge too, so they can switch back, but only with a token the host accepts
+// for switching, so notifications stay with this Mac even if a page reads what it sends.
+export const desktopInteractionPreload = (
+  origin: string,
+  tokens: DesktopBridgeTokens,
+  capabilities: DesktopBrowserBridge['capabilities'],
+  instances: readonly DesktopInstance[] = [],
+) => {
+  const exact = JSON.stringify(ownedOrigin(`${origin}/`));
+
+  return `(() => {
+    // Electrobun swaps history.pushState and replaceState for versions that drop any address
+    // change made within half a second of pressing ⌘, so shortcuts never reached the address
+    // bar or Back. Removing them leaves the browser's own.
+    if (typeof history === 'object' && typeof document === 'object') {
+      const restoreHistory = () => { delete history.pushState; delete history.replaceState; };
+      restoreHistory();
+      document.addEventListener('DOMContentLoaded', restoreHistory, { once: true });
+    }
+    const instances = Object.freeze(${JSON.stringify(instances)}.map(item => Object.freeze(item)));
+    const home = location.origin === ${exact};
+    if (window !== window.top || (!home && !instances.some(item => item.url === location.origin)) ||
+        typeof window.__electrobunSendToHost !== 'function') return;
+    const sendToHost = window.__electrobunSendToHost;
+    const token = home ? ${JSON.stringify(tokens.home)} : ${JSON.stringify(tokens.switching)};
+    const notifications = home && ${JSON.stringify(capabilities.notifications)};
+    const windowLook = home && ${JSON.stringify(capabilities.windowLook)};
+    // Every page in the window sits under its buttons, an instance's as much as this computer's.
+    const frame = ${JSON.stringify(capabilities.frame)};
+    const listeners = new Set();
+    const menuListeners = new Set();
+    const lookListeners = new Set();
+    let permission;
+    let finishPermission;
+    let status;
+    let finishStatus;
+    let nextMacAction = 0;
+    const macActions = new Map();
+    let nextFolder = 0;
+    const folders = new Map();
+    const send = (kind, payload) => {
+      try { sendToHost({token, kind, payload}); return true; }
+      catch { return false; }
+    };
+    // Links to other sites open in the default browser instead of this window, whether the page
+    // follows them or calls window.open. Visor's own pages and the instances still load here.
+    const listed = [location.origin, ...instances.map(item => item.url)];
+    const elsewhere = value => {
+      try {
+        const url = new URL(String(value), location.href);
+        return ['http:', 'https:'].includes(url.protocol) && !listed.includes(url.origin) ? url.href : undefined;
+      } catch { return undefined; }
+    };
+    if (typeof window.addEventListener === 'function') window.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      const link = typeof event.target?.closest === 'function' ? event.target.closest('a[href]') : null;
+      const url = link && elsewhere(link.href);
+      if (url && send('external', url)) event.preventDefault();
+    }, true);
+    const open = window.open;
+    window.open = (value, ...rest) => {
+      const url = value === undefined ? undefined : elsewhere(value);
+      if (url && send('external', url)) return null;
+      return open?.call(window, value, ...rest) ?? null;
+    };
+    Object.defineProperty(window, 'visorDesktop', { value: Object.freeze({
+      capabilities: Object.freeze({ notifications, windowLook, frame }),
+      instances,
+      switchInstance: (url, page) => {
+        if (url !== location.origin && instances.some(item => item.url === url))
+          send('switch', page ? { url, page } : url);
+      },
+      dismissNotification: id => { send('dismiss', id); },
+      ...(home && frame ? {
+        macPermission: action => new Promise((resolve, reject) => {
+          const id = ++nextMacAction;
+          const timer = setTimeout(() => {
+            macActions.delete(id);
+            reject(new Error('macOS did not respond. Reopen Visor and try again.'));
+          }, 10000);
+          macActions.set(id, message => {
+            clearTimeout(timer);
+            macActions.delete(id);
+            if (message.error) reject(new Error(message.error));
+            else resolve();
+          });
+          if (!send('mac-permission', {...action, id})) {
+            macActions.get(id)({error: 'Could not reach the Mac app.'});
+          }
+        }),
+        notificationPermission: () => {
+          status ??= new Promise(resolve => {
+            const timer = setTimeout(() => resolve('unavailable'), 10000);
+            finishStatus = value => { clearTimeout(timer); resolve(value); };
+            if (!send('permission-status')) finishStatus('unavailable');
+          }).finally(() => { status = undefined; finishStatus = undefined; });
+          return status;
+        },
+      } : {}),
+      requestNotificationPermission: () => {
+        if (!notifications) return Promise.resolve('unavailable');
+        permission ??= new Promise(resolve => {
+          finishPermission = resolve;
+          if (!send('permission')) resolve('unavailable');
+        }).finally(() => { permission = undefined; });
+        return permission;
+      },
+      notify: notification => notifications && send('notify', notification),
+      onNavigate: listener => { listeners.add(listener); return () => listeners.delete(listener); },
+      onMenu: listener => { menuListeners.add(listener); return () => menuListeners.delete(listener); },
+      placeButtons: spot => { if (spot === 'heading' || spot === 'rail') send('buttons', spot); },
+      requestWindowLook: () => { send('look-request'); },
+      onWindowLook: listener => { lookListeners.add(listener); return () => lookListeners.delete(listener); },
+      setMenuKeys: keys => { send('menu-keys', keys); },
+      setMenuViews: views => { send('menu-views', views); },
+      clearBrowser: partition => { send('clear-browser', partition); },
+      ...(home ? {
+        restartBackend: options => { send('restart', options?.confirm === false ? 'now' : 'ask'); },
+        stopBackend: () => { send('stop'); },
+        chooseFolder: () => new Promise(resolve => {
+          const id = ++nextFolder;
+          folders.set(id, path => { folders.delete(id); resolve(path || undefined); });
+          if (!send('choose-folder', {id})) folders.get(id)(undefined);
+        }),
+      } : {}),
+      ...(windowLook ? { setWindowLook: look => { send('look', look); } } : {})
+    }) });
+    Object.defineProperty(window, '__durableDesktopReceive', { value: message => {
+      if (message.kind === 'permission') finishPermission?.(message.permission);
+      if (message.kind === 'permission-status') finishStatus?.(message.permission);
+      if (message.kind === 'mac-permission') macActions.get(message.id)?.(message);
+      if (message.kind === 'choose-folder') folders.get(message.id)?.(typeof message.path === 'string' ? message.path : undefined);
+      if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
+      if (message.kind === 'menu') for (const listener of menuListeners) listener(message.action);
+      if (message.kind === 'look') for (const listener of lookListeners) listener(message.look);
+    } });
+  })();`;
+};
+
+// Menu items act on whichever instance the window shows; only Visor pages can receive them.
+export const desktopMenuDelivery = (action: DesktopMenuAction) =>
+  `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'menu', action })}); })();`;
+
+// The window's look reaches whichever instance it shows, since its background is the window's.
+export const desktopLookDelivery = (look: WindowLook) =>
+  `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
+
+export const desktopInteractionDelivery = (origin: string, message: unknown) =>
+  `(() => { if (window === window.top && location.origin === ${JSON.stringify(ownedOrigin(`${origin}/`))}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

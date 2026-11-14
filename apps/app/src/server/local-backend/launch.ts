@@ -1,0 +1,268 @@
+import { spawn } from 'node:child_process';
+import { constants } from 'node:fs';
+import { mkdir, open, realpath } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join } from 'node:path';
+
+import { getLogger } from '@logtape/logtape';
+import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+
+import { privateStat } from '@/server/files/private-files';
+import { type AppBundle, appBundle, bundleEnvironment } from '@/server/runtime/app-bundle';
+
+import { installFolders } from '../setup/search-path';
+import { type BackendClient, connectBackend, daemonFile } from './control';
+import { type OwnerAccount, resolveOwnerAccount } from './owner-environment';
+
+const logger = getLogger(['visor', 'backend', 'launch']);
+
+export type BackendLaunchOptions = {
+  root: string;
+  resourcesPath: string;
+  daemonPath: string;
+  executable?: string;
+};
+
+type LaunchDependencies = {
+  connect?: typeof connectBackend;
+  /** The account the backend runs as, from the OS directory unless given. */
+  account?: () => Promise<OwnerAccount>;
+  spawn?: (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
+  timeoutMs?: number;
+};
+
+const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
+
+// The account's name and login shell, and the language it runs in, so the owner's shell profile,
+// like a prompt that draws Unicode or reads $USER, starts in the backend as it does in a login.
+const accountEnvironment = (env: NodeJS.ProcessEnv, account: OwnerAccount) => ({
+  USER: account.username,
+  LOGNAME: account.username,
+  ...(account.shell ? { SHELL: account.shell } : {}),
+  ...Object.fromEntries(
+    ['LANG', 'LC_ALL', 'LC_CTYPE'].flatMap((name) => {
+      const value = env[name];
+
+      return value && LOCALE.test(value) ? [[name, value]] : [];
+    }),
+  ),
+});
+
+/**
+ * `bundle.tools` names the app's bundled CLIs. Visor resolves visor directly there; the
+ * folder also goes last on PATH, so agent shells fall back to it only when nothing earlier
+ * provides the command. `bundle.skills` is only for setup to
+ * install from; Visor reads skills from the owner's folder.
+ */
+export const backendEnvironment = (
+  account: OwnerAccount,
+  executable = process.execPath,
+  env: NodeJS.ProcessEnv = process.env,
+  bundle: AppBundle = {},
+) => {
+  const { home } = account;
+
+  if (!isAbsolute(home) || /\p{Cc}/u.test(home)) {
+    throw new Error('Backend startup requires an absolute home directory.');
+  }
+
+  if (!isAbsolute(executable) || /\p{Cc}/u.test(executable)) {
+    throw new Error('Backend startup requires an absolute runtime executable.');
+  }
+
+  return {
+    HOME: home,
+    // The folders Visor looks for tools in, as setup does, so what it finds is what runs.
+    PATH: [
+      dirname(executable),
+      ...installFolders(home),
+      join(home, '.bun/bin'),
+      '/usr/bin',
+      '/bin',
+      '/usr/sbin',
+      '/sbin',
+      ...(bundle.tools ? [bundle.tools] : []),
+    ].join(':'),
+    TMPDIR: tmpdir(),
+    ...bundleEnvironment(bundle),
+    ...accountEnvironment(env, account),
+  };
+};
+
+const spawnDaemon = async (
+  options: BackendLaunchOptions & { log: number },
+  resolveAccount: () => Promise<OwnerAccount>,
+) => {
+  try {
+    const account = await resolveAccount();
+
+    await new Promise<void>((resolve, reject) => {
+      const executable = options.executable ?? process.execPath;
+
+      const child = spawn(
+        executable,
+        [
+          '--no-env-file',
+          options.daemonPath,
+          '--root',
+          options.root,
+          '--resources',
+          options.resourcesPath,
+        ],
+        {
+          cwd: options.resourcesPath,
+          env: backendEnvironment(
+            account,
+            executable,
+            process.env,
+            appBundle(options.resourcesPath),
+          ),
+          detached: true,
+          stdio: ['ignore', options.log, options.log],
+        },
+      );
+
+      child.once('error', reject);
+      child.once('spawn', () => {
+        child.unref();
+        resolve();
+      });
+    });
+  } catch (error) {
+    logger.error('The backend process could not start: {error}', { error });
+    throw new Error(
+      'Backend process could not start. Check the runtime executable and resource directory.',
+      { cause: error },
+    );
+  }
+};
+
+const launchWithPrivateLog = async (
+  options: BackendLaunchOptions,
+  root: string,
+  uid: number,
+  dependencies: LaunchDependencies,
+) => {
+  const log = await open(
+    join(root, 'backend.log'),
+    constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
+    0o600,
+  );
+
+  try {
+    const stat = await log.stat();
+
+    if (!stat.isFile() || stat.uid !== uid || (stat.mode & 0o077) !== 0 || stat.nlink !== 1) {
+      throw new Error('Backend log is not a private owned file.');
+    }
+
+    const daemon = { ...options, root, log: log.fd };
+
+    await (dependencies.spawn
+      ? dependencies.spawn(daemon)
+      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount));
+  } finally {
+    await log.close();
+  }
+};
+
+const waitForBackend = async (
+  connect: typeof connectBackend,
+  identity: { root: string; database: string },
+  timeoutMs: number,
+) => {
+  const deadline = Date.now() + timeoutMs;
+
+  do {
+    const client = await connect(identity);
+
+    if (client) {
+      return client;
+    }
+
+    await Bun.sleep(100);
+  } while (Date.now() < deadline);
+
+  throw new Error(
+    'Backend did not become available. Check the private backend log and port configuration.',
+  );
+};
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
+
+// A reinstall replaces the app under a backend left running in the background, which then serves a
+// page whose assets are gone. A backend from this same install path but an older file gives way; one
+// run from anywhere else, like a checkout's `backend:start`, stays.
+const outdated = async (backend: BackendClient, options: BackendLaunchOptions) => {
+  const current = await daemonFile(options.daemonPath);
+
+  return Boolean(
+    current &&
+    backend.daemon &&
+    backend.daemon.path === current.path &&
+    backend.daemon.file !== current.file,
+  );
+};
+
+/** Stops an outdated backend and waits for its process to end. */
+const retire = async (backend: BackendClient, timeoutMs: number) => {
+  try {
+    await backend.shutdown();
+  } catch {
+    // It only refuses when it's already stopping or broken, so it can't serve this window either.
+    throw new Error('The previous backend could not stop. Quit Visor and open it again.');
+  }
+
+  const deadline = Date.now() + timeoutMs;
+
+  while (alive(backend.pid)) {
+    if (Date.now() > deadline)
+      throw new Error('The previous backend did not stop. Check the private backend log.');
+
+    await Bun.sleep(100);
+  }
+};
+
+export const ensureBackend = async (
+  options: BackendLaunchOptions,
+  dependencies: LaunchDependencies = {},
+): Promise<BackendClient> => {
+  for (const path of [options.root, options.resourcesPath, options.daemonPath]) {
+    if (!isAbsolute(path) || /\p{Cc}/u.test(path)) {
+      throw new Error('Backend startup requires explicit absolute paths.');
+    }
+  }
+
+  const uid = process.getuid?.();
+
+  if (uid === undefined) {
+    throw new Error('Backend startup requires an OS filesystem owner.');
+  }
+
+  await mkdir(options.root, { recursive: true, mode: 0o700 });
+  await privateStat(options.root, 'directory', uid);
+
+  const root = await realpath(options.root);
+  const identity = { root, database: join(root, PROFILE_DATABASE) };
+  const connect = dependencies.connect ?? connectBackend;
+  const existing = await connect(identity);
+  const timeoutMs = dependencies.timeoutMs ?? 15000;
+
+  if (existing) {
+    if (!(await outdated(existing, options))) return existing;
+
+    await retire(existing, timeoutMs);
+  }
+
+  await launchWithPrivateLog(options, root, uid, dependencies);
+
+  return waitForBackend(connect, identity, timeoutMs);
+};

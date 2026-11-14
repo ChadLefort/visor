@@ -1,0 +1,1022 @@
+@import '@visor/ui/assets/styles/styles.css';
+
+:root[data-window-translucent]
+  :is(
+    [data-placement],
+    .finder,
+    .command-palette,
+    .key-guide-modal,
+    .which-key,
+    .confirm-modal,
+    .editor-modal,
+    .bottom-sheet,
+    .settings-leave-modal,
+    .form-modal,
+    .pi-fork-modal,
+    .checks-modal,
+    .diff-modal,
+    .artifact-modal,
+    .agent-sheet,
+    .image-preview,
+    .pick-markup,
+    .side-sheet,
+    .sheet-pull-panel,
+    .pull-panel-frame[data-expanded],
+    .slash-menu,
+    .toast,
+    .mention-list,
+    [data-vim-prompt]
+  ) {
+  --bg: var(--bg-solid);
+  --sidebar: var(--sidebar-solid);
+  --panel: var(--panel-solid);
+  --panel-dark: var(--panel-dark-solid);
+}
+
+/* Toasts sit under the pinned top bar (52px, in conversation/assets/layout.css), or the row that
+   takes its place, and clear of it. Phones show them at the foot instead. */
+@media (min-width: 761px) {
+  :root {
+    --toast-inset-top: calc(52px + var(--space-4));
+  }
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 50;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-150%);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  /* An iPhone on its side is wide enough for this layout, with the Dynamic Island on one side. */
+  padding-right: var(--safe-right);
+  padding-left: var(--safe-left);
+}
+
+/* Phones in portrait make room for the home indicator where it matters; sideways, all of it does. */
+@media (min-width: 761px) {
+  .app-shell {
+    padding-bottom: var(--safe-bottom);
+  }
+}
+
+.sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border-subtle);
+  padding: 30px 18px 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  padding: 0 9px 30px;
+}
+
+.brand-icon {
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  width: 31px;
+  height: 35px;
+}
+
+.nav-heading {
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.ticket-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.ticket-heading .nav-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subtle-count {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.6 var(--mono);
+  letter-spacing: 0;
+}
+
+/* A folded list stays folded, even where a layout gives the list its own display. */
+.ticket-list[hidden] {
+  display: none;
+}
+
+.ticket-list {
+  overflow-y: auto;
+  margin: 0 -7px;
+  padding: 0 7px;
+  min-height: 110px;
+  max-height: calc(100dvh - 600px);
+  flex: 1;
+}
+
+.ticket-item {
+  display: block;
+  width: 100%;
+  background: none;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.ticket-item:hover {
+  background: var(--panel-light);
+}
+
+.ticket-item.selected {
+  background: color-mix(in srgb, var(--panel-light) 94%, var(--accent));
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.ticket-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ticket-item-top > .mono {
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.2px;
+}
+
+.selected .ticket-item-top > .mono {
+  color: var(--teal);
+}
+
+.ticket-summary {
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 6px 0 9px;
+}
+
+.ticket-item-stage {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--dim);
+  text-transform: capitalize;
+}
+
+/* A chat's line about another instance quotes its name and a chat's title as they are. */
+.ticket-item-stage.chat-linked-detail {
+  text-transform: none;
+}
+
+.sidebar-empty {
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--dim);
+  padding: 18px 10px;
+}
+
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  height: 66px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--pinned-bar);
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.breadcrumbs strong {
+  color: var(--text);
+  font-weight: 450;
+}
+
+.topbar-project {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  margin-left: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A tint rather than a surface, so it sits right on a project's colored or see-through top bar. */
+.topbar-project[data-hovered],
+.topbar-project[data-pressed],
+.topbar-project[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.connection-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--yellow);
+}
+
+.connection-state.connected {
+  color: var(--dim);
+}
+
+.connection-state.connected svg {
+  color: var(--teal);
+}
+
+/* Phones only: there the top bar has no room, so a lasting drop floats over the page instead. */
+.connection-pill {
+  display: none;
+}
+
+.desktop-development-overview {
+  min-width: 0;
+  margin: 0 auto 0 var(--space-6);
+}
+
+.workspace-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.workspace-summary > div,
+.summary-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.workspace-summary > div > svg,
+.summary-badge > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.workspace-summary > :nth-child(2) > svg {
+  color: var(--warning);
+}
+
+button.summary-badge {
+  border: 0;
+  cursor: pointer;
+}
+
+button.summary-badge[data-hovered],
+button.summary-badge[data-pressed] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.workspace-summary strong {
+  color: var(--text);
+  font: 500 var(--text-sm) var(--mono);
+}
+
+.workspace-summary time {
+  color: var(--dim);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .workspace-summary .jira-summary,
+  .workspace-summary time {
+    display: none;
+  }
+}
+
+.main-content {
+  max-width: 1560px;
+  padding: 37px 38px 0;
+  margin: 0 auto;
+}
+
+.active-run {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--sidebar);
+  overflow: hidden;
+  box-shadow: 0 8px 35px #0000000c;
+}
+
+.ticket-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  background: currentColor;
+  border-radius: var(--radius-sm);
+  position: relative;
+  isolation: isolate;
+  padding: 4px 7px;
+}
+
+.run-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+}
+
+.conversation-panel {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-dark);
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 23px;
+  border-bottom: 1px solid var(--border-subtle);
+  min-height: 51px;
+}
+
+.panel-heading > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--dim);
+}
+
+.panel-heading h2 {
+  font-size: 11px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.timeline {
+  flex: 1;
+  overflow-y: auto;
+  height: 490px;
+  padding: 21px 24px 12px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  min-height: 270px;
+}
+
+.message {
+  display: flex;
+  gap: 11px;
+  margin-bottom: 24px;
+}
+
+.message-avatar {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+}
+
+/* Both avatars share the tile's corner and border, so the photo and the mark read as one size. */
+.agent-avatar {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* The mark fills the tile about as much as it does the app icon, so the sphere reads at a glance. */
+.agent-avatar > svg {
+  width: 84%;
+  height: auto;
+}
+
+.user-avatar {
+  color: var(--purple);
+  background: color-mix(in srgb, var(--purple) 18%, var(--panel-solid));
+  border: 1px solid var(--border);
+}
+
+/* Until the owner adds a photo, their initials fill the tile. */
+.user-initials {
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.message-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 40%, var(--muted));
+  line-height: 1.85;
+}
+
+.conversation-bottom {
+  margin-top: auto;
+  padding: 0 20px 15px;
+}
+
+.composer-wrap {
+  margin: 0;
+}
+
+.pending-messages {
+  border: 1px solid color-mix(in srgb, var(--yellow) 14%, transparent);
+  background: color-mix(in srgb, var(--yellow) 3%, transparent);
+  padding: 8px 6px 6px 10px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+
+.pending-messages ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: var(--yellow);
+}
+
+.pending-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pending-message-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-message-when {
+  flex-shrink: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pending-message .pending-cancel {
+  flex-shrink: 0;
+  padding: 4px 10px;
+}
+
+.latest-button {
+  position: absolute;
+  bottom: 185px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  background: var(--panel-light);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-popover);
+  font-size: 10px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.run-header > .notice {
+  margin-top: 15px;
+}
+
+.active-run > .notice {
+  margin: 12px 20px;
+}
+
+@media (min-width: 1600px) {
+  .main-content {
+    padding-top: 45px;
+  }
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr) 315px;
+  }
+  .timeline {
+    height: 540px;
+  }
+  .sidebar {
+    width: 265px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 220px;
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .brand {
+    font-size: 16px;
+    padding-left: 5px;
+    gap: 5px;
+  }
+  .main-content {
+    padding: 28px 24px 0;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+  .timeline {
+    padding: 18px;
+  }
+  .panel-heading {
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline {
+    height: 430px;
+  }
+  .conversation-bottom {
+    padding: 0 20px 15px;
+  }
+  .ticket-list {
+    max-height: calc(100dvh - 600px);
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    display: block;
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+    width: 100%;
+    padding: 17px 18px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    padding: 0;
+    font-size: 17px;
+    gap: 9px;
+  }
+  .sidebar > .nav-heading,
+  .workspace-nav {
+    display: none;
+  }
+  .ticket-heading {
+    margin: 17px 0 7px;
+  }
+  .ticket-list {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 0;
+    max-height: none;
+    padding: 3px 0 7px;
+    margin: 0;
+  }
+  .ticket-item {
+    flex: 0 0 170px;
+    padding: 9px 10px;
+    margin: 0;
+    border-color: var(--border-subtle);
+  }
+  .ticket-summary {
+    font-size: 11px;
+    -webkit-line-clamp: 1;
+    margin: 5px 0;
+  }
+  .ticket-item-stage {
+    font-size: 9px;
+  }
+  .ticket-item-top > .mono {
+    font-size: 9px;
+  }
+  .search-field {
+    margin: 0 0 7px;
+    padding: 7px 9px;
+  }
+  .search-field input {
+    font-size: 11px;
+  }
+  .sidebar-empty {
+    padding: 8px 0;
+    text-align: left;
+  }
+  .topbar {
+    height: 49px;
+    padding: 0 18px;
+  }
+  .topbar-actions {
+    gap: 12px;
+  }
+  .breadcrumbs {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .connection-state {
+    font-size: 9px;
+  }
+  .main-content {
+    padding: 25px 17px 0;
+  }
+  .panel-heading {
+    padding: 15px;
+  }
+  .timeline {
+    height: 450px;
+    padding: 18px 14px;
+  }
+  .message {
+    gap: 8px;
+  }
+  .message-text {
+    font-size: 11px;
+  }
+  .message-avatar {
+    height: 25px;
+    width: 25px;
+  }
+  .conversation-bottom {
+    padding: 0 12px 12px;
+  }
+  .empty-state {
+    padding: 55px 20px;
+  }
+  .empty-state h2 {
+    font-size: 23px;
+  }
+  .empty-state > p {
+    font-size: 11px;
+  }
+  .notice {
+    font-size: 10px;
+    padding: 10px;
+    gap: 7px;
+  }
+  .notice .text-button {
+    font-size: 9px;
+    white-space: normal;
+  }
+}
+
+/* The ticket list folds away from its heading, and stays as the owner left it. */
+.ticket-heading-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ticket-heading-toggle[data-hovered] {
+  color: var(--text);
+}
+
+.ticket-heading-toggle[data-focus-visible] {
+  border-radius: var(--radius-xs);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ticket-heading-chevron {
+  margin-left: -4px;
+  transition: transform 120ms ease;
+}
+
+.ticket-heading-toggle[aria-expanded='true'] .ticket-heading-chevron {
+  transform: rotate(90deg);
+}
+
+/* Sizes for the shell, conversation and sign-in page at each window width. */
+.brand {
+  font-size: 22px;
+  gap: 13px;
+}
+.brand-icon {
+  color: var(--text);
+}
+.brand-icon {
+  width: 34px;
+  height: 38px;
+}
+.sidebar {
+  width: 310px;
+  padding: 28px 20px 20px;
+  overflow-y: auto;
+}
+.ticket-summary {
+  font-size: var(--meta-size);
+}
+.search-field {
+  padding: 10px;
+}
+.ticket-list {
+  max-height: none;
+  min-height: 140px;
+}
+.ticket-item {
+  padding: 13px 12px;
+}
+.ticket-item-top > .mono,
+.ticket-item-stage {
+  font-size: var(--meta-size);
+}
+.ticket-summary {
+  line-height: 1.55;
+}
+.ticket-item-stage {
+  gap: 7px;
+}
+.sidebar-empty {
+  font-size: 12px;
+  gap: 5px;
+}
+
+.topbar {
+  height: 76px;
+}
+.breadcrumbs,
+.connection-state {
+  font-size: var(--meta-size);
+}
+.ticket-key {
+  font-size: var(--meta-size);
+}
+.status {
+  padding: 5px 9px;
+  font-size: var(--meta-size);
+}
+.run-workspace {
+  grid-template-columns: minmax(0, 1fr) 335px;
+}
+.panel-heading {
+  min-height: 65px;
+  padding: 18px 24px;
+  flex-wrap: wrap;
+}
+.panel-heading h2 {
+  font-size: var(--body-size);
+}
+.timeline {
+  height: 650px;
+  min-height: 450px;
+  padding: 25px 24px;
+}
+/* The message list scrolls inside its panel, so its ring draws inside. */
+.timeline:focus-visible {
+  outline-offset: -2px;
+}
+.message {
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.message-avatar {
+  height: 30px;
+  width: 30px;
+}
+.message-text {
+  font-size: var(--body-size);
+  line-height: 1.7;
+}
+.conversation-bottom {
+  padding: 0 24px 20px;
+}
+.pending-messages,
+.latest-button {
+  font-size: var(--meta-size);
+}
+.latest-button {
+  bottom: 235px;
+  padding: 9px 14px;
+}
+
+@media (min-width: 1600px) {
+  .sidebar {
+    width: 320px;
+  }
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr) 355px;
+  }
+  .timeline {
+    height: 720px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 285px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 10px;
+  }
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .run-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline {
+    height: 600px;
+    flex: initial;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 20px 18px 12px;
+  }
+  .brand {
+    font-size: 22px;
+    gap: 13px;
+  }
+  .ticket-heading {
+    margin-top: 22px;
+  }
+  .ticket-list {
+    min-height: 0;
+    max-height: none;
+    padding: 4px 0 9px;
+  }
+  .ticket-item {
+    flex-basis: 235px;
+    padding: 12px;
+  }
+  .ticket-item-top > .mono,
+  .ticket-item-stage {
+    font-size: var(--meta-size);
+  }
+  .ticket-summary {
+    font-size: var(--body-size);
+    -webkit-line-clamp: 2;
+    min-height: 49px;
+    margin: 8px 0 11px;
+  }
+  .search-field {
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .search-field input {
+    font-size: var(--body-size);
+  }
+  .topbar {
+    height: 64px;
+    padding: 0 18px;
+  }
+  .breadcrumbs {
+    gap: 8px;
+    font-size: var(--meta-size);
+  }
+  .topbar-actions {
+    gap: 10px;
+  }
+  .connection-state {
+    font-size: 13px;
+  }
+  .main-content {
+    padding-top: 28px;
+  }
+  .ticket-key {
+    font-size: 13px;
+  }
+  .panel-heading {
+    padding: 17px;
+  }
+  .timeline {
+    height: 570px;
+    min-height: 400px;
+    padding: 22px 15px;
+  }
+  .conversation-bottom {
+    padding: 0 13px 17px;
+  }
+  .latest-button {
+    bottom: 245px;
+  }
+}
+
+@media (max-width: 380px) {
+  .connection-state {
+    font-size: 12px;
+  }
+  .breadcrumbs {
+    gap: 6px;
+  }
+  .message {
+    gap: 8px;
+  }
+  .message-avatar {
+    width: 26px;
+    height: 26px;
+  }
+}

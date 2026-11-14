@@ -1,0 +1,128 @@
+.timeline-region {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.conversation-panel .timeline-region .timeline {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+@media (min-width: 761px) {
+  .conversation-panel .timeline-region .timeline {
+    padding-right: 32px;
+  }
+}
+/* Phones scroll by touch, and the rail's small ticks would only crowd the messages. */
+@media (max-width: 760px) {
+  .conversation-outline {
+    display: none;
+  }
+}
+.conversation-outline {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 24px;
+  max-height: min(120px, 100%);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+.conversation-outline::-webkit-scrollbar {
+  display: none;
+}
+.conversation-outline ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.conversation-outline li {
+  display: grid;
+  place-items: center;
+}
+.outline-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 4px;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--dim);
+}
+.outline-mark > span {
+  height: 2px;
+  width: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.outline-mark-stage {
+  color: var(--muted);
+}
+.outline-mark-stage > span {
+  width: 10px;
+}
+/* Older messages not read in yet: a dot above the first turn. */
+.outline-mark-earlier > span {
+  width: 4px;
+  height: 4px;
+}
+.outline-mark:hover,
+.outline-mark[data-focus-visible],
+.outline-mark[aria-current='location'] {
+  color: var(--text);
+}
+.outline-mark[aria-current='location'] > span {
+  width: 12px;
+}
+.outline-mark[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.outline-preview {
+  z-index: 100;
+  max-width: min(320px, calc(100vw - 64px));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-dark);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow-popover);
+}
+.conversation-bottom {
+  position: relative;
+}
+.conversation-navigation {
+  position: absolute;
+  inset: auto 0 100%;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 8px;
+  pointer-events: none;
+}
+.conversation-navigation .latest-button {
+  position: static;
+  transform: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+.conversation-navigation .latest-button:hover,
+.conversation-navigation .latest-button[data-focus-visible] {
+  background: var(--panel-light);
+  color: var(--text);
+  border-color: var(--border);
+}

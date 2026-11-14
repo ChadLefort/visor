@@ -1,0 +1,49 @@
+// Apart from the routes themselves, so the LAN proxy, which the desktop app bundles, doesn't
+// bring every keyed route's server code with it.
+import {
+  LINK_EXTENSION_AUTHORIZE,
+  LINK_EXTENSION_CAPTURE,
+  LINK_EXTENSION_CONVERSATIONS,
+} from '@visor/shared/browser-extension';
+import {
+  LINK_EXTENSION_CONTROL_EXECUTE,
+  LINK_EXTENSION_CONTROL_LIST,
+} from '@visor/shared/browser-extension-control';
+import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
+import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
+import {
+  LINK_ACCEPT_PATH,
+  LINK_BACKEND_PATH,
+  LINK_CHAT_PATH,
+  LINK_CHATS_PATH,
+  LINK_CLAIM_PATH,
+  LINK_FRAME_CHAT_PATH,
+  LINK_NOW_PATH,
+  LINK_RECORDS_PATH,
+  LINK_REPORT_PATH,
+  LINK_SYNC_PATH,
+} from '@visor/shared/link';
+import { PUSH_RELAY_PATH } from '@visor/shared/push';
+
+// Each keyed route with the one method it answers. keyed-routes.test.ts checks this against
+// `createKeyedRoutes`.
+export const KEYED_PATHS = new Map([
+  [HOME_ASSISTANT_VOICE_PATH, 'POST'],
+  [PUSH_RELAY_PATH, 'POST'],
+  [HOMEPAGE_STATUS_PATH, 'GET'],
+  [LINK_ACCEPT_PATH, 'POST'],
+  [LINK_SYNC_PATH, 'POST'],
+  [LINK_BACKEND_PATH, 'POST'],
+  [LINK_CLAIM_PATH, 'POST'],
+  [LINK_NOW_PATH, 'POST'],
+  [LINK_CHAT_PATH, 'POST'],
+  [LINK_CHATS_PATH, 'POST'],
+  [LINK_FRAME_CHAT_PATH, 'POST'],
+  [LINK_REPORT_PATH, 'POST'],
+  [LINK_RECORDS_PATH, 'POST'],
+  [LINK_EXTENSION_CONVERSATIONS, 'POST'],
+  [LINK_EXTENSION_CAPTURE, 'POST'],
+  [LINK_EXTENSION_AUTHORIZE, 'POST'],
+  [LINK_EXTENSION_CONTROL_LIST, 'POST'],
+  [LINK_EXTENSION_CONTROL_EXECUTE, 'POST'],
+]);

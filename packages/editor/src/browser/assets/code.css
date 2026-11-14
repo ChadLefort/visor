@@ -1,0 +1,623 @@
+/* The app shell gives Code the whole window (see code-mode in focus.css). */
+.code-browser {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sidebar);
+}
+
+.code-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-search-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.code-search-buttons kbd {
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+
+.code-tree-pane {
+  flex-direction: column;
+}
+
+.code-tree {
+  display: flex;
+  flex: 1 1000 auto;
+  min-width: 0;
+  min-height: min(240px, 100%);
+}
+
+.code-file-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.code-panes,
+.code-pane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.code-panes[data-direction='below'] {
+  flex-direction: column;
+}
+
+.code-pane {
+  flex-basis: 0;
+  flex-direction: column;
+  outline: none;
+}
+
+.code-panes[data-direction] > .code-pane {
+  container-type: inline-size;
+}
+
+.code-panes[data-direction] > .code-pane:first-child {
+  flex: 0 0 var(--code-split-size);
+}
+
+.code-panes > .diff-tree-resize {
+  flex: 0 0 6px;
+}
+
+.code-panes > .diff-tree-resize[data-axis='y'] {
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  cursor: row-resize;
+}
+
+.code-panes > .diff-tree-resize[data-axis='y']::after {
+  inset: -3px 0;
+}
+
+.code-panes > .diff-tree-resize[data-axis='y']:hover,
+.code-panes > .diff-tree-resize[data-axis='y'][data-dragging],
+.code-panes > .diff-tree-resize[data-axis='y']:focus-visible {
+  border-top-color: var(--accent);
+}
+
+/* As Vim dims a window's status line once the cursor's in the other. */
+.code-panes[data-direction] > .code-pane:not([data-active]) .code-status {
+  color: var(--dim);
+}
+
+.code-pane > .terminal-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--terminal-background, var(--panel-solid));
+}
+
+.file-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The cursor, line number and command box take the Vim mode's color, as the composer's ring does. */
+.file-editor[data-vim='normal'],
+.file-editor[data-vim='command'] {
+  --vim-mode-color: var(--info);
+}
+
+.file-editor[data-vim='insert'] {
+  --vim-mode-color: var(--accent);
+}
+
+.file-editor[data-vim^='visual'],
+.file-editor[data-vim='search'] {
+  --vim-mode-color: var(--yellow);
+}
+
+/* Vim's own messages, like "3 lines yanked", in the app's colors. Vim sets their red inline. */
+.file-editor .cm-editor .cm-panels-bottom {
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.file-editor .cm-vim-message {
+  color: var(--muted) !important;
+  font-size: var(--text-sm);
+}
+
+/* Vim's prompt floats near the top of the file, as LazyVim's Noice does, drawn like the command
+   palette's search row, with the mode's color. */
+.file-editor .cm-editor .cm-panels.cm-panels-bottom:has([data-vim-prompt]) {
+  position: absolute;
+  top: var(--space-8);
+  left: 50%;
+  z-index: 10;
+  width: min(760px, 86%);
+  border: 0;
+  background: transparent;
+  transform: translateX(-50%);
+}
+
+.file-editor .cm-vim-panel:has([data-vim-prompt]) {
+  padding: 0;
+  background: transparent;
+}
+
+.file-editor [data-vim-prompt] {
+  display: flex;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--vim-mode-color);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.file-editor [data-vim-prompt] > div {
+  min-width: 0;
+}
+
+.file-editor [data-vim-prompt] span:has(> input) {
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-family: inherit !important;
+}
+
+.file-editor-prompt-icons {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--vim-mode-color);
+}
+
+.file-editor-prompt-icons svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.file-editor [data-vim-prompt] input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.file-editor [data-vim-prompt] input::placeholder {
+  color: var(--muted);
+}
+
+.file-editor [data-vim-prompt] kbd {
+  flex-shrink: 0;
+  padding: 1px var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font: var(--text-xs) var(--mono);
+  white-space: nowrap;
+}
+
+/* As wide as what's visible, past the gutter, however long the file's lines make the content. */
+.file-editor .cm-scroller {
+  container-type: inline-size;
+}
+
+.review-comment-status {
+  margin-inline-start: var(--space-2);
+  color: var(--muted);
+}
+
+.file-editor-comment {
+  position: sticky;
+  left: var(--comment-gutter, 0px);
+  box-sizing: border-box;
+  width: calc(100cqw - var(--comment-gutter, 0px));
+  cursor: auto;
+}
+
+/* Lined up with the code, as a diff's are. */
+.review-line-thread.file-editor-comment {
+  padding-inline-start: 6px;
+}
+
+/* Comments on one line are one thread, as in a diff, though each has its own place among the lines. */
+.review-line-thread.file-editor-comment + .file-editor-comment {
+  padding-top: 0;
+}
+
+.file-editor [data-vim-prompt] .file-editor-prompt-target {
+  overflow: hidden;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 50%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-tabs {
+  flex-shrink: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+  scrollbar-width: none;
+}
+
+.code-tabs ul {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-tabs li {
+  display: flex;
+  align-items: center;
+  border-inline-end: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.code-tabs li[data-active] {
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* What the other pane's showing. */
+.code-tabs li[data-beside] {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.code-tabs li[data-dragging] {
+  opacity: 0.5;
+}
+
+.code-tabs li[data-drop-target] {
+  background: color-mix(in srgb, var(--panel) 80%, var(--accent));
+}
+
+.code-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  max-width: 260px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .code-tab {
+    min-height: 44px;
+  }
+}
+
+.code-tab[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.code-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-tab small {
+  color: var(--dim);
+}
+
+.code-tab-dirty {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+}
+
+.code-tab-close {
+  width: 26px;
+  height: 26px;
+  margin-inline-end: var(--space-1);
+  color: var(--dim);
+}
+
+.file-editor-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.file-editor-surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.file-editor-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: var(--space-6);
+  background: var(--panel);
+  outline: none;
+}
+
+/* The window's glass look makes the panel see-through, so the file under the preview is hidden
+   while it shows. Hidden, not removed: its edits, cursor and undo are all there on the way back. */
+.file-editor-body:has(> .file-editor-preview) > .file-editor-surface {
+  visibility: hidden;
+}
+
+.file-editor-preview > img {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.file-editor-preview:focus-visible,
+.code-image-view:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.code-image-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+/* The whole picture, however big, with no scrolling, and small ones at their own size. */
+.code-image {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: var(--space-4);
+}
+
+.code-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.file-editor-dirty {
+  flex-shrink: 0;
+  color: var(--yellow);
+}
+
+.file-editor-error {
+  overflow: hidden;
+  color: var(--danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-editor-conflict {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--red);
+}
+
+.file-editor-conflict .button {
+  min-height: 24px;
+  padding-block: 0;
+  font-size: var(--text-xs);
+}
+
+.code-status {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--muted);
+  font: var(--text-xs) var(--mono);
+}
+
+/* Small enough to sit inside the line without crowding what's next to them. */
+.code-status .icon-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: var(--space-1);
+}
+
+.code-status .icon-button + .icon-button {
+  margin-left: calc(var(--space-2) - var(--space-3));
+}
+
+.code-status-path {
+  margin-right: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-status-position {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* What the file is, beside where the cursor is in it. */
+.code-status-facts {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-3);
+  margin-left: auto;
+  color: var(--dim);
+}
+
+.code-status-facts + .code-status-position {
+  margin-left: 0;
+}
+
+/* A narrow pane keeps the file's name and the cursor, as a phone's status line does. */
+@container (max-width: 760px) {
+  .code-status-facts {
+    display: none;
+  }
+
+  .code-status-facts + .code-status-position {
+    margin-left: auto;
+  }
+}
+
+.code-unavailable {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 760px) {
+  .code-search-buttons kbd {
+    display: none;
+  }
+
+  /* Icons alone keep the buttons on one line; the labels still name them. The folder takes a line
+     of its own below them, where its name has room to read. */
+  .code-toolbar {
+    gap: var(--space-2);
+  }
+
+  .code-toolbar .code-folder-select {
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+  }
+
+  .code-toolbar .code-folder-trigger {
+    width: 100%;
+  }
+
+  .code-search-buttons {
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  .code-toolbar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The diff swaps its tree for a select on phones; here the toggle flips tree and file. */
+  .code-toolbar .diff-tree-toggle {
+    display: inline-flex;
+  }
+
+  /* Phones show the tree or the file, never both. */
+  .code-content[data-tree='open'] .diff-file-tree-pane {
+    display: flex;
+    flex: 1;
+  }
+
+  .code-content[data-tree='open'] .code-file-pane {
+    display: none;
+  }
+
+  .code-file-pane {
+    flex: 1;
+  }
+
+  /* The status line and the tree's last rows stay above the home indicator. */
+  .code-status {
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .code-status-facts {
+    display: none;
+  }
+
+  .code-status-facts + .code-status-position {
+    margin-left: auto;
+  }
+
+  /* What's said and where the cursor is, rather than run off the edge. */
+  .code-status-total {
+    display: none;
+  }
+
+  .code-content[data-tree='open'] .diff-file-tree-pane {
+    padding-bottom: var(--safe-bottom);
+  }
+}
+
+/* A file or folder on its way, sized like the code view. */
+.code-file-skeleton {
+  flex: 1;
+  padding: var(--space-3) 0;
+  overflow: hidden;
+}
+
+/* Phones open the tree on its own, so the skeleton shows only the file. */
+@media (max-width: 760px) {
+  .code-content-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .code-content-skeleton > :not(.code-file-pane) {
+    display: none;
+  }
+}
+
+.file-editor-read-only {
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}

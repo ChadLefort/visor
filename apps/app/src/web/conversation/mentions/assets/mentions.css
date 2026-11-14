@@ -1,0 +1,165 @@
+/* A mention inside text, on a quiet tint; its name sets the baseline, so it sits on the line. */
+.inline-mention {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 6px 0 4px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-active);
+  color: var(--text);
+  line-height: 1.45;
+  vertical-align: baseline;
+}
+
+.inline-mention > svg,
+.inline-mention > .instance-badge {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.inline-mention-name {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.inline-mention-level {
+  color: var(--muted);
+}
+
+.inline-mention[data-mention='file'] .inline-mention-name {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+/* A file shows its name, and its whole path on hover or, opening it by keyboard, on focus. */
+.inline-mention-folder {
+  display: none;
+}
+
+.inline-mention-link:focus-visible .inline-mention-folder {
+  display: inline;
+}
+
+/* A file mention in a sent message opens the file. */
+.inline-mention-link {
+  border-radius: var(--radius-xs);
+  color: inherit;
+  text-decoration: none;
+}
+
+.inline-mention-link:hover .inline-mention {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+
+.inline-mention-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* The list scrolls inside the menu's cap, so the hint under it always shows. */
+.slash-menu.mention-menu {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mention-menu [role='listbox'] {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mention-menu-status {
+  flex-shrink: 0;
+}
+
+/* A finger needs a whole row to aim at. */
+@media (pointer: coarse) {
+  .mention-menu .slash-option {
+    min-height: 44px;
+  }
+}
+
+.mention-menu-heading,
+.mention-menu-status {
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.mention-menu-heading {
+  padding-bottom: var(--space-1);
+}
+
+.mention-menu [role='group'] {
+  display: grid;
+  grid-template-columns: fit-content(45%) max-content minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.mention-menu-heading,
+.mention-menu .slash-option {
+  grid-column: 1 / -1;
+}
+
+.mention-menu .slash-option {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-width: 0;
+}
+
+.mention-menu .slash-description {
+  grid-column: 2 / -1;
+}
+
+.mention-menu-scope {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.mention-menu-scope + .slash-description {
+  grid-column: 3;
+}
+
+.mention-menu .slash-option > .inline-mention {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.mention-menu .inline-mention > :first-child {
+  flex-shrink: 0;
+  align-self: center;
+  width: 16px;
+}
+
+.mention-menu .agent-glyph {
+  display: inline-flex;
+  justify-content: center;
+  margin-right: 0;
+}
+
+/* The instance's badge, as everywhere else, at the size of the menu's other marks. */
+.mention-menu .instance-badge {
+  height: 16px;
+}
+
+.mention-menu .inline-mention-name {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A chat started on an instance sits under that instance's row. */
+.mention-menu .slash-option > .inline-mention[data-mention='conversation'] {
+  padding-left: var(--space-4);
+  color: var(--muted);
+}

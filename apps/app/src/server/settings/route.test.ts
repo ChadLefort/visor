@@ -1,0 +1,152 @@
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
+
+import { Hono } from 'hono';
+
+import { type ApiEnv, failure } from '@/lib/http/middleware.server';
+import { createLocalFixture } from '@/server/auth/local.fixture';
+
+import { createSettingsRepository } from './repository';
+import { createSettingsRoutes } from './route';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  mock.restore();
+
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+it('saves a partial settings request with defaults and keeps new input validation strict', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const repository = await createSettingsRepository(f.store);
+
+  const app = new Hono<ApiEnv>().onError(failure).route(
+    '/api',
+    createSettingsRoutes({
+      auth: f.auth,
+      actions: {
+        read: async () => (await repository.read()).settings,
+        snapshot: repository.read,
+        update: repository.update,
+      },
+    }),
+  );
+
+  const send = (settings: unknown, revision = 1) =>
+    app.request('/api/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ revision, settings }),
+    });
+
+  const response = await send({ workflowDefaultMode: 'auto' });
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    revision: 2,
+    settings: { workflowDefaultMode: 'auto', port: 4310 },
+  });
+  expect((await repository.read()).settings.workflowDefaultMode).toBe('auto');
+
+  for (const settings of [null, [], { jiraIntervalMs: 1 }, { secret: 'private' }])
+    expect((await send(settings, 2)).status).toBe(400);
+
+  expect((await send({}, 1.5)).status).toBe(400);
+  expect((await repository.read()).revision).toBe(2);
+});
+
+it('clears existing optional overrides through empty strings in settings requests', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const repository = await createSettingsRepository(f.store);
+  const initial = await repository.read();
+
+  let saved = await repository.update({
+    revision: initial.revision,
+    settings: {
+      ...initial.settings,
+      jiraWorkspace: '/fixture/jira',
+      worktreeRoot: '/fixture/worktrees',
+      instanceName: 'Fixture Visor',
+    },
+  });
+
+  const app = new Hono<ApiEnv>().onError(failure).route(
+    '/api',
+    createSettingsRoutes({
+      auth: f.auth,
+      actions: {
+        read: async () => (await repository.read()).settings,
+        snapshot: repository.read,
+        update: repository.update,
+      },
+    }),
+  );
+
+  for (const key of ['jiraWorkspace', 'worktreeRoot', 'instanceName'] as const) {
+    expect(saved.settings[key]).toBeTruthy();
+
+    const response = await app.request('/api/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        revision: saved.revision,
+        settings: { ...saved.settings, [key]: '' },
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).settings).not.toHaveProperty(key);
+
+    const reopened = await createSettingsRepository(f.store);
+
+    saved = await reopened.read();
+    expect(saved.settings[key]).toBeUndefined();
+  }
+});
+
+it('requires a password for a network binding and preserves metadata failures as service failures', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const repository = await createSettingsRepository(f.store);
+  const saved = await repository.read();
+  const update = mock(repository.update);
+
+  const app = new Hono<ApiEnv>().onError(failure).route(
+    '/api',
+    createSettingsRoutes({
+      auth: f.auth,
+      actions: { read: async () => saved.settings, snapshot: repository.read, update },
+    }),
+  );
+
+  const send = (host: string) =>
+    app.request('/api/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ revision: saved.revision, settings: { ...saved.settings, host } }),
+    });
+
+  const refused = await send('0.0.0.0');
+
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toMatchObject({
+    error: 'Configure an owner password before enabling network access.',
+  });
+  expect(update).not.toHaveBeenCalled();
+  spyOn(f.auth, 'metadata').mockRejectedValue(new Error('private metadata failure'));
+
+  const unavailable = await send('127.0.0.1');
+
+  expect(unavailable.status).toBe(500);
+  expect(await unavailable.text()).not.toContain('password');
+  expect(update).not.toHaveBeenCalled();
+  expect((await repository.read()).revision).toBe(saved.revision);
+});

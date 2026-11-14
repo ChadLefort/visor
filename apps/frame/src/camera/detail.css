@@ -1,0 +1,137 @@
+/*
+ * A camera on its own: its live video on the left, as tall as the screen allows; the last ring and
+ * motion, today's list and the doorbell's settings beside it, each a panel of its own.
+ */
+
+.camera-detail-video {
+  display: flex;
+  flex: none;
+  width: 520px;
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  overflow: hidden;
+}
+
+.camera-detail-video .camera-live {
+  border-radius: 0;
+}
+
+.camera-detail-side {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.camera-lasts {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+}
+
+.camera-last,
+.camera-today,
+.camera-settings {
+  padding: 18px var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.camera-last {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.camera-last h2,
+.camera-today h2 {
+  color: var(--dim);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.camera-last-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+}
+
+.camera-last-time.is-ring,
+.camera-today li.is-ring {
+  color: var(--warning);
+}
+
+.camera-today {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.camera-today ul {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.camera-today li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.camera-today li:last-child {
+  border-bottom: 0;
+}
+
+.camera-today-name {
+  flex: 1 1 auto;
+  color: var(--text);
+}
+
+.camera-today time {
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 16px;
+}
+
+.camera-today-empty {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.camera-settings {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.camera-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 17px;
+}
+
+.camera-setting > span {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.camera-setting small {
+  color: var(--dim);
+  font-size: 16px;
+}

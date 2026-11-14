@@ -1,0 +1,924 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.chip.is-on {
+  border-color: var(--accent-border);
+  background: var(--panel-light);
+  color: var(--accent);
+}
+
+.tile {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-4) 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  contain: content;
+}
+
+.tile.is-on {
+  border-color: var(--border-strong);
+  background: var(--panel-light);
+}
+
+.tile.is-alert {
+  border-color: var(--warning-border);
+}
+
+/* Climate and media: a head with the name, and the controls; in a row when wide, stacked else. */
+.tile.is-split {
+  gap: var(--space-3);
+}
+
+.tile.is-split.is-row {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tile-head {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 100%;
+}
+
+.tile-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.tile.is-split.is-row .tile-controls {
+  width: auto;
+}
+
+.tile.is-split:not(.is-row) .tile-controls {
+  margin-top: auto;
+}
+
+.tile-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: clamp(44px, 16cqmin, 64px);
+  height: clamp(44px, 16cqmin, 64px);
+  border-radius: var(--radius-md);
+  background: var(--panel-light);
+  color: var(--dim);
+}
+
+.tile-icon.is-small {
+  width: 40px;
+  height: 40px;
+}
+
+.tile-icon.is-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tile-icon.is-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.tile-icon.is-heat {
+  background: var(--panel-dark);
+  color: var(--orange);
+}
+
+.tile-icon.is-cool {
+  background: var(--panel-dark);
+  color: var(--blue);
+}
+
+.tile-icon.is-quiet {
+  color: var(--muted);
+}
+
+.tile-name {
+  margin-top: auto;
+  font-size: clamp(18px, 7cqmin, 28px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.tile-state {
+  color: var(--muted);
+  font-size: clamp(15px, 5cqmin, 20px);
+  line-height: 1.4;
+}
+
+.tile-state.is-warning {
+  color: var(--warning);
+}
+
+.tile-link,
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  text-align: left;
+}
+
+.tile-text {
+  min-height: 0;
+}
+
+.tile-link .tile-name,
+.tile-text .tile-name {
+  margin-top: 0;
+}
+
+.tile-target {
+  min-width: 64px;
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1;
+  text-align: center;
+}
+
+.round {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.round.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Detail screens */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.detail-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-5);
+  height: 104px;
+  padding: 0 var(--space-8);
+}
+
+.detail-title {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.detail-title h1 {
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.detail-header-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.detail-body {
+  display: flex;
+  flex-grow: 1;
+  gap: 48px;
+  min-height: 0;
+  padding: 0 var(--space-8) var(--space-8);
+}
+
+.detail-side {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 36px;
+  min-width: 0;
+  padding-top: var(--space-2);
+  overflow-y: auto;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.detail-section h2 {
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 48px;
+}
+
+.switch::before {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 64px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  content: '';
+}
+
+.switch.is-on::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 10px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform 0.12s ease-out;
+}
+
+.switch.is-on .switch-thumb {
+  background: var(--on-accent);
+  transform: translateX(28px);
+}
+
+/* The tall brightness bar: a finger sets it directly, so nothing scrolls under it. */
+.level {
+  position: relative;
+  touch-action: none;
+  flex: none;
+  width: 208px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 32px;
+  background: var(--panel-dark);
+  overflow: hidden;
+}
+
+.level-mark {
+  position: absolute;
+  background: var(--border-strong);
+  pointer-events: none;
+}
+
+.level-mark.is-x {
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.level-mark.is-y {
+  right: 25%;
+  left: 25%;
+  height: 2px;
+  margin-bottom: -1px;
+}
+
+.level-fill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform-origin: bottom;
+}
+
+.level-text {
+  position: absolute;
+  bottom: var(--space-6);
+  right: 0;
+  left: 0;
+  color: var(--text);
+  font-size: 48px;
+  font-weight: 300;
+  line-height: 1;
+  text-align: center;
+}
+
+.level-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.whites {
+  display: flex;
+  gap: 28px;
+}
+
+.white {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.white[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.white-swatch {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.white[aria-pressed='true'] .white-swatch {
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 7px var(--text);
+}
+
+.level-steps {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.preset {
+  flex: 1 1 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.preset.is-on {
+  border-color: var(--accent-border);
+  background: var(--panel-light);
+  color: var(--accent);
+}
+
+.neighbour {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 640px;
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.neighbour-name {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.neighbour .switch {
+  margin-left: auto;
+}
+
+.climate-main {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.climate-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.climate-status.is-heat {
+  color: var(--orange);
+}
+
+.climate-status.is-cool {
+  color: var(--blue);
+}
+
+.climate-status.is-quiet {
+  color: var(--muted);
+}
+
+/* Choices that don't fit one row: chips that wrap their names, never cut them short. */
+.choices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choices .segment {
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-dark);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.choices .segment.is-on {
+  border-color: transparent;
+  background: var(--panel-light);
+}
+
+.climate-target-row {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.climate-target {
+  width: 300px;
+  font-size: 184px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -6px;
+  text-align: center;
+}
+
+.climate-target.is-off {
+  color: var(--dim);
+}
+
+.climate-now {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.step:active {
+  background: var(--surface-active);
+}
+
+.climate-side {
+  overflow-y: auto;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 28px;
+  width: 440px;
+  padding: 28px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.stat-value {
+  color: var(--text);
+  font-size: 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-thumb {
+    transition: none;
+  }
+}
+
+.tile.is-split:not(.is-row) .tile-link,
+.tile.is-split:not(.is-row) .tile-text {
+  min-height: 0;
+}
+
+/* A short stacked card, like a speaker two rows high, keeps its controls inside. */
+.tile.is-split.is-short {
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+
+/* A vacuum's screen: the rooms to pick on the left, the robot, routines and settings beside. */
+.vacuum-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+/* The rooms take what the column has left above the routines, so a map fills it. */
+.vacuum-rooms-section {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.vacuum-heading {
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* The heading, and Draw an area or Pick rooms at its right. */
+.vacuum-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.vacuum-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.vacuum-room {
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.vacuum-room.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.vacuum-room-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.vacuum-room-actions span {
+  flex: 1 1 auto;
+}
+
+.vacuum-room-actions .card-action {
+  flex: none;
+  padding: 0 var(--space-4);
+}
+
+.vacuum-hero {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Many settings scroll; Clean and Dock stay under them. */
+.vacuum-side {
+  width: 512px;
+  overflow: hidden;
+}
+
+.vacuum-settings {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.vacuum-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 56px;
+}
+
+.vacuum-status {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.vacuum-routines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.vacuum-routine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-light);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.vacuum-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}
+
+.vacuum-actions .card-action {
+  min-height: 64px;
+  font-size: 19px;
+}
+
+/* The robot moves only while it works, and not at all for people who ask for less motion. */
+.robot-spin,
+.robot-sweep,
+.robot-alarm {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.robot-spin {
+  animation: robot-spin 0.7s linear infinite;
+}
+
+.robot-sweep {
+  animation: robot-spin 1.8s linear infinite;
+}
+
+.robot-bob {
+  animation: robot-bob 0.9s ease-in-out infinite;
+}
+
+.robot-floor {
+  animation: robot-floor 0.9s linear infinite;
+}
+
+.robot-breathe {
+  animation: robot-breathe 2.4s ease-in-out infinite;
+}
+
+.robot-home {
+  animation: robot-home 3.2s ease-in-out infinite;
+}
+
+.robot-alarm {
+  animation: robot-alarm 1.2s ease-in-out infinite;
+}
+
+@keyframes robot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes robot-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes robot-floor {
+  to {
+    transform: translateY(24px);
+  }
+}
+
+@keyframes robot-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes robot-home {
+  0% {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  75%,
+  100% {
+    transform: translateX(28px);
+  }
+}
+
+@keyframes robot-alarm {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot
+    :is(
+      .robot-spin,
+      .robot-sweep,
+      .robot-bob,
+      .robot-floor,
+      .robot-breathe,
+      .robot-home,
+      .robot-alarm
+    ) {
+    animation: none;
+  }
+}
+
+/* A vacuum's map: its rooms as panels, walls and furniture as the lines between, names on top. */
+.vacuum-map-place {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.vacuum-map {
+  position: relative;
+  flex: none;
+}
+
+.vacuum-map svg {
+  display: block;
+}
+
+.map-room {
+  fill: var(--panel-light);
+}
+
+.map-room.is-picked {
+  fill: var(--accent-soft);
+}
+
+.map-wall {
+  fill: var(--border);
+}
+
+.map-seam {
+  stroke: var(--border);
+  stroke-width: 0.6;
+}
+
+/* A name wraps within its room's width, so neighbours' names don't run together. */
+.map-room-name {
+  position: absolute;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: normal;
+  transform: translate(-50%, -50%);
+}
+
+.map-room-name.is-on {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.map-room-name:disabled {
+  color: var(--dim);
+}
+
+/* An area being drawn: the accent's tint, edged in the accent. */
+.map-zone {
+  fill: var(--accent);
+  fill-opacity: 0.22;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+}
+
+/* While drawing, the drag lands here, over the names, and doesn't scroll or zoom the page. */
+.vacuum-map-draw {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vacuum-map-robot {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* A wide card's arrow, level with its name and state rather than on the name's line. */
+.card-more.is-inline {
+  align-self: center;
+  margin: 0 0 0 auto;
+}

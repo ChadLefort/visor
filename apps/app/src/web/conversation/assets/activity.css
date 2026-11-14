@@ -1,0 +1,375 @@
+/* Each kind of work has its own color on its icon; red and teal stay for failed and running. */
+[data-kind='command'] {
+  --tool-kind: var(--info);
+}
+[data-kind='file'] {
+  --tool-kind: var(--cyan);
+}
+[data-kind='edit'] {
+  --tool-kind: var(--git-modified);
+}
+[data-kind='web'],
+[data-kind='mcp'] {
+  --tool-kind: var(--green);
+}
+.tool-batch {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 var(--space-3) 34px;
+}
+.tool-batch-toggle,
+.activity-disclosure > summary {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto 14px;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  cursor: pointer;
+}
+.tool-batch-toggle {
+  grid-template-columns: auto minmax(0, 1fr) auto 14px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.tool-batch-kinds {
+  display: flex;
+  gap: var(--space-1);
+}
+.tool-batch-kinds > svg {
+  color: var(--tool-kind, var(--dim));
+}
+.tool-batch-toggle[data-hovered],
+.activity-disclosure > summary:hover {
+  background: var(--surface-hover);
+}
+.tool-batch-toggle[data-focus-visible],
+.tool-batch-earlier[data-focus-visible],
+.activity-disclosure > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.tool-batch-toggle[aria-expanded='true'] > .activity-chevron {
+  transform: rotate(90deg);
+}
+.tool-batch-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-batch-failed {
+  color: var(--danger);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+/* The empty third column keeps the chevron at the end when nothing failed. */
+.tool-batch-toggle > .activity-chevron {
+  grid-column: 4;
+}
+.tool-batch-earlier {
+  display: block;
+  min-height: 28px;
+  margin-left: 34px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.tool-batch-earlier[data-hovered] {
+  color: var(--text);
+}
+.tool-batch-calls[data-grouped] {
+  margin-left: 15px;
+  padding-left: 7px;
+  border-left: 1px solid var(--border-subtle);
+}
+/* While Visor works only the latest few show, plus any the owner has open. */
+.tool-activity[data-earlier]:not(:has(> details[open])) {
+  display: none;
+}
+.tool-activity {
+  min-width: 0;
+  max-width: 100%;
+}
+.activity-disclosure > summary {
+  list-style: none;
+}
+/* An open path can wrap, so everything beside it stays on its first line. */
+.activity-disclosure[open] > summary {
+  align-items: start;
+}
+.activity-disclosure[open] > summary > svg {
+  margin-top: 3px;
+}
+.activity-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.activity-disclosure > summary > svg:first-child {
+  color: var(--tool-kind, var(--dim));
+}
+.activity-disclosure > summary > svg.spin {
+  color: var(--accent);
+}
+.tool-activity-error .activity-disclosure > summary > svg:first-child {
+  color: var(--danger);
+}
+.activity-heading {
+  display: grid;
+  min-width: 0;
+}
+.activity-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  line-height: 1.5;
+}
+.activity-label {
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+.activity-subject {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font: 0.8125rem var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-subject-lead {
+  color: var(--dim);
+}
+.activity-subject-strong {
+  color: var(--cyan);
+}
+/* A long path gives up its folders first, so the filename stays readable. */
+.activity-subject[data-path] {
+  display: flex;
+}
+.activity-subject[data-path] > .activity-subject-lead {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.activity-subject[data-path] > .activity-subject-strong {
+  flex: none;
+}
+.activity-disclosure[open] .activity-subject:not([data-command]) {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.activity-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  font: var(--text-xs) / 1.5 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-note[data-state='error'] {
+  color: var(--danger);
+}
+.activity-disclosure[open] .activity-note {
+  display: none;
+}
+.activity-state {
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+  white-space: nowrap;
+}
+.activity-state:has(.activity-added, .activity-removed) {
+  display: flex;
+  gap: var(--space-1);
+}
+.activity-state[data-state='running'] {
+  color: var(--accent);
+}
+.activity-added {
+  color: var(--git-added);
+}
+.activity-removed {
+  color: var(--git-deleted);
+}
+.activity-chevron {
+  color: var(--dim);
+  transition: transform 0.15s;
+}
+.activity-disclosure[open] > summary .activity-chevron {
+  transform: rotate(90deg);
+}
+.activity-content {
+  position: relative;
+  min-width: 0;
+  margin: var(--space-1) var(--space-2) var(--space-2) 34px;
+  overflow: clip;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+.activity-output {
+  min-width: 0;
+  max-height: 520px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.activity-expand {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 1;
+  min-width: 28px;
+  min-height: 28px;
+  padding: var(--space-1);
+  background: var(--panel);
+}
+.activity-output-full {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  background: var(--panel);
+}
+.activity-full-heading > div:first-child {
+  min-width: 0;
+}
+.activity-full-heading .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-file-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-1) 36px var(--space-1) var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.activity-file-actions:empty {
+  display: none;
+}
+.activity-file-actions .button {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: var(--text-xs);
+}
+.activity-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+.activity-command,
+.activity-fields {
+  margin: 0;
+  padding: 10px var(--space-3);
+  font: var(--text-xs) / 1.6 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.activity-content
+  > .activity-output:not(.activity-output-full)
+  > :is(.activity-command, .activity-fields):first-child {
+  padding-right: 40px;
+}
+.activity-prompt,
+.activity-fields dt {
+  color: var(--dim);
+}
+.activity-fields > div {
+  display: grid;
+  grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.activity-fields dd {
+  margin: 0;
+}
+.activity-result {
+  min-width: 0;
+  padding: 10px var(--space-3);
+  font-size: var(--text-sm);
+}
+.activity-result:has(> .tool-code) {
+  padding: 0;
+}
+.activity-result .tool-code {
+  border-radius: 0;
+}
+.activity-result .tool-code pre {
+  padding: 10px var(--space-3);
+  font-size: var(--text-xs);
+}
+.activity-command + .activity-result,
+.activity-fields + .activity-result {
+  border-top: 1px solid var(--border-subtle);
+}
+.tool-activity > .image-gallery {
+  margin: var(--space-1) var(--space-2) var(--space-2) 34px;
+}
+.ticket-context {
+  min-width: 0;
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.ticket-context-label {
+  color: var(--muted);
+  font: var(--text-sm) / 1.5 var(--mono);
+}
+.ticket-context h3 {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-md);
+}
+@media (min-width: 761px) {
+  .activity-heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .activity-title {
+    flex: 0 1 auto;
+    max-width: 70%;
+  }
+  .activity-note {
+    flex: 1 1 0;
+  }
+}
+@media (max-width: 760px) {
+  .tool-batch-toggle,
+  .activity-disclosure > summary {
+    min-height: 44px;
+  }
+  .activity-content {
+    margin-left: var(--space-2);
+  }
+  .activity-result .tool-code pre {
+    font-size: 0.6875rem;
+  }
+}
+@media (max-width: 600px) {
+  .tool-batch {
+    margin-left: 0;
+  }
+}
+/* Artifacts sit under Visor's reply, lined up with its text like tool rows. */
+.message-artifact,
+.message-voice-note {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4) 42px;
+}
+@media (max-width: 600px) {
+  .message-artifact,
+  .message-voice-note {
+    margin-left: 0;
+  }
+}

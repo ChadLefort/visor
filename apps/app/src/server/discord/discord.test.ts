@@ -1,0 +1,668 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { TranscriptContext } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
+import { ARCHIVED_PAGE } from '@visor/shared/archive';
+import { voiceMessage } from '@visor/shared/speech';
+import { needsOwner } from '@visor/shared/types';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { createTaskClock } from '@/server/runtime/task-clock.fixture';
+import type { Speech } from '@/server/speech/speech';
+
+import { type DiscordConfig, parseDiscordUpdate } from './config';
+import type {
+  DiscordButton,
+  DiscordChoice,
+  DiscordGateway,
+  DiscordHandlers,
+  DiscordInbound,
+} from './gateway';
+
+const OWNER = '100000000000000001';
+const TOKEN = `${'A'.repeat(24)}.${'B'.repeat(6)}.${'C'.repeat(27)}`;
+const REPLY = 'Fixture response. No external action or verified evidence.';
+const cleanup: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close();
+});
+
+// Records what the connector posts.
+const fakeRecords = () => ({
+  sent: [] as { channel: string; text: string; buttons?: DiscordButton[]; files?: string[] }[],
+  tokens: [] as string[],
+  threads: [] as { channel: string; name: string; message?: string }[],
+  reactions: [] as string[],
+  voices: [] as { channel: string; seconds: number }[],
+  settled: [] as (boolean | 'ignored')[],
+  life: { starts: 0, closes: 0, failSends: false },
+});
+
+type FakeRecords = ReturnType<typeof fakeRecords>;
+
+const fakeGateway = (
+  { sent, threads, reactions, voices, life }: FakeRecords,
+  connect: (handlers: DiscordHandlers) => void,
+): DiscordGateway => ({
+  start: async (next) => {
+    connect(next);
+    life.starts++;
+    // Settings waits on the connect; one that yields first shows whether saves overlap.
+    await Bun.sleep(0);
+
+    return 'Visor#0001';
+  },
+  send: async (channel, text, buttons, files) => {
+    if (life.failSends) throw new Error('Discord is down.');
+
+    sent.push({
+      channel,
+      text,
+      ...(buttons?.length ? { buttons } : {}),
+      ...(files?.length ? { files } : {}),
+    });
+  },
+  sendVoice: async (channel, voice) => {
+    voices.push({ channel, seconds: voice.seconds });
+  },
+  typing: async () => {},
+  react: async (channel, message, emoji, on) => {
+    reactions.push(`${on ? '+' : '-'}${emoji} ${channel}/${message}`);
+  },
+  openThread: async (channel, name, message) => {
+    threads.push({ channel, name, message });
+
+    return `thread-${threads.length}`;
+  },
+  isDm: async (channel) => channel.startsWith('dm-'),
+  openDm: async (user) => `dm-${user}`,
+  close: async () => {
+    life.closes++;
+  },
+});
+
+// Records what the connector posts and lets a test speak as a Discord user.
+const fakeDiscord = () => {
+  const records = fakeRecords();
+
+  let handlers: DiscordHandlers = {
+    accepts: () => true,
+    message: () => {},
+    choice: () => {},
+    connection: () => {},
+  };
+
+  const gateway = fakeGateway(records, (next) => {
+    handlers = next;
+  });
+
+  let id = 0;
+
+  const say = (message: Partial<DiscordInbound> & { content: string; channelId: string }) =>
+    handlers.message({
+      id: String(++id),
+      dm: message.channelId.startsWith('dm-'),
+      thread: message.channelId.startsWith('thread-'),
+      authorId: OWNER,
+      mentioned: false,
+      images: [],
+      ...message,
+    });
+
+  const press = (choice: Pick<DiscordChoice, 'channelId' | 'buttonId'> & { authorId?: string }) =>
+    handlers.choice({
+      id: `press-${++id}`,
+      authorId: OWNER,
+      ...choice,
+      settle: async (chosen) => {
+        records.settled.push(chosen);
+      },
+      ignore: async () => {
+        records.settled.push('ignored');
+      },
+    });
+
+  const connection = (connected: boolean) => handlers.connection(connected);
+
+  return { gateway, ...records, say, press, connection };
+};
+
+const CLIP = 'c'.repeat(32);
+
+// Hears every voice message as the same question and answers in a two-second voice note.
+const fakeStatus = {
+  folder: '',
+  hearing: true,
+  speaking: true,
+  voice: 'glados' as const,
+  voices: [{ id: 'glados' as const, name: 'GLaDOS', description: '', sample: '', installed: true }],
+  missing: [],
+};
+
+const fakeSpeech: Speech = {
+  status: async () => fakeStatus,
+  recentStatus: () => fakeStatus,
+  hear: async () => ({
+    text: 'Is it wet out front?',
+    clip: { id: CLIP, seconds: 3, waveform: '' },
+  }),
+  speak: async () => ({ audio: new Uint8Array(4), seconds: 2, waveform: '' }),
+  speakClip: async () => ({ id: CLIP, seconds: 2, waveform: '' }),
+  clip: async () => undefined,
+  clipAudio: () => undefined,
+};
+
+const openDiscordApp = async (
+  bot: DiscordConfig = { token: TOKEN, allowedUsers: [OWNER] },
+  script?: Parameters<ReturnType<typeof createFixtureModels>['faux']['setResponses']>[0],
+  speech?: Speech,
+) => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-discord-'));
+  const { options, faux } = createFixtureModels();
+
+  if (script) faux.setResponses(script);
+
+  const discord = fakeDiscord();
+  const clock = createTaskClock();
+  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const app = await openFixtureApplication({
+    config,
+    storage: new MemoryStorage(),
+    modelOptions: options,
+    secrets: createMemorySecretRows({ discord: bot }),
+    speech: () => speech ?? fakeSpeech,
+    now: clock.now,
+    discordGateway: (token) => {
+      discord.tokens.push(token);
+
+      return discord.gateway;
+    },
+  });
+
+  const stopClock = clock.start(app.harness);
+
+  cleanup.push(async () => {
+    stopClock();
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  // The connector starts in the background after the app opens.
+  if (bot.token) await eventually(async () => (await app.dashboard()).discord?.connected);
+
+  return { app, discord };
+};
+
+type DiscordApp = Awaited<ReturnType<typeof openDiscordApp>>['app'];
+
+// A cron run's chat: on the dashboard while it's open, in the archived list once a clean run archives.
+const runChat = async (app: DiscordApp, key: string | undefined) =>
+  (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
+  (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
+
+// A reply that's ready and waiting for Discord to come back.
+const replyWaiting = (app: Awaited<ReturnType<typeof openDiscordApp>>['app']) =>
+  eventually(async () =>
+    (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.some(({ record, state }) => {
+      const checkpoint = record.state.status === 'sleeping' ? record.state.checkpoint : undefined;
+
+      return (
+        record.kind === 'durable.discord-reply' &&
+        state.kind === 'sleeping' &&
+        typeof checkpoint === 'object' &&
+        checkpoint !== null &&
+        'phase' in checkpoint &&
+        checkpoint.phase === 'post'
+      );
+    }),
+  );
+
+const waitForPosts = async (sent: unknown[], count: number) => {
+  await eventually(() => sent.length >= count);
+
+  expect(sent.length).toBe(count);
+};
+
+const textOf = (message: TranscriptContext['messages'][number]) =>
+  typeof message.content === 'string'
+    ? message.content
+    : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+
+// Asks what kind of dinner until the owner picks the vegetarian option.
+const dinnerQuestion = (transcript: TranscriptContext) => {
+  const last = transcript.messages.at(-1);
+
+  if (last?.role === 'user' && textOf(last) === 'Something vegetarian.')
+    return fauxAssistantMessage('Lentil curry it is.');
+
+  if (last?.role === 'toolResult') return fauxAssistantMessage('');
+
+  return fauxAssistantMessage(
+    fauxToolCall('ask_question', {
+      question: 'What kind of dinner?',
+      options: [
+        { label: 'Something vegetarian.', description: 'No meat tonight' },
+        { label: 'Anything quick.' },
+      ],
+    }),
+    { stopReason: 'toolUse' },
+  );
+};
+
+describe('discord conversations', () => {
+  test('a DM is a chat in the app, and the next DM continues it until /new', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    await waitForPosts(discord.sent, 1);
+
+    discord.say({ channelId: 'dm-1', content: 'Something vegetarian.' });
+    await waitForPosts(discord.sent, 2);
+
+    const [chat] = (await app.dashboard()).chats ?? [];
+
+    expect(discord.sent).toEqual([
+      { channel: 'dm-1', text: REPLY },
+      { channel: 'dm-1', text: REPLY },
+    ]);
+    expect(discord.reactions.slice(0, 3)).toEqual(['+👀 dm-1/1', '-👀 dm-1/1', '+✅ dm-1/1']);
+    expect(chat?.summary).toBe('What should I cook tonight?');
+    // Answered in the DM it was asked in, so Needs you leaves it to Discord.
+    expect(chat && needsOwner({ ...chat, unseenCompletion: true })).toBe(false);
+    expect(chat).toMatchObject({ origin: 'discord', repliedThere: true });
+    expect(
+      (await app.conversations.snapshot(chat?.key ?? '')).messages.filter(
+        (message) => message.role === 'user',
+      ),
+    ).toHaveLength(2);
+
+    discord.say({ channelId: 'dm-1', content: '/new' });
+    await waitForPosts(discord.sent, 3);
+    discord.say({ channelId: 'dm-1', content: 'Plan my week.' });
+    await waitForPosts(discord.sent, 4);
+
+    expect((await app.dashboard()).chats).toHaveLength(2);
+  });
+
+  test('in a server only a mention opens a thread, and the thread carries on without one', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    // Neither is heard; the mention after them shows they were passed over.
+    discord.say({ channelId: 'general', content: 'Talking amongst ourselves.' });
+    discord.say({ channelId: 'dm-2', content: 'Let me in.', authorId: '2002' });
+    discord.say({ channelId: 'general', content: 'Is the server healthy?', mentioned: true });
+    await waitForPosts(discord.sent, 1);
+    discord.say({ channelId: 'thread-1', content: 'And the backups?' });
+    await waitForPosts(discord.sent, 2);
+
+    expect(discord.threads).toEqual([
+      { channel: 'general', name: 'Is the server healthy?', message: '3' },
+    ]);
+    expect(discord.sent.map((post) => post.channel)).toEqual(['thread-1', 'thread-1']);
+    expect((await app.dashboard()).chats).toHaveLength(1);
+  });
+});
+
+describe('discord crons', () => {
+  test('a cron set to post to Discord sends its reply to a thread in the home channel', async () => {
+    const { app, discord } = await openDiscordApp({
+      token: TOKEN,
+      allowedUsers: [OWNER],
+      homeChannel: 'home',
+    });
+
+    const cron = await app.crons.createCron({
+      name: 'Morning briefing',
+      prompt: 'Summarize the day.',
+      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
+      timeZone: 'UTC',
+      discord: true,
+      enabled: false,
+    });
+
+    const { runs } = await app.crons.runCron(cron.id);
+
+    // Open from the start, so it shows the run typing and push leaves the chat to Discord.
+    expect(discord.threads).toEqual([{ channel: 'home', name: 'Morning briefing' }]);
+    await waitForPosts(discord.sent, 1);
+
+    expect(discord.threads).toEqual([{ channel: 'home', name: 'Morning briefing' }]);
+    expect(discord.sent).toEqual([{ channel: 'thread-1', text: REPLY }]);
+
+    // Still the cron's report, not a Discord conversation, so Needs you still shows it.
+    const run = await runChat(app, runs[0]?.chat);
+
+    expect(run?.origin).toBe('cron');
+    expect(run?.repliedThere).toBeUndefined();
+    expect(run && needsOwner({ ...run, unseenCompletion: true })).toBe(true);
+  });
+
+  test('a cron set to DM sends its reply to the owner, and a reply there continues its chat', async () => {
+    const { app, discord } = await openDiscordApp({
+      token: TOKEN,
+      allowedUsers: [OWNER],
+      homeChannel: 'home',
+    });
+
+    const cron = await app.crons.createCron({
+      name: 'Morning briefing',
+      prompt: 'Summarize the day.',
+      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
+      timeZone: 'UTC',
+      discord: true,
+      discordDm: true,
+      enabled: false,
+    });
+
+    const { runs } = await app.crons.runCron(cron.id);
+
+    await waitForPosts(discord.sent, 1);
+
+    expect(discord.threads).toEqual([]);
+    expect(discord.sent).toEqual([{ channel: `dm-${OWNER}`, text: REPLY }]);
+
+    await discord.say({ channelId: `dm-${OWNER}`, content: 'Thanks' });
+    await waitForPosts(discord.sent, 2);
+
+    // The reply went to the run's chat, so there's still only that one.
+    const run = await runChat(app, runs[0]?.chat);
+    const { chats = [], archivedCount } = await app.dashboard();
+
+    expect(chats.length + archivedCount).toBe(1);
+    // Talking back in its DM doesn't make the morning report a Discord chat.
+    expect(run?.origin).toBe('cron');
+    expect(run && needsOwner({ ...run, unseenCompletion: true })).toBe(true);
+  });
+
+  test('a cron that runs while Discord reconnects posts once it is back', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    const cron = await app.crons.createCron({
+      name: 'Morning briefing',
+      prompt: 'Summarize the day.',
+      schedule: { kind: 'weekly', days: [1], times: ['07:00'] },
+      timeZone: 'UTC',
+      discord: true,
+      discordDm: true,
+      enabled: false,
+    });
+
+    discord.connection(false);
+    await app.crons.runCron(cron.id);
+    await replyWaiting(app);
+
+    expect(discord.sent).toEqual([]);
+
+    discord.connection(true);
+    await waitForPosts(discord.sent, 1);
+
+    expect(discord.sent).toEqual([{ channel: `dm-${OWNER}`, text: REPLY }]);
+  });
+});
+
+describe('discord voice', () => {
+  test("a voice note goes to Discord as a voice message after the reply's text", async () => {
+    const { discord } = await openDiscordApp(undefined, [
+      fauxAssistantMessage([fauxToolCall('tool_search', { query: 'voice note' })], {
+        stopReason: 'toolUse',
+      }),
+      fauxAssistantMessage([fauxToolCall('voice_note', { text: 'Coffee is a hypothesis.' })], {
+        stopReason: 'toolUse',
+      }),
+      fauxAssistantMessage('Good morning.'),
+    ]);
+
+    await discord.say({ channelId: 'dm-note', content: 'Morning' });
+    await waitForPosts(discord.sent, 1);
+
+    await eventually(() => discord.voices.length);
+
+    expect(discord.sent).toEqual([{ channel: 'dm-note', text: 'Good morning.' }]);
+    expect(discord.voices).toEqual([{ channel: 'dm-note', seconds: 2 }]);
+  });
+
+  test('a voice message is heard as text, and the reply comes back as a voice message too', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    await discord.say({ channelId: 'dm-voice', content: '', audio: new Uint8Array([1, 2, 3]) });
+    await waitForPosts(discord.sent, 1);
+
+    const chat = (await app.dashboard()).chats?.[0];
+
+    expect(chat?.description).toBe(voiceMessage('Is it wet out front?', CLIP));
+    expect(discord.sent).toEqual([{ channel: 'dm-voice', text: REPLY }]);
+
+    await eventually(() => discord.voices.length);
+
+    expect(discord.voices).toEqual([{ channel: 'dm-voice', seconds: 2 }]);
+  });
+
+  test("a voice message where Visor isn't talked to is never transcribed", async () => {
+    let heard = 0;
+
+    const speech = {
+      ...fakeSpeech,
+      hear: (audio: Uint8Array) => (heard++, fakeSpeech.hear(audio)),
+    };
+
+    const { discord } = await openDiscordApp(undefined, undefined, speech);
+
+    discord.say({ channelId: 'general', content: '', audio: new Uint8Array([1, 2, 3]) });
+    // A DM after it is answered, so the voice message has long been passed over.
+    discord.say({ channelId: 'dm-1', content: 'Hello' });
+    await waitForPosts(discord.sent, 1);
+
+    expect(heard).toBe(0);
+    expect(discord.sent).toEqual([{ channel: 'dm-1', text: REPLY }]);
+  });
+});
+
+describe('discord replies', () => {
+  test("a reply's local pictures go to Discord as files, and chats hear how to send them", async () => {
+    const pictures = await mkdtemp(join(tmpdir(), 'visor-pictures-'));
+    const door = join(pictures, 'front door.jpg');
+    const systems: string[] = [];
+
+    cleanup.push(() => rm(pictures, { recursive: true, force: true }));
+    await writeFile(door, 'jpeg');
+
+    const { discord } = await openDiscordApp(undefined, [
+      (context: TranscriptContext) => {
+        systems.push(JSON.stringify(context.messages.filter(({ role }) => role === 'system')));
+
+        return fauxAssistantMessage(
+          `It's dry out front.\n\n![Front door](${door.replace(' ', '%20')})\n\n![Radar](https://radar.test/now.png)`,
+        );
+      },
+    ]);
+
+    await discord.say({ channelId: 'dm-pictures', content: 'Is it wet out front?' });
+    await waitForPosts(discord.sent, 1);
+
+    expect(systems[0]).toContain('show a picture as a Markdown image with its full local path');
+    expect(discord.sent).toEqual([
+      {
+        channel: 'dm-pictures',
+        text: "It's dry out front.\n\n[Radar](https://radar.test/now.png)",
+        files: [door],
+      },
+    ]);
+  });
+
+  test("a reply that can't be posted marks the message with ⚠️, and Needs you and push take it back", async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    await waitForPosts(discord.sent, 1);
+
+    const [chat] = (await app.dashboard()).chats ?? [];
+
+    // Posted: the chat is Discord's to notify about.
+    expect(await app.discord.chats()).toEqual(new Set([chat?.key]));
+
+    discord.life.failSends = true;
+    discord.say({ channelId: 'dm-1', content: 'Are you there?' });
+
+    // Recorded just after the ⚠️ goes on.
+    await eventually(async () => (await app.discord.chats()).size === 0);
+
+    expect(discord.reactions.slice(3)).toEqual(['+👀 dm-1/2', '-👀 dm-1/2', '+⚠️ dm-1/2']);
+    expect((await app.dashboard()).chats?.[0]?.repliedThere).toBeUndefined();
+  });
+
+  test('two first DMs at once share one chat', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    discord.say({ channelId: 'dm-1', content: 'Something quick.' });
+    await waitForPosts(discord.sent, 2);
+
+    expect((await app.dashboard()).chats).toHaveLength(1);
+  });
+
+  test('a reply waits while Discord reconnects, then goes out', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    discord.connection(false);
+    await replyWaiting(app);
+
+    expect(discord.sent).toEqual([]);
+
+    discord.connection(true);
+    await waitForPosts(discord.sent, 1);
+  });
+});
+
+describe('discord settings', () => {
+  test('Settings saves the bot without ever returning its token, and removing it disconnects', async () => {
+    const { app, discord } = await openDiscordApp({ allowedUsers: [] });
+
+    expect((await app.dashboard()).discord).toBeUndefined();
+    expect(() => parseDiscordUpdate({ token: 'nope', allowedUsers: [] })).toThrow('bot token');
+
+    const saved = await app.discord.save({ token: TOKEN, allowedUsers: [OWNER] });
+
+    expect(saved).toEqual({
+      tokenSet: true,
+      allowedUsers: [OWNER],
+      status: { connected: true, bot: 'Visor#0001', home: false },
+    });
+    expect(JSON.stringify(await app.discord.settings())).not.toContain(TOKEN);
+    expect(discord.tokens).toEqual([TOKEN]);
+
+    // Leaving the token out keeps it while other fields change.
+    await app.discord.save({ allowedUsers: [OWNER], homeChannel: '200000000000000002' });
+
+    expect(discord.tokens).toEqual([TOKEN, TOKEN]);
+    expect((await app.discord.settings()).homeChannel).toBe('200000000000000002');
+
+    expect(await app.discord.save({ allowedUsers: [OWNER], removeToken: true })).toEqual({
+      tokenSet: false,
+      allowedUsers: [OWNER],
+    });
+    expect((await app.dashboard()).discord).toBeUndefined();
+  });
+
+  test('two quick saves leave one bot connected', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    await Promise.all([
+      app.discord.save({ allowedUsers: [OWNER] }),
+      app.discord.save({ allowedUsers: [OWNER] }),
+    ]);
+
+    expect(discord.life.starts - discord.life.closes).toBe(1);
+  });
+});
+
+describe('discord questions', () => {
+  test('a question shows its options as buttons, and pressing one answers it', async () => {
+    const { app, discord } = await openDiscordApp(
+      { token: TOKEN, allowedUsers: [OWNER] },
+      Array.from({ length: 10 }, () => dinnerQuestion),
+    );
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    await waitForPosts(discord.sent, 1);
+
+    const [chat] = (await app.dashboard()).chats ?? [];
+
+    const button = (index: number) =>
+      expect.stringMatching(new RegExp(`^pi-answer:${chat?.key}:[0-9a-z]+:${index}$`));
+
+    expect(discord.sent[0]).toEqual({
+      channel: 'dm-1',
+      text: '❓ **What kind of dinner?**\n1. Something vegetarian.: No meat tonight\n2. Anything quick.\n\nPick one, or reply with your own answer.',
+      buttons: [
+        { id: button(0), label: '1. Something vegetarian.' },
+        { id: button(1), label: '2. Anything quick.' },
+      ],
+    });
+
+    const first = discord.sent[0]?.buttons?.map((option) => option.id) ?? [];
+
+    // Typing an answer gets the same question again, with buttons of its own.
+    discord.say({ channelId: 'dm-1', content: 'Anything quick.' });
+    await waitForPosts(discord.sent, 2);
+
+    const second = discord.sent[1]?.buttons?.map((option) => option.id) ?? [];
+
+    expect(second[0]).not.toBe(first[0]);
+
+    // Someone else's press and the earlier question's buttons change nothing.
+    discord.press({ channelId: 'dm-1', buttonId: String(second[0]), authorId: '2002' });
+    discord.press({ channelId: 'dm-1', buttonId: String(first[0]) });
+    await eventually(() => discord.settled.length === 2);
+
+    expect(discord.settled).toEqual(['ignored', false]);
+    expect(discord.sent).toHaveLength(2);
+
+    discord.press({ channelId: 'dm-1', buttonId: String(second[0]) });
+    await waitForPosts(discord.sent, 3);
+
+    expect(discord.sent[2]).toEqual({ channel: 'dm-1', text: 'Lentil curry it is.' });
+    expect(discord.settled).toEqual(['ignored', false, true]);
+
+    // The question is answered, so a late press only turns the buttons off.
+    discord.press({ channelId: 'dm-1', buttonId: String(second[1]) });
+    await eventually(() => discord.settled.length === 4);
+
+    expect(discord.settled).toEqual(['ignored', false, true, false]);
+    expect(discord.sent).toHaveLength(3);
+  });
+
+  test('a question too long for one message goes out in pieces, with the buttons last', async () => {
+    const options = [1, 2, 3, 4, 5, 6].map((number) => ({
+      label: `Plan ${number}.`,
+      description: 'Steps. '.repeat(40),
+    }));
+
+    const { discord } = await openDiscordApp(undefined, [
+      fauxAssistantMessage(
+        fauxToolCall('ask_question', { question: 'Which plan? '.repeat(80), options }),
+        {
+          stopReason: 'toolUse',
+        },
+      ),
+      fauxAssistantMessage(''),
+    ]);
+
+    discord.say({ channelId: 'dm-1', content: 'Plan the move.' });
+
+    await eventually(() => discord.sent.at(-1)?.buttons);
+
+    expect(discord.sent.map((message) => message.buttons?.length)).toEqual([undefined, 6]);
+    expect(discord.sent.every((message) => message.text.length <= 2000)).toBe(true);
+  });
+});

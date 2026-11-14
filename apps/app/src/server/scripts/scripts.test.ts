@@ -1,0 +1,269 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
+
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import type { Application } from '@/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { BoardDoc } from '@/server/workflow/documents';
+
+import { createScripts } from './scripts';
+
+const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+const cleanup: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close();
+});
+
+const scriptsFolder = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-scripts-'));
+  const folder = join(root, 'scripts');
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(folder, 'lib'), { recursive: true });
+  await writeFile(
+    join(folder, 'greet.ts'),
+    'console.log(`hi ${Bun.argv[2]} from ${Bun.env.HOME_NAME}`);\n',
+  );
+  await writeFile(join(folder, 'slow.sh'), 'sleep 5\n');
+  await writeFile(join(folder, 'stubborn.sh'), "trap '' TERM\nsleep 30 &\nwait\n");
+  await writeFile(join(folder, '.env'), "HOME_NAME='the lake house'\n");
+  await writeFile(join(folder, 'lib', 'helper.ts'), 'export {};\n');
+  await writeFile(join(folder, 'greet.test.ts'), 'export {};\n');
+  await writeFile(join(folder, 'tsconfig.json'), '{}\n');
+
+  return { root, folder };
+};
+
+test('scripts run with their arguments and .env, and a slow one is stopped', async () => {
+  const { folder } = await scriptsFolder();
+  const scripts = createScripts({ folder });
+
+  expect(await scripts.list()).toEqual(['greet.ts', 'slow.sh', 'stubborn.sh']);
+  expect(await scripts.run('greet.ts', { args: ['Chad'] })).toEqual({
+    exitCode: 0,
+    stdout: 'hi Chad from the lake house\n',
+    stderr: '',
+    timedOut: false,
+  });
+  expect((await createScripts({ folder, timeoutMs: 200 }).run('slow.sh')).timedOut).toBe(true);
+  await expect(scripts.run('lib/helper.ts')).rejects.toThrow("There's no script");
+});
+
+test('.env reads like a shell profile: export, comments, quotes and multi-line values', async () => {
+  const { folder } = await scriptsFolder();
+
+  // A shell script, since Bun would read the .env in its folder on its own.
+  await writeFile(join(folder, 'vars.sh'), 'printf "%s|" "$A" "$B" "$C" "$D" "$E"\n');
+  await writeFile(
+    join(folder, '.env'),
+    [
+      '# a comment',
+      'export A=1 # trailing',
+      'B="two words"',
+      "C='keeps # this'",
+      'D="first',
+      'second"',
+      '  E = spaced  ',
+    ].join('\n'),
+  );
+
+  const { stdout } = await createScripts({ folder }).run('vars.sh');
+
+  expect(stdout).toBe('1|two words|keeps # this|first\nsecond|spaced|');
+});
+
+test('a script that ignores SIGTERM is killed, and an aborted call never starts one', async () => {
+  const { folder } = await scriptsFolder();
+  const scripts = createScripts({ folder, timeoutMs: 100, killGraceMs: 100 });
+  const started = Date.now();
+
+  expect((await scripts.run('stubborn.sh')).timedOut).toBe(true);
+  expect(Date.now() - started).toBeLessThan(3000);
+  await expect(scripts.run('greet.ts', { signal: AbortSignal.abort() })).rejects.toThrow();
+
+  // Aborted while the environment loads: the script still never starts.
+  const controller = new AbortController();
+
+  const loading = createScripts({
+    folder,
+    env: async () => {
+      controller.abort();
+
+      return {};
+    },
+  });
+
+  await expect(loading.run('stubborn.sh', { signal: controller.signal })).rejects.toThrow();
+});
+
+const settle = async (app: Application, key: string) => {
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
+  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
+
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+};
+
+test('a chat without a project can run the scripts, and a project chat never sees them', async () => {
+  const { root } = await scriptsFolder();
+  const { options, faux } = createFixtureModels();
+  const systems: string[] = [];
+  const results: string[] = [];
+
+  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+
+  faux.setResponses(
+    Array.from({ length: 10 }, () => (transcript) => {
+      const last = transcript.messages.at(-1);
+      const done = transcript.messages.filter((message) => message.role === 'toolResult').length;
+
+      systems.push(
+        JSON.stringify(transcript.messages.filter((message) => message.role === 'system')),
+      );
+
+      // run_script waits to be asked for, so the agent loads it first.
+      if (done === 0)
+        return fauxAssistantMessage(fauxToolCall('tool_search', { query: 'run_script' }), {
+          stopReason: 'toolUse',
+        });
+
+      if (done === 1)
+        return fauxAssistantMessage(
+          fauxToolCall('run_script', { name: 'greet.ts', args: ['Visor'] }),
+          {
+            stopReason: 'toolUse',
+          },
+        );
+
+      if (last?.role === 'toolResult') results.push(JSON.stringify(last.content));
+
+      return fauxAssistantMessage('Done.');
+    }),
+  );
+
+  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const app = await openFixtureApplication({
+    config,
+    storage: new MemoryStorage(),
+    modelOptions: options,
+  });
+
+  cleanup.push(() => app.close());
+
+  const general = await app.chats.createChat({ content: 'Say hi.', mode: 'folder' }, OWNER);
+
+  await settle(app, general.key);
+
+  expect(systems[0]).toContain('greet.ts, slow.sh');
+  expect(results[0]).toContain('hi Visor from the lake house');
+
+  const project = await app.chats.createChat(
+    { content: 'Say hi.', folder: root, mode: 'folder' },
+    OWNER,
+  );
+
+  await settle(app, project.key);
+
+  expect(systems.at(-1)).not.toContain('greet.ts');
+  expect(results.at(-1)).toContain('Tool run_script is not available');
+});
+
+test.each([
+  { connected: true, failedGoogle: false, expected: 'home-url home-token google-token' },
+  { connected: false, failedGoogle: false, expected: 'no-home-url no-home-token no-google-token' },
+  { connected: true, failedGoogle: true, expected: 'home-url home-token no-google-token' },
+])(
+  'profile scripts receive connector credentials and tolerate Google refresh failure: $expected',
+  async ({ connected, failedGoogle, expected }) => {
+    const { root, folder } = await scriptsFolder();
+
+    await writeFile(
+      join(folder, 'env.ts'),
+      `console.log([
+    process.env.HASS_URL === 'https://home.fixture.invalid' ? 'home-url' : 'no-home-url',
+    process.env.HASS_TOKEN === 'fixture-home-token' ? 'home-token' : 'no-home-token',
+    process.env.GOOGLE_WORKSPACE_CLI_TOKEN === 'fixture-google-token' ? 'google-token' : 'no-google-token',
+  ].join(' '));`,
+    );
+
+    const { options, faux } = createFixtureModels();
+
+    faux.setResponses([
+      fauxAssistantMessage(fauxToolCall('tool_search', { query: 'run_script' }), {
+        stopReason: 'toolUse',
+      }),
+      fauxAssistantMessage(fauxToolCall('run_script', { name: 'env.ts' }), {
+        stopReason: 'toolUse',
+      }),
+      fauxAssistantMessage('Done.'),
+    ]);
+
+    const secrets = createMemorySecretRows(
+      connected
+        ? {
+            'home-assistant': { url: 'https://home.fixture.invalid', token: 'fixture-home-token' },
+            google: {
+              clientId: 'fixture-client',
+              clientSecret: 'fixture-secret',
+              refreshToken: 'fixture-refresh',
+            },
+          }
+        : {},
+    );
+
+    const app = await openFixtureApplication({
+      config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+      storage: new MemoryStorage(),
+      modelOptions: options,
+      secrets,
+      homeAssistantFetch: Object.assign(
+        async () => Response.json({ version: 'fixture', state: 'RUNNING' }),
+        { preconnect: () => {} },
+      ),
+      googleFetch: Object.assign(
+        async () => {
+          if (failedGoogle) throw new Error('Fixture refresh failed.');
+
+          return Response.json({ access_token: 'fixture-google-token', expires_in: 3600 });
+        },
+        { preconnect: () => {} },
+      ),
+    });
+
+    cleanup.push(() => app.close());
+
+    const chat = await app.chats.createChat(
+      { content: 'Check the fixture environment.', mode: 'folder' },
+      OWNER,
+    );
+
+    await settle(app, chat.key);
+    expect(JSON.stringify((await app.conversations.snapshot(chat.key)).messages)).toContain(
+      expected,
+    );
+  },
+);
+
+test('a run can use a longer or shorter limit without changing the default', async () => {
+  const { folder } = await scriptsFolder();
+
+  await writeFile(join(folder, 'brief.sh'), 'sleep 0.2\necho finished\n');
+
+  const scripts = createScripts({ folder, timeoutMs: 100, killGraceMs: 50 });
+
+  expect((await scripts.run('brief.sh', { timeoutMs: 1000 })).stdout).toBe('finished\n');
+  expect((await scripts.run('brief.sh')).timedOut).toBe(true);
+
+  const longerDefault = createScripts({ folder, timeoutMs: 1000, killGraceMs: 50 });
+
+  expect((await longerDefault.run('brief.sh', { timeoutMs: 20 })).timedOut).toBe(true);
+  expect((await longerDefault.run('brief.sh')).timedOut).toBe(false);
+});

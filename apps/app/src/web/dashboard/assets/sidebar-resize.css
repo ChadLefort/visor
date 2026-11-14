@@ -1,0 +1,75 @@
+.sidebar-resize {
+  position: absolute;
+  inset-block: 0;
+  width: 8px;
+  z-index: 3;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.sidebar-resize[data-side='navigation'] {
+  right: 0;
+}
+.sidebar-resize[data-side='details'] {
+  left: 0;
+}
+.sidebar-resize::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 3px;
+  width: 2px;
+}
+.sidebar-resize:hover::after,
+.sidebar-resize:focus-visible::after,
+.sidebar-resize[data-dragging]::after {
+  background: var(--accent);
+}
+.sidebar-resize:focus-visible {
+  outline: none;
+}
+.app-shell:has(.sidebar-resize[data-dragging]) {
+  cursor: col-resize;
+  user-select: none;
+}
+.desktop-ticket-sidebar:has(.sidebar[data-collapsed='true']) > .sidebar-resize,
+.code-mode .desktop-ticket-sidebar > .sidebar-resize {
+  display: none;
+}
+.desktop-run-details {
+  position: relative;
+}
+@media (min-width: 761px) {
+  .app-shell:not(.zen-mode) > .desktop-ticket-sidebar,
+  .settings-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: clamp(220px, var(--navigation-width, 320px), min(480px, calc(100vw - 480px)));
+  }
+  .app-shell > .desktop-ticket-sidebar:has(.sidebar[data-collapsed='true']),
+  .settings-sidebar:has(.settings-nav[data-collapsed]),
+  .code-mode.app-shell > .desktop-ticket-sidebar {
+    width: 60px;
+  }
+  .app-shell .desktop-ticket-sidebar > .sidebar {
+    width: 100%;
+  }
+  .app-shell .active-run .run-workspace:not([data-side-panes], [data-details='hidden']) {
+    grid-template-columns: minmax(0, 1fr) clamp(
+        260px,
+        var(--run-details-width, 335px),
+        min(520px, calc(100% - 420px))
+      );
+  }
+  .app-shell .desktop-run-details > .evidence-panel {
+    display: block;
+    border-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .navigation-sidebar > .sidebar-resize {
+    display: none;
+  }
+}

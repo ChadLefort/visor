@@ -1,0 +1,167 @@
+@import './base.css';
+
+/* Agent icons are Nerd Font glyphs; this subset only downloads when one is on screen. */
+@font-face {
+  font-family: 'Nerd Glyphs';
+  src:
+    local('JetBrainsMono Nerd Font Mono'),
+    url('../fonts/nerd-glyphs.woff2') format('woff2');
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD;
+  font-display: swap;
+}
+
+/* The Mac app's see-through window (Settings, Mac app window): the page's surfaces let the blurred
+   desktop show through by the chosen opacity, and panels over the background come out a little
+   denser. Floating layers keep solid colors so what's in them reads. */
+:root[data-window-translucent] {
+  --bg: color-mix(in srgb, var(--bg-solid) var(--window-opacity), transparent);
+  --sidebar: color-mix(in srgb, var(--sidebar-solid) var(--window-opacity), transparent);
+  --panel: color-mix(in srgb, var(--panel-solid) var(--window-opacity), transparent);
+  --panel-dark: color-mix(in srgb, var(--panel-dark-solid) var(--window-opacity), transparent);
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: color-mix(in srgb, var(--bg-solid) 44%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+  color: var(--dim);
+  margin-bottom: 12px;
+}
+
+.search-field input {
+  border: 0;
+  background: none;
+  min-width: 0;
+  width: 100%;
+  font-size: 11px;
+}
+
+.search-field input::placeholder {
+  color: var(--dim);
+}
+
+/* A search field in a row of filters, instead of over a list. */
+.search-field.search-field-inline {
+  flex: 0 1 auto;
+  width: 400px;
+  min-width: 0;
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+
+.search-field-inline input {
+  font-size: var(--input-text);
+}
+
+@media (max-width: 760px) {
+  .search-field.search-field-inline {
+    flex-basis: 100%;
+  }
+}
+
+.ticket-status-icon {
+  display: inline-flex;
+}
+
+.status-running,
+.status-completed {
+  color: var(--teal);
+}
+
+.status-approval,
+.status-waiting {
+  color: var(--warning);
+}
+
+.status-blocked {
+  color: var(--danger);
+}
+
+.status-queued,
+.status-stopped {
+  color: var(--dim);
+}
+
+.status-dot {
+  width: 5px;
+  height: 5px;
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sidebar);
+  opacity: 0.9;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.empty-state {
+  padding: 75px 30px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.empty-glyph {
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  color: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius: var(--radius-lg);
+  transform: rotate(-6deg);
+}
+
+.empty-glyph svg {
+  transform: rotate(6deg);
+}
+
+.empty-state h2 {
+  font-size: 24px;
+  font-weight: 450;
+  letter-spacing: -0.6px;
+}
+
+.empty-state > p {
+  font-size: 12px;
+  color: var(--dim);
+  max-width: 420px;
+  line-height: 1.9;
+  margin: 14px auto 25px;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

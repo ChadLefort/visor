@@ -1,0 +1,294 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import * as z from 'zod';
+
+/**
+ * Tests that start a whole backend, Vite, a model runtime or app in a process of their own. Each needs seconds of CPU
+ * before it can answer, which other workers beside it starve past any fair timeout, so they run
+ * after the rest with few workers of their own. End-to-end tests of a native library, like FFF's watcher,
+ * run here too, so what they hold for the process can't reach other files.
+ */
+export const HEAVY_TESTS = [
+  'apps/app/src/build/auth-startup.test.ts',
+  'apps/app/src/dev-server.test.ts',
+  'apps/app/src/lib/runtime.backend.test.ts',
+  'apps/app/src/lib/runtime.server.test.ts',
+  'apps/app/src/lib/runtime.web-launch.test.ts',
+  'apps/app/src/server/code/search/fff-watch.test.ts',
+  'apps/app/src/server/models/discovery.test.ts',
+  'apps/app/src/server/models/settings/global-settings-file.test.ts',
+  'apps/frame/build/bundle.test.ts',
+];
+
+const BunfigSchema = z.object({ test: z.object({ pathIgnorePatterns: z.array(z.string()) }) });
+
+/**
+ * What bunfig.toml keeps out of every run, like other agents' checkouts. An ignore pattern on the
+ * command line replaces these rather than adding to them, so the main lane passes them again.
+ */
+export const BUNFIG_IGNORED = BunfigSchema.parse(
+  Bun.TOML.parse(readFileSync(new URL('../bunfig.toml', import.meta.url), 'utf8')),
+).test.pathIgnorePatterns;
+
+// Never more than the main lane, so `--parallel=1` runs everything one file at a time.
+const HEAVY_PARALLEL = 2;
+const TEST_FOLDERS = ['apps', 'packages', 'tooling'];
+
+/**
+ * Test files that ask for a DOM of their own with a `@jest-environment happy-dom` comment: the
+ * in-process component tests. They run in a lane of their own with the React Compiler, as the app
+ * ships, since the flag applies to every module a process loads.
+ */
+export const componentTests = async (root: string) => {
+  const files: string[] = [];
+  const glob = new Bun.Glob(`{${TEST_FOLDERS.join(',')}}/**/*.test.{ts,tsx}`);
+
+  for await (const file of glob.scan({ cwd: root })) {
+    if (file.includes('node_modules/') || file.includes('/dist/')) continue;
+
+    const head = await Bun.file(`${root}/${file}`).slice(0, 300).text();
+
+    if (/@(?:jest|vitest)-environment\s+happy-dom/.test(head)) files.push(file);
+  }
+
+  return files.sort();
+};
+
+const TIMINGS = '--timings=tooling/test-timings.json';
+
+/** A run of `bun test` with `args`, or of the package script `script` in place of it. */
+type Lane = { name: string; args: string[]; script?: string };
+
+/**
+ * The main lane at `parallel` without the heavy or component tests, then the component tests
+ * compiled, then the heavy lane, each with `flags`.
+ */
+export const testLanes = (
+  parallel: number,
+  flags: readonly string[],
+  components: readonly string[] = [],
+): Lane[] => [
+  {
+    name: 'main',
+    args: [
+      `--parallel=${parallel}`,
+      TIMINGS,
+      ...[...BUNFIG_IGNORED, ...HEAVY_TESTS, ...components].map(
+        (pattern) => `--path-ignore-patterns=${pattern}`,
+      ),
+      ...flags,
+    ],
+  },
+  // Without files, `bun test` would run everything.
+  ...(components.length
+    ? [
+        {
+          name: 'components',
+          args: [
+            `--parallel=${parallel}`,
+            TIMINGS,
+            '--react-compiler',
+            ...flags,
+            ...components.map((file) => `./${file}`),
+          ],
+        },
+      ]
+    : []),
+  {
+    name: 'heavy',
+    args: [
+      `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
+      TIMINGS,
+      ...flags,
+      ...HEAVY_TESTS.map((file) => `./${file}`),
+    ],
+  },
+];
+
+/**
+ * Files every test depends on without importing them: the installed dependencies, the configs Bun
+ * and TypeScript read, this script, and what the preload loads before each file. `--changed`
+ * follows imports alone, so a change to one of these runs everything.
+ */
+const RUNS_EVERYTHING = [
+  /^bun\.lock$/,
+  /(^|\/)bunfig\.toml$/,
+  /(^|\/)tsconfig[^/]*\.json$/,
+  /^tooling\/test-lanes\.ts$/,
+  /^apps\/app\/src\/test-setup\.ts$/,
+  /^packages\/testing\/src\/isolation(-preload)?\.ts$/,
+];
+
+/**
+ * The frame app's Kotlin unit tests, which Gradle runs rather than Bun. They read only the Android
+ * project, so a change that leaves it alone doesn't run them.
+ */
+const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
+
+export const kotlinLane = (files: readonly string[]): Lane[] =>
+  files.some((file) => KOTLIN.test(file))
+    ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
+    : [];
+
+/** The changed files that every test depends on, which no import says. */
+export const runsEverything = (files: readonly string[]) =>
+  files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
+
+/**
+ * The lanes for only the test files a change since `base` reaches through their imports, as
+ * `bun test --changed` finds them. The repository's own tests in `tooling/` read the checkout
+ * rather than import it, so no import leads to them: they all run, in a lane of their own.
+ */
+export const affectedLanes = (
+  parallel: number,
+  base: string,
+  components: readonly string[],
+  repository: readonly string[],
+): Lane[] => {
+  const [main, ...rest] = testLanes(parallel, [`--changed=${base}`], components);
+
+  return [
+    ...(main
+      ? [
+          {
+            name: main.name,
+            args: [...main.args, ...repository.map((file) => `--path-ignore-patterns=${file}`)],
+          },
+        ]
+      : []),
+    ...rest,
+    ...(repository.length
+      ? [
+          {
+            name: 'repository',
+            args: [`--parallel=${parallel}`, TIMINGS, ...repository.map((file) => `./${file}`)],
+          },
+        ]
+      : []),
+  ];
+};
+
+const BASE = 'main';
+
+const usage =
+  'Usage: bun tooling/test-lanes.ts --parallel=N [--update-timings | --changed [base]] [--shard=I/N]';
+
+const SHARD = /^--shard=([1-9]\d*)\/([1-9]\d*)$/;
+
+// One of N, counted from one.
+const validShard = (shard: string) => {
+  const [, index, count] = SHARD.exec(shard) ?? [];
+
+  return Number(index) <= Number(count);
+};
+
+type LaneOptions = { parallel: number; flags: string[]; changed?: string; shard?: string };
+
+/**
+ * `--parallel=N`, then either the flags every lane takes or `--changed` with the branch or commit
+ * to compare against, `main` unless named, and `--shard=I/N` for one job's share of the files.
+ * Nothing when they're anything else.
+ */
+export const laneOptions = (argv: readonly string[]): LaneOptions | undefined => {
+  const parallel = Number(/^--parallel=(\d+)$/.exec(argv[0] ?? '')?.[1]);
+  const shard = argv.slice(1).find((given) => SHARD.test(given));
+  const rest = argv.slice(1).filter((given) => given !== shard);
+
+  if (!Number.isInteger(parallel) || parallel < 1 || (shard && !validShard(shard)))
+    return undefined;
+
+  if (rest[0] === '--changed') {
+    const [, base, ...extra] = rest;
+
+    return extra.length || base?.startsWith('-')
+      ? undefined
+      : { parallel, flags: [], changed: base ?? BASE, ...(shard ? { shard } : {}) };
+  }
+
+  if (rest.some((given) => given !== '--update-timings')) return undefined;
+
+  return { parallel, flags: rest, ...(shard ? { shard } : {}) };
+};
+
+/**
+ * One job's share of each lane's files, as `bun test --shard` splits them, by how long each takes.
+ * The lanes Bun doesn't run, like the Kotlin tests, have a job of their own, so no share has them.
+ */
+export const shardLanes = (lanes: readonly Lane[], shard: string): Lane[] =>
+  lanes.filter(({ script }) => !script).map((lane) => ({ ...lane, args: [...lane.args, shard] }));
+
+const git = (cwd: string, args: string[]) => {
+  const { exitCode, stdout } = Bun.spawnSync(['git', '-C', cwd, ...args]);
+
+  return exitCode === 0 ? stdout.toString().split('\n').filter(Boolean) : undefined;
+};
+
+/** What differs from `base` in the checkout, uncommitted and new files too, as `--changed` reads it. */
+export const changedFiles = (cwd: string, base: string) => {
+  const tracked = git(cwd, ['diff', '--name-only', base, '--']);
+  const added = git(cwd, ['ls-files', '--others', '--exclude-standard']);
+
+  return tracked && added ? [...tracked, ...added] : undefined;
+};
+
+const repositoryTests = async (cwd: string) =>
+  (await Array.fromAsync(new Bun.Glob('tooling/*.test.ts').scan({ cwd }))).sort();
+
+/** Every lane, or only what a change since `base` reaches, unless it touched what every test reads. */
+const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOptions) => {
+  const components = await componentTests(cwd);
+
+  if (!changed) return testLanes(parallel, flags, components);
+
+  const files = changedFiles(cwd, changed);
+
+  if (!files) {
+    console.error(`Git could not compare the checkout with ${changed}.`);
+    process.exit(2);
+  }
+
+  const everything = runsEverything(files);
+
+  if (everything.length) {
+    console.log(`Every test depends on ${everything.join(', ')}, so all of them run.`);
+
+    return [...testLanes(parallel, flags, components), ...kotlinLane(files)];
+  }
+
+  return [
+    ...affectedLanes(parallel, changed, components, await repositoryTests(cwd)),
+    ...kotlinLane(files),
+  ];
+};
+
+if (import.meta.main) {
+  const options = laneOptions(process.argv.slice(2));
+
+  if (!options) {
+    console.error(usage);
+    process.exit(2);
+  }
+
+  const cwd = fileURLToPath(new URL('..', import.meta.url));
+  let failed = 0;
+
+  const chosen = await chooseLanes(cwd, options);
+  const lanes = options.shard ? shardLanes(chosen, options.shard) : chosen;
+
+  // Every lane runs even when an earlier one fails, so one run reports everything that broke.
+  for (const { name, args, script } of lanes) {
+    const command = script ? ['run', script] : ['test', ...args];
+
+    console.log(`\n${name} lane: bun ${command.join(' ')}\n`);
+
+    const code = await Bun.spawn([process.execPath, ...command], {
+      cwd,
+      stdio: ['inherit', 'inherit', 'inherit'],
+    }).exited;
+
+    if (code !== 0) failed = code;
+  }
+
+  process.exit(failed);
+}

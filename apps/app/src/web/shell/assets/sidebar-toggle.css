@@ -1,0 +1,15 @@
+.sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: transparent;
+}
+.sidebar-toggle:hover,
+.sidebar-toggle[data-focus-visible] {
+  background: var(--surface-hover);
+  color: var(--text);
+}

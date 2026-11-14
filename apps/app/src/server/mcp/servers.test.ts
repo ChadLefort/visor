@@ -1,0 +1,204 @@
+import { afterEach, expect, it } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
+import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
+
+import {
+  createMcpServers,
+  type McpServerConfig,
+  mcpToolName,
+  readMcpConfig,
+  toolExposure,
+} from './servers';
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+});
+
+// A small MCP server answering initialize, tools/list and tools/call in memory.
+const fakeServer = (tools: string[]) => () => {
+  const { client, server } = createInMemoryTransportPair();
+
+  const reply = (id: unknown, result: unknown) =>
+    void server.send({ jsonrpc: '2.0', id, result } as JsonRpcMessage);
+
+  server.onMessage((message) => {
+    if (!('id' in message) || !('method' in message)) return;
+
+    if (message.method === 'initialize')
+      reply(message.id, {
+        protocolVersion: '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'fake', version: '1.0.0' },
+      });
+    else if (message.method === 'tools/list')
+      reply(message.id, {
+        tools: tools.map((name) => ({
+          name,
+          description: `The ${name} tool`,
+          inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+        })),
+      });
+    else if (message.method === 'tools/call')
+      reply(message.id, {
+        content: [{ type: 'text', text: `called ${JSON.stringify(message.params)}` }],
+      });
+  });
+  void server.start();
+
+  return client;
+};
+
+const config = (name: string, extra: Partial<McpServerConfig> = {}): McpServerConfig =>
+  ({
+    name,
+    exposure: 'codemode',
+    toolExposure: {},
+    timeoutMs: 5000,
+    transport: 'stdio',
+    command: 'unused',
+    args: [],
+    ...extra,
+  }) as McpServerConfig;
+
+it("reads Pi's mcp.json, expanding variables and skipping disabled entries", async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'visor-mcp-'));
+
+  folders.push(dir);
+  await writeFile(
+    join(dir, 'mcp.json'),
+    JSON.stringify({
+      mcpServers: {
+        grafana: { command: 'uvx', args: ['mcp-grafana'], env: { TOKEN: '${GRAFANA_TOKEN}' } },
+        docs: {
+          url: 'https://docs.example/mcp',
+          exposure: 'direct',
+          headers: { Authorization: 'Bearer ${DOCS}' },
+          timeout: 5,
+        },
+        off: { command: 'x', enabled: false },
+        'bad name': { command: 'x' },
+      },
+    }),
+  );
+
+  expect(readMcpConfig(dir, { GRAFANA_TOKEN: 'g', DOCS: 'd' })).toEqual([
+    {
+      name: 'grafana',
+      exposure: 'codemode',
+      toolExposure: {},
+      timeoutMs: 60_000,
+      transport: 'stdio',
+      command: 'uvx',
+      args: ['mcp-grafana'],
+      env: { TOKEN: 'g' },
+    },
+    {
+      name: 'docs',
+      exposure: 'direct',
+      toolExposure: {},
+      timeoutMs: 5000,
+      transport: 'http',
+      url: 'https://docs.example/mcp',
+      headers: { Authorization: 'Bearer d' },
+    },
+  ]);
+  expect(readMcpConfig(join(dir, 'missing'))).toEqual([]);
+});
+
+it('picks a tool exposure by exact name, then pattern, then the server default', () => {
+  const server = config('grafana', {
+    exposure: 'codemode',
+    toolExposure: { 'query_*': 'direct', query_loki_logs: 'hidden' },
+  });
+
+  expect(toolExposure(server, 'query_loki_logs')).toBe('hidden');
+  expect(toolExposure(server, 'query_prometheus')).toBe('direct');
+  expect(toolExposure(server, 'list_dashboards')).toBe('codemode');
+  expect(mcpToolName('grafana', 'list.dashboards')).toBe('mcp__grafana__list_dashboards');
+});
+
+it('connects enabled servers and offers their tools by exposure', async () => {
+  let changes = 0;
+
+  const mcp = createMcpServers({
+    servers: () => [config('grafana'), config('docs', { exposure: 'deferred' }), config('off')],
+    onChange: () => changes++,
+    transport: (server) => fakeServer(server.name === 'grafana' ? ['search', 'query'] : ['read'])(),
+  });
+
+  await mcp.sync(['off']);
+
+  const withCodemode = mcp.extension(true).tools ?? [];
+
+  expect(withCodemode.map((tool) => [tool.name, tool.callers, tool.deferred])).toEqual([
+    ['mcp__grafana__search', ['tools'], undefined],
+    ['mcp__grafana__query', ['tools'], undefined],
+    ['mcp__docs__read', undefined, true],
+  ]);
+  // Without code mode, its tools wait for tool_search instead.
+  expect(mcp.extension(false).tools?.[0]).toMatchObject({ deferred: true });
+  expect(mcp.info().map((server) => [server.name, server.status, server.tools])).toEqual([
+    ['grafana', 'connected', 2],
+    ['docs', 'connected', 1],
+    ['off', 'off', 0],
+  ]);
+  expect(changes).toBeGreaterThan(0);
+
+  const result = await withCodemode[0]?.execute(
+    { query: 'cpu' },
+    {} as ToolExecutionApi,
+    BACKGROUND_CONTEXT,
+  );
+
+  expect(result?.output).toEqual([
+    { type: 'text', text: 'called {"name":"search","arguments":{"query":"cpu"}}' },
+  ]);
+
+  await mcp.sync(['off', 'docs']);
+  expect(mcp.extension(true).tools?.map((tool) => tool.name)).toEqual([
+    'mcp__grafana__search',
+    'mcp__grafana__query',
+  ]);
+  // The servers turned off at the last sync read as off.
+  expect(mcp.info().map((server) => [server.name, server.status])).toEqual([
+    ['grafana', 'connected'],
+    ['docs', 'off'],
+    ['off', 'off'],
+  ]);
+  await mcp.close();
+});
+
+it('reports a server that fails to connect without holding up the rest', async () => {
+  const mcp = createMcpServers({
+    servers: () => [config('broken'), config('grafana')],
+    onChange: () => {},
+    transport: (server) => {
+      if (server.name === 'broken') throw new Error('uvx: command not found');
+
+      return fakeServer(['search'])();
+    },
+  });
+
+  await mcp.sync();
+
+  expect(mcp.info()).toEqual([
+    {
+      name: 'broken',
+      description: '',
+      transport: 'stdio',
+      status: 'error',
+      tools: 0,
+      error: 'uvx: command not found',
+    },
+    { name: 'grafana', description: '', transport: 'stdio', status: 'connected', tools: 1 },
+  ]);
+  await mcp.close();
+});

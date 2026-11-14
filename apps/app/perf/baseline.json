@@ -1,0 +1,602 @@
+{
+  "contractVersion": 2,
+  "sha": "bcf3b27bc6cf6f27c76a654cd4898968d6b6caff",
+  "dirty": false,
+  "sourceFingerprint": "945eb71d42cc8f8214fe199be28c3f2a6454159baeee64a97cf03eeb3f8d92d9",
+  "date": "2026-11-13T08:33:20.895Z",
+  "machine": {
+    "host": "baseline-mac",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "cores": 12,
+    "memoryGB": 18,
+    "os": "darwin 27.2.0 arm64",
+    "bun": "1.4.4",
+    "load": 5.55078125
+  },
+  "durationMs": 223671,
+  "runs": 3,
+  "metrics": [
+    {
+      "name": "micro: dashboard: ordered todos (60)",
+      "kind": "micro",
+      "value": 719.5419999989099,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: code: empty folders in a 3,000-folder tree",
+      "kind": "micro",
+      "value": 259187.47900000017,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: calendar: merge sources (month)",
+      "kind": "micro",
+      "value": 3429.2084999979124,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: needs-you: items with calendar",
+      "kind": "micro",
+      "value": 185.79099999988102,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: needs-you: calendar needs",
+      "kind": "micro",
+      "value": 30.29200000310084,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: mentions: message intent",
+      "kind": "micro",
+      "value": 3.0420000039157458,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: snapshot-patch: split 5 KB tail",
+      "kind": "micro",
+      "value": 2.4159999993571546,
+      "unit": "µs"
+    },
+    {
+      "name": "micro: snapshot-patch: apply",
+      "kind": "micro",
+      "value": 0.4169999992882367,
+      "unit": "µs"
+    },
+    {
+      "name": "bundle: /chat js",
+      "kind": "bundle",
+      "value": 2051271,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /chat css",
+      "kind": "bundle",
+      "value": 213449,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /development/$key js",
+      "kind": "bundle",
+      "value": 2051271,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /development/$key css",
+      "kind": "bundle",
+      "value": 213449,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /calendar js",
+      "kind": "bundle",
+      "value": 2451875,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /calendar css",
+      "kind": "bundle",
+      "value": 291544,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /settings js",
+      "kind": "bundle",
+      "value": 1462361,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /settings css",
+      "kind": "bundle",
+      "value": 120558,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /code js",
+      "kind": "bundle",
+      "value": 2848399,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: /code css",
+      "kind": "bundle",
+      "value": 219076,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: chunk diff-renderer",
+      "kind": "bundle",
+      "value": 462997,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk tanstack",
+      "kind": "bundle",
+      "value": 437975,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk codemirror",
+      "kind": "bundle",
+      "value": 421698,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk react-aria",
+      "kind": "bundle",
+      "value": 327800,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk react",
+      "kind": "bundle",
+      "value": 219498,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk codemirror-languages",
+      "kind": "bundle",
+      "value": 202939,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk tree-css",
+      "kind": "bundle",
+      "value": 200853,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk StageCanvas",
+      "kind": "bundle",
+      "value": 197806,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk typescript",
+      "kind": "bundle",
+      "value": 181067,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: chunk jsx",
+      "kind": "bundle",
+      "value": 177779,
+      "unit": "B",
+      "optional": true
+    },
+    {
+      "name": "bundle: total js",
+      "kind": "bundle",
+      "value": 11537144,
+      "unit": "B"
+    },
+    {
+      "name": "bundle: total css",
+      "kind": "bundle",
+      "value": 462513,
+      "unit": "B"
+    },
+    {
+      "name": "visor: --version",
+      "kind": "visor",
+      "value": 23.136334000002535,
+      "unit": "ms"
+    },
+    {
+      "name": "visor: managed services",
+      "kind": "visor",
+      "value": 23.527415999997174,
+      "unit": "ms"
+    },
+    {
+      "name": "server: demo rss after seeding",
+      "kind": "rss",
+      "value": 251298992,
+      "unit": "B"
+    },
+    {
+      "name": "server: /api/dashboard p50",
+      "kind": "server",
+      "value": 1.1941664999976638,
+      "unit": "ms"
+    },
+    {
+      "name": "server: /api/dashboard p90",
+      "kind": "server tail",
+      "value": 1.6682000000058907,
+      "unit": "ms"
+    },
+    {
+      "name": "server: /api/calendar/sources p50",
+      "kind": "server",
+      "value": 0.625312500000291,
+      "unit": "ms"
+    },
+    {
+      "name": "server: /api/calendar/sources p90",
+      "kind": "server tail",
+      "value": 0.757854200003203,
+      "unit": "ms"
+    },
+    {
+      "name": "server: conversation open p50",
+      "kind": "server",
+      "value": 0.8970625000001746,
+      "unit": "ms"
+    },
+    {
+      "name": "server: conversation open p90",
+      "kind": "server tail",
+      "value": 1.2079252999959866,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /chat first byte",
+      "kind": "render",
+      "value": 1.7424789999931818,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /chat html",
+      "kind": "render",
+      "value": 1.7433749999981956,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /development/$key first byte",
+      "kind": "render",
+      "value": 1.5992499999993015,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /development/$key html",
+      "kind": "render",
+      "value": 1.6000205000018468,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /calendar first byte",
+      "kind": "render",
+      "value": 1.610729000007268,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /calendar html",
+      "kind": "render",
+      "value": 1.6115000000063446,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /settings first byte",
+      "kind": "render",
+      "value": 1.1526250000024447,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /settings html",
+      "kind": "render",
+      "value": 1.1572704999998678,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /code first byte",
+      "kind": "render",
+      "value": 1.5120000000024447,
+      "unit": "ms"
+    },
+    {
+      "name": "render: /code html",
+      "kind": "render",
+      "value": 1.5128960000074585,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /chat lcp",
+      "kind": "lcp",
+      "value": 324,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /chat script",
+      "kind": "script",
+      "value": 165.896,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /chat blocking time",
+      "kind": "blocking",
+      "value": 20,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /chat dom nodes",
+      "kind": "dom nodes",
+      "value": 1117,
+      "unit": "count"
+    },
+    {
+      "name": "load: /chat js heap",
+      "kind": "heap",
+      "value": 16425396,
+      "unit": "B"
+    },
+    {
+      "name": "load: /development/$key lcp",
+      "kind": "lcp",
+      "value": 336,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /development/$key script",
+      "kind": "script",
+      "value": 187.955,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /development/$key blocking time",
+      "kind": "blocking",
+      "value": 34,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /development/$key dom nodes",
+      "kind": "dom nodes",
+      "value": 2350,
+      "unit": "count"
+    },
+    {
+      "name": "load: /development/$key js heap",
+      "kind": "heap",
+      "value": 18200904,
+      "unit": "B"
+    },
+    {
+      "name": "load: /calendar lcp",
+      "kind": "lcp",
+      "value": 272,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /calendar script",
+      "kind": "script",
+      "value": 161.24099999999999,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /calendar blocking time",
+      "kind": "blocking",
+      "value": 11,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /calendar dom nodes",
+      "kind": "dom nodes",
+      "value": 1972,
+      "unit": "count"
+    },
+    {
+      "name": "load: /calendar js heap",
+      "kind": "heap",
+      "value": 16761244,
+      "unit": "B"
+    },
+    {
+      "name": "load: /settings lcp",
+      "kind": "lcp",
+      "value": 160,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /settings script",
+      "kind": "script",
+      "value": 83.208,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /settings blocking time",
+      "kind": "blocking",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /settings dom nodes",
+      "kind": "dom nodes",
+      "value": 472,
+      "unit": "count"
+    },
+    {
+      "name": "load: /settings js heap",
+      "kind": "heap",
+      "value": 8211304,
+      "unit": "B"
+    },
+    {
+      "name": "load: /code lcp",
+      "kind": "lcp",
+      "value": 292,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /code script",
+      "kind": "script",
+      "value": 170.319,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /code blocking time",
+      "kind": "blocking",
+      "value": 3,
+      "unit": "ms"
+    },
+    {
+      "name": "load: /code dom nodes",
+      "kind": "dom nodes",
+      "value": 1970,
+      "unit": "count"
+    },
+    {
+      "name": "load: /code js heap",
+      "kind": "heap",
+      "value": 17241664,
+      "unit": "B"
+    },
+    {
+      "name": "load: js heap growth over 10 rounds",
+      "kind": "heap",
+      "value": 5870804,
+      "unit": "B"
+    },
+    {
+      "name": "load: resources growth over 10 rounds",
+      "kind": "retained",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "stream: dashboard size while replying",
+      "kind": "stream bytes",
+      "value": 25102.5,
+      "unit": "B"
+    },
+    {
+      "name": "stream: long reply bytes",
+      "kind": "stream bytes",
+      "value": 15358.5,
+      "unit": "B"
+    },
+    {
+      "name": "stream: long reply patches",
+      "kind": "patches",
+      "value": 24,
+      "unit": "count"
+    },
+    {
+      "name": "stream: long reply react commits",
+      "kind": "commits",
+      "value": 54,
+      "unit": "count"
+    },
+    {
+      "name": "stream: long reply react commits/s",
+      "kind": "commit rate",
+      "value": 15.124784944329342,
+      "unit": "/s"
+    },
+    {
+      "name": "stream: demo rss after streaming",
+      "kind": "rss",
+      "value": 311101456,
+      "unit": "B"
+    },
+    {
+      "name": "idle: dashboard bytes/min",
+      "kind": "stream bytes",
+      "value": 228,
+      "unit": "B"
+    },
+    {
+      "name": "idle: conversation bytes/min",
+      "kind": "stream bytes",
+      "value": 8553,
+      "unit": "B"
+    },
+    {
+      "name": "frame: first idle paint",
+      "kind": "frame paint",
+      "value": 167.29999995231628,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: first photo",
+      "kind": "frame paint",
+      "value": 136.79999995231628,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to click",
+      "kind": "frame tap",
+      "value": 8.100000143051147,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to commit",
+      "kind": "frame tap",
+      "value": 14.800000190734863,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: tap to today",
+      "kind": "frame tap",
+      "value": 71,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task on wake",
+      "kind": "frame task",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task switching tabs",
+      "kind": "frame task",
+      "value": 59,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: longest task on an update",
+      "kind": "frame task",
+      "value": 0,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle today update",
+      "kind": "frame idle",
+      "value": 12.785,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle home update",
+      "kind": "frame idle",
+      "value": 0.9041999999999998,
+      "unit": "ms"
+    },
+    {
+      "name": "frame: idle minute tick",
+      "kind": "frame idle",
+      "value": 48.891999999999996,
+      "unit": "ms"
+    }
+  ]
+}

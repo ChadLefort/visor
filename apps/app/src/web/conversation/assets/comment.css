@@ -1,0 +1,35 @@
+.composer-quote {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+}
+.composer-quote > div {
+  min-width: 0;
+}
+.composer-quote span {
+  color: var(--muted);
+}
+.composer-quote blockquote {
+  max-height: 140px;
+  overflow: auto;
+  border: 0;
+  padding: 0;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Under a phone's selection; iOS puts its own Copy bar above it. */
+.selection-comment {
+  position: fixed;
+  z-index: 40;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-popover);
+}

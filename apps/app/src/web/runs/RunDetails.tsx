@@ -1,0 +1,336 @@
+import { useQuery } from '@tanstack/react-query';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { Dashboard } from '@visor/shared/dashboard';
+import {
+  hasPlanningStep,
+  hasStages,
+  isChat,
+  stageNameOf,
+  supportsRepository,
+  type Ticket,
+} from '@visor/shared/types';
+import { GithubIcon } from '@visor/ui/BrandIcons';
+import { Button, CopyButton } from '@visor/ui/controls';
+import { displayTime } from '@visor/ui/display-time';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import {
+  Check,
+  ChevronRight,
+  ClipboardList,
+  FileCheck2,
+  FolderGit2,
+  Link2,
+  Minus,
+  Presentation,
+  TriangleAlert,
+  Undo2,
+} from 'lucide-react';
+
+import { ArtifactCard } from '@/web/artifacts/ArtifactsContext';
+import { usePhone } from '@/web/ci/phone';
+import { ticketLinksOptions } from '@/web/ci/queries';
+import { resourceContainers, resourceLinks } from '@/web/ci/resources';
+import { TicketLinks } from '@/web/ci/TicketLinks';
+import { isGithubUrl } from '@/web/github/links';
+import { GENERAL_SCOPE } from '@/web/local-tasks/scopes';
+import { LinkedPlanning } from '@/web/planning/LinkedPlanning';
+import { repositoryName } from '@/web/repositories/RepositoryPicker';
+import { Markdown, TicketDescription } from '@/web/shared/markdown/Markdown';
+
+import { StageList } from './Lifecycle';
+import { conciseResult } from './result-summary';
+import { SessionUsage } from './SessionUsage';
+import { TicketRepository } from './TicketRepository';
+import { TicketRuntime } from './TicketRuntime';
+import './assets/evidence.css';
+
+const RESULT_ICONS = {
+  completed: Check,
+  skipped: Minus,
+  blocked: TriangleAlert,
+  returned: Undo2,
+} as const;
+
+export const EvidencePanel = ({
+  snapshot,
+  dashboard,
+}: {
+  snapshot: ConversationSnapshot;
+  dashboard?: Dashboard;
+}) => {
+  const { ticket } = snapshot;
+
+  return (
+    <aside
+      className="evidence-panel"
+      aria-label="Run context and evidence"
+      {...{ [VIM.list]: 'controls' }}
+    >
+      <header className="evidence-overview">
+        <h2>{ticket.summary}</h2>
+        {supportsRepository(ticket) && <TicketLinks ticket={ticket} />}
+      </header>
+      {hasStages(ticket) && <StageList ticket={ticket} />}
+      <TicketDetails ticket={ticket} />
+      <LinkedPlanning conversation={ticket.key} />
+      {hasPlanningStep(ticket) && <StageResults ticket={ticket} />}
+      {(snapshot.artifacts?.length ?? 0) > 0 && <ArtifactsSection artifacts={snapshot.artifacts} />}
+      <SessionUsage usage={snapshot.usage} ticket={ticket} context={snapshot.agent.context} />
+      {supportsRepository(ticket) && <SetupNotices dashboard={dashboard} />}
+    </aside>
+  );
+};
+
+// Settings that apply to every item, so they only speak up when something's missing.
+const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
+  if (!dashboard) return null;
+
+  const { worktrees, chrome } = dashboard.capabilities;
+
+  if (worktrees && chrome) return null;
+
+  return (
+    <section className="context-section setup-notices" aria-label="Setup">
+      {!worktrees && (
+        <p>
+          <TriangleAlert size={15} aria-hidden="true" />
+          Worktrees aren&apos;t configured. Set the repositories and worktree folder in Settings.
+        </p>
+      )}
+      {!chrome && (
+        <p>
+          <TriangleAlert size={15} aria-hidden="true" />
+          The browser isn&apos;t configured. Open the desktop app, or set a Chrome debugging address
+          in Settings under Advanced.
+        </p>
+      )}
+    </section>
+  );
+};
+
+// Its key and, for a Jira ticket, its link, each a click from the clipboard.
+const TicketKey = ({ ticket }: { ticket: Ticket }) => {
+  const links = useQuery({ ...ticketLinksOptions(ticket), enabled: ticket.source === 'jira' });
+  const jira = links.data?.jira;
+
+  return (
+    <div className="context-property context-property-copy">
+      <span>Ticket</span>
+      <span className="mono">{ticket.key}</span>
+      {ticket.source === 'jira' && <CopyButton label="Copy ticket key" value={ticket.key} />}
+      {jira?.state === 'available' && (
+        <CopyButton
+          label="Copy ticket link"
+          value={jira.url}
+          icon={<Link2 size={15} aria-hidden="true" />}
+        />
+      )}
+    </div>
+  );
+};
+
+type TicketDetailsProps = { ticket: Ticket };
+
+const TicketPhone: React.FC<TicketDetailsProps> = ({ ticket }) => {
+  const { clients, change, open } = usePhone(ticket);
+
+  return (
+    <>
+      {clients.map(({ service }) => (
+        <div className="context-property" key={service}>
+          <span>{service}</span>
+          <Button
+            className="button button-small"
+            aria-label={`Open ${service} on phone`}
+            isDisabled={change.isPending}
+            onPress={() => open(service)}
+          >
+            Open on phone
+          </Button>
+        </div>
+      ))}
+    </>
+  );
+};
+
+const TicketWorkspace = ({ ticket }: TicketDetailsProps) => (
+  <>
+    <TicketRepository ticket={ticket} />
+    <div className="context-property">
+      <span>Started</span>
+      <span>{displayTime(ticket.createdAt)}</span>
+    </div>
+    {ticket.workspace && (
+      <div className="workspace-path">
+        <FolderGit2 size={14} />
+        <code>{ticket.workspace}</code>
+      </div>
+    )}
+    {ticket.branch && (
+      <div className="context-property">
+        <span>Branch</span>
+        <span className="mono">{ticket.branch}</span>
+      </div>
+    )}
+    {/* A folder that isn't a git repository has no worktree to run anywhere. */}
+    {!ticket.plainFolder && <TicketRuntime ticket={ticket} />}
+    {resourceContainers(ticket).map((container) => (
+      <div className="context-property context-property-copy" key={container.target}>
+        <span>{container.title}</span>
+        <span className="mono">{container.target}</span>
+        <CopyButton label={`Copy ${container.target}`} value={container.target} />
+      </div>
+    ))}
+    {resourceLinks(ticket).map((service) => (
+      <div className="context-property" key={service.target}>
+        <span>{service.title}</span>
+        <a className="mono" href={service.target} target="_blank" rel="noreferrer">
+          {isGithubUrl(service.target) && (
+            <>
+              <GithubIcon size={14} />{' '}
+            </>
+          )}
+          {service.target}
+        </a>
+      </div>
+    ))}
+    <TicketPhone ticket={ticket} />
+  </>
+);
+
+const TicketDetails = ({ ticket }: TicketDetailsProps) => (
+  <details className="context-section context-disclosure" open>
+    <summary className="section-title">
+      <ClipboardList size={15} />
+      <h2>{isChat(ticket) ? 'Chat details' : 'Ticket details'}</h2>
+      <ChevronRight size={14} />
+    </summary>
+    {isChat(ticket) ? (
+      <ChatProperties ticket={ticket} />
+    ) : (
+      <>
+        <div className="brief">
+          <TicketDescription raw={ticket.description} />
+          {!supportsRepository(ticket) && <p>{GENERAL_SCOPE}</p>}
+        </div>
+        <TicketKey ticket={ticket} />
+      </>
+    )}
+    <TicketWorkspace ticket={ticket} />
+  </details>
+);
+
+type StageResultsProps = { ticket: Ticket };
+
+const StageResults = ({ ticket: { results, stages } }: StageResultsProps) => (
+  <details className="context-section context-disclosure evidence-section">
+    <summary className="section-title">
+      <FileCheck2 size={15} />
+      <h2>Stage results</h2>
+      <span className="subtle-count">{results.length}</span>
+      <ChevronRight size={14} />
+    </summary>
+    {results.length === 0 ? (
+      <p className="context-empty">No stage results yet.</p>
+    ) : (
+      <div className="result-list">
+        {results.map((result, index) => (
+          <ResultCard
+            key={`${result.stage}-${result.recordedAt}`}
+            result={result}
+            stages={stages}
+            open={index === results.length - 1}
+          />
+        ))}
+      </div>
+    )}
+  </details>
+);
+
+type ResultCardProps = {
+  result: Ticket['results'][number];
+  stages: Ticket['stages'];
+  open: boolean;
+};
+
+const ResultCard = ({ result, stages, open }: ResultCardProps) => {
+  const Icon = RESULT_ICONS[result.outcome];
+
+  return (
+    <details className="result-card" data-state={result.outcome} open={open}>
+      <summary>
+        <span className="result-check">
+          <Icon size={15} />
+        </span>
+        <span>
+          {stageNameOf({ stages }, result.stage)}
+          {result.returnedTo && ` → ${stageNameOf({ stages }, result.returnedTo)}`}
+        </span>
+        <ChevronRight size={14} />
+      </summary>
+      <div className="result-content">
+        <p>{conciseResult(result.summary)}</p>
+        {result.part?.pullRequest && (
+          <p>
+            Finished part:{' '}
+            <a href={result.part.pullRequest.url} target="_blank" rel="noreferrer">
+              {isGithubUrl(result.part.pullRequest.url) && <GithubIcon size={14} />} pull request #
+              {result.part.pullRequest.number}
+            </a>
+          </p>
+        )}
+        {result.blockers?.map((blocker) => (
+          <p key={blocker}>{blocker}</p>
+        ))}
+        <details className="result-details">
+          <summary>Full result</summary>
+          <Markdown text={result.summary} className="result-markdown" />
+        </details>
+        <time dateTime={result.recordedAt}>{displayTime(result.recordedAt)}</time>
+      </div>
+    </details>
+  );
+};
+
+type ArtifactsSectionProps = { artifacts: ConversationSnapshot['artifacts'] };
+
+const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
+  <details className="context-section context-disclosure" open>
+    <summary className="section-title">
+      <Presentation size={15} />
+      <h2>Artifacts</h2>
+      <span className="subtle-count">{artifacts?.length}</span>
+      <ChevronRight size={14} />
+    </summary>
+    <div className="artifact-cards">
+      {artifacts?.map((artifact) => (
+        <ArtifactCard
+          key={artifact.id}
+          id={artifact.id}
+          title={artifact.title}
+          version={artifact.versions[0]}
+        />
+      ))}
+    </div>
+  </details>
+);
+
+const ChatProperties = ({ ticket }: { ticket: Ticket }) => (
+  <>
+    <div className="context-property">
+      <span>Folder</span>
+      <span className="mono">
+        {ticket.repository ? repositoryName(ticket.repository) : 'No project'}
+      </span>
+    </div>
+    <div className="context-property">
+      <span>Edits</span>
+      <span>{ticket.workspaceMode === 'worktree' ? 'In its own worktree' : 'In the folder'}</span>
+    </div>
+    <div className="context-property">
+      <span>Linked ticket</span>
+      <span className="mono">{ticket.linkedTicket?.key ?? 'None yet'}</span>
+    </div>
+    {ticket.linkedTicket?.summary && <p className="brief">{ticket.linkedTicket.summary}</p>}
+  </>
+);

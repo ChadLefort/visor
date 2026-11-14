@@ -1,0 +1,219 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
+import type { DiffScope } from '@visor/shared/types';
+import { errorText } from '@visor/ui/api';
+import { Button } from '@visor/ui/controls';
+import { displayTime } from '@visor/ui/display-time';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { toast } from '@visor/ui/toast';
+import { GitBranch, RefreshCw } from 'lucide-react';
+import { type FC, useState } from 'react';
+import { Radio, RadioGroup } from 'react-aria-components';
+
+import { sendToConversation } from '@/web/code/ask-agent';
+import { useSnapshot } from '@/web/data/snapshots';
+import { useReviewDraft } from '@/web/shared/review/draft';
+
+import { useCommentDiffThreads } from './comment-diff-threads';
+import { DiffBrowser } from './DiffBrowser';
+import { ReviewFooter } from './ReviewFooter';
+import { useWorkspaceDiff } from './useWorkspaceDiff';
+
+type DiffViewerProps = {
+  ticketKey: string;
+  file?: string;
+};
+
+type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
+
+type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
+
+export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file }) => {
+  const [scope, setScope] = useState<DiffScope>('working');
+  const query = useWorkspaceDiff(ticketKey, scope);
+  const data = query.data?.snapshot;
+  const review = useReviewDraft(ticketKey);
+  const snapshot = useSnapshot(ticketKey);
+  const folder = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
+  const summary = snapshot.data?.ticket.summary ?? ticketKey;
+  const client = useQueryClient();
+  const threads = useCommentDiffThreads(folder, query.data?.files ?? [], scope);
+
+  // The same as from a file: this comment and whatever else is waiting, to this ticket.
+  const sendNow = useMutation({
+    retry: false,
+    mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
+    // The comments wait for the next message. No Try again: what went would go twice.
+    onError: (error) => toast.error("Couldn't send the comments now", { error }),
+  });
+
+  return (
+    <>
+      <DiffBrowser
+        files={query.data?.files ?? []}
+        firstFile={file}
+        folder={folder}
+        scope={scope}
+        review={review}
+        threads={threads}
+        sendNow={{
+          target: (
+            <>
+              <span>Send to</span>
+              <strong title={summary}>{summary}</strong>
+            </>
+          ),
+          saveLabel: 'Add to next message',
+          send: (comment) => {
+            review.save(comment);
+            sendNow.mutate();
+          },
+        }}
+        ready={data?.available === true}
+        toolbar={<DiffScopeControls scope={scope} onScope={setScope} query={query} />}
+        notices={<DiffNotices query={query} data={data} scope={scope} />}
+        empty={
+          data?.available && (
+            <DiffEmpty patch={data.patch} scope={scope} base={data.baseBranch ?? 'main'} />
+          )
+        }
+      />
+      {data?.available && data.untracked.length > 0 && <UntrackedFiles paths={data.untracked} />}
+      <ReviewFooter ticketKey={ticketKey} review={review} folder={folder} summary={summary} />
+    </>
+  );
+};
+
+const SCOPES: DiffScope[] = ['working', 'branch', 'base'];
+
+// Phones show the short label so the scopes, Files and Refresh share one row.
+const SCOPE_LABELS: Record<DiffScope, { full: string; short: string }> = {
+  working: { full: 'Working tree', short: 'Working' },
+  branch: { full: 'Against main', short: 'Main' },
+  base: { full: 'Against base', short: 'Base' },
+};
+
+const SCOPE_DESCRIPTIONS: Record<DiffScope, (base: string) => string> = {
+  working: () => 'Staged and unstaged tracked changes against HEAD',
+  branch: () => 'Committed and uncommitted tracked changes since the merge base with main',
+  base: (base) => `Committed and uncommitted tracked changes since the merge base with ${base}`,
+};
+
+const NO_CHANGES: Record<DiffScope, (base: string) => string> = {
+  working: () => 'The index and working tree match HEAD.',
+  branch: () => 'No tracked changes since the merge base with main.',
+  base: (base) => `No tracked changes since the merge base with ${base}.`,
+};
+
+type DiffScopeControlsProps = {
+  scope: DiffScope;
+  onScope: (scope: DiffScope) => void;
+  query: WorkspaceDiff;
+};
+
+const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }) => (
+  <>
+    <RadioGroup
+      className="diff-tabs"
+      aria-label="Compare changes"
+      value={scope}
+      onChange={(value) => onScope(SCOPES.find((option) => option === value) ?? 'working')}
+    >
+      {SCOPES.map((value) => (
+        <Radio
+          key={value}
+          className="diff-scope-option"
+          value={value}
+          aria-label={SCOPE_LABELS[value].full}
+        >
+          <span className="diff-label">{SCOPE_LABELS[value].full}</span>
+          <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
+        </Radio>
+      ))}
+    </RadioGroup>
+    <Button
+      className="button button-quiet diff-refresh"
+      onPress={() => {
+        void query.refetch();
+      }}
+      isDisabled={query.isFetching}
+      aria-label="Refresh diff"
+    >
+      <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
+      <span className="diff-label">Refresh</span>
+    </Button>
+  </>
+);
+
+type DiffNoticesProps = {
+  query: WorkspaceDiff;
+  data?: Snapshot;
+  scope: DiffScope;
+};
+
+const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
+  <>
+    {query.error && (
+      <div className="diff-inline-error">
+        <ErrorNotice
+          retry={() => {
+            void query.refetch();
+          }}
+        >
+          {errorText(query.error)}
+        </ErrorNotice>
+      </div>
+    )}
+    {query.isPending && <DiffSkeleton label="Reading workspace changes" />}
+    {data && !data.available && (
+      <div className="diff-notice">
+        <h3>Diff unavailable</h3>
+        <p>{data.reason}</p>
+      </div>
+    )}
+    {data?.available && (
+      <div className="diff-description">
+        <span>
+          <GitBranch size={15} /> <code>{data.branch}</code>
+        </span>
+        <span>{SCOPE_DESCRIPTIONS[scope](data.baseBranch ?? 'main')}</span>
+        <time className="diff-capture" dateTime={data.capturedAt}>
+          Captured {displayTime(data.capturedAt)}
+        </time>
+      </div>
+    )}
+  </>
+);
+
+type DiffEmptyProps = {
+  patch: string;
+  scope: DiffScope;
+  base: string;
+};
+
+const DiffEmpty: FC<DiffEmptyProps> = ({ patch, scope, base }) => (
+  <div className="diff-notice">
+    <h3>{patch ? 'No text preview' : 'No tracked changes'}</h3>
+    <p>{patch ? 'This patch contains no previewable text changes.' : NO_CHANGES[scope](base)}</p>
+  </div>
+);
+
+type UntrackedFilesProps = {
+  paths: string[];
+};
+
+const UntrackedFiles: FC<UntrackedFilesProps> = ({ paths }) => (
+  <details className="diff-untracked">
+    <summary className="disclosure-summary">
+      {paths.length} untracked {paths.length === 1 ? 'file' : 'files'} not included
+    </summary>
+    <p>Untracked contents are not read. Stage a file in Git to include its diff.</p>
+    <ul>
+      {paths.map((path) => (
+        <li key={path}>
+          <code>{path}</code>
+        </li>
+      ))}
+    </ul>
+  </details>
+);

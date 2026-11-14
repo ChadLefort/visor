@@ -1,0 +1,136 @@
+/*
+ * Scales and semantic aliases on top of the palette in base.css, which a theme replaces
+ * (src/web/themes). Every color here comes from the palette, so each theme gets its own.
+ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Soft, even corners everywhere: xs for inline bits, up to xl for the composer and dialogs. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+
+  /*
+   * Behind every overlay, like the palette and dialogs: a light blur and a faint tint, so what's
+   * on top stands out without blacking out the page. Drawers have none.
+   */
+  --overlay-tint: color-mix(in srgb, var(--bg-solid) 12%, transparent);
+  --overlay-blur: blur(6px);
+  /* Bars that stay put while the page scrolls under them, like the top bar and a pull request's
+     tabs: the sidebar's tint over the page's own color, and a blur strong enough to hide the text. */
+  --pinned-bar: color-mix(in srgb, var(--sidebar-solid) 40%, var(--bg));
+  --pinned-blur: blur(18px) saturate(1.2);
+
+  /* Motion: quick and settled, never bouncy for its own sake. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  /* A touch of overshoot, for things that drop into place like the palette. */
+  --ease-settle: cubic-bezier(0.32, 1.25, 0.6, 1);
+  --motion-fast: 120ms;
+  --motion: 180ms;
+  --motion-slow: 260ms;
+
+  --control-height: 40px;
+  /* How wide a single-line field gets on a wide screen: numbers, names, then addresses and paths. */
+  --field-width-sm: 12rem;
+  --field-width-md: 24rem;
+  --field-width-lg: 40rem;
+  /* One ring everywhere, drawn inside its element so it never covers a neighbor. */
+  --focus-ring: 2px solid var(--info);
+  --focus-ring-offset: -2px;
+  /* Inside another instance's app, which hands its own insets in, since a frame's are always zero. */
+  --safe-top: var(--frame-safe-top, env(safe-area-inset-top));
+  --safe-right: var(--frame-safe-right, env(safe-area-inset-right));
+  --safe-bottom: var(--frame-safe-bottom, env(safe-area-inset-bottom));
+  --safe-left: var(--frame-safe-left, env(safe-area-inset-left));
+  /* Small text fields; phones get 16px, below which iOS zooms the page to a focused field. */
+  --input-text: var(--text-sm);
+
+  --surface-hover: color-mix(in srgb, var(--panel-solid), var(--text) 3%);
+  --surface-active: color-mix(in srgb, var(--panel-solid), var(--text) 8%);
+  --border-strong: color-mix(in srgb, var(--border), var(--text) 10%);
+
+  --accent: var(--teal);
+  --accent-hover: color-mix(in srgb, var(--accent), var(--text) 25%);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  /* Text on the accent: the background color, dark on a light accent and light on a dark one. */
+  --on-accent: var(--bg-solid);
+
+  --danger: var(--red);
+  --danger-soft: color-mix(in srgb, var(--red) 8%, transparent);
+  --danger-border: color-mix(in srgb, var(--red) 35%, transparent);
+
+  --warning: var(--yellow);
+  --warning-soft: color-mix(in srgb, var(--yellow) 8%, transparent);
+  --warning-border: color-mix(in srgb, var(--yellow) 30%, transparent);
+
+  --info: var(--blue);
+  --info-soft: color-mix(in srgb, var(--blue) 10%, transparent);
+  --info-border: color-mix(in srgb, var(--blue) 35%, transparent);
+
+  /* Where a piece of work stands. Pull requests keep GitHub's colors (a draft gray, a pending
+     review yellow, changes red, approved green, merged purple) and Jira's lanes take the same color
+     where they mean the same thing; done is green with a dot. */
+  --stage-new: var(--dim);
+  --stage-building: var(--blue);
+  --stage-review: var(--yellow);
+  --stage-changes: var(--red);
+  --stage-testing: var(--orange);
+  --stage-approved: var(--green);
+  --stage-merged: var(--purple);
+  --stage-done: var(--green);
+  --stage-stopped: var(--red);
+
+  /* Git decorations in the tree, finder and status line. */
+  --git-added: var(--green);
+  --git-modified: var(--yellow);
+  --git-deleted: var(--red);
+
+  --shadow-raised: 0 1px 2px #0005;
+  --shadow-popover: 0 8px 24px #0006;
+}
+@media (max-width: 760px) {
+  :root {
+    --input-text: var(--text-md);
+  }
+}
+/* Touch raises targets to 44px; components.css raises the controls that have their own size. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 44px;
+  }
+}
+/*
+ * iOS blurs the top of an installed web app a little past the status bar, so text starts below the
+ * blur. The strip takes the top bar's colour, so it reads as part of the bar. A framed instance
+ * takes the app's inset as it is, since the app already made that room.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) and (max-width: 760px) {
+    :root {
+      --safe-top: var(--frame-safe-top, calc(env(safe-area-inset-top) + 24px));
+    }
+  }
+}
+/* With the keyboard up, the home indicator is behind it, so nothing makes room for it. */
+:root[data-keyboard] {
+  --safe-bottom: 0px;
+}

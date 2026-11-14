@@ -1,0 +1,31 @@
+/* The composers pick a random friendly placeholder on the server each time they render. */
+::placeholder {
+  color: transparent !important;
+}
+
+.cm-placeholder {
+  visibility: hidden !important;
+}
+
+/* The top bar's last Jira poll is on the server's real clock, so its masked box would be as wide
+   as the time of day happens to read. A fixed width, near its own, makes the mask the same size at
+   every hour; the clipped text is under the mask. */
+.topbar time {
+  display: inline-block;
+  flex: none;
+  inline-size: 9rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The same for the other times the server's real clock sets: when a cron runs next, on its card
+   and on a to-do it runs for, and when one last started. */
+.cron-card-meta > :nth-child(2),
+span.todo-chip[title] > span,
+.cron-run time {
+  display: inline-block;
+  inline-size: 11rem;
+  overflow: hidden;
+  vertical-align: bottom;
+  white-space: nowrap;
+}

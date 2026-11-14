@@ -1,0 +1,23 @@
+/*
+ * A bar pinned to the bottom of a phone, like the composer or a save bar, steps aside while the
+ * on-screen keyboard is up for a field outside it, so the field being typed in shows above the
+ * keyboard. `data-keyboard` comes from the visual viewport, so a hardware keyboard leaves bars be.
+ * `:read-write` is a field that takes typing: text inputs, text areas and editors, not checkboxes or
+ * read-only fields. A field in a dialog moves only the bars in that dialog, not the page's.
+ */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root[data-keyboard]:has(
+      :read-write:focus:not([role='dialog'] *, [role='alertdialog'] *, [data-pinned-bar] *)
+    )
+    [data-pinned-bar]:not(:focus-within),
+  :root[data-keyboard]
+    :is([role='dialog'], [role='alertdialog']):has(:read-write:focus:not([data-pinned-bar] *))
+    [data-pinned-bar]:not(:focus-within) {
+    display: none;
+  }
+
+  /* The field stops clear of the faded edge of the view it scrolls in. */
+  :root[data-keyboard] :focus {
+    scroll-margin-block: var(--space-6);
+  }
+}

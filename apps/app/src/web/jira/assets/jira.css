@@ -1,0 +1,278 @@
+.jira-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.jira-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.jira-filters-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+}
+.filter-chip-person {
+  padding-left: 4px;
+}
+.filter-chip-person .avatar-initials {
+  width: 26px;
+  height: 26px;
+}
+.page.jira-page {
+  padding-top: var(--space-6);
+  width: 100%;
+}
+/* The board fills the window below the top bar, and its lanes scroll on their own, like Board. */
+:root[data-layout='jira-board'] .app-shell {
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+:root[data-layout='jira-board'] .workspace-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:root[data-layout='jira-board'] .main-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--space-6);
+  padding-bottom: max(var(--space-4), var(--safe-bottom));
+}
+.jira-page-board {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+/* Phones drop the main content's padding, so the board keeps its own gutter. This file's padding
+   above outweighs the phone layout's, whatever order the styles load in, so it's dropped here too. */
+@media (max-width: 760px) {
+  :root[data-layout='jira-board'] .main-content {
+    padding: 0;
+  }
+  .jira-page-board {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));
+  }
+  /* The tabs share a row with the people, who swipe out to the screen edge. */
+  .jira-toolbar {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .jira-toolbar .page-tabs {
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .jira-filters {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin-right: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-4) var(--space-1) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .jira-filters > * {
+    flex-shrink: 0;
+  }
+  .jira-page-board > .board-columns {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    scroll-padding-inline: var(--space-4);
+  }
+}
+.jira-page-board > * {
+  flex-shrink: 0;
+}
+.jira-page-board > .board-columns {
+  flex: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.jira-card {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--text);
+  cursor: pointer;
+}
+.jira-board :is(.board-card-list, .board-card-row)[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+/* A column's cards in one stack, with the zones a drag opens laid over them. */
+.jira-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.jira-drop-zones {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--panel-dark);
+}
+.jira-drop-zone {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.jira-drop-zone[data-drop-target] {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-dark));
+  color: var(--text);
+}
+.jira-card[data-mine] {
+  border-color: var(--accent-border);
+}
+.jira-card-top,
+.jira-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.jira-card-top > svg {
+  color: var(--accent);
+}
+.jira-card-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.jira-card-title {
+  font-weight: 500;
+  line-height: 1.4;
+}
+.jira-card-parent {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.jira-card-parent-key {
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  cursor: pointer;
+}
+.jira-card-parent-key[data-hovered] {
+  text-decoration: underline;
+}
+.jira-card-parent-key[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.jira-card-parent-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jira-card-subtasks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+/* The assignee's name wraps instead, so the priority stays one word. */
+.jira-priority {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.jira-card-assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.jira-row-key {
+  flex-shrink: 0;
+  min-width: 6.5em;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+.issue-status-pill {
+  background: var(--info-soft);
+  color: var(--blue);
+}
+.issue-status-button,
+.issue-assignee-button {
+  border: 0;
+  cursor: pointer;
+}
+.issue-status-button[data-focus-visible],
+.issue-assignee-button[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.issue-status-button[data-hovered] {
+  filter: brightness(1.2);
+}
+@media (pointer: coarse) {
+  .issue-status-button,
+  .issue-assignee-button {
+    min-height: 44px;
+  }
+}
+.issue-assignee-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-left: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.issue-assignee-button[data-hovered] {
+  background: var(--surface-hover);
+}
+.issue-assignee-button > svg {
+  color: var(--muted);
+}
+.feed-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+}
+.feed-card-heading .feed-card-action {
+  font-size: var(--text-xs);
+}

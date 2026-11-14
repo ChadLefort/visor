@@ -1,0 +1,149 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+export const user = sqliteTable('durable_auth_user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull(),
+  image: text('image'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  username: text('username').unique(),
+  displayUsername: text('display_username'),
+});
+
+export const session = sqliteTable(
+  'durable_auth_session',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    token: text('token').notNull().unique(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    index('durable_session_user').on(table.userId),
+    uniqueIndex('durable_session_id_user').on(table.id, table.userId),
+  ],
+);
+
+export const account = sqliteTable(
+  'durable_auth_account',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: integer('access_token_expires_at', { mode: 'timestamp_ms' }),
+    refreshTokenExpiresAt: integer('refresh_token_expires_at', { mode: 'timestamp_ms' }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('durable_account_user').on(table.userId)],
+);
+
+export const verification = sqliteTable(
+  'durable_auth_verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('durable_verification_identifier').on(table.identifier)],
+);
+
+export const owner = sqliteTable(
+  'durable_owner',
+  {
+    singleton: integer('singleton').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .unique()
+      .references(() => user.id),
+  },
+  () => [check('durable_owner_singleton', sql`singleton = 1`)],
+);
+
+export const settings = sqliteTable(
+  'durable_settings',
+  {
+    singleton: integer('singleton').primaryKey(),
+    revision: integer('revision').notNull(),
+    value: text('value').notNull(),
+  },
+  () => [check('durable_settings_singleton', sql`singleton = 1`)],
+);
+
+export const secrets = sqliteTable('durable_secret', {
+  name: text('name').primaryKey(),
+  value: text('value').notNull(),
+});
+
+export const favorites = sqliteTable(
+  'durable_model_favorite',
+  {
+    profile: text('profile', { enum: ['personal', 'work'] }).notNull(),
+    reference: text('reference').notNull(),
+    favorite: integer('favorite', { mode: 'boolean' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.profile, table.reference] }),
+    check('durable_model_favorite_profile', sql`profile IN ('personal', 'work')`),
+  ],
+);
+
+export const deviceBinding = sqliteTable(
+  'durable_local_device',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id),
+    identity: text('identity').notNull(),
+    keyHash: text('key_hash').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull(),
+  },
+  () => [check('durable_local_device_enabled', sql`enabled IN (0, 1)`)],
+);
+
+export const sessionContext = sqliteTable(
+  'durable_session_context',
+  {
+    sessionId: text('session_id')
+      .primaryKey()
+      .references(() => session.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: ['password', 'trusted-local'] }).notNull(),
+    deviceId: text('device_id').references(() => deviceBinding.id),
+  },
+  () => [
+    check('durable_session_context_source', sql`source IN ('password', 'trusted-local')`),
+    check(
+      'durable_session_context_device',
+      sql`(source = 'password' AND device_id IS NULL) OR (source = 'trusted-local' AND device_id IS NOT NULL)`,
+    ),
+  ],
+);

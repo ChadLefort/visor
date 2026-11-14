@@ -1,0 +1,178 @@
+import { rename, rm } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+
+import { checkCompiler } from './compiler';
+
+export const nativeDefines = (
+  platform: NodeJS.Platform,
+  report: unknown,
+): Record<string, string> => {
+  if (platform !== 'linux') return {};
+
+  if (
+    typeof report !== 'object' ||
+    report === null ||
+    !('header' in report) ||
+    typeof report.header !== 'object' ||
+    report.header === null
+  ) {
+    throw new Error('Cannot determine the build host libc from its process report.');
+  }
+
+  const glibc = 'glibcVersionRuntime' in report.header && report.header.glibcVersionRuntime;
+
+  // A standalone executable must embed its host libc, not select a foreign package at runtime.
+  return { 'process.env.OPENTUI_LIBC': JSON.stringify(glibc ? 'glibc' : 'musl') };
+};
+
+export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
+  entrypoints: [entrypoint],
+  target: 'bun',
+  define: nativeDefines(process.platform, process.report.getReport()),
+  reactCompiler: true,
+  // Bun defaults server targets to SSR output, which strips the state, effects and refs a TUI runs on.
+  reactCompilerOutputMode: 'client',
+  compile: { outfile },
+  // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
+  bytecode: true,
+  format: 'esm',
+  metafile: true,
+  throw: false,
+});
+
+// Packages whose module state visor's code and an entry's own have to share, so a second copy of one
+// breaks the TUI: React's hooks dispatcher, OpenTUI React's app context (the renderer and key
+// handler), OpenTUI's renderables, which it recognizes by class, and TanStack Query's client
+// context. A second Zustand or reconciler alone shares nothing that breaks, and a second copy of
+// what they import is caught here as that package.
+const SHARED_ONCE = new Set(['react', '@opentui/core', '@opentui/react', '@tanstack/react-query']);
+
+/** The shared packages a bundle's inputs carry from more than one folder, with those folders. */
+export const duplicatePackages = (inputs: readonly string[]) => {
+  const folders = new Map<string, Set<string>>();
+
+  for (const input of inputs) {
+    const match = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(input);
+    const [, folder, name] = match ?? [];
+
+    if (!folder || !name || !SHARED_ONCE.has(name)) continue;
+
+    folders.set(name, (folders.get(name) ?? new Set()).add(folder));
+  }
+
+  return [...folders]
+    .filter(([, copies]) => copies.size > 1)
+    .map(([name, copies]) => ({ name, folders: [...copies].sort() }));
+};
+
+const root = resolve(import.meta.dir, '../../..');
+
+/** Folders the React Compiler preflight lints, from the folder whose lint config applies. */
+type Preflight = { folders: string[]; cwd: string };
+
+type CliTarget = { entrypoint: string; outfile: string; preflight: Preflight[] };
+
+const absoluteFile = (name: string, path: string) => {
+  if (!isAbsolute(path)) throw new Error(`${name} has to be an absolute path, and ${path} isn't.`);
+
+  return path;
+};
+
+/**
+ * What `cli:build` builds: the entry VISOR_CLI_ENTRY names, a visor whose source lives outside
+ * this repository, or else this repository's visor. It writes the outfile argument, or
+ * VISOR_CLI_OUT, or else this checkout's apps/cli/dist/visor, which an outside entry never may.
+ */
+export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarget => {
+  const checkout = resolve(root, 'apps/cli/dist/visor');
+
+  const named = outArgument
+    ? resolve(outArgument)
+    : env.VISOR_CLI_OUT && absoluteFile('VISOR_CLI_OUT', env.VISOR_CLI_OUT);
+
+  const outfile = named || checkout;
+
+  if (env.VISOR_CLI_ENTRY) {
+    const entrypoint = absoluteFile('VISOR_CLI_ENTRY', env.VISOR_CLI_ENTRY);
+
+    // Written over this checkout's own visor, it would pass for this checkout's build.
+    if (!named || outfile === checkout)
+      throw new Error(
+        `VISOR_CLI_ENTRY needs VISOR_CLI_OUT, an absolute path other than ${checkout}.`,
+      );
+
+    const own = dirname(entrypoint);
+
+    return {
+      entrypoint,
+      outfile,
+      preflight: [
+        { folders: ['packages/cli-shared/src'], cwd: root },
+        { folders: [own], cwd: own },
+      ],
+    };
+  }
+
+  return {
+    entrypoint: resolve(root, 'apps/cli/src/index.ts'),
+    outfile,
+    preflight: [{ folders: ['packages/cli-shared/src', 'apps/cli/src'], cwd: root }],
+  };
+};
+
+/** What a build bundled, from its metafile; without one the duplicate check would see nothing. */
+export const bundledInputs = (result: Pick<Bun.BuildOutput, 'metafile'>) => {
+  if (!result.metafile) throw new Error('Build failed: Bun returned no metafile to check.');
+
+  return Object.keys(result.metafile.inputs);
+};
+
+const checkBuild = (result: Bun.BuildOutput) => {
+  for (const diagnostic of result.logs) console.error(diagnostic);
+
+  if (!result.success || result.logs.length > 0)
+    throw new Error('Build failed: compiler diagnostics must be fixed.');
+
+  const duplicates = duplicatePackages(bundledInputs(result));
+
+  if (duplicates.length > 0)
+    throw new Error(
+      `Build failed: it carries more than one copy of ${duplicates
+        .map(({ name, folders }) => `${name} (${folders.join(', ')})`)
+        .join('; ')}. A visor outside this repository has to use this checkout's copies.`,
+    );
+};
+
+/**
+ * Compiles the visor whose entry is `entrypoint` into the standalone binary `outfile`. It compiles
+ * beside it first and moves it there only once it passes, so a failed build leaves the visor that
+ * was there, which Visor may be running, as it was.
+ */
+export const buildCli = async ({
+  entrypoint,
+  outfile,
+}: {
+  entrypoint: string;
+  outfile: string;
+}) => {
+  const building = join(dirname(outfile), `.building-${process.pid}-${basename(outfile)}`);
+
+  try {
+    checkBuild(await Bun.build(cliBuildOptions(entrypoint, building)));
+    await rename(building, outfile);
+  } finally {
+    await rm(building, { force: true });
+  }
+};
+
+if (import.meta.main) {
+  const [outfile, ...rest] = process.argv.slice(2);
+
+  if (rest.length) throw new Error('Usage: build.ts [outfile]');
+
+  const target = cliTarget(process.env, outfile);
+
+  for (const { folders, cwd } of target.preflight) await checkCompiler(folders, cwd);
+
+  await buildCli(target);
+}

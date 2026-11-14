@@ -1,0 +1,26 @@
+import { afterAll, beforeAll } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/**
+ * Points Pi at a folder of this test file's own while its tests run. Signing in saves a device id
+ * and a model list in Pi's folder, which must never be the owner's ~/.pi/agent.
+ */
+export const ownPiFolder = () => {
+  const folder = mkdtempSync(join(tmpdir(), 'visor-test-pi-'));
+  const previous = process.env.PI_CODING_AGENT_DIR;
+
+  beforeAll(() => {
+    process.env.PI_CODING_AGENT_DIR = folder;
+  });
+
+  afterAll(() => {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  return folder;
+};

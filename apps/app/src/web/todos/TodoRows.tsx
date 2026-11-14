@@ -1,0 +1,98 @@
+import type { Cron } from '@visor/shared/crons';
+import type { Todo } from '@visor/shared/todo-list';
+import type { Ticket } from '@visor/shared/types';
+import { GripVertical } from 'lucide-react';
+import type { FC } from 'react';
+import {
+  Button,
+  DropIndicator,
+  GridList,
+  GridListItem,
+  useDragAndDrop,
+} from 'react-aria-components';
+
+import { dueLabel } from './todo-dates';
+import { moveTarget } from './todo-groups';
+import { TodoCompletion } from './TodoCompletion';
+import { TodoRowChips } from './TodoRowChips';
+
+export type TodoRowsContext = {
+  /** Every to-do in the owner's order, which a move places this group's rows within. */
+  order: string[];
+  conversations: Ticket[];
+  crons: Cron[];
+  moving: boolean;
+  onMove: (id: string, beforeId: string | null) => void;
+  onOpen: (id: string) => void;
+  onSelect: (key: string) => void;
+  /** Says what a row's checkbox did, on the page, since the row may move away. */
+  onStatus: (message: string) => void;
+};
+
+type TodoRowsProps = TodoRowsContext & {
+  label: string;
+  todos: Todo[];
+  /** Rows the owner can drag into another order; completed ones stay latest first. */
+  sortable?: boolean;
+};
+
+const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolean) =>
+  useDragAndDrop<Todo>({
+    isDisabled: !sortable || moving,
+    getItems: (_keys, items) => items.map((todo) => ({ 'text/plain': todo.title })),
+    getAllowedDropOperations: () => ['move'],
+    onReorder: ({ keys, target }) => {
+      const [id] = [...keys];
+
+      if (keys.size !== 1 || id === undefined || target.dropPosition === 'on') return;
+
+      onMove(String(id), moveTarget(order, String(id), String(target.key), target.dropPosition));
+    },
+    renderDropIndicator: (target) => (
+      <DropIndicator className="todo-drop-indicator" target={target} />
+    ),
+  }).dragAndDropHooks;
+
+/** One group's rows: open a to-do with Enter or a click, and drag it within the group. */
+export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ...context }) => {
+  const dragAndDropHooks = useRowDrag(context, sortable);
+
+  return (
+    <GridList
+      aria-label={label}
+      className="todo-rows"
+      items={todos}
+      selectionMode="none"
+      dragAndDropHooks={dragAndDropHooks}
+      onAction={(key) => context.onOpen(String(key))}
+      // A chat or cron can change while its to-do doesn't, and the list would keep the old row.
+      dependencies={[context.conversations, context.crons, context.onSelect, sortable]}
+    >
+      {(todo) => (
+        <GridListItem
+          id={todo.id}
+          textValue={todo.title}
+          className="todo-row"
+          data-done={todo.completedAt ? true : undefined}
+          data-overdue={dueLabel(todo)?.overdue || undefined}
+        >
+          <TodoCompletion todo={todo} onStatus={context.onStatus} />
+          <div className="todo-row-main">
+            <span className="todo-row-title">{todo.title}</span>
+            <TodoRowChips
+              todo={todo}
+              conversations={context.conversations}
+              crons={context.crons}
+              onSelect={context.onSelect}
+            />
+          </div>
+          {sortable && (
+            <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>
+              <GripVertical size={16} aria-hidden="true" />
+            </Button>
+          )}
+        </GridListItem>
+      )}
+    </GridList>
+  );
+};

@@ -1,0 +1,27 @@
+{
+  "name": "@visor/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browser-touch.fixture": "./src/browser-touch.fixture.ts",
+    "./browser.fixture": "./src/browser.fixture.ts",
+    "./chrome": "./src/chrome.ts",
+    "./eventually.fixture": "./src/eventually.fixture.ts",
+    "./isolation": "./src/isolation.ts",
+    "./memory-storage.fixture": "./src/memory-storage.fixture.ts",
+    "./render.fixture": "./src/render.fixture.tsx"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@playwright/test": "1.65.0",
+    "@react-aria/test-utils": "1.0.0-rc.1",
+    "@tanstack/react-query": "5.107.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@visor/ui": "workspace:*",
+    "react": "^19.0.0",
+    "react-aria": "3.53.1",
+    "react-aria-components": "1.22.1"
+  }
+}

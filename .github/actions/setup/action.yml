@@ -1,0 +1,20 @@
+# What every Checks job starts from, after its own checkout: Bun, the dependencies and a build.
+name: Set up
+description: Installs Bun and the dependencies, and builds, so the generated route tree is there.
+
+runs:
+  using: composite
+  steps:
+    # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships.
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: canary
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    # Generates the route tree, which is ignored by Git, and typechecks.
+    - name: Build
+      shell: bash
+      run: bun run build

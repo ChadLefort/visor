@@ -1,0 +1,11 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { themeCss } from '@visor/ui/themes/css';
+
+// One Dark until the head script paints the visitor's theme over it, as base.css does in the app.
+const oneDark = BUILT_IN_THEMES.find((theme) => theme.id === 'one-dark');
+---
+
+<Default />
+{oneDark && <style is:inline set:html={themeCss(oneDark)} />}

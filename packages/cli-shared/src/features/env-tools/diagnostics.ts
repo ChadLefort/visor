@@ -1,0 +1,181 @@
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { getPackageManager, getPackageManagerLockfile } from '@visor/cli-shared/managed/plan';
+import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
+import { runCapture } from '@visor/cli-shared/utils/shell';
+
+import { readPackageJson } from '../../utils/package-json';
+
+type DiagnosticCheck = {
+  label: string;
+  status: 'ok' | 'warn' | 'error';
+  detail?: string;
+};
+
+const getNodeVersionStatus = (version: string, required: string | undefined): DiagnosticCheck => {
+  if (!required) {
+    return { label: 'Node.js', status: 'ok', detail: version };
+  }
+
+  const currentMajor = parseInt(version.replace('v', ''), 10);
+  const requiredMin = parseInt(required.replace('>=', ''), 10);
+
+  if (currentMajor < requiredMin) {
+    return { label: 'Node.js', status: 'warn', detail: `${version} (requires >=${requiredMin})` };
+  }
+
+  return { label: 'Node.js', status: 'ok', detail: version };
+};
+
+const checkNodeVersion = async (): Promise<DiagnosticCheck> => {
+  const result = await runCapture('node', ['--version']);
+
+  if (result.exitCode !== 0) {
+    return { label: 'Node.js', status: 'error', detail: 'not found' };
+  }
+
+  return getNodeVersionStatus(result.stdout.trim(), readPackageJson(process.cwd())?.engines?.node);
+};
+
+const checkGlobalTool = async (tool: string): Promise<DiagnosticCheck> => {
+  const result = await runCapture('which', [tool]);
+
+  if (result.exitCode === 0) return { label: tool, status: 'ok' };
+
+  const npxResult = await runCapture('npx', [tool, '--version']);
+
+  if (npxResult.exitCode === 0) {
+    return { label: tool, status: 'ok', detail: 'available via npx' };
+  }
+
+  return { label: tool, status: 'warn', detail: 'not installed' };
+};
+
+const getBranchMatch = (branchLine: string) =>
+  branchLine.match(/^## (.+?)(?:\.\.\.|$)/)?.[1] ?? 'unknown';
+
+const getAheadCount = (branchLine: string) => {
+  const match = branchLine.match(/ahead (\d+)/);
+
+  return match ? parseInt(match[1], 10) : 0;
+};
+
+const getBehindCount = (branchLine: string) => {
+  const match = branchLine.match(/behind (\d+)/);
+
+  return match ? parseInt(match[1], 10) : 0;
+};
+
+const buildGitDetail = (branchLine: string, dirtyCount: number) => {
+  const ahead = getAheadCount(branchLine);
+  const behind = getBehindCount(branchLine);
+  const parts = [getBranchMatch(branchLine)];
+
+  if (dirtyCount > 0) parts.push(`${dirtyCount} uncommitted`);
+
+  if (ahead > 0) parts.push(`${ahead} ahead`);
+
+  if (behind > 0) parts.push(`${behind} behind`);
+
+  return {
+    detail: parts.join(', '),
+    isClean: dirtyCount === 0 && ahead === 0 && behind === 0,
+  };
+};
+
+const checkGitStatus = async (): Promise<DiagnosticCheck> => {
+  const result = await runCapture('git', ['status', '--porcelain', '--branch']);
+
+  if (result.exitCode !== 0) {
+    return { label: 'Git', status: 'error', detail: 'not a git repository' };
+  }
+
+  const lines = result.stdout.trim().split('\n');
+  const { detail, isClean } = buildGitDetail(lines[0] ?? '', lines.length - 1);
+
+  return {
+    label: 'Git',
+    status: isClean ? 'ok' : 'warn',
+    detail,
+  };
+};
+
+const checkDatabase = async (host: string): Promise<DiagnosticCheck> => {
+  const result = await runCapture('pg_isready', ['-h', host]);
+
+  if (result.exitCode === 127 || result.stderr.includes('not found')) {
+    return { label: 'PostgreSQL', status: 'warn', detail: 'pg_isready not installed' };
+  }
+
+  if (result.exitCode !== 0) {
+    return { label: 'PostgreSQL', status: 'error', detail: 'not reachable' };
+  }
+
+  return { label: 'PostgreSQL', status: 'ok', detail: 'accepting connections' };
+};
+
+const getInstallMarker = (
+  cwd: string,
+  manager: ReturnType<typeof getPackageManager>,
+): string | null => {
+  if (manager === 'npm') return join(cwd, 'node_modules', '.package-lock.json');
+
+  if (manager === 'pnpm') return join(cwd, 'node_modules', '.pnpm', 'lock.yaml');
+
+  if (manager === 'yarn') return join(cwd, 'node_modules', '.yarn-integrity');
+
+  return null;
+};
+
+const checkDependencyFreshness = async (): Promise<DiagnosticCheck> => {
+  const cwd = process.cwd();
+  const lockfile = getPackageManagerLockfile(cwd);
+  const nodeModulesPath = join(cwd, 'node_modules');
+
+  if (!lockfile) {
+    return { label: 'Dependencies', status: 'warn', detail: 'no supported lockfile found' };
+  }
+
+  if (!existsSync(nodeModulesPath)) {
+    return { label: 'Dependencies', status: 'warn', detail: 'node_modules is missing' };
+  }
+
+  const manager = getPackageManager(cwd);
+  const installMarker = getInstallMarker(cwd, manager);
+
+  if (!installMarker || !existsSync(installMarker)) {
+    return { label: 'Dependencies', status: 'ok', detail: `${manager} dependencies installed` };
+  }
+
+  try {
+    const lockStat = statSync(join(cwd, lockfile));
+    const installStat = statSync(installMarker);
+
+    if (lockStat.mtimeMs > installStat.mtimeMs) {
+      return {
+        label: 'Dependencies',
+        status: 'warn',
+        detail: `${lockfile} is newer than installed state`,
+      };
+    }
+
+    return { label: 'Dependencies', status: 'ok', detail: `${manager} dependencies installed` };
+  } catch {
+    return { label: 'Dependencies', status: 'warn', detail: 'could not check freshness' };
+  }
+};
+
+export const runAllDiagnostics = async (
+  requirements?: NonNullable<ManagedProvider['maintenance']>['diagnostics'],
+): Promise<DiagnosticCheck[]> => {
+  const [node, git, deps, tools, database] = await Promise.all([
+    checkNodeVersion(),
+    checkGitStatus(),
+    checkDependencyFreshness(),
+    Promise.all((requirements?.tools ?? []).map(checkGlobalTool)),
+    requirements?.databaseHost ? checkDatabase(requirements.databaseHost) : undefined,
+  ]);
+
+  return [node, ...tools, git, ...(database ? [database] : []), deps];
+};

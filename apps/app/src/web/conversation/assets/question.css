@@ -1,0 +1,135 @@
+.app-shell .conversation-panel .conversation-bottom:has(.question-prompt) {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+.conversation-bottom:has(.question-prompt) .conversation-navigation {
+  position: static;
+  flex-shrink: 0;
+}
+
+.question-prompt {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--space-3);
+}
+
+.question-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  color: var(--accent);
+}
+
+.question-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.question-options {
+  display: grid;
+  gap: var(--space-1);
+  outline: none;
+}
+
+.question-option,
+.question-custom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+}
+
+.question-option {
+  cursor: pointer;
+  outline: none;
+}
+
+.question-option[data-hovered],
+.question-option[data-focused] {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+
+.question-option[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.question-option[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.question-option > span {
+  display: grid;
+  min-width: 0;
+}
+
+.question-option strong {
+  font-weight: 500;
+}
+
+.question-option small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.question-prompt kbd {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.question-custom {
+  padding-block: var(--space-1);
+  padding-inline-end: var(--space-1);
+}
+
+:root[data-tab-focus] .question-custom:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.question-custom .react-aria-TextField {
+  flex: 1;
+  min-width: 0;
+}
+
+.question-custom input {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.question-custom input::placeholder {
+  color: var(--dim);
+}
+
+.question-prompt > .composer-toolbar {
+  padding: 0;
+}

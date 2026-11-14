@@ -1,0 +1,269 @@
+/* The code and the symbols beside it. Whatever holds the editors stays one piece on the left. */
+.code-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.code-main > .code-file-pane {
+  flex: 1;
+}
+
+.code-main > .diff-tree-resize {
+  flex: 0 0 6px;
+}
+
+.symbol-panel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  /* It never takes more than its share of a narrow window from the code. */
+  width: min(var(--symbol-map-width), 45%);
+  min-height: 0;
+  background: var(--sidebar);
+}
+
+.symbol-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Moving between files usually answers before this would be worth reading. */
+.symbol-note[data-waiting] {
+  animation: fade-in 150ms 200ms both;
+}
+
+.symbol-rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.symbol-filter {
+  flex-shrink: 0;
+  margin: var(--space-2);
+}
+
+.symbol-filter input {
+  flex: 1;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.symbol-tree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: var(--space-2);
+}
+
+.symbol-tree {
+  outline: none;
+}
+
+.symbol-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding-right: var(--space-3);
+  padding-left: calc((var(--tree-item-level, 1) - 1) * var(--space-3) + var(--space-1));
+  color: var(--text);
+  font: var(--text-sm) var(--mono);
+  cursor: pointer;
+  outline: none;
+}
+
+.symbol-row[data-hovered] {
+  background: var(--panel);
+}
+
+.symbol-row[data-active] {
+  background: var(--panel-light);
+}
+
+.symbol-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.symbol-chevron {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.symbol-chevron svg {
+  transition: rotate 120ms;
+}
+
+.symbol-row[data-expanded] .symbol-chevron svg {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .symbol-chevron svg {
+    transition: none;
+  }
+}
+
+.symbol-icon {
+  flex-shrink: 0;
+}
+
+.symbol-icon[data-tone='function'] {
+  color: var(--purple);
+}
+
+.symbol-icon[data-tone='type'] {
+  color: var(--yellow);
+}
+
+.symbol-icon[data-tone='shape'] {
+  color: var(--teal);
+}
+
+.symbol-icon[data-tone='list'] {
+  color: var(--orange);
+}
+
+.symbol-icon[data-tone='value'] {
+  color: var(--cyan);
+}
+
+.symbol-icon[data-tone='other'] {
+  color: var(--dim);
+}
+
+.symbol-name {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.symbol-name mark {
+  background: none;
+  color: var(--accent);
+}
+
+.symbol-line {
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+/* Where the cursor is, in a thin row over the code. */
+.symbol-breadcrumbs {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel);
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+  white-space: nowrap;
+}
+
+.breadcrumb-separator {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+.breadcrumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 1px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .breadcrumb {
+    min-height: 44px;
+  }
+}
+
+.breadcrumb[data-hovered] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.breadcrumb[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The path gives way first, since where the cursor is matters more. */
+.breadcrumb-path {
+  display: inline-block;
+  flex-shrink: 1000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb .symbol-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.breadcrumb:last-child {
+  color: var(--text);
+}
+
+.call-picker {
+  display: contents;
+}
+
+.call-picker-key {
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+
+/* Phones show the tree or the code, and this has no room there. */
+@media (max-width: 760px) {
+  .symbol-map-toggle {
+    display: none;
+  }
+
+  .code-main {
+    flex: 1;
+  }
+
+  .code-content[data-tree='open'] .code-main {
+    display: none;
+  }
+}

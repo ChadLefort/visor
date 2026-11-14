@@ -1,0 +1,128 @@
+.zen-mode.app-shell {
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+.zen-mode .desktop-ticket-sidebar,
+.zen-mode .desktop-development-overview {
+  display: none;
+}
+.zen-mode .workspace-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+/* The run's toolbar takes the top bar's place, and so does its skeleton while it loads. */
+.zen-mode:has(.conversation-panel :is(.run-toolbar, .conversation-skeleton-actions))
+  .workspace-main
+  > .topbar {
+  display: none;
+}
+.zen-mode .mobile-sheet-trigger {
+  display: inline-flex;
+}
+.zen-mode .main-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.zen-mode .active-run {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.zen-mode .run-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.zen-mode .conversation-panel {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+@media (min-width: 761px) {
+  .zen-mode .run-workspace:not([data-side-panes], [data-details='hidden']) {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .zen-mode .desktop-run-details {
+    align-self: stretch;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+}
+/* Keep a readable line length while the scrollbar stays at the window edge. */
+.zen-mode .conversation-panel .timeline-region .timeline,
+.zen-mode .conversation-bottom {
+  padding-inline: max(var(--space-4), calc((100% - 1200px) / 2));
+}
+@media (min-width: 761px) {
+  .zen-mode .conversation-panel .timeline-region .timeline {
+    padding-right: max(32px, calc((100% - 1200px) / 2));
+  }
+}
+.zen-mode .timeline {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.zen-mode .panel-heading,
+.zen-mode .conversation-bottom {
+  flex-shrink: 0;
+}
+.zen-mode .conversation-bottom {
+  padding-bottom: max(15px, var(--safe-bottom));
+}
+.zen-mode .topbar {
+  flex-shrink: 0;
+}
+
+/* Code works like an editor: it takes the window, and the terminal still docks below it. */
+.code-mode.app-shell {
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+.code-mode .workspace-main > .topbar {
+  display: none;
+}
+.code-mode .workspace-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+/* Beside the rail, its toggle collapses the file tree, so the toolbar's own is for phones. */
+@media (min-width: 761px) {
+  .code-mode:not(.zen-mode) .code-toolbar .diff-tree-toggle {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .code-mode .mobile-sheet-trigger {
+    display: inline-flex;
+  }
+}
+.code-mode .main-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}

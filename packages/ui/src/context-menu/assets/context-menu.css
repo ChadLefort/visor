@@ -1,0 +1,89 @@
+.context-menu-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.popover.context-menu {
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 24px));
+}
+
+.popover.context-menu [role='menu'] {
+  outline: none;
+}
+
+:is(.popover.context-menu, .context-menu-mobile) [role='menuitem'] {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+}
+
+.context-menu-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+:is(.popover.context-menu, .context-menu-mobile) [data-focused] .context-menu-icon {
+  color: var(--text);
+}
+
+:is(.popover.context-menu, .context-menu-mobile) kbd {
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+
+.context-menu-chevron {
+  color: var(--dim);
+}
+
+:is(.popover.context-menu, .context-menu-mobile) [data-tone='danger'],
+:is(.popover.context-menu, .context-menu-mobile) [data-tone='danger'] .context-menu-icon {
+  color: var(--danger);
+}
+
+:is(.popover.context-menu, .context-menu-mobile) [data-tone='danger'][data-focused] {
+  background: var(--danger-soft);
+}
+
+:is(.popover.context-menu, .context-menu-mobile) [data-disabled] .context-menu-icon {
+  color: var(--dim);
+}
+
+.popover.context-menu [role='separator'] {
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--border-subtle);
+}
+
+.context-menu-mobile {
+  outline: none;
+}
+.context-menu-mobile [role='menuitem'] {
+  width: 100%;
+}
+.context-menu-mobile [data-disabled] {
+  color: var(--dim);
+}
+.context-menu-mobile [role='group'] + [role='group'] {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .popover.context-menu [role='menuitem'] {
+    min-height: 44px;
+  }
+}
+
+/* A long press opens the menu, so iOS keeps its own callout and selection off these. */
+@media (pointer: coarse) {
+  [data-context-menu] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

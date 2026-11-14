@@ -1,0 +1,615 @@
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
+import { runInNewContext } from 'node:vm';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
+import { configure } from '@logtape/logtape';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { loggingConfig } from '@/server/logging/logging';
+
+import { createDesktopBrowsers, desktopBrowserMarker } from './desktop';
+import { createBrowserTools } from './tools';
+
+const site = 'http://127.0.0.1:43210';
+const servers: { stop: (force?: boolean) => unknown }[] = [];
+
+afterEach(() => {
+  for (const server of servers.splice(0)) server.stop(true);
+});
+
+// What the backend logs at debug level, as VISOR_LOG_LEVEL=debug shows it.
+const logged: string[] = [];
+const write = (...args: unknown[]) => logged.push(args.map(String).join(' '));
+const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
+
+beforeEach(async () => {
+  logged.length = 0;
+  await configure({
+    ...loggingConfig({ env: { VISOR_LOG_LEVEL: 'debug' }, terminal: false, output }),
+    reset: true,
+  });
+});
+
+afterAll(() => configure({ ...loggingConfig(), reset: true }));
+
+type CefPage = { id: string; title: string; url: string; faviconUrl?: string };
+
+const cefPageList = (
+  pages: CefPage[],
+  pending: (CefPage & { polls: number })[],
+  port: number | undefined,
+) => {
+  for (const page of pending.splice(0)) {
+    if (page.polls-- > 0) pending.push(page);
+    else pages.push(page);
+  }
+
+  return Response.json(
+    pages.map((page) => ({
+      ...page,
+      type: 'page',
+      webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/page/${page.id}`,
+    })),
+  );
+};
+
+type FakePage = {
+  url: string | undefined;
+  /** Frames from the page's own site, in its process; Chrome reports them without fragments. */
+  children: string[];
+  /** Whether the page has an opaque origin, as one its server sandboxed does. */
+  opaque: boolean;
+  expression?: string;
+};
+
+// A page tells its origin when asked; anything else it runs is a frame's self-post, answered.
+const evaluated = ({ url, opaque, expression }: FakePage) =>
+  expression === 'self.origin'
+    ? { type: 'string', value: opaque ? 'null' : URL.parse(url ?? '')?.origin }
+    : { type: 'string', value: '{"status":"done"}' };
+
+const cefResults = (page: FakePage): Record<string, unknown> => ({
+  'Page.navigate': { frameId: 'frame' },
+  'Page.getFrameTree': {
+    frameTree: {
+      frame: { id: 'frame', loaderId: 'load', url: page.url },
+      childFrames: page.children.map((url, index) => ({ frame: { id: `child-${index}`, url } })),
+    },
+  },
+  'Page.createIsolatedWorld': { executionContextId: 3 },
+  'Runtime.evaluate': { result: evaluated(page) },
+  'Accessibility.getFullAXTree': {
+    nodes: [{ nodeId: '1', role: { value: 'button' }, name: { value: 'Save' } }],
+  },
+});
+
+// What a frame from another site answers on its own session, as Firebase's hidden frame would.
+const frameResults = (url: string): Record<string, unknown> => ({
+  'Page.getFrameTree': { frameTree: { frame: { id: 'auth-frame', url } } },
+  'Page.createIsolatedWorld': { executionContextId: 7 },
+  'Runtime.evaluate': { result: { type: 'string', value: '{"status":"done"}' } },
+});
+
+// A fake CEF: pages appear in /json/list only after a few polls, like a tag that is still mounting.
+// Each page holds `frames` from other sites, attached as targets of their own when asked, and
+// `children` from its own. A page whose address is in `opaque` has an opaque origin. `slow` holds
+// each DevTools answer from then on, as a busy Chrome does. `commit` is how long a navigation takes
+// to answer, as when the page's server takes that long to start responding.
+const fakeCef = ({
+  frames = [],
+  children = [],
+}: { frames?: string[]; children?: string[] } = {}) => {
+  let delay = 0;
+  let commit = 0;
+  let refuse = false;
+  const opaque = new Set<string>();
+  const pages: CefPage[] = [];
+  const pending: (CefPage & { polls: number })[] = [];
+  const commands: { target: string; method: string; sessionId?: string }[] = [];
+  const expressions: string[] = [];
+
+  const server = Bun.serve<{ target: string }>({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request, bun) => {
+      const url = new URL(request.url);
+      const target = /^\/devtools\/page\/([\w-]+)$/.exec(url.pathname)?.[1];
+
+      if (target && bun.upgrade(request, { data: { target } })) return;
+
+      if (url.pathname === '/icon.svg')
+        return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', {
+          headers: { 'content-type': 'image/svg+xml' },
+        });
+
+      return cefPageList(pages, pending, bun.port);
+    },
+    websocket: {
+      message: async (socket, raw) => {
+        const message = JSON.parse(String(raw));
+
+        if (delay) await Bun.sleep(delay);
+
+        const page = pages.find((item) => item.id === socket.data.target);
+
+        const { sessionId } = message;
+
+        commands.push({
+          target: socket.data.target,
+          method: message.method,
+          ...(sessionId ? { sessionId } : {}),
+        });
+
+        if (message.method === 'Runtime.evaluate') expressions.push(message.params.expression);
+
+        if (message.method === 'Target.setAutoAttach')
+          frames.forEach((url, index) =>
+            socket.send(
+              JSON.stringify({
+                method: 'Target.attachedToTarget',
+                params: { sessionId: `frame-${index}`, targetInfo: { type: 'iframe', url } },
+              }),
+            ),
+          );
+
+        if (sessionId) {
+          const frame = frames[Number(sessionId.slice('frame-'.length))] ?? '';
+
+          socket.send(
+            JSON.stringify({
+              id: message.id,
+              sessionId,
+              result: frameResults(frame)[message.method],
+            }),
+          );
+
+          return;
+        }
+
+        if (page && message.method === 'Page.navigate') {
+          page.url = message.params.url;
+          page.title = 'Fixture';
+          page.faviconUrl = `http://127.0.0.1:${server.port}/icon.svg`;
+
+          if (commit) await Bun.sleep(commit);
+
+          if (refuse) {
+            socket.send(
+              JSON.stringify({ id: message.id, result: { errorText: 'net::ERR_FAILED' } }),
+            );
+
+            return;
+          }
+        }
+
+        const results = cefResults({
+          url: page?.url,
+          children,
+          opaque: opaque.has(page?.url ?? ''),
+          expression: message.params?.expression,
+        });
+
+        socket.send(JSON.stringify({ id: message.id, result: results[message.method] ?? {} }));
+      },
+    },
+  });
+
+  servers.push(server);
+
+  return {
+    endpoint: `http://127.0.0.1:${server.port}`,
+    commands,
+    expressions,
+    opaque,
+    slow: (ms: number) => {
+      delay = ms;
+    },
+    slowCommit: (ms: number) => {
+      commit = ms;
+    },
+    refuseNavigation: (value: boolean) => {
+      refuse = value;
+    },
+    // What the desktop window does when the dashboard shows a new browser id.
+    mount: (id: string) =>
+      pending.push({
+        id: `target-${id}`,
+        title: desktopBrowserMarker(id),
+        url: 'about:blank',
+        polls: 2,
+      }),
+  };
+};
+
+// The backend publishes the browser once it has looked at CEF's pages, which takes longer on a busy
+// machine; the window mounts the marker page when it sees the id.
+const published = async (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
+  (await eventually(() => browsers.get(owner))).id;
+
+const api = {} as ToolExecutionApi;
+
+const invoke = async (tools: ToolRegistration[], name: string, args: Record<string, unknown>) => {
+  const tool = tools.find((item) => item.name === name);
+
+  if (!tool) throw new Error(`Missing ${name}.`);
+
+  const result = await tool.execute(args, api, BACKGROUND_CONTEXT);
+  const item = result.output?.[0];
+
+  if (item?.type !== 'text') return undefined;
+
+  return name === 'screen_snapshot' ? item.text : JSON.parse(item.text);
+};
+
+const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
+  createBrowserTools({
+    chromeEndpoint: browsers.endpoint,
+    workspace: '/tmp/workspace',
+    owned: {
+      list: async () => browsers.pages(owner),
+      open: (_api, url, context) =>
+        browsers.open(owner, url, context.abortSignal ?? AbortSignal.timeout(5000)),
+    },
+  });
+
+test('screen_open finds the desktop pane by its marker and the other tools drive that page', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const tools = desktopTools(browsers, 'item-a');
+
+  const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
+
+  // The backend publishes the browser first; the window then mounts the marker page.
+  cef.mount(await published(browsers, 'item-a'));
+
+  const opened = await opening;
+  const target = `target-${browsers.get('item-a')?.id}`;
+
+  expect(opened.screen).toBe(`page:${target}`);
+  expect(browsers.get('item-a')?.url).toBe(`${site}/login`);
+  expect(await invoke(tools, 'screen_list', {})).toEqual([
+    { screen: `page:${target}`, kind: 'page', url: `${site}/login` },
+  ]);
+
+  const snapshot = await invoke(tools, 'screen_snapshot', { screen: target });
+
+  expect(snapshot).toBe(`page ${target} ${site}/login\n- button "Save"`);
+  expect(cef.commands.every((command) => command.target === target)).toBe(true);
+
+  // Opening again reuses the same page instead of asking for a new pane.
+  expect((await invoke(tools, 'screen_open', { url: `${site}/home` })).screen).toBe(
+    `page:${target}`,
+  );
+});
+
+test('screen_open waits for a page whose server is slow to start responding', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const tools = desktopTools(browsers, 'item-a');
+
+  // The owner opened an empty browser, which the window shows on its start page.
+  const blank = browsers.open('item-a', undefined, AbortSignal.timeout(5000));
+
+  cef.mount(await published(browsers, 'item-a'));
+
+  const target = `page:${await blank}`;
+
+  // Past the 2 s a quick DevTools command gets, as a dev server compiling on its first request.
+  cef.slowCommit(2500);
+
+  const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
+
+  // The tab has its address while the page loads, so the window leaves it off its start page.
+  await eventually(() => cef.commands.some((command) => command.method === 'Page.navigate'));
+  expect(browsers.get('item-a')?.url).toBe(`${site}/login`);
+  expect(await invoke(tools, 'screen_list', {})).toEqual([
+    { screen: target, kind: 'page', url: `${site}/login` },
+  ]);
+  expect((await opening).screen).toBe(target);
+}, 10_000);
+
+test('a navigation that fails leaves the pane listed, so the agent can try again', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const tools = desktopTools(browsers, 'item-a');
+
+  cef.refuseNavigation(true);
+
+  const opening = invoke(tools, 'screen_open', { url: `${site}/login?token=secret` });
+
+  cef.mount(await published(browsers, 'item-a'));
+  await expect(opening).rejects.toThrow(
+    `The page at ${site}/login couldn't load (net::ERR_FAILED).`,
+  );
+
+  const target = `target-${browsers.get('item-a')?.id}`;
+
+  expect(await invoke(tools, 'screen_list', {})).toEqual([
+    { screen: `page:${target}`, kind: 'page', url: `${site}/login` },
+  ]);
+
+  // The warning names the step and how long it took, never the address or its query.
+  const warning = logged.find((line) => line.includes('navigating the browser pane'));
+
+  expect(warning).toMatch(/failed after \d+ ms/);
+  expect(logged.join('\n')).not.toContain('secret');
+
+  cef.refuseNavigation(false);
+  expect(await invoke(tools, 'screen_navigate', { screen: target, url: `${site}/home` })).toBe(
+    'navigation requested; take a fresh snapshot to verify the rendered destination',
+  );
+});
+
+test('each ticket owns its own desktop browser and stopping one leaves the other', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+
+  for (const owner of ['item-a', 'item-b']) {
+    const opening = browsers.open(owner, `${site}/${owner}`, signal);
+
+    cef.mount(await published(browsers, owner));
+    await opening;
+  }
+
+  const other = desktopTools(browsers, 'item-b');
+
+  await expect(
+    invoke(other, 'screen_snapshot', { screen: `target-${browsers.get('item-a')?.id}` }),
+  ).rejects.toThrow('Browser page not found.');
+
+  browsers.stop('item-a');
+  expect(browsers.get('item-a')).toBeUndefined();
+  expect(browsers.pages('item-a').size).toBe(0);
+  expect(browsers.get('item-b')?.url).toBe(`${site}/item-b`);
+});
+
+test('tabs join the browser, the open one takes tools and opens, and closing the last ends it', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/first`, signal);
+
+  const id = await published(browsers, 'item-a');
+
+  cef.mount(id);
+  await opening;
+
+  const second = `${id}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab: second }, signal);
+
+  cef.mount(second);
+  await adding;
+
+  // The app may hand the tab a view a closed tab left, whose back history must not come along.
+  expect(cef.commands.filter((command) => command.target === `target-${second}`)).toEqual([
+    { target: `target-${second}`, method: 'Page.resetNavigationHistory' },
+  ]);
+  expect(browsers.get('item-a')).toMatchObject({ active: second, tabs: [{ id }, { id: second }] });
+  expect(browsers.pages('item-a')).toEqual(new Set([`target-${id}`, `target-${second}`]));
+  expect(String(await browsers.debuggerUrl('item-a', signal))).toEndWith(`target-${second}`);
+
+  // The agent's opens go to whichever tab is open.
+  expect(await browsers.open('item-a', `${site}/second`, signal)).toBe(`target-${second}`);
+
+  await expect(
+    browsers.changeTab('item-a', { action: 'select', tab: 'not-a-tab' }, signal),
+  ).rejects.toThrow('That tab is not part of this browser.');
+
+  await browsers.changeTab('item-a', { action: 'close', tab: second }, signal);
+  expect(browsers.get('item-a')).toMatchObject({ active: id, tabs: [{ id }] });
+
+  await browsers.changeTab('item-a', { action: 'close', tab: id }, signal);
+  expect(browsers.get('item-a')).toBeUndefined();
+});
+
+test('a tab carries its page’s icon, and only icons the browser reported are fetched', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/first`, signal);
+
+  cef.mount(await published(browsers, 'item-a'));
+  await opening;
+  await browsers.refresh(signal);
+
+  const icon = `${cef.endpoint}/icon.svg`;
+
+  expect(browsers.get('item-a')?.tabs).toMatchObject([{ title: 'Fixture', favicon: icon }]);
+  expect(await browsers.favicon(icon, signal)).toMatchObject({ type: 'image/svg+xml' });
+  expect(await browsers.favicon(`${cef.endpoint}/other.svg`, signal)).toBeUndefined();
+});
+
+test('the pane is available only while a desktop window is connected', () => {
+  const browsers = createDesktopBrowsers();
+  const first = browsers.connect();
+  const second = browsers.connect();
+
+  first();
+  first();
+  expect(browsers.available()).toBe(true);
+  second();
+  expect(browsers.available()).toBe(false);
+});
+
+test('a pane that never appears leaves no browser behind, and says what to do', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const now = Date.now();
+  let reads = 0;
+  const clock = spyOn(Date, 'now').mockImplementation(() => now + reads++ * 10_000);
+
+  try {
+    await expect(
+      browsers.open('item-a', `${site}/login`, AbortSignal.timeout(5000)),
+    ).rejects.toThrow('Open this chat in the Visor window, or set a Chrome endpoint.');
+    expect(browsers.get('item-a')).toBeUndefined();
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+// What became of each popup message, as the debug log says it.
+const popupLog = () =>
+  logged.flatMap(
+    (line) =>
+      /A popup message got (?:no reply: (.+)\.|(a reply)\.)$/
+        .exec(line)
+        ?.slice(1)
+        .filter(Boolean) ?? [],
+  );
+
+test("a popup's message reaches its opener's frame only from the popup's own origin, to that origin", async () => {
+  const auth = 'https://auth.test';
+  const frame = `${auth}/__/auth/iframe?apiKey=key&appName=app`;
+  // gapi gives the frame a fragment that changes every load, which the pane's list drops.
+  const cef = fakeCef({ frames: [`${frame}#id=I0_1&rpctoken=2`] });
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/login`, signal);
+  const opener = await published(browsers, 'item-a');
+
+  cef.mount(opener);
+  await opening;
+
+  const popup = `${opener}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
+
+  cef.mount(popup);
+  await adding;
+  await browsers.open('item-a', `${auth}/__/auth/handler?state=s`, signal);
+
+  const message = { popup, opener, frame, origin: auth, data: { eventType: 'sendAuthEvent' } };
+
+  const send = (change: Partial<typeof message>) =>
+    browsers.frameMessage('item-a', { ...message, ...change }, signal);
+
+  // The page's claim counts for nothing: Chrome says where the popup is.
+  expect(await send({ origin: 'https://elsewhere.test' })).toBeUndefined();
+  expect(await send({ frame: 'https://elsewhere.test/frame' })).toBeUndefined();
+  // Only between two of this browser's tabs.
+  expect(await send({ popup: `${opener}-ffffffff` })).toBeUndefined();
+  expect(await send({ popup: opener })).toBeUndefined();
+  expect(await browsers.frameMessage('item-b', message, signal)).toBeUndefined();
+  expect(cef.commands.some((command) => command.method === 'Target.setAutoAttach')).toBe(false);
+
+  // A frame the opener's page doesn't have.
+  expect(await send({ frame: `${auth}/elsewhere` })).toBeUndefined();
+
+  // The debug log names the step each stopped at, never what the message carried.
+  expect(popupLog()).toEqual([
+    'origin mismatch',
+    'origin mismatch',
+    'registry miss',
+    'registry miss',
+    'registry miss',
+    'no frame target',
+  ]);
+  logged.length = 0;
+
+  // A page its server sandboxed reads as the site in its address, but its real origin is opaque.
+  cef.opaque.add(`${auth}/__/auth/handler?state=s`);
+  expect(await send({})).toBeUndefined();
+  cef.opaque.clear();
+
+  expect(await send({})).toEqual({ status: 'done' });
+  expect(popupLog()).toEqual(['origin mismatch', 'a reply']);
+  expect(logged.join('\n')).not.toContain('sendAuthEvent');
+  expect(cef.commands.filter((command) => command.sessionId)).toEqual(
+    ['Page.getFrameTree', 'Page.createIsolatedWorld', 'Runtime.evaluate'].map((method) => ({
+      target: `target-${opener}`,
+      method,
+      sessionId: 'frame-0',
+    })),
+  );
+
+  // The frame posts to itself, and only while its page is still at that origin.
+  const expression = cef.expressions.find((item) => item.includes('postMessage')) ?? '';
+
+  // Run as the frame would run it, at the site it was meant for and at another.
+  const postedAt = (origin: string) => {
+    const posted: unknown[] = [];
+
+    runInNewContext(expression, {
+      location: { origin },
+      MessageChannel,
+      // The reply never comes here, and nothing should wait for one.
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      window: {
+        postMessage: (data: unknown, target: unknown) =>
+          posted.push([structuredClone(data), target]),
+      },
+    });
+
+    return posted;
+  };
+
+  expect(postedAt(auth)).toEqual([[{ eventType: 'sendAuthEvent' }, auth]]);
+  expect(postedAt('https://elsewhere.test')).toEqual([]);
+});
+
+test("a popup's message reaches a frame from its opener's own site, whatever the fragment", async () => {
+  const auth = 'http://127.0.0.1:43211';
+  const frame = `${auth}/__/auth/iframe?apiKey=key&appName=app`;
+  const cef = fakeCef({ children: [frame] });
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/login`, signal);
+  const opener = await published(browsers, 'item-a');
+
+  cef.mount(opener);
+  await opening;
+
+  const popup = `${opener}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
+
+  cef.mount(popup);
+  await adding;
+  await browsers.open('item-a', `${auth}/__/auth/handler`, signal);
+
+  const reply = await browsers.frameMessage(
+    'item-a',
+    { popup, opener, frame: `${frame}#id=I0_1&rpctoken=2`, origin: auth, data: {} },
+    signal,
+  );
+
+  expect(reply).toEqual({ status: 'done' });
+  expect(
+    cef.commands.filter(
+      (command) => command.target === `target-${opener}` && command.method === 'Runtime.evaluate',
+    ),
+  ).toHaveLength(1);
+});
+
+test("a popup's message that a slow Chrome leaves no time to answer is never posted to the frame", async () => {
+  const auth = 'https://auth.test';
+  const frame = `${auth}/__/auth/iframe?apiKey=key&appName=app`;
+  const cef = fakeCef({ frames: [frame] });
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(10_000);
+  const opening = browsers.open('item-a', `${site}/login`, signal);
+  const opener = await published(browsers, 'item-a');
+
+  cef.mount(opener);
+  await opening;
+
+  const popup = `${opener}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab: popup }, signal);
+
+  cef.mount(popup);
+  await adding;
+  await browsers.open('item-a', `${auth}/__/auth/handler`, signal);
+
+  const message = { popup, opener, frame, origin: auth, data: { eventType: 'sendAuthEvent' } };
+
+  // Each DevTools answer takes a third of a second, so the steps before the post use 2 s of the
+  // 2.5 s, too little for the frame to answer in. Posted anyway, the message would reach the frame
+  // with no reply to the popup, and again with Firebase's retry.
+  cef.slow(330);
+
+  expect(await browsers.frameMessage('item-a', message, signal)).toBeUndefined();
+  expect(cef.expressions.filter((item) => item.includes('postMessage'))).toEqual([]);
+  expect(popupLog()).toEqual(['timeout while delivering in the frame']);
+});

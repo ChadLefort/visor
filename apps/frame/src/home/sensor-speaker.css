@@ -1,0 +1,181 @@
+/* A sensor's and a speaker's screens. Their panels are cards, their chips card actions. */
+.sensor-detail {
+  --sensor-tone: var(--accent);
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+}
+
+.is-temperature {
+  --sensor-tone: var(--blue);
+}
+
+.is-humidity {
+  --sensor-tone: var(--purple);
+}
+
+.device-chips,
+.sensor-summary,
+.media-times,
+.media-transport,
+.media-volume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.device-chip {
+  flex: none;
+  padding: 0 var(--space-4);
+}
+
+.media-mode.is-on {
+  color: var(--accent);
+}
+
+.sensor-related svg {
+  color: var(--sensor-tone);
+}
+
+.sensor-summary {
+  align-items: flex-end;
+  gap: var(--space-10);
+}
+
+.sensor-summary,
+.sensor-related {
+  padding: 0 var(--space-8);
+}
+
+.sensor-now {
+  font-size: 110px;
+  font-weight: 200;
+  line-height: 1;
+}
+
+.sensor-stat {
+  display: grid;
+  padding-bottom: var(--space-3);
+}
+
+.sensor-ranges {
+  margin: 0 0 var(--space-2) auto;
+}
+
+.sensor-chart {
+  flex-grow: 1;
+  margin: 0 var(--space-8);
+  padding: var(--space-6) var(--space-10) var(--space-3) 4.5em;
+}
+
+.sensor-plot,
+.sensor-marks {
+  position: relative;
+  flex-grow: 1;
+}
+
+.sensor-plot svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sensor-tick,
+.sensor-marks span,
+.sensor-dot {
+  position: absolute;
+}
+
+.sensor-tick {
+  width: 100%;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sensor-tick span {
+  right: 100%;
+  white-space: nowrap;
+  padding-right: var(--space-3);
+  transform: translateY(-50%);
+}
+
+.sensor-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--text);
+  transform: translate(-50%, -50%);
+}
+
+.sensor-dot.is-now {
+  border: 2px solid var(--bg);
+  background: var(--sensor-tone);
+  transform: translate(-50%, -50%) scale(2);
+}
+
+.sensor-marks {
+  flex: none;
+  height: var(--space-8);
+}
+
+.sensor-chart-note {
+  margin: auto;
+}
+
+/* A speaker: the artwork and track at the left; the transport, volume, speakers and what's next. */
+.media-now {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: var(--space-3);
+  width: 440px;
+}
+
+/* The artwork is media, so it keeps its own surface. */
+.media-art {
+  display: grid;
+  place-items: center;
+  height: 440px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--panel-dark);
+}
+
+.media-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-now span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-times,
+.media-queue li {
+  justify-content: space-between;
+}
+
+.media-transport {
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+/* The track's place and the volume are the light card's bar, the place's thinner. */
+.media-track {
+  flex: 1 1 0;
+  align-items: center;
+}
+
+.light-track-bar.is-thin {
+  height: var(--space-2);
+}
+
+.media-mode {
+  display: flex;
+  padding: var(--space-4);
+  color: var(--dim);
+}

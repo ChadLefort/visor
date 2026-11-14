@@ -1,0 +1,391 @@
+import { afterEach, expect, test } from 'bun:test';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+
+import { type BackendClient, daemonFile } from './control';
+import { backendEnvironment, ensureBackend } from './launch';
+
+const roots: string[] = [];
+
+const client: BackendClient = {
+  origin: 'http://127.0.0.1:3141',
+  instanceId: 'fixture',
+  pid: process.pid,
+  claimSession: async () => ({ claim: 'private', expiresAt: Date.now() + 60000 }),
+  shutdown: async () => {},
+  share: async () => ({ state: 'off' as const }),
+  unshare: async () => ({ state: 'off' as const }),
+  sharingStatus: async () => ({ state: 'off' as const }),
+  appearance: async () => DEFAULT_APPEARANCE,
+  chooseTheme: async () => DEFAULT_APPEARANCE,
+};
+
+const fixture = async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-launch-')));
+
+  roots.push(root);
+  await chmod(root, 0o700);
+
+  return { root, resourcesPath: join(root, 'Visor.app'), daemonPath: join(root, 'daemon.ts') };
+};
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('joins only a verified owner without spawning or creating a log', async () => {
+  const options = await fixture();
+  let spawns = 0;
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => client,
+      spawn: () => {
+        spawns += 1;
+      },
+    }),
+  ).toBe(client);
+  expect(spawns).toBe(0);
+  expect(await Bun.file(join(options.root, 'backend.log')).exists()).toBe(false);
+});
+
+test('waits for the winning verified owner and preserves paths with spaces', async () => {
+  const options = await fixture();
+  let attempts = 0;
+  let spawns = 0;
+
+  expect(
+    await ensureBackend(options, {
+      connect: async ({ database }) => {
+        expect(database).toBe(join(options.root, 'state.sqlite'));
+        attempts += 1;
+
+        return attempts >= 3 ? client : undefined;
+      },
+      spawn: (input) => {
+        spawns += 1;
+        expect(input.resourcesPath).toBe(options.resourcesPath);
+        expect(input.log).toBeGreaterThan(0);
+      },
+    }),
+  ).toBe(client);
+  expect(spawns).toBe(1);
+});
+
+test('startup timeout is bounded and never adopts an arbitrary HTTP listener', async () => {
+  const options = await fixture();
+
+  await expect(
+    ensureBackend(options, {
+      connect: async () => undefined,
+      spawn: () => {},
+      timeoutMs: 1,
+    }),
+  ).rejects.toThrow('did not become available');
+});
+
+test('failed async spawn rejects before discovery polling', async () => {
+  const options = await fixture();
+  let connects = 0;
+
+  await expect(
+    ensureBackend(options, {
+      connect: async () => {
+        connects += 1;
+
+        return undefined;
+      },
+      spawn: async () => {
+        throw new Error('fixture launch failure');
+      },
+    }),
+  ).rejects.toThrow('fixture launch failure');
+  expect(connects).toBe(1);
+});
+
+test('missing runtime rejects immediately with a static error and does not poll', async () => {
+  const options = await fixture();
+  let connects = 0;
+
+  await mkdir(options.resourcesPath);
+  await expect(
+    ensureBackend(
+      { ...options, executable: join(options.root, 'private-runtime-secret') },
+      {
+        connect: async () => {
+          connects += 1;
+
+          return undefined;
+        },
+        account: async () => ({ username: 'owner', home: options.root }),
+      },
+    ),
+  ).rejects.toThrow(
+    'Backend process could not start. Check the runtime executable and resource directory.',
+  );
+  expect(connects).toBe(1);
+});
+
+test('rejects unsafe logs and never writes through a symlink', async () => {
+  const options = await fixture();
+  const target = join(options.root, 'unrelated');
+
+  await writeFile(target, 'untouched');
+  await symlink(target, join(options.root, 'backend.log'));
+  await expect(ensureBackend(options, { connect: async () => undefined })).rejects.toThrow();
+  expect(await readFile(target, 'utf8')).toBe('untouched');
+});
+
+// A process that has already ended, as an outdated backend's is once it stops.
+const endedPid = async () => {
+  const child = Bun.spawn(['true']);
+
+  await child.exited;
+
+  return child.pid;
+};
+
+test('a backend from an earlier install of the same app gives way to this one', async () => {
+  const options = await fixture();
+
+  await writeFile(options.daemonPath, 'old');
+
+  const before = await daemonFile(options.daemonPath);
+
+  await rm(options.daemonPath);
+  // A different size, since Linux can hand the new file the old one's inode within the same millisecond.
+  await writeFile(options.daemonPath, 'newer');
+
+  let stopped = 0;
+  let spawns = 0;
+
+  const outdated: BackendClient = {
+    ...client,
+    pid: await endedPid(),
+    ...(before ? { daemon: before } : {}),
+    shutdown: async () => {
+      stopped += 1;
+    },
+  };
+
+  const fresh = { ...client, instanceId: 'fresh' };
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => (spawns ? fresh : outdated),
+      spawn: () => {
+        spawns += 1;
+      },
+    }),
+  ).toBe(fresh);
+  expect([stopped, spawns]).toEqual([1, 1]);
+});
+
+test('a backend run from elsewhere keeps serving', async () => {
+  const options = await fixture();
+
+  await writeFile(options.daemonPath, 'app');
+
+  const stay = {
+    shutdown: async () => {
+      throw new Error('should not stop');
+    },
+  };
+
+  const elsewhere: BackendClient = {
+    ...client,
+    ...stay,
+    daemon: { path: join(options.root, 'checkout.ts'), file: '1:1:1' },
+  };
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => elsewhere,
+      spawn: () => {
+        throw new Error('should not spawn');
+      },
+    }),
+  ).toBe(elsewhere);
+});
+
+test('an outdated backend that refuses to stop fails clearly instead of serving a stale page', async () => {
+  const options = await fixture();
+
+  await writeFile(options.daemonPath, 'app');
+
+  const current = await daemonFile(options.daemonPath);
+
+  if (!current) throw new Error('Missing fixture daemon.');
+
+  const refusing: BackendClient = {
+    ...client,
+    daemon: { ...current, file: 'older' },
+    shutdown: async () => {
+      throw new Error('Local backend operation was denied or shutdown is blocked.');
+    },
+  };
+
+  await expect(
+    ensureBackend(options, {
+      connect: async () => refusing,
+      spawn: () => {
+        throw new Error('should not spawn');
+      },
+    }),
+  ).rejects.toThrow('The previous backend could not stop');
+});
+
+const writeReadyDaemon = async (options: Awaited<ReturnType<typeof fixture>>, ready: string) => {
+  await mkdir(options.resourcesPath);
+  await writeFile(join(options.resourcesPath, '.env'), 'DURABLE_DAEMON_DOTENV=bad');
+  await writeFile(
+    options.daemonPath,
+    `
+    await Bun.write(${JSON.stringify(ready)}, JSON.stringify({
+      args: process.argv.slice(2), env: process.env,
+      noEnv: process.execArgv.includes('--no-env-file')
+    }));
+  `,
+  );
+};
+
+// An untrusted PATH, and no $USER or $LOGNAME, as when the Mac app starts the backend.
+const withUntrustedPath = async (run: () => Promise<unknown>) => {
+  const inherited = {
+    PATH: process.env.PATH,
+    USER: process.env.USER,
+    LOGNAME: process.env.LOGNAME,
+  };
+
+  process.env.PATH = '/untrusted/inherited/toolchain';
+  delete process.env.USER;
+  delete process.env.LOGNAME;
+
+  try {
+    await run();
+  } finally {
+    for (const [name, value] of Object.entries(inherited)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+};
+
+test('detached daemon receives no inherited secrets or dotenv, and argv preserves spaces', async () => {
+  const options = await fixture();
+  const ready = join(options.root, 'ready.json');
+
+  await writeReadyDaemon(options, ready);
+
+  const runtimeDirectory = join(options.root, 'runtime tools');
+  const executable = join(runtimeDirectory, 'bun');
+
+  await mkdir(runtimeDirectory);
+  await symlink(process.execPath, executable);
+
+  // A fixture account, as the OS directory would answer without $USER.
+  const owner = { username: 'owner', home: options.root };
+  const ownerHome = owner.home;
+
+  await withUntrustedPath(() =>
+    ensureBackend(
+      { ...options, executable },
+      {
+        connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+        account: async () => owner,
+      },
+    ),
+  );
+
+  const result = await Bun.file(ready).json();
+
+  expect(result.args).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
+  expect(result.noEnv).toBe(true);
+  expect(result.env.HOME).toBe(ownerHome);
+  // Less the refusing stand-ins the test harness puts ahead of any real CLI on a child's PATH.
+  expect(
+    result.env.PATH.split(':')
+      .filter((folder: string) => !folder.endsWith('/.refusing-bin'))
+      .join(':'),
+  ).toBe(
+    [
+      dirname(executable),
+      join(ownerHome, '.local/bin'),
+      '/opt/homebrew/bin',
+      '/home/linuxbrew/.linuxbrew/bin',
+      '/usr/local/bin',
+      join(ownerHome, '.bun/bin'),
+      '/usr/bin',
+      '/bin',
+      '/usr/sbin',
+      '/sbin',
+    ].join(':'),
+  );
+
+  expect(result.env.PATH).not.toContain('/untrusted/inherited/toolchain');
+  expect(result.env.DURABLE_DAEMON_DOTENV).toBeUndefined();
+  expect(result.env.BUN_OPTIONS).toBeUndefined();
+  expect(result.env.JIRA_API_TOKEN).toBeUndefined();
+  // From the account, so a launch without $USER still names it.
+  expect(result.env.USER).toBe(owner.username);
+});
+
+test('launch environment requires absolute home and runtime paths', () => {
+  const account = { username: 'owner', home: '/fixture/home' };
+
+  expect(() => backendEnvironment({ ...account, home: 'relative' })).toThrow();
+  expect(() => backendEnvironment(account, 'relative-bun')).toThrow();
+});
+
+test("the app's bundled CLIs come last on the PATH, after any the owner installed", () => {
+  const env = backendEnvironment(
+    { username: 'owner', home: '/fixture/home' },
+    '/fixture/bun',
+    {},
+    { tools: '/Applications/Visor.app/Contents/Resources/app/bin' },
+  );
+
+  expect(env.PATH.split(':').at(-1)).toBe('/Applications/Visor.app/Contents/Resources/app/bin');
+  expect(env.PATH.indexOf('/fixture/home/.local/bin')).toBeLessThan(
+    env.PATH.indexOf('/Applications'),
+  );
+  expect(env.VISOR_BUNDLED_TOOLS).toBe('/Applications/Visor.app/Contents/Resources/app/bin');
+});
+
+test('launch environment carries the account and language a login would, and nothing else', () => {
+  const env = backendEnvironment(
+    { username: 'owner', home: '/fixture/home', shell: '/bin/zsh' },
+    '/fixture/bun',
+    { LANG: 'en_US.UTF-8', LC_ALL: 'bad value; rm', JIRA_API_TOKEN: 'secret' },
+  );
+
+  expect(Object.keys(env).sort()).toEqual([
+    'HOME',
+    'LANG',
+    'LOGNAME',
+    'PATH',
+    'SHELL',
+    'TMPDIR',
+    'USER',
+  ]);
+  expect(env).toMatchObject({
+    USER: 'owner',
+    LOGNAME: 'owner',
+    SHELL: '/bin/zsh',
+    LANG: 'en_US.UTF-8',
+  });
+});

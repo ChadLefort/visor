@@ -1,0 +1,15 @@
+.shell-command {
+  min-width: 0;
+}
+
+.shell-command-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.shell-command .payload-details {
+  min-width: 0;
+}

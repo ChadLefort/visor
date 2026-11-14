@@ -1,0 +1,89 @@
+/* A camera's live view: the video fitted on black, a small status block and a close button. */
+
+.camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+}
+
+.camera-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.camera-status {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  max-width: 640px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.camera-status p {
+  margin: 0;
+}
+
+.camera-error {
+  color: var(--danger);
+}
+
+.camera-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+}
+
+/* Not the frame's 1280 by 800 stage: the page fills its own window, as small as a card. */
+.camera-page #root {
+  width: 100%;
+  height: 100%;
+}
+
+/* Hosted by the native frame: see-through, so the video sits on the frame's theme background. */
+.camera-embed,
+.camera-embed body,
+.camera-embed #root,
+.camera.is-embed,
+.camera.is-embed .camera-video {
+  background: transparent;
+}
+
+/*
+ * In a card the video covers it, cropped about its middle; in the doorbell's full-screen view
+ * (`?embed=ring`) the whole picture shows. The native frame flips `data-fit` when it moves the view.
+ */
+.camera.is-embed .camera-video {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+[data-fit='contain'] .camera.is-embed .camera-video {
+  object-fit: contain;
+}
+
+/*
+ * In a card, the video and the loader's area round their corners as the frame's icon boxes and
+ * cover buttons do, `--radius-md`; the container clips the video, so the native frame needs no
+ * clipping of its own. The doorbell's full-screen view keeps square edges.
+ */
+[data-fit='cover'] .camera.is-embed {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}

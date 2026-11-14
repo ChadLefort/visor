@@ -1,0 +1,343 @@
+import { expect, it } from 'bun:test';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join, relative } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { SettingsValues } from '@visor/shared/settings';
+
+import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '@/server/chats/projects';
+import { setPin } from '@/server/pins/pins';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+  seedProjects,
+} from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+
+it('persists display metadata without changing the repository, conversation or pin identity', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-metadata-')));
+  const root = join(folder, 'site');
+
+  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+
+  const config = { ...loadConfig({}), database: join(folder, 'profile', 'state.sqlite') };
+  const { options } = createFixtureModels();
+  let app = await openFixtureApplication({ config, modelOptions: options });
+
+  try {
+    await app.projects.addProject({ path: root });
+    expect((await app.dashboard()).projects).toEqual([
+      { path: root, name: basename(root), color: 'default', icon: 'auto' },
+    ]);
+
+    const chat = await app.chats.createChat(
+      { content: 'Keep this conversation', folder: root, mode: 'folder' },
+      FIXTURE_OWNER,
+    );
+
+    const conversation = await app.conversations.conversationId(chat.key);
+    const gitConfig = await readFile(join(root, '.git/config'), 'utf8');
+
+    await setPin(app.pins, { pin: { kind: 'project', path: root }, pinned: true });
+    await app.projects.editProject({
+      path: root,
+      name: '  Website  ',
+      color: 'blue',
+      icon: 'globe',
+    });
+    await app.projects.addProject({ path: root });
+    await app.close();
+    app = await openFixtureApplication({ config, modelOptions: options });
+
+    expect((await app.dashboard()).projects).toEqual([
+      { path: root, name: 'Website', color: 'blue', icon: 'globe' },
+    ]);
+    expect((await app.dashboard()).pins).toContainEqual({ kind: 'project', path: root });
+    expect(await app.conversations.conversationId(chat.key)).toBe(conversation);
+    expect((await app.conversations.snapshot(chat.key)).ticket.repository).toBe(root);
+    expect(await readFile(join(root, '.git/config'), 'utf8')).toBe(gitConfig);
+    expect(await app.projects.projectIcon('/not-a-project')).toBeUndefined();
+
+    const valid = { path: root, name: 'Website', color: 'blue', icon: 'auto' } as const;
+    // What the route does with a body.
+    const edit = async (input: unknown) => app.projects.editProject(parseEditProject(input));
+
+    for (const input of [
+      null,
+      {},
+      { ...valid, name: ' ' },
+      { ...valid, name: 'a'.repeat(101) },
+      { ...valid, name: 'bad\nname' },
+      { ...valid, color: '#fff' },
+      { ...valid, icon: 'https://example.com/icon.png' },
+      { ...valid, extra: true },
+      { ...valid, path: '__proto__' },
+      { ...valid, path: '/missing' },
+    ]) {
+      await expect(edit(input)).rejects.toThrow();
+    }
+
+    expect((await app.dashboard()).projects?.[0]?.name).toBe('Website');
+    await app.projects.removeProject({ path: root });
+    await expect(app.projects.editProject(valid)).rejects.toThrow('no longer');
+  } finally {
+    await app.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+it('adds any repository folder, typed or picked, and every repository a folder offers', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-anywhere-')));
+  const elsewhere = join(root, 'deep', 'nested', 'api');
+  const folder = join(root, 'development');
+
+  for (const path of [elsewhere, join(folder, 'site'), join(folder, 'docs')])
+    await mkdir(join(path, '.git'), { recursive: true });
+
+  await mkdir(join(folder, 'notes'));
+
+  const config = { ...loadConfig({}), database: join(root, 'profile', 'state.sqlite') };
+  const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
+  const paths = async () => (await app.dashboard()).projects?.map(({ path }) => path);
+
+  try {
+    await app.projects.addProject({ path: `~/${relative(await realpath(tmpdir()), elsewhere)}/` });
+    expect(await paths()).toEqual([elsewhere]);
+
+    for (const [path, reason] of [
+      ['deep/nested/api', 'full path'],
+      [join(root, 'missing'), "doesn't exist"],
+      [join(folder, 'notes'), "isn't a Git repository"],
+    ] as const) {
+      await expect(app.projects.addProject({ path })).rejects.toThrow(reason);
+    }
+
+    await writeFile(join(folder, 'site', '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    await expect(
+      app.projects.addProject({ path: join(folder, 'site', '.git', 'HEAD') }),
+    ).rejects.toThrow("isn't a folder");
+
+    expect(await app.projects.findRepositories({ folder })).toEqual([
+      { path: join(folder, 'docs'), name: 'docs' },
+      { path: join(folder, 'site'), name: 'site' },
+    ]);
+
+    // None is added unless all of them can be.
+    await expect(
+      app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'notes')] }),
+    ).rejects.toThrow("isn't a Git repository");
+    expect(await paths()).toEqual([elsewhere]);
+
+    await app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'site')] });
+    expect(await paths()).toEqual([elsewhere, join(folder, 'docs'), join(folder, 'site')]);
+  } finally {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("keeps a project's own worktree folder until it's cleared", async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-project-worktrees-'));
+
+  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+
+  const config = {
+    ...loadConfig({}),
+    jiraWorkspace: root,
+    database: join(root, 'profile', 'state.sqlite'),
+  };
+
+  const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
+  const look = { path: root, name: 'Site', color: 'default', icon: 'auto' } as const;
+
+  try {
+    await app.projects.editProject({ ...look, worktreeFolder: '/fixture/site-worktrees/' });
+    expect((await app.dashboard()).projects?.[0]).toMatchObject({
+      worktreeFolder: '/fixture/site-worktrees',
+    });
+    expect(() => parseEditProject({ ...look, worktreeFolder: 'relative' })).toThrow('full path');
+
+    await app.projects.editProject(look);
+    expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('worktreeFolder');
+  } finally {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+// A home of the test's own: a repository in it, a hidden dotfiles repository, and a work
+// repository that holds Visor's profile, as a dotfiles repository at ~/.config would.
+const refusingHome = async () => {
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-refused-')));
+  const site = join(home, 'site');
+  const work = join(home, 'work');
+
+  for (const path of [home, site, work, join(home, '.config')])
+    await mkdir(join(path, '.git'), { recursive: true });
+
+  await symlink(join(home, '.config'), join(home, 'dots'));
+
+  const config = { ...loadConfig({}), database: join(work, '.visor', 'state.sqlite') };
+
+  const app = await openFixtureApplication({
+    config,
+    home,
+    modelOptions: createFixtureModels().options,
+  });
+
+  return { app, home, site, work };
+};
+
+it("refuses a project where settings, secrets or Visor's own data live, even through a link", async () => {
+  const { app, home, site, work } = await refusingHome();
+  const paths = async () => (await app.dashboard()).projects?.map(({ path }) => path);
+
+  try {
+    for (const [path, reason] of [
+      ['~', 'is too broad'],
+      [home, 'is too broad'],
+      ['~/.config', 'Hidden folders'],
+      ['~/dots', 'Hidden folders'],
+      [work, 'is too broad'],
+      [join(work, '.visor'), "Visor's own data folder"],
+      ['/etc', "not one of the system's"],
+    ]) {
+      await expect(app.projects.addProject({ path })).rejects.toThrow(reason);
+    }
+
+    await expect(app.projects.addProjects({ paths: [site, work] })).rejects.toThrow('holds it');
+    expect(await paths()).toEqual([]);
+
+    // A scan offers only what could be added.
+    expect(await app.projects.findRepositories({ folder: '~' })).toEqual([
+      { path: site, name: 'site' },
+    ]);
+
+    await app.projects.addProject({ path: '~/site' });
+    expect(await paths()).toEqual([site]);
+
+    const look = { path: site, name: 'site', color: 'default', icon: 'auto' } as const;
+
+    for (const [worktreeFolder, reason] of [
+      [join(home, '.cache', 'worktrees'), 'Hidden folders'],
+      [join(home, 'dots', 'worktrees'), 'Hidden folders'],
+      [join(work, '.visor', 'worktrees'), "Visor's own data folder"],
+      [home, 'is too broad'],
+    ]) {
+      await expect(app.projects.editProject({ ...look, worktreeFolder })).rejects.toThrow(reason);
+    }
+
+    await app.projects.editProject({ ...look, worktreeFolder: join(home, 'worktrees') });
+    expect((await app.dashboard()).projects?.[0]?.worktreeFolder).toBe(join(home, 'worktrees'));
+  } finally {
+    await app.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('starts Jira tickets only in a project, and saves only a project or an allowed folder', async () => {
+  const { app, home, site } = await refusingHome();
+
+  const save = async (settings: Partial<SettingsValues>) => {
+    const current = await app.settings.snapshot();
+
+    return app.settings.update({
+      revision: current.revision,
+      settings: { ...current.settings, ...settings },
+    });
+  };
+
+  try {
+    await expect(save({ jiraWorkspace: site })).rejects.toThrow('Choose one of your projects');
+    await expect(save({ worktreeRoot: join(home, '.worktrees') })).rejects.toThrow(
+      'Hidden folders',
+    );
+
+    await app.projects.addProject({ path: site });
+    await save({ jiraWorkspace: site, worktreeRoot: join(home, 'worktrees') });
+    expect((await app.settings.read()).jiraWorkspace).toBe(site);
+
+    // A removed project takes Jira tickets with it, until another is chosen.
+    await app.projects.removeProject({ path: site });
+    await expect(
+      app.jira.createTicket({ key: 'PROJ-1', summary: 'Fix it', description: '' }),
+    ).rejects.toThrow('Choose the project Jira tickets start in');
+
+    // A save that leaves the old choice as it was still goes through.
+    await save({ workflowDefaultMode: 'auto' });
+  } finally {
+    await app.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('keeps a stored project or worktree folder the rules refuse, but uses neither', async () => {
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-stored-')));
+  const site = join(home, 'site');
+  const dotfiles = join(home, '.dotfiles');
+  const hiddenWorktrees = join(home, '.cache', 'worktrees');
+
+  for (const path of [site, dotfiles]) await mkdir(join(path, '.git'), { recursive: true });
+
+  const options = {
+    config: { ...loadConfig({}), database: join(home, 'profile', 'state.sqlite') },
+    home,
+    modelOptions: createFixtureModels().options,
+  };
+
+  // Stored before the rules, as main's Jira repository or an earlier build of this one could be.
+  let app = await openFixtureApplication(options);
+
+  await seedProjects(app, [site, dotfiles]);
+  await app.root.commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, app.root.id);
+    const entry = projects[site];
+
+    if (entry) entry.worktreeFolder = hiddenWorktrees;
+  }, BACKGROUND_CONTEXT);
+  await app.close();
+  app = await openFixtureApplication(options);
+
+  try {
+    const dashboard = await app.dashboard();
+
+    expect(dashboard.projects?.map(({ path }) => path)).toEqual([site]);
+    expect(dashboard.projects?.[0]).not.toHaveProperty('worktreeFolder');
+    expect(dashboard.projects?.[0]?.worktreeFolderRefused).toContain('Hidden folders');
+    expect(dashboard.refusedProjects).toEqual([
+      { path: dotfiles, name: '.dotfiles', reason: expect.stringContaining('Hidden folders') },
+    ]);
+
+    // Nothing works there: not a Board task, a Jira choice or the Code view.
+    await expect(
+      app.localTasks.createLocalTask({
+        title: 'Tidy',
+        body: '',
+        planning: 'backlog',
+        repository: dotfiles,
+      }),
+    ).rejects.toThrow('Choose one of your projects');
+
+    const current = await app.settings.snapshot();
+
+    await expect(
+      app.settings.update({
+        revision: current.revision,
+        settings: { ...current.settings, jiraWorkspace: dotfiles },
+      }),
+    ).rejects.toThrow('Choose one of your projects');
+    expect((await app.code.folders()).map(({ path }) => path)).not.toContain(dotfiles);
+    expect(
+      await worktreeFolderOf(app.harness, app.root, BACKGROUND_CONTEXT, site, '/fallback'),
+    ).toBe('/fallback');
+
+    // The owner decides: removing it is still there, and nothing was removed for them.
+    await app.projects.removeProject({ path: dotfiles });
+    expect((await app.dashboard()).refusedProjects).toEqual([]);
+  } finally {
+    await app.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});

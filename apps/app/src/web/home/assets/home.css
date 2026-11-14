@@ -1,0 +1,256 @@
+.home-weather,
+.home-summary {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--muted);
+  /* Whole pixels, so a line's skeleton and its words are the same height and nothing below moves. */
+  line-height: round(up, 1.6em, 1px);
+  text-wrap: balance;
+}
+.home-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-weather > svg {
+  flex-shrink: 0;
+  color: var(--yellow);
+}
+/* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
+.home-summary > svg {
+  margin-inline-end: var(--space-2);
+  color: var(--warning);
+  vertical-align: -3px;
+}
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+  margin-top: var(--space-6);
+  text-align: start;
+}
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+}
+.home-empty-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 160px;
+  color: var(--muted);
+  text-align: center;
+  outline: none;
+  animation: pop-in var(--motion-slow) var(--ease-out);
+}
+.home-empty-state strong {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.home-empty-state-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.home-empty-state:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-md);
+}
+.home-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.home-card-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.home-card-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-card-link[data-hovered],
+.home-card-link:hover {
+  color: var(--accent-hover);
+}
+.home-rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.home-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-row:hover,
+.home-row[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.home-row > svg {
+  flex-shrink: 0;
+}
+.home-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-row-done {
+  color: var(--muted);
+}
+.home-row-meta {
+  flex-shrink: 1;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A Needs you row's detail, like "Needs approval · TEST-428", keeps every word: beside the title when
+   both fit, else whole on a second line that starts under the title, past the icon. The icon stays
+   on the title's line. */
+.home-row:has(> .needs-you-row-body) {
+  align-items: flex-start;
+}
+.home-row:has(> .needs-you-row-body) > :first-child {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1lh;
+}
+.needs-you-row-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+/* The title's basis is its whole width, so the detail wraps when the untruncated title and the detail
+   don't fit together, before the title shrinks. Alone on its line, it shrinks only past the line. */
+.needs-you-row-body > .home-row-text {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.needs-you-detail {
+  flex: none;
+}
+.home-row-meta.needs-you-detail {
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+}
+.needs-you-detail > span {
+  white-space: nowrap;
+}
+.needs-you-detail > span + span::before {
+  content: '· ';
+}
+.home-row-meta[data-tone='warning'] {
+  color: var(--warning);
+}
+.home-row-time {
+  flex-shrink: 0;
+  min-width: 6em;
+  white-space: nowrap;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+.home-start {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+}
+/* On a phone a row with an action of its own puts its detail under the title, so the title keeps
+   the room the action takes. */
+@media (max-width: 760px) {
+  .home-rows li:has(> .home-start) .home-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .home-rows li:has(> .home-start) .home-row-meta {
+    grid-column: 2;
+    max-width: none;
+  }
+}
+@media (pointer: coarse) {
+  .home-row,
+  .home-start {
+    min-height: 44px;
+  }
+  /* The card's links reach past their text without moving the heading. */
+  .home-card-link {
+    position: relative;
+  }
+  .home-card-link::after {
+    content: '';
+    position: absolute;
+    inset: -11px calc(-1 * var(--space-2));
+  }
+}
+.home-todo .todo-completion {
+  flex-shrink: 0;
+}
+.home-card .todo-capture {
+  margin-top: auto;
+}
+/* Side by side, each card has room for HOME_ROWS rows, so a row of them lines up whatever they hold. */
+@media (min-width: 761px) {
+  .home-card {
+    min-height: 18rem;
+  }
+}
+/* A loading row is as tall as a real one. */
+.home-rows .home-row-bone {
+  padding-block: 6px;
+}

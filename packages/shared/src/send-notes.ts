@@ -1,0 +1,219 @@
+import * as z from 'zod/mini';
+
+import { messageFileContext } from './code/file-context';
+import { type HandOff, HandOffSchema } from './hand-offs';
+import {
+  type MentionAgentDefinition,
+  MentionAgentDefinitionsSchema,
+  type MentionedAgent,
+  type MentionedModel,
+  type MentionSources,
+  messageIntent,
+  MessageMentionsSchema,
+  parseModelToken,
+} from './mentions';
+import {
+  type AgentSettings,
+  AgentSettingsSchema,
+  type ModelChoice,
+  type SendOutcome,
+  SendOutcomeSchema,
+} from './types';
+
+/**
+ * What Visor did as a message was sent, after the message: the model it switched the conversation to
+ * and the chats it started on other instances, then what the message's other mentions name. The
+ * conversation's model reads it; the page shows the switch and a card for each chat instead.
+ */
+const NOTE = 'Visor did this as the message was sent:';
+// Stored messages from before the rename carry the old wording, so reading still knows it.
+const NOTES = [NOTE, 'Pi did this as the message was sent:'];
+const LINE = /^- \[([\w:.-]+)\] /;
+const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
+
+const modelPath = ({ provider, modelId, thinkingLevel }: ModelChoice) =>
+  `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
+
+const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
+
+const switchLine = (agent: AgentSettings) =>
+  `- [switch] Switched this conversation to ${modelPath(agent)}, so this message gets its answer from that model.`;
+
+// The hand-off's id leads its line, for the page to find its card by.
+const handOffLine = ({ id, instance, status, chat, continued, model, error }: HandOff) => {
+  const on = model ? ` on ${modelPath(model)}` : '';
+  const done = continued ? 'carried on with' : 'started';
+
+  return status === 'started' && chat
+    ? `- [${id}] ${instance.name} ${done} the chat "${chat.summary}" (${instance.url}/chat/${chat.key})${on}. Its answer comes back here as a report, so don't do this work here.`
+    : `- [${id}] ${instance.name} didn't ${continued ? 'carry it on' : 'start it'}${on}: ${error ?? 'it failed.'} Don't do this work here unless the owner asks; they can retry it from the conversation.`;
+};
+
+const modelLine = (model: MentionedModel) => {
+  const path = modelPath(model);
+  const level = model.thinkingLevel ? `, ${model.thinkingLevel} thinking` : '';
+
+  return `- [model] @${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to delegate.`;
+};
+
+const AGENT_STATUS = { running: 'working', reported: 'result ready', blocked: 'stopped' } as const;
+
+const agentLine = ({ id, name, role, status }: MentionedAgent) =>
+  `- [agent] @agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`;
+
+export const SendNoteSchema = z.object({
+  switched: z.optional(AgentSettingsSchema),
+  handOffs: z.optional(z.array(HandOffSchema)),
+  models: z.optional(MessageMentionsSchema.shape.models),
+  agents: z.optional(MessageMentionsSchema.shape.agents),
+  definitions: z.optional(MentionAgentDefinitionsSchema),
+  delegate: z.optional(z.object({ agent: z.optional(z.string()), assignment: z.string() })),
+  /** What the chat was started with as background, like a side chat's parent conversation. */
+  context: z.optional(z.string()),
+});
+
+export type SendNote = z.infer<typeof SendNoteSchema>;
+
+export const SEND_ENTRY = 'durable.message';
+
+export const SendEntrySchema = z.object({
+  messages: z.array(
+    z.object({
+      text: z.string(),
+      note: z.optional(SendNoteSchema),
+      sendOutcome: z.optional(SendOutcomeSchema),
+    }),
+  ),
+});
+
+export type SendEntryData = z.infer<typeof SendEntrySchema>;
+
+/** Canonical send data, separate from the instructions projected into the model transcript. */
+export const sendEntry = (text: string, note?: SendNote) => {
+  // Pi Durable requires strict JSON: absent optional fields cannot be stored as undefined.
+  const stored = JSON.stringify({ messages: [{ text, note }] });
+
+  return { kind: SEND_ENTRY, data: SendEntrySchema.parse(JSON.parse(stored)) };
+};
+
+/** The message with the note of what Visor did as it was sent, if it did anything. */
+export const withSendNote = (
+  text: string,
+  {
+    switched,
+    handOffs = [],
+    models = [],
+    agents = [],
+    definitions = [],
+    delegate,
+    context,
+  }: SendNote,
+) => {
+  const lines = [
+    ...(switched ? [switchLine(switched)] : []),
+    ...handOffs.map(handOffLine),
+    ...models.map(modelLine),
+    ...agents.map(agentLine),
+    ...definitions.map(
+      ({ name, description, source }) =>
+        `- [definition] ${JSON.stringify(name)} is an available ${source} agent definition: ${JSON.stringify(description)}. A non-leading mention is a reference only.`,
+    ),
+    ...(delegate
+      ? [
+          `- [delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(models.length === 1 ? { model: modelPath(models[0]!) } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`,
+        ]
+      : []),
+  ];
+
+  return [
+    text,
+    lines.length ? `${NOTE}\n${lines.join('\n')}` : '',
+    context ? `${CONTEXT}\n${context}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+export const agentMentionNote = (
+  text: string,
+  definitions: MentionAgentDefinition[],
+  note: SendNote,
+  sources: Pick<MentionSources, 'instances' | 'files'> = { instances: [] },
+) => {
+  const intent = messageIntent(text, { ...sources, models: [], definitions });
+
+  return {
+    ...note,
+    ...(intent.definitions?.length ? { definitions: intent.definitions } : {}),
+    ...(!note.handOffs?.length && intent.delegate ? { delegate: intent.delegate } : {}),
+  };
+};
+
+/** Tolerant read of historical English notes only. New sends store SendEntryData. */
+export const messageSendNote = (
+  message: string,
+): { text: string; ids: string[]; switched?: ModelChoice } => {
+  const none = { text: message, ids: [] };
+
+  const note = NOTES.find(
+    (heading) => message.startsWith(`${heading}\n`) || message.includes(`\n\n${heading}\n`),
+  );
+
+  if (!note) return none;
+
+  const at = message.startsWith(`${note}\n`) ? 0 : message.lastIndexOf(`\n\n${note}\n`);
+  const lines = message.slice(message.indexOf(note, at) + note.length + 1).split('\n');
+
+  if (!lines.every((line) => LINE.test(line))) return none;
+
+  const token = lines.flatMap((line) => SWITCHED.exec(line)?.[1] ?? [])[0];
+  const switched = token ? parseModelToken(token) : undefined;
+
+  const ids = lines
+    .flatMap((line) => LINE.exec(line)?.[1] ?? [])
+    .filter((id) => !['switch', 'model', 'agent', 'definition', 'delegate'].includes(id));
+
+  return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
+};
+
+const legacyMessage = (text: string) => {
+  const context = messageFileContext(text);
+  const legacy = messageSendNote(context.text);
+
+  return {
+    text: legacy.text + text.slice(context.text.length),
+    ...(legacy.text !== context.text
+      ? {
+          sendOutcome: {
+            ids: legacy.ids,
+            ...(legacy.switched ? { switched: legacy.switched } : {}),
+          },
+        }
+      : {}),
+  };
+};
+
+/** Projects canonical send data for the page; only historical rows need the English parser. */
+export const readSendMessage = (text: string, entry?: { kind: string; data?: unknown }) => {
+  const parsed = entry?.kind === SEND_ENTRY ? SendEntrySchema.safeParse(entry.data) : undefined;
+
+  if (!parsed?.success) return legacyMessage(text);
+
+  const messages = parsed.data.messages.map(({ text, note, sendOutcome }) => ({
+    text,
+    sendOutcome: sendOutcome ?? {
+      ids: note?.handOffs?.map(({ id }) => id) ?? [],
+      ...(note?.switched ? { switched: note.switched } : {}),
+    },
+  }));
+
+  const switched = messages.map(({ sendOutcome }) => sendOutcome.switched).findLast(Boolean);
+
+  return {
+    text: messages.map(({ text }) => text).join('\n\n'),
+    sendOutcome: {
+      ids: messages.flatMap(({ sendOutcome }) => sendOutcome.ids),
+      ...(switched ? { switched } : {}),
+    } satisfies SendOutcome,
+  };
+};

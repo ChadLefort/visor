@@ -1,0 +1,278 @@
+import { getLogger } from '@logtape/logtape';
+import {
+  ChangePasswordSchema,
+  NoInputSchema,
+  PASSWORD_LENGTH,
+  PHOTO_URL,
+  PhotoInputSchema,
+  RenameOwnerSchema,
+  SetPasswordSchema,
+  SignInSchema,
+} from '@visor/shared/auth';
+import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
+import * as z from 'zod';
+
+import { failure, type PublicEnv } from '@/lib/http/middleware.server';
+import { json, readBody } from '@/lib/http/response.server';
+import { handleLinkedSignIn } from '@/server/auth/profiles/linked-sign-in-route';
+import type { ProfileAuthentication } from '@/server/auth/service';
+
+type Attempts = Map<string, { count: number; until: number }>;
+
+const logger = getLogger(['visor', 'auth', 'route']);
+
+const authResponse = (response: Response) => {
+  if (response.status >= 500) {
+    logger.error('Authentication answered {status}.', { status: response.status });
+
+    return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
+  }
+
+  const headers = new Headers();
+
+  for (const cookie of response.headers.getSetCookie()) headers.append('Set-Cookie', cookie);
+
+  return json(
+    response.ok ? 200 : 401,
+    response.ok ? { ok: true } : { error: 'Invalid username or password.' },
+    headers,
+  );
+};
+
+const setPassword = async (
+  request: Request,
+  input: Record<string, unknown>,
+  auth: ProfileAuthentication,
+) => {
+  const parsed = SetPasswordSchema.safeParse(input);
+
+  if (!parsed.success) return json(400, { error: `Use a password of ${PASSWORD_LENGTH}.` });
+
+  const metadata = await auth.metadata(request.headers);
+
+  if (
+    metadata.passwordConfigured ||
+    metadata.authSource !== 'trusted-local' ||
+    metadata.localTrust !== 'enabled'
+  )
+    return json(409, {
+      error: 'Password setup requires the verified local owner without an existing password.',
+    });
+
+  await auth.setPassword(request.headers, parsed.data.password);
+
+  return json(200, { ok: true });
+};
+
+const savePhoto = async (input: Record<string, unknown>, auth: ProfileAuthentication) => {
+  const parsed = PhotoInputSchema.safeParse(input);
+  const encoded = parsed.success ? PHOTO_URL.exec(parsed.data.photo)?.[1] : undefined;
+
+  if (!encoded) return json(400, { error: 'Use a PNG, JPEG or WebP photo.' });
+
+  await auth.photo.write(Buffer.from(encoded, 'base64'));
+
+  return json(200, { ok: true });
+};
+
+const readPhoto = async (auth: ProfileAuthentication) => {
+  const photo = await auth.photo.read();
+
+  if (!photo) return json(404, { error: 'No photo yet.' });
+
+  return new Response(photo.bytes, {
+    headers: {
+      'Content-Type': photo.type,
+      'Cache-Control': 'private, no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+};
+
+const renameOwner = async (input: Record<string, unknown>, auth: ProfileAuthentication) => {
+  const parsed = RenameOwnerSchema.safeParse(input);
+
+  if (!parsed.success) return json(400, { error: 'Provide a name.' });
+
+  return json(200, { owner: await auth.rename(parsed.data.name) });
+};
+
+const takeAttempt = (attempts: Attempts, key: string) => {
+  const now = Date.now();
+
+  for (const [id, attempt] of attempts) if (attempt.until <= now) attempts.delete(id);
+
+  const attempt = attempts.get(key);
+
+  if ((attempt && attempt.count >= 10) || (!attempt && attempts.size >= 10_000)) return false;
+
+  attempts.set(key, { count: (attempt?.count ?? 0) + 1, until: now + 60_000 });
+
+  return true;
+};
+
+const manageProfile = async (
+  request: Request,
+  path: string,
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+  attempts: Attempts,
+  address: string,
+) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to manage owner authentication.' });
+
+  const input = await readBody(request);
+
+  if (path === '/api/auth/password') return setPassword(request, input, auth);
+
+  if (path === '/api/auth/password/change') {
+    const change = ChangePasswordSchema.safeParse(input);
+
+    if (!change.success)
+      return json(400, {
+        error: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
+      });
+
+    const key = `password-change:${address}`;
+
+    if (!takeAttempt(attempts, key))
+      return json(429, { error: 'Too many attempts. Try again in a minute.' });
+
+    await auth.changePassword(
+      request.headers,
+      change.data.currentPassword,
+      change.data.newPassword,
+    );
+
+    attempts.delete(key);
+    closeStreams();
+
+    return json(200, { ok: true });
+  }
+
+  if (!z.validate(NoInputSchema, input))
+    return json(400, { error: 'Local trust revocation takes no input.' });
+
+  try {
+    await auth.revokeLocalTrust(request.headers);
+  } finally {
+    closeStreams();
+  }
+
+  return json(200, { ok: true });
+};
+
+type AuthRouteContext = {
+  auth: ProfileAuthentication;
+  authenticated: (request: Request) => Promise<boolean>;
+  closeStreams: () => void;
+  attempts: Attempts;
+};
+
+const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, address: string) => {
+  const key = `sign-in:${address}`;
+
+  if (!takeAttempt(attempts, key))
+    return json(429, { error: 'Too many attempts. Try again in a minute.' });
+
+  const input = SignInSchema.safeParse(await readBody(request));
+
+  if (!input.success) return json(400, { error: 'Provide a username and password.' });
+
+  const response = authResponse(await auth.signIn(request.headers, input.data, request.signal));
+
+  if (response.ok) attempts.delete(key);
+
+  return response;
+};
+
+const signOut = async (
+  { auth, authenticated, closeStreams }: AuthRouteContext,
+  request: Request,
+) => {
+  const input = await readBody(request);
+
+  if (!z.validate(NoInputSchema, input)) return json(400, { error: 'Sign out takes no input.' });
+
+  const signedIn = await authenticated(request);
+  const response = await auth.signOut(request.headers, request.signal);
+
+  if (signedIn) closeStreams();
+
+  return authResponse(response);
+};
+
+const createAuthApp = (context: AuthRouteContext) => {
+  const { auth, authenticated, closeStreams, attempts } = context;
+
+  const profileGate = createMiddleware<PublicEnv>(async (c, next) => {
+    const signedIn = await auth.session(c.req.raw.headers, c.req.raw.signal);
+
+    if (signedIn === null) return json(401, { error: 'Sign in to manage your profile.' });
+
+    await next();
+  });
+
+  const manage = createMiddleware<PublicEnv>(async (c) => {
+    return manageProfile(c.req.raw, c.req.path, auth, closeStreams, attempts, c.env.address);
+  });
+
+  const endpointNotFound = () => json(404, { error: 'Endpoint not found.' });
+
+  return new Hono<PublicEnv>()
+    .onError(failure)
+    .get('/api/auth/metadata', async (c) => {
+      if (!(await authenticated(c.req.raw)))
+        return json(401, { error: 'Sign in to view owner authentication.' });
+
+      return c.json(await auth.metadata(c.req.raw.headers));
+    })
+    .post('/api/auth/password', manage)
+    .post('/api/auth/password/change', manage)
+    .post('/api/auth/local-trust/revoke', manage)
+    .all('/api/profile', profileGate)
+    .all('/api/profile/photo', profileGate)
+    .post('/api/profile', async (c) => {
+      return renameOwner(await readBody(c.req.raw), auth);
+    })
+    .get('/api/profile/photo', () => readPhoto(auth))
+    .put('/api/profile/photo', async (c) => {
+      return savePhoto(await readBody(c.req.raw, 1_400_000), auth);
+    })
+    .delete('/api/profile/photo', async (c) => {
+      await auth.photo.remove();
+
+      return c.json({ ok: true });
+    })
+    .get('/api/session', async (c) => {
+      const session = await auth.session(c.req.raw.headers, c.req.raw.signal);
+
+      return c.json({
+        authenticated: Boolean(session),
+        requiresAuth: true,
+        owner: session?.owner ?? null,
+      });
+    })
+    .post('/api/auth/sign-in/username', (c) => signIn(context, c.req.raw, c.env.address))
+    .post('/api/auth/sign-out', (c) => signOut(context, c.req.raw))
+    .get(LINKED_SIGN_IN_PATH, (c) => handleLinkedSignIn(c.req.raw, auth))
+    .all('/api/auth/', endpointNotFound)
+    .all('/api/auth/:rest{.+}', endpointNotFound);
+};
+
+export const createAuthRoutes = (
+  auth: ProfileAuthentication,
+  authenticated: (request: Request) => Promise<boolean>,
+  closeStreams: () => void,
+) => {
+  const context: AuthRouteContext = { auth, authenticated, closeStreams, attempts: new Map() };
+  const app = createAuthApp(context);
+
+  return {
+    app,
+    clearAttempts: () => context.attempts.clear(),
+  };
+};

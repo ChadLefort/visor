@@ -1,0 +1,968 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { getLogger } from '@logtape/logtape';
+import type { ArchivedQuery } from '@visor/shared/archive';
+import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { mentionInstances } from '@visor/shared/mentions';
+import { type CreateTicket, type Message } from '@visor/shared/types';
+
+import { createArchive } from '@/server/archive/archive';
+import { readArchivedPage } from '@/server/archive/page';
+import { createAutomaticRunGate } from '@/server/automation/gate';
+import { openBeszel } from '@/server/beszel/service';
+import { createBrowserExtension } from '@/server/browser-extension/service';
+import { type ConnectedTabControl } from '@/server/browser-extension/tools';
+import { createBrowserActions } from '@/server/browser/actions';
+import { createCalendarActions } from '@/server/calendar/actions';
+import {
+  createCalendarFeature,
+  createCalendarServices,
+  followMovedEvents,
+} from '@/server/calendar/runtime';
+import { type CalendarSourcesReader } from '@/server/calendar/sources';
+import { createChatStarter } from '@/server/chats/actions';
+import { createFlowActions } from '@/server/chats/flow';
+import { createLinkedChatServices } from '@/server/chats/linked-runtime';
+import { createProfileProjects, createProjectActionsView } from '@/server/chats/project-runtime';
+import { checkProjectSettings } from '@/server/chats/project-settings';
+import { readProjectFolders } from '@/server/chats/projects';
+import { carryOverProjectsFolder } from '@/server/chats/projects-folder';
+import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
+import { createPullTicketLinker } from '@/server/chats/pull-ticket';
+import { createChatTurnReader } from '@/server/chats/read-turn';
+import { createChatRemoval } from '@/server/chats/remove';
+import { createChatScopes } from '@/server/chats/scope';
+import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
+import { createLspSessions } from '@/server/code/lsp/sessions';
+import { createCodeView } from '@/server/code/view';
+import { createShellTask } from '@/server/conversation-shell/task';
+import { createConversationActions } from '@/server/conversations/actions';
+import { readBoardItems } from '@/server/conversations/board-items';
+import { createChatSearch } from '@/server/conversations/search';
+import { createConversationViews } from '@/server/conversations/view';
+import { createScheduledChats } from '@/server/crons/runtime';
+import { readBoardKeys } from '@/server/dashboard/board';
+import { createDashboardReader } from '@/server/dashboard/view';
+import { profilePaths } from '@/server/database/profile-paths';
+import { createDeviceScreens, type DeviceScreens } from '@/server/devices/screens';
+import { createDevices } from '@/server/devices/service';
+import { createDiscordReplies } from '@/server/discord/replies';
+import { openDiscord } from '@/server/discord/runtime';
+import { type DiscordService } from '@/server/discord/service';
+import { checkOwnerFolder } from '@/server/folders/owner-folders';
+import { readFrameChat } from '@/server/frame/chat';
+import { openFrame } from '@/server/frame/runtime';
+import { readJobLog } from '@/server/github/rest';
+import { createGoogleServices, openGoogle } from '@/server/google/runtime';
+import { createHeartbeat } from '@/server/heartbeat/runtime';
+import { createHeartbeatService } from '@/server/heartbeat/service';
+import { createHomeAssistantClient } from '@/server/home-assistant/client';
+import { createHomeAssistantConfigStore } from '@/server/home-assistant/config';
+import { openHomeAssistant } from '@/server/home-assistant/runtime';
+import { abandonVoiceWaits } from '@/server/home-assistant/voice';
+import { createHomepageService } from '@/server/homepage/service';
+import { openImmich } from '@/server/immich/service';
+import { createInstanceStatus } from '@/server/instances/status';
+import { createInstructions } from '@/server/instructions/instructions';
+import { createIntegrations, createPanels, type Integrations } from '@/server/integrations/runtime';
+import { createTicketCiReaders } from '@/server/integrations/ticket-ci';
+import { createJiraWatcher, moveJiraWatch } from '@/server/jira/jira';
+import {
+  createTicketAdmission,
+  ensureJiraWatcher,
+  type TicketAdmission,
+} from '@/server/jira/runtime';
+import { createApplicationLink } from '@/server/link/application-link';
+import { linkedItems } from '@/server/link/items';
+import type { LinkService } from '@/server/link/service';
+import { localTaskActions } from '@/server/local-tasks/runtime';
+import { createMemoryActions } from '@/server/memory/actions';
+import { createMemoryFiles } from '@/server/memory/files';
+import { type ApplicationModelState, harnessModels } from '@/server/models/application-models';
+import { createFastMode } from '@/server/models/fast-mode';
+import { createModelAvailability } from '@/server/models/model-availability';
+import { createModelReads, createUsageReader } from '@/server/models/runtime';
+import { createPromptCache } from '@/server/models/settings/prompt-cache';
+import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
+import { createUnattendedAgent } from '@/server/models/unattended-model';
+import { startNoticeTracking } from '@/server/notices/cleared';
+import { createNoticeContext } from '@/server/notices/context';
+import { createPiFork } from '@/server/pi-handoff/runtime';
+import { createPinContext } from '@/server/pins/context';
+import { createLinkedRecords } from '@/server/planning/linked-records';
+import { ownerPlanning } from '@/server/planning/owner-tools';
+import { createPushService } from '@/server/push/service';
+import { projectWorktrees } from '@/server/repositories/worktrees';
+import { createToolRegistry } from '@/server/runtime/extensions';
+import type { FeatureContext } from '@/server/runtime/feature-context';
+import { openHarness, openStorage, type ProfileSetup } from '@/server/runtime/harness';
+import { homeDirectory } from '@/server/runtime/home';
+import { type ApplicationLifecycle } from '@/server/runtime/lifecycle';
+import { type ApplicationOptions } from '@/server/runtime/options';
+import { reviveCutOffTasks } from '@/server/runtime/revive';
+import { blockedAddresses, profileRules } from '@/server/sandbox/profile';
+import { compileSandboxRules } from '@/server/sandbox/rules';
+import { findSandbox, withBlocked } from '@/server/sandbox/shell';
+import { prepareShellExecution } from '@/server/sandbox/tools';
+import { createProfileScripts } from '@/server/scripts/runtime';
+import type { ReadSettings } from '@/server/settings/repository';
+import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
+import { createCapabilitiesReader } from '@/server/setup/capabilities';
+import { createSetup } from '@/server/setup/setup';
+import { createSpeechActions } from '@/server/speech/actions';
+import { readVoice } from '@/server/speech/chosen-voice';
+import { createSpeech } from '@/server/speech/speech';
+import { createTerminals } from '@/server/terminals/sessions';
+import { createTodoActions } from '@/server/todos/actions';
+import { createUploads } from '@/server/uploads/uploads';
+import { createVault } from '@/server/vault/bitwarden';
+import { createVaultConfigStore } from '@/server/vault/config';
+import { createVaultService } from '@/server/vault/service';
+import { type Engine } from '@/server/workflow/engine';
+import { createWorkflow } from '@/server/workflow/runtime';
+import { createSendNow } from '@/server/workflow/send-now';
+import { createWorkspaceActions } from '@/server/workspaces/actions';
+import { prepareWorkspaceExecution } from '@/server/workspaces/execution';
+import { type Workspaces } from '@/server/workspaces/managed';
+
+import { type CommitCounts, countCommits } from './commits';
+
+const logger = getLogger(['visor', 'runtime', 'application']);
+
+const context = BACKGROUND_CONTEXT;
+
+// What opens after the parts that reach it: tasks and tools register before the Harness opens, and
+// the link and connected tabs start after the dashboard and tools that use them.
+type LateParts = {
+  runtime: Runtime;
+  discord: DiscordService;
+  removeChat: (key: string) => Promise<void>;
+  link: LinkService;
+  connectedTabs: ConnectedTabControl;
+  deviceScreens: DeviceScreens;
+};
+
+const NOT_OPEN: Record<keyof LateParts, string> = {
+  runtime: 'The Harness is',
+  discord: 'Discord is',
+  removeChat: 'Chat removal is',
+  link: 'Linked instances are',
+  connectedTabs: 'Connected tabs are',
+  deviceScreens: 'Devices are',
+};
+
+type LateServices = FeatureContext & {
+  engine: () => Engine;
+  workspaces: () => Workspaces;
+  discord: () => DiscordService;
+  createTicket: (input: CreateTicket) => ReturnType<TicketAdmission>;
+  /** Removes a chat with its browser pane and Chrome context, as the owner's Remove does. */
+  removeChat: (key: string) => Promise<void>;
+  link: () => LinkService;
+  connectedTabs: () => ConnectedTabControl;
+  deviceScreens: () => DeviceScreens;
+};
+
+const createLateServices = () => {
+  const opened: Partial<LateParts> = {};
+
+  const get = <K extends keyof LateParts>(name: K): LateParts[K] => {
+    const part = opened[name];
+
+    if (part === undefined) throw new Error(`${NOT_OPEN[name]} not available during startup.`);
+
+    return part;
+  };
+
+  const late: LateServices = {
+    harness: () => get('runtime').harness,
+    root: () => get('runtime').root,
+    context,
+    engine: () => get('runtime').engine,
+    workspaces: () => get('runtime').workspaces,
+    discord: () => get('discord'),
+    createTicket: (input) => get('runtime').createTicket(input),
+    removeChat: (key) => get('removeChat')(key),
+    link: () => get('link'),
+    connectedTabs: () => get('connectedTabs'),
+    deviceScreens: () => get('deviceScreens'),
+  };
+
+  return { opened, late };
+};
+
+const createLocalServices = (options: ApplicationOptions, store: FeatureContext) => {
+  const { config, secrets } = options;
+  const homeConfig = createHomeAssistantConfigStore(secrets('home-assistant'));
+  const homeClient = createHomeAssistantClient(homeConfig.read, options.homeAssistantFetch);
+
+  const googleServices = createGoogleServices(secrets, options);
+  const { googleConfig, google } = googleServices;
+
+  const scripts = createProfileScripts(
+    profilePaths(config.database).root,
+    homeConfig,
+    googleConfig,
+    google,
+  );
+
+  // Whisper and Piper models live beside the database too, in the profile's voice folder.
+  const chosenVoice = () => readVoice(store);
+
+  const speech =
+    options.speech?.(chosenVoice) ??
+    createSpeech({ folder: profilePaths(config.database).voice, chosenVoice });
+
+  const immich = openImmich({
+    row: secrets('immich'),
+    folder: profilePaths(config.database).framePhotos,
+    ...(options.immichFetch ? { fetch: options.immichFetch } : {}),
+  });
+
+  const beszel = openBeszel({
+    row: secrets('beszel'),
+    ...(options.beszelFetch ? { fetch: options.beszelFetch } : {}),
+  });
+
+  const vaultConfig = createVaultConfigStore(secrets('vault'));
+
+  const vault = createVault({
+    config: vaultConfig.read,
+    folder: profilePaths(config.database).vault,
+  });
+
+  return {
+    secrets,
+    homeConfig,
+    homeClient,
+    scripts,
+    speech,
+    vaultConfig,
+    vault,
+    immich,
+    beszel,
+    ...googleServices,
+  };
+};
+
+type LocalServices = ReturnType<typeof createLocalServices>;
+
+type BackgroundDependencies = {
+  options: ApplicationOptions;
+  readSettings: ReadSettings;
+  modelState: ApplicationModelState;
+  integrations: Integrations;
+  local: LocalServices;
+  late: LateServices;
+  calendarSources: CalendarSourcesReader;
+};
+
+const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
+  const { options, late, readSettings, modelState, local } = dependencies;
+  const { config } = options;
+
+  const modelAvailability = createModelAvailability(late);
+  const agent = createUnattendedAgent(modelState, modelAvailability);
+
+  // A ticket Jira hands over starts on the default model; when that can't run, the owner hears why.
+  const jiraWatcher = createJiraWatcher(
+    config.jiraIntervalMs,
+    async (input) => {
+      await agent({ source: 'workflow', label: 'Jira tickets', view: 'models' }, undefined, false);
+
+      return late.createTicket(input);
+    },
+    dependencies.integrations.jiraReader,
+  );
+
+  const readChatTurn = createChatTurnReader(late);
+
+  const gate = createAutomaticRunGate({
+    harness: late.harness,
+    root: late.root,
+    context,
+    readSettings,
+    now: options.now ?? Date.now,
+  });
+
+  const scheduled = createScheduledChats(
+    {
+      late,
+      scripts: local.scripts,
+      readSettings,
+      modelState,
+      agent,
+      owner: options.owner,
+      now: options.now,
+    },
+    readChatTurn,
+    gate,
+  );
+
+  const discordReplyTask = createDiscordReplies({
+    discord: late.discord,
+    speech: local.speech,
+    readTurn: readChatTurn,
+    engine: late.engine,
+    store: late,
+  });
+
+  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
+
+  // The persona and memory files live beside the database, in the profile's own folder.
+  const memory = {
+    files: createMemoryFiles(profilePaths(config.database).memory),
+    search: createChatSearch(late.harness, late.root),
+  };
+
+  const instructions = createInstructions(profilePaths(config.database).root);
+
+  const heartbeatTask = createHeartbeat(
+    {
+      late,
+      github: dependencies.integrations.github,
+      agent,
+      calendarSources: dependencies.calendarSources,
+    },
+    readChatTurn,
+    gate,
+  );
+
+  const chatPruner = createChatPruner({
+    harness: late.harness,
+    root: late.root,
+    readSettings,
+    readTurn: readChatTurn,
+    remove: late.removeChat,
+    retained: scheduled.planning.retainedConversations,
+    context,
+  });
+
+  return {
+    jiraWatcher,
+    modelAvailability,
+    unattendedAgent: agent,
+    ...scheduled,
+    heartbeatTask,
+    chatPruner,
+    readChatTurn,
+    discordReplyTask,
+    ...linked,
+    memory,
+    instructions,
+  };
+};
+
+const prepareServices = async (
+  options: ApplicationOptions,
+  readSettings: ReadSettings,
+  modelState: ApplicationModelState,
+  late: LateServices,
+) => {
+  const { config } = options;
+  const local = createLocalServices(options, late);
+  // Built once: on Linux, finding the sandbox runs bubblewrap.
+  const found = findSandbox();
+
+  const sandbox = {
+    // Where each path really is, found once: a link moved later still leaves what it led to covered.
+    rules: compileSandboxRules(profileRules(config)),
+    sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
+  };
+
+  const integrations = createIntegrations(options, readSettings, Boolean(sandbox.sandbox));
+
+  const piEvents = createCalendarActions({ ...late, owner: options.owner });
+
+  const calendars = createCalendarServices({
+    late,
+    owner: options.owner,
+    now: options.now,
+    home: local.homeClient,
+    googleConfig: local.googleConfig,
+    googleCalendar: local.googleCalendar,
+    readSettings,
+    piEvents,
+  });
+
+  const background = createBackgroundTasks({
+    options,
+    readSettings,
+    integrations,
+    modelState,
+    local,
+    late,
+    calendarSources: calendars.calendarSources,
+  });
+
+  const fast = createFastMode();
+  const sendNow = createSendNow(late.harness);
+
+  const shellTask = createShellTask(
+    late.harness,
+    prepareShellExecution({
+      ...sandbox,
+      prepareWorkspace: prepareWorkspaceExecution(options.workspaceExecutable),
+    }),
+  );
+
+  const tools = await createToolRegistry(
+    {
+      ...local,
+      ...background,
+      ...sandbox,
+      config,
+      readSettings,
+      workspaceExecutable: options.workspaceExecutable,
+      shellTask,
+      sendNow,
+      fast,
+      workspaces: late.workspaces,
+      connectedTabs: late.connectedTabs,
+      deviceScreens: late.deviceScreens,
+      home: { client: local.homeClient },
+      ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
+      discordConnected: () => late.discord().status()?.connected === true,
+    },
+    options.desktopBrowsers,
+    options.codeFinders,
+  );
+
+  const promptCache = createPromptCache((await readSettings()).promptCache);
+
+  return {
+    ...local,
+    ...background,
+    ...calendars,
+    integrations,
+    sandbox,
+    fast,
+    sendNow,
+    tools,
+    promptCache,
+    shellTask,
+  };
+};
+
+type PreparedServices = Awaited<ReturnType<typeof prepareServices>>;
+
+// Notice tracking starts before recovery resumes, and the archive exists before the first board
+// read, so neither read commits it. Older profiles' Jira and pruner tasks move off the board.
+const setUpProfile: ProfileSetup = async (tx, root) => {
+  await startNoticeTracking(tx, root);
+  await createArchive(tx, root);
+  await moveJiraWatch(tx, root);
+  await movePrunerTask(tx, root);
+};
+
+type OpenedWith = {
+  options: ApplicationOptions;
+  readSettings: ReadSettings;
+  modelState: ApplicationModelState;
+  late: LateServices;
+};
+
+// The Harness and the workflow built on it.
+const openRuntime = async (
+  { options, readSettings, modelState, late }: OpenedWith,
+  services: PreparedServices,
+) => {
+  const { config } = options;
+
+  const { harness, root } = await openHarness(
+    await openStorage(config, options.storage),
+    harnessModels(modelState, services.fast),
+    services.tools.registry,
+    services.promptCache.retention,
+    { setUp: setUpProfile, now: options.now },
+  );
+
+  const { workspaces, engine } = createWorkflow({
+    ...late,
+    config,
+    readSettings,
+    modelState,
+    modelAvailability: services.modelAvailability,
+    managedCli: options.managedCli,
+    sendNow: services.sendNow,
+    scopes: createChatScopes(services.tools.extensions),
+  });
+
+  const createTicket = createTicketAdmission({
+    engine,
+    harness,
+    root,
+    readSettings,
+    owner: options.owner,
+  });
+
+  return { harness, root, workspaces, engine, createTicket };
+};
+
+type Runtime = Awaited<ReturnType<typeof openRuntime>>;
+
+const openConnectors = (
+  runtime: Runtime,
+  { options, readSettings, modelState, late }: OpenedWith,
+  services: PreparedServices,
+) => {
+  const { engine } = runtime;
+
+  const discord = openDiscord({
+    ...late,
+    readSettings,
+    owner: options.owner,
+    rules: services.sandbox.rules,
+    gateway: options.discordGateway,
+    secrets: services.secrets,
+    replyTask: services.discordReplyTask,
+    readTurn: services.readChatTurn,
+    speech: services.speech,
+    linkAdmittedChat: services.planningActions.linkAdmittedChat,
+    agent: services.unattendedAgent,
+  });
+
+  const homeAssistant = openHomeAssistant({
+    ...late,
+    engine,
+    modelState,
+    agent: services.unattendedAgent,
+    config: services.homeConfig,
+    client: services.homeClient,
+    readTurn: services.readChatTurn,
+    owner: options.owner,
+    lanAddress: options.lanAddress,
+    changed: services.calendarSources.clear,
+  });
+
+  const heartbeat = createHeartbeatService({
+    ...late,
+    task: services.heartbeatTask,
+    checkModel: (model) => requireAgentSettings(modelState, model),
+    owner: options.owner,
+    now: options.now ?? Date.now,
+  });
+
+  const vault = createVaultService({ config: services.vaultConfig, vault: services.vault });
+  const google = openGoogle(services.googleConfig, services.google, services.calendarSources.clear);
+
+  return { discord, homeAssistant, heartbeat, vault, google };
+};
+
+const openApplicationCore = async (
+  options: ApplicationOptions,
+  lateServices: ReturnType<typeof createLateServices>,
+) => {
+  const { config } = options;
+  const { settings, readSettings, modelState } = await openSettings(options);
+  const { opened, late } = lateServices;
+
+  const openedWith: OpenedWith = { options, readSettings, modelState, late };
+  const services = await prepareServices(options, readSettings, modelState, late);
+  const runtime = await openRuntime(openedWith, services);
+
+  opened.runtime = runtime;
+
+  const browser = createBrowserActions({ ...runtime, tools: services.tools });
+  const uploads = createUploads(profilePaths(config.database).uploads);
+
+  const removeChat = createChatRemoval({
+    ...runtime,
+    config,
+    uploads,
+    stopBrowser: browser.stopBrowser,
+  });
+
+  opened.removeChat = removeChat;
+
+  await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
+  await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
+  await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+
+  const connectors = openConnectors(runtime, openedWith, services);
+
+  opened.discord = connectors.discord;
+
+  return {
+    ...openedWith,
+    config,
+    ...services,
+    ...runtime,
+    ...connectors,
+    browser,
+    uploads,
+    removeChat,
+    settings,
+  };
+};
+
+type ApplicationCore = Awaited<ReturnType<typeof openApplicationCore>>;
+
+const createInstanceServices = (
+  core: ApplicationCore,
+  dashboard: () => Promise<Dashboard>,
+  commits: CommitCounts,
+  snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
+) => {
+  const link = createApplicationLink({
+    row: core.secrets('link'),
+    ...core.late,
+    folder: profilePaths(core.config.database).root,
+    settings: core.settings,
+    profile: core.options.linkedProfile,
+    backendRestart: core.options.backendRestart,
+    nowItems: async () => linkedItems(await dashboard()),
+    // As this instance's own frame would show it, read only.
+    frameChat: (key) =>
+      readFrameChat(
+        { dashboard, messages: async (chat) => (await snapshot(chat)).messages },
+        Date.now(),
+        key,
+      ),
+    records: createLinkedRecords({
+      ...core.late,
+      owner: core.options.owner,
+      onMoved: followMovedEvents(core.crons),
+    }),
+  });
+
+  const push = createPushService({
+    row: core.secrets('push'),
+    dashboard,
+    commits: () => commits.settled,
+    quietChats: () => core.discord.chats(),
+    externalCalendars: core.calendarSources.external,
+    instances: async () => (await core.readSettings()).instances ?? [],
+    link: { forward: link.forward, sender: link.sender, held: link.heldReminders },
+  });
+
+  const instanceStatus = createInstanceStatus(
+    async () => (await core.readSettings()).instances ?? [],
+  );
+
+  return { link, push, instanceStatus };
+};
+
+// What a folder the owner chooses, for a chat or a project, is checked against.
+const ownerFolderRules = (options: ApplicationOptions) => () => ({
+  home: options.home ?? homeDirectory(),
+  profile: profilePaths(options.config.database).root,
+});
+
+const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
+  const { harness, engine, options, late } = core;
+  const usage = createUsageReader(core.config, options.modelOptions);
+
+  const ticketCi = createTicketCiReaders({
+    harness,
+    run: options.ciRun,
+    readJobLog: (repository, job, signal) =>
+      readJobLog(core.integrations.githubFetch, repository, job, signal),
+    readJiraSite: options.readJiraSite,
+    resolveOwner: async (key) => (await engine.conversationFor(key)).id,
+  });
+
+  const projects = createProfileProjects({
+    ...late,
+    removeChat: core.removeChat,
+    folderRules: ownerFolderRules(options),
+  });
+
+  const lifecycle: ApplicationLifecycle = {};
+  const commits = countCommits(harness);
+  const views = createConversationViews(core, usage, commits.counts);
+
+  // The link starts with the services that read the dashboard, so it's asked for once it's there.
+  const dashboard = createDashboardReader(core, projects, commits.counts, () => ({
+    follows: Boolean(late.link().forward()),
+    held: late.link().heldReminders(),
+  }));
+
+  const instances = createInstanceServices(core, dashboard, commits.counts, views.snapshot);
+
+  opened.link = instances.link;
+
+  const browserExtension = createBrowserExtension({
+    origin: core.config.origin,
+    row: core.secrets('browser-extension'),
+    settings: core.readSettings,
+    dashboard,
+    instanceStatus: instances.instanceStatus.all,
+    link: instances.link,
+  });
+
+  opened.connectedTabs = browserExtension.control;
+
+  const homepage = createHomepageService({
+    row: core.secrets('homepage'),
+    items: async () => conversationsOf(await dashboard()),
+    started: () => readBoardItems(core.harness, core.root),
+  });
+
+  const devices = options.devices ?? createDevices();
+
+  opened.deviceScreens = createDeviceScreens(devices);
+
+  return {
+    usage,
+    ticketCi,
+    browser: core.browser,
+    devices,
+    terminals: createTerminals(),
+    lspSessions: createLspSessions(),
+    projects,
+    views,
+    lifecycle,
+    commits,
+    dashboard,
+    ...instances,
+    browserExtension,
+    homepage,
+  };
+};
+
+type ApplicationParts = ReturnType<typeof createApplicationParts>;
+
+const closeApplication = async (
+  { tools, workspaces, harness, discord, homeAssistant, beszel }: ApplicationCore,
+  parts: ApplicationParts,
+) => {
+  parts.commits.stop();
+  homeAssistant.close();
+  beszel.close();
+  parts.browserExtension.close();
+  parts.devices.close();
+  parts.terminals.closeAll();
+  parts.lspSessions.closeAll();
+
+  const closed = await Promise.allSettled([
+    discord.close(),
+    parts.push.close(),
+    parts.link.close(),
+    parts.ticketCi.close(),
+    parts.usage.close(),
+    workspaces.close(),
+    tools.mcp.close(),
+    tools.codemodeSandbox.close(),
+    tools.codeFinders.close(),
+  ]);
+
+  for (const result of closed) {
+    if (result.status === 'rejected')
+      logger.warning('Part of Visor did not close: {error}', { error: result.reason });
+  }
+
+  await harness.close(context);
+};
+
+const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
+  const { harness, root } = core;
+  const { usage } = parts;
+  const models = createModelReads(core, usage);
+  const code = createCodeView(core, parts.projects, parts.commits.counts);
+
+  const settings = createSettingsFeature(
+    core,
+    code.forget,
+    checkProjectSettings(readProjectFolders(core.late), ownerFolderRules(core.options)),
+  );
+
+  return {
+    harness,
+    context: core.late,
+    ticketCi: parts.ticketCi,
+    browserExtension: parts.browserExtension,
+    piFork: createPiFork(core, parts.lifecycle),
+    root,
+    repositoryProvider: core.integrations.repositoryProvider,
+    jira: {
+      createTicket: core.createTicket,
+      readAssignedJiraTickets: core.integrations.jiraReader,
+      readJiraBoard: () => core.integrations.jiraBoard(),
+      findTicket: core.integrations.findTicket,
+      boardKeys: () => readBoardKeys(harness, root),
+    },
+    dashboard: parts.dashboard,
+    archived: (query: ArchivedQuery) =>
+      readArchivedPage(
+        {
+          ...core.late,
+          workflow: async () => (await core.readSettings()).workflow,
+          projects: parts.projects.readProjects,
+        },
+        query,
+      ),
+    /** What the Harness has committed, for readers to tell when nothing changed. */
+    commits: parts.commits.counts,
+    models,
+    vault: core.vault,
+    discord: core.discord,
+    google: core.google,
+    homeAssistant: core.homeAssistant,
+    immich: core.immich,
+    beszel: core.beszel,
+    heartbeat: core.heartbeat,
+    push: parts.push,
+    link: parts.link,
+    linkedChats: core.linkedChats,
+    remoteChats: core.remoteChats,
+    handOffs: core.handOffs,
+    instances: parts.instanceStatus,
+    homepage: parts.homepage,
+    speech: createSpeechActions(core.speech),
+    memory: createMemoryActions(core.memory.files),
+    instructions: core.instructions,
+    panels: createPanels(core.integrations, parts.projects.readProjects, settings),
+    deploy: core.integrations.deploy,
+    installedTools: core.integrations.installedTools,
+    code,
+    lspSessions: parts.lspSessions,
+    terminals: parts.terminals,
+    uploads: core.uploads,
+    settings,
+  };
+};
+
+const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts) => {
+  const { readSettings, options } = core;
+  const { browser, projects, lifecycle } = parts;
+  const localTasks = localTaskActions(core);
+  const projectFolders = readProjectFolders(core.late);
+
+  const folderRules = ownerFolderRules(options);
+
+  return {
+    conversations: {
+      ...createConversationActions(core),
+      ...parts.views,
+      ...createFlowActions(core, projects, localTasks),
+    },
+    browser,
+    devices: parts.devices,
+    setup: {
+      ...createSetup(options.setup, readSettings, (provider) => {
+        void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
+          logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
+        });
+      }),
+      capabilities: createCapabilitiesReader(core),
+    },
+    workspaces: createWorkspaceActions(core, parts.views.snapshot),
+    localTasks,
+    calendar: createCalendarFeature(core),
+    todos: createTodoActions({ ...core.late, owner: options.owner, now: options.now }),
+    planning: { ...core.planningActions, readPlanning: core.planning.read },
+    projects: createProjectActionsView(projects),
+    folders: { rules: folderRules },
+    chats: {
+      remove: core.removeChat,
+      // The owner's own new chats, the only ones that may work in any folder they choose.
+      createChat: createChatStarter({
+        ownerFolder: (path) => checkOwnerFolder(path, folderRules()),
+        engine: core.late.engine,
+        settings: readSettings,
+        projects: projectFolders,
+        owner: options.owner,
+        readFile: core.tools.codeFinders.read,
+        handOffs: core.handOffs,
+        mentionInstances: () => mentionInstances(parts.link.view()),
+        linkAdmittedChat: core.planningActions.linkAdmittedChat,
+        worktrees: async () => [
+          ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
+            item.workspace ? [item.workspace] : [],
+          ),
+          ...(await projectWorktrees(await projectFolders())),
+        ],
+        linkPullTicket: createPullTicketLinker({
+          engine: core.late.engine,
+          readPull: core.integrations.github.readPull,
+          findTicket: core.integrations.findTicket,
+          context,
+        }),
+      }),
+    },
+    crons: core.crons,
+    pins: createPinContext(core.late, projects.readProjects),
+    notices: createNoticeContext(core.late, parts.dashboard),
+    close: () => {
+      lifecycle.closing ??= closeApplication(core, parts);
+
+      return lifecycle.closing;
+    },
+  };
+};
+
+export const openApplication = async (options: ApplicationOptions) => {
+  options.signal?.throwIfAborted();
+
+  const lateServices = createLateServices();
+  const core = await openApplicationCore(options, lateServices);
+  const parts = createApplicationParts(core, lateServices.opened);
+
+  try {
+    await carryOverProjectsFolder(
+      options.settings,
+      parts.projects,
+      core.integrations.repositoryProvider,
+    ).catch((error: unknown) => {
+      logger.warning("The Projects folder's repositories couldn't become projects: {error}", {
+        error,
+      });
+    });
+    await parts.projects.checkStoredProjects().then(
+      (refused) => {
+        if (refused)
+          logger.warning('{refused} stored projects or worktree folders are refused and unused.', {
+            refused,
+          });
+      },
+      (error: unknown) => {
+        logger.warning("Stored projects couldn't be checked against the folder rules: {error}", {
+          error,
+        });
+      },
+    );
+    await parts.link.start();
+    await reviveCutOffTasks(core.harness, async () => {
+      await core.crons.reviveCrons();
+      await core.heartbeat.revive();
+    });
+
+    // Before Home Assistant can ask again, as no wait survives a restart.
+    await abandonVoiceWaits(core.late);
+    core.harness.resume();
+    void core.discord.start().catch((error) => {
+      logger.warning('Discord could not start: {error}', { error });
+    });
+    void core.homeAssistant.start();
+    void core.vault.start();
+    core.beszel.start();
+    void parts.push.start().catch((error) => {
+      logger.warning('Push notifications could not start: {error}', { error });
+    });
+
+    const opened = {
+      ...createApplicationReads(core, parts),
+      ...createApplicationActions(core, parts),
+    };
+
+    const frame = openFrame(opened, {
+      secrets: core.secrets,
+      lan: () => options.frameLan?.(),
+    });
+
+    return {
+      ...opened,
+      frame,
+      close: () => {
+        frame.close();
+
+        return opened.close();
+      },
+    };
+  } catch (error) {
+    await closeApplication(core, parts);
+    throw error;
+  }
+};
+
+export type Application = Awaited<ReturnType<typeof openApplication>>;

@@ -1,0 +1,74 @@
+import { mock } from 'bun:test';
+import { join } from 'node:path';
+
+import { measured } from './metrics';
+
+const options: {
+  root: string;
+  fail?: boolean;
+  invalid?: boolean;
+  busy?: boolean;
+  changed?: boolean;
+} = JSON.parse(process.env.BENCH_FIXTURE!);
+
+const os = await import('node:os');
+
+mock.module('node:os', () => ({ ...os, loadavg: () => [options.busy ? 100000 : 0, 0, 0] }));
+mock.module('./build', () => ({
+  root: options.root,
+  buildApp: async () => {
+    await Bun.write(join(options.root, 'built'), 'yes');
+  },
+  measureBundle: async () => [measured('bundle', 'bundle: total js', 5000)],
+}));
+mock.module('./micro', () => ({ runMicroBenchmarks: async () => ({ metrics: [] }) }));
+mock.module('./endpoints', () => ({ measureEndpoints: async () => [] }));
+mock.module('./frame', () => ({ measureFrame: async () => [] }));
+mock.module('./visor', () => ({
+  measureVisor: async () => {
+    if (options.fail) throw new Error('later group failed');
+
+    return [measured('visor', 'visor: startup', options.invalid ? Number.NaN : 10)];
+  },
+}));
+mock.module('./browser', () => ({
+  closeBrowser: async () => {},
+  measureLoads: async () => [],
+  measureGrowth: async () => [],
+  measureStreaming: async () => [],
+}));
+mock.module('./server', () => ({
+  seeded: async () => {},
+  settle: async () => {},
+  measureServer: async () => [],
+  measureRender: async () => [],
+  measureIdle: async () => [],
+}));
+mock.module('./demo', () => ({
+  startDemo: async (log: string[] = []) => {
+    log.push(...Array.from({ length: 100 }, (_, index) => `demo startup line ${index}`));
+
+    return { origin: 'fixture', stop: async () => {}, rss: async () => 200 * 1024 ** 2 };
+  },
+}));
+let reads = 0;
+
+mock.module('./source', () => ({
+  readSource: async () => ({
+    sha: 'fixture',
+    dirty: options.changed === true && reads++ > 0,
+    sourceFingerprint: options.changed && reads > 1 ? 'after' : 'before',
+  }),
+}));
+
+if (import.meta.main) {
+  const [mode, ...args] = process.argv.slice(2);
+
+  if (mode === 'nightly') {
+    console.log(await (await import('./nightly')).runNightly(args));
+  } else {
+    const outcome = await (await import('./cli')).runBench(args);
+
+    console.log(`OUTCOME:${JSON.stringify(outcome)}`);
+  }
+}

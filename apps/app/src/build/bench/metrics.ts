@@ -1,0 +1,199 @@
+import * as z from 'zod/mini';
+
+// Version 2 pools server rounds and requires validated browser loads and demo settling.
+export const CONTRACT_VERSION = 2;
+
+export const GROUPS = {
+  micro: ['micro: '],
+  endpoints: ['endpoint: '],
+  frame: ['frame: '],
+  bundle: ['bundle: '],
+  visor: ['visor: '],
+  server: ['server: ', 'render: '],
+  loads: ['load: '],
+  stream: ['stream: '],
+  idle: ['idle: '],
+} as const;
+
+export type Group = keyof typeof GROUPS;
+
+type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s';
+
+/**
+ * Each kind of measurement, its unit, and how much worse it may get before a comparison calls it
+ * a regression: more than the larger of `relative` × the earlier value and `absolute`. Tolerances
+ * live here rather than in results, so a baseline holds only measurements. `bun run
+ * bench:baseline` reports how much of each tolerance repeat runs use.
+ */
+const KINDS = {
+  bundle: { unit: 'B', relative: 0, absolute: 1024 },
+  micro: { unit: 'µs', relative: 0.2, absolute: 0.5 },
+  visor: { unit: 'ms', relative: 0.2, absolute: 10 },
+  server: { unit: 'ms', relative: 0.2, absolute: 2 },
+  'server tail': { unit: 'ms', relative: 0.2, absolute: 4 },
+  // One request answered in the bench's own fixture backend, with no HTTP or browser in the way.
+  endpoint: { unit: 'ms', relative: 0.2, absolute: 1 },
+  render: { unit: 'ms', relative: 0.2, absolute: 2 },
+  lcp: { unit: 'ms', relative: 0.2, absolute: 50 },
+  script: { unit: 'ms', relative: 0.2, absolute: 50 },
+  // Time past 50 ms in each long task, so a task near 50 ms counts a little, not all or nothing.
+  blocking: { unit: 'ms', relative: 0.2, absolute: 30 },
+  'dom nodes': { unit: 'count', relative: 0.025, absolute: 25 },
+  heap: { unit: 'B', relative: 0.1, absolute: 1024 * 1024 },
+  rss: { unit: 'B', relative: 0.1, absolute: 16 * 1024 * 1024 },
+  // Things a page still holds after navigating away and back, which should stay level.
+  retained: { unit: 'count', relative: 0, absolute: 5 },
+  // A stream update that runs late folds two into one, so a reply's bytes and patches move a few %.
+  'stream bytes': { unit: 'B', relative: 0.1, absolute: 512 },
+  patches: { unit: 'count', relative: 0.1, absolute: 2 },
+  // React batches a stream's updates a little differently each run, about 5% apart.
+  commits: { unit: 'count', relative: 0.15, absolute: 4 },
+  'commit rate': { unit: '/s', relative: 0.15, absolute: 1 },
+  // The frame's page on a CPU slowed six times, as on its board, where every timing is six times longer.
+  'frame paint': { unit: 'ms', relative: 0.2, absolute: 100 },
+  'frame tap': { unit: 'ms', relative: 0.2, absolute: 10 },
+  // A long task is 0 or past 50 ms, so one that just crosses the line isn't a regression.
+  'frame task': { unit: 'ms', relative: 0.2, absolute: 60 },
+  // Main-thread time an idle page spends on one update or the minute's tick.
+  'frame idle': { unit: 'ms', relative: 0.2, absolute: 2 },
+} as const satisfies Record<string, { unit: Unit; relative: number; absolute: number }>;
+
+export type Kind = keyof typeof KINDS;
+
+const isKind = (value: unknown): value is Kind =>
+  typeof value === 'string' && Object.hasOwn(KINDS, value);
+
+const MetricSchema = z
+  .object({
+    name: z.string().check(z.minLength(1)),
+    kind: z.custom<Kind>(isKind),
+    value: z.number(),
+    unit: z.enum(['B', 'ms', 'µs', 'count', '/s']),
+    optional: z.optional(z.boolean()),
+    /** The most the metric may be, whatever it was before; past it, a comparison fails. */
+    budget: z.optional(z.number()),
+  })
+  .check(
+    z.refine((metric) => metric.unit === KINDS[metric.kind].unit, {
+      message: 'Metric unit does not match its kind.',
+    }),
+  );
+
+export const ResultSchema = z.object({
+  contractVersion: z.number().check(z.int(), z.minimum(1)),
+  sha: z.string(),
+  dirty: z.boolean(),
+  sourceFingerprint: z.string(),
+  date: z.string(),
+  machine: z.object({
+    host: z.string(),
+    platform: z.string(),
+    arch: z.string(),
+    cpu: z.string(),
+    cores: z.number(),
+    memoryGB: z.number(),
+    os: z.string(),
+    bun: z.string(),
+    /** The highest 1-minute load average through the run; other work makes timings noisy. */
+    load: z.number(),
+  }),
+  durationMs: z.number(),
+  /** How many `bun run bench` runs each value is the median of: 1, or more for a baseline. */
+  runs: z.number(),
+  /** Set when `--only` measured some groups; baselines take only full runs. */
+  focused: z.optional(z.boolean()),
+  metrics: z.array(MetricSchema).check(
+    z.minLength(1),
+    z.refine((metrics) => new Set(metrics.map(({ name }) => name)).size === metrics.length, {
+      message: 'Duplicate metric names.',
+    }),
+  ),
+});
+
+export type Metric = z.infer<typeof MetricSchema>;
+
+export type Result = z.infer<typeof ResultSchema>;
+
+export const measured = (kind: Kind, name: string, value: number, budget?: number): Metric => ({
+  name,
+  kind,
+  value,
+  unit: KINDS[kind].unit,
+  ...(budget === undefined ? {} : { budget }),
+});
+
+export const allowance = (kind: Kind, earlier: number) =>
+  Math.max(KINDS[kind].relative * Math.abs(earlier), KINDS[kind].absolute);
+
+export const median = (values: number[]) => percentile(values, 0.5);
+
+export const percentile = (values: number[], fraction: number) => {
+  const sorted = values.toSorted((a, b) => a - b);
+
+  if (!sorted.length) return Number.NaN;
+
+  const at = (sorted.length - 1) * fraction;
+  const low = Math.floor(at);
+  const high = Math.ceil(at);
+
+  return sorted[low] + (sorted[high] - sorted[low]) * (at - low);
+};
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'];
+
+export const formatValue = (value: number, unit: Unit) => {
+  if (!Number.isFinite(value)) return '-';
+
+  if (unit === 'B') {
+    let scaled = value;
+    let index = 0;
+
+    while (Math.abs(scaled) >= 1024 && index < BYTE_UNITS.length - 1) {
+      scaled /= 1024;
+      index += 1;
+    }
+
+    return `${scaled.toFixed(index ? 1 : 0)} ${BYTE_UNITS[index]}`;
+  }
+
+  if (unit === 'count') return String(Math.round(value));
+
+  return `${value.toFixed(value < 10 ? 2 : 1)} ${unit}`;
+};
+
+export const table = (rows: string[][]) => {
+  const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+
+  return rows
+    .map((row) =>
+      row
+        .map((cell, column) =>
+          column === 0 ? cell.padEnd(widths[column]) : cell.padStart(widths[column]),
+        )
+        .join('  ')
+        .trimEnd(),
+    )
+    .join('\n');
+};
+
+/** Hostnames and OS patch releases do not identify a bench environment. */
+export const environmentDifferences = (before: Result['machine'], after: Result['machine']) => {
+  const fields = ['platform', 'arch', 'cpu', 'cores', 'bun'] as const;
+
+  return fields
+    .filter((field) => before[field] !== after[field])
+    .map((field) => `${field}: ${before[field]} vs ${after[field]}`);
+};
+
+export const assertMeasurementContract = (result: Result) => {
+  if (!result.metrics.length) throw new Error('Bench result has no metrics.');
+
+  ResultSchema.parse(result);
+};
+
+export const assertMetricMetadata = (before: Metric, after: Metric) => {
+  if (before.kind !== after.kind || before.unit !== after.unit)
+    throw new Error(
+      `Metric metadata changed for ${after.name} (kind or unit). Remeasure the baseline and version the contract when changing measurements.`,
+    );
+};

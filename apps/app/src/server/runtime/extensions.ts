@@ -1,0 +1,298 @@
+import { CodemodeSandbox } from '@earendil-works/pi-codemode';
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
+import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
+import type { SettingsValues } from '@visor/shared/settings';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+
+import {
+  type ConnectedTabControl,
+  createConnectedTabExtension,
+} from '@/server/browser-extension/tools';
+import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/desktop';
+import { resolveBrowserScope } from '@/server/browser/scope';
+import { browserSection, createBrowserTools, vaultSection } from '@/server/browser/tools';
+import { type LinkedReportTask } from '@/server/chats/linked-chats';
+import { type ChatPruner } from '@/server/chats/prune';
+import {
+  createStartChatTool,
+  type StartChat,
+  type StartChatOn,
+} from '@/server/chats/start-chat-tool';
+import { type Targets, targetsSection } from '@/server/chats/targets-section';
+import { type CodeFinderOptions, createCodeFinders } from '@/server/code/search/finders';
+import { createCodeTools } from '@/server/code/tools';
+import { type ShellTask } from '@/server/conversation-shell/task';
+import { type ChatSearch } from '@/server/conversations/search';
+import { type CronActions } from '@/server/crons/actions';
+import { type CronTask } from '@/server/crons/task';
+import { createCronToolsExtension } from '@/server/crons/tools';
+import type { DeviceScreens } from '@/server/devices/screens';
+import { createDiscordExtension } from '@/server/discord/extension';
+import { type DiscordReplyTask } from '@/server/discord/reply-task';
+import { type GoogleConfigStore } from '@/server/google/config';
+import { type GwsRunner } from '@/server/google/gws';
+import { createGoogleExtension } from '@/server/google/tools';
+import type { HeartbeatTask } from '@/server/heartbeat/task';
+import { type HomeAssistantClient } from '@/server/home-assistant/client';
+import { createHomeAssistantExtension } from '@/server/home-assistant/tools';
+import { generatedImagesFolder } from '@/server/images/folder';
+import { imageLabelsExtension } from '@/server/images/labels';
+import { createImageExtension } from '@/server/images/tool';
+import {
+  createAppendSystemExtension,
+  createInstructionsExtension,
+  type Instructions,
+} from '@/server/instructions/instructions';
+import { type JiraWatcher } from '@/server/jira/runtime';
+import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
+import { createMemoryExtension } from '@/server/memory/extension';
+import { type MemoryStore } from '@/server/memory/files';
+import { type FastMode } from '@/server/models/fast-mode';
+import {
+  createAvailabilityWatch,
+  type ModelAvailabilityStore,
+} from '@/server/models/model-availability';
+import { type PlanningContext } from '@/server/planning/context';
+import { createOwnerPlanningExtension, type OwnerPlanning } from '@/server/planning/owner-tools';
+import { createPlanningExtension } from '@/server/planning/tools';
+import { codemodeGuidanceExtension } from '@/server/runtime/codemode-guidance';
+import type { Config } from '@/server/runtime/config';
+import { toolSearchExtension } from '@/server/runtime/tool-search';
+import { installExtensions } from '@/server/runtime/tool-settings';
+import { type SandboxRule } from '@/server/sandbox/rules';
+import { type Sandbox } from '@/server/sandbox/shell';
+import { createSandboxedCodingTools } from '@/server/sandbox/tools';
+import { type Scripts } from '@/server/scripts/scripts';
+import { createScriptsExtension } from '@/server/scripts/tool';
+import { type ReadSettings } from '@/server/settings/repository';
+import { createSkillsExtension } from '@/server/skills/catalog';
+import { type Speech } from '@/server/speech/speech';
+import { createVoiceNoteExtension } from '@/server/speech/tool';
+import { type Vault } from '@/server/vault/bitwarden';
+import { createWebTools } from '@/server/web/tools';
+import { createArtifactTool } from '@/server/workflow/artifacts';
+import { checklistTool } from '@/server/workflow/checklist';
+import { createCommentTool } from '@/server/workflow/comment-tools';
+import { createGuardExtension } from '@/server/workflow/guard';
+import { repeatedBlocksHook } from '@/server/workflow/repeated-blocks';
+import { createReturnToStageTool } from '@/server/workflow/return-stage';
+import { type SendNow } from '@/server/workflow/send-now';
+import {
+  createDelegateTool,
+  createListAgentsTool,
+  subagentTasks,
+} from '@/server/workflow/subagents/delegation';
+import {
+  suggestRepliesHook,
+  suggestRepliesSection,
+  suggestRepliesTool,
+} from '@/server/workflow/suggest-replies';
+import {
+  askQuestionTool,
+  createStageReportTool,
+  createWorkspaceTools,
+  linkTool,
+  tidyUpTool,
+} from '@/server/workflow/tools';
+import { prepareWorkspaceExecution } from '@/server/workspaces/execution';
+import { type Workspaces } from '@/server/workspaces/managed';
+
+type ExtensionDependencies = {
+  shellTask: ShellTask;
+  sendNow: Pick<SendNow, 'extension'>;
+  connectedTabs: () => ConnectedTabControl;
+  /** This machine's simulators and emulators, for the screen tools. */
+  deviceScreens: () => DeviceScreens;
+  workspaceExecutable?: string;
+  config: Config;
+  /** What a sandboxed conversation can't reach, and this machine's sandbox to keep it there. */
+  rules: readonly SandboxRule[];
+  sandbox: Sandbox | null;
+  /** Whether the Discord bot is connected, so chats hear how to send it pictures. */
+  discordConnected: () => boolean;
+  fast: FastMode;
+  /** Where refused runs mark their model, and answers clear the mark. */
+  modelAvailability: ModelAvailabilityStore;
+  scripts: Scripts;
+  speech: Speech;
+  readSettings: ReadSettings;
+  desktopBrowsers: DesktopBrowsers;
+  jiraWatcher: JiraWatcher;
+  cronTask: CronTask;
+  crons: CronActions;
+  planning: PlanningContext;
+  /** The owner's to-dos and calendar, for their own chats. */
+  ownerPlanning: OwnerPlanning;
+  /** Starts a chat for Visor's `start_chat`, as split-off work. */
+  startChat: StartChat;
+  /** Starts one on another linked instance, which reports back. */
+  startChatOn: StartChatOn;
+  /** The linked instances and models agents can name. */
+  targets: Targets;
+  linkedReportTask: LinkedReportTask;
+  heartbeatTask: HeartbeatTask;
+  chatPruner: ChatPruner;
+  discordReplyTask: DiscordReplyTask;
+  memory: { files: MemoryStore; search: ChatSearch };
+  instructions: Instructions;
+  home: { client: HomeAssistantClient };
+  vault: Vault;
+  googleConfig: GoogleConfigStore;
+  gws: GwsRunner;
+  workspaces: () => Workspaces;
+  mcp: McpServers;
+  codemodeSandbox: CodemodeSandbox;
+  codeFinders: ReturnType<typeof createCodeFinders>;
+};
+
+const workflowOf = (readSettings: ReadSettings) => async () => (await readSettings()).workflow;
+
+const createWorkflowExtension = (dependencies: ExtensionDependencies) =>
+  defineExtension({
+    name: 'durable.workflow',
+    tools: [
+      createStageReportTool(workflowOf(dependencies.readSettings)),
+      createReturnToStageTool(workflowOf(dependencies.readSettings)),
+      askQuestionTool,
+      checklistTool,
+      suggestRepliesTool,
+      tidyUpTool,
+      createArtifactTool(dependencies.rules),
+      linkTool,
+      createListAgentsTool(dependencies.readSettings),
+      createDelegateTool(dependencies.readSettings),
+      createStartChatTool(
+        dependencies.startChat,
+        dependencies.startChatOn,
+        workflowOf(dependencies.readSettings),
+      ),
+      ...createWorkspaceTools(
+        dependencies.workspaces,
+        workflowOf(dependencies.readSettings),
+        dependencies.workspaceExecutable,
+      ),
+      createCommentTool(dependencies.codeFinders, dependencies.rules),
+    ],
+    tasks: [dependencies.jiraWatcher, ...subagentTasks, dependencies.linkedReportTask],
+    sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
+    hooks: [suggestRepliesHook, repeatedBlocksHook],
+  });
+
+const createExtensions = (dependencies: ExtensionDependencies) => {
+  const { config, readSettings, desktopBrowsers, mcp, codeFinders, rules } = dependencies;
+
+  return [
+    // First, so everything more specific comes after it.
+    createInstructionsExtension(dependencies.instructions),
+    // Every conversation's shell and file tools leave the app's own secrets alone.
+    createSandboxedCodingTools({
+      rules,
+      sandbox: dependencies.sandbox,
+      prepareWorkspace: prepareWorkspaceExecution(dependencies.workspaceExecutable),
+    }),
+    defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
+    dependencies.sendNow.extension,
+    createGuardExtension(workflowOf(readSettings)),
+    dependencies.fast.extension,
+    createAvailabilityWatch(dependencies.modelAvailability),
+    imageLabelsExtension,
+    createWorkflowExtension(dependencies),
+    defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
+    createCronToolsExtension(dependencies.crons),
+    createPlanningExtension(dependencies.planning),
+    createOwnerPlanningExtension(dependencies.ownerPlanning),
+    defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
+    defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
+    createDiscordExtension({
+      replyTask: dependencies.discordReplyTask,
+      connected: dependencies.discordConnected,
+    }),
+    createMemoryExtension(dependencies.memory.files, dependencies.memory.search),
+    createHomeAssistantExtension(dependencies.home),
+    createGoogleExtension({
+      gws: dependencies.gws,
+      configured: async () => Boolean(await dependencies.googleConfig.read()),
+    }),
+    createScriptsExtension(dependencies.scripts),
+    createVoiceNoteExtension(dependencies.speech),
+    createImageExtension({
+      folder: generatedImagesFolder(config),
+      rules,
+    }),
+    defineExtension({ name: 'durable.web', tools: createWebTools({ preferences: readSettings }) }),
+    defineExtension({
+      name: 'durable.code',
+      tools: createCodeTools(codeFinders, rules),
+    }),
+    defineExtension({
+      name: 'durable.browser',
+      sections: [browserSection, vaultSection],
+      tools: createBrowserTools(
+        config,
+        resolveBrowserScope(desktopBrowsers, readSettings, dependencies.vault),
+        rules,
+        dependencies.deviceScreens,
+      ),
+    }),
+    createConnectedTabExtension(dependencies.connectedTabs),
+    createSkillsExtension(readSettings),
+    toolSearchExtension,
+    createCodemodeExtension({
+      sandbox: dependencies.codemodeSandbox,
+      namespaces: mcp.namespaces(),
+    }),
+    codemodeGuidanceExtension,
+    // Last, the way Pi in the terminal appends its APPEND_SYSTEM.md.
+    createAppendSystemExtension(dependencies.instructions),
+  ];
+};
+
+type ToolServices = Pick<
+  ExtensionDependencies,
+  'desktopBrowsers' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
+>;
+
+export const createToolRegistry = async (
+  dependencies: Omit<ExtensionDependencies, keyof ToolServices>,
+  desktopBrowsers: DesktopBrowsers = createDesktopBrowsers(),
+  codeFinderOptions?: CodeFinderOptions,
+) => {
+  const { readSettings } = dependencies;
+  const registry = createRegistry();
+
+  // Servers come from Pi's own mcp.json; scripts run in one QuickJS sandbox for every conversation.
+  const mcp = createMcpServers({
+    servers: () => readMcpConfig(getAgentDir()),
+    onChange: () => install(),
+  });
+
+  const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
+  const codeFinders = createCodeFinders(codeFinderOptions);
+  const services: ToolServices = { desktopBrowsers, mcp, codemodeSandbox, codeFinders };
+  const extensions = createExtensions({ ...dependencies, ...services });
+
+  // MCP tools live in their own extension, installed again as servers connect or Settings change.
+  let disabledTools = (await readSettings()).disabledTools;
+
+  const install = () =>
+    installExtensions(
+      registry,
+      [...extensions, mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode))],
+      disabledTools,
+    );
+
+  install();
+  void mcp.sync((await readSettings()).disabledMcpServers);
+
+  return {
+    ...services,
+    registry,
+    extensions,
+    applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
+      disabledTools = settings.disabledTools;
+      install();
+      void mcp.sync(settings.disabledMcpServers);
+    },
+  };
+};

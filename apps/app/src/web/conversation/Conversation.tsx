@@ -1,0 +1,611 @@
+import { conversationFolder } from '@visor/shared/code/file-mentions';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import { type PendingMessage, supportsRepository } from '@visor/shared/types';
+import { errorText } from '@visor/ui/api';
+import { Button } from '@visor/ui/controls';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { SentinelMark } from '@visor/ui/SentinelMark';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { scrollDistance } from '@visor/ui/vim/scroll-distance';
+import { ArrowDown, Clock3, MessageSquare, SendHorizontal, X } from 'lucide-react';
+import { type ReactNode, type RefObject, useEffect, useId, useState } from 'react';
+
+import { ConnectedTab } from '@/web/browser/extension/ConnectedTab';
+import { useFolderComments } from '@/web/code/comment-threads';
+import { useEarlierMessages } from '@/web/conversation/useEarlierMessages';
+import { PiForkButton } from '@/web/pi-handoff/PiForkButton';
+import { runHeaderProps } from '@/web/runs/header-pane';
+import { StageActivity } from '@/web/runs/StageActivity';
+import { RunStatusline } from '@/web/runs/statusline/RunStatusline';
+import { useTicketAction, useWithdrawMessage } from '@/web/runs/ticket-actions';
+import { MarkdownBlocks } from '@/web/shared/markdown/Markdown';
+import { ToolFolder } from '@/web/shared/markdown/tool-folder';
+import { useConversationVoice } from '@/web/speech/voice-preference';
+import { voiceRoles } from '@/web/speech/voice-roles';
+
+import { Composer } from './composer/Composer';
+import { useComposerDraft } from './composer/useComposerDraft';
+import { ConversationOutline } from './ConversationOutline';
+import { ConversationProgress } from './ConversationProgress';
+import { MessageSkeleton } from './ConversationSkeleton';
+import { MessageItem } from './messages/MessageItem';
+import { loadYaml } from './messages/skill-presentation';
+import { splitStreaming } from './messages/streaming-markdown';
+import { conversationOutline, OUTLINE_ANCHOR } from './outline';
+import {
+  conversationMessages,
+  openQuestion,
+  withEmptyTurnNotice,
+  withLiveShells,
+} from './presentation';
+import { QuestionPrompt } from './QuestionPrompt';
+import { QuoteProvider } from './QuoteContext';
+import { reviewFiles } from './review-threads/open-threads';
+import { createScrollKeys, isJump, type ScrollAction, stepOffset } from './scroll-keys';
+import { SuggestedReplies } from './SuggestedReplies';
+import { TimelineItems } from './TimelineItems';
+import { useConversationScroll } from './useConversationScroll';
+import { type Earlier, EARLIER_PLACEHOLDER, useEarlierScroll } from './useEarlierScroll';
+import { WorkingMessage } from './WorkingMessage';
+import './assets/layout.css';
+import './assets/messages.css';
+
+type ConversationProps = {
+  snapshot: ConversationSnapshot;
+  focusControl?: ReactNode;
+  controls?: ReactNode;
+  navigation?: ReactNode;
+  /** Replaces the plain "Conversation" heading and its message count. */
+  title?: ReactNode;
+  /** Opens a new chat for the /new command. */
+  onNewChat?: () => void;
+};
+
+type Activity = ReturnType<typeof conversationMessages>;
+
+const scrollTimeline = (element: HTMLElement, action: Exclude<ScrollAction, 'bottom'>) => {
+  // { and } step through messages, [[ and ]] through the turns the outline lists.
+  if (isJump(action)) {
+    const selector = action.endsWith('section') ? `:scope > [${OUTLINE_ANCHOR}]` : ':scope > *';
+
+    const items = [
+      ...(element.querySelector('[data-timeline-content]')?.querySelectorAll(selector) ?? []),
+    ];
+
+    const offset = stepOffset(element, items, action.startsWith('next'));
+
+    if (offset !== undefined) element.scrollBy({ top: offset });
+
+    return;
+  }
+
+  if (action === 'top') element.scrollTo({ top: 0 });
+  else element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
+};
+
+const useScrollKeys = (
+  viewport: RefObject<HTMLDivElement | null>,
+  scroll: (action: ScrollAction) => void,
+) => {
+  const [readScrollKey] = useState(createScrollKeys);
+
+  const onScrollKey = (event: KeyboardEvent) => {
+    const action = readScrollKey(event, viewport.current);
+
+    if (!action) return;
+
+    event.preventDefault();
+    scroll(action);
+  };
+
+  return { onScrollKey, resetScrollKeys: readScrollKey.reset };
+};
+
+// Vim keys that take the transcript back to read, which stop it following.
+const BACK_ACTIONS: ScrollAction[] = [
+  'scroll-half-up',
+  'scroll-page-up',
+  'scroll-line-up',
+  'top',
+  'previous-item',
+  'previous-section',
+];
+
+const useTimelineScroll = () => {
+  const scrolling = useConversationScroll();
+  const { viewport, jumpToLatest, stopFollowing } = scrolling;
+
+  const scroll = (action: ScrollAction) => {
+    const element = viewport.current;
+
+    if (!element) return;
+
+    if (action === 'bottom') {
+      jumpToLatest();
+
+      return;
+    }
+
+    if (BACK_ACTIONS.includes(action) && element.scrollTop > 0) stopFollowing();
+
+    scrollTimeline(element, action);
+  };
+
+  const keys = useScrollKeys(viewport, scroll);
+
+  return { ...scrolling, ...keys, scroll };
+};
+
+export const Conversation = ({
+  snapshot: latest,
+  focusControl,
+  controls,
+  navigation,
+  title,
+  onNewChat,
+}: ConversationProps) => {
+  const { snapshot, ...older } = useEarlierMessages(latest);
+
+  // A failed response says so on its own, above the composer.
+  const settled =
+    snapshot.ticket.status !== 'running' &&
+    !snapshot.partial &&
+    !snapshot.responseActivity &&
+    !snapshot.ticket.failure;
+
+  const activity = withEmptyTurnNotice(
+    conversationMessages(withLiveShells(snapshot.messages, snapshot.shells)),
+    settled,
+  );
+
+  const { viewport, ...timeline } = useTimelineScroll();
+  const earlier = useEarlierScroll(viewport, snapshot.messages[0]?.id, older);
+  // A side chat's conversation can be open over another.
+  const titleId = useId();
+
+  // A SKILL.md read can arrive any time, so YAML follows once the conversation has painted rather
+  // than holding the conversation back when one does.
+  useEffect(() => {
+    void loadYaml().catch(() => {});
+  }, []);
+
+  return (
+    <QuoteProvider key={snapshot.ticket.key}>
+      <ToolFolder value={conversationFolder(snapshot.ticket)}>
+        <section className="conversation-panel" aria-labelledby={titleId} data-conversation-panel>
+          <ConversationHeading
+            titleId={titleId}
+            snapshot={snapshot}
+            focusControl={focusControl}
+            controls={controls}
+            navigation={navigation}
+            title={title}
+          />
+          <TimelineRegion
+            snapshot={snapshot}
+            activity={activity}
+            viewport={viewport}
+            timeline={timeline}
+            earlier={earlier}
+          />
+          <ConversationBottom
+            snapshot={snapshot}
+            activity={activity}
+            atBottom={timeline.atBottom}
+            onJumpToLatest={timeline.jumpToLatest}
+            onScroll={timeline.scroll}
+            onNewChat={onNewChat}
+          />
+        </section>
+      </ToolFolder>
+    </QuoteProvider>
+  );
+};
+
+type TimelineRegionProps = {
+  snapshot: ConversationSnapshot;
+  activity: Activity;
+  viewport: RefObject<HTMLDivElement | null>;
+  timeline: Omit<ReturnType<typeof useTimelineScroll>, 'viewport'>;
+  earlier: Earlier & { onScroll: () => void };
+};
+
+const TimelineRegion = ({
+  snapshot,
+  activity,
+  viewport,
+  timeline,
+  earlier,
+}: TimelineRegionProps) => {
+  const anchorPrefix = useId();
+  const outline = conversationOutline(activity, snapshot.ticket.stages);
+
+  return (
+    <div className="timeline-region" {...{ [VIM.pane]: true }}>
+      <div
+        ref={viewport}
+        className="timeline"
+        {...{ [VIM.scroll]: true }}
+        role="region"
+        tabIndex={0}
+        aria-label="Conversation messages"
+        onScroll={() => {
+          timeline.onScroll();
+          earlier.onScroll();
+        }}
+        onWheelCapture={timeline.onWheel}
+        onTouchStartCapture={timeline.onTouchStart}
+        onTouchMoveCapture={timeline.onTouchMove}
+        onKeyDownCapture={timeline.onKeyDown}
+        onKeyDown={(event) => timeline.onScrollKey(event.nativeEvent)}
+        onBlur={timeline.resetScrollKeys}
+      >
+        <Timeline
+          snapshot={snapshot}
+          activity={activity}
+          outline={outline}
+          anchorPrefix={anchorPrefix}
+          earlier={earlier}
+        />
+      </div>
+      <ConversationOutline
+        items={outline}
+        anchorPrefix={anchorPrefix}
+        active={timeline.active}
+        onNavigate={timeline.jumpToAnchor}
+        earlier={
+          earlier.more
+            ? {
+                loading: earlier.loading,
+                // To the top first, so the older messages land just above what's there.
+                show: () => {
+                  timeline.stopFollowing();
+                  timeline.scroll('top');
+                  earlier.show();
+                },
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+};
+
+type ConversationHeadingProps = Pick<
+  ConversationProps,
+  'snapshot' | 'focusControl' | 'controls' | 'navigation' | 'title'
+> & { titleId: string };
+
+const ConversationHeading = ({
+  titleId,
+  snapshot,
+  focusControl,
+  controls,
+  navigation,
+  title,
+}: ConversationHeadingProps) => (
+  // One pane with the run's header above it, as Ctrl+J and Ctrl+K see it.
+  <div className="panel-heading" {...runHeaderProps} data-panel-heading>
+    <div className="conversation-heading-title">
+      {navigation ?? (!title && <MessageSquare size={18} />)}
+      <h2 id={titleId}>{title ?? 'Conversation'}</h2>
+      {!title && (
+        <span className="subtle-count" title="Messages in the current snapshot">
+          {snapshot.messages.length}
+        </span>
+      )}
+      <ConnectedTab conversationKey={snapshot.ticket.key} />
+    </div>
+    {controls ?? (
+      <div className="pi-fork-header-actions">
+        {focusControl}
+        {supportsRepository(snapshot.ticket) && <PiForkButton ticketKey={snapshot.ticket.key} />}
+      </div>
+    )}
+  </div>
+);
+
+// Messages already there when the conversation opened just show; later ones animate in. By id,
+// since a long conversation only loads its latest messages and so stops growing in length, and
+// older ones come in above the first one there.
+const useNewMessages = (activity: Activity) => {
+  const [opened] = useState(() => ({
+    ids: new Set(activity.map((message) => message.id)),
+    first: activity[0]?.id,
+  }));
+
+  const start = activity.findIndex((message) => message.id === opened.first);
+
+  return (message: Activity[number], index: number) =>
+    message.role === 'user' && index > start && !opened.ids.has(message.id);
+};
+
+// Messages still to come above the first one here, in the shapes they'll take. They load as the
+// reader nears them, so these show only to someone who scrolls faster than that.
+const EARLIER_ROWS = [
+  { role: 'assistant', lines: 2 },
+  { role: 'user', lines: 1 },
+  { role: 'assistant', lines: 3 },
+] as const;
+
+const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
+  if (earlier.error)
+    return (
+      <div className="earlier-failed">
+        <ErrorNotice>{errorText(earlier.error)}</ErrorNotice>
+        <Button className="button button-quiet" onPress={earlier.show}>
+          Try again
+        </Button>
+      </div>
+    );
+
+  if (!earlier.more) return null;
+
+  return (
+    <div
+      className="earlier-placeholder"
+      {...{ [EARLIER_PLACEHOLDER]: true }}
+      {...(earlier.loading
+        ? { role: 'status', 'aria-label': 'Loading earlier messages', 'aria-busy': true }
+        : { 'aria-hidden': true })}
+    >
+      {EARLIER_ROWS.map((row, index) => (
+        // The wave starts at the newest and climbs, the way the messages come in.
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
+        <MessageSkeleton key={index} {...row} index={EARLIER_ROWS.length - 1 - index} />
+      ))}
+    </div>
+  );
+};
+
+const ConversationWelcome = () => (
+  <div className="conversation-welcome">
+    <span className="agent-avatar">
+      <SentinelMark />
+    </span>
+    <h3>No messages</h3>
+    <p>Send a message to begin.</p>
+  </div>
+);
+
+type TimelineProps = {
+  snapshot: ConversationSnapshot;
+  activity: Activity;
+  outline: ReturnType<typeof conversationOutline>;
+  anchorPrefix: string;
+  earlier: Earlier;
+};
+
+const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: TimelineProps) => {
+  const { messages, partial, tools } = snapshot;
+  const voiceOn = useConversationVoice(snapshot.ticket)?.on;
+  const isNew = useNewMessages(activity);
+
+  const voice = voiceOn
+    ? voiceRoles(activity, snapshot.ticket.status !== 'running' && !partial)
+    : undefined;
+
+  const running = snapshot.ticket.status === 'running';
+  const anchors = new Set(outline.map((item) => item.index));
+
+  return (
+    <div className="timeline-content" data-timeline-content>
+      <EarlierMessages earlier={earlier} />
+      {messages.length === 0 && !partial && <ConversationWelcome />}
+      <TimelineItems
+        messages={activity}
+        tools={tools}
+        running={running}
+        streaming={Boolean(partial)}
+        stages={snapshot.ticket.stages}
+        renderMessage={(item) => (
+          <div
+            id={`${anchorPrefix}-${item.index}`}
+            {...{ [OUTLINE_ANCHOR]: anchors.has(item.index) ? '' : undefined }}
+            data-new={isNew(item.message, item.index) ? '' : undefined}
+          >
+            <MessageItem
+              ticketKey={snapshot.ticket.key}
+              stages={snapshot.ticket.stages}
+              message={item.message}
+              voice={voice?.get(item.message.id)}
+              liveTool={item.liveTool}
+            />
+          </div>
+        )}
+      />
+      {partial && <PartialMessage text={partial} />}
+      {snapshot.responseActivity && !partial && tools.length === 0 && (
+        <WorkingMessage activity={snapshot.responseActivity} />
+      )}
+    </div>
+  );
+};
+
+type PartialMessageProps = { text: string };
+
+// The settled head keeps the same text as the reply grows, so only the tail renders again. Both
+// share one body, so the gap between them is the one the whole reply has once it's done.
+const PartialMessage = ({ text }: PartialMessageProps) => {
+  const { head, tail } = splitStreaming(text);
+
+  return (
+    <div className="message message-assistant message-partial">
+      <span className="message-avatar agent-avatar">
+        <SentinelMark />
+      </span>
+      <div className="message-body">
+        <div className="message-heading">
+          <strong>Visor</strong>
+          <span>streaming</span>
+          <span className="streaming-dot" />
+        </div>
+        <div className="message-text">
+          <div className="markdown-body">
+            {head && <MarkdownBlocks text={head} />}
+            {tail && <MarkdownBlocks text={tail} streaming />}
+          </div>
+          <span className="cursor" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+type PendingMessagesProps = {
+  pending: PendingMessage[];
+  agents: StageAgentProgress[];
+  action: ReturnType<typeof useTicketAction>;
+  withdraw: ReturnType<typeof useWithdrawMessage>;
+};
+
+const pendingText = ({ text, images }: PendingMessage) => {
+  if (text.trim()) return text;
+
+  return images === 1 ? '1 image' : `${images} images`;
+};
+
+// Messages sent while Visor works go in at its next tool boundary, and each can be taken back until
+// then. A subagent Visor waits on holds them until it reports; one from Discord or the heartbeat
+// waits for the turn to end.
+const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesProps) => {
+  const busy = action.isPending || withdraw.isPending;
+  const subagent = agents.find((agent) => agent.status === 'running' && !agent.background);
+  const name = subagent && (subagent.agentName ?? `the ${subagent.role}`);
+
+  return (
+    <section className="pending-messages" aria-label="Messages waiting for Visor">
+      <div className="pending-header">
+        <p className="pending-caption">
+          <Clock3 size={15} />
+          {name ? `Waiting for ${name} to report` : 'Goes in after the current step'}
+        </p>
+        {pending.length > 1 && (
+          <Button
+            className="button button-primary"
+            isDisabled={busy}
+            aria-description="Interrupt the current response and send these messages together"
+            onPress={() =>
+              action.mutate({ action: 'send-all-now', ids: pending.map((message) => message.id) })
+            }
+          >
+            <SendHorizontal size={15} className="-rotate-90" aria-hidden="true" />
+            Send all now ({pending.length})
+          </Button>
+        )}
+      </div>
+      <ul>
+        {pending.map((message) => (
+          <li key={message.id} className="pending-message">
+            <span className="pending-message-text">{pendingText(message)}</span>
+            {message.mode === 'followUp' && (
+              <span className="pending-message-when">After this turn</span>
+            )}
+            <Button
+              className="button button-quiet pending-cancel"
+              aria-label={`Send now: ${pendingText(message).slice(0, 60)}`}
+              aria-description="Interrupt the current response and send this message"
+              isDisabled={busy}
+              onPress={() => action.mutate({ action: 'send-now', id: message.id })}
+            >
+              <SendHorizontal size={15} className="-rotate-90" aria-hidden="true" />
+              Send now
+            </Button>
+            <Button
+              className="button button-quiet pending-cancel"
+              aria-label={`Cancel: ${pendingText(message).slice(0, 60)}`}
+              aria-description="Return this message to the composer for editing"
+              isDisabled={busy}
+              onPress={() => withdraw.mutate(message.id)}
+            >
+              <X size={15} aria-hidden="true" />
+              Cancel
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+type ConversationBottomProps = {
+  snapshot: ConversationSnapshot;
+  activity: Activity;
+  atBottom: boolean;
+  onJumpToLatest: () => void;
+  onScroll: (action: ScrollAction) => void;
+  onNewChat?: () => void;
+};
+
+const ConversationBottom = ({
+  snapshot,
+  activity,
+  atBottom,
+  onJumpToLatest,
+  onScroll,
+  onNewChat,
+}: ConversationBottomProps) => {
+  const { ticket, pending } = snapshot;
+  const question = openQuestion(activity);
+  // Here rather than in the list, which leaves once it empties: a cancel that lost the race to Visor
+  // still says so.
+  const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
+  const draft = useComposerDraft(ticket);
+  const withdraw = useWithdrawMessage(ticket.key, draft.restore);
+  const folder = conversationFolder(ticket);
+  const review = reviewFiles(ticket.key, useFolderComments(folder));
+
+  return (
+    <div className="conversation-bottom">
+      <StageActivity ticket={ticket} />
+      {pending.length > 0 && (
+        <PendingMessages
+          pending={pending}
+          agents={snapshot.agents ?? []}
+          action={pendingAction}
+          withdraw={withdraw}
+        />
+      )}
+      {!atBottom && (
+        <div className="conversation-navigation">
+          <Button className="latest-button" onPress={onJumpToLatest}>
+            <ArrowDown size={16} />
+            Jump to latest
+          </Button>
+        </div>
+      )}
+      <ConversationProgress
+        ticketKey={ticket.key}
+        stages={ticket.stages}
+        todos={snapshot.todos ?? []}
+        agents={snapshot.agents ?? []}
+        review={folder ? { folder, files: review } : undefined}
+      />
+      <SuggestedReplies
+        activity={activity}
+        status={ticket.status}
+        asking={Boolean(question)}
+        draft={draft}
+      />
+      {question && (
+        <QuestionPrompt key={question.id} ticketKey={ticket.key} question={question}>
+          <RunStatusline ticket={ticket} agent={snapshot.agent} />
+        </QuestionPrompt>
+      )}
+      {/* Hidden rather than unmounted while Visor asks, so the draft and its attachments stay. */}
+      <div hidden={Boolean(question)}>
+        <Composer
+          ticket={ticket}
+          agent={snapshot.agent}
+          runningShell={activity.findLast((message) => message.shell?.status === 'running')?.shell}
+          draft={draft}
+          onScroll={onScroll}
+          onNewChat={onNewChat}
+        >
+          {!question && <RunStatusline ticket={ticket} agent={snapshot.agent} />}
+        </Composer>
+      </div>
+    </div>
+  );
+};

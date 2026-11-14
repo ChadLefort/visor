@@ -1,0 +1,71 @@
+# microWakeWord training config for Hey Visor. It is basic_training_notebook.ipynb's config with
+# these changes: clips from two multi-speaker Piper voices join the generator's, the generated near
+# misses are negative sets, SpecAugment masks are on, training runs longer, and the best weights
+# are the highest recall among those under 0.5 false accepts per hour on the ambient validation
+# audio. Paths are relative to the training root that train.sh runs in.
+window_step_ms: 10
+train_dir: trained_models/hey_visor
+features:
+  - features_dir: features/positive
+    sampling_weight: 2.0
+    penalty_weight: 1.0
+    truth: true
+    truncation_strategy: truncate_start
+    type: mmap
+  - features_dir: features/positive_piper
+    sampling_weight: 1.0
+    penalty_weight: 1.0
+    truth: true
+    truncation_strategy: truncate_start
+    type: mmap
+  - features_dir: features/near_miss
+    sampling_weight: 3.0
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: truncate_start
+    type: mmap
+  - features_dir: features/near_miss_piper
+    sampling_weight: 1.5
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: truncate_start
+    type: mmap
+  - features_dir: data/negative_datasets/speech
+    sampling_weight: 10.0
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: random
+    type: mmap
+  - features_dir: data/negative_datasets/dinner_party
+    sampling_weight: 10.0
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: random
+    type: mmap
+  - features_dir: data/negative_datasets/no_speech
+    sampling_weight: 5.0
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: random
+    type: mmap
+  # Only for validation and testing: the Dinner Party Corpus, split into 100 ms strided windows.
+  - features_dir: data/negative_datasets/dinner_party_eval
+    sampling_weight: 0.0
+    penalty_weight: 1.0
+    truth: false
+    truncation_strategy: split
+    type: mmap
+training_steps: [30000]
+positive_class_weight: [1]
+negative_class_weight: [20]
+learning_rates: [0.001]
+batch_size: 128
+time_mask_max_size: [5]
+time_mask_count: [2]
+freq_mask_max_size: [5]
+freq_mask_count: [2]
+eval_step_interval: 500
+clip_duration_ms: 1500
+target_minimization: 0.5
+minimization_metric: ambient_false_positives_per_hour
+maximization_metric: average_viable_recall

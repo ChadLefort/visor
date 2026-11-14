@@ -1,0 +1,23 @@
+* {
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 180ms ease;
+}
+.is-scrolling {
+  scrollbar-color: var(--dim) transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  transition: background-color 180ms ease;
+}
+.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: var(--dim);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+@media (forced-colors: active) {
+  * {
+    scrollbar-color: auto;
+  }
+}

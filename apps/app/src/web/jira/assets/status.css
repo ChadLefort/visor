@@ -1,0 +1,16 @@
+/* The issue page's status pill in its stage's color (src/web/shared/assets/stage.css). */
+.issue-status-pill[data-stage] {
+  background: var(--stage-soft);
+  color: var(--stage-text);
+}
+
+/* Compact sidebar rows show a Jira icon in the status's color in front of the key, as the pull
+   request list does; full cards show the badge instead. The row is reversed, so it comes last. */
+.jira-ticket-mark {
+  display: none;
+}
+.sidebar[data-cards='compact'] .jira-ticket-item .jira-ticket-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--stage);
+}

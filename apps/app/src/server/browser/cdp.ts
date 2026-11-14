@@ -1,0 +1,359 @@
+import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
+import { strictShape } from '@visor/shared/json-shape';
+import { isLoopbackHost } from '@visor/shared/network';
+
+const MAX_BYTES = 1_000_000;
+const TIMEOUT_MS = 2000;
+
+/**
+ * `Page.navigate` answers once the page's server starts responding, which a dev server compiling on
+ * its first request or a busy machine can take many seconds to do; every other command answers from
+ * Chrome alone. `Target.createTarget` with an address answers before the page loads.
+ */
+const NAVIGATE_MS = 20_000;
+
+/** A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. */
+const READ_PAGE_MS = 10_000;
+
+const commandLimit = (method: Method) => {
+  if (method === 'Page.navigate') return NAVIGATE_MS;
+
+  if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree')
+    return READ_PAGE_MS;
+
+  return TIMEOUT_MS;
+};
+
+/** Chrome's answer as an object; anything else is a broken response, not an empty one. */
+export const { record } = strictShape(() => new Error('Invalid Chrome response.'));
+
+const localUrl = (value: string, protocols = ['http:', 'https:']) => {
+  const url = new URL(value);
+
+  if (
+    !protocols.includes(url.protocol) ||
+    !isLoopbackHost(url.hostname) ||
+    url.username ||
+    url.password
+  )
+    throw new Error('Only explicit loopback browser URLs are allowed.');
+
+  return url;
+};
+
+export const endpointUrl = (value: string) => {
+  const url = localUrl(value);
+
+  if (url.pathname !== '/' || url.search || url.hash)
+    throw new Error('Chrome endpoint must be a loopback HTTP(S) origin.');
+
+  return url;
+};
+
+export const debuggerUrl = (value: string, endpoint: URL, target: string) => {
+  const url = localUrl(value, ['ws:', 'wss:']);
+
+  if (
+    url.hostname !== endpoint.hostname ||
+    url.port !== endpoint.port ||
+    url.protocol !== (endpoint.protocol === 'https:' ? 'wss:' : 'ws:') ||
+    url.pathname !== `/devtools/page/${encodeURIComponent(target)}` ||
+    url.search ||
+    url.hash
+  )
+    throw new Error('Chrome debugger URL does not match the configured endpoint and page.');
+
+  return url;
+};
+
+export const browserDebuggerUrl = (value: string, endpoint: URL) => {
+  const url = localUrl(value, ['ws:', 'wss:']);
+  const match = /^\/devtools\/browser\/([a-zA-Z0-9_-]{1,200})$/.exec(url.pathname);
+
+  if (
+    !match ||
+    url.hostname !== endpoint.hostname ||
+    url.port !== endpoint.port ||
+    url.protocol !== (endpoint.protocol === 'https:' ? 'wss:' : 'ws:') ||
+    url.search ||
+    url.hash
+  )
+    throw new Error('Chrome browser debugger URL does not match the configured endpoint.');
+
+  return { url, browserId: match[1] };
+};
+
+/** Nothing answered at the browser's own address, so it isn't running there. */
+export class BrowserUnreachable extends Error {
+  constructor(endpoint: URL, options: ErrorOptions) {
+    super(
+      `The browser at ${endpoint.origin} isn't answering, so it's closed or listens elsewhere. Ask the owner to open the Visor desktop app, or to start Chrome with remote debugging at the address set in Settings under Advanced, then try again.`,
+      options,
+    );
+  }
+}
+
+const isRedirect = (error: unknown) =>
+  error instanceof Error && 'code' in error && error.code === 'UnexpectedRedirect';
+
+export const metadata = async (
+  endpoint: URL,
+  signal: AbortSignal,
+  path: '/json/list' | '/json/version' = '/json/list',
+): Promise<unknown> => {
+  const response = await fetch(new URL(path, endpoint), {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    redirect: 'error',
+  }).catch((error: unknown) => {
+    // A cancelled call and a redirect say so themselves; anything else found no browser answering.
+    if (signal.aborted || isRedirect(error)) throw error;
+
+    throw new BrowserUnreachable(endpoint, { cause: error });
+  });
+
+  if (!response.ok || !response.body) throw new Error('Chrome page discovery failed.');
+
+  return readBoundedJson(response.body, { limit: MAX_BYTES }).catch((error: unknown) => {
+    if (!(error instanceof BoundedBodyError)) throw error;
+
+    throw new Error(
+      error.reason === 'too-large'
+        ? 'Chrome metadata is too large.'
+        : 'Invalid Chrome metadata JSON.',
+    );
+  });
+};
+
+type Method =
+  | 'Page.getFrameTree'
+  | 'Page.navigate'
+  | 'Page.resetNavigationHistory'
+  | 'Page.createIsolatedWorld'
+  | 'Accessibility.getFullAXTree'
+  | 'DOM.resolveNode'
+  | 'Runtime.callFunctionOn'
+  | 'Runtime.evaluate'
+  | 'DOM.enable'
+  | 'Overlay.enable'
+  | 'Overlay.setInspectMode'
+  | 'Page.captureScreenshot'
+  | 'Target.createBrowserContext'
+  | 'Target.getBrowserContexts'
+  | 'Target.createTarget'
+  | 'Target.getTargets'
+  | 'Target.setAutoAttach'
+  | 'Target.disposeBrowserContext'
+  | 'Target.closeTarget';
+
+/** Chrome refused one command, as when the page navigates under it; the connection still works. */
+export class CommandFailed extends Error {}
+
+/** Chrome answered that the page couldn't load, with its network error when it named one. */
+export class NavigationFailed extends Error {
+  readonly reason?: string;
+
+  constructor(errorText: unknown) {
+    const reason =
+      typeof errorText === 'string' && /^net::[A-Z_]{1,80}$/.test(errorText)
+        ? errorText
+        : undefined;
+
+    super(reason ? `The page couldn't load: ${reason}.` : "The page couldn't load.");
+    this.reason = reason;
+  }
+}
+
+/** Chrome gave no answer to a command in its time, and the connection was closed after it. */
+export class CommandTimedOut extends Error {
+  constructor(readonly method: Method) {
+    super(`Chrome didn't answer ${method} in time.`);
+  }
+}
+
+/** Chrome sent more than the connection takes, and the connection was closed after it. */
+export class ResponseTooLarge extends Error {
+  constructor() {
+    super("Chrome's answer was too large.");
+  }
+}
+
+/** The DevTools socket closed or broke under a command. */
+export class ConnectionClosed extends Error {
+  constructor() {
+    super('Chrome connection closed.');
+  }
+}
+
+type Pending = {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+type EventListener = (params: Record<string, unknown>) => void;
+
+// Matches a reply to its pending command and hands events to whoever listens for them; anything
+// else is a protocol error.
+const settleReply = (
+  pending: Map<number, Pending>,
+  listeners: Map<string, EventListener>,
+  data: unknown,
+) => {
+  if (typeof data !== 'string') throw new Error('Invalid Chrome message.');
+
+  const message = record(JSON.parse(data));
+
+  if (typeof message.id !== 'number') {
+    if (typeof message.method !== 'string') throw new Error('Invalid Chrome event.');
+
+    listeners.get(message.method)?.(message.params ? record(message.params) : {});
+
+    return;
+  }
+
+  const item = pending.get(message.id);
+
+  if (!item) throw new Error('Unexpected Chrome response.');
+
+  pending.delete(message.id);
+  clearTimeout(item.timer);
+
+  if (message.error) item.reject(new CommandFailed('Chrome command failed.'));
+  else item.resolve(message.result);
+};
+
+const sendCommand = (
+  socket: WebSocket,
+  pending: Map<number, Pending>,
+  id: number,
+  command: { method: Method; params: Record<string, unknown>; sessionId?: string },
+  fail: () => void,
+) =>
+  new Promise<unknown>((resolve, reject) => {
+    // The command that ran out of time says so; any others on the connection close with it.
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new CommandTimedOut(command.method));
+      fail();
+    }, commandLimit(command.method));
+
+    pending.set(id, { resolve, reject, timer });
+
+    try {
+      socket.send(JSON.stringify({ id, ...command }));
+    } catch {
+      fail();
+    }
+  });
+
+const rejectPending = (pending: Map<number, Pending>, error: Error) => {
+  for (const item of pending.values()) {
+    clearTimeout(item.timer);
+    item.reject(error);
+  }
+
+  pending.clear();
+};
+
+const untilOpen = (
+  socket: WebSocket,
+  timer: ReturnType<typeof setTimeout>,
+  onReject: (reject: (error: Error) => void) => void,
+) =>
+  new Promise<void>((resolve, reject) => {
+    onReject(reject);
+    socket.addEventListener(
+      'open',
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+
+/** `maxBytes` caps everything Chrome sends on the connection, screenshots included. */
+export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BYTES } = {}) => {
+  signal.throwIfAborted();
+
+  const socket = new WebSocket(url);
+  const pending = new Map<number, Pending>();
+  const listeners = new Map<string, EventListener>();
+  let onClose = () => {};
+  let nextId = 0;
+  let bytes = 0;
+  let closed = false;
+  let rejectOpen: (error: Error) => void = () => {};
+
+  const close = (error: Error = new ConnectionClosed()) => {
+    if (closed) return;
+
+    closed = true;
+    clearTimeout(openTimer);
+    signal.removeEventListener('abort', abort);
+    rejectPending(pending, error);
+    socket.close();
+    onClose();
+  };
+
+  const fail = (error?: Error) => {
+    rejectOpen(new Error('Chrome connection failed or timed out.'));
+    close(error);
+  };
+
+  const abort = () => {
+    const cancelled = new Error('Browser operation cancelled.');
+
+    rejectOpen(cancelled);
+    close(cancelled);
+  };
+
+  const openTimer = setTimeout(() => fail(), TIMEOUT_MS);
+
+  signal.addEventListener('abort', abort, { once: true });
+  socket.addEventListener('close', () => fail());
+  socket.addEventListener('error', () => fail());
+  socket.addEventListener('message', (event) => {
+    bytes += typeof event.data === 'string' ? Buffer.byteLength(event.data) : 0;
+
+    // Past the limit the commands waiting hear why, not that the connection closed.
+    if (bytes > maxBytes) {
+      fail(new ResponseTooLarge());
+
+      return;
+    }
+
+    try {
+      settleReply(pending, listeners, event.data);
+    } catch {
+      fail();
+    }
+  });
+  await untilOpen(socket, openTimer, (reject) => {
+    rejectOpen = reject;
+  });
+
+  return {
+    close: () => close(),
+    /** One listener per event; a later one replaces it. */
+    on: (method: string, listener: EventListener) => {
+      listeners.set(method, listener);
+    },
+    onClose: (listener: () => void) => {
+      onClose = listener;
+    },
+    /** A `sessionId` sends to a target attached with `flatten`, like a frame from another site. */
+    send: (method: Method, params: Record<string, unknown> = {}, sessionId?: string) =>
+      closed || signal.aborted
+        ? Promise.reject(new ConnectionClosed())
+        : sendCommand(
+            socket,
+            pending,
+            ++nextId,
+            { method, params, ...(sessionId ? { sessionId } : {}) },
+            fail,
+          ),
+  };
+};
+
+export type Cdp = Awaited<ReturnType<typeof connect>>;

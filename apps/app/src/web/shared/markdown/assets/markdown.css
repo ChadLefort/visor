@@ -1,0 +1,221 @@
+.markdown-body {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body p,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body blockquote,
+.markdown-body pre,
+.markdown-body .markdown-code,
+.markdown-body .markdown-table {
+  margin: 0 0 1em;
+}
+/* A highlighted block keeps its spacing outside the box, not under the code. */
+.markdown-body .tool-code pre {
+  margin: 0;
+}
+.markdown-code {
+  position: relative;
+}
+/* Copy sits over the block's corner, out of the way until the block is hovered or focused. */
+.markdown-code .markdown-code-copy {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 28px;
+  min-height: 28px;
+  padding: var(--space-1);
+  background: var(--panel);
+  opacity: 0;
+  transition:
+    background 120ms,
+    color 120ms,
+    opacity 120ms,
+    scale 120ms;
+}
+.markdown-code .markdown-code-copy[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.markdown-code:is(:hover, :focus-within) .markdown-code-copy {
+  opacity: 1;
+}
+@media (hover: none) {
+  .markdown-code .markdown-code-copy {
+    opacity: 1;
+  }
+}
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin: 1.2em 0 0.5em;
+  line-height: 1.35;
+  color: var(--text);
+}
+.markdown-body h1 {
+  font-size: 1.25em;
+}
+.markdown-body h2 {
+  font-size: 1.125em;
+}
+.markdown-body h3 {
+  font-size: 1em;
+}
+.review-markdown.markdown-body :is(h2, h3) {
+  margin: 16px 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.review-markdown.markdown-body h3 code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+.review-markdown.markdown-body > :first-child {
+  margin-top: 0;
+}
+.review-markdown .markdown-code {
+  margin-bottom: 12px;
+}
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.5em;
+}
+.markdown-body li > p {
+  margin-bottom: 0.35em;
+}
+.markdown-body blockquote {
+  padding-left: 1em;
+  color: var(--muted);
+}
+.markdown-body a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.markdown-body code {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-size: 0.875em;
+  background: var(--bg-solid);
+  border-radius: var(--radius-xs);
+  padding: 0.15em 0.3em;
+}
+/* Inline code in the theme's string color, like the message box and code blocks show it. */
+.markdown-body :not(pre) > code {
+  color: var(--string);
+}
+.markdown-body pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-solid);
+  white-space: pre;
+}
+.markdown-body pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+}
+.markdown-table {
+  max-width: 100%;
+  overflow: auto;
+}
+.markdown-body table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-size: 14px;
+}
+.markdown-body th,
+.markdown-body td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.markdown-body th {
+  background: var(--panel-light);
+  color: var(--text);
+}
+.markdown-body input[type='checkbox'] {
+  margin-right: 0.5em;
+  accent-color: var(--teal);
+}
+.markdown-image {
+  color: var(--muted);
+  font-size: 14px;
+}
+.markdown-local-image {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 480px;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+.markdown-github-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-md);
+}
+.payload-details {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.payload-details > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  list-style: none;
+}
+.payload-details > summary::before {
+  content: '›';
+  display: inline-block;
+  flex-shrink: 0;
+  font: 18px/1 var(--mono);
+}
+.payload-details[open] > summary::before {
+  transform: rotate(90deg);
+}
+.payload-details[open] > summary {
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+}
+.payload-details > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.payload-details pre {
+  max-width: 100%;
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg-solid);
+  border-radius: var(--radius-sm);
+  font: 14px/1.6 var(--mono);
+}

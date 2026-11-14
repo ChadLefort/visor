@@ -1,0 +1,202 @@
+.artifact-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 420px;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.artifact-card[data-hovered] {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+.artifact-card[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.artifact-card[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+.artifact-card-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.artifact-card-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.artifact-card-text strong {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-card-text span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.artifact-cards {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.artifact-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--overlay-tint);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+}
+.artifact-modal {
+  width: 100%;
+  height: var(--visual-viewport-height, 100dvh);
+  padding-top: var(--safe-top);
+  outline: none;
+}
+.artifact-dialog {
+  display: grid;
+  grid-template-columns: var(--artifact-navigation-width, 225px) minmax(0, 1fr);
+  height: 100%;
+  background: var(--sidebar);
+  outline: none;
+}
+.artifact-list {
+  overflow: auto;
+  padding: var(--space-3);
+  border-right: 1px solid var(--border);
+}
+.artifact-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  outline: none;
+}
+.artifact-list-item[data-hovered] {
+  background: var(--surface-hover);
+}
+.artifact-list-item[data-selected] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+.artifact-list-item[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.artifact-list-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.artifact-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.artifact-heading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.artifact-heading h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-heading span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+/* Agent pages bring their own background; white matches a page with none set. */
+.artifact-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+.artifact-document {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-6) max(var(--space-6), calc((100% - 820px) / 2));
+}
+
+@media (min-width: 761px) {
+  .artifact-dialog:has(> .expanded-rail-slot) {
+    grid-template-columns: 60px var(--artifact-navigation-width, 225px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .artifact-dialog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .artifact-list {
+    display: none;
+  }
+
+  .artifact-toolbar .button span,
+  .artifact-toolbar a.button {
+    font-size: var(--text-sm);
+  }
+
+  /* The title and close share the first row, and the actions wrap onto their own under it, so the
+     title has the width to read. */
+  .artifact-toolbar {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    padding: var(--space-3) max(var(--space-4), var(--safe-right)) var(--space-2)
+      max(var(--space-4), var(--safe-left));
+  }
+  .artifact-heading {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .artifact-heading h2 {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .artifact-toolbar > :last-child {
+    order: -1;
+    margin-left: auto;
+  }
+  .artifact-heading {
+    order: -2;
+  }
+  .artifact-toolbar > .button {
+    padding-inline: var(--space-2);
+  }
+}

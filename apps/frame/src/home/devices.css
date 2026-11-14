@@ -1,0 +1,261 @@
+/* A cover's, a lock's and a fan's screens. */
+
+/* The window is the cover's slider: a finger sets it directly, so nothing scrolls under it. */
+.cover-window {
+  position: relative;
+  touch-action: none;
+  flex: none;
+  width: 420px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--panel-dark);
+  overflow: hidden;
+}
+
+.cover-sill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 120px;
+  background: var(--panel);
+}
+
+.cover-blind {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: var(--panel-dark);
+  overflow: visible;
+}
+
+.cover-slats {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--border-strong);
+}
+
+/* The blind's bottom rail and its pull, which the finger drags. */
+.cover-rail {
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+  left: 0;
+  height: 16px;
+  background: var(--muted);
+}
+
+.cover-handle {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 64px;
+  height: 28px;
+  margin-left: -32px;
+  border-radius: 14px;
+  background: var(--text);
+}
+
+.cover-open {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  left: 0;
+  font-size: 32px;
+  font-weight: 300;
+  text-align: center;
+}
+
+.cover-bigs {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.cover-big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.cover-big-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.cover-big:active .cover-big-box {
+  background: var(--surface-active);
+}
+
+.cover-big:disabled {
+  opacity: 0.5;
+}
+
+.lock-main,
+.fan-main {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  width: 360px;
+  padding-top: var(--space-4);
+}
+
+.lock-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 300px;
+  height: 300px;
+  border: 6px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.lock-ring.is-locked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.lock-ring.is-open {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.lock-ring.is-jammed {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.lock-state,
+.media-track-title {
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.lock-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 300px;
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel-light);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.lock-action:disabled {
+  opacity: 0.5;
+}
+
+.lock-note {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.lock-facts {
+  display: grid;
+  flex-grow: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+.lock-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--dim);
+  font-size: 16px;
+}
+
+.lock-fact-value {
+  color: var(--text);
+  font-size: 22px;
+}
+
+.fan-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 360px;
+  height: 360px;
+  border: 2px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--dim);
+}
+
+.fan-ring.is-on {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fan-level {
+  margin-top: 10px;
+  font-size: 34px;
+  font-weight: 300;
+}
+
+.fan-main .detail-section {
+  width: 100%;
+}
+
+.fan-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 96px;
+  padding: 0 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  font-size: 18px;
+}
+
+.fan-row-name {
+  flex-grow: 1;
+}
+
+/* A fan card's speeds: 48 px buttons in a row by its switch. */
+.fan-speeds {
+  flex: 1 1 auto;
+  padding: 0;
+}
+
+.fan-speeds .segment {
+  justify-content: center;
+  min-width: 48px;
+  padding: 0 var(--space-1);
+  font-size: 16px;
+}

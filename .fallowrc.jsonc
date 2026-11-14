@@ -1,0 +1,410 @@
+{
+  "entry": [
+    "apps/cli/src/index.ts",
+    // Only visors built outside this repository import it.
+    "packages/cli-shared/src/views/worktrees/step-actions.ts",
+    "apps/browser-extension/build.ts",
+    "packages/brand/tooling/build.ts",
+    "packages/brand/tooling/check.ts",
+    "apps/site/astro.config.ts",
+    "apps/site/src/pages/index.astro",
+    // Starlight loads these by path from the site config.
+    "apps/site/src/content.config.ts",
+    "apps/site/src/docs/*.astro",
+    "apps/site/screenshots/capture.ts",
+    "apps/browser-extension/src/worker.ts",
+    "apps/browser-extension/src/popup.tsx",
+    // The frame's page loads from its index.html; its scripts run by path from package.json.
+    "apps/frame/src/main.tsx",
+    "apps/frame/dev.ts",
+    "apps/frame/build/bundle.ts",
+    "apps/frame/build/fonts.ts",
+    // Run by path from apps/home-assistant/package.json.
+    "apps/home-assistant/tooling/copy.ts",
+    // The Android build runs it by path to generate Sentinel and the default theme.
+    "apps/frame/android/tools/generate.ts",
+    // The bench preloads its production stand-in for Vite into the demo and imports every bench.
+    "apps/app/src/build/bench/production-preload.ts",
+    "apps/app/src/build/bench/production-vite.ts",
+    // The bench runs its endpoint backend in a Bun process of its own, by path.
+    "apps/app/src/build/bench/endpoint-backend.ts",
+    "**/*.bench.ts",
+    // The visual suite's webServer runs it, and its screenshots load the stylesheet by path.
+    "apps/app/e2e/visual/storybook-server.ts",
+    "apps/app/e2e/visual/screens.css",
+    // Tests run these in a Bun process of their own, by path.
+    "apps/app/desktop/backend-smoke.fixture.ts",
+    "apps/app/src/build/bench/cli.fixture.ts",
+    // Playwright's config runs these global setups, and the first loads a page's own plugins by path.
+    "packages/testing/src/browser-setup.fixture.ts",
+    "apps/site/src/browser-setup.ts",
+    "apps/frame/browser-setup.ts",
+    "**/*.plugins.fixture.ts",
+  ],
+  // What visors built outside this repository import, which packages/cli-shared/README.md calls their
+  // public surface: kept whether or not anything here still uses it, and
+  // tooling/outside-visor-surface.test.ts fails when one of these is no longer exported.
+  "ignoreExports": [
+    { "file": "packages/brand/src/wordmark.ts", "exports": ["TERMINAL_WORDMARK"] },
+    { "file": "packages/cli-shared/src/app/AppShell.tsx", "exports": ["AppShell"] },
+    { "file": "packages/cli-shared/src/app/context.ts", "exports": ["useAppConfig"] },
+    {
+      "file": "packages/cli-shared/src/app/definition.ts",
+      "exports": ["AppDefinition", "ViewTable"],
+    },
+    {
+      "file": "packages/cli-shared/src/app/focus.ts",
+      "exports": ["selectionColor", "usePaneFocused"],
+    },
+    {
+      "file": "packages/cli-shared/src/app/layout.ts",
+      "exports": ["COMPACT_HEIGHT", "COMPACT_WIDTH"],
+    },
+    {
+      "file": "packages/cli-shared/src/app/sections.ts",
+      "exports": ["homeSection", "sharedSections"],
+    },
+    { "file": "packages/cli-shared/src/app/views.tsx", "exports": ["sharedViews"] },
+    { "file": "packages/cli-shared/src/cli/args.ts", "exports": ["passthroughArgs"] },
+    {
+      "file": "packages/cli-shared/src/cli/config.ts",
+      "exports": ["ConfigError", "loadConfigFile", "sharedConfigShape"],
+    },
+    { "file": "packages/cli-shared/src/cli/history.ts", "exports": ["appendHistory"] },
+    { "file": "packages/cli-shared/src/cli/output.ts", "exports": ["fail", "succeed"] },
+    { "file": "packages/cli-shared/src/cli/program.ts", "exports": ["CommandContext", "exitWith"] },
+    {
+      "file": "packages/cli-shared/src/cli/state.ts",
+      "exports": ["readState", "statePath", "writeState"],
+    },
+    { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
+    {
+      "file": "packages/cli-shared/src/components/AsyncMarkdownCommentsView.tsx",
+      "exports": ["AsyncMarkdownCommentsView"],
+    },
+    {
+      "file": "packages/cli-shared/src/components/AsyncResultView.tsx",
+      "exports": ["AsyncResultView"],
+    },
+    { "file": "packages/cli-shared/src/components/Confirm.tsx", "exports": ["Confirm"] },
+    { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
+    {
+      "file": "packages/cli-shared/src/components/FocusableCard.tsx",
+      "exports": ["FocusableCard"],
+    },
+    { "file": "packages/cli-shared/src/components/FuzzySelect.tsx", "exports": ["FuzzySelect"] },
+    { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
+    { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
+    { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
+    { "file": "packages/cli-shared/src/components/RoutedMenu.tsx", "exports": ["RoutedMenu"] },
+    { "file": "packages/cli-shared/src/components/SectionRule.tsx", "exports": ["SectionRule"] },
+    {
+      "file": "packages/cli-shared/src/components/SelectMenu.tsx",
+      "exports": ["SelectMenu", "SelectMenuItem"],
+    },
+    { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
+    {
+      "file": "packages/cli-shared/src/components/SuccessMessage.tsx",
+      "exports": ["SuccessMessage"],
+    },
+    { "file": "packages/cli-shared/src/components/Summary.tsx", "exports": ["Summary"] },
+    { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
+    { "file": "packages/cli-shared/src/env.fixture.ts", "exports": ["restoreEnv"] },
+    {
+      "file": "packages/cli-shared/src/features/ai-usage/config.ts",
+      "exports": ["AI_USAGE_DEFAULTS"],
+    },
+    { "file": "packages/cli-shared/src/features/ai-usage/json.ts", "exports": ["queryUsageJson"] },
+    {
+      "file": "packages/cli-shared/src/features/ai-usage/results.ts",
+      "exports": ["STATIC_USAGE_PROVIDERS"],
+    },
+    { "file": "packages/cli-shared/src/features/ai-usage/types.ts", "exports": ["ProviderResult"] },
+    {
+      "file": "packages/cli-shared/src/features/env-tools/env-files.ts",
+      "exports": ["EnvCheckGroup", "checkEnvFile"],
+    },
+    { "file": "packages/cli-shared/src/features/github/api.ts", "exports": ["fetchJobLog"] },
+    {
+      "file": "packages/cli-shared/src/features/github/status.ts",
+      "exports": ["statusColor", "statusIcon"],
+    },
+    {
+      "file": "packages/cli-shared/src/features/worktrees/git.ts",
+      "exports": ["getWorktreePaths"],
+    },
+    { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
+    { "file": "packages/cli-shared/src/hooks/useInputLock.ts", "exports": ["useInputLock"] },
+    {
+      "file": "packages/cli-shared/src/hooks/useMenuNavigation.ts",
+      "exports": ["useMenuNavigation"],
+    },
+    { "file": "packages/cli-shared/src/hooks/usePatchState.ts", "exports": ["usePatchState"] },
+    { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
+    { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
+    {
+      "file": "packages/cli-shared/src/managed/client.ts",
+      "exports": ["managedClient", "providerMaintenance"],
+    },
+    {
+      "file": "packages/cli-shared/src/managed/generic-provider.ts",
+      "exports": ["genericProvider"],
+    },
+    {
+      "file": "packages/cli-shared/src/managed/plan.ts",
+      "exports": ["getPackageBinaryCommand", "getPackageManager"],
+    },
+    {
+      "file": "packages/cli-shared/src/managed/provider.ts",
+      "exports": ["ContainerPlan", "Launch", "ManagedError", "ManagedProvider", "PROXY_HOST"],
+    },
+    {
+      "file": "packages/cli-shared/src/managed/workspaces/maintenance.ts",
+      "exports": [
+        "acquireWorkspaceMaintenance",
+        "acquireWorkspaceProfile",
+        "getWorkspaceStateDirectory",
+      ],
+    },
+    {
+      "file": "packages/cli-shared/src/managed/workspaces/services.ts",
+      "exports": ["describeWorkspace", "foregroundPhone"],
+    },
+    {
+      "file": "packages/cli-shared/src/query-client.ts",
+      "exports": ["queryClient", "resultQuery"],
+    },
+    {
+      "file": "packages/cli-shared/src/theme/colors.ts",
+      "exports": ["CliColor", "CliColors", "colors", "currentColors", "providerColors", "useHex"],
+    },
+    { "file": "packages/cli-shared/src/theme/icons.ts", "exports": ["icons"] },
+    { "file": "packages/cli-shared/src/theme/markdown.ts", "exports": ["useMarkdownSyntaxStyle"] },
+    { "file": "packages/cli-shared/src/timers.fixture.ts", "exports": ["advanceTime"] },
+    { "file": "packages/cli-shared/src/types/common.ts", "exports": ["NavigationRestore"] },
+    { "file": "packages/cli-shared/src/types/result.ts", "exports": ["Result", "resultData"] },
+    { "file": "packages/cli-shared/src/types/view.ts", "exports": ["View"] },
+    { "file": "packages/cli-shared/src/utils/json-file.ts", "exports": ["withJsonFileLock"] },
+    { "file": "packages/cli-shared/src/utils/json-request.ts", "exports": ["readJsonRequest"] },
+    {
+      "file": "packages/cli-shared/src/utils/keybind-sequences.ts",
+      "exports": [
+        "LEADER_KEY",
+        "SEQUENCE_TIMEOUT",
+        "SequenceBuffer",
+        "getCompletions",
+        "getGroupTitle",
+        "leaderTree",
+        "processKeybind",
+      ],
+    },
+    {
+      "file": "packages/cli-shared/src/utils/navigation-restore.ts",
+      "exports": ["restoreIndex", "restoreValue"],
+    },
+    { "file": "packages/cli-shared/src/utils/package-json.ts", "exports": ["readPackageJson"] },
+    {
+      "file": "packages/cli-shared/src/utils/ports.ts",
+      "exports": ["isPortFree", "listeningScript", "waitUntilListening"],
+    },
+    { "file": "packages/cli-shared/src/utils/relative-time.ts", "exports": ["relativeTime"] },
+    {
+      "file": "packages/cli-shared/src/utils/shell.ts",
+      "exports": ["runCapture", "runForeground"],
+    },
+    { "file": "packages/cli-shared/src/utils/strip-html.ts", "exports": ["stripHtml"] },
+    {
+      "file": "packages/cli-shared/src/utils/tmux.ts",
+      "exports": ["getCurrentPaneId", "isInsideTmux", "tmuxSplitAndRun"],
+    },
+    {
+      "file": "packages/cli-shared/src/views/github/GithubLogContent.tsx",
+      "exports": ["GithubLogLines"],
+    },
+    {
+      "file": "packages/cli-shared/src/views/github/log-viewer/logic.ts",
+      "exports": ["useGithubLogLines"],
+    },
+    { "file": "packages/cli-shared/src/views/worktrees/LoadRefs.tsx", "exports": ["LoadRefs"] },
+    { "file": "packages/cli-shared/src/views/worktrees/NameInput.tsx", "exports": ["NameInput"] },
+    {
+      "file": "packages/cli-shared/src/views/worktrees/step-actions.ts",
+      "exports": [
+        "createErrorStepHandler",
+        "createLoadedRefsStepHandler",
+        "createScopeStepHandler",
+      ],
+    },
+    {
+      "file": "packages/shared/src/deploy.ts",
+      "exports": [
+        "DEPLOY_LIMITS",
+        "DeployAppKind",
+        "DeployDispatch",
+        "DeployJsonEvent",
+        "DeployJsonEventSchema",
+        "DeployJsonRequest",
+        "DeployJsonRequestSchema",
+        "DeploySelection",
+      ],
+    },
+    { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
+    { "file": "packages/shared/src/github.ts", "exports": ["GithubPull"] },
+    {
+      "file": "packages/shared/src/jira-issues.ts",
+      "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
+    },
+    {
+      "file": "packages/shared/src/jira-panel.ts",
+      "exports": [
+        "DEFAULT_JIRA_BOARD",
+        "JiraIssue",
+        "JiraIssueDetail",
+        "boardStatusNames",
+        "jiraBoardJql",
+        "jiraProjectJql",
+      ],
+    },
+    { "file": "packages/shared/src/json-shape.ts", "exports": ["list"] },
+    { "file": "packages/shared/src/managed-protocol.ts", "exports": ["ManagedEndpoint"] },
+    { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
+    { "file": "packages/shared/src/shell-quote.ts", "exports": ["shellWord", "singleQuote"] },
+    { "file": "packages/testing/src/eventually.fixture.ts", "exports": ["eventually"] },
+  ],
+  "minimumVersion": "3.31.0",
+  // apps/app/src/build and apps/frame/build are hand-written tooling, not output, so lift them out of
+  // the default **/build/** ignore.
+  // apps/app/perf/ holds the bench's build output and results.
+  // apps/app/e2e/.build is the end-to-end run's production build.
+  "ignorePatterns": [
+    "!apps/app/src/build/**",
+    "!apps/frame/build/**",
+    "apps/app/perf/**",
+    "apps/app/e2e/.build/**",
+  ],
+  "rules": {
+    // tooling/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.
+    "boundary-violation": "off",
+  },
+  "ignoreDependencies": [
+    // Copilot's language server ships as each platform's native binary, found by name at runtime.
+    "@github/copilot-language-server-*",
+    // The device hub resolves it by name at runtime, and the desktop app stages its files.
+    "expo-device-hub",
+    // The site's tsconfig.json loads it as a plugin for its type check.
+    "@astrojs/ts-content-mapper",
+  ],
+  "duplicates": {
+    // Tests and fixtures repeat their setup on purpose so each reads on its own.
+    "ignore": [
+      "**/*.test.{ts,tsx}",
+      "**/*.fixture.{ts,tsx}",
+      "**/*.bench.ts",
+      "**/*.e2e.ts",
+      "**/*.visual.ts",
+      "**/*.browser.ts",
+    ],
+  },
+  "health": {
+    // Test suites and fixtures are scaffolding, but remain in the graph for coverage and dead-code checks.
+    "ignore": [
+      "**/*.test.{ts,tsx}",
+      "**/*.fixture.{ts,tsx}",
+      "**/*.bench.ts",
+      "**/*.e2e.ts",
+      "**/*.visual.ts",
+      "**/*.browser.ts",
+      "apps/cli/tests/**",
+      "packages/cli-shared/tests/**",
+    ],
+    "maxCyclomatic": 35,
+    "maxCognitive": 30,
+    // Untested code gets a lower ceiling: 500 is about cyclomatic 22 with no test running it.
+    "maxCrap": 500,
+    "thresholdOverrides": [
+      {
+        "files": ["apps/browser-extension/src/control/dom.ts"],
+        "functions": ["controlDom"],
+        "maxCyclomatic": 80,
+        "maxCognitive": 80,
+        "reason": "Chrome serializes it into the page through executeScript, so it can't call module helpers.",
+      },
+      {
+        "files": ["apps/browser-extension/src/control/controller.ts"],
+        "functions": ["execute"],
+        "maxCognitive": 45,
+        "reason": "One dispatch whose authority checks must sit between each await; splitting it hides that order.",
+      },
+      {
+        "files": ["apps/browser-extension/src/connection/backend.ts"],
+        "functions": ["request"],
+        "maxCognitive": 40,
+        "reason": "Maps each backend status to its message in one place.",
+      },
+      {
+        "files": ["apps/app/src/demo/integrations.ts"],
+        "functions": ["demoGh"],
+        "maxCrap": 700,
+        "reason": "The demo's stand-in gh: a flat list of argument cases that only the demo runs.",
+      },
+    ],
+  },
+  "framework": [
+    {
+      "name": "visor-electrobun",
+      "enablers": ["electrobun"],
+      "entryPoints": [
+        "apps/app/desktop/main.ts",
+        "apps/app/desktop/post-build.ts",
+        "apps/app/desktop/verify-sdk.ts",
+        // main.ts imports the native host lazily and the startup test swaps in its fixture.
+        "apps/app/desktop/electrobun-host.ts",
+        "apps/app/desktop/startup-entry.fixture.ts",
+      ],
+      "configPatterns": ["apps/app/electrobun.config.ts", "apps/app/hutch.config.ts"],
+    },
+    {
+      "name": "visor-rust-react-compiler",
+      "enablers": ["@vitejs/plugin-react"],
+      // Vite loads the native compiler through its plugin, not application imports.
+      "toolingDependencies": ["oxc-transform-react"],
+    },
+    {
+      "name": "visor-react-doctor",
+      "enablers": ["oxlint-plugin-react-doctor"],
+      "configPatterns": ["doctor.config.mjs"],
+      // Lint loads its rules in tooling/lint.ts.
+      "toolingDependencies": ["oxlint-plugin-react-doctor"],
+    },
+    {
+      "name": "visor-diff-highlighter",
+      "enablers": ["@pierre/diffs"],
+      // Vite's shiki alias supplies this module to the external diff renderer.
+      "entryPoints": ["packages/editor/src/code-view/shiki.ts"],
+    },
+    {
+      "name": "visor-devcontainers",
+      "enablers": ["@devcontainers/cli"],
+      // managed/containers/run.ts resolves the pinned CLI with createRequire, then runs its binary.
+      "toolingDependencies": ["@devcontainers/cli"],
+    },
+    {
+      "name": "visor-typescript-server",
+      "enablers": ["typescript"],
+      // Code's language server runs this package's native binary, found by name at runtime.
+      "toolingDependencies": ["typescript"],
+    },
+    {
+      "name": "visor-devtools",
+      "enablers": ["@tanstack/react-devtools"],
+      // Only the dev server loads apps/app/src/web/devtools, so production never imports these.
+      "toolingDependencies": [
+        "@tanstack/react-devtools",
+        "@tanstack/react-form-devtools",
+        "@tanstack/react-pacer-devtools",
+        "@tanstack/react-query-devtools",
+        "@tanstack/react-router-devtools",
+      ],
+    },
+  ],
+}

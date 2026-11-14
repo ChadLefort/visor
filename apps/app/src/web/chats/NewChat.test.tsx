@@ -1,0 +1,698 @@
+/** @jest-environment happy-dom */
+import { expect, it } from 'bun:test';
+
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { Dashboard } from '@visor/shared/dashboard';
+import type { Project } from '@visor/shared/types';
+
+import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
+import type { DesktopBrowserBridge } from '@/desktop/interactions';
+import { fixtureEvent } from '@/web/calendar/event.fixture';
+import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '@/web/router/search';
+import { renderWebComponent } from '@/web/testing/render.fixture';
+import { todo } from '@/web/todos/todo.fixture';
+
+import { recentFolders } from './links/folders';
+import { NewChat } from './NewChat';
+
+const working = () => document.querySelector('.message-partial[role=status]');
+
+const luna = {
+  provider: 'openai-codex',
+  id: 'gpt-6-luna',
+  name: 'GPT-6 Luna',
+  contextWindow: 272_000,
+  thinkingLevels: ['off', 'high'],
+};
+
+// The new chat's default is Luna, whose provider isn't signed in here.
+const unavailableModel = (path: string) => {
+  if (path === '/api/models/available')
+    return Response.json({
+      models: [luna, { ...luna, provider: 'anthropic', id: 'claude-opus-5-5', name: 'Opus' }],
+      runnable: ['anthropic/claude-opus-5-5'],
+      availability: 'available',
+      workspace: { path: null, branch: null },
+    });
+
+  if (path === '/api/chat-agent')
+    return Response.json({
+      settings: { provider: luna.provider, modelId: luna.id, thinkingLevel: 'high' },
+      usage: { state: 'unavailable', account: null },
+    });
+
+  return undefined;
+};
+
+// Holds the chat's creation until the test answers it, and answers everything else as empty.
+type Options = {
+  desktop?: DesktopBrowserBridge;
+  answerModels?: (path: string) => Response | Promise<Response> | undefined;
+  /** Answers the other APIs a test needs, like a project's worktrees or the owner's pull requests. */
+  answerApi?: (path: string, url: URL) => Response | Promise<Response> | undefined;
+  link?: string;
+  project?: Project;
+  dashboard?: Dashboard;
+};
+
+const open = async ({
+  answerModels,
+  answerApi,
+  link,
+  project,
+  dashboard,
+  desktop,
+}: Options = {}) => {
+  const created: string[] = [];
+  const bodies: unknown[] = [];
+  const answers: ((response: Response) => void)[] = [];
+  const search = new URLSearchParams({ prompt: 'Force push now', ...(link ? { link } : {}) });
+
+  const view = await renderWebComponent(
+    <NewChat project={project} onCreated={(key) => created.push(key)} />,
+    {
+      route: `/?${search}`,
+      validateSearch: DashboardSearchSchema,
+      ...(dashboard ? { dashboard } : {}),
+      ...(desktop ? { desktop } : {}),
+      handleRequest: async (request) => {
+        const path = new URL(request.url).pathname;
+
+        if (path === '/api/session')
+          return Response.json({
+            authenticated: true,
+            requiresAuth: true,
+            owner: { id: 'owner', username: 'owner', name: 'Owner' },
+          });
+
+        if (path === '/api/chats' && request.method === 'POST') {
+          bodies.push(await request.json());
+
+          return new Promise<Response>((resolve) => answers.push(resolve));
+        }
+
+        const models = answerModels?.(path) ?? answerApi?.(path, new URL(request.url));
+
+        if (models) return models;
+
+        return Response.json({ error: 'Not in this test.' }, { status: 404 });
+      },
+    },
+  );
+
+  const text = () => document.querySelector('.composer .cm-content')?.textContent;
+
+  await waitFor(() => expect(text()).toBe('Force push now'));
+
+  const send = async () => {
+    await view.user.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+  };
+
+  return {
+    ...view,
+    created,
+    bodies,
+    text,
+    send,
+    answer: (response: Response) => answers.shift()?.(response),
+  };
+};
+
+it('shows the first message and the turn starting as soon as it is sent, until the chat opens', async () => {
+  const page = await open();
+
+  await page.send();
+
+  // The splash gives way to the message as the chat will show it, with the usual status.
+  expect(screen.getByText('Force push now')).toBeTruthy();
+  expect(working()?.textContent).toContain('waiting for the model');
+  expect(page.text()).not.toContain('Force push now');
+
+  page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
+
+  await waitFor(() => expect(page.created).toEqual(['chat-new']));
+  expect(screen.getByText('Force push now')).toBeTruthy();
+});
+
+it('puts the message back in the box when the chat cannot start', async () => {
+  const page = await open();
+
+  await page.send();
+  page.answer(Response.json({ error: 'Visor is restarting.' }, { status: 503 }));
+
+  expect(await screen.findByText(/Visor is restarting/)).toBeTruthy();
+  expect(page.text()).toBe('Force push now');
+  expect(working()).toBeNull();
+  expect(page.created).toEqual([]);
+});
+
+it("opens the model picker rather than start on a model that can't run, without a banner", async () => {
+  const page = await open({ answerModels: unavailableModel });
+  const send = await screen.findByRole('button', { name: 'Pick another model to send' });
+
+  // The chip says it, so the box has no banner of its own.
+  expect(screen.getByRole('button', { name: /GPT-6 Luna, unavailable/ })).toBeTruthy();
+  expect(document.querySelector('.model-unavailable')).toBeNull();
+
+  await page.user.click(send);
+
+  const dialog = await screen.findByRole('dialog');
+
+  expect(dialog.querySelector('.model-picker-alert strong')?.textContent).toBe(
+    'GPT-6 Luna is unavailable',
+  );
+  // Opening it reads why.
+  expect(
+    (dialog.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent),
+  ).toEqual(['GPT-6 Luna is unavailable', "OpenAI isn't signed in here, or no longer offers it."]);
+  expect(page.text()).toBe('Force push now');
+  expect(working()).toBeNull();
+  expect(page.created).toEqual([]);
+});
+
+it('starts a chat from a pull request linked to it, in a project or not', async () => {
+  const pull = 'https://github.com/acme/bookshop/pull/1329';
+
+  for (const project of [undefined, { name: 'bookshop', path: '/repos/bookshop' }]) {
+    const page = await open({ link: pull, project });
+
+    expect(screen.getByRole('link', { name: 'Pull request bookshop#1329' })).toBeTruthy();
+    await page.send();
+    expect(page.bodies).toEqual([
+      expect.objectContaining({
+        links: { pullRequest: pull },
+        ...(project ? { folder: project.path } : {}),
+      }),
+    ]);
+    page.unmount();
+  }
+});
+
+it("starts the chat as usual when the picker can't open yet, for the server to say why", async () => {
+  const refused = {
+    provider: luna.provider,
+    modelId: luna.id,
+    kind: 'refused' as const,
+    reason: 'OpenAI refused it (subscription)',
+    since: '2026-11-09T08:00:00.000Z',
+  };
+
+  // The catalog never comes, so there's no picker to open, but the dashboard says Luna was refused.
+  const page = await open({
+    answerModels: (path) =>
+      path === '/api/models/available' ? new Promise<Response>(() => {}) : unavailableModel(path),
+    dashboard: { ...dashboard, modelAvailability: { marks: [refused], fallbacks: [] } },
+  });
+
+  await screen.findByRole('button', { name: 'Pick another model to send' });
+  await page.user.click(screen.getByRole('button', { name: 'Pick another model to send' }));
+  await waitFor(() => expect(page.bodies).toHaveLength(1));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+const bookshop = { name: 'bookshop', path: '/repos/bookshop' };
+const worktreePath = '/repos/.worktrees/PROJ-5334';
+const prUrl = 'https://github.com/acme/bookshop/pull/1329';
+
+const worktrees = [
+  {
+    path: worktreePath,
+    branch: 'PROJ-5334-settings-update',
+    ticket: 'PROJ-5334',
+    usedAt: '2026-11-10T10:00:00.000Z',
+  },
+  { path: '/repos/.worktrees/spike', branch: 'spike' },
+];
+
+const openPull = {
+  repository: 'acme/bookshop',
+  number: 1329,
+  title: 'Resources update',
+  url: prUrl,
+  author: 'owner',
+  draft: false,
+  state: 'open',
+  branch: 'PROJ-5334-settings-update',
+  base: 'main',
+  additions: 1,
+  deletions: 1,
+  review: 'approved',
+  mergeable: 'mergeable',
+  checks: 'passed',
+  labels: [],
+  updatedAt: '2026-11-10T10:00:00.000Z',
+};
+
+// A project with worktrees, whose owner's pull requests come when the test says.
+const openProject = async (extra?: (path: string) => Response | undefined) => {
+  const pulls: ((response: Response) => void)[] = [];
+
+  const page = await open({
+    project: bookshop,
+    answerApi: (path) => {
+      if (path === '/api/repositories/worktrees') return Response.json(worktrees);
+
+      if (path === '/api/github/pulls')
+        return new Promise<Response>((resolve) => pulls.push(resolve));
+
+      return extra?.(path);
+    },
+  });
+
+  const answerPulls = (authored: unknown[]) =>
+    pulls
+      .splice(0)
+      .forEach((resolve) => resolve(Response.json({ login: 'owner', authored, reviewing: [] })));
+
+  const where = (label: string) =>
+    screen.getByRole('button', { name: `Where Visor edits: ${label}` });
+
+  const pick = async (from: string, option: string) => {
+    // The chips wait for the session, as the message box does.
+    await waitFor(() => expect(where(from).hasAttribute('disabled')).toBe(false));
+
+    const menu = page.aria.createTester('Menu', { root: where(from), interactionType: 'mouse' });
+
+    await menu.open();
+
+    const item = await waitFor(() => {
+      const found = menu.getOptions().find((row) => row.textContent?.includes(option));
+
+      if (!found) throw new Error(`${option} isn't in the menu.`);
+
+      return found;
+    });
+
+    await page.user.click(item);
+  };
+
+  return { ...page, answerPulls, where, pick };
+};
+
+it('starts a project chat in a new worktree or back in its folder from the Where chip', async () => {
+  const page = await openProject();
+
+  await page.pick('In the folder', 'New worktree');
+  expect(page.where('New worktree')).toBeTruthy();
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({ folder: bookshop.path, mode: 'worktree' }),
+  ]);
+  expect(page.bodies[0]).not.toHaveProperty('links');
+});
+
+it("links a picked worktree's ticket at once, and sends without waiting for its pull request", async () => {
+  const page = await openProject();
+
+  await page.pick('In the folder', 'PROJ-5334-settings-update');
+
+  expect(page.where('PROJ-5334-settings-update')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toContain('finding PR…');
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      folder: bookshop.path,
+      mode: 'worktree',
+      worktree: worktreePath,
+      links: { linkedTicket: { key: 'PROJ-5334' } },
+    }),
+  ]);
+});
+
+it("adds a worktree's open pull request once GitHub answers, and Backspace drops a chip", async () => {
+  const page = await openProject();
+
+  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  page.answerPulls([openPull]);
+
+  const pull = await screen.findByRole('link', { name: /^Pull request bookshop#1329/ });
+
+  expect(screen.queryByText('finding PR…')).toBeNull();
+
+  const ticket = screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' });
+
+  act(() => ticket.focus());
+  await page.user.keyboard('{Backspace}');
+  expect(screen.queryByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeNull();
+  // Focus moves to the chip beside it rather than leaving the row.
+  expect(document.activeElement?.closest('.link-chips')).toBeTruthy();
+  expect(pull.isConnected).toBe(true);
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      folder: bookshop.path,
+      worktree: worktreePath,
+      links: { pullRequest: prUrl },
+    }),
+  ]);
+});
+
+it('drops a pull request with its ×, and leaving the worktree takes its ticket too', async () => {
+  const page = await openProject();
+
+  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  page.answerPulls([openPull]);
+  await page.user.click(
+    await screen.findByRole('button', { name: /^Remove link to Pull request bookshop#1329/ }),
+  );
+  expect(screen.queryByRole('link', { name: /^Pull request/ })).toBeNull();
+  // A removed pull request stays off, though GitHub still knows it.
+  expect(screen.queryByText('finding PR…')).toBeNull();
+
+  await page.pick('PROJ-5334-settings-update', 'In the folder');
+  expect(screen.queryByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeNull();
+
+  await page.send();
+  expect(page.bodies).toEqual([expect.objectContaining({ folder: bookshop.path, mode: 'folder' })]);
+  expect(page.bodies[0]).not.toHaveProperty('links');
+});
+
+it('links a ticket picked from + Link, from the board before any search', async () => {
+  const page = await openProject((path) =>
+    path === '/api/jira/issues/board'
+      ? Response.json([
+          {
+            key: 'PROJ-5340',
+            summary: 'Filter settings by section',
+            status: 'To Do',
+            statusCategory: 'new',
+            type: 'Story',
+            priority: 'Medium',
+            updated: '2026-11-10T10:00:00.000Z',
+          },
+        ])
+      : undefined,
+  );
+
+  const add = screen.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' });
+
+  await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
+  await page.user.click(add);
+  await page.user.click(await screen.findByRole('menuitem', { name: /PROJ-5340/ }));
+
+  expect(screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5340' })).toBeTruthy();
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      links: { linkedTicket: { key: 'PROJ-5340', summary: 'Filter settings by section' } },
+    }),
+  ]);
+});
+
+const plan = {
+  ...todo,
+  id: 'todo-11111111-1234-4234-8234-123456789abc',
+  title: 'Plan the release',
+};
+
+const notes = {
+  ...todo,
+  id: 'todo-22222222-1234-4234-8234-123456789abc',
+  title: 'Write the notes',
+};
+
+// A new chat with two open to-dos on the dashboard, started from `link` when there is one.
+const openWithTodos = (link?: string) =>
+  open({ link, dashboard: { ...dashboard, todos: [plan, notes] } });
+
+const linkRow = () => screen.getByRole('group', { name: 'Where and links' });
+
+const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
+  const add = screen.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' });
+
+  await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
+  await page.user.click(add);
+};
+
+const todoItem = (title: string) => screen.findByRole('menuitem', { name: new RegExp(title) });
+
+it('shows a to-do the chat was started from as a chip in the Link row, marked in + Link', async () => {
+  const page = await openWithTodos(plan.id);
+  const removes = screen.getAllByRole('button', { name: 'Remove link to Plan the release' });
+
+  // The one chip is the Link row's; nothing under the greeting shows it.
+  expect(removes).toHaveLength(1);
+  expect(linkRow().contains(removes[0] ?? null)).toBe(true);
+
+  await openPicker(page);
+
+  const linked = await todoItem('Plan the release');
+
+  expect(linked.textContent).toContain('Linked');
+  expect(linked.getAttribute('aria-disabled')).toBe('true');
+  expect((await todoItem('Write the notes')).getAttribute('aria-disabled')).toBeNull();
+  await page.user.keyboard('{Escape}');
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({ planningSource: { kind: 'todo', id: plan.id } }),
+  ]);
+  expect(page.bodies[0]).not.toHaveProperty('links');
+});
+
+it('removing a linked to-do takes it out of the row, + Link and the chat it starts', async () => {
+  const page = await openWithTodos(plan.id);
+
+  await page.user.click(screen.getByRole('button', { name: 'Remove link to Plan the release' }));
+  expect(within(linkRow()).queryByText('Plan the release')).toBeNull();
+
+  await openPicker(page);
+
+  const item = await todoItem('Plan the release');
+
+  expect(item.textContent).not.toContain('Linked');
+  expect(item.getAttribute('aria-disabled')).toBeNull();
+  await page.user.keyboard('{Escape}');
+
+  await page.send();
+  expect(page.bodies[0]).not.toHaveProperty('planningSource');
+});
+
+it('links a to-do picked from + Link as the same chip, beside a ticket, and a second replaces it', async () => {
+  const page = await openWithTodos('PROJ-42');
+
+  await openPicker(page);
+  await page.user.click(await todoItem('Plan the release'));
+  expect(screen.getByRole('button', { name: 'Remove link to Plan the release' })).toBeTruthy();
+
+  await openPicker(page);
+  await page.user.click(await todoItem('Write the notes'));
+  expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
+  expect(
+    within(linkRow())
+      .getAllByRole('button', { name: /^Remove link to / })
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual(['Remove link to Write the notes', 'Remove link to Jira ticket PROJ-42']);
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      links: { linkedTicket: { key: 'PROJ-42' } },
+      planningSource: { kind: 'todo', id: notes.id },
+    }),
+  ]);
+});
+
+it('links an event picked from + Link in place of a to-do, and starts the chat from it', async () => {
+  const start = new Date(Date.now() + 86_400_000);
+
+  start.setUTCMinutes(0, 0, 0);
+
+  const event = {
+    ...fixtureEvent,
+    title: 'Release review',
+    time: {
+      kind: 'timed' as const,
+      start: start.toISOString(),
+      end: new Date(start.getTime() + 3_600_000).toISOString(),
+      timeZone: 'UTC',
+    },
+  };
+
+  const page = await open({
+    link: plan.id,
+    dashboard: { ...dashboard, todos: [plan, notes] },
+    answerApi: (path) => {
+      if (path === '/api/calendar/sources') return Response.json({ events: [event], home: [] });
+
+      return path === `/api/calendar/${event.id}` ? Response.json(event) : undefined;
+    },
+  });
+
+  await openPicker(page);
+
+  const item = await screen.findByRole('menuitem', { name: /Release review/ });
+
+  expect(item.closest('[role="group"]')?.firstChild?.textContent).toBe('Events');
+  await page.user.click(item);
+  expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
+  expect(
+    await within(linkRow()).findByRole('button', { name: 'Remove link to Release review' }),
+  ).toBeTruthy();
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({ planningSource: { kind: 'event', id: event.id } }),
+  ]);
+});
+
+// A chat outside projects, whose folder suggestions and checks the test answers: ~/.ssh is refused.
+const openGlobal = async (desktop?: Options['desktop']) => {
+  const checked: string[] = [];
+
+  const page = await open({
+    ...(desktop ? { desktop } : {}),
+    answerApi: (path, url) => {
+      if (path === '/api/folders')
+        return Response.json([{ path: '/home/owner/homelab', label: '~/homelab' }]);
+
+      if (path !== '/api/folders/check') return undefined;
+
+      const folder = url.searchParams.get('path') ?? '';
+
+      checked.push(folder);
+
+      return folder.includes('.ssh')
+        ? Response.json(
+            {
+              error:
+                'Hidden folders and ~/Library hold settings and secrets, so nothing works there.',
+            },
+            { status: 400 },
+          )
+        : Response.json({
+            path: folder.replace('~', '/home/owner'),
+            label: folder.replace('/home/owner', '~'),
+          });
+    },
+  });
+
+  return { ...page, checked };
+};
+
+const globalWhere = (label: string) =>
+  screen.getByRole('button', { name: `Where Visor works: ${label}` });
+
+const openGlobalMenu = async (page: Awaited<ReturnType<typeof open>>, label: string) => {
+  await waitFor(() => expect(globalWhere(label).hasAttribute('disabled')).toBe(false));
+
+  const menu = page.aria.createTester('Menu', {
+    root: globalWhere(label),
+    interactionType: 'mouse',
+  });
+
+  await menu.open();
+
+  return menu;
+};
+
+const pressItem = async (
+  page: Awaited<ReturnType<typeof open>>,
+  menu: Awaited<ReturnType<typeof openGlobalMenu>>,
+  text: string,
+) => {
+  const item = menu.getOptions().find((row) => row.textContent?.includes(text));
+
+  if (!item) throw new Error(`${text} isn't in the menu.`);
+
+  await page.user.click(item);
+};
+
+it('starts a chat outside projects in a folder typed with suggestions, and remembers it', async () => {
+  const page = await openGlobal();
+
+  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+  expect(await screen.findByRole('searchbox', { name: 'Folder path' })).toBeTruthy();
+  await page.user.click(await screen.findByRole('menuitem', { name: '~/homelab' }));
+
+  await waitFor(() => expect(globalWhere('homelab')).toBeTruthy());
+  expect(page.checked).toEqual(['/home/owner/homelab']);
+
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({ folder: '/home/owner/homelab', mode: 'folder' }),
+  ]);
+  page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
+  await waitFor(() => expect(recentFolders.getState().paths).toEqual(['/home/owner/homelab']));
+  // With its label from ~/, as the chooser reads it.
+  expect(recentFolders.getState().labels).toEqual({ '/home/owner/homelab': '~/homelab' });
+});
+
+it('says why a folder is refused, and keeps the chat where it was', async () => {
+  const page = await openGlobal();
+
+  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+
+  const field = await screen.findByRole('searchbox', { name: 'Folder path' });
+
+  act(() => field.focus());
+  fireEvent.change(field, { target: { value: '~/.ssh' } });
+  await page.user.keyboard('{Enter}');
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Hidden folders');
+  expect(globalWhere('No folder')).toBeTruthy();
+
+  // Closed, the reason stays by the chip until the place changes.
+  // The first Escape empties the field, the second closes the chooser.
+  await page.user.keyboard('{Escape}{Escape}');
+  await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
+  expect(screen.getByRole('alert').textContent).toContain('Hidden folders');
+  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'No folder');
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});
+
+it('choosing again clears the last refusal', async () => {
+  const page = await openGlobal();
+
+  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+
+  const field = await screen.findByRole('searchbox', { name: 'Folder path' });
+
+  act(() => field.focus());
+  fireEvent.change(field, { target: { value: '~/.ssh' } });
+  await page.user.keyboard('{Enter}');
+  await screen.findByRole('alert');
+  // The first Escape empties the field, the second closes the chooser.
+  await page.user.keyboard('{Escape}{Escape}');
+  await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
+
+  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+  await screen.findByRole('searchbox', { name: 'Folder path' });
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it("lists recent folders, and uses the desktop app's folder dialog in place of typing", async () => {
+  act(() =>
+    recentFolders.setState({
+      paths: ['/home/owner/notes'],
+      labels: { '/home/owner/notes': '~/notes' },
+    }),
+  );
+
+  const page = await openGlobal(fakeDesktopBridge({ chooseFolder: async () => '/home/owner/lab' }));
+
+  const menu = await openGlobalMenu(page, 'No folder');
+
+  expect(menu.getMenu()?.textContent).toContain('Recent folders');
+  expect(
+    menu
+      .getOptions()
+      .find((row) => row.textContent?.includes('notes'))
+      ?.querySelector('[slot="description"]')?.textContent,
+  ).toBe('~/notes');
+  await pressItem(page, menu, 'Choose folder…');
+
+  await waitFor(() => expect(globalWhere('lab')).toBeTruthy());
+  expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull();
+
+  await pressItem(page, await openGlobalMenu(page, 'lab'), 'notes');
+  expect(globalWhere('notes')).toBeTruthy();
+});

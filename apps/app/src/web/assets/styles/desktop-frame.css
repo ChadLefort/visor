@@ -1,0 +1,141 @@
+/*
+ * The Mac app's window has no title bar (see desktop/electrobun-host.ts). Its buttons sit over
+ * the top left, so the row there leaves them room, and the top rows drag the window.
+ */
+:root[data-desktop-frame] {
+  /* The buttons and their 20px inset, as FRAME_BUTTONS in desktop/electrobun-host.ts puts them. */
+  --frame-buttons: 94px;
+
+  /* How far the buttons reach into a row that covers the whole window. */
+  --frame-left: var(--frame-buttons);
+}
+
+/* Full-window rows clear the rail, 61px with its border, and the native buttons beside it. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame]:has(.app-shell:not(.zen-mode, [data-terminal='full']) .sidebar) {
+    --frame-left: calc(var(--frame-buttons) + 61px);
+  }
+}
+
+/* The rows that can sit at the top of the window: they drag it, while their controls stay
+   clickable. */
+:root[data-desktop-frame]
+  :is(
+    .topbar,
+    .sidebar-heading,
+    .code-toolbar,
+    .zen-mode .conversation-panel > .panel-heading,
+    .settings-heading,
+    .setup-drag,
+    .side-sheet-left .side-sheet-heading,
+    .app-shell[data-terminal='full'] .terminal-heading,
+    .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+    .diff-overlay-expanded .diff-heading,
+    .artifact-toolbar,
+    .se-bar
+  ) {
+  --electrobun-app-region: drag;
+}
+
+:root[data-desktop-frame]
+  :is(
+    .topbar,
+    .sidebar-heading,
+    .code-toolbar,
+    .zen-mode .conversation-panel > .panel-heading,
+    .settings-heading,
+    .side-sheet-left .side-sheet-heading,
+    .app-shell[data-terminal='full'] .terminal-heading,
+    .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+    .diff-overlay-expanded .diff-heading,
+    .artifact-toolbar,
+    .se-bar
+  )
+  :is(a, button, input, select, textarea, label, [role='button'], [role='combobox'], [tabindex]) {
+  --electrobun-app-region: no-drag;
+}
+
+@media (min-width: 761px) {
+  :root[data-desktop-frame] .desktop-ticket-sidebar .sidebar-work-list {
+    padding-top: 48px;
+    --electrobun-app-region: drag;
+  }
+
+  :root[data-desktop-frame] .sidebar-work-list > * {
+    --electrobun-app-region: no-drag;
+  }
+
+  :root[data-desktop-frame]
+    .app-shell:has(.sidebar[data-collapsed='true']):not(.zen-mode, .code-mode)
+    .topbar,
+  :root[data-desktop-frame] .code-mode .code-toolbar {
+    padding-left: var(--frame-buttons);
+  }
+}
+
+/* Without the sidebar, whatever row is on top makes room instead: the conversation's heading in
+   focus mode, the code toolbar, the navigation sheet sliding in from the left, and the views that
+   cover the whole window, like a maximized terminal or a full-screen diff. */
+:root[data-desktop-frame]
+  :is(
+    .zen-mode .topbar,
+    .zen-mode .conversation-panel > .panel-heading,
+    .code-mode .code-toolbar,
+    .side-sheet-left .side-sheet-heading
+  ) {
+  padding-left: var(--frame-buttons);
+}
+
+:root[data-desktop-frame]
+  :is(
+    .app-shell[data-terminal='full'] .terminal-heading,
+    .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+    .diff-overlay-expanded .diff-heading
+  ) {
+  padding-left: var(--frame-left);
+}
+
+/* The frame's screen editor covers the window: its bar starts after the buttons. */
+:root[data-desktop-frame] .se-bar {
+  padding-left: var(--frame-buttons);
+}
+
+/* The artifact viewer covers the window: its list starts below the buttons, and without the list,
+   on a narrow window, its toolbar makes room instead. */
+:root[data-desktop-frame] .artifact-list {
+  padding-top: 56px;
+}
+
+@media (max-width: 760px) {
+  :root[data-desktop-frame] .artifact-toolbar {
+    padding-left: var(--frame-buttons);
+  }
+}
+
+/* The terminal's heading is short; at the other top rows' height it centers on the buttons. */
+:root[data-desktop-frame] .app-shell[data-terminal='full'] .terminal-heading {
+  min-height: 70px;
+}
+
+@media (max-width: 760px) {
+  :root[data-desktop-frame] .app-shell .topbar {
+    padding-left: var(--frame-buttons);
+  }
+
+  /* A narrow window drops the sheet's heading, as a phone does, so its list starts below them. */
+  :root[data-desktop-frame] .side-sheet-left .side-sheet-body {
+    padding-top: 56px;
+  }
+}
+
+/* Settings' nav, expanded or collapsed to its rail, starts a row's gap below the window's buttons,
+   and a phone-width window's section heading starts after them. */
+:root[data-desktop-frame] .settings-nav {
+  padding-top: calc(48px + var(--space-3));
+}
+
+@media (max-width: 760px) {
+  :root[data-desktop-frame] .settings-page-header {
+    padding-left: calc(var(--frame-buttons) + var(--space-2));
+  }
+}

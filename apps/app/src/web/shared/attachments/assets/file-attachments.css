@@ -1,0 +1,36 @@
+.file-chip-open {
+  max-width: 280px;
+  padding-left: var(--space-2);
+  cursor: pointer;
+}
+.file-chip-open > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-chip-open svg {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+.file-chip-size {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+.file-preview {
+  width: min(1000px, 100%);
+}
+.file-preview-actions {
+  display: flex;
+  align-items: center;
+}
+.file-preview iframe {
+  width: 100%;
+  height: calc(
+    100dvh - 72px - max(var(--space-6), var(--safe-top)) - max(var(--space-6), var(--safe-bottom))
+  );
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  /* Plain text would otherwise take the app's dark scheme and draw white on this white. */
+  color-scheme: light;
+  background: #fff;
+}

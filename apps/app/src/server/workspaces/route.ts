@@ -1,0 +1,35 @@
+import { RepositoryInputSchema } from '@visor/shared/conversation';
+import { isTaskKey } from '@visor/shared/tasks/local-tasks';
+import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
+import { Hono } from 'hono';
+import * as z from 'zod';
+
+import { type ApiEnv, jsonBody, paramOf, stillSignedIn } from '@/lib/http/middleware.server';
+import { TICKET } from '@/server/conversations/paths';
+import type { Application } from '@/server/runtime/application.ts';
+
+export const createWorkspaceRoutes = (app: Application['workspaces']) =>
+  new Hono<ApiEnv>()
+    .post(`${TICKET}/workspace-runtime`, jsonBody(WorkspaceRuntimeInputSchema), async (c) =>
+      c.json(
+        await app.setWorkspaceRuntime(
+          c.req.param('key'),
+          c.req.valid('json').workspaceRuntime ?? 'host',
+        ),
+      ),
+    )
+    .post(
+      `${TICKET}/phone`,
+      paramOf(z.object({ key: z.string().refine(isTaskKey) })),
+      jsonBody(PhoneInputSchema, { limit: 1024, message: 'Choose a client service.' }),
+      stillSignedIn('Sign in to open a client on your phone.'),
+      async (c) =>
+        c.json(
+          await app.phone(c.req.valid('param').key, c.req.valid('json').service, c.req.raw.signal),
+        ),
+    )
+    .post(
+      `${TICKET}/repository`,
+      jsonBody(RepositoryInputSchema, { message: 'Choose a repository.' }),
+      async (c) => c.json(await app.setRepository(c.req.param('key'), c.req.valid('json'))),
+    );

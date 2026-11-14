@@ -1,0 +1,102 @@
+# Dependencies and downloaded toolchains
+node_modules/
+.hutch/
+.tools/
+.research/
+
+# Web and native build output
+/apps/app/dist/
+/apps/browser-extension/dist/
+/apps/frame/dist/
+/apps/frame/android/build/
+/apps/site/dist/
+/apps/site/.wrangler/
+/apps/site/.astro/
+/apps/app/build/
+/apps/app/out/
+.output/
+.tanstack/
+/apps/app/desktop-stage/
+/apps/app/desktop-build/
+/apps/app/desktop-artifacts/
+/apps/app/desktop-release/
+/apps/app/artifacts/
+/apps/app/src/routeTree.gen.ts
+*.tsbuildinfo
+*.app/
+*.dmg
+*.pkg
+*.ipa
+*.dSYM/
+
+# Local environment and credentials
+.env
+.env.*
+*.env
+*.env.*
+.direnv/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local profiles, session exports and database backups
+.data/
+/backups/
+/sessions/
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+*.db3
+*.db3-*
+*.db3.*
+
+# Test reports, coverage and runtime artifacts
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+*.log
+*.pid
+*.pid.lock
+*.cpuprofile
+*.heapprofile
+*.heapsnapshot
+
+# Tool caches and temporary files
+.cache/
+.vite/
+.bun/
+/Library/Caches/
+/tmp/
+/temp/
+*.tmp
+*.temp
+
+# OS and editor local files
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Compiled workspace programs
+/apps/cli/dist/
+
+# Static component documentation
+/apps/app/storybook-static/
+
+# Benchmark builds and results; apps/app/perf/baseline.json is committed
+/apps/app/perf/build/
+/apps/app/perf/results/
+
+# The production build the end-to-end run serves
+/apps/app/e2e/.build/

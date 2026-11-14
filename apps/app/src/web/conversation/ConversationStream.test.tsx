@@ -1,0 +1,52 @@
+/** @jest-environment happy-dom */
+import { afterEach, expect, test } from 'bun:test';
+
+import { QueryClient } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react';
+
+import { DashboardSearchSchema } from '@/web/router/search';
+import { renderWebComponent } from '@/web/testing/render.fixture';
+
+import { openFixtureStream, StreamFixture } from './ConversationStream.fixture';
+
+let stream: ReturnType<typeof openFixtureStream> | undefined;
+
+afterEach(() => {
+  stream?.close();
+  stream = undefined;
+});
+
+const count = (selector: string) => document.querySelectorAll(selector).length;
+
+const text = (selector: string) =>
+  document.querySelector(`${selector} .markdown-body`)?.textContent;
+
+test('a long reply renders fully once through reconnect, resume and settlement', async () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { enabled: false, retry: false } },
+  });
+
+  stream = openFixtureStream(queryClient);
+
+  const { streamReply, reconnectReply } = stream;
+
+  await renderWebComponent(<StreamFixture />, {
+    queryClient,
+    validateSearch: DashboardSearchSchema,
+  });
+
+  const reply = 'A streamed reply with 🛹 and quoted text. '.repeat(140);
+
+  for (let length = 200; length < reply.length; length += 200) {
+    if (length === 2800) act(reconnectReply);
+
+    act(() => streamReply(reply.slice(0, length), false));
+    await waitFor(() => expect(text('.message-partial')).toBe(reply.slice(0, length).trim()));
+    expect(count('.message-partial')).toBe(1);
+  }
+
+  act(() => streamReply(reply, true));
+  await waitFor(() => expect(text('.message-assistant')).toBe(reply.trim()));
+  expect(count('.message-assistant')).toBe(1);
+  expect(count('.message-partial')).toBe(0);
+});

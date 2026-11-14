@@ -1,0 +1,40 @@
+import { expect, it } from 'bun:test';
+
+import { SECTIONS } from './sections';
+import { searchSettings } from './settings-search';
+
+it('finds controls by their labels and pages by their search terms', () => {
+  const found = searchSettings(SECTIONS, '  to-do rem  ');
+
+  expect(found.map(({ section }) => section.id)).toEqual(['notifications']);
+  expect(found[0]?.results.map(({ label }) => label)).toEqual(['To-do reminders']);
+  expect(searchSettings(SECTIONS, 'cdp').map(({ section }) => section.id)).toEqual(['browser']);
+  expect(searchSettings(SECTIONS, '   ')).toEqual([]);
+});
+
+it('keeps a control link stable when its presentation label changes', () => {
+  const notifications = SECTIONS.find(({ id }) => id === 'notifications');
+
+  if (!notifications) throw new Error('Notifications section missing');
+
+  const renamed = {
+    ...notifications,
+    settings: [{ id: 'todoNotifications' as const, label: 'Task alerts' }],
+  };
+
+  expect(searchSettings([renamed], 'task')[0]?.results).toEqual([
+    { label: 'Task alerts', setting: 'todoNotifications' },
+  ]);
+});
+
+it('finds the workflow’s pull request and command settings as results of their own', () => {
+  const [drafts] = searchSettings(SECTIONS, 'as drafts');
+  const [commands] = searchSettings(SECTIONS, 'check the work');
+
+  expect(drafts?.results).toEqual([
+    { label: 'Open pull requests as drafts', setting: 'stages.draft' },
+  ]);
+  expect(commands?.results).toEqual([
+    { label: 'Commands that check the work', setting: 'stages.commands' },
+  ]);
+});

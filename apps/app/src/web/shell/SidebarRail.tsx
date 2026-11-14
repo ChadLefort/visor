@@ -1,0 +1,127 @@
+import { Link } from '@tanstack/react-router';
+import { FILE_TREE_ID, setFileTreeOpen, useFileTreeOpen } from '@visor/editor/browser/file-tree';
+import { railGroups } from '@visor/shared/views';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { SentinelMark } from '@visor/ui/SentinelMark';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { Settings } from 'lucide-react';
+import { Fragment } from 'react';
+import { createPortal } from 'react-dom';
+
+import { useDashboardView } from '@/web/router/workspace-state';
+import { useViews } from '@/web/views/useViews';
+import { VIEW_ICONS } from '@/web/views/view-icons';
+
+import { useExpandedRail } from './ExpandedNavigation';
+import { SidebarToggle } from './SidebarToggle';
+import type { useSidebarLayout } from './useSidebarLayout';
+
+type SidebarRailProps = {
+  contentId: string;
+  layout: ReturnType<typeof useSidebarLayout>;
+  onNavigate?: () => void;
+};
+
+const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) => {
+  const [view, setView] = useDashboardView();
+  const { order, shown } = useViews();
+
+  return (
+    <nav className="workspace-views" aria-label="Workspace views">
+      {railGroups(order, shown).map((group, index) => (
+        <Fragment key={group[0]?.id}>
+          {index > 0 && <hr className="workspace-divider" />}
+          {group.map(({ id, title, railLabel = title }) => {
+            const Icon = VIEW_ICONS[id];
+
+            return (
+              <TooltipTrigger key={id}>
+                <Button
+                  className="workspace-nav"
+                  aria-label={railLabel}
+                  aria-current={view === id ? 'page' : undefined}
+                  onPress={() => {
+                    setView(id);
+                    onNavigate?.();
+                  }}
+                >
+                  <Icon size={19} />
+                  <span>{railLabel}</span>
+                </Button>
+                <Tooltip placement="end">{railLabel}</Tooltip>
+              </TooltipTrigger>
+            );
+          })}
+        </Fragment>
+      ))}
+    </nav>
+  );
+};
+
+export const SidebarRail = (props: SidebarRailProps) => {
+  const target = useExpandedRail();
+
+  if (!target) return <SidebarRailContent {...props} />;
+
+  return createPortal(
+    <SidebarRailContent
+      {...props}
+      onNavigate={() => {
+        props.onNavigate?.();
+        target.onNavigate();
+      }}
+    />,
+    target.element,
+  );
+};
+
+// Code has no sidebar list, so the rail's toggle collapses its file tree instead.
+const FilesToggle = () => {
+  // The rail shows only on wider windows, where the tree starts open.
+  const open = useFileTreeOpen() ?? true;
+
+  return (
+    <SidebarToggle
+      contentId={FILE_TREE_ID}
+      layout={{ collapsed: !open, toggle: () => setFileTreeOpen(!open) }}
+      name="files"
+    />
+  );
+};
+
+const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps) => {
+  const [view] = useDashboardView();
+
+  return (
+    <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
+      <div className="sidebar-heading">
+        <a className="brand" href="/" aria-label="Visor home">
+          <span className="brand-icon">
+            <SentinelMark />
+          </span>
+        </a>
+        {view === 'code' ? (
+          <FilesToggle />
+        ) : (
+          <SidebarToggle contentId={contentId} layout={layout} />
+        )}
+      </div>
+      <WorkspaceViews onNavigate={onNavigate} />
+      <div className="sidebar-footer">
+        <TooltipTrigger>
+          <Link
+            to="/settings"
+            search={(previous) => previous}
+            className="sidebar-settings"
+            aria-label="Settings"
+            onClick={onNavigate}
+          >
+            <Settings size={20} />
+            <span>Settings</span>
+          </Link>
+          <Tooltip placement="end">Settings</Tooltip>
+        </TooltipTrigger>
+      </div>
+    </div>
+  );
+};

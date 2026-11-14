@@ -1,0 +1,175 @@
+import type { LSPClientConfig, Transport } from '@codemirror/lsp-client';
+import { LSP_REQUEST_TIMEOUT_MS, providerOf } from '@visor/shared/code/lsp-providers';
+import { editorApiPath } from '@visor/shared/code/paths';
+import { OkSchema } from '@visor/shared/responses';
+import { SSE_EVENTS } from '@visor/shared/transport';
+import { ApiError, request } from '@visor/ui/api';
+
+import { SessionClient } from './session-client';
+import { noteServerReason, reasonIn } from './status';
+import { fileUri } from './uri';
+
+type FolderServer = {
+  client: SessionClient;
+  ready: Promise<SessionClient | undefined>;
+  end: () => void;
+
+  holders: Set<() => void>;
+  idle?: ReturnType<typeof setTimeout>;
+};
+
+const servers = new Map<string, FolderServer>();
+
+type ClientSetup = Pick<LSPClientConfig, 'workspace' | 'extensions' | 'notificationHandlers'>;
+
+// A request the backend refuses gets its answer now rather than waiting out the timeout.
+const refusalReply = (message: string, reason: string) => {
+  const sent = JSON.parse(message) as { id?: number | string; method?: string };
+
+  return sent.id !== undefined && sent.method
+    ? JSON.stringify({ jsonrpc: '2.0', id: sent.id, error: { code: -32602, message: reason } })
+    : undefined;
+};
+
+const startServer = (
+  folder: string,
+  language: string,
+  key: string,
+  setup?: ClientSetup,
+): FolderServer => {
+  const client = new SessionClient({ rootUri: fileUri(folder), ...setup }, providerOf(language));
+
+  const source = new EventSource(
+    `${editorApiPath('lspEvents')}?${new URLSearchParams({ folder, language })}`,
+  );
+
+  const stopping = new AbortController();
+  const ready = Promise.withResolvers<SessionClient | undefined>();
+  let queue = Promise.resolve();
+  let stopped = false;
+  let session = '';
+  const deadline = setTimeout(() => server.end(), LSP_REQUEST_TIMEOUT_MS);
+
+  const server: FolderServer = {
+    client,
+    ready: ready.promise,
+    holders: new Set(),
+    end: () => {
+      if (stopped) return;
+
+      stopped = true;
+      source.close();
+      stopping.abort();
+      clearTimeout(deadline);
+      clearTimeout(server.idle);
+      servers.delete(key);
+      client.disconnect();
+      ready.resolve(undefined);
+
+      for (const stopped of server.holders) stopped();
+    },
+  };
+
+  const transport: Transport = {
+    // LSP requires edits to arrive before requests that use the changed document.
+    send: (message) => {
+      queue = queue.then(async () => {
+        if (stopped) return;
+
+        try {
+          await request(editorApiPath('lspSession').replace(':id', session), OkSchema, {
+            method: 'POST',
+            body: JSON.stringify({ message }),
+            signal: AbortSignal.any([stopping.signal, AbortSignal.timeout(LSP_REQUEST_TIMEOUT_MS)]),
+          });
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 400) {
+            server.end();
+
+            return;
+          }
+
+          const reply = refusalReply(message, error.message);
+
+          if (reply) receive?.(reply);
+        }
+      });
+    },
+    subscribe: (handler) => {
+      receive = handler;
+    },
+    unsubscribe: () => {
+      receive = undefined;
+    },
+  };
+
+  let receive: ((message: string) => void) | undefined;
+
+  source.addEventListener(SSE_EVENTS.session, ({ data }) => {
+    clearTimeout(deadline);
+    session = JSON.parse(data) as string;
+    noteServerReason(language);
+    queueMicrotask(() => ready.resolve(stopped ? undefined : client.connect(transport)));
+  });
+  source.addEventListener(SSE_EVENTS.message, ({ data }) => receive?.(JSON.parse(data) as string));
+  source.addEventListener(SSE_EVENTS.unavailable, ({ data }) => {
+    noteServerReason(language, reasonIn(data));
+    server.end();
+  });
+  source.addEventListener(SSE_EVENTS.error, server.end);
+  void client.initializing.catch(server.end);
+
+  return server;
+};
+
+const IDLE_MS = 60_000;
+
+let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+
+const stopWhileHidden = () => {
+  clearTimeout(hiddenTimer);
+
+  if (document.hidden)
+    hiddenTimer = setTimeout(() => {
+      for (const server of servers.values()) server.end();
+    }, IDLE_MS);
+};
+
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', stopWhileHidden);
+
+/**
+ * The language server for a file in this folder, started if it isn't running. It can hold a lot of
+ * memory on a big project, so it stops a minute after `release`, long enough to outlast tab switches.
+ */
+export const holdLspClient = (
+  folder: string,
+  onStopped: () => void,
+  language: string,
+  setup?: ClientSetup,
+) => {
+  const key = `${folder}\0${language}`;
+  const server = servers.get(key) ?? startServer(folder, language, key, setup);
+
+  servers.set(key, server);
+  clearTimeout(server.idle);
+  server.holders.add(onStopped);
+
+  return {
+    client: server.client,
+    ready: server.ready,
+    release: () => {
+      server.holders.delete(onStopped);
+
+      if (!server.holders.size && servers.get(key) === server)
+        server.idle = setTimeout(server.end, IDLE_MS);
+    },
+  };
+};
+
+export const stopLspServer = (folder: string, language: string) =>
+  servers.get(`${folder}\0${language}`)?.end();
+
+export const refreshFolderDiagnostics = (folder: string) => {
+  for (const [key, server] of servers)
+    if (key.startsWith(`${folder}\0`)) server.client.refreshDiagnostics();
+};

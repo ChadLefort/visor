@@ -1,0 +1,37 @@
+import { RepositoryFolderQuerySchema } from '@visor/shared/projects';
+import { Hono } from 'hono';
+
+import { type ApiEnv, parsedBody, queryOf } from '@/lib/http/middleware.server';
+import { parseEditProject, parseProjectPath, parseProjectPaths } from '@/server/chats/projects';
+
+import type { createProjectActionsView } from './project-runtime';
+
+export const createProjectRoutes = (app: ReturnType<typeof createProjectActionsView>) =>
+  new Hono<ApiEnv>()
+    .get('/projects/icon', async (c) => {
+      const folder = c.req.query('project');
+      const icon = folder && folder.length <= 4096 ? await app.projectIcon(folder) : undefined;
+
+      if (!icon) return new Response(null, { status: 404 });
+
+      return new Response(icon.bytes, {
+        headers: {
+          'Content-Type': icon.type,
+          'Cache-Control': 'private, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+        },
+      });
+    })
+    .post('/projects', parsedBody(parseProjectPaths), async (c) =>
+      c.json(await app.addProjects(c.req.valid('json'))),
+    )
+    .get('/projects/repositories', queryOf(RepositoryFolderQuerySchema), async (c) =>
+      c.json(await app.findRepositories(c.req.valid('query'))),
+    )
+    .post('/projects/edit', parsedBody(parseEditProject), async (c) =>
+      c.json(await app.editProject(c.req.valid('json'))),
+    )
+    .post('/projects/remove', parsedBody(parseProjectPath), async (c) =>
+      c.json(await app.removeProject(c.req.valid('json'))),
+    );

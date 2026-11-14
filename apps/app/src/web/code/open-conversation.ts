@@ -1,0 +1,21 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { ITEM_PATHS } from '@visor/shared/web-shell';
+
+import { cachedConversation } from '@/web/archive/archive';
+import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { chatView } from '@/web/router/workspace-state';
+
+type Navigate = ReturnType<typeof useNavigate>;
+
+export const openConversation = (navigate: Navigate, client: QueryClient, key: string) => {
+  const view = chatView(
+    client.getQueryData<Dashboard>(DASHBOARD_KEY),
+    key,
+    undefined,
+    cachedConversation(client, key),
+  );
+
+  void navigate({ to: ITEM_PATHS[view], params: { key } });
+};

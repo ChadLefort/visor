@@ -1,0 +1,117 @@
+import { useRef } from 'react';
+
+import artifact from '../media/artifact.webp';
+import board from '../media/board.webp';
+import browser from '../media/browser.webp';
+import btw from '../media/btw.webp';
+import editor from '../media/editor.webp';
+import frame from '../media/frame.webp';
+import guided from '../media/guided.webp';
+import iphone from '../media/iphone.webp';
+import pullRequest from '../media/linked-pr.webp';
+import machines from '../media/machines.webp';
+import terminal from '../media/terminal.webp';
+import { useInView } from '../motion/useInView';
+
+// Each card's width in a six-column bento: a wide and a narrow, the reverse, a row of thirds, then
+// a wide and a narrow and the reverse again.
+const FEATURES = [
+  {
+    span: 4,
+    src: board,
+    title: 'Start from the work',
+    text: 'Jira tickets, local tasks and chats on one Board. Start one and its conversation opens.',
+  },
+  {
+    span: 2,
+    src: btw,
+    title: 'Talk it through',
+    text: 'Comment on any line, attach a screenshot, or /btw to ask on the side without interrupting.',
+  },
+  {
+    span: 2,
+    src: guided,
+    title: 'Guided review',
+    text: 'An agent walks you through the hot spots worth a human look, most important first.',
+  },
+  {
+    span: 4,
+    src: artifact,
+    title: 'Try ideas before you build them',
+    text: 'Ask for options and Visor mocks them up as a live artifact. Pick one with a click.',
+  },
+  {
+    span: 2,
+    src: browser,
+    title: 'Then see it built',
+    text: 'A real browser beside the chat. Pick an element and Visor gets the selector, styles and screenshot.',
+  },
+  {
+    span: 2,
+    src: iphone,
+    title: 'And on a real iPhone',
+    text: 'Boot iOS simulators and Android emulators beside the conversation, then tap, scroll and type.',
+  },
+  {
+    span: 2,
+    src: editor,
+    title: 'A full editor, when you need one',
+    text: 'Go to definition, references and diagnostics from TypeScript’s own language server.',
+  },
+  {
+    span: 4,
+    src: pullRequest,
+    title: 'Then merge it yourself',
+    text: 'Read the review, checks and stack, then merge from the app. Agents never merge; you do.',
+  },
+  {
+    span: 2,
+    src: machines,
+    title: 'It reports back',
+    text: 'Work started on another machine lands its answer in your conversation.',
+  },
+  {
+    span: 2,
+    src: terminal,
+    title: 'Or stay in the terminal',
+    text: 'The visor CLI opens a TUI: what needs you, your running worktrees and AI usage, in your theme.',
+  },
+  {
+    span: 4,
+    src: frame,
+    title: 'On the wall, too',
+    text: 'An Android photo frame shows your photos, then your day, home and servers at a tap.',
+  },
+];
+
+/** The rest of the app, each in a real screenshot. */
+export const Features = () => {
+  const ref = useRef<HTMLElement>(null);
+  const seen = useInView(ref, 0.05);
+
+  return (
+    <section
+      ref={ref}
+      id="features"
+      className={`band features${seen ? ' in' : ''}`}
+      aria-labelledby="features-title"
+    >
+      <h2 id="features-title" className="display">
+        Everything it can reach
+      </h2>
+      <ul className="bento">
+        {FEATURES.map((feature, index) => (
+          <li
+            key={feature.title}
+            className={`feature span-${feature.span}`}
+            style={{ transitionDelay: `${(index % 3) * 80}ms` }}
+          >
+            <img src={feature.src.src} alt="" loading="lazy" width={1600} height={1000} />
+            <h3>{feature.title}</h3>
+            <p>{feature.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};

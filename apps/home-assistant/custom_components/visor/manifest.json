@@ -1,0 +1,11 @@
+{
+  "domain": "visor",
+  "name": "Visor",
+  "codeowners": ["@ChadLefort"],
+  "config_flow": true,
+  "dependencies": ["conversation"],
+  "documentation": "https://github.com/ChadLefort/visor",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

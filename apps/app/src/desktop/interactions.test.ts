@@ -1,0 +1,761 @@
+import { expect, test } from 'bun:test';
+import { runInNewContext } from 'node:vm';
+
+import { createDesktopInteractions } from './interaction-host';
+import { desktopInteractionPreload } from './interaction-preload';
+import type { DesktopBrowserBridge } from './interactions';
+
+const origin = 'http://127.0.0.1:54231';
+const token = 'isolated-window-token';
+const tokens = { home: token, switching: 'other-instance-token' };
+
+const notification = {
+  id: 'PROJ-123:approval:Implement:2',
+  title: 'Approval required',
+  body: 'Review this stage.',
+  target: { ticket: 'PROJ-123' },
+};
+
+test('macOS permission actions and status checks stay on the trusted local page', async () => {
+  const calls: unknown[] = [];
+  const scripts: string[] = [];
+  let reads = 0;
+  let owned = true;
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => owned,
+    execute: (script) => scripts.push(script),
+    adapter: {
+      activate: () => {},
+      macPermission: async (action) => {
+        calls.push(action);
+      },
+      notificationPermission: async () => {
+        reads += 1;
+
+        return 'granted';
+      },
+    },
+  });
+
+  for (const sender of ['forged', tokens.switching]) {
+    host.receive({ token: sender, kind: 'mac-permission', payload: { id: 1, action: 'reveal' } });
+    host.receive({ token: sender, kind: 'permission-status' });
+  }
+
+  host.receive({
+    token,
+    kind: 'mac-permission',
+    payload: { id: 1, action: 'open', permission: '/bin/sh' },
+  });
+  expect(calls).toEqual([]);
+  expect(reads).toBe(0);
+  host.receive({
+    token,
+    kind: 'mac-permission',
+    payload: { id: 2, action: 'open', permission: 'full-disk' },
+  });
+  host.receive({ token, kind: 'permission-status' });
+  await Bun.sleep(0);
+  expect(calls).toEqual([{ id: 2, action: 'open', permission: 'full-disk' }]);
+  expect(scripts.some((script) => script.includes('"kind":"mac-permission","id":2'))).toBe(true);
+  expect(
+    scripts.some((script) => script.includes('"kind":"permission-status","permission":"granted"')),
+  ).toBe(true);
+  owned = false;
+  host.receive({ token, kind: 'mac-permission', payload: { id: 3, action: 'network' } });
+  expect(calls).toHaveLength(1);
+});
+
+test('the Mac permission bridge returns action results and read-only notification status', async () => {
+  const messages: unknown[] = [];
+
+  const window: {
+    top?: unknown;
+    visorDesktop?: DesktopBrowserBridge;
+    __electrobunSendToHost: (message: unknown) => void;
+    __durableDesktopReceive?: (message: unknown) => void;
+  } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: true,
+      windowLook: true,
+      frame: true,
+    }),
+    { window, location: { origin }, setTimeout, clearTimeout },
+  );
+  expect(messages).toEqual([]);
+
+  const action = window.visorDesktop!.macPermission!({ action: 'reveal' });
+
+  expect(messages[0]).toMatchObject({
+    token,
+    kind: 'mac-permission',
+    payload: { id: 1, action: 'reveal' },
+  });
+  window.__durableDesktopReceive!({ kind: 'mac-permission', id: 1 });
+  await action;
+
+  const failed = window.visorDesktop!.macPermission!({
+    action: 'open',
+    permission: 'full-disk',
+  });
+
+  window.__durableDesktopReceive!({ kind: 'mac-permission', id: 2, error: 'Open failed' });
+  await expect(failed).rejects.toThrow('Open failed');
+
+  const status = window.visorDesktop!.notificationPermission!();
+
+  expect(messages.at(-1)).toMatchObject({ token, kind: 'permission-status' });
+  window.__durableDesktopReceive!({ kind: 'permission-status', permission: 'granted' });
+  expect(await status).toBe('granted');
+});
+
+const fixture = () => {
+  const notified: string[] = [];
+  const dismissed: string[] = [];
+  const scripts: string[] = [];
+  let activations = 0;
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => scripts.push(script),
+    adapter: {
+      notify: (item) => notified.push(item.id),
+      dismiss: (id) => dismissed.push(id),
+      requestPermission: async () => 'denied',
+      activate: () => {
+        activations += 1;
+      },
+    },
+  });
+
+  const send = (kind: string, payload?: unknown, sender = token) =>
+    host.receive({ token: sender, kind, payload });
+
+  return { host, send, notified, dismissed, scripts, activations: () => activations };
+};
+
+test('notification clicks open their ticket once and dismissals only touch sent notifications', async () => {
+  const f = fixture();
+
+  f.send('notify', { ...notification, target: { ticket: 'https://evil.invalid' } });
+  expect(f.notified).toEqual([]);
+
+  f.send('notify', notification);
+  f.send('notify', { ...notification, id: 'PROJ-124:blocked', target: { ticket: 'PROJ-124' } });
+  f.send('dismiss', 'unrelated');
+  f.send('dismiss', notification.id);
+  expect(f.dismissed).toEqual([notification.id]);
+
+  f.host.clickNotification(notification.id);
+  expect(f.activations()).toBe(0);
+  f.host.clickNotification('PROJ-124:blocked');
+  f.host.clickNotification('PROJ-124:blocked');
+  expect(f.activations()).toBe(1);
+  expect(f.scripts.at(-1)).toContain('"target":{"ticket":"PROJ-124"}');
+
+  f.send('permission');
+  await Bun.sleep(0);
+  expect(f.scripts.at(-1)).toContain('"permission":"denied"');
+});
+
+test('a reminder opens its event or to-do page, and only those pages', () => {
+  const f = fixture();
+
+  const reminder = {
+    id: 'event:home-assistant:calendar.work|standup|1:2026-11-07T15:00:00.000Z',
+    title: 'Standup in 15 min',
+    body: '3:00 PM · Work · until 3:15 PM',
+    target: { path: '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1' },
+  };
+
+  for (const path of [
+    '/settings',
+    'https://evil.invalid/calendar?x',
+    '//evil.invalid',
+    '/calendar',
+  ])
+    f.send('notify', { ...reminder, id: path, target: { path } });
+
+  f.send('notify', reminder);
+  expect(f.notified).toEqual([reminder.id]);
+
+  f.host.clickNotification(reminder.id);
+  expect(f.scripts.at(-1)).toContain(
+    '"target":{"path":"/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1"}',
+  );
+});
+
+test('the bridge installs only in the exact top-level origin and signs its messages', () => {
+  for (const [pageOrigin, topFrame] of [
+    [origin, true],
+    [`${origin}.evil.invalid`, true],
+    [origin, false],
+  ] as const) {
+    const messages: unknown[] = [];
+
+    const window: {
+      top?: unknown;
+      visorDesktop?: DesktopBrowserBridge;
+      __electrobunSendToHost: (message: unknown) => void;
+      __durableDesktopReceive?: (message: unknown) => void;
+    } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+    window.top = topFrame ? window : {};
+    runInNewContext(
+      desktopInteractionPreload(origin, tokens, {
+        notifications: true,
+        windowLook: true,
+        frame: true,
+      }),
+      {
+        window,
+        location: { origin: pageOrigin },
+      },
+    );
+
+    if (pageOrigin !== origin || !topFrame) {
+      expect(window.visorDesktop).toBeUndefined();
+      continue;
+    }
+
+    const targets: unknown[] = [];
+    const bridge = window.visorDesktop;
+    const unsubscribe = bridge?.onNavigate((target) => targets.push(target));
+
+    expect(bridge?.notify(notification)).toBe(true);
+    expect(messages[0]).toMatchObject({ token, kind: 'notify' });
+
+    window.__durableDesktopReceive?.({ kind: 'navigate', target: { ticket: 'PROJ-123' } });
+    unsubscribe?.();
+    window.__durableDesktopReceive?.({ kind: 'navigate', target: { ticket: 'PROJ-123' } });
+    expect(targets).toEqual([{ ticket: 'PROJ-123' }]);
+  }
+});
+
+test('another instance gets the bridge to switch back, but no notifications', async () => {
+  const tower = 'https://visor-tower.example.com';
+
+  const instances = [
+    { name: 'This Mac', url: origin },
+    { name: 'Tower', url: tower },
+  ];
+
+  const messages: unknown[] = [];
+
+  const window: {
+    top?: unknown;
+    visorDesktop?: DesktopBrowserBridge;
+    __electrobunSendToHost: (message: unknown) => void;
+  } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      { notifications: true, windowLook: true, frame: true },
+      instances,
+    ),
+    {
+      window,
+      location: { origin: tower },
+    },
+  );
+
+  const bridge = window.visorDesktop;
+
+  expect(bridge?.instances.map((instance) => instance.name)).toEqual(['This Mac', 'Tower']);
+  expect(bridge?.capabilities.notifications).toBe(false);
+  // Another instance's page still sits under the Mac window's buttons.
+  expect(bridge?.capabilities.frame).toBe(true);
+  expect(bridge?.restartBackend).toBeUndefined();
+  expect(bridge?.stopBackend).toBeUndefined();
+  expect(bridge?.setWindowLook).toBeUndefined();
+  expect(bridge?.notify(notification)).toBe(false);
+  expect(await bridge?.requestNotificationPermission()).toBe('unavailable');
+
+  bridge?.switchInstance(tower);
+  bridge?.switchInstance('https://evil.invalid');
+  bridge?.switchInstance(origin);
+  expect(messages).toEqual([{ token: tokens.switching, kind: 'switch', payload: origin }]);
+});
+
+test('the host opens only listed instances', () => {
+  const opened: string[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: [{ name: 'Tower', url: 'https://visor-tower.example.com' }],
+    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+  });
+
+  for (const payload of ['https://evil.invalid', 'https://visor-tower.example.com', 42])
+    host.receive({ token, kind: 'switch', payload });
+
+  host.receive({ token: 'forged', kind: 'switch', payload: 'https://visor-tower.example.com' });
+
+  // A linked sign-in's claim goes along, and nothing else does.
+  const tower = 'https://visor-tower.example.com';
+  const claim = 'c'.repeat(43);
+
+  host.receive({
+    token,
+    kind: 'switch',
+    payload: { url: tower, page: `/api/auth/linked?claim=${claim}` },
+  });
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/settings' } });
+  host.receive({
+    token,
+    kind: 'switch',
+    payload: { url: tower, page: `/api/auth/linked?claim=${claim}&next=%2Fchat%2Fchat-1` },
+  });
+  expect(opened).toEqual([
+    `${tower}/`,
+    `${tower}/api/auth/linked?claim=${claim}`,
+    `${tower}/`,
+    `${tower}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fchat-1`,
+  ]);
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/chat/chat-1' } });
+  expect(opened.at(-1)).toBe(`${tower}/chat/chat-1`);
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/projects/chat-2' } });
+  expect(opened.at(-1)).toBe(`${tower}/projects/chat-2`);
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '//evil.example.com' } });
+  expect(opened.at(-1)).toBe(`${tower}/`);
+  host.receive({
+    token,
+    kind: 'switch',
+    payload: { url: tower, page: `/api/auth/linked?claim=${claim}&next=%2F%2Fevil.example.com` },
+  });
+  expect(opened.at(-1)).toBe(`${tower}/`);
+});
+
+test("another instance's token only switches, even sent straight to the host", () => {
+  const f = fixture();
+
+  f.send('notify', notification, tokens.switching);
+  f.send('permission', undefined, tokens.switching);
+  expect(f.notified).toEqual([]);
+  expect(f.scripts).toEqual([]);
+
+  f.send('notify', notification);
+  expect(f.notified).toEqual([notification.id]);
+});
+
+test('a notification clicked while another instance is shown comes home to its ticket', () => {
+  const opened: string[] = [];
+  const scripts: string[] = [];
+  const tower = 'https://visor-tower.example.com';
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => scripts.push(script),
+    instances: [
+      { name: 'This Mac', url: origin },
+      { name: 'Tower', url: tower },
+    ],
+    adapter: {
+      activate: () => {},
+      notify: () => {},
+      open: (url) => opened.push(url),
+    },
+  });
+
+  host.receive({ token, kind: 'notify', payload: notification });
+  host.receive({ token, kind: 'switch', payload: tower });
+  host.clickNotification(notification.id);
+
+  expect(opened).toEqual([`${tower}/`, `${origin}/?open=PROJ-123`]);
+  expect(scripts).toEqual([]);
+});
+
+test('a reminder clicked while another instance is shown comes home to its page', () => {
+  const opened: string[] = [];
+  const tower = 'https://visor-tower.example.com';
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: [
+      { name: 'This Mac', url: origin },
+      { name: 'Tower', url: tower },
+    ],
+    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
+  });
+
+  const path = '/todos?todo=todo-12345678-1234-4234-8234-123456789abc';
+
+  host.receive({
+    token,
+    kind: 'notify',
+    payload: { id: 'todo-1', title: 'Water the plants is due', body: 'Due', target: { path } },
+  });
+  host.receive({ token, kind: 'switch', payload: tower });
+  host.clickNotification('todo-1');
+
+  expect(opened).toEqual([`${tower}/`, `${origin}${path}`]);
+});
+
+test("the bridge removes Electrobun's history overrides, which drop changes made with ⌘ held", () => {
+  class History {
+    pushState() {
+      return 'browser';
+    }
+
+    replaceState() {
+      return 'browser';
+    }
+  }
+
+  const history = Object.assign(new History(), {
+    pushState: () => 'dropped',
+    replaceState: () => 'dropped',
+  });
+
+  const window: { top?: unknown; __electrobunSendToHost: () => void } = {
+    __electrobunSendToHost: () => {},
+  };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: true,
+      windowLook: true,
+      frame: true,
+    }),
+    {
+      window,
+      history,
+      document: { addEventListener: () => {} },
+      location: { origin },
+    },
+  );
+
+  expect(history.pushState()).toBe('browser');
+  expect(history.replaceState()).toBe('browser');
+});
+
+test("any listed instance's page can move the window's buttons, only to known spots", () => {
+  const placed: string[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, placeButtons: (spot) => placed.push(spot) },
+  });
+
+  host.receive({ token, kind: 'buttons', payload: 'rail' });
+  host.receive({ token: tokens.switching, kind: 'buttons', payload: 'heading' });
+  host.receive({ token, kind: 'buttons', payload: 'elsewhere' });
+  host.receive({ token: 'forged', kind: 'buttons', payload: 'rail' });
+  expect(placed).toEqual(['rail', 'heading']);
+});
+
+test("any listed instance's page can clear its browser panes, and only their partitions", () => {
+  const cleared: string[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, clearBrowser: (partition) => cleared.push(partition) },
+  });
+
+  host.receive({ token, kind: 'clear-browser', payload: 'persist:visor-proj-123' });
+  host.receive({ token: tokens.switching, kind: 'clear-browser', payload: 'persist:visor-chat-1' });
+  host.receive({ token, kind: 'clear-browser', payload: 'persist:default' });
+  host.receive({ token, kind: 'clear-browser', payload: 'visor-proj-123' });
+  host.receive({ token: 'forged', kind: 'clear-browser', payload: 'persist:visor-proj-124' });
+  expect(cleared).toEqual(['persist:visor-proj-123', 'persist:visor-chat-1']);
+});
+
+test("any listed instance's page can set the menus' keys, only to keys menus can take", () => {
+  const set: unknown[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, setMenuKeys: (keys) => set.push(keys) },
+  });
+
+  host.receive({ token, kind: 'menu-keys', payload: { 'mac.new-chat': 'Mod+Shift+n' } });
+  host.receive({ token: tokens.switching, kind: 'menu-keys', payload: { 'mac.back': '' } });
+  host.receive({ token, kind: 'menu-keys', payload: { 'mac.new-chat': 'n' } });
+  host.receive({ token, kind: 'menu-keys', payload: { 'visor-quit': 'Mod+q' } });
+  host.receive({ token: 'forged', kind: 'menu-keys', payload: { 'mac.back': '' } });
+  expect(set).toEqual([{ 'mac.new-chat': 'Mod+Shift+n' }, { 'mac.back': '' }]);
+});
+
+test("any listed instance's page sets the Go menu's views, only to views Visor has", () => {
+  const set: unknown[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, setMenuViews: (views) => set.push(views) },
+  });
+
+  host.receive({ token, kind: 'menu-views', payload: ['chat', 'conversation'] });
+  host.receive({ token: tokens.switching, kind: 'menu-views', payload: ['chat'] });
+  host.receive({ token, kind: 'menu-views', payload: ['chat', 'elsewhere'] });
+  host.receive({ token: 'forged', kind: 'menu-views', payload: ['chat'] });
+  expect(set).toEqual([['chat', 'conversation'], ['chat']]);
+});
+
+test("any listed instance's page learns the window's look, and only this Mac's page changes it", () => {
+  const scripts: string[] = [];
+  const looks: unknown[] = [];
+  let current = { opacity: 1, blur: 0 };
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => scripts.push(script),
+    adapter: {
+      activate: () => {},
+      windowLook: () => current,
+      setWindowLook: (look) => {
+        current = look;
+        looks.push(look);
+      },
+    },
+  });
+
+  host.receive({ token: tokens.switching, kind: 'look-request' });
+  host.receive({ token: tokens.switching, kind: 'look', payload: { opacity: 0.6, blur: 10 } });
+  host.receive({ token, kind: 'look', payload: { opacity: 0.2, blur: 10 } });
+  host.receive({ token, kind: 'look', payload: { opacity: 0.8, blur: 20, extra: true } });
+  host.receive({ token: 'forged', kind: 'look-request' });
+
+  expect(looks).toEqual([{ opacity: 0.8, blur: 20 }]);
+  expect(scripts).toHaveLength(2);
+  expect(scripts[0]).toContain('"look":{"opacity":1,"blur":0}');
+  // Whichever instance the window shows hears it, not only this Mac's origin.
+  expect(scripts[1]).toContain('if (window === window.top) window.__durableDesktopReceive');
+  expect(scripts[1]).toContain('"look":{"opacity":0.8,"blur":20}');
+});
+
+test("a window that can't be see-through, like Linux's, offers no window look", () => {
+  const window: {
+    top?: unknown;
+    visorDesktop?: DesktopBrowserBridge;
+    __electrobunSendToHost: (message: unknown) => void;
+  } = { __electrobunSendToHost: () => {} };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: true,
+      windowLook: false,
+      frame: false,
+    }),
+    { window, location: { origin } },
+  );
+
+  expect(window.visorDesktop?.capabilities.windowLook).toBe(false);
+  // Linux's window keeps its title bar, so the page leaves no room for Mac buttons.
+  expect(window.visorDesktop?.capabilities.frame).toBe(false);
+  expect(window.visorDesktop?.setWindowLook).toBeUndefined();
+  expect(window.visorDesktop?.restartBackend).toBeDefined();
+});
+
+test("only this Mac's page can ask to restart or stop its backend", () => {
+  const messages: unknown[] = [];
+
+  const window: {
+    top?: unknown;
+    visorDesktop?: DesktopBrowserBridge;
+    __electrobunSendToHost: (message: unknown) => void;
+  } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: false,
+      windowLook: true,
+      frame: true,
+    }),
+    {
+      window,
+      location: { origin },
+    },
+  );
+  window.visorDesktop?.restartBackend?.();
+  window.visorDesktop?.restartBackend?.({ confirm: false });
+  window.visorDesktop?.stopBackend?.();
+  expect(messages).toEqual([
+    { token, kind: 'restart', payload: 'ask' },
+    { token, kind: 'restart', payload: 'now' },
+    { token, kind: 'stop', payload: undefined },
+  ]);
+
+  const restarts: boolean[] = [];
+  let stops = 0;
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: {
+      activate: () => {},
+      restartBackend: (now) => {
+        restarts.push(now);
+      },
+      stopBackend: () => {
+        stops += 1;
+      },
+    },
+  });
+
+  host.receive({ token: tokens.switching, kind: 'restart', payload: 'now' });
+  host.receive({ token: 'forged', kind: 'restart', payload: 'now' });
+  host.receive({ token: tokens.switching, kind: 'stop' });
+  expect([restarts, stops]).toEqual([[], 0]);
+  // Only an explicit `now` skips asking; anything else asks first.
+  host.receive({ token, kind: 'restart', payload: 'ask' });
+  host.receive({ token, kind: 'restart', payload: 'NOW' });
+  host.receive({ token, kind: 'restart', payload: 'now' });
+  host.receive({ token, kind: 'stop' });
+  expect([restarts, stops]).toEqual([[false, false, true], 1]);
+});
+
+test('links to other sites go to the host, from a click or window.open, and Visor links stay', () => {
+  const messages: unknown[] = [];
+  const listeners: ((event: unknown) => void)[] = [];
+  const opened: unknown[] = [];
+
+  const window: Record<string, unknown> = {
+    __electrobunSendToHost: (message: unknown) => messages.push(message),
+    addEventListener: (_type: string, listener: (event: unknown) => void) =>
+      listeners.push(listener),
+    open: (url: unknown) => {
+      opened.push(url);
+
+      return 'window';
+    },
+  };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(origin, tokens, {
+      notifications: true,
+      windowLook: true,
+      frame: true,
+    }),
+    {
+      window,
+      URL,
+      location: { origin, href: `${origin}/chats` },
+    },
+  );
+
+  const click = (href: string, button = 0) => {
+    let prevented = false;
+
+    listeners[0]?.({
+      button,
+      defaultPrevented: false,
+      target: { closest: () => ({ href }) },
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+
+    return prevented;
+  };
+
+  expect(click('https://paperless.test/documents/21')).toBe(true);
+  expect(click(`${origin}/board`)).toBe(false);
+  expect(click('https://paperless.test/other', 1)).toBe(false);
+  expect((window.open as (url: string) => unknown)('https://github.com/x')).toBeNull();
+  expect((window.open as (url: string) => unknown)('/settings')).toBe('window');
+  expect(opened).toEqual(['/settings']);
+  expect(messages).toEqual([
+    { token, kind: 'external', payload: 'https://paperless.test/documents/21' },
+    { token, kind: 'external', payload: 'https://github.com/x' },
+  ]);
+});
+
+test('the host opens only http(s) links to other sites, for any listed instance but not a forged sender', () => {
+  const opened: string[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    adapter: { activate: () => {}, openExternal: (url) => opened.push(url) },
+  });
+
+  host.receive({ token, kind: 'external', payload: 'https://paperless.test/documents/21' });
+  host.receive({ token: tokens.switching, kind: 'external', payload: 'https://github.com/x' });
+  host.receive({ token: 'forged', kind: 'external', payload: 'https://evil.test' });
+  host.receive({ token, kind: 'external', payload: 42 });
+
+  for (const payload of [
+    'file:///etc/passwd',
+    'javascript:alert(1)',
+    'https://user:secret@paperless.test/',
+    `${origin}/settings`,
+  ])
+    host.receive({ token, kind: 'external', payload });
+
+  expect(opened).toEqual(['https://paperless.test/documents/21', 'https://github.com/x']);
+});
+
+test("the system's folder dialog answers only this Mac's page, each request with its own folder", async () => {
+  const scripts: string[] = [];
+  const picks = ['/Users/owner/homelab', undefined];
+  let opened = 0;
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => scripts.push(script),
+    adapter: {
+      activate: () => {},
+      chooseFolder: async () => {
+        opened += 1;
+
+        return picks.shift();
+      },
+    },
+  });
+
+  host.receive({ token: tokens.switching, kind: 'choose-folder', payload: { id: 1 } });
+  host.receive({ token, kind: 'choose-folder', payload: { id: 'one' } });
+  expect(opened).toBe(0);
+
+  host.receive({ token, kind: 'choose-folder', payload: { id: 1 } });
+  host.receive({ token, kind: 'choose-folder', payload: { id: 2 } });
+  await Bun.sleep(0);
+  expect(opened).toBe(2);
+  expect(scripts.find((script) => script.includes('"id":1'))).toContain(
+    '"path":"/Users/owner/homelab"',
+  );
+  expect(scripts.find((script) => script.includes('"id":2'))).not.toContain('"path"');
+});

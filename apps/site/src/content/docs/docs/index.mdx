@@ -1,0 +1,65 @@
+---
+title: Visor docs
+# Starlight would add the site title again: "Visor docs | Visor docs".
+head:
+  - tag: title
+    content: Visor docs
+description: Install Visor, connect your models and tools, and walk tickets from research to a green pull request.
+template: splash
+hero:
+  tagline: Install Visor, connect your models and tools, and walk tickets from research to a green pull request, one agent conversation per item.
+  actions:
+    - text: Get started
+      link: /docs/getting-started/introduction/
+      icon: right-arrow
+    - text: Download
+      link: https://github.com/ChadLefort/visor/releases/latest
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Install" icon="laptop">
+    The Mac app for Apple silicon, packages for Ubuntu, Fedora and Arch, or a checkout you build
+    yourself. Then the [setup page](/docs/install/first-launch/) walks you through the rest.
+  </Card>
+  <Card title="Integrations" icon="puzzle">
+    Sign in to [Anthropic, OpenAI or GitHub Copilot](/docs/connect/models/), then add
+    [GitHub](/docs/connect/github/), [Jira](/docs/connect/jira/), Google, Home Assistant, Discord
+    and the Chrome extension as you need them. [Tokens and keys](/docs/connect/tokens/) says where
+    each one's credential comes from.
+  </Card>
+  <Card title="Work with it" icon="rocket">
+    Chats, projects and worktrees, the staged flow for tickets, code review, to-dos and a calendar,
+    all from [one conversation per item](/docs/getting-started/how-visor-works/).
+  </Card>
+  <Card title="Runs on your machine" icon="setting">
+    Your conversations live in a private profile, Visor uses your own `gh` and `jira` logins, and
+    agents never merge or deploy.
+  </Card>
+</CardGrid>
+
+## Start here
+
+<LinkCard
+  title="Introduction"
+  href="/docs/getting-started/introduction/"
+  description="What Visor is and what you need."
+/>
+<LinkCard
+  title="Install on macOS"
+  href="/docs/install/macos/"
+  description="The DMG for Apple silicon, and getting past Gatekeeper."
+/>
+<LinkCard
+  title="Your first chat"
+  href="/docs/getting-started/first-chat/"
+  description="Ask something, work in a repository, run a ticket."
+/>
+<LinkCard
+  title="Troubleshooting"
+  href="/docs/troubleshooting/"
+  description="The messages Visor shows and what to do about them."
+/>

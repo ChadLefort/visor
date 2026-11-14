@@ -1,0 +1,235 @@
+export type ToolKind = 'command' | 'file' | 'edit' | 'web' | 'mcp' | 'other';
+
+export type ToolMetadata = {
+  label?: string;
+  kind?: ToolKind;
+  icon?:
+    | 'file'
+    | 'edit'
+    | 'terminal'
+    | 'flag'
+    | 'folder'
+    | 'agent'
+    | 'checklist'
+    | 'question'
+    | 'search'
+    | 'globe'
+    | 'image';
+  batch?: 'read' | 'write' | 'edit' | 'command' | 'search' | 'page' | 'browser' | 'image' | 'agent';
+  role?: 'read' | 'write' | 'edit' | 'command';
+  required?: boolean;
+  deferred?: boolean;
+  scope?: 'development' | 'personal';
+  connectedTab?: boolean;
+  readOnly?: boolean;
+  standalone?: boolean;
+  hidden?: boolean;
+  attachment?: boolean;
+};
+
+// Missing flags are false; tools without a scope are available to every conversation.
+export const TOOL_CATALOG = {
+  read: { label: 'Read', kind: 'file', icon: 'file', batch: 'read', role: 'read' },
+  write: { label: 'Write', kind: 'edit', icon: 'edit', batch: 'write', role: 'write' },
+  edit: { label: 'Edit', kind: 'edit', icon: 'edit', batch: 'edit', role: 'edit' },
+  bash: {
+    label: 'Run command',
+    kind: 'command',
+    icon: 'terminal',
+    batch: 'command',
+    role: 'command',
+  },
+  find_files: {},
+  grep: { kind: 'file' },
+  stage_report: {
+    label: 'Stage report',
+    icon: 'flag',
+    required: true,
+    scope: 'development',
+    standalone: true,
+  },
+  return_to_stage: { scope: 'development' },
+  link: { scope: 'development' },
+  comment: { scope: 'development' },
+  ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
+  suggest_replies: { hidden: true },
+  checklist: { label: 'Update checklist', icon: 'checklist' },
+  tidy_up: { label: 'Tidy up', deferred: true },
+  list_services: { label: 'List services', required: true, scope: 'development' },
+  prepare_workspace: {
+    label: 'Prepare worktree',
+    icon: 'folder',
+    required: true,
+    scope: 'development',
+  },
+  list_agents: { label: 'List agents', icon: 'agent' },
+  delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
+  start_chat: { attachment: true },
+  create_artifact: { attachment: true },
+  web_search: { label: 'Search', kind: 'web', icon: 'search', batch: 'search' },
+  web_fetch: { label: 'Fetch', kind: 'web', icon: 'globe', batch: 'page' },
+  generate_image: {
+    label: 'Generate image',
+    kind: 'web',
+    icon: 'image',
+    batch: 'image',
+    deferred: true,
+  },
+  tool_search: { label: 'Search tools', kind: 'file', icon: 'search', required: true },
+  codemode: { label: 'Run a script' },
+  screen_list: {
+    label: 'List screens',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+    readOnly: true,
+  },
+  screen_snapshot: {
+    label: 'Inspect browser page',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+    readOnly: true,
+  },
+  screen_screenshot: {
+    label: 'Take screenshot',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+    readOnly: true,
+  },
+  screen_open: {
+    label: 'Open browser page',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_navigate: {
+    label: 'Navigate browser',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_click: {
+    label: 'Click on screen',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_type: {
+    label: 'Type on screen',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_swipe: {
+    label: 'Swipe on device',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_press: {
+    label: 'Press device button',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_boot: {
+    label: 'Boot device',
+    icon: 'globe',
+    kind: 'web',
+    batch: 'browser',
+    deferred: true,
+  },
+  screen_fill_credential: { kind: 'web', batch: 'browser', deferred: true },
+  vault_logins: { deferred: true, scope: 'personal', readOnly: true },
+  screen_fill_login: {
+    deferred: true,
+    scope: 'personal',
+    kind: 'web',
+    batch: 'browser',
+  },
+  vault_save_login: { deferred: true, scope: 'personal' },
+  connected_tab_list: { connectedTab: true, deferred: true, readOnly: true },
+  connected_tab_snapshot: { connectedTab: true, deferred: true, readOnly: true },
+  connected_tab_screenshot: { connectedTab: true, deferred: true, readOnly: true },
+  connected_tab_click: { connectedTab: true, deferred: true },
+  connected_tab_fill: { connectedTab: true, deferred: true },
+  connected_tab_scroll: { connectedTab: true, deferred: true },
+  connected_tab_navigate: { connectedTab: true, deferred: true },
+  connected_tab_submit: { connectedTab: true, deferred: true },
+  memory: { scope: 'personal' },
+  search_chats: { scope: 'personal', deferred: true },
+  home_assistant: { scope: 'personal', deferred: true },
+  google_workspace: { scope: 'personal', deferred: true },
+  run_script: { scope: 'personal', deferred: true },
+  voice_note: { scope: 'personal', deferred: true, attachment: true },
+  cron_list: { scope: 'personal', deferred: true },
+  cron_save: { scope: 'personal', deferred: true },
+  cron_run: { scope: 'personal', deferred: true },
+  cron_delete: { scope: 'personal', deferred: true },
+  planning_context: { deferred: true },
+  todo_list: { scope: 'personal', deferred: true, readOnly: true },
+  todo_add: { scope: 'personal', deferred: true },
+  todo_complete: { scope: 'personal', deferred: true },
+  calendar_list: { scope: 'personal', deferred: true, readOnly: true },
+  calendar_add: { scope: 'personal', deferred: true },
+} as const satisfies Record<string, ToolMetadata>;
+
+export type ToolName = keyof typeof TOOL_CATALOG;
+
+export const TOOL_NAMES = Object.fromEntries(
+  Object.keys(TOOL_CATALOG).map((name) => [name, name]),
+) as { [Name in ToolName]: Name };
+
+export const toolInfo = (name: string): ToolMetadata | undefined =>
+  Object.hasOwn(TOOL_CATALOG, name) ? TOOL_CATALOG[name as ToolName] : undefined;
+
+// Saved conversations still hold calls to the tools these names replaced.
+const SAVED_TOOL_NAMES = new Map<string, ToolName>([
+  ['read_file', 'read'],
+  ['write_file', 'write'],
+  ['edit_file', 'edit'],
+  ['run_command', 'bash'],
+  ['terminal', 'bash'],
+  ['git', 'bash'],
+  ['todo', 'checklist'],
+  ['chrome_pages', 'screen_list'],
+  ['chrome_snapshot', 'screen_snapshot'],
+  ['chrome_screenshot', 'screen_screenshot'],
+  ['chrome_open', 'screen_open'],
+  ['chrome_navigate', 'screen_navigate'],
+  ['chrome_click', 'screen_click'],
+  ['chrome_fill', 'screen_type'],
+  ['chrome_fill_credential', 'screen_fill_credential'],
+  ['chrome_fill_login', 'screen_fill_login'],
+]);
+
+/** The name a tool goes by now, for one stored under a name since retired, like a tool switched off. */
+export const currentToolName = (name: string): string => SAVED_TOOL_NAMES.get(name) ?? name;
+
+/** Catalog details for showing a call, including one saved under a retired tool name. */
+export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOL_NAMES.get(name) ?? name);
+
+export const toolRegistration = <Name extends ToolName>(name: Name) => ({
+  name,
+  deferred: toolInfo(name)?.deferred ? (true as const) : undefined,
+});
+
+export const toolKind = (name: string): ToolKind =>
+  toolDisplayInfo(name)?.kind ?? (name.startsWith('mcp__') ? 'mcp' : 'other');
+
+export const mcpToolParts = (name: string) => {
+  const match = /^mcp__([\w-]{1,40}?)__(.+)$/.exec(name);
+
+  return match ? { server: match[1], tool: match[2] } : undefined;
+};

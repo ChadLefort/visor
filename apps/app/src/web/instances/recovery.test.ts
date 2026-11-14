@@ -1,0 +1,98 @@
+import { afterEach, expect, it } from 'bun:test';
+
+import { RECOVERY_KEY } from '@visor/shared/instances';
+import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+
+import { framedPage, showInstance } from './frame';
+import {
+  readResume,
+  recovery,
+  rememberInstance,
+  rememberOfflineInstances,
+  rememberPage,
+  resumePage,
+} from './recovery';
+
+const items = memoryStorage();
+const page = globalThis as { localStorage?: unknown };
+
+afterEach(() => {
+  recovery.clear();
+});
+
+it('remembers the page and the instance shown in front, each without losing the other', () => {
+  const mac = 'https://pi-mac.example.com';
+
+  rememberPage('/chat/CHAT-3');
+  rememberInstance(mac, '/');
+  rememberInstance(mac, '/chat/CHAT-9?diff=branch');
+  expect(readResume()).toEqual({
+    page: '/chat/CHAT-3',
+    instance: { url: mac, page: '/chat/CHAT-9?diff=branch' },
+  });
+
+  rememberInstance(null);
+  rememberPage('/jira/PROJ-12');
+  expect(readResume()).toEqual({ page: '/jira/PROJ-12' });
+});
+
+it('only keeps pages on this app, and gets by without storage', async () => {
+  rememberPage('https://elsewhere.example.com/');
+  rememberPage('//elsewhere.example.com/');
+  expect(readResume()).toEqual({});
+
+  items.set(
+    RECOVERY_KEY,
+    JSON.stringify({ state: { resume: { page: 5, instance: { url: 'x' } } }, version: 1 }),
+  );
+  await recovery.rehydrate();
+  expect(readResume()).toEqual({});
+
+  delete page.localStorage;
+  rememberPage('/chat');
+  expect(readResume()).toEqual({ page: '/chat' });
+});
+
+it('remembers each instance the app shows in front of itself, and forgets it on coming home', () => {
+  showInstance('https://pi-mac.example.com', '/chat/CHAT-2');
+  expect(readResume().instance).toEqual({
+    url: 'https://pi-mac.example.com',
+    page: '/chat/CHAT-2',
+  });
+
+  showInstance(null);
+  expect(readResume().instance).toBeUndefined();
+});
+
+it('keeps only the destination of a one-time sign-in for recovery', () => {
+  const origin = 'https://mac.example';
+
+  rememberInstance(origin, '/api/auth/linked?claim=secret&next=%2Fchat%2Fchat-2');
+  expect(readResume().instance).toEqual({ url: origin, page: '/chat/chat-2' });
+  expect(resumePage('/api/auth/linked?claim=secret&next=%2Fapi%2Fauth%2Fsign-out')).toBe('/');
+  expect(resumePage('/api/auth/linked?claim=secret&next=%2F%2Fevil.example')).toBe('/');
+  expect(resumePage('/api/auth/sign-out')).toBe('/');
+});
+
+it("reads a framed page's report of where it is", () => {
+  expect(framedPage({ type: 'visor:frame-page', page: '/chat/CHAT-1' })).toBe('/chat/CHAT-1');
+  expect(framedPage({ type: 'visor:frame-page', page: 4 })).toBeUndefined();
+  expect(framedPage({ type: 'visor:switch-instance', url: '/' })).toBeUndefined();
+});
+
+it('keeps only safe instance names and origins, without credentials or extra settings', () => {
+  const instances = [
+    { name: 'Mac', url: 'https://mac.example', secret: 'not saved' },
+    { name: 'Bad', url: 'https://user:password@mac.example' },
+    { name: 'Script', url: 'javascript:alert(1)' },
+  ];
+
+  rememberPage('/chat');
+  rememberOfflineInstances(instances);
+  expect(JSON.parse(items.get(RECOVERY_KEY) ?? '').state).toEqual({
+    resume: { page: '/chat' },
+    instances: [{ name: 'Mac', url: 'https://mac.example' }],
+  });
+  delete page.localStorage;
+  expect(() => rememberOfflineInstances(instances)).not.toThrow();
+});

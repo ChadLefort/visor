@@ -1,0 +1,522 @@
+.diff-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--overlay-tint);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+}
+
+.diff-modal {
+  width: min(1500px, 100%);
+  height: min(940px, calc(100dvh - 48px));
+  max-height: var(--visual-viewport-height, 100dvh);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--sidebar);
+}
+
+.diff-overlay-expanded {
+  padding: 0;
+}
+
+.diff-overlay-expanded .diff-modal {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+
+.diff-heading > .diff-window-actions {
+  align-items: center;
+  gap: 4px;
+}
+
+.diff-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  outline: none;
+}
+
+.diff-heading,
+.diff-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.diff-heading > div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.diff-heading h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.diff-heading .mono,
+.diff-capture,
+.diff-description {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.diff-heading .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.diff-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding-block: 12px;
+}
+
+.diff-tabs,
+.diff-layout-buttons {
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  background: var(--bg);
+}
+
+.diff-scope-option,
+.diff-layout-buttons button {
+  min-height: 38px;
+  padding: 7px 11px;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.diff-scope-option {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.diff-tabs [data-selected],
+.diff-layout-buttons [aria-pressed='true'] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.diff-refresh {
+  margin-left: auto;
+}
+
+.diff-label-short {
+  display: none;
+}
+
+.diff-description {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.diff-description code {
+  color: var(--text);
+}
+
+.diff-content {
+  display: grid;
+  grid-template-columns: var(--diff-tree-width, 250px) 6px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.diff-file-tree-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.diff-file-tree {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 6px 0;
+  --trees-bg-override: transparent;
+  --trees-fg-override: var(--text);
+  --trees-fg-muted-override: var(--muted);
+  --trees-border-color-override: var(--border);
+  --trees-selected-bg-override: var(--panel-light);
+  --trees-selected-fg-override: var(--text);
+  --trees-accent-override: var(--teal);
+  --trees-focus-ring-color-override: var(--teal);
+  --trees-font-family-override: var(--mono);
+  --trees-font-size-override: 14px;
+  /* VS Code Dark Plus git decorations, matching the diff theme. */
+  --trees-git-added-color-override: var(--git-added);
+  --trees-git-modified-color-override: var(--git-modified);
+  --trees-git-deleted-color-override: var(--git-deleted);
+  --trees-git-renamed-color-override: var(--git-added);
+  --trees-git-untracked-color-override: var(--git-added);
+}
+
+.diff-preview {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  --diffs-font-family: var(--mono);
+  --diffs-font-size: 14px;
+  --diffs-line-height: 23px;
+  /* iOS text inflation breaks the virtualizer's row heights; page zoom stays available. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Match the vscode.nvim overrides while keeping Dark Plus token colors. */
+.diff-preview diffs-container,
+diffs-container.edit-diff {
+  background: var(--panel);
+  --diffs-dark-bg: var(--panel);
+  --diffs-bg: var(--panel);
+  --diffs-bg-buffer-override: var(--panel);
+  --diffs-bg-context-override: var(--panel);
+  --diffs-bg-context-gutter-override: var(--panel);
+  --diffs-bg-separator-override: var(--sidebar);
+  /* Pierre blends a share of these into the panel, so they're the full colors. */
+  --diffs-bg-addition-override: var(--green);
+  --diffs-bg-deletion-override: var(--red);
+  /* A changed word's highlight sits on its line's tint and is used as given, so it's a light
+     tint too: the code's own colors stay readable on it. */
+  --diffs-bg-addition-emphasis-override: color-mix(in srgb, var(--green) 28%, transparent);
+  --diffs-bg-deletion-emphasis-override: color-mix(in srgb, var(--red) 28%, transparent);
+}
+
+.diff-preview pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.diff-file-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.diff-file-fold[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.diff-file-viewed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.diff-file-viewed-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: transparent;
+}
+
+.diff-file-viewed[data-selected] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.diff-file-viewed[data-selected] .diff-file-viewed-box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.diff-file-fold[data-focus-visible],
+.diff-file-viewed[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.diff-viewed-count {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.diff-tree-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* On a phone the tree opens in a drawer over the diff, which may itself be a dialog. */
+.diff-tree-drawer {
+  z-index: 120;
+}
+
+.diff-tree-resize {
+  position: relative;
+  border-left: 1px solid var(--border);
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+}
+
+.diff-tree-resize::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+}
+
+.diff-tree-resize:hover,
+.diff-tree-resize[data-dragging],
+.diff-tree-resize:focus-visible {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.diff-tree-toggle {
+  min-height: 44px;
+}
+
+.diff-notice {
+  padding: 24px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+  overflow: auto;
+}
+
+.diff-notice h3 {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.diff-untracked {
+  max-height: 120px;
+  overflow: auto;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.diff-untracked ul {
+  margin-block: 8px 0;
+  padding-left: 20px;
+}
+
+.diff-inline-error {
+  padding: 12px 20px 0;
+}
+
+@media (max-width: 760px) {
+  /* Side by side has no room on a phone, so the diff stays unified. Each file says whether it's
+     viewed. */
+  .diff-layout-buttons,
+  .diff-viewed-count {
+    display: none;
+  }
+
+  .diff-overlay {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .diff-modal {
+    width: 100%;
+    height: var(--visual-viewport-height, 100dvh);
+    max-height: var(--visual-viewport-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .diff-heading {
+    padding: max(10px, var(--safe-top)) 12px 10px;
+  }
+
+  /* One row of icons and short scope labels, so the code keeps the screen. The heading names the
+     ticket, so the branch row goes too. */
+  .diff-toolbar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 6px 12px;
+  }
+
+  .diff-label,
+  .diff-description {
+    display: none;
+  }
+
+  .diff-label-short {
+    display: inline;
+  }
+
+  .diff-tabs {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .diff-scope-option {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .diff-toolbar .diff-tree-toggle,
+  .diff-refresh {
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: 0;
+  }
+
+  .diff-heading > div {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .diff-heading .mono {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .diff-refresh {
+    margin-left: 0;
+  }
+
+  .diff-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .diff-file-tree-pane,
+  .diff-tree-resize {
+    display: none;
+  }
+
+  .diff-untracked {
+    padding: 10px 12px;
+  }
+
+  /* Whichever row ends the dialog stays above the home indicator. */
+  .diff-dialog > :last-child {
+    padding-bottom: max(10px, var(--safe-bottom));
+  }
+}
+
+/* Skeletons for a diff, the file tree and code: the real panes, with bones for names and lines. */
+.diff-skeleton {
+  flex: 1;
+}
+
+.tree-skeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 6px 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.tree-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+}
+
+.diff-skeleton-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  overflow: hidden;
+}
+
+.diff-file-skeleton-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.diff-file-skeleton-stat {
+  margin-left: auto;
+}
+
+.code-lines-skeleton {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.code-line-skeleton {
+  display: flex;
+}
+
+.code-line-skeleton-number {
+  flex-shrink: 0;
+  width: 4ch;
+  padding-right: 2ch;
+  color: var(--dim);
+  text-align: right;
+  opacity: 0.5;
+}
+
+.code-line-skeleton-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Phones keep the tree in a drawer, so the skeleton has only the files. */
+@media (max-width: 760px) {
+  .diff-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diff-skeleton > :not(.diff-skeleton-files) {
+    display: none;
+  }
+}

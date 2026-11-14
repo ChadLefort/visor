@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.cli.json",
+  "compilerOptions": {
+    "rootDirs": ["./src", "../../packages/cli-shared/src"],
+    "paths": {
+      "~/*": ["./src/*"],
+      "@visor/cli-shared/*": ["../../packages/cli-shared/src/*"]
+    }
+  },
+  "include": ["src/**/*", "bin/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,189 @@
+/* Expanded, the browser takes the conversation's place. */
+.run-workspace[data-side-panes='expanded'] > .conversation-panel {
+  display: none;
+}
+
+.browser-pane {
+  container: browser-pane / inline-size;
+}
+
+/* Tabs along the top, like a browser's: the open one joins the toolbar below it, covering the
+   line drawn along the bottom (a border would sit outside the scrolling row, under the tab). The
+   group sits out of the layout, so each tab and its close button are neighbors in one row. */
+.browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 6px 8px 0;
+  overflow-x: auto;
+  background: linear-gradient(to top, var(--border-subtle) 1px, transparent 1px);
+  scrollbar-width: none;
+}
+
+.browser-tab-list {
+  display: contents;
+}
+
+.browser-tab-open {
+  display: flex;
+  flex: 0 1 176px;
+  align-items: center;
+  gap: 6px;
+  min-width: 72px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border: 1px solid transparent;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: var(--radius-sm) 0 0 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  cursor: default;
+}
+
+.browser-tab-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-tabs .browser-tab-close {
+  flex-shrink: 0;
+  width: 26px;
+  min-width: 26px;
+  height: 30px;
+  min-height: 30px;
+  margin-right: 2px;
+  border: 1px solid transparent;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 var(--radius-sm) 0 0;
+  color: var(--dim);
+}
+
+.browser-tab-open[data-hovered] {
+  color: var(--text);
+}
+
+.browser-tab-open[data-selected],
+.browser-tabs .browser-tab-close[data-active] {
+  border-color: var(--border-subtle);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.browser-tab-open:not([data-selected]) .browser-favicon {
+  opacity: 0.75;
+}
+
+.browser-tab-open[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.browser-tabs .browser-tab-new {
+  flex-shrink: 0;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  margin: 0 0 2px 2px;
+  color: var(--dim);
+}
+
+.browser-history {
+  width: var(--trigger-width);
+}
+
+.popover .browser-history-item {
+  gap: 10px;
+  min-height: 34px;
+}
+
+.browser-history-title,
+.browser-history-url {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-history-title {
+  flex: 0 1 auto;
+  max-width: 60%;
+}
+
+.browser-history-url {
+  flex: 1;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.browser-favicon {
+  flex-shrink: 0;
+  border-radius: 2px;
+  color: var(--dim);
+  object-fit: contain;
+}
+
+.browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel);
+}
+
+.browser-pick-status {
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.browser-navigation {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.browser-address {
+  flex: 1;
+  min-width: 0;
+  margin-inline-start: 6px;
+}
+
+.browser-address input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--input-text);
+}
+
+@container browser-pane (width < 560px) {
+  .browser-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .browser-navigation {
+    flex-basis: 100%;
+  }
+}
+
+.browser-slot {
+  flex: 1;
+  min-height: 240px;
+  background: var(--bg);
+}

@@ -1,0 +1,40 @@
+/* A pane beside the conversation, like its browser or device. The workspace sets its grid column,
+   and the pane its own flex basis for the layouts that are a row, like focus mode's. */
+.side-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--border);
+  background: var(--panel-dark);
+}
+
+/* Its divider, astride its start edge. */
+.pane-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -4px;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.pane-resize::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 3px;
+  width: 2px;
+  content: '';
+}
+
+.pane-resize:focus-visible,
+.pane-resize:hover {
+  outline: none;
+}
+
+.pane-resize:focus-visible::after,
+.pane-resize:hover::after,
+.pane-resize[data-dragging]::after {
+  background: var(--blue);
+}

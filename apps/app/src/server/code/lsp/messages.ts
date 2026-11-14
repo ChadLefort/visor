@@ -1,0 +1,255 @@
+import { basename } from 'node:path';
+
+import {
+  CopilotPartlyTakenSchema,
+  CopilotShownSchema,
+  CopilotTakenSchema,
+} from '@visor/shared/code/copilot';
+import { type LspProvider, providerSettings } from '@visor/shared/code/lsp-providers';
+import * as z from 'zod';
+
+import packageJson from '../../../../package.json';
+
+// What the editor sends. A server reads any file it's asked about, so anything else stays out.
+const OPEN_METHODS = new Set(['initialized', 'shutdown', 'exit', '$/cancelRequest', '$/setTrace']);
+
+const FILE_METHODS = new Set([
+  'textDocument/didClose',
+  'textDocument/didOpen',
+  'textDocument/didChange',
+  'textDocument/didSave',
+  'textDocument/hover',
+  'textDocument/definition',
+  'textDocument/typeDefinition',
+  'textDocument/implementation',
+  'textDocument/references',
+  'textDocument/prepareRename',
+  'textDocument/rename',
+  'textDocument/codeAction',
+  'textDocument/completion',
+  'textDocument/signatureHelp',
+  'textDocument/diagnostic',
+  'textDocument/documentSymbol',
+  'textDocument/documentHighlight',
+  'textDocument/inlayHint',
+  'textDocument/prepareCallHierarchy',
+  'textDocument/selectionRange',
+]);
+
+const COPILOT_FILE_METHODS = new Set(['textDocument/inlineCompletion', 'textDocument/didFocus']);
+
+const CALL_METHODS = new Set(['callHierarchy/incomingCalls', 'callHierarchy/outgoingCalls']);
+
+const inFolder = (folder: string, uri: unknown) => {
+  if (typeof uri !== 'string') return undefined;
+
+  try {
+    const root = `file://${folder}/`;
+    const plain = decodeURIComponent(uri);
+
+    return plain.startsWith(root) ? plain.slice(root.length) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const isFolder = (folder: string, uri: unknown) => {
+  try {
+    return typeof uri === 'string' && decodeURIComponent(uri) === `file://${folder}`;
+  } catch {
+    return false;
+  }
+};
+
+// Every URI anywhere in a suggestion's data, which each server shapes its own way.
+const urisIn = (value: unknown): string[] => {
+  if (typeof value === 'string') return value.startsWith('file:') ? [value] : [];
+
+  if (!value || typeof value !== 'object') return [];
+
+  return Object.values(value).flatMap(urisIn);
+};
+
+// A suggestion comes back naming its file, as a path for TypeScript and a URI for others. It has to
+// name one, and all of them have to be listed, so it can't be used to ask about any other file.
+const suggestionAllowed = async (
+  folder: string,
+  data: { fileName?: unknown } | undefined,
+  listed: (path: string) => Promise<boolean>,
+) => {
+  const name = data?.fileName;
+
+  if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${folder}/`)))
+    return false;
+
+  const uris = urisIn(data).map((uri) => inFolder(folder, uri));
+  const paths = [typeof name === 'string' ? name.slice(folder.length + 1) : undefined, ...uris];
+  const named = paths.filter((path) => path !== undefined);
+
+  if (!named.length || uris.includes(undefined)) return false;
+
+  return (await Promise.all(named.map(listed))).every(Boolean);
+};
+
+type FileMove = { oldUri?: unknown; newUri?: unknown };
+
+const movesAllowed = async (
+  folder: string,
+  files: unknown,
+  listed: (path: string) => Promise<boolean>,
+) => {
+  if (!Array.isArray(files) || !files.length) return false;
+
+  for (const { oldUri, newUri } of files as FileMove[]) {
+    const from = inFolder(folder, oldUri);
+
+    if (from === undefined || inFolder(folder, newUri) === undefined || !(await listed(from)))
+      return false;
+  }
+
+  return true;
+};
+
+type Message = {
+  method?: unknown;
+  id?: unknown;
+  result?: unknown;
+  params?: {
+    capabilities?: { workspace?: object };
+    rootUri?: unknown;
+    rootPath?: unknown;
+    workspaceFolders?: unknown;
+    initializationOptions?: unknown;
+    textDocument?: { uri?: unknown };
+    data?: { fileName?: unknown };
+    files?: unknown;
+    query?: unknown;
+    item?: { uri?: unknown };
+  };
+};
+
+const parse = (text: string) => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Message)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// Copilot's accept command only reports a suggestion; no other command may reach it.
+const REPORTS: Readonly<Record<string, z.core.$ZodType>> = {
+  'textDocument/didShowCompletion': CopilotShownSchema,
+  'textDocument/didPartiallyAcceptCompletion': CopilotPartlyTakenSchema,
+  'workspace/executeCommand': CopilotTakenSchema,
+};
+
+const CopilotMessageSchema = z.looseObject({
+  method: z.optional(z.string()),
+  params: z.optional(
+    z.looseObject({
+      capabilities: z.optional(z.looseObject({ workspace: z.optional(z.looseObject({})) })),
+    }),
+  ),
+});
+
+// A reply is empty or the settings the editor gives its server, so the page can't choose what runs.
+const replyAllowed = ({ id, result }: Message, settings: Set<string>) =>
+  id !== undefined &&
+  (result == null ||
+    (Array.isArray(result) &&
+      result.every((value: unknown) => settings.has(JSON.stringify(value)))));
+
+const fileMessageAllowed = async (
+  method: string,
+  params: Message['params'],
+  folder: string,
+  listed: (path: string) => Promise<boolean>,
+  copilot: boolean,
+) => {
+  if (method === 'completionItem/resolve') return suggestionAllowed(folder, params?.data, listed);
+
+  if (method === 'workspace/willRenameFiles') return movesAllowed(folder, params?.files, listed);
+
+  if (CALL_METHODS.has(method)) {
+    const path = inFolder(folder, params?.item?.uri);
+
+    return path !== undefined && Object.keys(params ?? {}).length === 1 && listed(path);
+  }
+
+  if (!FILE_METHODS.has(method) && !(copilot && COPILOT_FILE_METHODS.has(method))) return false;
+
+  const path = inFolder(folder, params?.textDocument?.uri);
+
+  // Closing asks for nothing, and a file that was just moved or removed is no longer listed.
+  if (method === 'textDocument/didClose') return path !== undefined;
+
+  return path !== undefined && listed(path);
+};
+
+export const createMessageAdapter = (provider: LspProvider, folder: string) => {
+  const settings = new Set(
+    providerSettings(provider, [{ section: 'js/ts' }, { section: 'css' }, {}]).map((value) =>
+      JSON.stringify(value),
+    ),
+  );
+
+  return async (text: string, listed: (path: string) => Promise<boolean>) => {
+    const message = parse(text);
+
+    if (!message || (provider === 'copilot' && !CopilotMessageSchema.safeParse(message).success))
+      return undefined;
+
+    const { method, params } = message;
+
+    if (method === undefined) return replyAllowed(message, settings) ? text : undefined;
+
+    if (method === 'initialize') {
+      if (
+        !isFolder(folder, params?.rootUri) ||
+        params?.rootPath ||
+        params?.workspaceFolders ||
+        params?.initializationOptions !== undefined
+      )
+        return undefined;
+
+      if (provider !== 'copilot') return text;
+
+      // Copilot's identity and folder come from the backend, never from page-supplied options.
+      return JSON.stringify({
+        ...message,
+        params: {
+          ...params,
+          initializationOptions: {
+            editorInfo: { name: 'Visor', version: packageJson.version },
+            editorPluginInfo: { name: 'visor', version: packageJson.version },
+          },
+          workspaceFolders: [{ uri: params?.rootUri, name: basename(folder) }],
+          capabilities: {
+            ...params?.capabilities,
+            workspace: { ...params?.capabilities?.workspace, workspaceFolders: true },
+          },
+        },
+      });
+    }
+
+    if (typeof method !== 'string') return undefined;
+
+    if (provider === 'copilot' && REPORTS[method])
+      return z.safeParse(REPORTS[method], params).success ? text : undefined;
+
+    if (OPEN_METHODS.has(method)) return text;
+
+    if (method === 'workspace/symbol')
+      return typeof params?.query === 'string' && Object.keys(params).length === 1
+        ? text
+        : undefined;
+
+    return (await fileMessageAllowed(method, params, folder, listed, provider === 'copilot'))
+      ? text
+      : undefined;
+  };
+};

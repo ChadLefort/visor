@@ -1,0 +1,220 @@
+import type { Context } from '@earendil-works/chord';
+import { StringEnum } from '@earendil-works/pi-ai';
+import { defineTool, type DocumentReader } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { obj, opt, str } from '@earendil-works/pi-schema';
+import { ARTIFACT_ID, ARTIFACT_KINDS, type ArtifactKind } from '@visor/shared/artifacts';
+import { toolRegistration } from '@visor/shared/tool-catalog';
+
+import type { SandboxRule } from '@/server/sandbox/rules';
+
+import { artifactSource } from './artifact-files';
+import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';
+
+const slug = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'artifact';
+
+type ArtifactArgs = { title: string; kind: ArtifactKind; id?: string };
+
+// Publishes content as the artifact's next version, or its first, and lists it first.
+const saveVersion = async (
+  tx: Tx,
+  owner: ConversationId,
+  args: ArtifactArgs,
+  { content, bytes }: { content: string; bytes: number },
+) => {
+  const artifacts = await tx.doc(ArtifactsDoc, owner);
+  const id = args.id ?? slug(args.title);
+  const existing = artifacts.items.find((item) => item.id === id);
+  const version = (existing?.versions[0] ?? 0) + 1;
+  const versions = [version, ...(existing?.versions ?? [])];
+
+  (await tx.doc(ArtifactVersionDoc, owner, `${id}@${version}`, content)).content = content;
+
+  const summary = {
+    id,
+    title: args.title,
+    kind: args.kind,
+    versions,
+    updatedAt: new Date().toISOString(),
+    bytes,
+  };
+
+  artifacts.items = [summary, ...artifacts.items.filter((item) => item.id !== id)];
+
+  return summary;
+};
+
+/** `rules` are what a sandboxed conversation may not read, since a page's files are read here. */
+export const createArtifactTool = (rules: readonly SandboxRule[]) =>
+  defineTool({
+    ...toolRegistration('create_artifact'),
+    description:
+      'Create or update a page the owner can open from the conversation and view full screen. Kinds: `html` (a complete HTML document), `markdown`, `svg`, or `mermaid` (diagram source). Pass `content`, or the `path` of a file you wrote, which suits large pages. There is no size limit. In HTML, `src` attributes naming pictures on disk, relative to the file or your working folder, are embedded, so save screenshots beside the page and reference them. HTML can load scripts, styles, fonts, images and media from any https address, like a CDN, and fetch from or open WebSockets to https servers. It runs on a sandboxed origin without cookies or localStorage. Give HTML a `<meta name="viewport" content="width=device-width, initial-scale=1">` so it reads well on phones. Pass the same `id` to publish a new version.',
+    parameters: obj({
+      title: str({ minLength: 1, maxLength: 120 }),
+      kind: StringEnum(ARTIFACT_KINDS),
+      content: opt(str({ minLength: 1 })),
+      path: opt(
+        str({
+          minLength: 1,
+          maxLength: 4096,
+          description: 'A file to publish instead of content.',
+        }),
+      ),
+      id: opt(str({ pattern: ARTIFACT_ID.source })),
+    }),
+    replay: 'safe',
+    execute: async (args, api, context) => {
+      const { content, missing } = await artifactSource(args, { api, context, rules });
+      const bytes = Buffer.byteLength(content);
+      // Subagents' artifacts belong to the item, like their todos.
+      const owner = await readOwner(api, api.conversationId, context);
+
+      const saved = await api.commit(
+        (tx) => saveVersion(tx, owner, args, { content, bytes }),
+        context,
+      );
+
+      return {
+        output: [
+          {
+            type: 'text',
+            text: [
+              `Saved artifact "${saved.title}" (id ${saved.id}, version ${saved.versions[0]}). The owner can open it from the conversation.`,
+              missing.length > 0 &&
+                `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
+            ]
+              .filter(Boolean)
+              .join(' '),
+          },
+        ],
+        details: { id: saved.id, title: saved.title, kind: saved.kind, version: saved.versions[0] },
+      };
+    },
+  });
+
+export const readArtifact = async (
+  read: DocumentReader,
+  conversation: ConversationId,
+  id: string,
+  version: number | undefined,
+  context: Context,
+) => {
+  const summary = (await read.snapshot(ArtifactsDoc, conversation, context))?.items.find(
+    (item) => item.id === id,
+  );
+
+  const chosen = version ?? summary?.versions[0];
+
+  if (!summary || !chosen || !summary.versions.includes(chosen)) return undefined;
+
+  const key = `${id}@${chosen}`;
+
+  const content =
+    (await read.snapshot(ArtifactVersionDoc, conversation, key, context))?.content ??
+    (await read.snapshot(ArtifactContentDoc, conversation, context))?.content[key];
+
+  return content === undefined ? undefined : { kind: summary.kind, title: summary.title, content };
+};
+
+// Retires each version's document, and drops its copy from the old shared document if it has one.
+const forget = async (tx: Tx, conversation: ConversationId, id: string, versions: number[]) => {
+  const legacy = await tx.doc(ArtifactContentDoc, conversation);
+
+  for (const version of versions) {
+    const key = `${id}@${version}`;
+
+    await tx.retireDoc(ArtifactVersionDoc, conversation, key);
+
+    if (key in legacy.content) delete legacy.content[key];
+  }
+};
+
+/** Deletes an artifact and all its versions, or every artifact when no id is given. */
+export const removeArtifacts = async (tx: Tx, conversation: ConversationId, id?: string) => {
+  const artifacts = await tx.doc(ArtifactsDoc, conversation);
+  const removed = artifacts.items.filter((item) => id === undefined || item.id === id);
+
+  for (const item of removed) await forget(tx, conversation, item.id, item.versions);
+
+  artifacts.items = artifacts.items.filter((item) => !removed.includes(item));
+
+  return removed.length > 0;
+};
+
+const WEB = 'https: data: blob:';
+
+// The page runs on an opaque origin: no cookies, no Visor API, no navigating the app. It may load
+// anything from the web and talk to https servers, which never carries the owner's session. Frame
+// ancestors are checked all the way up, so the instances whose installed app shows this one inside
+// it may frame it too.
+const artifactPolicy = (instances: readonly string[]) =>
+  [
+    "default-src 'none'",
+    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${WEB}`,
+    `style-src 'unsafe-inline' ${WEB}`,
+    `font-src ${WEB}`,
+    `img-src ${WEB}`,
+    `media-src ${WEB}`,
+    'connect-src https: wss: data: blob:',
+    `worker-src ${WEB}`,
+    `frame-src ${WEB}`,
+    "form-action 'none'",
+    "base-uri 'none'",
+    `frame-ancestors ${["'self'", ...instances].join(' ')}`,
+    'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads',
+  ].join('; ');
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+const mermaidPage = (title: string, source: string) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1f24}.mermaid{padding:24px}</style>
+</head>
+<body>
+<pre class="mermaid">${escapeHtml(source)}</pre>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+</script>
+</body>
+</html>`;
+
+const BODIES: Record<ArtifactKind, (title: string, content: string) => [string, string]> = {
+  html: (_title, content) => [content, 'text/html; charset=utf-8'],
+  svg: (_title, content) => [content, 'image/svg+xml; charset=utf-8'],
+  mermaid: (title, content) => [mermaidPage(title, content), 'text/html; charset=utf-8'],
+  markdown: (_title, content) => [content, 'text/markdown; charset=utf-8'],
+};
+
+/**
+ * The artifact as its own sandboxed document, for the viewer's frame or a new tab. `instances` are
+ * the other instances' addresses, as the app's own pages allow them to frame it.
+ */
+export const artifactResponse = (
+  artifact: { kind: ArtifactKind; title: string; content: string },
+  instances: readonly string[],
+) => {
+  const [body, type] = BODIES[artifact.kind](artifact.title, artifact.content);
+
+  return new Response(body, {
+    headers: {
+      'Content-Type': type,
+      'Content-Security-Policy': artifactPolicy(instances),
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+};

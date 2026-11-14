@@ -1,0 +1,81 @@
+import { ShieldCheck } from 'lucide-react';
+import type { FC } from 'react';
+
+import { useDashboard } from '@/web/data/dashboard';
+import { useNeeds } from '@/web/tickets/needs-you';
+import { useViewOn } from '@/web/views/useViews';
+
+import { HomeSkeleton, WeatherBone } from './HomeSkeleton';
+import { NeedsYouCard } from './NeedsYouCard';
+import { useToday } from './today';
+import { TodayCard } from './TodayCard';
+import { TodosCard } from './TodosCard';
+import { useHomeWeather, weatherCondition } from './weather';
+import './assets/home.css';
+
+const Weather: FC<{ connected: boolean }> = ({ connected }) => {
+  const { data, isPending } = useHomeWeather(connected);
+
+  if (connected && isPending) return <WeatherBone />;
+
+  if (!connected || !data) return null;
+
+  const { icon: Icon, words } = weatherCondition(data.condition);
+
+  return (
+    <p className="home-weather">
+      <Icon size={18} aria-hidden="true" />
+      {Math.round(data.temperature)}° and {words}
+    </p>
+  );
+};
+
+type SummaryProps = { needs: number; next?: string };
+
+const Summary: FC<SummaryProps> = ({ needs, next }) => {
+  const parts = [
+    needs > 0 && `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you.`,
+    next && `Your next meeting is at ${next}.`,
+  ].filter(Boolean);
+
+  if (!parts.length) return null;
+
+  return (
+    <p className="home-summary">
+      {needs > 0 && <ShieldCheck size={18} aria-hidden="true" />}
+      {parts.join(' ')}
+    </p>
+  );
+};
+
+/**
+ * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and cards for
+ * what needs the owner, the rest of today and open to-dos. The cards stay put with a quiet line when
+ * empty, so the layout doesn't jump; Today and To-dos follow their views being turned off.
+ */
+export const HomeOverview: FC = () => {
+  const { data, isPending } = useDashboard();
+  const { all: needs, loading, dismiss } = useNeeds();
+  const today = useToday(data);
+  const calendarOn = useViewOn('calendar');
+  const todosOn = useViewOn('todos');
+
+  // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
+  if (isPending) return <HomeSkeleton />;
+
+  if (!data) return null;
+
+  return (
+    <>
+      <Weather connected={data.homeAssistant?.connected === true} />
+      <Summary needs={needs.length} next={today.next?.label} />
+      <div className="home-cards">
+        <NeedsYouCard needs={needs} dashboard={data} onDismiss={dismiss} loading={loading} />
+        {calendarOn && (
+          <TodayCard events={today.events} crons={today.crons} loading={today.loading} />
+        )}
+        {todosOn && <TodosCard todos={data.todos} />}
+      </div>
+    </>
+  );
+};

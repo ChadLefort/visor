@@ -1,0 +1,24 @@
+import { LocalOwnerNameSchema } from '@visor/shared/auth';
+import { RequestError } from '@visor/shared/responses';
+
+export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
+
+export type LocalOwnerName = { username: string; name: string };
+
+// OS account names can contain characters Visor usernames do not allow.
+export const localUsername = (osName: string) =>
+  osName
+    .replace(/[^a-zA-Z0-9_.]/g, '_')
+    .padEnd(3, '_')
+    .slice(0, 30);
+
+export const validateLocalOwnerName = (input: LocalOwnerName) => {
+  const parsed = LocalOwnerNameSchema.safeParse(input);
+
+  if (!parsed.success)
+    throw new RequestError('invalid-request', 'Provide a valid named local owner.', {
+      cause: parsed.error,
+    });
+
+  return parsed.data;
+};

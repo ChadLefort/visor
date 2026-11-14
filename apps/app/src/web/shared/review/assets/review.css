@@ -1,0 +1,258 @@
+.diff-review-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.diff-range-error {
+  padding: 8px 12px;
+  color: var(--red);
+  font-size: 14px;
+}
+.review-line-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text);
+  background: var(--panel-dark);
+  font:
+    16px/1.6 Roboto,
+    sans-serif;
+  white-space: normal;
+}
+.review-comment,
+.review-comment-editor {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--sidebar);
+}
+.review-comment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--panel);
+  font-size: 14px;
+}
+.review-comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-comment-actions .button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.review-comment-text {
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.review-comment-agent {
+  display: inline-block;
+  width: 14px;
+  height: 16px;
+  vertical-align: -2px;
+}
+.review-comment-resolved .review-comment-text,
+.review-comment-resolved .review-comment-reply {
+  color: var(--dim);
+}
+.review-comment-replies {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+/* Each reply wears its speaker's face, like a message in the conversation, a size down. */
+.review-comment-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.review-comment-reply > .message-avatar {
+  width: 22px;
+  height: 22px;
+  margin-block-start: 1px;
+}
+.review-comment-reply-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.review-comment-reply .review-comment-text {
+  min-width: 0;
+  padding: 0;
+}
+.review-comment-reply > .user-initials {
+  font-size: 10px;
+}
+.review-comment-reply-author {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.review-comment-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+/* Comments are written in the page's face, on a field of their own. */
+.review-comment-editor .markdown-editor-field .cm-editor,
+.diff-review-footer .markdown-editor-field .cm-editor {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+}
+.review-comment-editor .markdown-editor-field .cm-content,
+.diff-review-footer .markdown-editor-field .cm-content {
+  padding: 10px 12px;
+}
+.review-comment-editor .review-comment-actions {
+  justify-content: flex-end;
+}
+
+/* Small for a comment, growing with what's written. */
+.review-comment-editor .markdown-editor-panel {
+  min-height: 0;
+}
+
+.review-comment-editor .markdown-editor-field {
+  flex: none;
+}
+
+.review-comment-editor .markdown-editor-field .cm-editor,
+.diff-review-footer .markdown-editor-field .cm-editor {
+  flex: none;
+  min-height: 72px;
+  max-height: 280px;
+}
+.diff-review-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--sidebar);
+}
+/* The overall note adds to the line comments, so it stays short and leaves the diff the room. */
+.diff-review-footer .markdown-editor-panel {
+  flex: none;
+  min-height: 0;
+}
+.diff-review-footer-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.diff-review-pending ul {
+  display: grid;
+  gap: 2px;
+  max-height: 160px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.diff-review-pending li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.diff-review-pending-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .review-line-thread {
+    padding: 10px 8px;
+  }
+  .review-comment-editor {
+    padding: 12px;
+  }
+}
+
+/* The comment box's footer: where it goes on the left, what to do with it on the right. */
+.review-comment-target {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.review-comment-target > span {
+  flex-shrink: 0;
+}
+
+/* Too narrow for one row, where it goes takes its own above what to do. */
+@container (max-width: 640px) {
+  .review-comment-target {
+    flex-basis: 100%;
+  }
+}
+
+.review-comment-target strong {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A select the height of the buttons beside it, only as wide as its name. */
+.conversation-select {
+  display: block;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.conversation-select .select-trigger {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.conversation-picker {
+  outline: none;
+}
+
+.conversation-picker-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-picker small {
+  color: var(--muted);
+}

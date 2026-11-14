@@ -1,0 +1,27 @@
+import { join } from 'node:path';
+
+import type { ManagedProvider } from './provider';
+
+/**
+ * The provider for every repository no other provider claims, which any visor can hand runVisor as
+ * `providers.generic`: an Astro dev server, run from the worktree's own install.
+ */
+export const genericProvider: ManagedProvider = {
+  name: 'personal',
+  container: 'devcontainer',
+  services: [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
+  launches: (workspace, endpoints) =>
+    endpoints.map(({ service, port, origin }) => ({
+      service,
+      command: join(workspace, 'node_modules/.bin/astro'),
+      args: [
+        'dev',
+        '--host',
+        origin === `http://127.0.0.1:${port}` ? '127.0.0.1' : '0.0.0.0',
+        '--port',
+        String(port),
+      ],
+      // Astro 7 daemonizes `astro dev` when it detects an AI agent; this is the flag its own child uses to stay in front.
+      env: { ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1' },
+    })),
+};

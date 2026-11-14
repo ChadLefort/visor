@@ -1,0 +1,176 @@
+import { spawn } from 'node:child_process';
+
+import type {
+  ProviderUsageAccount,
+  ProviderUsageRequest,
+} from '@visor/shared/models/provider-usage';
+
+import { killWithGrace } from '@/lib/process-termination.server';
+
+import { parseProviderUsageResponse } from './provider-usage-protocol';
+
+export type ProviderUsageTransport = (
+  request: ProviderUsageRequest,
+  signal: AbortSignal,
+) => Promise<ProviderUsageAccount | null>;
+
+const spawnUsage = (executable: string) =>
+  spawn(executable, ['--ai-usage-json'], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+
+type UsageRun = {
+  child: ReturnType<typeof spawnUsage>;
+  signal: AbortSignal;
+  graceMs: number;
+  chunks: Buffer[];
+  bytes: number;
+  stderrBytes: number;
+  failed: boolean;
+  finished: boolean;
+  terminate?: ReturnType<typeof setTimeout>;
+  abandon?: ReturnType<typeof setTimeout>;
+  resolve: (account: ProviderUsageAccount | null) => void;
+  reject: (error: Error) => void;
+  cancel: () => void;
+};
+
+const unavailable = () => new Error('Usage is unavailable.');
+
+const finishRun = (run: UsageRun, account?: ProviderUsageAccount | null) => {
+  if (run.finished) return;
+
+  run.finished = true;
+  run.signal.removeEventListener('abort', run.cancel);
+  clearTimeout(run.terminate);
+  clearTimeout(run.abandon);
+
+  if (account === undefined) run.reject(unavailable());
+  else run.resolve(account);
+};
+
+const cancelRun = (run: UsageRun) => {
+  const { child } = run;
+
+  if (run.failed || run.finished) return;
+
+  run.failed = true;
+  child.stdin.destroy();
+
+  // Only signal the process handle created here, never an adopted PID or process group.
+  run.terminate = killWithGrace(
+    (signal) => {
+      if (child.exitCode === null && child.signalCode === null) child.kill(signal);
+    },
+    run.graceMs,
+    () => {
+      run.abandon = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        child.unref();
+        finishRun(run);
+      }, run.graceMs);
+    },
+  );
+};
+
+const watchOutput = (run: UsageRun) => {
+  const { child } = run;
+
+  child.stdin.on('error', run.cancel);
+  child.stdout.on('error', run.cancel);
+  child.stderr.on('error', run.cancel);
+  child.stdout.on('data', (chunk: Buffer) => {
+    if (run.failed) return;
+
+    run.bytes += chunk.length;
+
+    if (run.bytes > 65536) return run.cancel();
+
+    run.chunks.push(chunk);
+  });
+  child.stderr.on('data', (chunk: Buffer) => {
+    run.stderrBytes += chunk.length;
+
+    if (run.stderrBytes > 8192) run.cancel();
+  });
+};
+
+const runUsageCommand = (
+  executable: string,
+  request: ProviderUsageRequest,
+  signal: AbortSignal,
+  graceMs: number,
+) =>
+  new Promise<ProviderUsageAccount | null>((resolve, reject) => {
+    const child = spawnUsage(executable);
+
+    const run: UsageRun = {
+      child,
+      signal,
+      graceMs,
+      chunks: [],
+      bytes: 0,
+      stderrBytes: 0,
+      failed: false,
+      finished: false,
+      resolve,
+      reject,
+      cancel: () => cancelRun(run),
+    };
+
+    signal.addEventListener('abort', run.cancel, { once: true });
+    child.on('error', () => {
+      run.failed = true;
+      finishRun(run);
+    });
+    watchOutput(run);
+    child.on('close', (code) => {
+      if (run.failed || code !== 0 || signal.aborted) return finishRun(run);
+
+      try {
+        finishRun(
+          run,
+          parseProviderUsageResponse(Buffer.concat(run.chunks).toString('utf8'), request),
+        );
+      } catch {
+        // Malformed usage output completes this run as unavailable.
+
+        finishRun(run);
+      }
+    });
+    child.stdin.end(`${JSON.stringify(request)}\n`);
+
+    if (signal.aborted) run.cancel();
+  });
+
+// Found on each read, so a visor that was missing or unusable at startup answers once it's fixed.
+const findExecutable = (executable: string | (() => string)) => {
+  if (typeof executable === 'string') return executable;
+
+  try {
+    return executable();
+  } catch {
+    // Settings says why; the error can name the owner's paths.
+    throw unavailable();
+  }
+};
+
+export const createProviderUsageTransport =
+  (
+    executable: string | (() => string),
+    options: { timeoutMs?: number; terminateGraceMs?: number } = {},
+  ): ProviderUsageTransport =>
+  async (request, cancellation) => {
+    const signal = AbortSignal.any([cancellation, AbortSignal.timeout(options.timeoutMs ?? 12500)]);
+
+    signal.throwIfAborted();
+
+    return runUsageCommand(
+      findExecutable(executable),
+      request,
+      signal,
+      options.terminateGraceMs ?? 500,
+    );
+  };

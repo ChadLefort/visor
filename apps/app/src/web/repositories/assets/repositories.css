@@ -1,0 +1,55 @@
+.repository-picker {
+  display: grid;
+  gap: 6px;
+}
+
+.repository-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.repository-picker-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.repository-picker-options {
+  min-width: var(--trigger-width);
+  max-height: min(360px, calc(100dvh - 120px));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.repository-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.repository-option[data-focused] {
+  background: var(--panel-light);
+}
+
+.repository-option[data-selected] {
+  color: var(--teal);
+}

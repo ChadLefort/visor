@@ -1,0 +1,486 @@
+import type { ConversationSnapshot } from '@visor/shared/conversation';
+import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { isChat, type Ticket } from '@visor/shared/types';
+import { SHELL_COMMANDS } from '@visor/shared/web-shell';
+import { errorText } from '@visor/ui/api';
+import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { IconButton } from '@visor/ui/controls';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Globe, Maximize2, Minimize2, PanelRight, Smartphone, SquareTerminal } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { MenuItem, Separator, Text } from 'react-aria-components';
+
+import { ArtifactsProvider } from '@/web/artifacts/ArtifactsContext';
+import { useStartNewChat } from '@/web/chats/hooks';
+import {
+  ConversationSkeleton,
+  EvidenceSkeleton,
+  RunSkeleton,
+} from '@/web/conversation/ConversationSkeleton';
+import { ConversationMentions } from '@/web/conversation/mentions/conversation-mentions';
+import { FocusToggle } from '@/web/dashboard/FocusToggle';
+import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
+import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
+import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
+import { useLiveSnapshot } from '@/web/data/snapshots';
+import { useFramedInstance } from '@/web/instances/frame';
+import { useConversationSeen } from '@/web/notifications/useConversationSeen';
+import { useDetailsHidden } from '@/web/preferences/layout';
+import { isChatKey, useTerminalLayout } from '@/web/router/workspace-state';
+import { RunHeader, RunTitle } from '@/web/runs/RunHeader';
+import { SidePaneContext, useRunSpace, useSidePanes } from '@/web/runs/side-panes/layout';
+import { SidePaneToggle } from '@/web/runs/side-panes/SidePane';
+import type { SidePaneVisibility } from '@/web/runs/side-panes/state';
+import { RunToolbar } from '@/web/runs/toolbar/RunToolbar';
+import { Conversation, EvidencePanel } from '@/web/views/preload';
+
+const BrowserPane = lazy(() =>
+  import('@/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),
+);
+
+const DevicePane = lazy(() =>
+  import('@/web/devices/DevicePane').then((module) => ({ default: module.DevicePane })),
+);
+
+const RunDetailsSheet = ({
+  snapshot,
+  dashboard,
+  zen,
+  isOpen,
+  onOpenChange,
+}: {
+  snapshot?: ConversationSnapshot;
+  dashboard?: Dashboard;
+  zen: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) => (
+  <SideSheet
+    side="right"
+    title="Run details"
+    isOpen={isOpen}
+    onOpenChange={onOpenChange}
+    icon={<PanelRight size={18} />}
+    availableOnDesktop={zen}
+  >
+    {() =>
+      snapshot ? (
+        <Suspense fallback={<EvidenceSkeleton label="Loading run details" />}>
+          <EvidencePanel snapshot={snapshot} dashboard={dashboard} />
+        </Suspense>
+      ) : (
+        <EvidenceSkeleton label="Loading run details" />
+      )
+    }
+  </SideSheet>
+);
+
+type ActiveRunProps = {
+  ticketKey: string;
+  dashboard?: Dashboard;
+  onSelect: (key: string) => void;
+  zen: boolean;
+  onZenChange: (enabled: boolean) => void;
+  ticketsOpen: boolean;
+  onTicketsOpenChange: (open: boolean) => void;
+  onLocalTaskDeleted: (id: string) => void;
+  /** Hidden behind a framed instance, so its stream stays closed. */
+  paused: boolean;
+};
+
+type RunCommandsOptions = {
+  zen: boolean;
+  onZenChange: (enabled: boolean) => void;
+  desktop: boolean;
+  browserVisibility: SidePaneVisibility;
+  /** Left out on phones, which don't offer the device panel. */
+  deviceVisibility?: SidePaneVisibility;
+  detailsColumn: boolean;
+  toggleDetails: () => void;
+  detailsOpen: boolean;
+  setDetailsOpen: (open: boolean) => void;
+};
+
+const useRunCommands = ({
+  zen,
+  onZenChange,
+  desktop,
+  browserVisibility,
+  deviceVisibility,
+  detailsColumn,
+  toggleDetails,
+  detailsOpen,
+  setDetailsOpen,
+}: RunCommandsOptions) => {
+  useCommands([
+    {
+      id: SHELL_COMMANDS.details.id,
+      label: 'Toggle run details',
+      icon: PanelRight,
+      keys: 'app.details',
+      run: detailsColumn ? toggleDetails : () => setDetailsOpen(!detailsOpen),
+    },
+    {
+      id: SHELL_COMMANDS.focus.id,
+      label: zen ? 'Exit focus conversation' : 'Focus conversation',
+      icon: zen ? Minimize2 : Maximize2,
+      keys: 'app.focus',
+      run: () => onZenChange(!zen),
+    },
+    ...(desktop
+      ? [
+          {
+            id: 'browser',
+            label: browserVisibility.label,
+            icon: Globe,
+            keys: 'app.browser',
+            run: browserVisibility.toggle,
+          } satisfies Command,
+        ]
+      : []),
+    ...(deviceVisibility
+      ? [
+          {
+            id: 'device',
+            label: deviceVisibility.label,
+            icon: Smartphone,
+            run: deviceVisibility.toggle,
+          } satisfies Command,
+        ]
+      : []),
+  ]);
+};
+
+// Focus mode always opens on the conversation alone; the details icon docks them beside it.
+const useRunDetails = (zen: boolean) => {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsHidden, toggleDetails] = useDetailsHidden();
+  const [enteredZen, setEnteredZen] = useState(zen);
+
+  if (enteredZen !== zen) {
+    setEnteredZen(zen);
+    setDetailsOpen(false);
+  }
+
+  return {
+    detailsOpen,
+    setDetailsOpen,
+    detailsHidden: zen ? !detailsOpen : detailsHidden,
+    toggleDetails: zen ? () => setDetailsOpen(!detailsOpen) : toggleDetails,
+  };
+};
+
+const useActiveRun = ({
+  ticketKey,
+  dashboard,
+  zen,
+  onZenChange,
+  paused,
+  workspace,
+  width,
+  narrow,
+}: ActiveRunProps & { workspace: HTMLElement | null; width: number; narrow: boolean }) => {
+  const snapshot = useLiveSnapshot(ticketKey, paused);
+  const details = useRunDetails(zen);
+  const isMobile = useIsMobile();
+  const listed = conversationsOf(dashboard).find((item) => item.key === ticketKey);
+  const panes = useSidePanes({ ticketKey, browser: listed?.browser, isMobile, workspace, width });
+  // Side panes, phones and narrow workspaces replace the details column with a sheet.
+  const detailsColumn = !panes.shown && !isMobile && !narrow;
+  const { desktop, browserVisibility, deviceVisibility } = panes;
+
+  useRunCommands({
+    zen,
+    onZenChange,
+    desktop,
+    browserVisibility,
+    deviceVisibility,
+    detailsColumn,
+    ...details,
+  });
+
+  return { snapshot, listed, panes, ...details, detailsColumn };
+};
+
+type RunState = ReturnType<typeof useActiveRun>;
+
+type RunActionsProps = Pick<ActiveRunProps, 'ticketKey' | 'dashboard' | 'zen' | 'onZenChange'> & {
+  snapshot: ConversationSnapshot;
+  run: RunState;
+};
+
+const RunActions = ({ run: { panes } }: Pick<RunActionsProps, 'run'>) => {
+  const [terminal, setTerminal] = useTerminalLayout();
+
+  return (
+    <>
+      <IconButton
+        label={terminal ? 'Hide terminal' : 'Show terminal'}
+        data-toolbar-action="terminal"
+        aria-pressed={Boolean(terminal)}
+        onPress={() => setTerminal(terminal ? undefined : 'open')}
+      >
+        <SquareTerminal size={18} />
+      </IconButton>
+      {(panes.desktop || panes.deviceVisibility) && (
+        <span className="run-toolbar-previews">
+          {panes.desktop && (
+            <SidePaneToggle visibility={panes.browserVisibility} icon={<Globe size={18} />} />
+          )}
+          {panes.deviceVisibility && (
+            <SidePaneToggle visibility={panes.deviceVisibility} icon={<Smartphone size={18} />} />
+          )}
+        </span>
+      )}
+    </>
+  );
+};
+
+const RunLayoutActions = ({ dashboard, zen, onZenChange, snapshot, run }: RunActionsProps) => {
+  const { detailsColumn, detailsHidden, toggleDetails } = run;
+
+  return (
+    <>
+      {detailsColumn && (
+        <IconButton
+          label={detailsHidden ? 'Show run details' : 'Hide run details'}
+          data-toolbar-action="details"
+          aria-pressed={!detailsHidden}
+          onPress={toggleDetails}
+        >
+          <PanelRight size={18} />
+        </IconButton>
+      )}
+      <RunDetailsSheet
+        snapshot={snapshot}
+        dashboard={dashboard}
+        zen={!detailsColumn}
+        isOpen={run.detailsOpen}
+        onOpenChange={run.setDetailsOpen}
+      />
+      <FocusToggle zen={zen} onChange={onZenChange} />
+    </>
+  );
+};
+
+type RunControlsProps = ActiveRunProps & {
+  ticket: Ticket;
+  snapshot: ConversationSnapshot;
+  run: RunState;
+};
+
+type RunMenuActionsProps = Pick<ActiveRunProps, 'zen' | 'onZenChange'> & {
+  run: RunState;
+  visible: { focus: boolean; details: boolean; terminal: boolean };
+};
+
+const TerminalMenuItem = () => {
+  const [terminal, setTerminal] = useTerminalLayout();
+  const label = terminal ? 'Hide terminal' : 'Show terminal';
+
+  return (
+    <MenuItem
+      id="terminal"
+      textValue={label}
+      onAction={() => setTerminal(terminal ? undefined : 'open')}
+    >
+      <SquareTerminal size={16} aria-hidden="true" />
+      <Text slot="label">{label}</Text>
+    </MenuItem>
+  );
+};
+
+const FocusMenuItem = ({ zen, onZenChange }: Pick<RunMenuActionsProps, 'zen' | 'onZenChange'>) => {
+  const label = zen ? 'Exit focus conversation' : 'Focus conversation';
+  const Icon = zen ? Minimize2 : Maximize2;
+
+  return (
+    <MenuItem id="focus" textValue={label} onAction={() => onZenChange(!zen)}>
+      <Icon size={16} aria-hidden="true" />
+      <Text slot="label">{label}</Text>
+    </MenuItem>
+  );
+};
+
+const DetailsMenuItem = ({ run }: Pick<RunMenuActionsProps, 'run'>) => (
+  <MenuItem
+    id="details"
+    textValue="Run details"
+    onAction={() => {
+      if (run.detailsColumn) run.toggleDetails();
+      else run.setDetailsOpen(true);
+    }}
+  >
+    <PanelRight size={16} aria-hidden="true" />
+    <Text slot="label">Run details</Text>
+  </MenuItem>
+);
+
+const RunMenuActions = ({ zen, onZenChange, run, visible }: RunMenuActionsProps) => (
+  <>
+    {!visible.terminal && <TerminalMenuItem />}
+    {!visible.focus && <FocusMenuItem zen={zen} onZenChange={onZenChange} />}
+    {!visible.details && <DetailsMenuItem run={run} />}
+    {(!visible.terminal || !visible.focus || !visible.details) && <Separator />}
+  </>
+);
+
+const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
+  const { ticketKey, dashboard, zen, onZenChange, onLocalTaskDeleted } = props;
+
+  return (
+    <RunToolbar
+      ticket={ticket}
+      dashboard={dashboard}
+      onLocalTaskDeleted={onLocalTaskDeleted}
+      actions={<RunActions run={run} />}
+      trailingActions={
+        <RunLayoutActions
+          ticketKey={ticketKey}
+          dashboard={dashboard}
+          zen={zen}
+          onZenChange={onZenChange}
+          snapshot={snapshot}
+          run={run}
+        />
+      }
+      renderMenuActions={(visible) => (
+        <RunMenuActions zen={zen} onZenChange={onZenChange} run={run} visible={visible} />
+      )}
+    />
+  );
+};
+
+type RunBodyProps = ActiveRunProps & { ticket: Ticket; run: RunState };
+
+const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
+  const { ticketKey, dashboard, onSelect, zen, ticketsOpen, onTicketsOpenChange } = props;
+  const { snapshot, panes } = run;
+  const startNewChat = useStartNewChat();
+  const isMobile = useIsMobile();
+
+  const opening = (
+    <ConversationSkeleton
+      label={`Opening ${ticketKey}`}
+      chat={isChat(ticket)}
+      title={zen || isMobile ? <RunTitle ticket={ticket} /> : undefined}
+    />
+  );
+
+  if (!snapshot.data) return snapshot.isPending ? opening : null;
+
+  return (
+    <>
+      {/* Until the conversation's code is here, it's still opening. */}
+      <Suspense fallback={opening}>
+        <Conversation
+          key={ticketKey}
+          snapshot={snapshot.data}
+          onNewChat={() => startNewChat(ticket.repository)}
+          title={zen || isMobile ? <RunTitle ticket={ticket} /> : undefined}
+          navigation={
+            zen ? (
+              <TicketSheet
+                dashboard={dashboard}
+                selected={ticketKey}
+                onSelect={onSelect}
+                zen
+                isOpen={ticketsOpen}
+                onOpenChange={onTicketsOpenChange}
+              />
+            ) : undefined
+          }
+          controls={<RunControls {...props} ticket={ticket} snapshot={snapshot.data} run={run} />}
+        />
+        {/* Hidden, the column would still render and refetch as the reply streams. */}
+        {run.detailsColumn && !run.detailsHidden && (
+          <div className="desktop-run-details">
+            <SidebarResize side="details" />
+            <EvidencePanel snapshot={snapshot.data} dashboard={dashboard} />
+          </div>
+        )}
+      </Suspense>
+      <SidePaneContext value={panes.layout}>
+        {panes.showBrowser && panes.browser && (
+          <Suspense fallback={null}>
+            <BrowserPane
+              ticketKey={ticketKey}
+              browser={panes.browser}
+              expanded={panes.browserExpanded}
+              onExpandedChange={panes.setBrowserExpanded}
+            />
+          </Suspense>
+        )}
+        {panes.showDevice && (
+          <Suspense fallback={null}>
+            <DevicePane ticketKey={ticketKey} />
+          </Suspense>
+        )}
+      </SidePaneContext>
+    </>
+  );
+};
+
+export const ActiveRun = (props: ActiveRunProps) => {
+  const { ticketKey, zen } = props;
+  const { observe, workspace, width, narrow } = useRunSpace();
+  const run = useActiveRun({ ...props, workspace, width, narrow });
+  const { snapshot } = run;
+  // Behind another instance's frame nobody's reading it, so it waits until the frame closes.
+  const seenRoot = useConversationSeen(useFramedInstance() !== null ? undefined : snapshot.data);
+  const ticket = snapshot.data?.ticket ?? run.listed;
+
+  if (!ticket && snapshot.isPending)
+    return (
+      <RunSkeleton
+        label={`Opening ${ticketKey}`}
+        chat={isChatKey(props.dashboard, ticketKey)}
+        zen={zen}
+      />
+    );
+
+  if (!ticket)
+    return (
+      <ErrorNotice
+        retry={() => {
+          void snapshot.refetch();
+        }}
+      >
+        {errorText(snapshot.error)}
+      </ErrorNotice>
+    );
+
+  return (
+    <ArtifactsProvider ticketKey={ticketKey} artifacts={snapshot.data?.artifacts ?? []}>
+      <ConversationMentions
+        value={{
+          ticketKey,
+          handOffs: snapshot.data?.handOffs ?? [],
+          agents: snapshot.data?.agents ?? [],
+        }}
+      >
+        <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
+          {!zen && <RunHeader ticket={ticket} />}
+          {snapshot.error && !snapshot.data && (
+            <ErrorNotice
+              retry={() => {
+                void snapshot.refetch();
+              }}
+            >
+              {errorText(snapshot.error)}
+            </ErrorNotice>
+          )}
+          <div
+            className="run-workspace"
+            ref={observe}
+            data-details={run.detailsHidden || narrow ? 'hidden' : undefined}
+            {...run.panes.workspaceProps}
+          >
+            <RunBody {...props} ticket={ticket} run={run} />
+          </div>
+        </section>
+      </ConversationMentions>
+    </ArtifactsProvider>
+  );
+};

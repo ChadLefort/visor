@@ -1,0 +1,10 @@
+.side-chat .conversation-panel {
+  flex: 1;
+  min-height: 0;
+}
+.side-chat .panel-heading {
+  padding-top: max(var(--space-3), var(--safe-top));
+}
+.side-chat-actions {
+  flex-shrink: 0;
+}

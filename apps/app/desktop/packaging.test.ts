@@ -1,0 +1,465 @@
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { compileLauncher } from './compile-launcher';
+import { copyProductionDependencies, linkDependencies } from './package-assets';
+import { allowedResourcePath, inspectResources } from './resources';
+import { stripRouteSourcePaths } from './start-manifest';
+
+const mac = process.platform === 'darwin';
+
+const directories: string[] = [];
+
+afterEach(async () => {
+  for (const directory of directories.splice(0))
+    await rm(directory, { recursive: true, force: true });
+});
+
+// clang takes a second or more, longer while the rest of the suite runs, so the launcher compiles
+// once for every test here instead of once each.
+let launcherDirectory: string | undefined;
+let launcher = '';
+
+beforeAll(async () => {
+  launcherDirectory = await mkdtemp(join(tmpdir(), 'visor-native-launcher-'));
+  launcher = join(launcherDirectory, 'launcher');
+  await compileLauncher(join(import.meta.dir, 'launcher.c'), launcher);
+
+  if (!mac) {
+    const source = join(launcherDirectory, 'preload.c');
+
+    await writeFile(source, 'int fixture_preload(void) { return 0; }');
+
+    const compiler = Bun.spawn(
+      ['/usr/bin/cc', '-shared', '-fPIC', source, '-o', join(launcherDirectory, 'preload.so')],
+      { stdout: 'ignore', stderr: 'pipe' },
+    );
+
+    expect(await compiler.exited).toBe(0);
+  }
+});
+
+afterAll(async () => {
+  if (launcherDirectory) await rm(launcherDirectory, { recursive: true, force: true });
+});
+
+const temporary = async () => {
+  const path = await mkdtemp(join(tmpdir(), 'visor-native-test-'));
+
+  directories.push(path);
+
+  return path;
+};
+
+test('resource inventory rejects traversal, environment files, links and source paths', async () => {
+  for (const path of [
+    '/tmp/file',
+    '../file',
+    'app/.env',
+    'app/.env.local',
+    'app/.data/file',
+    'app/.git/config',
+    'C:\\secret',
+    'app//file',
+  ])
+    expect(allowedResourcePath(path)).toBe(false);
+
+  const root = await temporary();
+
+  await writeFile(join(root, 'main.js'), 'export const fixture = true;');
+
+  const files = await inspectResources(root);
+
+  expect(files).toHaveLength(1);
+  expect(files[0]?.sha256).toHaveLength(64);
+  await writeFile(join(root, 'bad.js'), 'const path = "/fixture/source/private"');
+  await expect(inspectResources(root, ['/fixture/source'])).rejects.toThrow('Absolute');
+  await rm(join(root, 'bad.js'));
+  await symlink(join(root, 'main.js'), join(root, 'linked.js'));
+  await expect(inspectResources(root)).rejects.toThrow('symlink');
+});
+
+test('copies declared production closure and preserves nested dependency versions without dev packages', async () => {
+  const root = await temporary();
+  const output = join(await temporary(), 'app');
+
+  const packages = [
+    ['', { name: 'fixture', dependencies: { one: '1' }, devDependencies: { dev: '1' } }],
+    [
+      'node_modules/one',
+      { name: 'one', dependencies: { two: '2' }, optionalDependencies: { absent: '1' } },
+    ],
+    ['node_modules/one/node_modules/two', { name: 'two' }],
+    ['node_modules/dev', { name: 'dev' }],
+  ] as const;
+
+  for (const [path, metadata] of packages) {
+    const directory = join(root, path);
+
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, 'package.json'), JSON.stringify(metadata));
+    await writeFile(join(directory, 'runtime.js'), 'export const fixture = true;');
+    await writeFile(join(directory, '.env'), 'FIXTURE_ONLY=1');
+  }
+
+  expect(await copyProductionDependencies(root, output)).toEqual([
+    'node_modules/one',
+    'node_modules/one/node_modules/two',
+  ]);
+
+  const files = await inspectResources(output);
+
+  expect(files.some((file) => file.path.includes('dev/'))).toBe(false);
+  expect(files.some((file) => file.path.includes('.env'))).toBe(false);
+  expect(
+    await readFile(join(output, 'node_modules/one/node_modules/two/runtime.js'), 'utf8'),
+  ).toContain('fixture');
+});
+
+test('does not resolve runtime built-ins as production npm dependencies', async () => {
+  const root = await temporary();
+  const output = join(await temporary(), 'app');
+
+  expect(
+    await copyProductionDependencies(root, output, [
+      'path',
+      'node:path',
+      'fs/promises',
+      'node:fs/promises',
+      'bun',
+      'bun:sqlite',
+    ]),
+  ).toEqual([]);
+  await expect(copyProductionDependencies(root, output, ['missing-package'])).rejects.toThrow(
+    'Missing production dependency: missing-package',
+  );
+});
+
+test('staged workspace imports use the copied source while external packages use installed files', async () => {
+  const source = await temporary();
+  const project = await temporary();
+
+  await mkdir(join(source, 'node_modules/external'), { recursive: true });
+  await mkdir(join(source, 'node_modules/@visor/shared'), { recursive: true });
+  await mkdir(join(project, 'packages/shared'), { recursive: true });
+  await writeFile(join(source, 'package.json'), JSON.stringify({ workspaces: ['packages/*'] }));
+  await writeFile(join(project, 'package.json'), JSON.stringify({ workspaces: ['packages/*'] }));
+  await writeFile(
+    join(project, 'packages/shared/package.json'),
+    JSON.stringify({ name: '@visor/shared' }),
+  );
+  await writeFile(join(project, 'packages/shared/value.ts'), 'staged source');
+  await writeFile(join(source, 'node_modules/external/value.js'), 'installed dependency');
+  await linkDependencies(source, project);
+
+  expect(await Bun.file(join(project, 'node_modules/@visor/shared/value.ts')).text()).toBe(
+    'staged source',
+  );
+  expect(await Bun.file(join(project, 'node_modules/external/value.js')).text()).toBe(
+    'installed dependency',
+  );
+});
+
+test('workspace links follow manifest names and locations without shadowing external scope siblings', async () => {
+  const source = await temporary();
+  const project = await temporary();
+
+  await mkdir(join(source, 'node_modules/@example/external'), { recursive: true });
+  await mkdir(join(source, 'node_modules/ordinary'), { recursive: true });
+  await mkdir(join(project, 'modules/different-directory'), { recursive: true });
+  await mkdir(join(project, 'tools/command'), { recursive: true });
+  await writeFile(
+    join(project, 'package.json'),
+    JSON.stringify({ workspaces: ['modules/*', 'tools/command'] }),
+  );
+  await writeFile(
+    join(project, 'modules/different-directory/package.json'),
+    JSON.stringify({ name: '@example/renamed' }),
+  );
+  await writeFile(
+    join(project, 'tools/command/package.json'),
+    JSON.stringify({ name: 'ordinary' }),
+  );
+  await writeFile(join(project, 'modules/different-directory/value.ts'), 'copied workspace');
+  await writeFile(join(project, 'tools/command/value.ts'), 'copied CLI');
+  await writeFile(join(source, 'node_modules/@example/external/value.ts'), 'external sibling');
+  await linkDependencies(source, project);
+
+  expect(await Bun.file(join(project, 'node_modules/@example/renamed/value.ts')).text()).toBe(
+    'copied workspace',
+  );
+  expect(await Bun.file(join(project, 'node_modules/ordinary/value.ts')).text()).toBe('copied CLI');
+  expect(await Bun.file(join(project, 'node_modules/@example/external/value.ts')).text()).toBe(
+    'external sibling',
+  );
+});
+
+test('the runtime route manifest keeps assets and no build machine locations across JavaScript spellings', async () => {
+  for (const field of [
+    'filePath: "/fixture/project/src/root.tsx"',
+    "'filePath': '/fixture/project/src/root.tsx'",
+  ]) {
+    const code = `export const manifest = { routes: { root: { ${field}, css: ["/assets/a.css"], scripts: [{ attrs: { src: "/assets/a.js", type: "module" } }] } } };`;
+
+    const module = await import(
+      `data:text/javascript,${encodeURIComponent(await stripRouteSourcePaths(code))}`
+    );
+
+    expect(module.manifest).toEqual({
+      routes: {
+        root: {
+          css: ['/assets/a.css'],
+          scripts: [{ attrs: { src: '/assets/a.js', type: 'module' } }],
+        },
+      },
+    });
+  }
+});
+
+const nativeFixture = async () => {
+  const root = await temporary();
+  const bin = join(root, 'Contents/MacOS');
+  const resources = join(root, 'Contents/Resources');
+
+  await Promise.all([mkdir(bin, { recursive: true }), mkdir(resources, { recursive: true })]);
+  await copyFile(launcher, join(bin, 'launcher'));
+
+  if (!mac) {
+    for (const library of ['libcef.so', 'libvk_swiftshader.so']) {
+      await copyFile(join(launcherDirectory!, 'preload.so'), join(bin, library));
+    }
+  }
+
+  return { root: await realpath(root), bin: await realpath(bin), resources };
+};
+
+const environmentProbe = `const launcher = Number(process.env.ELECTROBUN_LAUNCHER_PID);
+    process.kill(launcher, 0);
+    console.log(JSON.stringify({cwd:process.cwd(),args:process.execArgv,
+      dotenv:process.env.DURABLE_FIXTURE_DOTENV ?? null,
+      inherited:process.env.DURABLE_FIXTURE_PARENT ?? null,
+      options:process.env.BUN_OPTIONS ?? null, nodeOptions:process.env.NODE_OPTIONS ?? null,
+      path:process.env.PATH,bunPath:Bun.which("bun"),parent:process.ppid,launcher,
+      identity:process.env.__CFBundleIdentifier ?? null,service:process.env.XPC_SERVICE_NAME ?? null,
+      preload:process.env.LD_PRELOAD ?? null,
+      home:process.env.HOME,tmp:process.env.TMPDIR,lang:process.env.LANG}));`;
+
+const launchEnvironmentProbe = (root: string, bin: string) =>
+  Bun.spawn([join(bin, 'launcher')], {
+    cwd: '/',
+    env: {
+      HOME: root,
+      DURABLE_FIXTURE_PARENT: 'fixture',
+      BUN_OPTIONS: '--visor-fixture-invalid-option',
+      NODE_OPTIONS: '--visor-fixture-invalid-option',
+      ELECTROBUN_LAUNCHER_PID: '1',
+      __CFBundleIdentifier: 'untrusted.fixture',
+      XPC_SERVICE_NAME: 'application.dev.visor.desktop.fixture',
+      TMPDIR: root,
+      LANG: 'untrusted',
+      PATH: '/untrusted/fixture',
+    },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+test('native Bun launcher preserves a live application parent and suppresses dotenv and inherited options', async () => {
+  const { root, bin, resources } = await nativeFixture();
+
+  await symlink(process.execPath, join(bin, 'bun'));
+  await writeFile(join(bin, '.env'), 'DURABLE_FIXTURE_DOTENV=loaded');
+  await writeFile(join(resources, 'main.js'), environmentProbe);
+
+  const child = launchEnvironmentProbe(root, bin);
+  const stdout = await new Response(child.stdout).text();
+
+  expect(await child.exited).toBe(0);
+
+  const result = JSON.parse(stdout);
+
+  expect(result.dotenv).toBeNull();
+  expect(result.inherited).toBeNull();
+  expect(result.options).toBeNull();
+  expect(result.nodeOptions).toBeNull();
+  expect(result.args).toEqual(['--no-env-file']);
+  expect(result.parent).toBe(child.pid);
+  expect(result.launcher).toBe(child.pid);
+  expect(result.identity).toBe(mac ? 'dev.visor.desktop' : null);
+  expect(result.service).toBe(mac ? 'application.dev.visor.desktop.fixture' : null);
+  expect(result.preload).toBe(mac ? null : `${bin}/libcef.so:${bin}/libvk_swiftshader.so`);
+  expect(result.home).toBe(root);
+  expect(result.tmp).toBe(root);
+  expect(result.lang).toBe('en_US.UTF-8');
+
+  const canonicalBin = await realpath(bin);
+
+  expect(result.path).toBe(
+    `${canonicalBin}:${mac ? '/opt/homebrew/bin' : '/home/linuxbrew/.linuxbrew/bin'}:${root}/.local/bin:${root}/.bun/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
+  );
+  expect(result.bunPath).toBe(join(canonicalBin, 'bun'));
+  expect(result.path).not.toContain('/untrusted/fixture');
+  expect(result.cwd).toBe(canonicalBin);
+  expect(await new Response(child.stderr).text()).not.toContain('Inspector');
+});
+
+const waitForFixture = (path: string) =>
+  eventually(() => Bun.file(path).exists(), { message: `Fixture did not become ready: ${path}` });
+
+// Each file appears whole, written beside it and renamed in, so a test that sees it can read it.
+const drainingScript = `import { existsSync, renameSync, writeFileSync } from 'node:fs';
+      const home = process.env.HOME;
+      const write = (name, text) => {
+        writeFileSync(home + '/.' + name, text);
+        renameSync(home + '/.' + name, home + '/' + name);
+      };
+      let stopping = false;
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+        process.on(signal, () => {
+          stopping = true;
+          write('received', signal);
+        });
+      }
+      write('ready', String(process.pid));
+      setInterval(() => {
+        if (stopping && existsSync(home + '/release')) process.exit(23);
+      }, 10);`;
+
+const spawnSignalFixtures = (
+  root: string,
+  bin: string,
+  resources: string,
+  unrelatedRoot: string,
+) => {
+  const child = Bun.spawn([join(bin, 'launcher')], {
+    env: { HOME: root },
+    stdout: 'ignore',
+    stderr: 'pipe',
+  });
+
+  const unrelated = Bun.spawn([process.execPath, '--no-env-file', join(resources, 'main.js')], {
+    env: { HOME: unrelatedRoot },
+    stdout: 'ignore',
+    stderr: 'pipe',
+  });
+
+  return { child, unrelated };
+};
+
+type SignalFixtures = ReturnType<typeof spawnSignalFixtures>;
+
+// Release fixture drains even when an assertion fails; never abandon a launcher child.
+const releaseSignalFixtures = async (
+  root: string,
+  unrelatedRoot: string,
+  { child, unrelated }: SignalFixtures,
+) => {
+  await Promise.all([
+    writeFile(join(root, 'release'), ''),
+    writeFile(join(unrelatedRoot, 'release'), ''),
+  ]);
+
+  if (child.exitCode === null) child.kill('SIGTERM');
+
+  if (unrelated.exitCode === null) unrelated.kill('SIGTERM');
+
+  await Promise.all([child.exited, unrelated.exited]);
+};
+
+test.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
+  'native launcher forwards %s only to its child and waits for its drain',
+  async (signal) => {
+    const { root, bin, resources } = await nativeFixture();
+    const unrelatedRoot = await temporary();
+
+    await symlink(process.execPath, join(bin, 'bun'));
+    await writeFile(join(resources, 'main.js'), drainingScript);
+
+    const fixtures = spawnSignalFixtures(root, bin, resources, unrelatedRoot);
+    const { child, unrelated } = fixtures;
+
+    try {
+      await Promise.all([
+        waitForFixture(join(root, 'ready')),
+        waitForFixture(join(unrelatedRoot, 'ready')),
+      ]);
+      child.kill(signal);
+      await waitForFixture(join(root, 'received'));
+      expect(await readFile(join(root, 'received'), 'utf8')).toBe(signal);
+      expect(await Bun.file(join(unrelatedRoot, 'received')).exists()).toBe(false);
+      // Still there while the child drains; the exit code below is the child's, once released.
+      process.kill(child.pid, 0);
+      await writeFile(join(root, 'release'), '');
+      expect(await child.exited).toBe(23);
+      expect(await new Response(child.stderr).text()).toBe('');
+      expect(await Bun.file(join(unrelatedRoot, 'received')).exists()).toBe(false);
+      process.kill(unrelated.pid, 0);
+    } finally {
+      await releaseSignalFixtures(root, unrelatedRoot, fixtures);
+    }
+  },
+);
+
+test('native launcher preserves signal exit status and supplies safe environment defaults', async () => {
+  const { root, bin, resources } = await nativeFixture();
+
+  await symlink(process.execPath, join(bin, 'bun'));
+  await writeFile(
+    join(resources, 'main.js'),
+    `console.log(JSON.stringify({tmp:process.env.TMPDIR,service:process.env.XPC_SERVICE_NAME}));
+    process.kill(process.pid, 'SIGTERM');`,
+  );
+
+  const child = Bun.spawn([join(bin, 'launcher')], {
+    env: { HOME: root },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  const stdout = await new Response(child.stdout).text();
+
+  expect(await child.exited).toBe(143);
+  expect(JSON.parse(stdout)).toEqual(mac ? { tmp: '/tmp', service: '' } : { tmp: '/tmp' });
+  expect(await new Response(child.stderr).text()).toBe('');
+});
+
+test('native launcher returns exec failures and rejects a missing HOME before spawning', async () => {
+  const { root, bin } = await nativeFixture();
+
+  for (const [env, expected, message] of [
+    [{ HOME: root }, 127, 'exec Bun'],
+    [{}, 1, 'HOME is required'],
+  ] as const) {
+    const child = Bun.spawn([join(bin, 'launcher')], {
+      env,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    });
+
+    expect(await child.exited).toBe(expected);
+    expect(await new Response(child.stderr).text()).toContain(message);
+  }
+
+  await writeFile(join(bin, 'bun'), 'not executable');
+
+  const child = Bun.spawn([join(bin, 'launcher')], {
+    env: { HOME: root },
+    stdout: 'ignore',
+    stderr: 'pipe',
+  });
+
+  expect(await child.exited).toBe(126);
+  expect(await new Response(child.stderr).text()).toContain('exec Bun');
+});

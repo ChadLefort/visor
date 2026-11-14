@@ -1,0 +1,88 @@
+main.login-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 40px 20px;
+  background: var(--bg);
+}
+
+.login-page .login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+/* The end card's wordmark: wide-tracked thin capitals, still read as the word. */
+.login-page .login-name {
+  --tracking: 0.14em;
+  margin: 0;
+  text-transform: uppercase;
+  font-size: clamp(2.25rem, 8vw, 3rem);
+  line-height: 1;
+}
+
+.login-page .login-card {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding: clamp(24px, 5vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--sidebar);
+  box-shadow: 0 10px 50px #0001;
+}
+
+.login-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.login-header > svg {
+  flex-shrink: 0;
+  color: var(--teal);
+}
+
+.login-page .login-header h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.7px;
+  line-height: 1.25;
+}
+
+.login-page .login-card > .field {
+  min-width: 0;
+  margin: 0;
+}
+
+.login-page .login-card > .button {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 0;
+}
+
+.connection-error {
+  max-width: 600px;
+  margin: 20vh auto;
+  padding: 30px;
+}
+
+.connection-error > svg {
+  color: var(--teal);
+  margin-bottom: 20px;
+}
+
+.connection-error h1 {
+  font-size: 28px;
+  font-weight: 450;
+  margin-bottom: 20px;
+}

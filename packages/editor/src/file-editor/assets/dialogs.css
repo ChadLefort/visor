@@ -1,0 +1,118 @@
+/* A language server's messages, which it shows in CodeMirror's own dialog, sized and spaced like
+   the bars over the code. Every rule names the panel, to outrank CodeMirror's base theme. */
+.cm-editor .cm-panel.cm-dialog {
+  position: relative;
+  min-height: 46px;
+  padding: var(--space-1) var(--space-10) var(--space-1) var(--space-4);
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-textfield {
+  box-sizing: border-box;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-sm) var(--mono);
+  outline: none;
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-textfield:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-button:hover {
+  background: var(--surface-hover);
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-button:active {
+  background: var(--surface-active);
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-dialog-close {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  bottom: auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  translate: 0 -50%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--dim);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cm-editor .cm-panel.cm-dialog .cm-dialog-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* A dialog: its text or labeled field, then its button, on one line. */
+.cm-editor .cm-panel.cm-dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cm-editor .cm-panel.cm-dialog label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.cm-editor .cm-panel.cm-dialog label .cm-textfield {
+  width: min(16rem, 50vw);
+}
+
+/* A language server's message takes its kind's tint, and its OK sits after the text. */
+.cm-editor .cm-panel.cm-lsp-message-error {
+  background: var(--danger-soft);
+}
+
+.cm-editor .cm-panel.cm-lsp-message-warning {
+  background: var(--warning-soft);
+}
+
+.cm-editor .cm-panel.cm-lsp-message-info {
+  background: var(--info-soft);
+}
+
+.cm-editor .cm-panel.cm-lsp-message button[type='submit'] {
+  display: inline-flex;
+}

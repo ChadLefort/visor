@@ -1,0 +1,95 @@
+---
+title: Troubleshooting
+description: Common problems with installing, signing in, models, GitHub, Jira and connectors, with the messages Visor shows and what to do.
+---
+
+Start with the backend's log. A running backend writes `~/.config/visor/backend.log`; set `VISOR_LOG_LEVEL=debug` in your shell profile and restart for more detail. When you run from source, logs go to the terminal. Visor never logs secrets or file contents.
+
+## Visor won't open
+
+**macOS says the app can't be opened, can't be checked for malware, or is damaged.** Visor's downloads aren't signed with an Apple Developer ID or notarized, so Gatekeeper blocks the first launch. See [open it the first time](/docs/install/macos/#open-it-the-first-time).
+
+**"Visor could not start."** The profile may already be in use by another backend, port 3141 may be taken, or the app's files are incomplete. Check for another Visor with `lsof -i :3141`, stop it with **Stop Backend** in the Visor menu or `bun run backend:stop` from a checkout, and open Visor again. Reinstall the app if it still fails.
+
+**The window opens but stays on "Connection failed".** The backend isn't answering. Open Visor again, which starts it, or run `bun run backend:status` from a checkout. Check `backend.log` for why it stopped.
+
+**macOS asks for permissions again after every update.** Each ad hoc signed build looks like a new app to macOS, so its approvals belong to the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update); a build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
+
+## Signing in
+
+| Message                                                       | What to do                                                                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Invalid username or password.                                 | Check both. If you forgot the password, [reset it](/docs/settings/machines/#change-or-recover-the-password). |
+| Too many attempts. Try again in a minute.                     | Wait a minute.                                                                                               |
+| Authentication is temporarily unavailable. Try again shortly. | Try again, then check `backend.log`.                                                                         |
+| Unexpected Host. Use PUBLIC_ORIGIN.                           | You opened Visor at an address it doesn't answer to. Use the address it shares under, like `visor.local`.    |
+| Configure an owner password before enabling network access.   | Set a password in Settings, Account before sharing over your network.                                        |
+
+A phone that can't load https://visor.local:3141 usually doesn't trust the certificate, or can't resolve the name. See [LAN sharing](/docs/settings/instances/#share-over-lan).
+
+## Models
+
+**A model says Unavailable.** Its provider is signed out, no longer offers it, or refused it for your plan. Sign in again from setup's Models step, or pick another model. A refused model has **Try it again**. See [unavailable models](/docs/connect/models/#unavailable-models).
+
+**Send says "Pick another model to send".** The chat's model is unavailable and chats never switch on their own. Pick another in the picker that opens.
+
+**A cron says "Didn't run: no default model is set."** Pick a **Default model** in Settings, Models. A cron whose model and default are both unavailable stops with "Didn't run:" and both reasons.
+
+**"Models unavailable." in Settings, Models.** Visor couldn't read Pi's model list. Choose **Retry**, then check `~/.pi/agent/models.json` for a mistake if you edited it.
+
+**A sign-in fails with "Sign-in failed."** Choose **Try again**. For a ChatGPT image sign-in on another machine, paste the address the browser ends up on into the field Visor shows.
+
+## GitHub
+
+| Message                                                                           | What to do                                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| GitHub read failed. Check `gh auth status` on this Mac.                           | Run `gh auth status`, and `gh auth login --web` if you're logged out. |
+| No GitHub login. Run `gh auth login`.                                             | Sign in to github.com with `gh`.                                      |
+| GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub. | Check your access to the repository and the pull request's state.     |
+
+If the GitHub page is missing from the rail, Visor can't find `gh`. Install it and choose **Check again** in setup's Tools step, or restart the backend. See [GitHub](/docs/connect/github/).
+
+## Jira
+
+| Message                                                                     | What to do                                                                    |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Set JIRA_API_TOKEN to use the Jira view.                                    | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.        |
+| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.              | Run `jira me`. Make sure the token is current and belongs to the CLI's login. |
+| Could not read assigned Jira tickets. Check Jira CLI sign-in and try again. | Run `jira me`, then `jira init` if it fails.                                  |
+| Jira didn't accept that status change. Check the issue's workflow.          | Your Jira workflow doesn't allow that move from the current status.           |
+
+See [Jira](/docs/connect/jira/).
+
+## Projects and worktrees
+
+| Message                                                                                               | What to do                                                                       |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| _Folder_ isn't a Git repository.                                                                      | Pick the repository's own folder, the one holding its `.git`.                    |
+| Set a worktree folder in Settings before preparing.                                                   | Set **Worktree folder** in Settings, Projects, or one for the project.           |
+| _Item_ already has _branch_ checked out in its worktree. Pick another branch, or remove _item_ first. | Another ticket or chat holds that branch. Use another, or remove the other item. |
+
+## Connectors
+
+| Message                                                                                      | What to do                                                                               |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Home Assistant rejected the access token.                                                    | Make a new long-lived token in your Home Assistant profile.                              |
+| Home Assistant did not answer.                                                               | Check the address opens from the machine running Visor.                                  |
+| Install the Google Workspace CLI (gws) on this machine first.                                | `brew install googleworkspace-cli` on the backend's machine.                             |
+| Google turned down the saved login                                                           | Sign in with `gws auth login` again and paste the new export.                            |
+| Visor can't post in that Discord channel.                                                    | Give the bot permission to send messages and create threads there.                       |
+| Visor can't hear yet: set up speech under Bot, Voice.                                        | Install ffmpeg and whisper.cpp and add `whisper.bin`. See [voice](/docs/connect/voice/). |
+| Visor can't use the microphone. Allow it in System Settings, Privacy & Security, Microphone. | Turn Visor on in that list and record again.                                             |
+
+## Chrome extension
+
+| Message                                       | What to do                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The connection code is invalid or expired.    | Generate a new code in Settings → Browser extension. Each works once, for five minutes. |
+| Chrome didn't allow access to 127.0.0.1.      | Choose **Allow access to 127.0.0.1** again and approve Chrome's prompt.                 |
+| Visor did not confirm the desktop connection. | Check the desktop app is open and its backend running, then **Connect**.                |
+
+A capture that doesn't arrive needs the destination instance open in the desktop app; a running backend alone can't receive it. See [the extension's troubleshooting](/docs/using/browser-extension/#troubleshooting).
+
+## Still stuck
+
+Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to see whether a problem is your setup or Visor itself, and open an issue on [GitHub](https://github.com/ChadLefort/visor/issues) with what you did, what you expected and the relevant lines from `backend.log`.

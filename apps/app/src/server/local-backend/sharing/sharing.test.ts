@@ -1,0 +1,1294 @@
+import { afterEach, beforeAll, expect, it } from 'bun:test';
+import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { brotliDecompressSync } from 'node:zlib';
+
+import {
+  LINK_EXTENSION_AUTHORIZE,
+  LINK_EXTENSION_CAPTURE,
+  LINK_EXTENSION_CONVERSATIONS,
+} from '@visor/shared/browser-extension';
+import {
+  LINK_EXTENSION_CONTROL_EXECUTE,
+  LINK_EXTENSION_CONTROL_LIST,
+} from '@visor/shared/browser-extension-control';
+import { LINK_BACKEND_PATH, LINK_INSTANCE_HEADER } from '@visor/shared/link';
+import { Hono } from 'hono';
+
+import { hashKey } from '@/server/auth/key-hash';
+import { createExtensionLinkedRoutes } from '@/server/browser-extension/linked-route';
+import { createBrowserExtension } from '@/server/browser-extension/service';
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { newKey } from '@/server/link/config';
+import { createLinkService } from '@/server/link/service';
+import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+
+import { LanSharingCleanupError, sharingClient, startLanSharing } from './sharing';
+
+type Dependencies = NonNullable<Parameters<typeof startLanSharing>[1]>;
+
+type Listener = Parameters<NonNullable<Dependencies['listen']>>[0];
+
+const cleanup: (() => Promise<void>)[] = [];
+let certificate = '';
+let privateKey = '';
+
+beforeAll(async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sharing-cert-'));
+
+  try {
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-days',
+        '2',
+        '-subj',
+        '/CN=visor.local',
+        '-addext',
+        'subjectAltName=DNS:visor.local',
+        '-addext',
+        'basicConstraints=critical,CA:FALSE',
+        '-keyout',
+        join(root, 'key.pem'),
+        '-out',
+        join(root, 'cert.pem'),
+      ],
+      { stdio: 'ignore' },
+    );
+    certificate = await readFile(join(root, 'cert.pem'), 'utf8');
+    privateKey = await readFile(join(root, 'key.pem'), 'utf8');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) {
+    await close();
+  }
+});
+
+const publisher = (output = true) => {
+  let out: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let err: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let exit: (code: number) => void = () => {};
+  let stopped = false;
+  const kills: string[] = [];
+  const encoder = new TextEncoder();
+
+  const child = {
+    stdout: new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        out = controller;
+      },
+    }),
+    stderr: new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        err = controller;
+      },
+    }),
+    exited: new Promise<number>((resolve) => {
+      exit = resolve;
+    }),
+    kill: (signal: 'SIGTERM' | 'SIGKILL') => {
+      kills.push(signal);
+      finish(0);
+    },
+  };
+
+  const finish = (code: number) => {
+    if (!stopped) {
+      stopped = true;
+      out?.close();
+      err?.close();
+      exit(code);
+    }
+  };
+
+  const send = (text: string) => out?.enqueue(encoder.encode(text));
+
+  if (output) {
+    send('Got a reply for record visor.local: Name now registered and active\n');
+    send('Got a reply for service Visor._https._tcp.local.: Name now registered and active\n');
+  }
+
+  return { child, kills, finish, send };
+};
+
+type Recorded = {
+  listener?: Listener;
+  stops: number;
+  spawns: number;
+  command: string[];
+  requests: Request[];
+};
+
+const fixtureRoot = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sharing-'));
+  const certificateFile = join(root, 'certificate.pem');
+  const privateKeyFile = join(root, 'key.pem');
+
+  await chmod(root, 0o700);
+  await writeFile(certificateFile, certificate, { mode: 0o600 });
+  await writeFile(privateKeyFile, privateKey, { mode: 0o600 });
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+
+  return { root, certificateFile, privateKeyFile };
+};
+
+const fixtureDependencies = (
+  address: string,
+  child: ReturnType<typeof publisher>['child'],
+  recorded: Recorded,
+): Dependencies => ({
+  platform: 'darwin',
+  interfaces: () => ({
+    en0: [
+      {
+        address,
+        family: 'IPv4',
+        internal: false,
+        netmask: '255.255.255.0',
+        mac: '00:00:00:00:00:00',
+        cidr: '10.0.1.7/24',
+      },
+    ],
+  }),
+  listen: (options) => {
+    recorded.listener = options;
+
+    return {
+      stop: async () => {
+        recorded.stops += 1;
+      },
+    };
+  },
+  spawn: (args) => {
+    recorded.spawns += 1;
+    recorded.command = args;
+
+    return child;
+  },
+  fetch: async (request, options) => {
+    recorded.requests.push(request);
+    expect(options.redirect).toBe('manual');
+
+    return new Response('Password required', { status: 401 });
+  },
+  publisherTimeoutMs: 40,
+});
+
+const listenerRequest =
+  (recorded: Recorded) =>
+  (path = '/api/dashboard', init: RequestInit = {}) => {
+    if (!recorded.listener) {
+      throw new Error('Fixture listener not started');
+    }
+
+    return recorded.listener.fetch(
+      new Request(`https://visor.local:3141${path}`, {
+        ...init,
+        headers: { host: 'visor.local:3141', ...init.headers },
+      }),
+    );
+  };
+
+const fixture = async () => {
+  const { root, certificateFile, privateKeyFile } = await fixtureRoot();
+  const p = publisher();
+  const recorded: Recorded = { stops: 0, spawns: 0, command: [], requests: [] };
+
+  const input = {
+    root,
+    certificateFile,
+    privateKeyFile,
+    privateOrigin: 'http://127.0.0.1:3141',
+    address: '10.0.1.7',
+    passwordConfigured: true,
+    assertOwner: async () => {},
+  };
+
+  const deps = fixtureDependencies(input.address, p.child, recorded);
+
+  const start = async (overrides: Partial<typeof input> = {}, dependencies: Dependencies = {}) => {
+    const sharing = await startLanSharing({ ...input, ...overrides }, { ...deps, ...dependencies });
+
+    cleanup.push(sharing.close);
+
+    return sharing;
+  };
+
+  return {
+    input,
+    deps,
+    start,
+    request: listenerRequest(recorded),
+    requests: recorded.requests,
+    p,
+    state: () => ({
+      listener: recorded.listener,
+      stops: recorded.stops,
+      spawns: recorded.spawns,
+      command: recorded.command,
+    }),
+  };
+};
+
+it('requires a password and exclusive owner assertion before binding or publishing', async () => {
+  const f = await fixture();
+
+  await expect(f.start({ passwordConfigured: false })).rejects.toThrow('password');
+  await expect(
+    f.start({
+      assertOwner: async () => {
+        throw new Error('Not owner');
+      },
+    }),
+  ).rejects.toThrow('Not owner');
+  expect(f.state().listener).toBeUndefined();
+  expect(f.state().spawns).toBe(0);
+});
+
+it('validates private origin, a specific assigned IPv4, and private TLS files before binding', async () => {
+  const f = await fixture();
+
+  for (const address of [
+    '0.0.0.0',
+    '127.0.0.1',
+    '224.1.1.1',
+    '255.255.255.255',
+    '10.0.1.8',
+    '::1',
+  ]) {
+    await expect(f.start({ address })).rejects.toThrow('IPv4');
+  }
+
+  for (const privateOrigin of [
+    'http://localhost:3141',
+    'https://127.0.0.1:3141',
+    'http://127.0.0.1:3141/',
+    'http://owner@127.0.0.1:3141',
+  ]) {
+    await expect(f.start({ privateOrigin })).rejects.toThrow('origin');
+  }
+
+  await chmod(f.input.privateKeyFile, 0o644);
+  await expect(f.start()).rejects.toThrow('unsafe');
+  expect(f.state().listener).toBeUndefined();
+});
+
+it('rejects wrong hostname, expired certificate, and mismatched private key without binding', async () => {
+  const f = await fixture();
+
+  await expect(
+    startLanSharing({ ...f.input, hostname: 'different.local' }, f.deps),
+  ).rejects.toThrow('certificate');
+  await expect(f.start({}, { now: () => Date.now() + 7 * 86400000 })).rejects.toThrow(
+    'certificate',
+  );
+
+  const differentKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
+
+  await writeFile(f.input.privateKeyFile, differentKey.export({ type: 'pkcs8', format: 'pem' }));
+  await expect(f.start()).rejects.toThrow('certificate');
+  expect(f.state().listener).toBeUndefined();
+});
+
+it('binds only the selected interface on the private port, publishes fixed proxy arguments and closes only owned resources', async () => {
+  const f = await fixture();
+  const sharing = await f.start();
+
+  expect(sharing.url).toBe('https://visor.local:3141');
+  expect(sharing.status()).toBe('advertising');
+  expect(f.state().listener).toMatchObject({
+    hostname: '10.0.1.7',
+    port: 3141,
+    tls: { cert: certificate, key: privateKey },
+  });
+  expect(f.state().command).toEqual([
+    '/usr/bin/dns-sd',
+    '-P',
+    'Visor',
+    '_https._tcp',
+    'local.',
+    '3141',
+    'visor.local',
+    '10.0.1.7',
+  ]);
+  await sharing.close();
+  await sharing.close();
+  expect(f.state().stops).toBe(1);
+  expect(f.p.kills).toEqual(['SIGTERM']);
+  expect(sharing.status()).toBe('closed');
+});
+
+it('advertises when Bonjour renames the service because another Mac already shares', async () => {
+  const f = await fixture();
+  const p = publisher(false);
+
+  p.send('Got a reply for record visor.local: Name now registered and active\n');
+  p.send('Got a reply for service Visor (2)._https._tcp.local.: Name now registered and active\n');
+
+  const sharing = await f.start({}, { spawn: () => p.child });
+
+  expect(sharing.status()).toBe('advertising');
+  await sharing.close();
+});
+
+it('serves on Linux without an mDNS publisher, since a proxy and local DNS name it', async () => {
+  const f = await fixture();
+  const sharing = await f.start({}, { platform: 'linux' });
+
+  expect(sharing.status()).toBe('advertising');
+  expect(f.state().listener).toMatchObject({ hostname: '10.0.1.7', port: 3141 });
+  expect(f.state().spawns).toBe(0);
+  expect((await f.request()).status).toBe(401);
+  await sharing.close();
+  expect(sharing.status()).toBe('closed');
+  await expect(f.start({}, { platform: 'win32' })).rejects.toThrow('macOS or Linux');
+});
+
+it('does not manufacture authentication and never forwards spoofed host or client address headers', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const response = await f.request('/api/dashboard', {
+    headers: {
+      'x-forwarded-for': '127.0.0.1',
+      forwarded: 'for=127.0.0.1',
+      'x-forwarded-host': '127.0.0.1:3141',
+      'x-real-ip': '127.0.0.1',
+      'x-local-owner': 'yes',
+    },
+  });
+
+  expect(response.status).toBe(401);
+  expect(await response.text()).toBe('Password required');
+  expect(f.requests[0]?.url).toBe('http://127.0.0.1:3141/api/dashboard');
+  expect(Object.fromEntries(f.requests[0]?.headers ?? [])).toEqual({
+    host: '127.0.0.1:3141',
+    origin: 'http://127.0.0.1:3141',
+    'sec-fetch-site': 'same-origin',
+    'accept-encoding': 'identity',
+  });
+});
+
+it('compresses for the phone what the backend sends uncompressed, but never an event stream', async () => {
+  const f = await fixture();
+  const payload = JSON.stringify({ items: Array.from({ length: 200 }, (_, id) => ({ id })) });
+
+  await f.start(
+    {},
+    {
+      fetch: async (request) =>
+        request.url.endsWith('/events')
+          ? new Response('data: ready\n\n'.repeat(200), {
+              headers: { 'Content-Type': 'text/event-stream' },
+            })
+          : new Response(payload, { headers: { 'Content-Type': 'application/json' } }),
+    },
+  );
+
+  const headers = { 'accept-encoding': 'gzip, br' };
+  const compressed = await f.request('/api/dashboard', { headers });
+
+  expect(compressed.headers.get('content-encoding')).toBe('br');
+  expect(compressed.headers.get('vary')).toBe('Accept-Encoding');
+  expect(brotliDecompressSync(await compressed.bytes()).toString()).toBe(payload);
+
+  const stream = await f.request('/api/tickets/PROJ-1/events', { headers });
+
+  expect(stream.headers.get('content-encoding')).toBeNull();
+  expect(await stream.text()).toStartWith('data: ready');
+});
+
+it('retains real private-backend authentication without another application or database', async () => {
+  const f = await fixture();
+
+  const backend = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) =>
+      new Response('fixture backend', {
+        status: request.headers.get('cookie') === 'session=fixture' ? 200 : 401,
+      }),
+  });
+
+  cleanup.push(async () => {
+    await backend.stop(true);
+  });
+  await f.start({ privateOrigin: `http://127.0.0.1:${backend.port}` }, { fetch });
+
+  const handler = f.state().listener?.fetch;
+
+  const request = (cookie?: string) =>
+    new Request(`https://visor.local:${backend.port}/api/dashboard`, {
+      headers: { host: `visor.local:${backend.port}`, ...(cookie ? { cookie } : {}) },
+    });
+
+  expect((await handler?.(request()))?.status).toBe(401);
+  expect((await handler?.(request('session=fixture')))?.status).toBe(200);
+});
+
+it('rejects foreign Host, Origin, Fetch-Site and originless mutations before the backend', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const invalidHeaders: Record<string, string>[] = [
+    { host: 'evil.local:3141' },
+    { origin: 'https://evil.local:3141' },
+    { origin: 'null' },
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'same-site' },
+  ];
+
+  for (const headers of invalidHeaders) {
+    expect((await f.request('/', { headers })).status).toBe(403);
+  }
+
+  expect((await f.request('/api/auth/sign-in/username', { method: 'POST' })).status).toBe(403);
+  expect(f.requests).toHaveLength(0);
+});
+
+it("lets a wall frame reach only the frame's page and API by the LAN address", async () => {
+  const f = await fixture();
+  const sharing = await f.start();
+
+  const byAddress = (path: string, init: RequestInit = {}) =>
+    f.state().listener?.fetch(
+      new Request(`https://10.0.1.7:3141${path}`, {
+        ...init,
+        headers: { host: '10.0.1.7:3141', ...init.headers },
+      }),
+    );
+
+  const own = { origin: 'https://10.0.1.7:3141', 'sec-fetch-site': 'same-origin' };
+
+  expect((await byAddress('/frame/'))?.status).toBe(401);
+  expect((await byAddress('/api/frame/stream', { headers: own }))?.status).toBe(401);
+
+  expect(
+    (await byAddress('/api/frame/pair', { method: 'POST', headers: own, body: '{}' }))?.status,
+  ).toBe(401);
+
+  // The frame's own pages and writes reach the backend as same-origin requests to its private origin.
+  expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([
+    '/frame/',
+    '/api/frame/stream',
+    '/api/frame/pair',
+  ]);
+  expect(f.requests.at(-1)?.headers.get('origin')).toBe('http://127.0.0.1:3141');
+  expect(f.requests.at(-1)?.headers.get('host')).toBe('127.0.0.1:3141');
+
+  // Nothing else answers by address, and the frame's origin can't write to the named one.
+  expect((await byAddress('/api/dashboard', { headers: own }))?.status).toBe(403);
+  expect((await byAddress('/'))?.status).toBe(403);
+  expect(
+    (await byAddress('/api/auth/sign-in/username', { method: 'POST', headers: own }))?.status,
+  ).toBe(403);
+  expect(
+    (
+      await byAddress('/api/frame/pair', {
+        method: 'POST',
+        headers: { origin: 'https://evil.test' },
+      })
+    )?.status,
+  ).toBe(403);
+  expect(
+    (await f.request('/api/frame/pair', { method: 'POST', headers: { origin: own.origin } }))
+      .status,
+  ).toBe(403);
+  expect(f.requests).toHaveLength(3);
+  expect(sharing.url).toBe('https://visor.local:3141');
+});
+
+it('lets Home Assistant reach only its keyed voice route by the LAN address', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const byAddress = (path: string, init: RequestInit = {}) =>
+    f.state().listener?.fetch(
+      new Request(`https://10.0.1.7:3141${path}`, {
+        ...init,
+        headers: { host: '10.0.1.7:3141', ...init.headers },
+      }),
+    );
+
+  // Home Assistant's container resolves no `.local` names, so it posts its key to the address.
+  expect(
+    (await byAddress('/api/home-assistant/voice', { method: 'POST', body: '{}' }))?.status,
+  ).toBe(401);
+  expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([
+    '/api/home-assistant/voice',
+  ]);
+
+  // Only that route, only as the keyed POST, and never from a page on another origin.
+  expect((await byAddress('/api/home-assistant/voice'))?.status).toBe(403);
+  expect(
+    (
+      await byAddress('/api/home-assistant/voice', {
+        method: 'POST',
+        headers: { origin: 'https://evil.test' },
+      })
+    )?.status,
+  ).toBe(403);
+  expect(
+    (await byAddress('/api/home-assistant/settings', { method: 'POST', body: '{}' }))?.status,
+  ).toBe(403);
+  expect(f.requests).toHaveLength(1);
+});
+
+it('opens pages linked from other sites but keeps their other requests out', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const page = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+
+  for (const site of ['same-site', 'cross-site'])
+    expect(
+      (await f.request('/development', { headers: { ...page, 'sec-fetch-site': site } })).status,
+    ).not.toBe(403);
+
+  // Another instance on the same site shows this one inside its installed app.
+  expect(
+    (
+      await f.request('/chat', {
+        headers: { ...page, 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-site' },
+      })
+    ).status,
+  ).not.toBe(403);
+
+  const refused = [
+    f.request('/', {
+      headers: { ...page, 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'cross-site' },
+    }),
+    f.request('/api/dashboard', {
+      headers: {
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-dest': 'empty',
+        'sec-fetch-site': 'same-site',
+      },
+    }),
+    f.request('/api/auth/sign-out', {
+      method: 'POST',
+      headers: { ...page, 'sec-fetch-site': 'cross-site' },
+    }),
+    // The API is never a page: a link or frame from another site can't make it run.
+    f.request('/api/jira/assigned', { headers: { ...page, 'sec-fetch-site': 'cross-site' } }),
+    f.request('/api/events', {
+      headers: { ...page, 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-site' },
+    }),
+  ];
+
+  for (const response of await Promise.all(refused)) expect(response.status).toBe(403);
+
+  expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([
+    '/development',
+    '/development',
+    '/chat',
+  ]);
+});
+
+it("passes Home Assistant's voice key through only on its originless voice route", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const key = { authorization: 'Bearer vsv_fixture' };
+
+  await f.request('/api/home-assistant/voice', { method: 'POST', headers: key, body: '{}' });
+
+  expect(f.requests[0]?.headers.get('authorization')).toBe('Bearer vsv_fixture');
+
+  const refused = [
+    f.request('/api/home-assistant/voice', {
+      method: 'POST',
+      headers: { ...key, origin: 'https://evil.local:3141' },
+    }),
+    f.request('/api/home-assistant/voice', {
+      method: 'POST',
+      headers: { ...key, 'sec-fetch-site': 'cross-site' },
+    }),
+    f.request('/api/dashboard', { method: 'POST', headers: key }),
+  ];
+
+  for (const response of await Promise.all(refused)) expect(response.status).toBe(403);
+
+  await f.request('/api/dashboard', { headers: key });
+
+  expect(f.requests).toHaveLength(2);
+  expect(f.requests[1]?.headers.get('authorization')).toBeNull();
+
+  // Visor can take most of a minute to answer out loud, past Bun's 10 second idle default.
+  expect(f.state().listener?.idleTimeout).toBe(120);
+});
+
+it("passes Homepage's widget key through only on its status route", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const key = { authorization: 'Bearer vsh_fixture' };
+
+  await f.request('/api/homepage/status', { headers: key });
+  await f.request('/api/homepage/status', { method: 'POST', headers: key });
+  await f.request('/api/homepage', { headers: key });
+
+  expect(f.requests.map((request) => request.headers.get('authorization'))).toEqual([
+    'Bearer vsh_fixture',
+    null,
+  ]);
+});
+
+it('names the client it passes along and never forwards a name the client sent', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const server = { requestIP: () => ({ address: '10.0.5.40' }) };
+
+  await f.state().listener?.fetch(
+    new Request('https://visor.local:3141/api/dashboard', {
+      headers: { host: 'visor.local:3141', 'x-visor-client': '10.0.0.1' },
+    }),
+    server,
+  );
+  await f.request('/api/dashboard', { headers: { 'x-visor-client': '10.0.0.1' } });
+
+  expect(f.requests.map((request) => sharingClient(request.headers))).toEqual([
+    '10.0.5.40',
+    undefined,
+  ]);
+  expect(f.requests[1]?.headers.get('x-visor-client')).toBeNull();
+});
+
+it("passes another instance's notification key through, with or without a proxy's Origin", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const key = { authorization: 'Bearer pdn_fixture' };
+
+  await f.request('/api/push/relay', { method: 'POST', headers: key, body: '{}' });
+  await f.request('/api/push/relay', {
+    method: 'POST',
+    headers: { ...key, origin: 'https://visor.local:3141' },
+    body: '{}',
+  });
+
+  expect(f.requests.map((request) => request.headers.get('authorization'))).toEqual([
+    'Bearer pdn_fixture',
+    'Bearer pdn_fixture',
+  ]);
+});
+
+it('passes linked instances their key and name, and opens a linked sign-in in a same-site frame', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const signed = {
+    authorization: 'Bearer pil_fixture',
+    'x-visor-instance': 'https://pi-mac.example.com',
+  };
+
+  for (const path of ['/api/link/peer/accept', '/api/link/peer/sync', '/api/link/peer/claim'])
+    await f.request(path, { method: 'POST', headers: signed, body: '{}' });
+
+  expect(f.requests.map((request) => request.headers.get('x-visor-instance'))).toEqual([
+    'https://pi-mac.example.com',
+    'https://pi-mac.example.com',
+    'https://pi-mac.example.com',
+  ]);
+  expect(f.requests.map((request) => request.headers.get('authorization'))).toEqual([
+    'Bearer pil_fixture',
+    'Bearer pil_fixture',
+    'Bearer pil_fixture',
+  ]);
+
+  const framed = {
+    'sec-fetch-mode': 'navigate',
+    'sec-fetch-dest': 'iframe',
+    'sec-fetch-site': 'same-site',
+  };
+
+  expect(
+    (await f.request(`/api/auth/linked?claim=${'c'.repeat(43)}`, { headers: framed })).status,
+  ).not.toBe(403);
+  expect((await f.request('/api/dashboard', { headers: framed })).status).toBe(403);
+});
+
+const linkedBackendService = () => {
+  const self = 'https://visor-tower.example.test';
+  const peer = 'https://pi-mac.example.test';
+  const key = newKey();
+  const peerKey = newKey();
+  const backend = { bootId: 'fixture-boot', available: true, restarting: false };
+
+  const service = createLinkService({
+    row: createMemorySecretRows({
+      link: {
+        self,
+        key,
+        group: {
+          master: self,
+          members: [
+            { url: self, name: 'Tower', keyHash: hashKey(key) },
+            { url: peer, name: 'Mac', keyHash: hashKey(peerKey) },
+          ],
+          at: 1,
+        },
+        shared: {},
+        invites: [],
+      },
+    })('link'),
+    fields: {},
+    own: async () => ({ name: 'Tower' }),
+    setInstances: async () => {},
+    backendRestart: { status: () => backend, request: () => ({ ...backend, restarting: true }) },
+    fetch: Object.assign(async () => new Response(null, { status: 503 }), {
+      preconnect: () => {},
+    }),
+  });
+
+  const signed = { authorization: `Bearer ${peerKey}`, [LINK_INSTANCE_HEADER]: peer };
+
+  return { service, backend, signed };
+};
+
+const EXTENSION_PATHS = [
+  LINK_EXTENSION_CONVERSATIONS,
+  LINK_EXTENSION_CAPTURE,
+  LINK_EXTENSION_AUTHORIZE,
+  LINK_EXTENSION_CONTROL_LIST,
+  LINK_EXTENSION_CONTROL_EXECUTE,
+];
+
+it('forwards linked extension credentials with and without a reverse proxy Origin', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const signed = {
+    authorization: 'Bearer pil_fixture',
+    [LINK_INSTANCE_HEADER]: 'https://pi-mac.example.test',
+  };
+
+  for (const path of EXTENSION_PATHS) {
+    for (const headers of [signed, { ...signed, origin: 'https://visor.local:3141' }]) {
+      await f.request(path, { method: 'POST', headers, body: '{}' });
+    }
+  }
+
+  expect(f.requests).toHaveLength(EXTENSION_PATHS.length * 2);
+
+  for (const request of f.requests) {
+    expect(request.headers.get('authorization')).toBe(signed.authorization);
+    expect(request.headers.get(LINK_INSTANCE_HEADER)).toBe(signed[LINK_INSTANCE_HEADER]);
+    expect(request.headers.get('origin')).toBe('http://127.0.0.1:3141');
+  }
+});
+
+it('keeps linked extension forwarding limited to exact routes, methods and trusted origins', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  const signed = {
+    authorization: 'Bearer pil_fixture',
+    [LINK_INSTANCE_HEADER]: 'https://pi-mac.example.test',
+  };
+
+  for (const path of EXTENSION_PATHS) {
+    for (const headers of [
+      { ...signed, origin: 'https://evil.example.test' },
+      { ...signed, origin: 'null' },
+      { ...signed, origin: `chrome-extension://${'a'.repeat(32)}` },
+      { ...signed, 'sec-fetch-site': 'cross-site' },
+    ]) {
+      expect((await f.request(path, { method: 'POST', headers, body: '{}' })).status).toBe(403);
+    }
+  }
+
+  expect(f.requests).toHaveLength(0);
+
+  for (const path of [
+    '/api/link/browser-extension/unknown',
+    `${LINK_EXTENSION_CONVERSATIONS}/extra`,
+    '/api/browser-extension/client/conversations',
+  ]) {
+    expect((await f.request(path, { method: 'POST', headers: signed, body: '{}' })).status).toBe(
+      403,
+    );
+    await f.request(path, {
+      method: 'POST',
+      headers: { ...signed, origin: 'https://visor.local:3141' },
+      body: '{}',
+    });
+  }
+
+  for (const path of EXTENSION_PATHS) {
+    await f.request(path, { headers: signed });
+  }
+
+  expect(f.requests).toHaveLength(3 + EXTENSION_PATHS.length);
+
+  for (const request of f.requests) {
+    expect(request.headers.get('authorization')).toBeNull();
+    expect(request.headers.get(LINK_INSTANCE_HEADER)).toBeNull();
+  }
+});
+
+it('lists remote conversations through LAN sharing with real linked authentication and no desktop receiver', async () => {
+  const f = await fixture();
+  const { service, signed } = linkedBackendService();
+
+  await service.start();
+  cleanup.push(async () => service.close());
+
+  const extension = createBrowserExtension({
+    origin: 'http://127.0.0.1:3141',
+    row: createMemorySecretRows()('browser-extension'),
+    settings: async () => settingsFixture.settings,
+    dashboard: async () => ({ ...dashboard, tickets: [generalTicket], chats: [] }),
+    link: service,
+  });
+
+  cleanup.push(async () => extension.close());
+
+  const routes = new Hono().route(
+    '/api/link/browser-extension',
+    createExtensionLinkedRoutes(extension, (headers) => Boolean(service.sender(headers))),
+  );
+
+  await f.start({}, { fetch: async (request) => routes.fetch(request) });
+
+  for (const headers of [signed, { ...signed, origin: 'https://visor.local:3141' }]) {
+    const response = await f.request(LINK_EXTENSION_CONVERSATIONS, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: '{}',
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      conversations: [{ key: generalTicket.key, title: generalTicket.summary }],
+      receivers: [],
+    });
+  }
+
+  for (const headers of [
+    {},
+    { ...signed, authorization: `Bearer ${newKey()}` },
+    { ...signed, [LINK_INSTANCE_HEADER]: 'https://stranger.example.test' },
+  ]) {
+    const response = await f.request(LINK_EXTENSION_CONVERSATIONS, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: '{}',
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Unknown linked instance.' });
+  }
+});
+
+const linkedBackendFixture = async () => {
+  const f = await fixture();
+  const { service, backend, signed } = linkedBackendService();
+
+  await service.start();
+  cleanup.push(async () => service.close());
+  await f.start(
+    {},
+    {
+      fetch: async (request) => {
+        f.requests.push(request);
+
+        const status =
+          new URL(request.url).pathname === LINK_BACKEND_PATH && request.method === 'POST'
+            ? service.backendFor(request.headers, await request.json())
+            : undefined;
+
+        return Response.json(status ?? { error: 'Unknown linked instance.' }, {
+          status: status ? 200 : 401,
+        });
+      },
+    },
+  );
+
+  const backendInput = { method: 'POST', body: JSON.stringify({ action: 'status' }) };
+
+  return { ...f, backend, signed, backendInput };
+};
+
+it('forwards linked backend credentials and returns the authenticated backend status', async () => {
+  const f = await linkedBackendFixture();
+  const response = await f.request(LINK_BACKEND_PATH, { ...f.backendInput, headers: f.signed });
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(f.backend);
+  expect(f.requests[0]?.headers.get('authorization')).toBe(f.signed.authorization);
+  expect(f.requests[0]?.headers.get(LINK_INSTANCE_HEADER)).toBe(f.signed[LINK_INSTANCE_HEADER]);
+});
+
+it('rejects linked backend status requests without the matching peer key and instance', async () => {
+  const f = await linkedBackendFixture();
+
+  for (const headers of [
+    {},
+    { ...f.signed, authorization: `Bearer ${newKey()}` },
+    { ...f.signed, [LINK_INSTANCE_HEADER]: 'https://stranger.example.test' },
+  ]) {
+    expect((await f.request(LINK_BACKEND_PATH, { ...f.backendInput, headers })).status).toBe(401);
+  }
+});
+
+it('strips linked backend credentials from other methods and unrelated routes', async () => {
+  const f = await linkedBackendFixture();
+
+  for (const path of [LINK_BACKEND_PATH, '/api/dashboard']) {
+    expect((await f.request(path, { headers: f.signed })).status).toBe(401);
+    expect(f.requests.at(-1)?.headers.get('authorization')).toBeNull();
+    expect(f.requests.at(-1)?.headers.get(LINK_INSTANCE_HEADER)).toBeNull();
+  }
+});
+
+it('rejects a foreign-origin backend control request before forwarding its credentials', async () => {
+  const f = await linkedBackendFixture();
+  const forwarded = f.requests.length;
+
+  expect(
+    (
+      await f.request(LINK_BACKEND_PATH, {
+        ...f.backendInput,
+        headers: { ...f.signed, origin: 'https://evil.example.test' },
+      })
+    ).status,
+  ).toBe(403);
+  expect(f.requests).toHaveLength(forwarded);
+});
+
+it('blocks private launch and handoff paths, including encoded-path bypasses', async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  for (const path of [
+    '/api/auth/local-launch',
+    '/api/auth/local-launch/complete',
+    '/api/auth/local-trust/revoke',
+    '/api/auth/%6cocal-launch',
+    '/api%2fauth/local-launch',
+    '/api/auth/%256cocal-launch',
+    '/api/auth/LOCAL-LAUNCH',
+    '/api/auth/local-launch;foo',
+    '/api/auth//local-launch',
+    '/api/auth/private-handoff',
+    '/api/local-backend/claim',
+  ]) {
+    expect((await f.request(path)).status).toBe(403);
+  }
+
+  expect(f.requests).toHaveLength(0);
+});
+
+it('preserves password sign-in bodies and session cookies, enforcing Secure on public cookies', async () => {
+  const f = await fixture();
+  let body = '';
+
+  await f.start(
+    {},
+    {
+      fetch: async (request) => {
+        body = await request.text();
+        expect(request.headers.get('cookie')).toBe('session=existing');
+
+        return new Response('signed in', {
+          headers: [
+            ['set-cookie', 'session=new; HttpOnly; SameSite=Strict; Path=/'],
+            ['set-cookie', 'other=ok; Secure; Path=/'],
+          ],
+        });
+      },
+    },
+  );
+
+  const response = await f.request('/api/auth/sign-in/username', {
+    method: 'POST',
+    body: '{"password":"fixture"}',
+    headers: {
+      origin: 'https://visor.local:3141',
+      cookie: 'session=existing',
+      'content-type': 'application/json',
+    },
+  });
+
+  expect(body).toBe('{"password":"fixture"}');
+  expect(response.headers.getSetCookie()).toEqual([
+    'session=new; HttpOnly; SameSite=Strict; Path=/; Secure',
+    'other=ok; Secure; Path=/',
+  ]);
+});
+
+it('never follows redirects and rebases only exact private origins', async () => {
+  const f = await fixture();
+  let location = 'http://127.0.0.1:3141/login?next=ok';
+
+  await f.start(
+    {},
+    {
+      fetch: async (_request, options) => {
+        expect(options.redirect).toBe('manual');
+
+        return new Response(null, { status: 302, headers: { location } });
+      },
+    },
+  );
+
+  expect((await f.request()).headers.get('location')).toBe(
+    'https://visor.local:3141/login?next=ok',
+  );
+
+  for (const target of [
+    'https://other.example/path',
+    'http://127.0.0.1:31410/path',
+    '/login',
+    '//other.example/path',
+  ]) {
+    location = target;
+    expect((await f.request()).headers.get('location')).toBe(target);
+  }
+});
+
+it('streams SSE without buffering and forwards request aborts and body cancellation', async () => {
+  const f = await fixture();
+  let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let cancelled = false;
+  let signal: AbortSignal | undefined;
+  const controller = new AbortController();
+
+  await f.start(
+    {},
+    {
+      fetch: async (request) => {
+        signal = request.signal;
+
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start: (value) => {
+              stream = value;
+            },
+            cancel: () => {
+              cancelled = true;
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        );
+      },
+    },
+  );
+
+  const response = await f.request('/api/events', { signal: controller.signal });
+  const reader = response.body?.getReader();
+
+  stream?.enqueue(new TextEncoder().encode('data: fixture\n\n'));
+  expect(new TextDecoder().decode((await reader?.read())?.value)).toBe('data: fixture\n\n');
+  controller.abort();
+  expect(signal?.aborted).toBe(true);
+  await reader?.cancel();
+  expect(cancelled).toBe(true);
+});
+
+it('rolls back only the sharing listener on publisher spawn failure, timeout or incomplete registration', async () => {
+  for (const mode of ['spawn', 'timeout', 'partial', 'error']) {
+    const f = await fixture();
+    const p = publisher(false);
+
+    if (mode === 'partial') {
+      p.send('Got a reply for service Visor._https._tcp.local.: Name now registered and active\n');
+    }
+
+    if (mode === 'error') {
+      p.send('Got a reply for record visor.local: Error -65548\n');
+    }
+
+    await expect(
+      f.start(
+        {},
+        {
+          spawn: () => {
+            if (mode === 'spawn') {
+              throw new Error('Spawn fixture failure');
+            }
+
+            return p.child;
+          },
+        },
+      ),
+    ).rejects.toThrow();
+    expect(f.state().stops).toBe(1);
+
+    if (mode !== 'spawn') {
+      expect(p.kills).toEqual(['SIGTERM']);
+    }
+  }
+});
+
+it('preserves the original startup error when rollback completes', async () => {
+  const f = await fixture();
+  const startupError = new Error('Publisher startup fixture failure');
+
+  const error: unknown = await f
+    .start(
+      {},
+      {
+        spawn: () => {
+          throw startupError;
+        },
+      },
+    )
+    .catch((failure: unknown) => failure);
+
+  expect(error).toBe(startupError);
+  expect(f.state().stops).toBe(1);
+});
+
+it('retains the sharing handle when startup rollback cannot stop the TLS listener', async () => {
+  const f = await fixture();
+  let stopFails = true;
+  let stops = 0;
+
+  const error: unknown = await f
+    .start(
+      {},
+      {
+        listen: () => ({
+          stop: async () => {
+            stops += 1;
+
+            if (stopFails) {
+              throw new Error('Private listener fixture failure');
+            }
+          },
+        }),
+        spawn: () => {
+          throw new Error('Publisher startup fixture failure');
+        },
+      },
+    )
+    .catch((failure: unknown) => failure);
+
+  expect(error).toBeInstanceOf(LanSharingCleanupError);
+
+  if (!(error instanceof LanSharingCleanupError)) {
+    throw new Error('Expected retained sharing resources');
+  }
+
+  expect(error.message).not.toContain('Private listener');
+  expect(error.resource.url).toBe('https://visor.local:3141');
+  expect(error.resource.status()).toBe('failed');
+  expect(stops).toBe(1);
+  await expect(error.resource.close()).rejects.toThrow('could not close safely');
+  expect(error.resource.status()).toBe('failed');
+  stopFails = false;
+  await error.resource.close();
+  await error.resource.close();
+  expect(stops).toBe(3);
+});
+
+it('retains the sharing handle when publisher rollback fails and retries only unfinished cleanup', async () => {
+  const f = await fixture();
+  const p = publisher(false);
+  let killFails = true;
+
+  p.send('Got a reply for record visor.local: Error -65548\n');
+
+  const error: unknown = await f
+    .start(
+      {},
+      {
+        spawn: () => ({
+          ...p.child,
+          kill: (signal) => {
+            if (killFails) {
+              throw new Error('Private publisher fixture failure');
+            }
+
+            p.child.kill(signal);
+          },
+        }),
+      },
+    )
+    .catch((failure: unknown) => failure);
+
+  expect(error).toBeInstanceOf(LanSharingCleanupError);
+
+  if (!(error instanceof LanSharingCleanupError)) {
+    throw new Error('Expected retained sharing resources');
+  }
+
+  expect(error.message).not.toContain('Private publisher');
+  expect(error.resource.status()).toBe('failed');
+  expect(f.state().stops).toBe(1);
+  expect((await f.request()).status).toBe(503);
+  await expect(error.resource.close()).rejects.toThrow('could not close safely');
+  killFails = false;
+  await error.resource.close();
+  await error.resource.close();
+  expect(p.kills).toEqual(['SIGTERM']);
+  expect(f.state().stops).toBe(1);
+});
+
+it('does not publish if the TLS bind fails and reports upstream transport failure without leaking details', async () => {
+  const f = await fixture();
+
+  await expect(
+    f.start(
+      {},
+      {
+        listen: () => {
+          throw new Error('Bind fixture failure');
+        },
+      },
+    ),
+  ).rejects.toThrow('Bind fixture failure');
+  expect(f.state().spawns).toBe(0);
+  await f.start(
+    {},
+    {
+      fetch: async () => {
+        throw new Error('Private secret fixture');
+      },
+    },
+  );
+
+  const response = await f.request();
+
+  expect(response.status).toBe(502);
+  expect(await response.text()).not.toContain('Private secret');
+});
+
+it('fails closed if the owned publisher dies after readiness', async () => {
+  const f = await fixture();
+  const sharing = await f.start();
+
+  f.p.finish(1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(sharing.status()).toBe('failed');
+  expect(f.state().stops).toBe(1);
+  expect((await f.request()).status).toBe(503);
+});

@@ -1,0 +1,204 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { createModels } from '@earendil-works/pi-ai/models';
+import {
+  createRegistry,
+  Harness,
+  MemoryStorage,
+  type ToolExecutionApi,
+} from '@earendil-works/pi-durable';
+import type { CalendarSources } from '@visor/shared/calendar-sources';
+
+import { createCalendarActions } from '@/server/calendar/actions';
+import { createTodoActions } from '@/server/todos/actions';
+import { ItemDoc } from '@/server/workflow/documents';
+
+import { createOwnerPlanningExtension } from './owner-tools';
+
+const context = BACKGROUND_CONTEXT;
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+const apiFor = (item: Record<string, unknown>) =>
+  ({
+    conversationId: 'voice',
+    snapshot: async (doc: unknown, id: string) =>
+      doc === ItemDoc && id === 'voice' ? { item } : undefined,
+  }) as unknown as ToolExecutionApi;
+
+// The day's voice chat is one of the owner's own chats.
+const voiceChat = apiFor({ kind: 'chat' });
+
+const fixture = async (sources: Partial<CalendarSources> = {}) => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    context,
+  );
+
+  const root = await harness.root(context);
+
+  cleanups.push(() => harness.close(context));
+
+  const owner = { id: 'owner', name: 'Owner', username: 'owner' };
+  const options = { harness: () => harness, root: () => root, context, owner };
+  const todos = createTodoActions(options);
+  const events = createCalendarActions(options);
+
+  const extension = createOwnerPlanningExtension({
+    todos,
+    events,
+    calendars: { read: async () => ({ events: [], home: [], ...sources }) },
+  });
+
+  const tool = (name: string) => {
+    const found = extension.tools?.find((each) => each.name === name);
+
+    if (!found) throw new Error(`Missing ${name}`);
+
+    return found;
+  };
+
+  return { todos, events, tool };
+};
+
+const text = (result: unknown) =>
+  (result as { output: { text: string }[] }).output.map((part) => part.text).join('\n');
+
+test('a voice request adds a to-do the app and the frame show', async () => {
+  const { todos, tool } = await fixture();
+
+  const result = await tool('todo_add').execute(
+    { title: 'Buy cat litter', dueAt: '2026-11-13T17:00:00-06:00', timeZone: 'America/Chicago' },
+    voiceChat,
+    context,
+  );
+
+  const [todo] = await todos.listTodos();
+
+  expect(todo).toMatchObject({ title: 'Buy cat litter', notes: '', timeZone: 'America/Chicago' });
+  expect(Date.parse(todo?.dueAt ?? '')).toBe(Date.parse('2026-11-13T17:00:00-06:00'));
+  expect(text(result)).toContain('Buy cat litter');
+});
+
+test('a to-do is marked done by the id the list gives', async () => {
+  const { todos, tool } = await fixture();
+  const todo = await todos.createTodo({ title: 'Take out the garbage', notes: '' });
+
+  expect(text(await tool('todo_list').execute({}, voiceChat, context))).toContain(
+    `${todo.id}: Take out the garbage`,
+  );
+  expect(text(await tool('todo_complete').execute({ id: todo.id }, voiceChat, context))).toBe(
+    'Done: Take out the garbage',
+  );
+  // Done, it leaves the open list; looked up by its id, it's complete.
+  expect(await todos.listTodos()).toEqual([]);
+  expect((await todos.findTodos([todo.id])).items[0]?.completedAt).toBeDefined();
+  await expect(
+    tool('todo_complete').execute(
+      { id: 'todo-00000000-0000-4000-8000-000000000000' },
+      voiceChat,
+      context,
+    ),
+  ).rejects.toThrow('todo_list');
+});
+
+test('an event goes on the Visor calendar at the time asked', async () => {
+  const { events, tool } = await fixture();
+
+  const time = {
+    kind: 'timed' as const,
+    start: '2026-11-17T15:00:00-06:00',
+    end: '2026-11-17T16:00:00-06:00',
+    timeZone: 'America/Chicago',
+  };
+
+  const result = await tool('calendar_add').execute(
+    { title: 'Dentist', time, location: 'Main Street' },
+    voiceChat,
+    context,
+  );
+
+  const listed = await events.listCalendarEvents({
+    start: '2026-11-17',
+    end: '2026-11-18',
+    timeZone: 'America/Chicago',
+  });
+
+  expect(listed).toMatchObject([
+    {
+      title: 'Dentist',
+      body: '',
+      location: 'Main Street',
+      // Kept as UTC instants, in the zone it was asked in.
+      time: {
+        kind: 'timed',
+        start: '2026-11-17T21:00:00.000Z',
+        end: '2026-11-17T22:00:00.000Z',
+        timeZone: 'America/Chicago',
+      },
+    },
+  ]);
+  expect(text(result)).toContain('Dentist');
+});
+
+test("the list has every calendar's events, soonest first", async () => {
+  const calendar = { id: 'calendar.family', name: 'Family' };
+
+  const { tool } = await fixture({
+    home: [
+      {
+        id: 'late',
+        calendar,
+        title: 'Trash pickup',
+        time: { kind: 'timed', start: '2026-11-13T18:00:00Z', end: '2026-11-13T18:30:00Z' },
+      },
+    ],
+    google: [
+      {
+        id: 'early',
+        calendar,
+        title: 'Garbage Day',
+        time: { kind: 'all-day', startDate: '2026-11-13', endDate: '2026-11-14' },
+      },
+    ],
+  });
+
+  const listed = text(
+    await tool('calendar_list').execute(
+      { start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
+      voiceChat,
+      context,
+    ),
+  );
+
+  expect(listed.split('\n')).toEqual([
+    'Garbage Day: all day from 2026-11-13 until 2026-11-14 (exclusive) (Google)',
+    'Trash pickup: 2026-11-13T18:00:00Z to 2026-11-13T18:30:00Z (Home Assistant)',
+  ]);
+});
+
+test("a sandboxed chat can't read or change the owner's to-dos or calendar", async () => {
+  const { todos, tool } = await fixture();
+  const sandboxed = apiFor({ kind: 'chat', sandboxed: true });
+
+  await todos.createTodo({ title: 'Private', notes: '' });
+  await expect(tool('todo_list').execute({}, sandboxed, context)).rejects.toThrow('sandboxed');
+  await expect(tool('todo_add').execute({ title: 'Nope' }, sandboxed, context)).rejects.toThrow(
+    'sandboxed',
+  );
+  expect((await todos.listTodos()).map((todo) => todo.title)).toEqual(['Private']);
+});
+
+test("a chat in a project can't reach the owner's to-dos or calendar", async () => {
+  const { todos, tool } = await fixture();
+  const projectChat = apiFor({ kind: 'chat', workspace: '/work' });
+
+  await expect(tool('todo_add').execute({ title: 'Nope' }, projectChat, context)).rejects.toThrow();
+  await expect(tool('todo_list').execute({}, projectChat, context)).rejects.toThrow();
+  expect(await todos.listTodos()).toEqual([]);
+});

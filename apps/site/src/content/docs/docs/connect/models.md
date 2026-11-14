@@ -1,0 +1,104 @@
+---
+title: Model providers
+description: Sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
+---
+
+Visor runs every conversation on a model from a provider you sign in to. The list of providers and models comes from [Pi](https://github.com/earendil-works/pi), the agent under Visor, so it grows as Pi adds providers. Sign-ins are saved in Pi's `~/.pi/agent/auth.json`, the same file Pi in your terminal uses, so a sign-in made in either works in both.
+
+## Sign in
+
+Sign in during setup's **Models** step. After setup, Settings, Account, **Run setup again** brings you back to it; Settings, Models picks models but doesn't sign in.
+
+![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for and Custom model IDs](../../../../assets/screenshots/settings-models.webp)
+
+Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in to** the provider, that walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the card says **Signed in** and offers **Reconnect**, and the panel says "Signed in to" the provider. If it fails, the panel shows the provider's message, or "Sign-in failed.", with **Try again**.
+
+### Anthropic
+
+Signs in with a Claude Pro or Max subscription.
+
+1. Choose **Sign in** on the Anthropic card.
+2. Choose **Open sign-in page**, sign in to Claude and approve Visor.
+3. If the page gives you a code, paste it into the field Visor shows and choose **Continue**.
+
+### OpenAI
+
+Signs in with your ChatGPT account, the same way: **Sign in**, **Open sign-in page**, approve Visor.
+
+### GitHub Copilot
+
+Uses a device code.
+
+1. Choose **Sign in** on the GitHub Copilot card.
+2. Visor asks for a GitHub Enterprise domain. Leave it blank for github.com and choose **Continue**.
+3. Choose **Copy code**, then **Open github.com**, paste the code and authorize.
+
+### Claude through Claude Code
+
+**Use your Claude subscription** runs Claude through Claude Code's own sign-in, with Pi's `pi-claude-code` extension:
+
+1. Install the Pi command-line tool.
+2. Add the extension with **Copy command**, then run it:
+
+   ```sh
+   pi install https://github.com/earendil-works/pi-claude-code
+   ```
+
+3. Sign in to Claude Code with your subscription.
+4. Finish setup, then pick a `claude-code` model in Settings, Models.
+
+### API keys
+
+**Use an API key** covers providers that take a key, such as OpenRouter, Google Gemini, xAI, Groq, Mistral, DeepSeek and others Pi supports. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field; **Continue** saves it, and the panel says "Saved your" provider "key."
+
+A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without a **Signed in** card.
+
+### Custom and local models
+
+Add providers or models Pi doesn't list, including a local server that speaks the OpenAI API, in Pi's `~/.pi/agent/models.json`. Visor reads it and lists those models in Settings, Models. Setup doesn't offer them. **Custom model IDs** in Settings, Models takes a **Provider ID** and **Model ID** typed by hand.
+
+### Sign out
+
+Visor doesn't sign out of providers. Remove a sign-in with Pi in a terminal, or delete its entry from `~/.pi/agent/auth.json`.
+
+## Choose a default model
+
+Settings, Models sets what new tasks and chats start on.
+
+- **Default model** is the model new chats, tasks, crons and the heartbeat use unless they name another.
+- **Thinking** sets the default thinking level, from the levels the model supports.
+- **Fast mode** asks for faster answers at about twice the usage, on models that have a fast tier, like OpenAI's GPT models through the API or a ChatGPT login.
+- **Keep conversations cached for** is five minutes or one hour, the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. The hour costs a little more to write.
+
+Model pickers offer the providers whose limits Visor reads (Anthropic, OpenAI and GitHub Copilot), plus providers named in Pi's scoped models and any model you starred. If none of those has models, a picker shows every model.
+
+## Pick a model for one chat
+
+The model chip in a conversation's status line picks the model for the next request; a request already running isn't changed. Its picker has **Search models…**, a **Favorites** toggle and provider filters. A separate chip sets the **Thinking level**. A pick, and a star on a favorite, shows at once; if Visor refuses it, the earlier choice comes back and a toast says why, with **Try again**. You can also start a message with a model mention, like `@anthropic/claude-opus-5-5:high`, to switch before Visor reads it. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
+
+## Unavailable models
+
+A saved model can stop working in two ways:
+
+- **It left the catalog.** Its provider is signed out, or no longer offers it. Visor says the provider "isn't signed in here, or no longer offers it".
+- **The provider refused it.** The provider still lists it but turns runs down for your plan, subscription or permissions. Visor says the provider "refused it", with the reason: subscription, plan, no access or not offered.
+
+A rejected sign-in, like an expired login or a bad API key, rate limits, quotas, timeouts and server errors don't mark a model. An expired login makes the provider's models leave the catalog until you sign in again, and then they come back at once.
+
+Wherever you pick a model, an unavailable one shows **Unavailable** with the reason. Settings, Models says the model "is unavailable" and to pick another, since new chats can't start on it. A refused model offers **Try it again**, which clears the refusal so the next run tries it. Signing in to the provider again clears its refusals.
+
+### In a chat
+
+Chats never switch models on their own. The model chip says **Unavailable**, and Send reads **Pick another model to send**: Enter or Send opens the picker instead of sending. A message that starts with another model still sends, since it switches first.
+
+### In crons, the heartbeat and voice
+
+Work that runs on its own falls back to your default model and says so in the chat, like "Ran on Claude Opus 5.5 because" the cron's model "is unavailable". A Needs you row asks you to **Pick another model**. If the default can't run either, the run stops with "Didn't run:" and the reason, and the row says the default model is unavailable too.
+
+## Image generation
+
+Settings, Image generation lets agents make images with your ChatGPT subscription's image quota when you ask. It's a separate sign-in from OpenAI for models, and shows only in builds that include it. Sign in on its card. If the browser ends up on a page that won't load, which happens when you sign in to Visor on another machine, paste that page's address into the field Visor shows.
+
+## Usage
+
+The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. While it's open, Visor reads them again about every five minutes. A reading it couldn't refresh stays in view, marked out of date. A Codex CLI login and Claude Code's credentials file are refreshed before they expire.

@@ -1,0 +1,135 @@
+.image-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.image-chip {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-dark);
+}
+.image-chip-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 3px var(--space-2) 3px 3px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: var(--text-xs) / 1 var(--mono);
+  cursor: zoom-in;
+}
+.image-chip-open[data-hovered] {
+  background: var(--surface-hover);
+}
+.image-chip-open img {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+.image-chip .image-chip-remove {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  color: var(--dim);
+}
+.image-chip-open[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.image-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  /* Clear of the status bar and the home indicator in the iPhone app. */
+  padding: max(var(--space-6), var(--safe-top)) var(--space-6)
+    max(var(--space-6), var(--safe-bottom));
+  /* Media reads best against dark, so a preview's tint is deeper than other overlays'. */
+  background: #101317b3;
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+}
+.image-preview {
+  max-width: min(1200px, 100%);
+  max-height: 100%;
+  outline: none;
+}
+.image-preview-dialog {
+  /* Always on the dark scrim above, so it keeps light text on a light theme too. */
+  --text: #eceef2;
+  --dim: #9199a8;
+
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(
+    100dvh - max(var(--space-6), var(--safe-top)) - max(var(--space-6), var(--safe-bottom))
+  );
+  outline: none;
+}
+.image-preview-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.image-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.image-preview-dialog h2 {
+  margin: 0;
+  font: var(--text-sm) / 1.5 var(--mono);
+}
+.image-preview-dialog img {
+  min-height: 0;
+  max-width: 100%;
+  max-height: calc(
+    100dvh - 72px - max(var(--space-6), var(--safe-top)) - max(var(--space-6), var(--safe-bottom))
+  );
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+.image-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.image-gallery-open {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-dark);
+  cursor: zoom-in;
+}
+.image-gallery-open img {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 280px;
+  object-fit: contain;
+}
+.image-gallery-open[data-hovered] {
+  border-color: var(--border-strong);
+}
+.image-gallery-open[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

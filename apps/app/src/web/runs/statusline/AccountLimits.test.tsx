@@ -1,0 +1,362 @@
+import { expect, it } from 'bun:test';
+
+import type {
+  ProviderUsageAccount,
+  ProviderUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
+import { Dialog } from 'react-aria-components';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { AccountLimits, AccountLimitsContent } from './AccountLimits';
+import { limitsLabel } from './format';
+
+const account: ProviderUsageAccount = {
+  label: 'Codex',
+  credentialSource: 'pi-oauth',
+  status: 'success',
+  observedAt: '2026-10-16T12:00:00.000Z',
+  cacheAgeMs: 12000,
+  stale: true,
+  limits: [
+    {
+      label: 'Five-hour window',
+      percentage: 0,
+      percentageMeaning: 'used',
+      resetLabel: '10-24 9:47 AM',
+      resetAt: null,
+    },
+    {
+      label: 'Weekly window',
+      percentage: 42.5,
+      percentageMeaning: 'used',
+      resetLabel: '10-25 1:00 PM',
+      resetAt: null,
+    },
+  ],
+};
+
+const usage: ProviderUsageSnapshot = {
+  state: 'ready',
+  providerId: 'openai-codex',
+  family: 'codex',
+  label: 'Provider account limits',
+  observedAt: '2026-10-16T12:00:00.000Z',
+  cacheAgeMs: 12000,
+  stale: true,
+  account,
+};
+
+const unreported: ProviderUsageAccount = {
+  ...account,
+  limits: [
+    {
+      label: 'Usage window',
+      percentage: null,
+      percentageMeaning: 'used',
+      resetLabel: null,
+      resetAt: null,
+    },
+  ],
+};
+
+const content = (value?: ProviderUsageSnapshot) =>
+  renderToStaticMarkup(
+    <Dialog>
+      <AccountLimitsContent
+        usage={value}
+        unavailableReason="Visor SDK does not expose subscription quota."
+      />
+    </Dialog>,
+  );
+
+it('retains usage meters during background refresh without loading text or a layout change', () => {
+  const ready = { ...usage, stale: false, account: { ...account, stale: false } };
+
+  // The backend marks the account stale while it reads it again.
+  const refreshing: ProviderUsageSnapshot = {
+    ...ready,
+    state: 'loading',
+    stale: true,
+    account: { ...account, stale: true },
+  };
+
+  const render = (value: ProviderUsageSnapshot) =>
+    renderToStaticMarkup(<AccountLimits usage={value} unavailableReason="Unavailable" />);
+
+  expect(render(refreshing)).toBe(render(ready));
+  expect(content(refreshing)).toBe(content(ready));
+  expect(content(refreshing)).not.toContain('Loading usage');
+});
+
+it('names the account by its provider alone, without invented account numbers or redundant help', () => {
+  const html = content({ ...usage, account: { ...account, credentialSource: 'codex-cli' } });
+
+  // Where its login came from isn't news.
+  expect(html).toContain('>OpenAI</h2>');
+  expect(html).not.toContain('Codex CLI');
+
+  expect(content({ ...usage, providerId: 'openai' })).toContain('>OpenAI</h2>');
+  expect(content({ ...usage, providerId: null })).toContain('Account limits');
+});
+
+it('renders compact summary fallbacks for missing, unreported and loading usage', () => {
+  for (const [value, label] of [
+    [undefined, 'n/a'],
+    [{ ...usage, account: unreported }, 'Limits'],
+    [{ ...usage, state: 'loading', account: null }, '…'],
+  ] as const) {
+    const html = renderToStaticMarkup(
+      <AccountLimits usage={value} unavailableReason="Isolated fixture." />,
+    );
+
+    expect(html).toContain(`class="limits-summary-compact" aria-hidden="true">${label}</span>`);
+  }
+});
+
+it('shows window meters, readable resets and one update label', () => {
+  const html = content({
+    ...usage,
+    account: { ...account, limits: [...account.limits, ...unreported.limits] },
+  });
+
+  expect(limitsLabel(usage)).toBe('Limits · stale');
+
+  for (const text of [
+    'aria-valuetext="0% used"',
+    'aria-valuetext="42.5% used"',
+    'width:42.5%',
+    'Not reported',
+    '↻ Oct 24, 9:47 AM',
+    '↻ Oct 25, 1:00 PM',
+    'Reset time unavailable',
+    'Usage may be out of date',
+  ])
+    expect(html).toContain(text);
+
+  expect(html.match(/role="meter"/g)).toHaveLength(2);
+  expect(html.match(/class="limits-updated"/g)).toHaveLength(1);
+
+  for (const text of [usage.observedAt ?? 'invalid', 'Cache age', ' title=', '$'])
+    expect(html).not.toContain(text);
+});
+
+it('says when usage is unavailable for the account', () => {
+  const html = content({
+    ...usage,
+    state: 'error',
+    account: { ...account, status: 'error', errorCode: 'USAGE_UNAVAILABLE', limits: [] },
+  });
+
+  expect(html).toContain('Usage unavailable for this account');
+});
+
+it('asks for a sign-in rather than calling a signed-out account unavailable', () => {
+  const html = content({ ...usage, account: { ...account, errorCode: 'SIGN_IN_REQUIRED' } });
+
+  expect(html.match(/Sign in again to read this account’s usage/g)).toHaveLength(1);
+  expect(html).not.toContain('Usage unavailable for this account');
+});
+
+const singleWeekly = (): ProviderUsageSnapshot => ({
+  ...usage,
+  stale: false,
+  account: {
+    ...account,
+    stale: false,
+    limits: [
+      {
+        label: 'Weekly',
+        percentage: 25,
+        percentageMeaning: 'used',
+        resetLabel: '10-24 9:47 AM',
+        resetAt: null,
+      },
+    ],
+  },
+});
+
+it('shows each window as a rounded percentage, without combining them or inventing unknown ones', () => {
+  const single = singleWeekly();
+
+  const trigger = renderToStaticMarkup(
+    <AccountLimits usage={single} unavailableReason="Unknown" />,
+  );
+
+  expect(trigger).toContain('aria-label="Provider account limits: Weekly: 25% used"');
+  expect(trigger).toContain('>25%</span>');
+  expect(trigger).not.toContain('1 account');
+  expect(trigger).not.toContain('↻ Oct');
+  expect(content(single)).toContain('↻ Oct 24, 9:47 AM');
+});
+
+it('shows one percentage per window, rounded on the status line', () => {
+  const windows = renderToStaticMarkup(
+    <AccountLimits
+      usage={{ ...singleWeekly(), account: { ...account, stale: false } }}
+      unavailableReason="Unknown"
+    />,
+  );
+
+  expect(windows.match(/class="limits-meter-item"/g)).toHaveLength(2);
+  expect(windows).toContain('>0%</span>');
+  expect(windows).toContain('>43%</span>');
+});
+
+it('shows no percentage for windows without a reported one', () => {
+  const unknown = renderToStaticMarkup(
+    <AccountLimits
+      usage={{
+        ...singleWeekly(),
+        account: {
+          ...account,
+          limits: account.limits.map((limit) => ({ ...limit, percentage: null })),
+        },
+      }}
+      unavailableReason="Unknown"
+    />,
+  );
+
+  expect(unknown).not.toContain('class="limits-meter-item"');
+  expect(unknown).not.toContain('>0%</span>');
+});
+
+it('marks stale meters', () => {
+  const stale = renderToStaticMarkup(
+    <AccountLimits usage={{ ...singleWeekly(), stale: true }} unavailableReason="Unknown" />,
+  );
+
+  expect(stale).toContain('Weekly: 25% used · stale');
+  expect(stale).toContain('data-stale="true"');
+});
+
+it('keeps account stale warnings and actual over-limit percentages visible', () => {
+  const html = content({
+    ...usage,
+    stale: false,
+    account: {
+      ...account,
+      limits: account.limits.map((limit) => ({ ...limit, percentage: 125 })),
+    },
+  });
+
+  expect(html).toContain('class="limits-stale">Usage may be out of date');
+  expect(html).toContain('125% used');
+  expect(html).toContain('width:100%');
+  expect(html).not.toContain('width:125%');
+});
+
+it.each([
+  [25, 'var(--teal)'],
+  [60, 'var(--yellow)'],
+  [90, 'var(--red)'],
+] as const)(
+  'matches the provider icon and chevron to the usage at %s percent',
+  (percent, color) => {
+    const [first] = account.limits;
+
+    if (!first) throw new Error('Missing fixture limit.');
+
+    const html = renderToStaticMarkup(
+      <AccountLimits
+        usage={{ ...usage, account: { ...account, limits: [{ ...first, percentage: percent }] } }}
+        unavailableReason="Unknown"
+      />,
+    );
+
+    // Near a limit it's marked as a warning, which keeps a phone's composer open to show it.
+    const warning = percent > 75 ? ' data-warning="true"' : '';
+
+    expect(html).toContain(
+      `class="runtime-segment runtime-select runtime-quota"${warning} style="color:${color}"`,
+    );
+    expect(html).toContain('class="lucide lucide-calendar-days"');
+    expect(html).toContain('class="lucide lucide-chevron-down"');
+    expect(html).toMatch(
+      new RegExp(`class="limits-meter-item"[^>]*style="color:${color.replace(/[()]/g, '\\$&')}"`),
+    );
+    expect(html).toContain(`<span>${percent}%</span>`);
+  },
+);
+
+it('explains unavailable providers and missing account sources without calling usage disabled', () => {
+  for (const [reason, message] of [
+    ['provider-not-selected', 'No provider selected'],
+    ['unsupported-provider', 'Account limits are unavailable'],
+    ['adapter-not-configured', 'Configure the usage adapter'],
+    ['account-not-configured', 'No account configured'],
+    ['no-limits-reported', 'No usage percentages reported'],
+  ] as const) {
+    const html = content({ ...usage, state: 'unavailable', reason, account: null, stale: false });
+
+    expect(html).toContain(message);
+    expect(html).not.toContain('0%');
+  }
+});
+
+it('shows unavailable, loading and failed states without implying zero quota', () => {
+  expect(content()).toContain('Account usage is unavailable');
+  expect(content()).not.toContain('help-tip-trigger');
+
+  for (const state of ['unavailable', 'loading', 'error'] as const) {
+    const value = {
+      ...usage,
+      state,
+      account: null,
+      observedAt: null,
+      cacheAgeMs: null,
+      stale: false,
+    };
+
+    const html = content(value);
+
+    expect(html).not.toContain('0%');
+    expect(html).not.toContain('0 tokens');
+    expect(html).not.toContain('limits-updated');
+    expect(limitsLabel(value)).not.toContain('%');
+  }
+
+  expect(content({ ...usage, state: 'unavailable', account: null })).toContain(
+    'Account usage is unavailable for this provider',
+  );
+  expect(content({ ...usage, state: 'loading', account: null })).toContain('Loading usage');
+  expect(content({ ...usage, state: 'error', account: null })).toContain(
+    'Check the adapter in Settings',
+  );
+
+  const trigger = renderToStaticMarkup(
+    <AccountLimits usage={{ ...usage, account: unreported }} unavailableReason="Unknown" />,
+  );
+
+  expect(trigger).toContain('aria-label="Provider account limits: Limits · stale"');
+});
+
+it('shows the 5-hour and weekly windows with extra usage in the status line', () => {
+  const html = renderToStaticMarkup(
+    <AccountLimits
+      usage={{
+        ...usage,
+        stale: false,
+        account: {
+          ...account,
+          stale: false,
+          limits: [
+            ...account.limits.slice(0, 2),
+            {
+              label: 'Extra usage',
+              percentage: 49.4,
+              percentageMeaning: 'used',
+              resetLabel: null,
+              resetAt: null,
+            },
+          ],
+        },
+      }}
+      unavailableReason="Unavailable"
+    />,
+  );
+
+  expect(html.match(/limits-meter-item/g)).toHaveLength(3);
+  // Rounded on the status line; its label and the popover keep the decimal.
+  expect(html).toContain('<span>49%</span>');
+  expect(html).toContain('Extra usage: 49.4% used');
+});

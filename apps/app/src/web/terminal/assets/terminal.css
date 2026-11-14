@@ -1,0 +1,124 @@
+/* An open terminal turns the workspace into a column: content on top, the panel docked below. */
+.app-shell[data-terminal] .workspace-main {
+  display: flex;
+  flex-direction: column;
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+}
+
+.app-shell[data-terminal] .workspace-main > main.main-content {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Out of layout, so a native browser pane parks instead of drawing over the terminal. */
+.app-shell[data-terminal='full'] .workspace-main > main.main-content {
+  display: none;
+}
+
+.terminal-panel {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--terminal-height);
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--terminal-background, var(--panel-solid));
+}
+
+.terminal-panel[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  padding-top: var(--safe-top);
+  border-top: 0;
+}
+
+.terminal-resize {
+  position: absolute;
+  inset: -4px 0 auto;
+  z-index: 1;
+  height: 8px;
+  cursor: row-resize;
+  outline: none;
+}
+
+.terminal-resize::after {
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 2px;
+  content: '';
+}
+
+.terminal-resize:hover::after,
+.terminal-resize:focus-visible::after {
+  background: var(--accent);
+}
+
+.terminal-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.terminal-title {
+  color: var(--text);
+}
+
+.terminal-folder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.terminal-skeleton {
+  padding: var(--space-2) var(--space-3);
+  font: 14px/1.4 var(--mono);
+}
+
+/* ghostty-web makes the host contenteditable; the terminal draws its own cursor. */
+.terminal-host {
+  caret-color: transparent;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+}
+
+.terminal-ended {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-popover);
+}

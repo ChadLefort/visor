@@ -1,0 +1,462 @@
+import type { Page } from '@playwright/test';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+
+import { todo } from '@/web/todos/todo.fixture';
+
+import { homeBackend, MINUTE, noonZone } from './home-backend.fixture';
+
+// What Home shows and does is in Home.test.tsx; this is its layout at each width, a load without a
+// shift, and where focus goes from the keyboard and Vim.
+test.use({ timezoneId: noonZone() });
+
+type HomeOptions = Omit<NonNullable<Parameters<typeof homeBackend>[0]>, 'todos'> & {
+  width?: number;
+};
+
+// Hold the dashboard to see Home while it loads; otherwise wait for it to land.
+const open = async (
+  page: Page,
+  openFixture: (entry: URL) => Promise<void>,
+  { width = 1280, ...options }: HomeOptions = {},
+) => {
+  const backend = homeBackend(options);
+
+  await fakeBackend(page, backend.handleRequest);
+  await page.setViewportSize({ width, height: 900 });
+  await openFixture(new URL('./Home.fixture.tsx', import.meta.url));
+
+  if (options.held || options.linkedHeld || options.reading) {
+    await expect(page.locator('.new-chat-splash h1')).toBeAttached();
+
+    return backend;
+  }
+
+  await expect(page.locator('.home-card')).toHaveCount(3);
+  await expect(page.locator('[aria-busy]')).toHaveCount(0);
+
+  return backend;
+};
+
+const screenshot = async (page: Page, name: string) => {
+  const directory = process.env.HOME_SCREENSHOT_DIR;
+
+  if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
+};
+
+test('dismisses a Needs you row from the keyboard, and focus goes on to the row that takes its place', async ({
+  page,
+  openFixture,
+}) => {
+  const overdue = {
+    ...todo,
+    id: 'todo-overdue',
+    title: 'Pay the water bill',
+    dueAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
+  };
+
+  await open(page, openFixture, { extra: [overdue] });
+
+  const rows = page.locator('.home-card:first-child .home-rows > li');
+  const row = rows.filter({ hasText: 'Pay the water bill' });
+
+  await row.locator('.home-row').focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator(':focus')).toHaveText('Dismiss');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveCount(0);
+  await expect(rows.first().locator('.home-row')).toBeFocused();
+  await expect(page.locator(':focus')).toContainText('Fix PROJ-1');
+});
+
+type RowLayout = {
+  title: string;
+  detail: string;
+  /** The title shows cut short, with an ellipsis. */
+  truncated: boolean;
+  /** The whole title and the whole detail are too wide to share the row's line. */
+  tooWide: boolean;
+  /** The whole title is wider than the row's line on its own. */
+  titleTooWide: boolean;
+  /** Every part of the detail shows in full, inside the row. */
+  whole: boolean;
+  /** The detail sits on a line below the title's. */
+  wrapped: boolean;
+  /** The detail starts where the title's text does, or sits on the title's line. */
+  aligned: boolean;
+  /** A row's Start button, if it has one, is centred on the row. */
+  centred: boolean;
+};
+
+// Where each Needs you row puts its detail, like "Needs approval · TEST-428", against its title.
+const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  return page.locator('.home-card:first-child .home-rows > li').evaluateAll((items) =>
+    items.map((item) => {
+      const row = item.querySelector<HTMLElement>('.home-row');
+      const body = item.querySelector<HTMLElement>('.needs-you-row-body');
+      const title = item.querySelector<HTMLElement>('.home-row-text');
+      const detail = item.querySelector<HTMLElement>('.needs-you-detail');
+      const start = item.querySelector<HTMLElement>('.home-start');
+
+      if (!row || !body || !title || !detail)
+        throw new Error('A Needs you row has no title or detail.');
+
+      const box = row.getBoundingClientRect();
+      const line = body.getBoundingClientRect().width;
+      const gap = Number.parseFloat(getComputedStyle(body).columnGap) || 0;
+      const text = title.getBoundingClientRect();
+      const meta = detail.getBoundingClientRect();
+      const wrapped = meta.top >= text.bottom - 1;
+      const parts = [...detail.children].map((part) => part.getBoundingClientRect());
+
+      return {
+        title: title.textContent ?? '',
+        detail: [...detail.children].map((part) => part.textContent).join(' · '),
+        truncated: title.scrollWidth > title.clientWidth,
+        tooWide: title.scrollWidth + gap + meta.width > line + 1,
+        titleTooWide: title.scrollWidth > line + 1,
+        whole:
+          detail.scrollWidth <= detail.clientWidth &&
+          parts.every((part) => part.left >= box.left && part.right <= box.right + 0.5),
+        wrapped,
+        aligned: wrapped ? Math.abs(meta.left - text.left) < 1 : meta.left >= text.right,
+        centred:
+          !start ||
+          Math.abs(
+            start.getBoundingClientRect().top +
+              start.getBoundingClientRect().height / 2 -
+              (box.top + box.height / 2),
+          ) < 1,
+      };
+    }),
+  );
+};
+
+for (const width of [1280, 390]) {
+  test(`a Needs you row too long for its detail puts the whole detail under its title at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, { quiet: true, linked: true, width });
+    await expect(page.locator('.home-card:first-child .home-row')).toHaveCount(2);
+
+    const rows = await needsYouRows(page);
+
+    // GLaDOS's long titles leave no room beside them, so each detail takes a line of its own, keys
+    // and all.
+    expect(rows.map(({ detail }) => detail).sort()).toEqual([
+      'Needs approval · GLaDOS · TEST-412',
+      'Wheatley asks a question · GLaDOS',
+    ]);
+    expect(rows.every((row) => row.whole && row.wrapped && row.aligned && row.centred)).toBe(true);
+    await expect(page.getByText('GLaDOS · TEST-412', { exact: true })).toBeVisible();
+  });
+
+  test(`a Needs you row's detail shares the title's line only when the whole title fits beside it, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const passport = {
+      ...todo,
+      id: 'todo-passport',
+      title: 'Renew the passport before the summer trip',
+      dueAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
+    };
+
+    await open(page, openFixture, { width, extra: [passport] });
+
+    const rows = await needsYouRows(page);
+
+    expect(rows.length).toBeGreaterThan(2);
+    expect(rows.filter((row) => !(row.whole && row.aligned && row.centred))).toEqual([]);
+
+    // One rule for every row: the detail wraps exactly when the whole title and the detail don't
+    // fit together, and a title is cut short only when it's wider than its line on its own.
+    expect(rows.filter((row) => row.wrapped !== row.tooWide)).toEqual([]);
+    expect(rows.filter((row) => row.truncated && !row.wrapped)).toEqual([]);
+    expect(rows.filter((row) => row.truncated !== row.titleTooWide)).toEqual([]);
+
+    // A short ticket keeps its detail beside it, and the long to-do's goes underneath; on a wide
+    // screen its title then fits whole.
+    expect(rows.find((row) => row.title === 'Fix PROJ-1')).toMatchObject({ wrapped: false });
+    expect(
+      rows.find((row) => row.title.endsWith('Renew the passport before the summer trip')),
+    ).toMatchObject(width === 1280 ? { wrapped: true, truncated: false } : { wrapped: true });
+  });
+}
+
+test('opening a row on an instance that does not answer says so, and Home stays', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { quiet: true, linked: true });
+
+  const row = page
+    .locator('.home-card:first-child .home-rows > li')
+    .filter({ hasText: 'TEST-412' });
+
+  await row.locator('.home-row').click();
+  await expect(row.getByRole('status')).toHaveText("GLaDOS isn't answering.");
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-location', '/');
+});
+
+test("picking a linked instance's item from All says when that instance does not answer", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { linked: true });
+  await page.getByRole('button', { name: /^All/ }).click();
+  await page.getByRole('menuitem').filter({ hasText: 'TEST-412' }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.locator('.home-card').first().getByRole('status')).toHaveText(
+    "GLaDOS isn't answering.",
+  );
+});
+
+test('stacks the cards on a phone', async ({ page, openFixture }) => {
+  await open(page, openFixture, { homeAssistant: true, width: 390 });
+  await expect(page.locator('.home-weather:not([data-skeleton])')).toBeAttached();
+  expect(
+    await page.locator('.home-card').evaluateAll((elements) => {
+      const cards = elements.map((card) => card.getBoundingClientRect());
+
+      return cards.every(
+        (card, index) =>
+          card.left === cards[0]?.left &&
+          (index === 0 || card.top >= (cards[index - 1]?.bottom ?? 0)),
+      );
+    }),
+  ).toBe(true);
+  await screenshot(page, 'home-phone');
+});
+
+const layout = (page: Page) =>
+  page.evaluate(() => {
+    const rect = (selector: string) => {
+      const element = document.querySelector(selector);
+
+      if (!element) throw new Error(`No ${selector}.`);
+
+      return element.getBoundingClientRect();
+    };
+
+    const cards = [...document.querySelectorAll('.home-card')].map((card) =>
+      card.getBoundingClientRect(),
+    );
+
+    const field = rect('.home-card input[aria-label="Add a to-do"]');
+    const add = rect('.home-card .todo-capture-submit');
+
+    return {
+      widths: cards.map((card) => Math.round(card.width)),
+      heights: cards.map((card) => Math.round(card.height)),
+      addInsideField: add.left >= field.left && add.right <= field.right,
+      overflow: [document.documentElement, document.querySelector('.new-chat-splash')].map(
+        (element) => (element ? element.scrollWidth - element.clientWidth : -1),
+      ),
+    };
+  });
+
+for (const width of [1440, 390, 320])
+  test(`spreads the cards wide and even on a large screen, and never scrolls sideways at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, { width });
+
+    const { widths, heights, addInsideField, overflow } = await layout(page);
+
+    expect(overflow).toEqual([0, 0]);
+    expect(addInsideField).toBe(true);
+
+    if (width === 1440) {
+      // Past the composer's 960px, so each card has more room than a third of it.
+      expect(widths.every((cardWidth) => cardWidth > 340)).toBe(true);
+      expect(new Set(heights).size).toBe(1);
+    }
+  });
+
+type Boxes = Record<'.home-weather' | '.home-summary' | '.home-card', number[][]>;
+
+// Where the weather and summary lines and each card sit, rounded to the pixel.
+const boxes = (page: Page): Promise<Boxes> =>
+  page.evaluate(() => {
+    const place = (selector: string) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round);
+      });
+
+    return {
+      '.home-weather': place('.home-weather'),
+      '.home-summary': place('.home-summary'),
+      '.home-card': place('.home-card'),
+    };
+  });
+
+// The lines are centred text as wide as their words, so only their height and place down the page count.
+const vertical = (box?: number[]) => box?.slice(1).filter((_, index) => index !== 1);
+
+const first = (list: number[][]) => list[0] ?? [];
+
+const expectNoShift = (loading: Boxes, loaded: Boxes, phone: boolean) => {
+  expect(loaded['.home-card'].length).toBe(loading['.home-card'].length);
+  expect(vertical(loaded['.home-weather'][0])).toEqual(vertical(loading['.home-weather'][0]));
+
+  if (!phone) {
+    expect(vertical(loaded['.home-summary'][0])).toEqual(vertical(loading['.home-summary'][0]));
+    expect(loaded['.home-card']).toEqual(loading['.home-card']);
+
+    return;
+  }
+
+  // Stacked, each card is as tall as its rows, and the summary may wrap where its bone can't know
+  // to, so the first card keeps its column and moves down by no more than the summary grew.
+  const [summaryBefore, summaryAfter] = [loading, loaded].map(
+    (box) => first(box['.home-summary'])[3] ?? 0,
+  );
+
+  const [before, after] = [loading, loaded].map((box) => first(box['.home-card']));
+
+  expect([after?.[0], after?.[2]]).toEqual([before?.[0], before?.[2]]);
+  expect((after?.[1] ?? 0) - (before?.[1] ?? 0)).toBe((summaryAfter ?? 0) - (summaryBefore ?? 0));
+};
+
+for (const width of [1440, 390])
+  test(`holds the cards in place with a skeleton while the dashboard loads, then swaps without a shift at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    const name = width === 1440 ? 'desktop' : 'phone';
+
+    try {
+      await open(page, openFixture, { homeAssistant: true, width, held });
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+      await screenshot(page, `home-loading-${name}`);
+
+      const loading = await boxes(page);
+
+      release();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      await screenshot(page, `home-loaded-${name}`);
+      expectNoShift(loading, await boxes(page), width < 761);
+    } finally {
+      release();
+    }
+  });
+
+const EMPTY = ['All clear', 'Free for the rest of today', 'Nothing to do'];
+
+for (const width of [1280, 390])
+  test(`says no card is empty while what it lists is still coming, then shows the items at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const dashboard = Promise.withResolvers<void>();
+    const linked = Promise.withResolvers<void>();
+    const name = width === 1280 ? 'desktop' : 'phone';
+
+    try {
+      // Nothing of this instance's own needs the owner, so Needs you waits on GLaDOS's items, and
+      // Today on the other calendars' first read.
+      const backend = await open(page, openFixture, {
+        width,
+        quiet: true,
+        linked: true,
+        held: dashboard.promise,
+        linkedHeld: linked.promise,
+        reading: true,
+      });
+
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+      await screenshot(page, `cards-loading-${name}`);
+
+      for (const text of EMPTY) await expect(page.getByText(text)).toHaveCount(0);
+
+      dashboard.resolve();
+
+      const needsYou = page.getByRole('region', { name: 'Needs you' });
+      const today = page.getByRole('region', { name: 'Today' });
+
+      // The dashboard has landed, but the linked instances and the other calendars haven't.
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
+      await expect(needsYou).toHaveAttribute('aria-busy', 'true');
+      await expect(today).toHaveAttribute('aria-busy', 'true');
+      await screenshot(page, `cards-waiting-${name}`);
+
+      for (const text of EMPTY.slice(0, 2)) await expect(page.getByText(text)).toHaveCount(0);
+
+      linked.resolve();
+      await expect(needsYou.getByText('GLaDOS · TEST-412', { exact: true })).toBeVisible();
+
+      backend.finishReading();
+      await page.evaluate('window.refetchDashboard()');
+      await expect(today.getByText('Design review')).toBeVisible();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+    } finally {
+      dashboard.resolve();
+      linked.resolve();
+    }
+  });
+
+test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k step through', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { homeAssistant: true });
+  await page.evaluate('window.vimMode(true)');
+  await page.locator('.home-card .home-row').first().focus();
+
+  const focused = page.locator(':focus');
+  const card = page.locator('.home-card:has(:focus) h2');
+  const start = (await card.textContent()) ?? '';
+  const row = (await focused.textContent()) ?? '';
+
+  await page.keyboard.press('j');
+  await expect(focused).not.toHaveText(row);
+
+  // The cards sit side by side or stacked, as the width allows.
+  const beside = await page.evaluate(() => {
+    const [a, b] = document.querySelectorAll('.home-card');
+
+    return !!a && !!b && b.getBoundingClientRect().left > a.getBoundingClientRect().right;
+  });
+
+  await page.keyboard.press(beside ? 'Control+l' : 'Control+j');
+  await expect(card).toHaveCount(1);
+  await expect(card).not.toHaveText(start);
+  await page.keyboard.press(beside ? 'Control+h' : 'Control+k');
+  await expect(card).toHaveText(start);
+});
+
+for (const width of [390, 1280]) {
+  test(`empty cards say so, centred in the card, at ${width}px`, async ({ page, openFixture }) => {
+    await open(page, openFixture, { quiet: true, width });
+    await screenshot(page, `all-clear-${width}`);
+
+    for (const [card, title] of [
+      ['Needs you', 'All clear'],
+      ['Today', 'Free for the rest of today'],
+      ['To-dos', 'Nothing to do'],
+    ] as const) {
+      const section = page.getByRole('region', { name: card });
+      const empty = section.locator('.home-empty-state');
+
+      await expect(empty).toContainText(title);
+
+      const [box, mark] = await Promise.all([
+        section.boundingBox(),
+        empty.locator('.home-empty-state-mark').boundingBox(),
+      ]);
+
+      if (!box || !mark) throw new Error(`${card} or its mark has no box.`);
+
+      // Centred across the card, and below the header rather than up against it.
+      expect(Math.abs(mark.x + mark.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
+      expect(mark.y - box.y).toBeGreaterThan(60);
+    }
+  });
+}

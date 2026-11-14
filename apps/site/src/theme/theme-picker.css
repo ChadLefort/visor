@@ -1,0 +1,69 @@
+/* Holds the picker's place in the nav until it loads, so the links don't shift. */
+.theme-picker-fallback {
+  width: 190px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* The docs set a taller line height for reading; the picker keeps the page's. */
+.theme-picker,
+.theme-popover {
+  line-height: normal;
+}
+
+.theme-picker .select-trigger {
+  min-width: 190px;
+  min-height: 34px;
+  font-size: var(--text-sm);
+}
+
+/* The chosen theme shows as it does in the list: its swatch, then its name. */
+.theme-picker .react-aria-SelectValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.theme-popover [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.theme-popover [role='option'] svg:last-child {
+  margin-left: auto;
+}
+
+/* Auto shows the system's light and dark in its swatch's place. */
+.theme-auto {
+  flex: none;
+  color: var(--muted);
+}
+
+/* A theme's background with its accent in the middle, as it would draw. */
+.theme-swatch {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid;
+  border-radius: var(--radius-xs);
+}
+
+.theme-swatch i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+@media (max-width: 760px) {
+  .theme-picker .select-trigger {
+    min-width: 0;
+  }
+
+  .theme-picker-fallback {
+    width: 140px;
+  }
+}

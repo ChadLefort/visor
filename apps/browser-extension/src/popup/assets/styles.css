@@ -1,0 +1,294 @@
+@import '@visor/ui/assets/styles/base.css';
+@import '@visor/ui/assets/styles/tokens.css';
+@import '@visor/ui/assets/styles/components.css';
+
+body {
+  width: 400px;
+  max-height: 600px;
+  overflow: auto;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+main {
+  min-width: 0;
+}
+
+.capture-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Sentinel is 32px so its pixels stay whole, so the header is tighter around it. */
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--sidebar);
+}
+
+.capture-header > svg {
+  flex: none;
+}
+
+h2,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.capture-body,
+.pairing-section,
+.destination-choice,
+.connected,
+.capture-actions,
+form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.capture-body {
+  padding: var(--space-4);
+}
+
+/* The grid's gap spaces notices, so the app's trailing margin would only add a gap at the end. */
+.notice {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.notice .text-button {
+  font-size: inherit;
+}
+
+.section-intro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.secondary,
+.pairing-note {
+  color: var(--muted);
+}
+
+.connection {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.connection.card {
+  padding: var(--space-3);
+}
+
+.connection > p {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.connection > p > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--muted);
+}
+
+.connection-source {
+  color: var(--muted);
+}
+
+.connection-destination strong {
+  font-weight: 600;
+}
+
+.instance-picker {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.instance-picker > .field {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.instance-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.instance-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.instance-value .instance-badge > svg {
+  color: inherit;
+}
+
+.instance-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-local {
+  flex: none;
+  white-space: nowrap;
+}
+
+.instance-status-text {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.instance-popover {
+  max-width: calc(100vw - var(--space-8));
+}
+
+.instance-popover [role='option'] {
+  min-height: var(--control-height);
+}
+
+.conversation-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: calc(var(--control-height) * 6);
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: var(--space-4);
+}
+
+.conversation-choice {
+  /* Keep the hidden radio inside its row so keyboard focus scrolls this list, not the popup. */
+  position: relative;
+  flex: 0 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.conversation-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.capture-warning,
+.capture-result,
+.control-on,
+.source-unavailable {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+:is(.capture-warning, .capture-result, .control-on, .source-unavailable) > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.capture-warning,
+.source-unavailable {
+  color: var(--muted);
+}
+
+.capture-warning > svg,
+.control-on {
+  color: var(--warning);
+}
+
+.capture-result {
+  color: var(--teal);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.agent-control {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.agent-control-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.agent-control .switch {
+  min-height: var(--control-height);
+}
+
+/* The ring goes on the track, since the switch's label runs right up to its edges. */
+.agent-control .switch[data-focus-visible] .switch-track {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.pending {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.pending > svg {
+  flex: none;
+  color: var(--teal);
+}
+
+.desktop-connection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--muted);
+}
+
+.desktop-connection > svg {
+  flex: none;
+}
+
+.desktop-connection > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

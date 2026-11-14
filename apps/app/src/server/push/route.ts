@@ -1,0 +1,38 @@
+import { PUSH_RELAY_PATH, PushPresenceSchema } from '@visor/shared/push';
+import { Hono } from 'hono';
+
+import type { PublicEnv } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, parsedBody } from '@/lib/http/middleware.server';
+import { readBody } from '@/lib/http/response.server';
+import { linked, UNKNOWN_INSTANCE } from '@/server/link/middleware';
+import { parseSubscription, UnsubscribeSchema } from '@/server/push/config';
+
+import type { createPushService } from './service';
+
+export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
+  new Hono<ApiEnv>()
+    .get('/push', (c) => c.json(push.settings()))
+    .post('/push/subscribe', parsedBody(parseSubscription), async (c) =>
+      c.json(await push.subscribe(c.req.valid('json'))),
+    )
+    .post('/push/unsubscribe', jsonBody(UnsubscribeSchema), async (c) =>
+      c.json(await push.unsubscribe(c.req.valid('json'))),
+    )
+    // What an open page is showing, said often, so it's small and answers nothing.
+    .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
+      push.presence(c.req.valid('json'));
+
+      return c.json({ ok: true } as const);
+    });
+
+export type PushApp = ReturnType<typeof createPushRoutes>;
+
+export const createPushRelayRoutes = (
+  app: ReturnType<typeof createPushService>,
+  link: Parameters<typeof linked>[0],
+) =>
+  new Hono<PublicEnv>().post(PUSH_RELAY_PATH, linked(link), async (c) =>
+    (await app.relay(c.req.raw.headers, await readBody(c.req.raw)))
+      ? c.json({ sent: true })
+      : c.json(UNKNOWN_INSTANCE, 401),
+  );

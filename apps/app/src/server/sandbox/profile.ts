@@ -1,0 +1,59 @@
+import { delimiter } from 'node:path';
+
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { isLoopbackHost } from '@visor/shared/network';
+
+import { DESKTOP_ENDPOINT } from '@/server/browser/desktop';
+import { profilePaths } from '@/server/database/profile-paths';
+import type { Config } from '@/server/runtime/config';
+import { homeDirectory } from '@/server/runtime/home';
+import { type SandboxRule, sandboxRules } from '@/server/sandbox/rules';
+import { searchPath } from '@/server/setup/search-path';
+
+// The visor VISOR_CLI_PATH names runs outside the sandbox with the backend's environment, so like
+// the owner's scripts it opens only to read; a link protects its target too.
+export const visorCliRules = (named?: string): SandboxRule[] =>
+  named ? [{ path: named, access: 'read' }] : [];
+
+// What the sandbox hides from a sandboxed conversation: the app's profile, beside the database,
+// and other agents' secrets, wherever their own variables put them. The owner's visor comes first,
+// like the other read-only rules, so that wherever it is, what's hidden stays so.
+export const profileRules = (
+  config: Pick<Config, 'database'>,
+  env: NodeJS.ProcessEnv = process.env,
+) => [
+  ...visorCliRules(env.VISOR_CLI_PATH),
+  ...sandboxRules({
+    profile: profilePaths(config.database).root,
+    home: homeDirectory(),
+    platform: process.platform,
+    agentDir: getAgentDir(),
+    ...(env.CODEX_HOME ? { codexHome: env.CODEX_HOME } : {}),
+    ...(env.CLAUDE_CONFIG_DIR ? { claudeConfigDir: env.CLAUDE_CONFIG_DIR } : {}),
+    ...(env.BITWARDENCLI_APPDATA_DIR ? { bitwardenData: env.BITWARDENCLI_APPDATA_DIR } : {}),
+    ...(env.XDG_CONFIG_HOME ? { configHome: env.XDG_CONFIG_HOME } : {}),
+    ...(env.ZDOTDIR ? { shellFolder: env.ZDOTDIR } : {}),
+    ...(env.SSH_AUTH_SOCK ? { agentSocket: env.SSH_AUTH_SOCK } : {}),
+    ...(env.XDG_RUNTIME_DIR ? { runtimeFolder: env.XDG_RUNTIME_DIR } : {}),
+    searchFolders: searchPath(env.PATH).split(delimiter),
+  }),
+];
+
+const address = (endpoint: string) => {
+  const url = URL.parse(endpoint);
+
+  if (!url?.port) return [];
+
+  return [`${isLoopbackHost(url.hostname) ? 'localhost' : '*'}:${url.port}`];
+};
+
+/**
+ * The DevTools addresses a sandboxed command is kept from: the desktop app's browser pane and a
+ * configured Chrome. Neither asks who is calling, and whoever reaches one drives that browser.
+ */
+export const blockedAddresses = (config: Pick<Config, 'chromeEndpoint'>) => [
+  ...new Set([
+    ...address(DESKTOP_ENDPOINT),
+    ...(config.chromeEndpoint ? address(config.chromeEndpoint) : []),
+  ]),
+];

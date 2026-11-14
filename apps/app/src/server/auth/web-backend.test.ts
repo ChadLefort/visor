@@ -1,0 +1,121 @@
+import { expect, it } from 'bun:test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+
+import { reuseWebBackend } from './web-backend';
+
+it('reuses only a verified owner, without opening a browser or claiming a session by default', async () => {
+  const messages: string[] = [];
+  let claims = 0;
+
+  const connect = async () => ({
+    origin: 'http://127.0.0.1:3141',
+    instanceId: 'fixture',
+    pid: process.pid,
+    claimSession: async () => {
+      claims++;
+
+      return { claim: 'fixture-private-claim', expiresAt: Date.now() + 30_000 };
+    },
+    shutdown: async () => {},
+    share: async () => ({ state: 'off' as const }),
+    unshare: async () => ({ state: 'off' as const }),
+    sharingStatus: async () => ({ state: 'off' as const }),
+    appearance: async () => DEFAULT_APPEARANCE,
+    chooseTheme: async () => DEFAULT_APPEARANCE,
+  });
+
+  expect(
+    await reuseWebBackend({ open: false }, { connect, log: (message) => messages.push(message) }),
+  ).toBe(true);
+  expect(claims).toBe(0);
+  expect(messages.join('\n')).toContain('Reusing the existing Visor backend');
+  await expect(reuseWebBackend({ open: true, development: true }, { connect })).rejects.toThrow(
+    'Development cannot reuse an existing backend',
+  );
+  expect(claims).toBe(0);
+  expect(await reuseWebBackend({ open: false }, { connect: async () => undefined })).toBe(false);
+  await expect(
+    reuseWebBackend(
+      { open: false },
+      {
+        connect: async () => {
+          throw new Error('unsafe owner');
+        },
+      },
+    ),
+  ).rejects.toThrow('unsafe owner');
+});
+
+it('delivers a joined owner claim through the private browser file, never a URL', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-web-join-'));
+  let html = '';
+  const messages: string[] = [];
+
+  try {
+    expect(
+      await reuseWebBackend(
+        { open: true },
+        {
+          connect: async () => ({
+            origin: 'http://127.0.0.1:3141',
+            instanceId: 'fixture',
+            pid: process.pid,
+            claimSession: async () => ({
+              claim: 'fixture-private-claim',
+              expiresAt: Date.now() + 30_000,
+            }),
+            shutdown: async () => {},
+            share: async () => ({ state: 'off' as const }),
+            unshare: async () => ({ state: 'off' as const }),
+            sharingStatus: async () => ({ state: 'off' as const }),
+            appearance: async () => DEFAULT_APPEARANCE,
+            chooseTheme: async () => DEFAULT_APPEARANCE,
+          }),
+          browser: {
+            directory: root,
+            uid: process.getuid?.() ?? 0,
+            openFile: async (path) => {
+              html = await readFile(path, 'utf8');
+            },
+          },
+          log: (message) => messages.push(message),
+        },
+      ),
+    ).toBe(true);
+    expect(html).toContain('method="post" action="http://127.0.0.1:3141/api/auth/local-launch"');
+    expect(html).toContain('name="claim" value="fixture-private-claim"');
+    expect(messages.join('\n')).not.toContain('fixture-private-claim');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('honors an explicit database even when a backend connector is injected', async () => {
+  const previous = process.env.VISOR_DATABASE;
+  let connected = false;
+
+  process.env.VISOR_DATABASE = '/fixture/explicit.sqlite';
+
+  try {
+    expect(
+      await reuseWebBackend(
+        { open: false },
+        {
+          connect: async () => {
+            connected = true;
+
+            return undefined;
+          },
+        },
+      ),
+    ).toBe(false);
+    expect(connected).toBe(false);
+  } finally {
+    if (previous === undefined) delete process.env.VISOR_DATABASE;
+    else process.env.VISOR_DATABASE = previous;
+  }
+});

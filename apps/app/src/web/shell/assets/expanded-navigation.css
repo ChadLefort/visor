@@ -1,0 +1,50 @@
+.expanded-view-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.expanded-view-content > .pull-checks {
+  flex: 1;
+  min-height: 0;
+}
+.sidebar.expanded-rail-slot {
+  position: relative;
+  top: auto;
+  flex: 0 0 60px;
+  width: 60px;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.expanded-rail-slot:empty {
+  display: none;
+}
+.expanded-rail-slot .sidebar-toggle {
+  visibility: hidden;
+}
+@media (min-width: 761px) {
+  :is(.diff-window, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
+    > .expanded-rail-slot
+  ) {
+    flex-direction: row;
+  }
+  .pull-panel-frame[data-expanded]:has(> .expanded-rail-slot),
+  .terminal-panel[data-full]:has(> .expanded-rail-slot) {
+    padding-top: 0;
+  }
+  :root[data-desktop-frame]
+    :is(.diff-overlay-expanded, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
+      .expanded-rail-slot
+    )
+    :is(.diff-heading, .diff-toolbar, .checks-heading, .terminal-heading) {
+    padding-left: var(--frame-buttons);
+  }
+  :root[data-desktop-frame] .diff-overlay-expanded:has(.expanded-rail-slot) .diff-toolbar {
+    padding-left: var(--space-4);
+  }
+  .artifact-modal:has(.expanded-rail-slot) {
+    padding-top: 0;
+  }
+}

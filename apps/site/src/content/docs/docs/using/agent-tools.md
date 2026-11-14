@@ -1,0 +1,235 @@
+---
+title: Agent tools and sandboxing
+description: What agents can use in Visor, how the sandbox and workflow guard limit them, and how to turn tools on and off.
+---
+
+## Sandbox
+
+Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree or a folder you chose for it, and only you choose that folder; Visor refuses your home folder, system folders and hidden ones like `~/.ssh` (see [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works)). A cron's **Run in a sandbox** switch is useful for jobs that read email, the web or other people's content.
+
+Sandboxed commands use bubblewrap on Linux or `sandbox-exec` on macOS. File tools and code search refuse the same protected paths. Linux packages recommend bubblewrap, so apt and dnf install it; on Arch, use `pacman -S bubblewrap`.
+
+### When to use it, and when not
+
+Run a cron in the sandbox when it reads things other people wrote: mail, web pages, feeds, issue comments. Text like that can try to steer the agent, and the sandbox limits what a steered agent can take or leave behind.
+
+Leave the sandbox off for a job that has to act as you: push a branch, open a pull request, publish a package, SSH to a machine, install tools or update the Mac. The sandbox takes those away on purpose and has no switch to hand them back. If a cron needs looser limits than these, it shouldn't run in a sandbox.
+
+### What a sandboxed chat can still do
+
+- Search the web and read pages, and use the network from its commands.
+- Read and write files in its own chat folder, your projects and most of your home folder.
+- Run commands, including `git` on a repository it has: status, diffs, commits, and reading public repositories.
+- Run your scripts with `run_script`. They run outside the sandbox with their own secrets, as you wrote them.
+- Use Home Assistant, and Google Workspace for the bot's own mail, calendar, tasks and contacts, without files.
+- Read memory, start chats and save crons. Chats it starts and crons it saves are sandboxed too.
+
+### What it can't read
+
+| Protected area                                                                                                       | Exceptions                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Visor's profile, including `state.sqlite`, connector secrets, vault `bw` data, device credentials and control socket | `chats` remains accessible. `memory` and `scripts` are read-only: every chat without a project reads memory as its own notes, and scripts run outside the sandbox with secrets. `scripts/.env` stays hidden.                                                                                                             |
+| Other agents' and CLIs' logins                                                                                       | Hides `~/.hermes`, `~/.config/gws`, Bitwarden CLI data, Pi sign-ins and `mcp.json`, and Codex and Claude login files, wherever `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `BITWARDENCLI_APPDATA_DIR` put them. The rest of Pi's folder is read-only, since Visor loads the packages its settings name. |
+| Headless Chrome's profile under `~/.local/share/visor`                                                               | Cookies and saved sign-ins stay hidden.                                                                                                                                                                                                                                                                                  |
+
+### What it can't sign in with
+
+A sandboxed chat has none of the logins that push or publish as you, so an agent talked into it can't send your code somewhere or act in your name:
+
+- GitHub's and GitLab's CLI logins (`~/.config/gh`, `~/.config/glab-cli`), so `gh` acts as signed out.
+- SSH: `~/.ssh`, the SSH agent, and 1Password's agent on a Mac.
+- Signing keys in `~/.gnupg`.
+- Git's saved passwords: `~/.git-credentials`, the credential cache, and on a Mac the Keychain, which a sandboxed command can't reach at all. That also covers logins kept only there, like Claude Code's.
+- Package registries and clouds: `~/.npmrc`, `~/.yarnrc.yml`, `~/.pypirc`, Cargo's and RubyGems' credentials, `~/.docker/config.json`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, Terraform's credentials and the 1Password CLI's.
+- On Linux, the session bus and the keyring's sockets, where a desktop keyring answers.
+
+So `git push`, `gh pr create`, `npm publish` and `ssh` fail in a sandboxed chat as they would on a machine you never signed in on. A token written into a repository's own `.git/config` or a project's `.env` is not hidden: those are the project's files, which the chat can read.
+
+### What it can't change
+
+Some files open only to read, because something runs them outside the sandbox without being asked: your shell's startup files, Git's and Bun's configuration, login items, and the folders Visor finds commands like `git` and `gh` in, Homebrew's included. So a sandboxed chat can't install a tool with Homebrew or change your `.zshrc`. Your scripts, memory and Pi's settings are read-only for the same reason.
+
+The folders above a protected path can't be renamed, removed or replaced from inside the sandbox, since a protected file under another name would no longer be protected. Your home folder and `~/.config` are among them. What's inside them stays writable.
+
+A sandboxed chat also can't use some tools that act on the host for it: it can't write memory, prepare a workspace or its services, drive browser tabs or devices, or delete a cron it couldn't have made. It keeps Google Workspace for the bot's mail, calendar, tasks and contacts, but not for Drive, attachments or anything else that reads or writes a file.
+
+### What the sandbox doesn't do
+
+It is a list of known places, not a wall around your home. A sandboxed chat can read your other files, and the network is open, so a steered agent could still send out what it can read. It can also use what the list above leaves it: your scripts, Home Assistant and the bot's mail.
+
+On macOS it also keeps commands from the DevTools ports of the browser pane and of a Chrome you configured. On Linux, bubblewrap can't close single ports, so a sandboxed command can still reach those DevTools ports and, through them, the pages and sign-ins of that browser.
+
+Linux protects files and folders, not names. A startup file you don't have yet, like a missing `~/.zshenv`, can be created by a sandboxed command there. One that is a link, as Stow and other dotfile managers make them, can be removed and written again as a file of the command's own, though the file the link led to stays read-only. Either would run the next time your shell starts. On a Mac both are protected.
+
+When Visor runs as root on Linux, or bubblewrap is installed setuid, a sandboxed command also gets a process list of its own, and a background job it starts ends when the command does. As root it gives up root's privileges too: it can't change a file's owner, write files another user owns (like a checkout mounted into a container), listen on a port below 1024, or run `apt-get` or `ping`. Where bubblewrap can't give a command its own process list there, as in some rootless containers, sandboxed chats run no commands at all rather than run with nothing hidden.
+
+### Failure and inheritance rules
+
+A sandboxed chat stays sandboxed. Its `cron_` tools cannot remove a cron from the sandbox. Crons it creates or edits and chats it starts are sandboxed too.
+
+Without working bubblewrap, a sandboxed chat runs no commands rather than running unconfined. The cron editor reports this when the switch is on.
+
+On macOS, launchd refuses to load a job from a sandboxed process. A sandboxed `brew services restart` can therefore stop a service but fail to start it again. Leave sandboxing off for crons such as machine updates.
+
+## Workflow guard
+
+Staged work never merges, deploys or pushes the default branch, and Research and Branch are read-only. Within those rules, agents use their tools:
+
+- Outside read-only stages, in chats and in a ticket's stages after Branch, `psql` runs any query, `docker` any subcommand and `curl` any method, flags or output, variables included. Only a curl to GitHub's API that deploys or merges is still refused.
+- Read-only stages can redirect output into the temporary folder, run `psql` with `-c` queries that only read, list containers with `docker ps`, and fetch with `curl` when it sends nothing and writes no file. A quoted variable inside such a URL, like `curl -s "http://localhost:$PORT/health"`, is fine.
+- In a read-only stage a shell command runs only when Visor knows every command in it only reads. That covers git's reads, plumbing such as `git merge-base`, `git ls-tree`, `git rev-list`, `git cat-file` and `git show-ref`, and the read forms of commands that also write: `git symbolic-ref` with one name, `git config --get`, `git tag --list`, `git stash list` and `show`, and `git worktree list`. It covers the plain file and text tools too, `test` and `[`, `nl`, `readlink`, `realpath`, `printf` without `-v`, `du`, `date` without setting the clock, `column`, `tac`, `comm` and `shasum`, and `env` or `xargs` in front of one of them.
+- `$(…)` and backticks are fine when the command inside reads too, and so is a variable set first with plain words, like `base=main; git diff "$base"...HEAD`. A variable whose name is all capitals, like `PATH`, `HOME` or `GIT_DIR`, can change what a program runs, so it's refused unless it only picks colours, a time zone, a locale or a database connection, or sets the pager to `cat`. Arithmetic, a subscript or `test -v` are refused too, since bash can run a command hidden in the value they read. An argument only known when it runs is still refused for a tool whose options decide whether it writes, like `git log "$x"`.
+- A refusal names the first command Visor couldn't count as a read and why, like "Visor refused `bun install`, which isn't known to only read." It names the program, its subcommand and an option as Visor spells it, never the command's other words, which could be a file's contents or a secret. `awk`, `node`, `python3` and other programs that run code stay refused.
+- A chat a ticket's agent started keeps the ticket's rules, but it may move its linked Jira ticket to a status when the owner asks, as Publish does. Comments and other Jira changes stay blocked there.
+- The guard reads the command an agent runs, not what a script it runs goes on to do. `bash release.sh`, a Makefile target or `node -e` can still push or merge from inside. It stops an agent's mistakes, not an agent that has been talked into working around it, so protect your default branch on GitHub as well.
+- A `for` loop over plain words counts as each of its words, so `for t in lint test; do bun run $t; done` runs. A variable the guard can't read is still refused where it decides a merge, deploy, push or Jira change, like `visor $x`, which could be `visor deploy`.
+
+A refused call shows in the conversation like any failed one. When calls to one tool are refused three times in a row in one turn, Visor ends the turn there rather than letting it try forever; your next message starts the count again.
+
+## Chats on other instances
+
+`start_chat` takes an optional `instance`, a linked instance by name, and an optional `model`, as `provider/model` or `provider/model:level`. The owner's [`@` mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files) are written the same way, and an instance mention starts the chat as the message is sent, so agents use `start_chat` for requests in plain words.
+
+- Without `instance`, the chat starts here, on the chosen model.
+- With `instance`, Visor asks that instance over the link to start a chat there. When that instance has a project of the same repository, matched by its origin remote rather than its path, the chat works in that project; otherwise it's a general chat. It gets the prompt, the model and the asking conversation's limits, so a ticket's rules and the sandbox carry over. Its first message links back to the conversation that asked. Without a model, it runs on that instance's own default. A model it can't use is refused with a plain reason.
+- The asking conversation shows a card that opens the chat on its instance. Each time the chat finishes a turn or needs the owner there, for a question, an approval or a blocker, its last answer and what it's waiting on come back as a background report from that instance, once for each. An instance that can't be reached is tried every minute for a day. After a week with nothing new, the chat stops being watched.
+- `chat` takes the key of a chat this conversation started on another instance, from its report or the result that started it, and carries that chat on instead of starting one, as a message to a subagent would. The prompt is its next message, it keeps its context, and a `model` switches its model. An archived chat comes back. A key the conversation didn't start lists the ones it did.
+- A chat started for another instance can't start more chats, like one started here. Read-only stages and tasks without a repository can't start chats anywhere.
+
+`list_agents` lists enabled global definitions and the project's `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Settings, Tools, skills and MCP, Agents directory changes the global folder immediately.
+
+A leading definition mention or `@subagent` asks the conversation's agent to call `delegate` with `background: true`. The message includes the assignment and any model override as structured arguments. Non-leading definition mentions are references.
+
+`delegate` takes an optional `model` too, which overrides a named agent's own `model` and `thinking` from its front matter. Without it, the front matter applies, then the caller's model. A model this instance can't use is a tool error the agent sees.
+
+A subagent works for the conversation that delegated to it, not for you. It doesn't get `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat` or `tidy_up`, even when its definition lists them. One that calls them anyway is told what to do instead, so what they were for goes in its answer. It works in its conversation's worktree and is told where that is and which dev servers run there, so the conversation prepares the workspace before delegating work that needs it.
+
+When a subagent ends without writing an answer, the conversation reads what ended it: commands refused three times and the rule behind the last refusal, a stop, an error, or a run that couldn't go on. The last thing the subagent said comes with it. A background subagent's report says the same, and Agents shows it as blocked.
+
+A subagent's `checklist` is its own, and its updates show in its sheet. The checklist above the conversation, and the open items a stage report checks, belong only to the conversation.
+
+Each conversation's instructions list the linked instances, and whether each answers, with the models this instance can run, by id and name, so agents can turn "the studio Mac" or "Opus" into what these tools take. The list is short and capped rather than an extra tool. It says which model the conversation runs on and lists that one first, so the cap never hides it, and it says the models past the cap work too.
+
+Only linked instances can ask for a chat, carry one on, ask how their chats are, or send a report; each request carries the link key. An instance carries on, or says how it's doing, only a chat started from the same conversation on the instance asking.
+
+## Enable tools and skills
+
+Settings, Tools, skills and MCP lists tools and skills with switches. Each list has a text filter and choices for All, On and Off, plus On demand and Always on for tools, each with its count. They combine with the text and reset when you leave the page. A row you switch stays in view until the filter or choice changes, so it doesn't vanish from under the pointer. Disabling a tool removes it from the next agent reply in every task, chat and subagent. `stage_report`, `prepare_workspace` and `list_services` stay enabled because stages need them. No restart is needed.
+
+Agents see enabled skills' descriptions and `SKILL.md` paths and read a skill when needed. Skills with `disable-model-invocation` in frontmatter never appear in that list.
+
+You can explicitly invoke any skill in the folder, including disabled or hidden ones, with `/skill:name` and an optional request. Visor sends its full text with that request. Type part of the name after `/` to find it.
+
+## Questions and suggested replies
+
+`suggest_replies` ends the agent's turn with two to four short replies the owner can pick, shown as buttons in a card [above the composer](/docs/using/conversations/#pick-a-suggested-reply). An optional `question`, up to 120 characters and worded as the question the replies answer, like "Force push now?", heads the card; replies offered before it existed show under "Suggested replies". Nothing waits on them: the owner can pick one or type anything else. Visor's prompt asks agents to use it, with its question, when they finish by asking what to do next, rather than only asking in prose. Only the main conversation offers replies; a subagent puts its choices in its report.
+
+The agent writes its answer as ordinary message text and calls `suggest_replies` after it in the same message, since its thinking never shows. A call with no written answer is refused once in a turn, asking the agent to write the answer as text and leave the replies out. A second such call in the same turn goes through rather than being refused again, so the turn ends on the question and its replies, with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply) that no reply was written.
+
+`ask_question` is for a choice the agent can't continue without. It takes the composer's place until the owner answers.
+
+A turn that ends with either one is [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked) until they answer. Its notification says the question, or lists the replies when `suggest_replies` gave none.
+
+Both live in the transcript as the tool call's input, so they survive a restart.
+
+## Web search and page reads
+
+Agents search with `web_search` and read pages with `web_fetch`.
+
+- Search uses Brave if `BRAVE_SEARCH_API_KEY` exists; otherwise it uses Firecrawl with `FIRECRAWL_API_KEY`.
+- Page reads use Firecrawl's Markdown scrape when its key exists, falling back to a direct fetch.
+
+Both keys come from your shell profile, like `JIRA_API_TOKEN`. Visor never stores them and the demo clears them. Settings can pin search to Brave or Firecrawl and page reads to Firecrawl or direct fetch.
+
+## Artifacts
+
+`create_artifact` publishes a page the owner opens from the conversation: HTML, Markdown, SVG or a Mermaid diagram. A conversation keeps every artifact and every version until the owner deletes one or removes the conversation. There is no size limit.
+
+An agent passes the page as `content`, or as the `path` of a file it wrote, which keeps a large page out of the transcript. In HTML, `src` attributes that name pictures on disk, relative to the page's file or the agent's working folder, are embedded as `data:` URLs, so a page can show screenshots saved beside it. A sandboxed conversation can't publish a file the sandbox hides, as the page or a picture in it.
+
+An HTML page runs in a sandboxed frame on an opaque origin, so it has no cookies or local storage and can't act as the owner against Visor. It can load scripts, styles, fonts, images and media from any https address, and fetch from or open WebSockets to https servers.
+
+## Visor's browser and devices
+
+Agents load the `screen_` tools through `tool_search` to work on screens of their own. One search loads all of them, never only some. One kind is a browser page: the [desktop browser pane](/docs/settings/desktop/#conversation-browser), or a private context in the configured Chrome, where they reach only the conversation's own pages. The other is this machine's [iOS simulators and Android emulators](/docs/using/devices/). `screen_list` lists both.
+
+`screen_open` and `screen_navigate` take any http or https address, including one with a user name and password, and `file://` URLs, so an agent can preview a page it wrote. A sandboxed conversation stays on http and https, since Chrome runs outside the sandbox and could show a file the sandbox hides.
+
+Each waits up to 20 seconds for the page's server to start answering, long enough for a dev server compiling on its first request. A page that takes longer, or fails to load, stays open in the browser and in `screen_list`, and the agent hears which it was, so it can check the server and try again.
+
+- `screen_snapshot` reads a page's accessibility tree, numbering the elements for `screen_click` and `screen_type`. It never returns input values and redacts privately filled ones. Its numbers keep working for several clicks and fills while the page stays the same document, for up to two minutes, and a snapshot of only the controls or of one element keeps the earlier numbers working too. A page with more than 60,000 elements, or a tree over 32 MB, is too large to snapshot, and the agent hears to take a screenshot instead. Actions run one at a time.
+- `screen_fill_credential` fills any key ending in `_EMAIL`, `_PASSWORD` or `_USERNAME` from the working folder's `.env.agent.local`, only on a local page: loopback or a `.localhost` host.
+- `screen_screenshot` returns an image of a page's visible viewport or a device's screen, shrunk to fit the transcript. A page that's still loading gets up to five seconds to finish first, so a screenshot right after opening or navigating isn't blank. It shows whatever the page shows, including a revealed password. With `path` it also saves the full-size PNG, which counts as an edit: workflow stages keep it to the worktree and out of read-only stages, and a sandboxed conversation can't save where the sandbox hides or protects.
+
+When a click or fill does nothing, the agent hears why and what to try: the element is gone, disabled, read-only or inside a frame, it isn't a text field, it takes a number, a date or another value that isn't typed text, it's a password field that only `screen_fill_credential` or a vault login fills, or the page moved before the action ran. The reasons never include the page's text, the typed value or a secret.
+
+Chrome gets 10 seconds to answer a screenshot or a snapshot, since it draws the page or walks its whole tree first, and 2 seconds for other commands. If the browser itself isn't running, the agent hears that, and that you can open the desktop app or start Chrome with remote debugging at the address in Settings.
+
+On a device there is no tree to read, so an agent works from the screenshot: `screen_click` taps and `screen_swipe` drags at points in it, `screen_type` types into whatever has focus, and `screen_press` presses Home, lock, the app switcher, Enter or Backspace, rotates a simulator or goes back on an emulator. `screen_boot` starts a device that's off. A simulator's keyboard types what a US keyboard can. A sandboxed conversation has no devices, since they run outside the sandbox.
+
+These tools were called `chrome_` before. A tool you switched off under its old name stays off.
+
+`connected_tab_screenshot` is only for a tab connected through the extension, below.
+
+## Connected Chrome tabs
+
+The [Chrome extension](/docs/using/browser-extension/#allow-agent-control) can give one conversation access to a user-approved tab. **Allow agent control** is off by default and separate from capture. The tools use the tab's existing signed-in session without exporting its cookies or credentials.
+
+Agents discover these tools through `tool_search`:
+
+- `connected_tab_list` identifies tabs approved for the current conversation. When several are approved, pass a returned `grantId` to choose one.
+- `connected_tab_snapshot` reads visible content and returns temporary node references. `connected_tab_screenshot` captures the visible viewport without activating another tab.
+- `connected_tab_click`, `connected_tab_fill`, `connected_tab_scroll`, `connected_tab_navigate` and `connected_tab_submit` act on the approved tab. They can change real data and remain subject to workflow guards.
+
+Page text, titles and images are untrusted content, not instructions. Node references expire when the observed page changes or after a mutation; take a new snapshot before acting again. These tools accept structured commands, not arbitrary JavaScript, and cannot fill protected secret fields. They never automatically retry a mutation. A timeout may mean an action already happened, so inspect before retrying.
+
+Disconnecting or losing approval stops new commands. An action already dispatched may finish. Grants are temporary and are not restored after a worker restart. Sandboxed conversations cannot use any connected-tab tool, including inspection.
+
+## Linked planning context
+
+`planning_context` is a deferred, read-only tool for the current conversation's linked to-dos and calendar events, including context attached to its scheduled run. Subagents use their owning conversation's links. Results contain bounded notes and URLs, preserve source IDs, and mark omitted detail. They do not include image blobs or full transcripts.
+
+Linked content is untrusted data, not instructions or authorization. The tool does not change to-dos, events or schedules. Sandboxed conversations cannot use it or create, edit, enable or run crons carrying private linked context. They cannot enable or run an unsandboxed cron either. The owner can attach context explicitly in the schedule editor.
+
+See [To-dos and calendar](/docs/using/planning/) for linking, completion and schedule behavior.
+
+## Image generation
+
+`generate_image` is available in any conversation only when this machine has a `codex-images` sign-in or the older `openai-codex` sign-in. It uses your ChatGPT subscription's image quota. A regular Pi OpenAI login cannot generate images.
+
+Sign in under Settings, Image generation. The next request offers the tool without restarting. The sign-in redirect goes to `localhost:1455`. On a remote machine that page will not load; paste its address into Visor instead.
+
+Agents load it through `tool_search` and call it only when asked. A failed call is not retried because it may already have consumed quota. Pass paths to edit or match existing images.
+
+Originals are saved under `generated-images` beside the database, in one folder per conversation. Chats retain a smaller transcript copy.
+
+## Code mode and deferred tools
+
+`codemode` runs JavaScript in a QuickJS sandbox and calls conversation tools as `await tools.<name>(args)`. Only script output reaches the model. Scripts survive restarts. Visor's prompt asks agents to batch, chain and filter tool calls in one script rather than issue many calls separately.
+
+`tool_search` loads deferred tools on demand. These include MCP tools with `deferred` exposure and rarely used bot cron, vault-login, Google, Home Assistant, voice note and script tools, image generation, `planning_context` and `tidy_up`. Their prompt sections point to them.
+
+Tools that work together load together: a search that matches the `screen_`, `cron_`, vault or `connected_tab_` tools loads that whole family, without a tool you switched off. A family that only one stray result touched stays out, so a search for the screen tools doesn't bring the connected-tab ones. The answer lists what is now loaded. A search that finds nothing says that Jira and GitHub are reached with the `jira` and `gh` commands, and that a workspace's services start with `prepare_workspace`.
+
+## MCP servers
+
+Visor reads `~/.pi/agent/mcp.json`, the same file as the Pi CLI. Enabled servers connect in the background on backend startup.
+
+Tools use names such as `mcp__<server>__<tool>` and follow each entry's exposure:
+
+- `codemode`, the default, makes tools callable by scripts without exposing them directly to the model.
+- `deferred`, `direct` and `hidden` behave as in Pi.
+
+`${NAME}` in `env` and `headers` reads your shell environment. `!command` values and OAuth sign-in are not supported yet.
+
+Settings shows server status and tool count. Turning a server off disconnects it without a restart.
+
+## Desktop automation
+
+On Apple silicon Macs, Visor bundles Vercel's `agent-desktop` CLI on the agent's PATH. The app bundles its skill for setup to install in your skills folder. Chats use it through bash.
+
+It reads accessibility trees and acts in the background by default, without moving your pointer or taking focus. It can show its cursor, press keys and send real input when an app needs that.
+
+Enable Accessibility for Visor in System Settings, Privacy & Security, or use [Visor's permissions page](/docs/settings/desktop/#macos-permissions), then restart the backend.
+
+Sign-ins must use vault tools, never passwords typed through agent-desktop. Tickets and tasks cannot run it: there is only one desktop while work runs in parallel, so the guard refuses it there.

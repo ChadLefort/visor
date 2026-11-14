@@ -1,0 +1,258 @@
+import { expect, it } from 'bun:test';
+
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+
+import {
+  ADD_NODE,
+  canvasEdges,
+  canvasHeight,
+  canvasNodes,
+  connectedStages,
+  HANDLE,
+  linePath,
+  readNodeChanges,
+  stagePlaces,
+  tabStop,
+  withoutLine,
+} from './stage-canvas';
+import {
+  addStage,
+  placeStages,
+  type StageDraft,
+  tidyStages,
+  workflowDraft,
+} from './workflow-draft';
+
+const stages = () => workflowDraft(DEFAULT_WORKFLOW).stages;
+const ids = (list: readonly StageDraft[] | undefined) => list?.map((stage) => stage.id);
+
+const back = (list: readonly StageDraft[] | undefined, id: string) =>
+  list?.find((stage) => stage.id === id)?.returnsTo;
+
+// Wide enough for the eight default stages and Add stage on one row.
+const WIDE = 1100;
+
+it('lays the stages out on one rail in order, then Add stage, when none has a place', () => {
+  const places = stagePlaces(stages(), WIDE);
+  const xs = [...stages().map((stage) => stage.id), ADD_NODE].map((id) => places.get(id)?.x);
+
+  expect(xs).toEqual([0, 104, 208, 312, 416, 520, 624, 728, 832]);
+  expect(new Set([...places.values()].map((place) => place.y))).toEqual(new Set([0]));
+  expect(canvasHeight(places)).toBe(310);
+});
+
+it('wraps the rail to further rows when the canvas is narrower, and grows to fit', () => {
+  const places = stagePlaces(stages(), 480);
+
+  // (480 - 48) / 104 gives four to a row.
+  expect(places.get('implement')).toEqual({ x: 312, y: 0 });
+  expect(places.get('validate')).toEqual({ x: 0, y: 320 });
+  expect(places.get(ADD_NODE)).toEqual({ x: 0, y: 640 });
+  // The canvas grows a row's height for every row, with no limit that would shrink the text.
+  expect(canvasHeight(places)).toBe(950);
+
+  // A canvas too narrow for even one slot still lays out a column.
+  expect(stagePlaces(stages(), 40).get('branch')).toEqual({ x: 0, y: 320 });
+});
+
+it('keeps placed stages where they are, and puts the rest after the stage before them', () => {
+  const placed = placeStages(
+    stages(),
+    new Map([
+      ['implement', { x: 600, y: 400 }],
+      ['research', { x: -50, y: -20 }],
+    ]),
+  );
+
+  const places = stagePlaces(placed, WIDE);
+
+  expect(places.get('research')).toEqual({ x: -50, y: -20 });
+  expect(places.get('branch')).toEqual({ x: 54, y: -20 });
+  expect(places.get('implement')).toEqual({ x: 600, y: 400 });
+  // Validate follows implement, wherever it was put.
+  expect(places.get('validate')).toEqual({ x: 704, y: 400 });
+});
+
+it('steps a stage without a place down a row rather than onto a placed one', () => {
+  // Everything placed as drawn, then a stage added: it goes after the last, not on Add stage's spot.
+  const all = placeStages(stages(), stagePlaces(stages(), WIDE));
+  const added = addStage(all);
+  const places = stagePlaces(added.stages, WIDE);
+
+  expect(places.get(added.id)).toEqual({ x: 832, y: 0 });
+  expect(places.get(ADD_NODE)).toEqual({ x: 936, y: 0 });
+
+  // A stage put right where the next would go pushes that one down.
+  const crowded = placeStages(stages(), new Map([['research', { x: 104, y: 0 }]]));
+
+  expect(stagePlaces(crowded, WIDE).get('branch')).toEqual({ x: 208, y: 0 });
+  expect(stagePlaces(crowded, WIDE).get('reproduce')).toEqual({ x: 312, y: 0 });
+
+  const blocked = placeStages(stages(), new Map([['reproduce', { x: 104, y: 0 }]]));
+
+  expect(stagePlaces(blocked, WIDE).get('branch')).toEqual({ x: 104, y: 320 });
+});
+
+it('Tidy up puts every stage back on the rail', () => {
+  const moved = placeStages(stages(), new Map([['review', { x: 900, y: 900 }]]));
+
+  expect(stagePlaces(tidyStages(moved), WIDE)).toEqual(stagePlaces(stages(), WIDE));
+});
+
+it('draws a numbered node per stage with its tags, the picked one selected, then Add stage', () => {
+  const places = stagePlaces(stages(), WIDE);
+  const nodes = canvasNodes(stages(), 'review', { places, editable: true, onAdd: () => {} });
+
+  expect(nodes.map((node) => node.id)).toEqual([...(ids(stages()) ?? []), ADD_NODE]);
+
+  const reproduce = nodes[2];
+
+  expect(reproduce?.type === 'stage' && reproduce.data).toMatchObject({
+    number: 3,
+    label: 'Reproduce',
+    tags: [{ label: 'Can skip' }, { label: 'Worktree', kind: 'worktree' }],
+  });
+  expect(nodes.filter((node) => node.selected).map((node) => node.id)).toEqual(['review']);
+  expect(nodes.every((node) => node.deletable === false)).toBe(true);
+  // Research and branch are read-only, so implement is the first with somewhere to go back to.
+  expect(nodes.slice(0, 4).map((node) => node.type === 'stage' && node.data.canGoBack)).toEqual([
+    false,
+    false,
+    false,
+    true,
+  ]);
+
+  const locked = canvasNodes(stages(), 'review', { places, editable: false, onAdd: () => {} });
+
+  expect(locked.some((node) => node.draggable || node.connectable)).toBe(false);
+});
+
+it('draws the main line, a skip arc over each stage that can be left out, and the picked arcs', () => {
+  const edges = canvasEdges(stages(), 'review', true);
+  const kind = (name: string) => edges.filter((edge) => edge.data?.kind === name);
+
+  expect(kind('next').map((edge) => `${edge.source}>${edge.target}`)).toEqual([
+    'research>branch',
+    'branch>reproduce',
+    'reproduce>implement',
+    'implement>validate',
+    'validate>review',
+    'review>publish',
+    'publish>babysit',
+  ]);
+  expect(kind('skip').map((edge) => `${edge.source}>${edge.target}`)).toEqual(['branch>implement']);
+  expect(kind('back').map((edge) => `${edge.source}>${edge.target}`)).toEqual([
+    'review>implement',
+    'review>validate',
+  ]);
+  // Only the ways back can be picked and removed.
+  expect(edges.filter((edge) => edge.deletable).map((edge) => edge.data?.kind)).toEqual([
+    'back',
+    'back',
+  ]);
+  expect(kind('back').every((edge) => edge.focusable)).toBe(true);
+  expect(canvasEdges(stages(), 'research', true).some((edge) => edge.data?.kind === 'back')).toBe(
+    false,
+  );
+});
+
+it('a next line drawn to a stage moves it straight after, keeping ways back that stay earlier', () => {
+  const moved = connectedStages(stages(), {
+    source: 'implement',
+    sourceHandle: HANDLE.next,
+    target: 'review',
+  });
+
+  expect(ids(moved)?.slice(3, 6)).toEqual(['implement', 'review', 'validate']);
+  expect(back(moved, 'review')).toEqual(['implement']);
+
+  // A stage that's already next, itself, or one that isn't there are refused.
+  for (const target of ['validate', 'implement', 'gone'])
+    expect(
+      connectedStages(stages(), { source: 'implement', sourceHandle: HANDLE.next, target }),
+    ).toBeUndefined();
+});
+
+it('a back line drawn to an earlier stage that changes files adds it, and others are refused', () => {
+  const added = connectedStages(stages(), {
+    source: 'validate',
+    sourceHandle: HANDLE.back,
+    target: 'reproduce',
+  });
+
+  expect(back(added, 'validate')).toEqual(['reproduce', 'implement']);
+
+  // Read-only, later, already there, itself, and from an anchor rather than a handle.
+  for (const [target, sourceHandle] of [
+    ['branch', HANDLE.back],
+    ['publish', HANDLE.back],
+    ['implement', HANDLE.back],
+    ['validate', HANDLE.back],
+    ['reproduce', HANDLE.top],
+  ])
+    expect(connectedStages(stages(), { source: 'validate', sourceHandle, target })).toBeUndefined();
+});
+
+it('removes a way back, and nothing else, when its line is removed', () => {
+  const [toImplement] = canvasEdges(stages(), 'review', true).filter(
+    (edge) => edge.data?.kind === 'back',
+  );
+
+  if (!toImplement) throw new Error('No way back drawn.');
+
+  expect(back(withoutLine(stages(), toImplement), 'review')).toEqual(['validate']);
+
+  const [mainLine] = canvasEdges(stages(), 'review', true);
+
+  if (!mainLine) throw new Error('No main line drawn.');
+
+  expect(withoutLine(stages(), mainLine)).toBeUndefined();
+});
+
+it('arcs rise over the stages and come down onto the one they point at', () => {
+  const arc = linePath('back', { sourceX: 600, sourceY: 0, targetX: 300, targetY: 0 }, 80);
+
+  expect(arc.path).toBe('M 588 -3 C 588 -83, 312 -89, 312 -9');
+  expect(arc.head).toBe('M 312 0 L 307.5 -9 L 316.5 -9 Z');
+
+  const next = linePath('next', { sourceX: 76, sourceY: 28, targetX: 104, targetY: 28 }, 0);
+
+  expect(next.head).toBe('M 97 28 L 89 23.5 L 89 32.5 Z');
+});
+
+it("reads React Flow's changes: sizes, the stage picked, drags under way and ended", () => {
+  const read = readNodeChanges([
+    { type: 'dimensions', id: 'review', dimensions: { width: 96, height: 140 } },
+    { type: 'select', id: 'research', selected: false },
+    { type: 'select', id: 'review', selected: true },
+    { type: 'select', id: ADD_NODE, selected: true },
+    { type: 'position', id: 'review', position: { x: 10, y: 20 }, dragging: true },
+    { type: 'position', id: 'validate', position: { x: 30, y: 40 }, dragging: false },
+    { type: 'position', id: 'publish', dragging: false },
+  ]);
+
+  expect(read.sizes.get('review')).toEqual({ width: 96, height: 140 });
+  expect(read.picked).toBe('review');
+  expect([...read.moving]).toEqual([['review', { x: 10, y: 20 }]]);
+  expect([...read.ended]).toEqual([['validate', { x: 30, y: 40 }]]);
+});
+
+it("Tab reaches the picked stage's ways back straight after it, not before every stage", () => {
+  const lines = ['back:review:implement', 'back:review:validate'];
+  const tab = (from: string, back = false) => tabStop(stages(), 'review', lines, { from, back });
+
+  expect(tab('review')).toBe('back:review:implement');
+  expect(tab('back:review:implement')).toBe('back:review:validate');
+  expect(tab('back:review:validate')).toBe('publish');
+  expect(tab('publish', true)).toBe('back:review:validate');
+  expect(tab('back:review:implement', true)).toBe('review');
+  // Between stages, and with no ways back, the browser's own order already holds.
+  expect(tab('implement')).toBeUndefined();
+  expect(tabStop(stages(), 'babysit', [], { from: 'babysit', back: false })).toBeUndefined();
+  expect(
+    tabStop(stages(), 'babysit', ['back:babysit:publish'], {
+      from: 'back:babysit:publish',
+      back: false,
+    }),
+  ).toBe(ADD_NODE);
+});

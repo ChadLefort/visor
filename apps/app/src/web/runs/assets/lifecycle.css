@@ -1,0 +1,276 @@
+.lifecycle {
+  container: lifecycle / inline-size;
+  flex-shrink: 0;
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.lifecycle-desktop {
+  padding: var(--space-3) var(--space-5);
+  overflow-x: auto;
+}
+.lifecycle-mobile {
+  display: none;
+}
+.stages {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  min-width: 880px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dim);
+}
+.stage::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: calc(-50% + 21px);
+  left: calc(50% + 21px);
+  height: 1px;
+  background: var(--border);
+}
+.stage:last-child::after {
+  display: none;
+}
+.stage-marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--sidebar);
+  color: inherit;
+  font: 12px var(--mono);
+}
+.stage-label {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.stage-state {
+  min-height: 24px;
+  padding: 2px;
+  color: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.stage[data-state='completed'] .stage-marker {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--teal);
+}
+.stage[data-state='completed'] .stage-label {
+  color: var(--text);
+}
+.stage[data-state='completed']::after {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.stage[data-state='skipped'] {
+  color: var(--muted);
+}
+.stage[data-state='skipped'] .stage-marker {
+  border-style: dashed;
+  border-color: var(--dim);
+}
+.stage-current {
+  --stage-accent: var(--teal);
+  color: var(--stage-accent);
+}
+.stage-current[data-state='approval'],
+.stage-current[data-state='waiting'] {
+  --stage-accent: var(--warning);
+}
+.stage-current[data-state='blocked'] {
+  --stage-accent: var(--danger);
+}
+.stage-current[data-state='stopped'],
+.stage-current[data-state='queued'] {
+  --stage-accent: var(--muted);
+}
+.stage-current .stage-marker {
+  border-color: var(--stage-accent);
+  outline: 1px solid var(--stage-accent);
+  outline-offset: 3px;
+}
+.stage-current .stage-label {
+  color: var(--text);
+}
+.stage-current-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.stage-skip-reason {
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.stage-skip-reason[data-hovered] {
+  color: var(--text);
+}
+.stage-skip-reason[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.stage-reason {
+  z-index: 150;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-dark);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.stage-reason p {
+  margin: 0;
+}
+.lifecycle-desktop .stages {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 760px;
+}
+/* Marker, name and connector on one line, with any badge under the name, so a stage is never
+   narrower than its badge and a badge never runs into the next stage. */
+.lifecycle-desktop .stage {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  min-width: auto;
+}
+.lifecycle-desktop .stage:last-child {
+  flex: 0 0 auto;
+  grid-template-columns: auto auto;
+}
+.lifecycle-desktop .stage::after {
+  position: static;
+  grid-area: 1 / 3;
+  margin-left: var(--space-1);
+}
+.lifecycle-desktop .stage-marker {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+.lifecycle-desktop .stage-marker svg {
+  width: 12px;
+  height: 12px;
+}
+.lifecycle-desktop .stage-label {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.lifecycle-desktop .stage-current .stage-label {
+  font-weight: 600;
+}
+.lifecycle-desktop .stage-state,
+.stage-list .stage-state {
+  min-height: 0;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.lifecycle-desktop .stage-state {
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+.lifecycle-desktop .stage-current .stage-marker {
+  outline-offset: 2px;
+}
+@container lifecycle (max-width: 900px) {
+  .lifecycle-desktop {
+    display: none;
+  }
+  .lifecycle-mobile {
+    display: block;
+  }
+  .lifecycle-heading {
+    margin: 0;
+  }
+  .lifecycle-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 500;
+    text-align: left;
+  }
+  .lifecycle-toggle[data-hovered],
+  .lifecycle-toggle[data-pressed] {
+    background: var(--panel-light);
+  }
+  .lifecycle-toggle[data-focus-visible] {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .lifecycle-current-icon {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    color: var(--teal);
+  }
+  .lifecycle-toggle[data-state='approval'] .lifecycle-current-icon {
+    color: var(--warning);
+  }
+  .lifecycle-toggle[data-state='blocked'] .lifecycle-current-icon {
+    color: var(--danger);
+  }
+  .lifecycle-toggle[data-state='stopped'] .lifecycle-current-icon,
+  .lifecycle-toggle[data-state='queued'] .lifecycle-current-icon,
+  .lifecycle-current-status {
+    color: var(--muted);
+  }
+  .lifecycle-chevron {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  .lifecycle-mobile[data-expanded] .lifecycle-chevron {
+    transform: rotate(90deg);
+  }
+  .lifecycle-panel {
+    max-height: 40dvh;
+    overflow: auto;
+  }
+  .lifecycle-panel > .stages {
+    padding: 12px 14px 16px;
+  }
+  .stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 4px;
+    min-width: 0;
+  }
+  .stage-label {
+    font-size: 13px;
+  }
+  .stage:nth-child(4)::after {
+    display: none;
+  }
+}

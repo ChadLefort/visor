@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "packages/brand",
+    "packages/design-system",
+    "packages/editor",
+    "packages/shared",
+    "packages/testing",
+    "packages/ui",
+    "tooling",
+    "playwright.config.ts",
+    "playwright.e2e.config.ts"
+  ]
+}

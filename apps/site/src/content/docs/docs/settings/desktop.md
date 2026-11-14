@@ -1,0 +1,96 @@
+---
+title: Desktop app
+description: How the desktop app runs, closing versus quitting, macOS permissions, opening projects in your editor and the conversation browser.
+---
+
+The desktop app is a window onto Visor's backend, which keeps running when the window closes. To install it, see [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build and install it from your own checkout, see [run from source](/docs/install/from-source/).
+
+## Update the app
+
+The backend runs inside the app bundle. Stop it and quit Visor before replacing the app: on macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains running work first.
+
+## Close versus quit
+
+On macOS, the close button or ⌘W hides the window. Visor keeps running and notifications still arrive. Click its Dock icon to return, or quit with ⌘Q.
+
+On Linux, closing the window quits the desktop app because there is no Dock to restore a hidden window. The backend keeps running. Open Visor again from the app menu.
+
+Settings, Background controls the backend on this computer: **Start Visor when you log in** and a stop control. On macOS, the Visor menu also has Restart Backend and Stop Backend. A restart stops the backend, drains running work and opens the app again on a fresh backend.
+
+## macOS permissions
+
+Setup and Settings share a macOS permissions section. It shows only in the desktop app while you're looking at this Mac's own instance. Each row explains the permission and opens its System Settings pane.
+
+App Management and Full Disk Access offer **Show Visor in Finder**. It selects the running app so you can add it with **+** or drag it into the settings list. Visor never edits macOS's permission database or grants itself access.
+
+**Allow notifications** asks macOS for access. If you denied it, it opens Notifications settings. **Request access** under Local Network starts a short network browse so macOS can ask.
+
+### What the checks can confirm
+
+macOS only reports the notifications answer directly. Opening the section, returning to Visor or choosing **Check again** tests what Visor can check. A row says **Confirmed** only after a successful test.
+
+| Permission       | Check                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Disk Access | The backend tries to open a protected file.                                                                                                             |
+| Local Network    | Visor contacts this Mac's router. Any reply confirms access; a connection failure from macOS means **Off**. The first check can trigger macOS's prompt. |
+| App Management   | Visor reads its own row from the permission database. This needs Full Disk Access.                                                                      |
+
+Anything else says **Can't confirm** and explains how to turn it on. A missing check doesn't necessarily mean access is off.
+
+Downloads, and builds from a checkout without a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds), are signed ad hoc, so an approval belongs to one exact build. After an update, a switch may look on without applying to Visor. Remove Visor with **−**, then add it again.
+
+## Open projects in an external editor
+
+Settings, Editor detects editors on the computer running the desktop app. Choices include System default on macOS, VS Code, Zed and Neovim in Herdr, where their executables are available. Detection checks paths without launching editors.
+
+Editor changes save with the rest of Settings and count as unsaved when you leave. Choices and SSH mappings stay on that computer, not in linked settings. Browsers and the installed web app explain that the desktop app is needed instead of trying to launch an editor.
+
+Editor actions appear on conversations, code files and diff files, with the saved editor's name and logo. Project actions open the project; file actions can go to a line. Launches only happen when you click.
+
+### Remote projects
+
+Remote instances need an explicit SSH mapping. Visor never downloads a remote file or treats its path as local.
+
+| Editor          | Remote behavior                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VS Code         | Opens a remote project plus a selected file.                                                                                                                                                                                                                  |
+| Zed             | Opens a selected file directly over SSH, including its line, without forcing a new window. Normal window selection may reuse a workspace. Its CLI can't take the project root and a remote file together. Project-only actions open the root in a new window. |
+| Neovim in Herdr | Uses an already configured machine, creates a workspace at the project root and opens Neovim in the root pane. Visor doesn't install a remote Herdr server.                                                                                                   |
+
+On macOS, System default opens a project in Finder and a selected file in the default text editor. Other platforms need a supported editor.
+
+Visor doesn't open VS Code workspace files as selected files, because that would replace the project you asked for. Open the project first.
+
+## Conversation browser
+
+The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it; the next pane opens on a new tab, still signed in. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
+
+The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. Without one, the agent is told to open the chat in the window or set an address.
+
+### Sign-in popups
+
+Sign-in pages that use popups, like Firebase's, work in the pane. A page's `window.open` opens the popup as a new tab linked to the page that opened it:
+
+- The opening page gets a window handle. Its `closed` turns true once the tab closes, and its `close()` and `postMessage` reach the tab.
+- Pages in the popup tab get a `window.opener` whose `postMessage` reaches the opening page. Setting `window.opener` to null cuts the link.
+- The popup sees the opening page's frames from its own site, as they were when the popup opened. A sign-in page can read such a frame's address and post it a message with one message port, which is how Firebase hands the result to its hidden frame. Frames from other sites throw when read and take no messages.
+- Messages carry plain JSON data and arrive only at the origin the sender named. Visor checks the sender's origin with the browser itself, so a page can't claim to be another site, and a page its site serves sandboxed speaks for no site. A message to a frame is delivered only when the popup's page and the frame have the same origin.
+- The link lasts until either tab closes. Other tabs, links with `target="_blank"`, `noopener` windows and pages whose security policy blocks Visor's script open plain tabs.
+
+The browser keeps each site's storage apart as Chrome does, so a sign-in that only hands its result over through storage still fails.
+
+A new tab lists web servers running on this Mac, with each server's icon and the ticket that started it. While the proxy that serves worktrees' `.localhost` addresses runs, it also lists **Proxy dashboard**, the proxy's own status page. The address bar suggests pages the pane actually showed. The code button opens developer tools for the visible tab.
+
+### Send a screenshot or element to Visor
+
+1. Use the pointer button to open the inspector. Hover highlights an element, click picks it and Escape cancels. Use the camera button to capture the whole view instead.
+2. The pick waits above the composer as a thumbnail. Press it to add arrows, boxes or freehand marks.
+3. Send the message. Visor receives the marked screenshot, outlined element, selector, text, main styles and trimmed HTML.
+
+Development pages also give the element's React, Vue, Svelte or Angular components and their files. React 18 and Svelte include the line number.
+
+A message takes four picks, which count toward its six image limit.
+
+The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next, and a conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when it's removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
+
+The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project that signs out every ticket and chat in it.

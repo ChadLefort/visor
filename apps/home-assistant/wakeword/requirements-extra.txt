@@ -1,0 +1,7 @@
+# What the recipe's own scripts need beside microWakeWord. datasets 4 decodes audio through
+# torchcodec and Torch; 3.x decodes with soundfile and resamples with librosa, as Clips expects.
+datasets>=3.6,<4
+librosa>=0.10,<1
+soundfile>=0.12,<1
+pyarrow>=15
+scipy>=1.11,<2

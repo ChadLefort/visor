@@ -1,0 +1,145 @@
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  ClientOnly,
+  createRootRouteWithContext,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from '@tanstack/react-router';
+import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
+import { TOUCH_ICON } from '@visor/shared/web-shell';
+import { jitlessScript } from '@visor/ui/api';
+import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { useTabFocus } from '@visor/ui/tab-focus';
+import { themeScript } from '@visor/ui/themes/cache';
+import { Toasts } from '@visor/ui/Toasts';
+import { TooltipInset } from '@visor/ui/tooltip-inset';
+import { lazy, Suspense, useEffect } from 'react';
+
+import { ExtensionReceiver } from '@/web/browser/extension/ExtensionReceiver';
+import { CommandPalette } from '@/web/commands/CommandPalette';
+import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
+import { BulkActions } from '@/web/conversation-actions/BulkActions';
+import { InstanceFrame } from '@/web/instances/InstanceFrame';
+import { useFrameInsets } from '@/web/instances/useFrameInsets';
+import { useResume } from '@/web/instances/useResume';
+import { KeymapSync } from '@/web/keys/KeymapSync';
+import { NotificationListener } from '@/web/notifications/useNotificationNavigation';
+import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { launchIntroScript } from '@/web/pwa/launch-intro';
+import { LaunchIntro } from '@/web/pwa/LaunchIntro';
+import { registerPwa } from '@/web/pwa/registration';
+import { splashLinks, splashStyle } from '@/web/pwa/splash';
+import { DesktopHistory } from '@/web/router/DesktopHistory';
+import { useDesktopBridge } from '@/web/shared/desktop-bridge';
+import { useScrollActivity } from '@/web/shared/layout/useScrollActivity';
+import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
+import { AppKeys } from '@/web/vim/LeaderKeys';
+import { useWindowLookSync } from '@/web/window-look/useWindowLook';
+import '@/web/assets/styles/tailwind.css';
+import '@/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+import '@visor/ui/assets/styles/motion.css';
+import '@/web/assets/styles/desktop-frame.css';
+import '@/web/shared/layout/assets/scrollbars.css';
+
+// A production build drops the import along with the flag, so none of it ships.
+const Devtools = import.meta.env.DEV
+  ? lazy(() => import('@/web/devtools/Devtools').then((module) => ({ default: module.Devtools })))
+  : undefined;
+
+// End-to-end tests wait for this before they click: effects run once React has hydrated the page.
+const markHydrated = () => {
+  document.documentElement.dataset.hydrated = '';
+};
+
+const RootPage = () => {
+  useScrollActivity();
+  useTabFocus();
+  useVisualViewport();
+  useFrameInsets();
+  useResume();
+  useEffect(registerPwa, []);
+  useEffect(markHydrated, []);
+  useDesktopMenu();
+  useWindowLookSync();
+
+  const tooltipInset = useDesktopFrame();
+  const desktop = Boolean(useDesktopBridge());
+
+  const { queryClient } = Route.useRouteContext();
+
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <LaunchIntro />
+        <TooltipInset value={tooltipInset}>
+          <QueryClientProvider client={queryClient}>
+            <ExtensionReceiver />
+            <ContextMenuProvider desktop={desktop}>
+              {/* At the root so Settings, outside the workspace, walks history the same way. */}
+              <DesktopHistory />
+              <BulkActions>
+                <Outlet />
+              </BulkActions>
+              <KeymapSync />
+              <CommandPalette />
+              <AppKeys />
+              <InstanceFrame />
+              <NotificationListener />
+              <Toasts />
+              {Devtools && (
+                <ClientOnly>
+                  <Suspense>
+                    <Devtools />
+                  </Suspense>
+                </ClientOnly>
+              )}
+            </ContextMenuProvider>
+          </QueryClientProvider>
+        </TooltipInset>
+        <Scripts />
+      </body>
+    </html>
+  );
+};
+
+const Root = () => (
+  <PreferencesProvider>
+    <RootPage />
+  </PreferencesProvider>
+);
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  head: () => ({
+    meta: [
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { title: 'Visor' },
+      { name: 'theme-color', content: LAUNCH_BACKGROUND },
+      // The web view starts dark, like the launch image, before the theme's stylesheet arrives.
+      { name: 'color-scheme', content: 'dark' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Visor' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+    ],
+    links: [
+      { rel: 'icon', type: 'image/svg+xml', href: '/pwa/favicon.svg' },
+      { rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
+      { rel: 'apple-touch-icon', sizes: '180x180', href: TOUCH_ICON },
+      ...splashLinks,
+    ],
+    styles: [{ children: splashStyle }],
+    scripts: [
+      { children: jitlessScript },
+      { children: themeScript },
+      { children: launchIntroScript },
+    ],
+  }),
+  component: Root,
+});

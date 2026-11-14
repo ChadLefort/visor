@@ -1,0 +1,101 @@
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { MemoryStorage } from '@earendil-works/pi-durable';
+
+import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  mock.restore();
+
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+// The app on a database and agents folder of the test's own, never the default profile's.
+const testConfig = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-integrations-'));
+
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+
+  return {
+    ...loadConfig(),
+    database: join(root, 'state.sqlite'),
+    agentsRoot: join(root, 'agents'),
+  };
+};
+
+test.each([false, true])(
+  'integration fixtures override native tool availability: %s',
+  async (fixture) => {
+    const gh = mock(async () => '{}');
+    const deploy = mock(async () => {});
+    const jiraReader = mock(async () => []);
+
+    const app = await openFixtureApplication({
+      config: await testConfig(),
+      storage: new MemoryStorage(),
+      modelOptions: createFixtureModels().options,
+      jiraReader,
+      ...(fixture ? { integrationCommands: { gh, deploy } } : {}),
+    });
+
+    cleanups.push(() => app.close());
+
+    const which = Bun.which;
+
+    spyOn(Bun, 'which').mockImplementation((command, options) =>
+      command === 'gh' ? null : which(command, options),
+    );
+    expect(await app.installedTools()).toMatchObject({
+      gh: fixture,
+      cli: fixture ? ['deploy'] : [],
+    });
+    expect(app.jira.readAssignedJiraTickets).toBe(jiraReader);
+    expect(() => app.panels.jira()).toThrow('Set JIRA_API_TOKEN to use the Jira view.');
+    expect(gh).not.toHaveBeenCalled();
+    expect(deploy).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  [
+    {
+      status: 'ready',
+      cli: { id: 'outside', version: '0.3.0' },
+      capabilities: ['workspaces', 'deploy'],
+    },
+    true,
+  ],
+  [
+    { status: 'ready', cli: { id: 'personal', version: '0.3.0' }, capabilities: ['workspaces'] },
+    false,
+  ],
+  [{ status: 'unsupported', version: 2 }, false],
+  [{ status: 'missing' }, false],
+] as const)('deploys show only when the CLI offers them (%j)', async (capabilities, deploys) => {
+  const app = await openFixtureApplication({
+    config: await testConfig(),
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    cliCapabilities: async () =>
+      capabilities.status === 'ready'
+        ? { ...capabilities, capabilities: [...capabilities.capabilities], others: [] }
+        : capabilities,
+  });
+
+  cleanups.push(() => app.close());
+
+  const tools = await app.installedTools();
+
+  expect(tools.cli.includes('deploy')).toBe(deploys);
+  // Settings shows which visor answered, and what it said.
+  expect(tools.visor).toMatchObject({
+    inUse: { source: 'checkout' },
+    capabilities: { status: capabilities.status },
+  });
+});

@@ -1,0 +1,1007 @@
+import {
+  DEFAULT_FRAME_LAYOUT,
+  FRAME_BRIGHTNESS_DEFAULT,
+  type FrameChat,
+  type FrameEntity,
+  type FrameForecast,
+  type FrameHistory,
+  type FrameHome,
+  type FrameLayout,
+  type FramePhotoChoices,
+  type FramePhotos,
+  type FrameTheme,
+  type FrameToday,
+  type FrameVoice,
+} from '@visor/shared/frame';
+import type { FrameCameraToday } from '@visor/shared/frame-camera';
+import {
+  FRAME_SENSOR_RANGES,
+  type FrameMediaQueue,
+  type FrameSensorHistory,
+} from '@visor/shared/frame-devices';
+import { packEntityCards } from '@visor/shared/frame-layout';
+import type { FrameServers } from '@visor/shared/frame-servers';
+import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
+
+import { colorTokens } from '../../build/tokens';
+
+const HOUR = 3_600_000;
+
+/** The chat on Today's Working list whose conversation the frame opens. */
+export const FIXTURE_CHAT = 'chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60';
+
+/** A chat running on a linked instance, Mac M3, by the key Visor gives the frame for it. */
+export const FIXTURE_LINKED_CHAT = 'linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83';
+
+const at = (now: number, hours: number) => new Date(now + hours * HOUR).toISOString();
+
+/** The date `days` after `now` in `timeZone`, the runner's own unless given, as Visor keys days. */
+const day = (now: number, days: number, timeZone?: string) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now + days * 24 * HOUR);
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value;
+
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+/**
+ * Visor's day around `now`: a couple of needs, events, a running job and some to-dos, due by the
+ * days in `timeZone`.
+ */
+export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
+  weather: { temperature: 48, unit: '°F', condition: 'partlycloudy', high: 54, low: 39 },
+  events: [
+    {
+      id: 'standup',
+      title: 'Standup',
+      start: at(now, 1.8),
+      end: at(now, 2),
+      allDay: false,
+      calendar: 'Work',
+    },
+    {
+      id: 'dentist',
+      title: 'Dentist',
+      start: at(now, 4.3),
+      end: at(now, 5),
+      allDay: false,
+      calendar: 'Family',
+      location: 'Maple Dental, 12 Main St',
+      notes: 'Bring the insurance card.\nAsk about the night guard.',
+    },
+    {
+      id: 'soccer',
+      title: 'Soccer practice',
+      start: at(now, 10.8),
+      end: at(now, 12),
+      allDay: false,
+    },
+  ],
+  tomorrow: {
+    id: 'tomorrow',
+    title: 'Standup',
+    start: at(now, 25.8),
+    end: at(now, 26),
+    allDay: false,
+  },
+  todos: [
+    {
+      id: 'plumber',
+      title: 'Call the plumber',
+      due: day(now, -1, timeZone),
+      overdue: true,
+      done: false,
+      notes: 'The kitchen sink drains slowly. Ask for Thursday morning.',
+      links: [
+        { kind: 'chat', label: 'Porch lights at sunset', chat: FIXTURE_CHAT },
+        { kind: 'chat', label: 'TEST-1187 Fix the export' },
+        { kind: 'web', label: 'plumbing.example.com' },
+      ],
+    },
+    {
+      id: 'filter',
+      title: 'Replace furnace filter',
+      due: day(now, 0, timeZone),
+      overdue: false,
+      done: false,
+    },
+    {
+      id: 'oil',
+      title: 'Book the oil change',
+      due: day(now, 1, timeZone),
+      overdue: false,
+      done: false,
+      repeats: true,
+    },
+    {
+      id: 'gutters',
+      title: 'Clean the gutters',
+      due: day(now, 3, timeZone),
+      overdue: false,
+      done: false,
+    },
+    {
+      id: 'passport',
+      title: 'Renew passport',
+      due: day(now, 15, timeZone),
+      overdue: false,
+      done: false,
+    },
+    { id: 'ink', title: 'Order printer ink', overdue: false, done: false },
+    { id: 'recycling', title: 'Take out recycling', overdue: false, done: true },
+  ],
+  needs: [
+    {
+      id: 'TEST-1234',
+      kind: 'approval',
+      title: 'Fix the export timeout on large boards',
+      ref: 'TEST-1234',
+      detail: 'Validate passed',
+      actions: [
+        { id: 'approve', label: 'Start Publish', primary: true },
+        { id: 'snooze', label: 'Snooze' },
+      ],
+    },
+    {
+      id: 'kitchen-question',
+      kind: 'question',
+      title: 'Turn them on at sunset on weekdays only, or every day?',
+      detail: 'Kitchen lights',
+      actions: [
+        { id: 'reply:0', label: 'Weekdays' },
+        { id: 'reply:1', label: 'Every day' },
+      ],
+      chat: FIXTURE_CHAT,
+    },
+  ],
+  needsCount: 2,
+  working: [
+    {
+      id: 'TEST-1187',
+      title: 'Implement',
+      ref: 'TEST-1187',
+      stage: 'Implement',
+      detail: 'running tests',
+      running: true,
+    },
+    {
+      id: `agent:${FIXTURE_CHAT}`,
+      title: 'Porch lights at sunset',
+      running: true,
+      chat: FIXTURE_CHAT,
+    },
+    {
+      id: 'linked:sync',
+      title: 'Sync the photo albums',
+      detail: 'Mac M3',
+      running: true,
+      chat: FIXTURE_LINKED_CHAT,
+    },
+    { id: 'deps', title: 'Dependency check', running: false, next: at(now, 18) },
+  ],
+});
+
+/** The fixture chat's conversation, as Visor sends it to the frame. */
+export const fixtureChat = (): FrameChat => ({
+  title: 'Porch lights at sunset',
+  running: true,
+  messages: [
+    { id: 'm1', from: 'owner', text: 'Can the porch lights come on at sunset?' },
+    {
+      id: 'm2',
+      from: 'visor',
+      text: 'Yes. I can add a Home Assistant automation that turns on the porch lights at sunset and off at 11 PM.',
+    },
+    { id: 'm3', from: 'owner', text: 'Weekdays only.' },
+    { id: 'm4', from: 'visor', text: 'Setting it up for Monday to Friday now.' },
+  ],
+});
+
+/** The linked instance's chat, as Mac M3 sends it through Visor. */
+export const fixtureLinkedChat = (): FrameChat => ({
+  title: 'Sync the photo albums',
+  running: true,
+  on: 'Mac M3',
+  messages: [
+    { id: 'l1', from: 'owner', text: 'Copy this year’s albums to the frame’s album.' },
+    { id: 'l2', from: 'visor', text: 'Copying 1,204 photos now. About ten minutes left.' },
+  ],
+});
+
+const entity = (
+  fields: Partial<FrameEntity> & Pick<FrameEntity, 'id' | 'kind' | 'name' | 'state'>,
+) => ({
+  sensitive: false,
+  ...fields,
+});
+
+/** Pinned Home Assistant entities, with a lock and a garage door that always ask first. */
+export const fixtureHome = (): FrameHome => ({
+  connected: true,
+  areas: [
+    { id: 'kitchen', name: 'Kitchen', icon: 'utensils' },
+    { id: 'living', name: 'Living room', icon: 'sofa' },
+    { id: 'outside', name: 'Outside' },
+    { id: 'office', name: 'Office' },
+  ],
+  entities: [
+    entity({
+      id: 'climate.thermostat',
+      kind: 'climate',
+      name: 'Thermostat',
+      area: 'living',
+      // The owner's: cooling mode, idle, Honeywell's presets.
+      state: 'cool',
+      current: 72,
+      target: 71,
+      unit: '°F',
+      humidity: 41,
+      hvacAction: 'idle',
+      hvacModes: ['off', 'heat', 'cool'],
+      fanMode: 'auto',
+      fanModes: ['on', 'auto', 'diffuse'],
+      preset: 'PermanentHold',
+      presets: ['NoHold', 'HoldUntil', 'PermanentHold', 'TemporaryHold', 'VacationHold'],
+    }),
+    entity({
+      id: 'light.kitchen_ceiling',
+      kind: 'light',
+      name: 'Kitchen ceiling',
+      area: 'kitchen',
+      state: 'on',
+      brightness: 80,
+      colorTemp: 2700,
+      minColorTemp: 2200,
+      maxColorTemp: 6500,
+    }),
+    entity({
+      id: 'light.island',
+      kind: 'light',
+      name: 'Island pendants',
+      area: 'kitchen',
+      state: 'on',
+      brightness: 60,
+      colorTemp: 2200,
+      minColorTemp: 2200,
+      maxColorTemp: 6500,
+    }),
+    entity({
+      id: 'light.living_lamp',
+      kind: 'light',
+      name: 'Living room lamp',
+      area: 'living',
+      state: 'off',
+    }),
+    entity({
+      id: 'light.porch',
+      kind: 'light',
+      name: 'Porch light',
+      area: 'outside',
+      state: 'off',
+    }),
+    entity({
+      id: 'lock.front_door',
+      kind: 'lock',
+      name: 'Front door',
+      area: 'outside',
+      state: 'locked',
+      sensitive: true,
+      battery: 82,
+      doorOpen: false,
+    }),
+    entity({
+      id: 'sensor.living_temperature',
+      kind: 'sensor',
+      name: 'Temperature',
+      area: 'living',
+      state: '71.7',
+      unit: '°F',
+    }),
+    entity({
+      id: 'sensor.living_humidity',
+      kind: 'sensor',
+      name: 'Humidity',
+      area: 'living',
+      state: '61.8',
+      unit: '%',
+    }),
+    // A desk lift: a cover with no device class.
+    entity({
+      id: 'cover.pigs_desk',
+      kind: 'cover',
+      name: "Pig's Desk",
+      area: 'office',
+      state: 'closed',
+      canStop: true,
+    }),
+    // Blinds that report where they are and their tilt.
+    entity({
+      id: 'cover.living_blinds',
+      kind: 'cover',
+      name: 'Living room blinds',
+      area: 'living',
+      state: 'open',
+      deviceClass: 'blind',
+      canStop: true,
+      position: 50,
+      tilt: 50,
+    }),
+    entity({
+      id: 'cover.garage',
+      kind: 'cover',
+      name: 'Garage door',
+      area: 'outside',
+      state: 'closed',
+      sensitive: true,
+      deviceClass: 'garage',
+      canStop: true,
+    }),
+    entity({
+      id: 'media.kitchen',
+      kind: 'media',
+      name: 'Kitchen speaker',
+      area: 'kitchen',
+      state: 'playing',
+      mediaTitle: 'Morning playlist',
+      mediaArtist: 'Bon Iver',
+      mediaAlbum: 'Bon Iver',
+      mediaDuration: 336,
+      mediaPosition: 134,
+      mediaPositionAt: new Date().toISOString(),
+      mediaSource: 'Spotify',
+      mediaArt: 'art1',
+      volume: 45,
+      muted: false,
+      shuffle: false,
+      repeat: 'all',
+      groupMembers: ['media.kitchen'],
+      mediaControls: ['seek', 'volume', 'shuffle', 'repeat', 'group'],
+    }),
+    entity({
+      id: 'binary_sensor.back_door',
+      kind: 'binary_sensor',
+      name: 'Back door',
+      area: 'outside',
+      state: 'off',
+    }),
+    entity({ id: 'switch.fan', kind: 'switch', name: 'Ceiling fan', area: 'living', state: 'off' }),
+    // A fan with four speeds, swing, direction and presets.
+    entity({
+      id: 'fan.bedroom',
+      kind: 'fan',
+      name: 'Bedroom fan',
+      area: 'living',
+      state: 'on',
+      percentage: 50,
+      speeds: 4,
+      oscillating: true,
+      direction: 'forward',
+      preset: 'normal',
+      presets: ['normal', 'breeze', 'sleep'],
+    }),
+    entity({ id: 'scene.movie', kind: 'scene', name: 'Movie', state: 'scening' }),
+    entity({ id: 'scene.night', kind: 'scene', name: 'Good night', state: 'scening' }),
+  ],
+});
+
+/**
+ * The smaller kinds with sheets, beside the fixture home's: a switch with its power, an open back
+ * door, a scene with its entities, an alarm with a keypad and a person, each changed a while
+ * before `now`. The fixture home's garage door is the cover with a sheet.
+ */
+export const fixtureSheetEntities = (now = Date.now()): FrameEntity[] => {
+  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+
+  return [
+    entity({
+      id: 'switch.coffee',
+      kind: 'switch',
+      name: 'Coffee Maker',
+      area: 'kitchen',
+      state: 'on',
+      since: ago(12),
+      power: { value: 1200, unit: 'W' },
+    }),
+    entity({
+      id: 'binary_sensor.mudroom_door',
+      kind: 'binary_sensor',
+      name: 'Back Door',
+      area: 'outside',
+      state: 'on',
+      deviceClass: 'door',
+      since: ago(3),
+    }),
+    entity({
+      id: 'scene.movie_night',
+      kind: 'scene',
+      name: 'Movie Night',
+      area: 'living',
+      state: 'scening',
+      members: [
+        { id: 'light.living_room', name: 'Living room lights', state: 'on' },
+        { id: 'cover.living_blinds', name: 'Blinds', state: 'closed' },
+        { id: 'media_player.living_room', name: 'Living Room', state: 'idle' },
+        { id: 'fan.ceiling', name: 'Ceiling Fan', state: 'off' },
+      ],
+    }),
+    entity({
+      id: 'alarm.home',
+      kind: 'alarm',
+      name: 'Home Alarm',
+      state: 'disarmed',
+      sensitive: true,
+      since: ago(300),
+      armModes: ['home', 'away', 'night'],
+      code: 'number',
+      codeToArm: false,
+    }),
+    entity({
+      id: 'person.chad',
+      kind: 'person',
+      name: 'Chad',
+      state: 'home',
+      since: ago(150),
+      battery: 76,
+    }),
+  ];
+};
+
+export const fixtureVoice = (
+  phase: FrameVoice['phase'] = 'idle',
+  fields: Partial<FrameVoice> = {},
+): FrameVoice => ({
+  phase,
+  satellite: 'Kitchen Voice',
+  at: new Date().toISOString(),
+  ...fields,
+});
+
+/** The album: landscape photos by default; an id starting `portrait` is served standing up. */
+export const fixturePhotos = (
+  seconds = 8,
+  order: FramePhotos['order'] = 'album',
+  ids: string[] = ['one', 'two', 'three', 'four'],
+): FramePhotos => ({
+  album: 'Family',
+  seconds,
+  order,
+  photos: ids.map((id) => ({ id })),
+});
+
+/**
+ * What the quick controls offer: Immich connected, Family showing in order, and more albums than
+ * the sheet's list shows at once, so it scrolls.
+ */
+export const fixturePhotoChoices = (): FramePhotoChoices => ({
+  connected: true,
+  source: { kind: 'album', id: 'family' },
+  order: 'album',
+  albums: (
+    [
+      ['family', 'Family', 412],
+      ['trips', 'Trips', 1208],
+      ['pets', 'Pets', 96],
+      ['garden', 'Garden', 57],
+      ['holidays', 'Holidays', 233],
+      ['beach', 'Beach week', 148],
+      ['house', 'The house', 71],
+      ['friends', 'Friends', 389],
+      ['favorites', 'Favorites', 64],
+      ['test-chambers', 'Test chambers', 1],
+    ] as const
+  ).map(([id, name, count]) => ({ id, name, count })),
+});
+
+/** A built-in theme as Visor's stream sends it, from the design system's resolved tokens. */
+export const fixtureTheme = (id: 'one-dark' | 'github-light' | 'dracula'): FrameTheme => ({
+  id,
+  name: id,
+  scheme: id === 'github-light' ? 'light' : 'dark',
+  tokens: Object.fromEntries(colorTokens(id)),
+});
+
+const HOURLY = [
+  [48, 'partlycloudy', 10],
+  [48, 'partlycloudy', 10],
+  [50, 'sunny', 5],
+  [51, 'sunny', 5],
+  [53, 'sunny', 0],
+  [54, 'partlycloudy', 0],
+  [54, 'cloudy', 10],
+  [53, 'cloudy', 20],
+  [52, 'rainy', 40],
+  [50, 'rainy', 60],
+  [47, 'rainy', 40],
+  [45, 'cloudy', 20],
+  [44, 'cloudy', 10],
+  [43, 'cloudy', 10],
+  [42, 'cloudy', 5],
+  [41, 'partlycloudy', 5],
+  [40, 'partlycloudy', 0],
+  [40, 'partlycloudy', 0],
+  [39, 'partlycloudy', 0],
+  [39, 'sunny', 0],
+  [41, 'sunny', 0],
+  [44, 'sunny', 0],
+  [47, 'sunny', 0],
+  [50, 'partlycloudy', 5],
+] as const;
+
+const DAILY = [
+  [54, 39, 'partlycloudy', 60],
+  [58, 41, 'sunny', 0],
+  [61, 44, 'sunny', 0],
+  [57, 46, 'cloudy', 20],
+  [52, 43, 'rainy', 70],
+  [49, 38, 'pouring', 40],
+  [47, 35, 'sunny', 0],
+] as const;
+
+const celsius = (fahrenheit: number) => Math.round(((fahrenheit - 32) * 5) / 9);
+
+/**
+ * Home Assistant's weather around `now`, as Visor's `weather` section sends it: the conditions, the
+ * next 12 hours from the one under way (rain likely from the tenth) and 7 days from today in
+ * `timeZone`. In Celsius, with wind in km/h, when asked.
+ */
+export const fixtureWeather = (
+  now: number,
+  unit: '°F' | '°C' = '°F',
+  timeZone?: string,
+): FrameForecast => {
+  const degrees = (value: number) => (unit === '°C' ? celsius(value) : value);
+  const hour = now - (now % HOUR);
+
+  return {
+    now: {
+      temperature: degrees(48),
+      unit,
+      condition: 'partlycloudy',
+      high: degrees(54),
+      low: degrees(39),
+      apparent: degrees(44),
+      humidity: 62,
+      windSpeed: unit === '°C' ? 13 : 8,
+      windBearing: 315,
+      windUnit: unit === '°C' ? 'km/h' : 'mph',
+      uv: 2,
+      dewPoint: degrees(36),
+      pressure: unit === '°C' ? 1019 : 30.1,
+      pressureUnit: unit === '°C' ? 'hPa' : 'inHg',
+      visibility: unit === '°C' ? 16 : 10,
+      visibilityUnit: unit === '°C' ? 'km' : 'mi',
+      cloudCoverage: 45,
+    },
+    hourly: HOURLY.map(([temperature, condition, precipitation], index) => ({
+      at: new Date(hour + index * HOUR).toISOString(),
+      temperature: degrees(temperature),
+      condition,
+      precipitation,
+      windSpeed: (unit === '°C' ? 13 : 8) + (index % 5),
+    })),
+    daily: DAILY.map(([high, low, condition, precipitation], index) => ({
+      date: day(now, index, timeZone),
+      high: degrees(high),
+      low: degrees(low),
+      condition,
+      precipitation,
+    })),
+    sunrise: at(now, -1),
+    sunset: at(now, 9),
+  };
+};
+
+const DAY_TEMPERATURE = [
+  71.2, 71.1, 71, 71, 70.9, 70.9, 71, 70.8, 70.7, 70.7, 70.8, 70.9, 71, 71.2, 71.5, 71.7,
+];
+
+const DAY_HUMIDITY = [
+  58, 59, 61, 62, 62, 62.5, 62.6, 62.8, 62.7, 62.9, 62.8, 62.6, 62.4, 62.1, 61.9, 61.8,
+];
+
+/** A day of readings for the two sensors and the thermostat, as Visor's history section sends it. */
+export const fixtureHistory = (now: number): FrameHistory => {
+  const series = (values: readonly number[], unit: string) => ({
+    unit,
+    points: values.map(
+      (value, index) =>
+        [Math.round((now - (values.length - 1 - index) * 1.5 * HOUR) / 1000), value] as [
+          number,
+          number,
+        ],
+    ),
+  });
+
+  return {
+    'sensor.living_temperature': series(DAY_TEMPERATURE, '°F'),
+    'sensor.living_humidity': series(DAY_HUMIDITY, '%'),
+    'climate.thermostat': series(DAY_TEMPERATURE, '°F'),
+  };
+};
+
+/**
+ * A sensor's 7 or 30 days as Visor answers its view: a reading every two or six hours, warm by day
+ * and cool by night around `base`.
+ */
+export const fixtureSensorRange = (
+  now: number,
+  days: '7' | '30',
+  base = 70,
+  unit = '°F',
+): FrameSensorHistory => {
+  const count = FRAME_SENSOR_RANGES[days].points;
+  const step = (Number(days) * 24 * HOUR) / count;
+  const start = now - Number(days) * 24 * HOUR;
+
+  return {
+    unit,
+    points: Array.from({ length: count }, (_, index) => {
+      const at = start + index * step;
+      const hour = new Date(at).getHours();
+      const swing = Math.sin(((hour - 9) / 24) * 2 * Math.PI) * 2;
+      const drift = Math.sin(index / 9) * 0.8;
+
+      return [Math.round(at / 1000), Math.round((base + swing + drift) * 10) / 10] as [
+        number,
+        number,
+      ];
+    }),
+  };
+};
+
+/** What the kitchen speaker plays next, as Music Assistant tells Visor. */
+export const fixtureMediaQueue = (): FrameMediaQueue => ({
+  items: [{ title: 'Towers', artist: 'Bon Iver', duration: 188 }],
+});
+
+/**
+ * The default layout as Visor sends it once the fixture's entities are pinned: Home holds them as
+ * cards four cells by two, a thermostat or speaker twice as wide.
+ */
+export const fixtureHomeLayout = (): FrameLayout => {
+  const entities = fixtureHome().entities;
+
+  const wide = new Set(
+    entities.filter(({ kind }) => kind === 'climate' || kind === 'media').map(({ id }) => id),
+  );
+
+  const cards = packEntityCards(
+    entities.map(({ id }) => id),
+    (id) => ({ w: wide.has(id) ? 8 : 4, h: 2 }),
+  );
+
+  return {
+    ...DEFAULT_FRAME_LAYOUT,
+    tabs: DEFAULT_FRAME_LAYOUT.tabs.map((tab) =>
+      tab.id === 'home' ? { ...tab, pages: [{ cards }] } : tab,
+    ),
+  };
+};
+
+/**
+ * A layout the owner might make: a Climate tab with the thermostat's dial, the two sensors' graphs
+ * and a tall light; Today trimmed to two cards; and the clock alone over the photos, top right.
+ */
+export const fixtureLayout = (): FrameLayout => ({
+  ...DEFAULT_FRAME_LAYOUT,
+  tabs: [
+    {
+      id: 'tab-1',
+      title: 'Climate',
+      areaChips: true,
+      pages: [
+        {
+          cards: [
+            { id: 'dial', kind: 'entity', entity: 'climate.thermostat', x: 0, y: 1, w: 6, h: 9 },
+            {
+              id: 'temp',
+              kind: 'entity',
+              entity: 'sensor.living_temperature',
+              x: 6,
+              y: 1,
+              w: 6,
+              h: 2,
+            },
+            { id: 'hum', kind: 'entity', entity: 'sensor.living_humidity', x: 6, y: 3, w: 6, h: 2 },
+            {
+              id: 'small',
+              kind: 'entity',
+              entity: 'sensor.living_temperature',
+              x: 6,
+              y: 5,
+              w: 3,
+              h: 2,
+            },
+            { id: 'row', kind: 'entity', entity: 'climate.thermostat', x: 6, y: 7, w: 6, h: 3 },
+            {
+              id: 'lamp',
+              kind: 'entity',
+              entity: 'light.kitchen_ceiling',
+              x: 12,
+              y: 1,
+              w: 4,
+              h: 5,
+            },
+            { id: 'now', kind: 'weather-now', x: 12, y: 6, w: 4, h: 4 },
+            { id: 'tiny', kind: 'entity', entity: 'climate.thermostat', x: 9, y: 5, w: 3, h: 2 },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'today',
+      title: 'Today',
+      areaChips: false,
+      pages: [
+        {
+          cards: [
+            { id: 'todos', kind: 'todos', x: 0, y: 1, w: 10, h: 9 },
+            { id: 'events', kind: 'events', x: 10, y: 1, w: 6, h: 9 },
+          ],
+        },
+      ],
+    },
+  ],
+  idle: [{ id: 'clock', kind: 'clock', x: 11, y: 0, w: 5, h: 2 }],
+});
+
+const GIB = 1024 ** 3;
+const MIB = 1024 ** 2;
+
+// A minute's reading for the last hour, wobbling about `base`.
+const hour = (now: number, base: number, swing: number, seed: number) =>
+  Array.from({ length: 61 }, (_, index) =>
+    Math.max(
+      0,
+      base + swing * Math.sin(index * 0.35 + seed) + (swing / 2) * Math.sin(index * 1.3 + seed),
+    ),
+  );
+
+export type ServerSample = {
+  id: string;
+  name: string;
+  os: string;
+  days: number;
+  cpu: number;
+  memory: [number, number];
+  disk: [number, number];
+  network: [number, number];
+  temperature?: number;
+  containers?: number;
+  status?: FrameServers['systems'][number]['status'];
+};
+
+/** One of Beszel's systems as the `servers` section sends it, with its last hour wobbling about `sample`. */
+export const fixtureServer = (
+  now: number,
+  sample: ServerSample,
+  seed: number,
+): FrameServers['systems'][number] => {
+  const at = Array.from({ length: 61 }, (_, index) => now - (60 - index) * 60_000);
+  const [used, total] = sample.memory;
+
+  return {
+    id: sample.id,
+    name: sample.name,
+    status: sample.status ?? 'up',
+    uptime: sample.days * 86_400,
+    cpu: sample.cpu,
+    load: [sample.cpu / 20, sample.cpu / 22, sample.cpu / 25],
+    cores: 4,
+    memoryPercent: (used / total) * 100,
+    memory: { used: used * GIB, total: total * GIB },
+    diskPercent: (sample.disk[0] / sample.disk[1]) * 100,
+    disk: { used: sample.disk[0] * GIB, total: sample.disk[1] * GIB },
+    network: { recv: sample.network[0] * MIB, sent: sample.network[1] * MIB },
+    ...(sample.temperature ? { temperature: sample.temperature } : {}),
+    ...(sample.containers ? { containers: sample.containers } : {}),
+    os: sample.os,
+    agent: '0.21.1',
+    updatedAt: new Date(now).toISOString(),
+    history: {
+      at,
+      cpu: hour(now, sample.cpu, sample.cpu / 4, seed),
+      memory: hour(now, used * GIB, total * GIB * 0.01, seed + 1),
+      recv: hour(now, sample.network[0] * MIB, sample.network[0] * MIB * 0.4, seed + 2),
+      sent: hour(now, sample.network[1] * MIB, sample.network[1] * MIB * 0.4, seed + 3),
+      read: hour(now, 6 * MIB, 3 * MIB, seed + 4),
+      write: hour(now, 11 * MIB, 5 * MIB, seed + 5),
+    },
+  };
+};
+
+/** Beszel's five homelab systems and their busiest containers, as Visor's `servers` section sends them. */
+export const fixtureServers = (now = Date.now()): FrameServers => ({
+  connected: true,
+  systems: (
+    [
+      {
+        id: 'glados',
+        name: 'GLaDOS',
+        os: 'Proxmox VE 9.0',
+        days: 41,
+        cpu: 18,
+        memory: [58.6, 96],
+        disk: [900, 1900],
+        network: [2.1, 0.6],
+        temperature: 52,
+      },
+      {
+        id: 'atlas',
+        name: 'atlas',
+        os: 'Ubuntu 24.04.3 LTS',
+        days: 12,
+        cpu: 34,
+        memory: [11.5, 16],
+        disk: [205, 254],
+        network: [1.4, 0.9],
+        containers: 23,
+      },
+      {
+        id: 'pbody',
+        name: 'pbody',
+        os: 'Ubuntu 24.04.3 LTS',
+        days: 12,
+        cpu: 22,
+        memory: [4.6, 8],
+        disk: [49, 126],
+        network: [0.4, 0.3],
+        containers: 14,
+      },
+      {
+        id: 'wheatley',
+        name: 'Wheatley',
+        os: 'Debian GNU/Linux 13',
+        days: 63,
+        cpu: 9,
+        memory: [1.7, 3.8],
+        disk: [61, 117],
+        network: [0.2, 0.1],
+        temperature: 48,
+        containers: 16,
+      },
+      {
+        id: 'corezero',
+        name: 'Core-Zero',
+        os: 'Debian GNU/Linux 13',
+        days: 63,
+        cpu: 6,
+        memory: [0.3, 0.42],
+        disk: [27.2, 29],
+        network: [0.02, 0.01],
+        temperature: 41,
+        containers: 4,
+        status: 'down',
+      },
+    ] satisfies ServerSample[]
+  ).map((sample, seed) => fixtureServer(now, sample, seed)),
+  containers: [
+    ['immich-machine-learning', 'atlas', 22],
+    ['homeassistant', 'pbody', 9],
+    ['immich-server', 'atlas', 7],
+    ['zigbee2mqtt', 'Wheatley', 4],
+    ['paperless', 'atlas', 3],
+    ['open-webui', 'atlas', 2],
+    ['pihole', 'Core-Zero', 2],
+    ['mosquitto', 'pbody', 0.6],
+  ].map(([name, system, cpu]) => ({
+    name: String(name),
+    system: String(system),
+    cpu: Number(cpu),
+    memory: 512 * MIB,
+    recv: 40_000,
+    sent: 20_000,
+  })),
+});
+
+export const fixtureSections = (now = Date.now(), timeZone?: string) => ({
+  layout: fixtureHomeLayout(),
+  today: fixtureToday(now, timeZone),
+  home: fixtureHome(),
+  voice: fixtureVoice(),
+  photos: fixturePhotos(),
+  // Equal hours mean no night, so a test at any hour sees the photos; a night test sets its own.
+  night: { start: '00:00', end: '00:00' },
+  brightness: { ...FRAME_BRIGHTNESS_DEFAULT },
+  weather: fixtureWeather(now, '°F', timeZone),
+  history: fixtureHistory(now),
+  servers: fixtureServers(now),
+});
+
+/**
+ * A vacuum's map of a small made-up home, 40 by 23 cells: the kitchen and the living room open to
+ * each other on top, the office and an unmapped hall below a wall, the robot in the living room.
+ */
+export const fixtureVacuumMap = (): FrameVacuumMap => ({
+  version: 'map-1',
+  width: 40,
+  height: 23,
+  rows: [
+    '40#',
+    ...Array.from({ length: 10 }, () => '1#18a20b1#'),
+    '40#',
+    ...Array.from({ length: 10 }, () => '1#24c14d1#'),
+    '40#',
+  ],
+  rooms: [
+    { letter: 'a', name: 'Kitchen', area: 'kitchen', x: 9, y: 5 },
+    { letter: 'b', name: 'Living Room', area: 'living', x: 28, y: 5 },
+    { letter: 'c', name: 'Office', area: 'office', x: 13, y: 16 },
+    { letter: 'd', name: 'Hall', x: 32, y: 16 },
+  ],
+  robot: { x: 30, y: 8 },
+  zones: true,
+});
+
+/** Doretta's upkeep: four parts, the sensors due a clean, the mop on, no errors, and three cleans. */
+export const fixtureVacuumUpkeep = (now = Date.now()): FrameVacuumUpkeep => ({
+  parts: [
+    {
+      id: 'sensor.doretta_main_brush_time_left',
+      name: 'Main brush',
+      kind: 'brush',
+      hours: 212,
+      percent: 71,
+    },
+    {
+      id: 'sensor.doretta_side_brush_time_left',
+      name: 'Side brush',
+      kind: 'brush',
+      hours: 98,
+      percent: 49,
+    },
+    {
+      id: 'sensor.doretta_filter_time_left',
+      name: 'Filter',
+      kind: 'filter',
+      hours: 64,
+      percent: 43,
+    },
+    {
+      id: 'sensor.doretta_sensor_time_left',
+      name: 'Sensors',
+      kind: 'sensor',
+      hours: 3.9,
+      percent: 13,
+    },
+  ],
+  dock: [
+    {
+      id: 'binary_sensor.doretta_water_box_attached',
+      name: 'Water tank',
+      on: true,
+      problem: false,
+    },
+    { id: 'binary_sensor.doretta_mop_attached', name: 'Mop', on: true, problem: false },
+    {
+      id: 'binary_sensor.doretta_water_shortage',
+      name: 'Water shortage',
+      on: false,
+      problem: true,
+    },
+  ],
+  errors: [],
+  quiet: { id: 'switch.doretta_do_not_disturb', on: true, from: '22:00', to: '08:00' },
+  volume: { id: 'number.doretta_volume', value: 60, min: 0, max: 100, step: 1 },
+  totals: { cleans: 212, hours: 187, area: 6240, areaUnit: 'm²' },
+  cleans: [
+    { at: new Date(now - 3 * 3_600_000).toISOString(), minutes: 46 },
+    { at: new Date(now - 50 * 3_600_000).toISOString(), minutes: 18 },
+    { at: new Date(now - 100 * 3_600_000).toISOString(), minutes: 92 },
+  ],
+});
+
+/** The doorbell's day: motion, a ring and more motion, newest first. */
+export const fixtureCameraToday = (now = Date.now()): FrameCameraToday => ({
+  events: [
+    { kind: 'motion', at: new Date(now - 20 * 60_000).toISOString() },
+    { kind: 'ring', at: new Date(now - 2 * 3_600_000).toISOString() },
+    { kind: 'motion', at: new Date(now - 3 * 3_600_000).toISOString() },
+  ],
+});

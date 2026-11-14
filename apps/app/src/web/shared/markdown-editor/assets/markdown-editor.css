@@ -1,0 +1,248 @@
+.markdown-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.markdown-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.markdown-editor-label {
+  min-width: 0;
+  /* A long path breaks where it has to rather than push Write and Preview off a phone. */
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.markdown-editor-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.markdown-editor-tabs [role='tab'],
+.markdown-editor-tab {
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  outline: none;
+  cursor: pointer;
+}
+.markdown-editor-tabs [role='tab'][data-selected],
+.markdown-editor-tab[data-selected] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+.markdown-editor-tabs [role='tab'][data-focus-visible],
+.markdown-editor-tab[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.markdown-editor-panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 320px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  outline: none;
+}
+/* The text, kept while previewing. */
+.markdown-editor-panel[hidden],
+.markdown-editor-panel[data-inert] {
+  display: none;
+}
+/*
+ * A ring after Tab; with Vim on it always shows while typing, in the mode's color. It's drawn on a
+ * layer above the toolbar and the text, which paint their own backgrounds and would cover an outline.
+ */
+.markdown-editor-panel::after {
+  position: absolute;
+  z-index: 3;
+  inset: -1px;
+  border: 2px solid var(--panel-ring, transparent);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+:root[data-tab-focus] .markdown-editor-panel:focus-within,
+.markdown-editor[data-vim] .markdown-editor-panel:has(.cm-content:focus) {
+  --panel-ring: var(--info);
+}
+.markdown-editor[data-vim='insert'] .markdown-editor-panel:has(.cm-content:focus) {
+  --panel-ring: var(--accent);
+}
+.markdown-editor[data-vim^='visual'] .markdown-editor-panel:has(.cm-content:focus) {
+  --panel-ring: var(--warning);
+}
+.markdown-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.markdown-toolbar .icon-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  color: var(--muted);
+}
+.markdown-editor-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Fills the box and scrolls, like the textarea it replaced, rather than growing with the text. */
+.markdown-editor-field .cm-editor {
+  flex: 1 1 0px;
+  min-height: 280px;
+  color: var(--text);
+  font: var(--input-text) / 1.7 var(--mono);
+}
+.markdown-editor-field .cm-editor.cm-focused {
+  outline: none;
+}
+/* Fills the box, so a click below the last line still lands in the text. */
+.markdown-editor-field .cm-scroller {
+  flex: 1;
+  min-height: 0;
+  font: inherit;
+  overflow: auto;
+}
+.markdown-editor-field .cm-content {
+  padding: var(--space-4);
+}
+.markdown-editor-field .cm-line {
+  padding: 0;
+}
+.markdown-editor-field .cm-placeholder {
+  color: var(--dim);
+}
+.markdown-editor-field .cm-cursor {
+  border-left-color: var(--text);
+}
+.markdown-editor-field .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+.markdown-editor-preview {
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}
+.markdown-editor-empty {
+  margin: 0;
+  color: var(--dim);
+}
+/* The panel border shows focus; the tab container and panel never draw their own ring, even when a
+   key like Escape puts React Aria in keyboard mode, or a form dialog rings everything inside it. */
+.markdown-editor[data-focus-visible],
+.markdown-editor-panel[data-focus-visible] {
+  outline: none !important;
+  box-shadow: none;
+}
+
+.markdown-editor-panel {
+  position: relative;
+}
+.mention-list {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  width: 240px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  list-style: none;
+}
+.mention-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.mention-option[aria-selected='true'],
+.mention-option:hover {
+  background: var(--surface-hover);
+}
+@media (max-width: 760px) {
+  /* One swipeable row of formatting buttons instead of two. */
+  .markdown-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .markdown-toolbar > * {
+    flex-shrink: 0;
+  }
+}
+@media (pointer: coarse) {
+  .markdown-editor-tabs [role='tab'],
+  .markdown-editor-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .markdown-toolbar .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Vim's block cursor, its messages and its prompts, as in the composer. Vim sets their red inline. */
+.markdown-editor-field .cm-vimCursorLayer .cm-fat-cursor {
+  background: var(--info-border);
+  color: var(--text);
+}
+
+.markdown-editor-field .cm-editor:not(.cm-focused) .cm-vimCursorLayer .cm-fat-cursor {
+  visibility: hidden;
+}
+
+.markdown-editor-field .cm-panels-bottom {
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.markdown-editor-field .cm-vim-message {
+  color: var(--muted) !important;
+}
+
+.markdown-editor-bar .vim-mode {
+  margin-inline-start: auto;
+}
+
+/* A plain button standing in for a tab, where tabs can't go. */
+.markdown-editor-tab {
+  border: 0;
+  background: none;
+}
+
+/* The stand-in has no CodeMirror styles while the editor loads. */
+.markdown-editor-stand-in {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

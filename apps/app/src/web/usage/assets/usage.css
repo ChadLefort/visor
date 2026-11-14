@@ -1,0 +1,195 @@
+.usage-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: var(--space-6) 0 var(--space-8);
+}
+.usage-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.usage-view h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.usage-tightest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.usage-tightest h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.usage-tightest-reset {
+  margin: 0;
+  color: var(--muted);
+  font: var(--text-sm) var(--mono);
+}
+.usage-tightest-meter {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.usage-tightest-meter strong {
+  font: 700 2.75rem / 1 var(--mono);
+}
+.usage-tightest-meter .limits-window-track {
+  height: 20px;
+  mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
+}
+
+.usage-cards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  list-style: none;
+}
+.usage-cards:empty {
+  display: none;
+}
+.usage-card.limits-dialog {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.usage-card:last-child {
+  border-bottom: 0;
+}
+.usage-card > * {
+  grid-column: 1 / -1;
+}
+.usage-card > :is(h2, .react-aria-Heading) {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.usage-card > .limits-updated {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+.usage-card .limits-window-name {
+  color: var(--muted);
+}
+.usage-card .limits-windows {
+  gap: 0;
+}
+.usage-card .limits-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  column-gap: var(--space-4);
+  align-items: center;
+  min-height: 36px;
+}
+.usage-card .limits-window-row {
+  grid-template-columns: 7rem minmax(80px, 1fr) 3.75rem;
+  column-gap: var(--space-4);
+}
+.usage-card .limits-window-row strong {
+  font: 700 var(--text-sm) var(--mono);
+  text-align: right;
+}
+.usage-card.limits-dialog .limits-reset {
+  margin: 0;
+  color: var(--muted);
+  font: var(--text-sm) var(--mono);
+  white-space: nowrap;
+}
+.usage-card .limits-window-unknown {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .usage-view {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));
+  }
+  .usage-view h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .usage-tightest,
+  .usage-card.limits-dialog {
+    padding: var(--space-3) var(--space-4);
+  }
+  /* The reset time gives way before the limit's name on a narrow phone. */
+  .usage-tightest {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .usage-tightest h2 {
+    white-space: nowrap;
+  }
+  .usage-tightest-reset {
+    overflow: hidden;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .usage-tightest-meter {
+    gap: var(--space-3);
+  }
+  .usage-tightest-meter strong {
+    font-size: 2.25rem;
+  }
+  .usage-card .limits-window {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'name reset percent' 'track track track';
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .usage-card .limits-window-meter,
+  .usage-card .limits-window-row {
+    display: contents;
+  }
+  .usage-card .limits-window-name {
+    grid-area: name;
+  }
+  .usage-card.limits-dialog .limits-reset {
+    grid-area: reset;
+    font-size: var(--text-xs);
+  }
+  .usage-card .limits-window-row strong {
+    grid-area: percent;
+  }
+  .usage-card .limits-window-track {
+    grid-area: track;
+    height: 10px;
+  }
+}

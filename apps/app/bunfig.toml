@@ -1,0 +1,9 @@
+# Bun reads bunfig.toml only from the working directory, and the app's scripts run from here, so
+# this repeats the root's rule: scripts, the dev server and the backend never read .env files.
+env = false
+
+# Tests run from here would otherwise skip the root's test preload and run against the real home
+# folder, where a test that cleans up after itself can delete real settings. The preload gives
+# every test file a temporary home of its own.
+[test]
+preload = ["./src/test-setup.ts"]

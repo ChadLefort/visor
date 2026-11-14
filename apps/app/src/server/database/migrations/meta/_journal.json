@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793583672506,
+      "tag": "0000_app_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793583697762,
+      "tag": "0001_local_authentication",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793583703430,
+      "tag": "0002_password_session_context",
+      "breakpoints": true
+    }
+  ]
+}

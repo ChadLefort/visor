@@ -1,0 +1,14 @@
+/* Rows picked with Cmd or Shift. The open page's row keeps its own border among them, and a row a
+   plain press opened is just the open page, so it shows only as that. */
+.conversation-list:not([data-opened]) .ticket-item[data-selected] {
+  border-color: var(--info-border);
+  background: var(--info-soft);
+}
+.conversation-list:not([data-opened]) .ticket-item.selected[data-selected] {
+  border-color: var(--accent-border);
+}
+/* A Shift-click picks rows, not the text between them. */
+.conversation-list .ticket-item {
+  cursor: default;
+  user-select: none;
+}

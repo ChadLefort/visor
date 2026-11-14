@@ -1,0 +1,656 @@
+/*
+ * A tab is a `.frame-grid`, the header in row 0. Each card fills its cells less an 8 px margin, so
+ * cards stand 16 px apart and 8 px in from the frame's edges.
+ */
+.grid-cell {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2);
+  pointer-events: auto;
+}
+
+/* Each card is a size container, so its parts lay out from the card's own size in `cq` units. */
+.grid-cell > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.card-missing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.tile-label {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/*
+ * Under a row of area chips, rows 1 to 9 fit what's left: 144 px down to 8 px from the bottom and
+ * 8 px in from the sides, 79 by 72 px cells, as frame-native lays them out. In rem, so the owner's
+ * scale leaves the grid alone.
+ */
+.frame-grid.has-chips {
+  top: 9rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+}
+
+/* A tab without cards, below the header. */
+.screen-empty {
+  grid-area: 2 / 1 / -1 / -1;
+  align-self: center;
+  justify-self: center;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* A clock on a tab, as large as its card. */
+.clock {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.clock-time {
+  font-size: clamp(40px, min(26cqw, 50cqh), 200px);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.clock-date {
+  color: var(--muted);
+  font-size: clamp(16px, min(5cqw, 12cqh), 32px);
+}
+
+/* A small thermostat: the number and what it does. */
+.climate-small {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.climate-small-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.climate-small-number {
+  font-size: clamp(40px, min(28cqh, 30cqw), 120px);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.climate-small-icon,
+.climate-small-icon.is-quiet {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.climate-small-icon.is-cool {
+  color: var(--blue);
+}
+
+.climate-small-icon.is-heat {
+  color: var(--orange);
+}
+
+/* The thermostat's dial, as the owner's Home Assistant card draws it. */
+.climate-dial {
+  align-items: stretch;
+  /* The small cards' padding, so its header sits where theirs does. */
+  padding: 14px 18px var(--space-3);
+  --dial-tone: var(--muted);
+}
+
+.climate-dial.is-cool {
+  --dial-tone: var(--blue);
+}
+
+.climate-dial.is-heat {
+  --dial-tone: var(--orange);
+}
+
+/* The dial and its steps, laid out by `dialPlan`: steps in the gap, beside or under the dial. */
+.dial-area {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.dial-area.is-below {
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dial {
+  position: relative;
+  flex: none;
+  width: 1em;
+  height: 0.905em;
+}
+
+.dial-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.dial-track {
+  stroke: var(--border-subtle);
+  stroke-width: 12;
+}
+
+/* The arc and knob take the mode's color whatever the thermostat is doing; the words say that. */
+.dial-ring {
+  --mode-tone: var(--muted);
+}
+
+.dial-ring.mode-heat {
+  --mode-tone: var(--orange);
+}
+
+.dial-ring.mode-cool {
+  --mode-tone: var(--blue);
+}
+
+.dial-lit {
+  stroke-width: 12;
+}
+
+.dial-lit.is-heat {
+  stroke: var(--orange);
+}
+
+.dial-lit.is-cool {
+  stroke: var(--blue);
+}
+
+.dial-knob {
+  fill: var(--text);
+  stroke: var(--mode-tone);
+  stroke-width: 3;
+}
+
+.dial-middle {
+  position: absolute;
+  top: 0.5em;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-50%);
+}
+
+.dial-action {
+  color: var(--dial-tone);
+  font-size: clamp(14px, 0.075em, 22px);
+  line-height: 1.2;
+}
+
+.dial-target {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 4px;
+  font-size: 0.28em;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.dial-unit {
+  margin-top: 0.12em;
+  color: var(--muted);
+  font-size: clamp(14px, 0.25em, 22px);
+  letter-spacing: 0;
+}
+
+.dial-now {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: clamp(13px, 0.06em, 18px);
+  line-height: 1.2;
+}
+
+.dial-steps {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.dial .dial-steps {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.dial-area .round {
+  width: 56px;
+  height: 56px;
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+.dial-modes {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--panel-dark);
+}
+
+.dial-mode {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+}
+
+.dial-mode.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.dial-mode.mode-cool.is-on {
+  background: var(--blue);
+}
+
+.dial-mode.mode-heat.is-on {
+  background: var(--orange);
+}
+
+.dial-footer {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 22px;
+  margin-top: var(--space-3);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+/* A tall light: its name and level beside the brightness bar, or over it when narrow. */
+.light-card {
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.light-card-main {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+@container (max-width: 380px) {
+  .light-card-main {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .light-card .level {
+    flex: 1 1 auto;
+  }
+}
+
+.light-card-side {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.light-card .tile-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.light-card .level {
+  flex: 0 1 45%;
+  width: auto;
+  border-radius: var(--radius-lg);
+}
+
+/* A sensor: its reading, and wide its last day as a line over a flat area. */
+.sensor-card {
+  --sensor-tone: var(--accent);
+}
+
+/* The graph fills the card's lower part, inside its padding so the line stays off the rounded edge. */
+.small-card.sensor-card {
+  gap: var(--space-1);
+}
+
+/* An icon box in a tint, as the light card's is in the light's: a sensor's, a thermostat's mode. */
+.tile-icon.is-tinted {
+  position: relative;
+  background: none;
+  color: var(--tint);
+}
+
+.tile-icon.is-tinted::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  opacity: 0.14;
+  content: '';
+}
+
+.tile-icon.is-tinted svg {
+  position: relative;
+}
+
+.sensor-card .tile-icon {
+  --tint: var(--sensor-tone);
+}
+
+/* A thermostat's box in its mode's color: cool blue, heat orange; any other mode neutral. */
+.tile-icon.mode-cool {
+  --tint: var(--blue);
+}
+
+.tile-icon.mode-heat {
+  --tint: var(--orange);
+}
+
+/* The range, smaller than the reading, under the header. */
+.sensor-range {
+  position: relative;
+  /* Below the reading, which hangs under the header. */
+  margin-top: var(--space-3);
+  margin-left: calc(48px + var(--space-3));
+  color: var(--dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/*
+ * The last day over the card's right part, from near its top out to its right and bottom edges,
+ * clipped by its corner, left of nothing but the text's end. Its left edge fades in through a
+ * mask: a gradient the owner asked for, the one exception to the frame's flat fills.
+ */
+.sensor-graph {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  bottom: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000000 15%);
+  mask-image: linear-gradient(to right, transparent, #000000 15%);
+  /* Drawn under the arrow, which a tap reaches through it. */
+  pointer-events: none;
+}
+
+.sensor-graph svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sensor-area {
+  fill: var(--sensor-tone);
+  fill-opacity: 0.25;
+}
+
+.sensor-line {
+  fill: none;
+  stroke: var(--sensor-tone);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/*
+ * The small entity cards, the light's among them: a header with the icon box, the name, the
+ * state at the right and a light's chevron; the card's one control under it.
+ */
+.small-card,
+.light-slider {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  /* Every headered card's: 14 px over the header, 12 px under the last row, 18 px each side. */
+  padding: 14px 18px var(--space-3);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.card-head .tile-icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* The name level with the icon box's top and the status just under it, both inside its 48 px. */
+.card-title-block {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: flex-start;
+  /* Each line as wide as its text, so a graph can start past it. */
+  align-items: flex-start;
+  min-width: 0;
+  max-height: 48px;
+}
+
+.card-head .tile-name {
+  /* The same on every card, whatever its size. */
+  font-size: 18px;
+  line-height: 1.2;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-status {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.card-status.is-warning {
+  color: var(--warning);
+}
+
+.card-more {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 48px;
+  height: 48px;
+  align-self: flex-start;
+  /* Its arrow on the name's line at the card's right padding, its 48 px reaching into the padding. */
+  margin: -14px -8px 0 auto;
+  padding-right: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+}
+
+/* A name with no status line centres on the icon box, its chevron with it. */
+.card-head.is-alone .card-title-block,
+.card-head.is-alone .card-more {
+  align-self: center;
+}
+
+.card-head.is-alone .card-more {
+  margin-top: 0;
+}
+
+/* The control row: 48 px right under the header in every small card, as the light's track is. */
+.card-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 48px;
+}
+
+/* A toggle or play sits at the right, where the light's level does. */
+.card-control.is-end {
+  justify-content: flex-end;
+}
+
+.card-control.is-end .media-title {
+  flex: 1 1 auto;
+}
+
+/* A cover's up, stop and down: boxes like the header's icon, left with it, 10 px apart. */
+/*
+ * A cover's up, stop and down: 40 px boxes like the header's icon, its radius and surface, left
+ * with it and 10 px apart, each in a 48 px hit area that reaches 4 px past the box.
+ */
+.card-control.is-cover {
+  gap: 10px;
+  height: 40px;
+}
+
+/* Each stretches to share the row, its 48 px touch reaching 4 px past the drawn button. */
+.cover-button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 48px;
+  margin: -4px 0;
+  color: var(--text);
+}
+
+.cover-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--panel-light);
+}
+
+.card-action {
+  flex: 1 1 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-light);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+/* A routine's button: its icon beside its name. */
+.card-action.has-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-action.has-icon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-action.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.media-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reading-card .card-control {
+  flex: 1 1 auto;
+  align-items: flex-end;
+  height: auto;
+}
+
+.light-track {
+  position: relative;
+  display: flex;
+  flex: none;
+  /* The bar at the top of its 48 px touch row, 12 px under the header like every control. */
+  align-items: flex-start;
+  width: 100%;
+  height: 48px;
+  touch-action: none;
+}
+
+.light-track-bar {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+}
+
+.light-track-fill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform-origin: left;
+}

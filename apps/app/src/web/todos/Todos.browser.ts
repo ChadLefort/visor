@@ -1,0 +1,415 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser.fixture';
+
+import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
+
+import { todo } from './todo.fixture';
+import { todosBackend, type TodosSeed } from './todos-backend.fixture';
+
+// What the page does is in Todos.test.tsx; this is only its layout and Vim's pane moves.
+const open = async (
+  page: Page,
+  openFixture: (entry: URL) => Promise<void>,
+  seed: TodosSeed = {},
+) => {
+  await fakeBackend(page, todosBackend(seed).handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await expect(page.locator('input[aria-label="Add a to-do"]')).toBeAttached();
+  await expect(page.locator('.todo-row').first()).toBeAttached();
+};
+
+for (const [width, isMobile] of [
+  [390, true],
+  [1280, false],
+] as const)
+  test.describe(`at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile });
+
+    test('the top bar names the page, so quick capture starts at the top beside its add button', async ({
+      page,
+      openFixture,
+    }) => {
+      await open(page, openFixture);
+      expect(
+        await page.evaluate(() => {
+          const rect = (selector: string) => {
+            const element = document.querySelector(selector);
+
+            if (!element) throw new Error(`No ${selector}.`);
+
+            return element.getBoundingClientRect();
+          };
+
+          const todos = rect('.todos-page');
+          const input = rect('input[aria-label="Add a to-do"]');
+          const add = rect('button[aria-label="Add to-do"]');
+          const box = rect('h1');
+
+          return {
+            heading: [document.querySelector('h1')?.textContent, box.width <= 1 && box.height <= 1],
+            top: input.top - todos.top <= 16,
+            level: Math.abs(input.top - add.top) < 1 && Math.abs(input.bottom - add.bottom) < 1,
+          };
+        }),
+      ).toEqual({ heading: ['To-dos', true], top: true, level: true });
+    });
+
+    test('a schedule chip with a long name keeps its next run in view, cutting only the name', async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(
+        page,
+        todosBackend({
+          dashboard: {
+            crons: [
+              {
+                ...cronFixture,
+                name: 'Water the companion cube and check every enrichment center on the way',
+                runs: [],
+                nextRunAt: '2099-07-14T09:00:00.000Z',
+                context: { todoIds: [todo.id] },
+              },
+            ],
+          },
+        }).handleRequest,
+      );
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${todo.id}`,
+      });
+
+      const chip = page.locator('.item-schedule');
+      const next = chip.locator('.item-schedule-next');
+
+      await expect(next).toHaveText(/^· Next /);
+
+      const [box, inner, clipped] = await Promise.all([
+        chip.boundingBox(),
+        next.boundingBox(),
+        next.evaluate((element) => element.scrollWidth > element.clientWidth),
+      ]);
+
+      expect(clipped).toBe(false);
+      expect(box && inner && inner.x + inner.width <= box.x + box.width).toBe(true);
+    });
+
+    test("completing a repeating to-do in its editor says so under the header, beside nothing in the title's row", async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(
+        page,
+        todosBackend({
+          todos: [
+            {
+              ...todo,
+              dueAt: '2099-07-14T09:00:00.000Z',
+              timeZone: 'UTC',
+              repeat: { kind: 'interval', every: 24, unit: 'hours' },
+            },
+          ],
+        }).handleRequest,
+      );
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${todo.id}`,
+      });
+
+      const dialog = page.locator('.item-modal');
+      const title = dialog.getByRole('textbox', { name: 'To-do title' });
+
+      await expect(title).toBeVisible();
+      await dialog.locator('.todo-check').click();
+
+      const status = dialog.getByRole('status');
+
+      await expect(status).toHaveText('Occurrence completed. The next one is added.');
+
+      const [field, line] = await Promise.all([title.boundingBox(), status.boundingBox()]);
+
+      expect(field?.width).toBeGreaterThan(150);
+      expect(line && field && line.y >= field.y + field.height).toBe(true);
+    });
+
+    test("a selected row's ring shows whole, inside the view that scrolls the page", async ({
+      page,
+      openFixture,
+    }) => {
+      await open(page, openFixture, { todos: spread });
+      await page.getByRole('button', { name: /^Completed/ }).focus();
+      await page.keyboard.press('Enter');
+
+      const rows = page.locator('.todo-row');
+
+      await expect(rows).toHaveCount(spread.length);
+
+      for (const row of await rows.all()) {
+        await row.focus();
+        await expect(row).toHaveAttribute('data-focus-visible');
+        expect(await ringOutside(row)).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
+      }
+    });
+  });
+
+// Open to-dos on two days and someday, with nothing due today, and one done.
+const spread = [
+  { ...todo, title: 'First on the 14th', dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
+  {
+    ...todo,
+    id: 'todo-12345678-1234-4234-8234-123456789abd',
+    title: 'Second on the 14th',
+    dueAt: '2099-07-14T10:00:00.000Z',
+    timeZone: 'UTC',
+  },
+  {
+    ...todo,
+    id: 'todo-12345678-1234-4234-8234-123456789abe',
+    title: 'On the 15th',
+    dueAt: '2099-07-15T09:00:00.000Z',
+    timeZone: 'UTC',
+  },
+  { ...todo, id: 'todo-12345678-1234-4234-8234-123456789abf', title: 'Someday' },
+  {
+    ...todo,
+    id: 'todo-12345678-1234-4234-8234-123456789ac0',
+    title: 'Done already',
+    completedAt: '2026-01-02T00:00:00.000Z',
+  },
+];
+
+// How far a row's focus ring reaches past what the nearest view that clips it shows, on each side.
+const ringOutside = (row: Locator) =>
+  row.evaluate((element) => {
+    const style = getComputedStyle(element);
+
+    if (style.outlineStyle === 'none') throw new Error('The row shows no ring.');
+
+    const reach = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth));
+    let clip = element.parentElement;
+
+    while (clip && getComputedStyle(clip).overflow === 'visible') clip = clip.parentElement;
+
+    if (!clip) throw new Error('Nothing clips the row.');
+
+    const box = element.getBoundingClientRect();
+    const view = clip.getBoundingClientRect();
+    const left = view.left + clip.clientLeft;
+    const top = view.top + clip.clientTop;
+    // The client size is whole pixels, so a part of one past it is the same pixel.
+    const past = (overhang: number) => Math.max(0, Math.round(overhang));
+
+    return {
+      left: past(left - (box.left - reach)),
+      right: past(box.right + reach - (left + clip.clientWidth)),
+      top: past(top - (box.top - reach)),
+      bottom: past(box.bottom + reach - (top + clip.clientHeight)),
+    };
+  });
+
+test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, which j and k step through', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, {
+    todos: [
+      { ...todo, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
+      {
+        ...todo,
+        id: 'todo-12345678-1234-4234-8234-123456789abd',
+        title: 'Second to-do',
+        dueAt: '2099-07-15T09:00:00.000Z',
+        timeZone: 'UTC',
+      },
+    ],
+  });
+  await page.evaluate('window.vimMode(true)');
+
+  const rows = page.locator('.todo-row');
+
+  await rows.first().focus();
+  await page.keyboard.press('j');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(capture(page)).toBeFocused();
+  // Quick capture lands in normal mode, as the composer does, so Ctrl+J goes straight back.
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.todos-list :focus')).toBeAttached();
+});
+
+test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and Ctrl+K goes back', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: spread });
+  await page.evaluate('window.vimMode(true)');
+
+  const notifications = page.getByRole('button', { name: 'Notifications' });
+
+  await notifications.focus();
+  await page.keyboard.press('Control+j');
+  await expect(capture(page)).toBeFocused();
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await page.keyboard.press('Control+k');
+  await expect(notifications).toBeFocused();
+
+  // From the sidebar too, and back.
+  const board = page.getByRole('link', { name: 'Board' });
+
+  await board.focus();
+  await page.keyboard.press('Control+l');
+  await expect(page.locator('.todos-page :focus')).toBeAttached();
+  await page.keyboard.press('Control+h');
+  await expect(board).toBeFocused();
+});
+
+test('with Vim on, j and k step through every day, someday and Completed, from quick capture and back', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: spread });
+  await page.evaluate('window.vimMode(true)');
+  await expect(page.getByText('Nothing due today.')).toBeVisible();
+
+  const row = (title: string) => page.locator('.todo-row', { hasText: title });
+  const completed = page.getByRole('button', { name: /^Completed/ });
+
+  // Esc leaves insert mode, a second keeps normal mode, and the pane keys go on from there.
+  await capture(page).click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(capture(page)).toBeFocused();
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await page.keyboard.press('Control+j');
+  await expect(row('First on the 14th')).toBeFocused();
+
+  for (const title of ['Second on the 14th', 'On the 15th', 'Someday']) {
+    await page.keyboard.press('j');
+    await expect(row(title)).toBeFocused();
+  }
+
+  await page.keyboard.press('j');
+  await expect(completed).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('j');
+  await expect(row('Done already')).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(completed).toBeFocused();
+  await typeSequence(page, 'gg');
+  await expect(row('First on the 14th')).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(capture(page)).toBeFocused();
+});
+
+test('starting a to-do as a workflow swaps its menu item for the Board without a crash', async ({
+  page,
+  openFixture,
+}) => {
+  const errors: string[] = [];
+
+  page.on('pageerror', (error) => errors.push(error.message));
+  await fakeBackend(page, todosBackend().handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+    search: `?todo=${todo.id}`,
+  });
+
+  const more = page.getByRole('button', { name: 'More ways to do it' });
+
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Start as workflow' }).click();
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Open on the Board' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+const capture = (page: Page) => page.locator('input[aria-label="Add a to-do"]');
+
+const captureMode = (page: Page) => page.locator('.todo-capture .vim-mode');
+
+const created = (requests: readonly { path: string; body: unknown }[]) =>
+  requests.flatMap(({ path, body }) =>
+    path === '/api/todos' && body && typeof body === 'object' && 'title' in body
+      ? [body.title]
+      : [],
+  );
+
+test('with Vim on, quick capture has insert and normal modes, and pane keys leave from normal', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture);
+  await page.evaluate('window.vimMode(true)');
+
+  const rows = page.locator('.todo-row');
+
+  await rows.first().focus();
+  await page.keyboard.press('Control+k');
+  await expect(capture(page)).toBeFocused();
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await expect(captureMode(page)).toHaveText('NORMAL');
+
+  await page.keyboard.press('i');
+  await expect(captureMode(page)).toHaveText('INSERT');
+  await page.keyboard.type('Buy milk');
+  await expect(capture(page)).toHaveValue('Buy milk');
+  // Insert mode types; macOS's own Ctrl+K is an editing key there.
+  await page.keyboard.press('Escape');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await expect(captureMode(page)).toHaveText('NORMAL');
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.todos-list :focus')).toBeAttached();
+  await expect(capture(page)).toHaveValue('Buy milk');
+
+  // Back again, normal mode edits the line and i, a, I and A type again.
+  await page.keyboard.press('Control+k');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await page.keyboard.type('0dwAtea');
+  await expect(capture(page)).toHaveValue('milktea');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
+  // jj leaves insert mode as it does the composer's, taking back the first j.
+  await page.keyboard.type('jj');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await expect(capture(page)).toHaveValue('milktea');
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.todos-list :focus')).toBeAttached();
+});
+
+test('with Vim on, Enter adds the to-do from either mode, and the next one types', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend();
+
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await page.evaluate('window.vimMode(true)');
+
+  await capture(page).click();
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
+  await page.keyboard.type('From insert');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => created(backend.requests)).toEqual(['From insert']);
+  await expect(capture(page)).toHaveValue('');
+
+  await page.keyboard.type('From normal');
+  await page.keyboard.press('Escape');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => created(backend.requests)).toEqual(['From insert', 'From normal']);
+  await expect(capture(page)).toHaveValue('');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
+  await page.keyboard.type('Next');
+  await expect(capture(page)).toHaveValue('Next');
+});
+
+test('with Vim off, quick capture types every key and Esc leaves the text', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture);
+  await capture(page).click();
+  await page.keyboard.type('jj kk');
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('!');
+  await expect(capture(page)).toHaveValue('jj kk!');
+  await expect(capture(page)).not.toHaveAttribute('data-vim');
+  await expect(captureMode(page)).toHaveCount(0);
+});

@@ -1,0 +1,242 @@
+import type { Dashboard } from '@visor/shared/dashboard';
+import type { LinkedNow } from '@visor/shared/link';
+import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
+import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
+import type { Ticket } from '@visor/shared/types';
+
+import { fixtureEvent } from '@/web/calendar/event.fixture';
+import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
+import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { todo } from '@/web/todos/todo.fixture';
+
+export const MINUTE = 60_000;
+
+// A zone where it's about noon, so today's events never cross midnight mid-test.
+export const noonZone = () => {
+  const offset = 12 - new Date().getUTCHours();
+
+  return offset >= 0 ? `Etc/GMT-${offset}` : `Etc/GMT+${-offset}`;
+};
+
+const ticket = (key: string, status: Ticket['status'], updatedAt: string): Ticket => ({
+  ...generalTicket,
+  key,
+  source: 'jira',
+  kind: 'coding',
+  summary: `Fix ${key}`,
+  status,
+  stage: 'implement',
+  updatedAt,
+});
+
+const seed = (
+  now: number,
+  homeAssistant: boolean,
+  todos = true,
+  extra: Todo[] = [],
+): Dashboard => ({
+  ...dashboard,
+  tickets: [
+    ticket('PROJ-1', 'waiting', '2026-01-01T00:00:00.000Z'),
+    ticket('PROJ-2', 'blocked', '2026-01-02T00:00:00.000Z'),
+    ticket('PROJ-3', 'approval', '2026-01-03T00:00:00.000Z'),
+    ticket('PROJ-4', 'waiting', '2026-01-04T00:00:00.000Z'),
+    ticket('PROJ-5', 'blocked', '2026-01-05T00:00:00.000Z'),
+    ticket('PROJ-6', 'waiting', '2026-01-06T00:00:00.000Z'),
+  ],
+  chats: [{ ...generalTicket, key: 'chat-briefing', kind: 'chat', status: 'completed' }],
+  crons: [
+    {
+      ...cronFixture,
+      runs: [
+        { at: new Date(now - 60 * MINUTE).toISOString(), status: 'started', chat: 'chat-briefing' },
+      ],
+    },
+  ],
+  upcoming: {
+    events: [
+      {
+        ...fixtureEvent,
+        title: 'Design review',
+        time: {
+          kind: 'timed',
+          start: new Date(now + 60 * MINUTE).toISOString(),
+          end: new Date(now + 90 * MINUTE).toISOString(),
+          timeZone: 'UTC',
+        },
+      },
+    ],
+    home: [],
+  },
+  todos: todos
+    ? [
+        {
+          ...todo,
+          id: 'todo-due',
+          title: 'Water the plants',
+          dueAt: new Date(now + 30 * MINUTE).toISOString(),
+        },
+        { ...todo, id: 'todo-someday', title: 'Sort the garage' },
+        ...extra,
+      ]
+    : [],
+  ...(homeAssistant ? { homeAssistant: { connected: true } } : {}),
+});
+
+type Saved = { method: string; path: string; body?: unknown };
+
+const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
+
+/** What GLaDOS, a linked instance that doesn't answer when opened, has waiting on the owner. */
+const linkedNow: LinkedNow = [
+  {
+    instance: GLADOS,
+    items: [
+      {
+        key: 'TEST-412',
+        summary: 'Show saved carts on the account page for signed-in shoppers',
+        status: 'approval',
+        updatedAt: '2026-01-07T00:00:00.000Z',
+      },
+      {
+        key: 'chat-audit',
+        kind: 'chat',
+        summary: 'Audit the staging migrations before the release goes out on Friday',
+        status: 'waiting',
+        remoteWaiting: {
+          instance: { url: 'https://wheatley.example.test', name: 'Wheatley' },
+          chat: { key: 'chat-cake', summary: 'Carry the cake recipe over' },
+          kind: 'question',
+        },
+        updatedAt: '2026-01-08T00:00:00.000Z',
+      },
+    ],
+  },
+];
+
+type Upcoming = NonNullable<Dashboard['upcoming']>;
+
+/**
+ * Home's backend: six tickets, a briefing, a meeting in an hour and two to-dos, with Home Assistant
+ * connected if asked. It keeps dismissals and to-dos, records each request, and answers the
+ * dashboard only once `held` settles and the linked instances only once `linkedHeld` does.
+ */
+export const homeBackend = ({
+  homeAssistant = false,
+  todos = true,
+  held,
+  linkedHeld,
+  extra = [],
+  quiet = false,
+  linked = false,
+  reading = false,
+}: {
+  homeAssistant?: boolean;
+  todos?: boolean;
+  held?: Promise<void>;
+  /** Holds the linked instances' answer, which is then GLaDOS's items, or none without `linked`. */
+  linkedHeld?: Promise<void>;
+  extra?: Todo[];
+  /** No tickets, events or to-dos, so nothing needs the owner. */
+  quiet?: boolean;
+  /** GLaDOS's items waiting on the owner beside this instance's. */
+  linked?: boolean;
+  /** The other calendars' first read is still going, as a glance that stopped waiting says. */
+  reading?: boolean;
+} = {}) => {
+  const seeded = seed(Date.now(), homeAssistant, todos && !quiet, extra);
+
+  const upcoming: Upcoming = {
+    ...seeded.upcoming,
+    events: quiet ? [] : (seeded.upcoming?.events ?? []),
+    home: [],
+    ...(reading ? { reading: true } : {}),
+  };
+
+  let current: Dashboard = { ...seeded, ...(quiet ? { tickets: [] } : {}), upcoming };
+  const requests: Saved[] = [];
+
+  const replaceTodos = (todos: Todo[]) => {
+    current = { ...current, todos };
+  };
+
+  /** The other calendars' read finishes, with the meeting in an hour, quiet or not. */
+  const finishReading = () => {
+    current = {
+      ...current,
+      upcoming: { ...upcoming, events: seeded.upcoming?.events ?? [], reading: undefined },
+    };
+  };
+
+  const handleRequest = async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const body = request.method === 'POST' ? await request.json() : undefined;
+
+    requests.push({ method: request.method, path, body });
+
+    if (path === '/api/dashboard') {
+      await held;
+
+      return Response.json(current);
+    }
+
+    if (path === '/api/link/now' && (linked || linkedHeld)) {
+      await linkedHeld;
+
+      return Response.json(linked ? linkedNow : []);
+    }
+
+    // Asked right before opening something there: no linked instance answers.
+    if (linked && path === '/api/instances/status') return Response.json({ online: false });
+
+    if (path === '/api/needs/dismissals') {
+      const { add = [], remove = [] } = body as { add?: { key: string }[]; remove?: string[] };
+      const at = new Date().toISOString();
+
+      current = {
+        ...current,
+        needDismissals: [
+          ...add.map((item) => ({ ...item, at }) as NeedDismissal),
+          ...(current.needDismissals ?? []).filter((item) => !remove.includes(item.key)),
+        ],
+      };
+
+      return Response.json(current.needDismissals);
+    }
+
+    if (path === '/api/home-assistant/weather')
+      return Response.json({
+        weather: { temperature: 62.4, unit: '°F', condition: 'partlycloudy' },
+      });
+
+    if (path === '/api/todos') {
+      const created = { ...todo, ...TodoInputSchema.parse(body), id: 'todo-new' };
+
+      replaceTodos([...(current.todos ?? []), created]);
+
+      return Response.json(created, { status: 201 });
+    }
+
+    if (path.endsWith('/complete')) {
+      const found = current.todos?.find((item) => path.includes(item.id));
+
+      if (!found) return Response.json({ error: 'Unknown to-do' }, { status: 404 });
+
+      const done = {
+        ...found,
+        revision: found.revision + 1,
+        completedAt: new Date().toISOString(),
+      };
+
+      replaceTodos((current.todos ?? []).map((item) => (item.id === found.id ? done : item)));
+
+      return Response.json(done);
+    }
+
+    return path.startsWith('/api/')
+      ? Response.json({ error: 'No live APIs in this fixture' }, { status: 503 })
+      : undefined;
+  };
+
+  return { handleRequest, requests, current: () => current, finishReading };
+};

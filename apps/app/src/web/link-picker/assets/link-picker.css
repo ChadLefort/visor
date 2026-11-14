@@ -1,0 +1,81 @@
+.link-picker-popover {
+  width: min(540px, calc(100vw - 24px));
+}
+
+/* Dashed like an empty property chip, whether it's a composer chip or a header button. */
+.button.link-picker-trigger,
+.filter-chip.link-picker-trigger {
+  border-style: dashed;
+  background: transparent;
+  color: var(--dim);
+}
+
+.button.link-picker-trigger[data-pressed],
+.button.link-picker-trigger[aria-expanded='true'],
+.filter-chip.link-picker-trigger[aria-expanded='true'] {
+  border-style: solid;
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* The key, the title taking what's left, then where it stands or that it's linked already. */
+.link-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.link-picker-row > .mono {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.link-picker-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-picker-row > .status-label,
+.link-picker-linked,
+.link-picker-aside {
+  flex: none;
+  font-size: var(--text-xs);
+}
+
+.link-picker-aside {
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-picker-linked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--dim);
+}
+
+/* Linked rows stay readable; the mark says why they can't be picked. */
+.link-picker-menu [data-disabled] {
+  opacity: 1;
+}
+
+@media (max-width: 760px) {
+  .link-picker-menu [role='menuitem'] {
+    min-height: 48px;
+  }
+}
+
+@media (hover: none) {
+  .button.link-picker-trigger,
+  .filter-chip.link-picker-trigger {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,129 @@
+import react from '@astrojs/react';
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+
+import { CODE_FRAME_STYLES, codeThemes, codeThemeSelector } from './src/docs/code-themes';
+
+// Visor's site: static HTML, with the animated scenes as React islands, and the docs under /docs.
+// The React Compiler runs as it does in the app.
+export default defineConfig({
+  site: 'https://visor.chadlefort.com',
+  trailingSlash: 'always',
+  output: 'static',
+  server: { port: 3180 },
+  devToolbar: { enabled: false },
+  // Pages that moved, so old links still land.
+  redirects: { '/docs/connect/frame': '/docs/frame/overview/' },
+  integrations: [
+    react({ compiler: { target: '19', reportDiagnostics: true } }),
+    // Its pages live under src/content/docs/docs/, so they're served at /docs/.
+    starlight({
+      title: 'Visor docs',
+      description:
+        'Install Visor, connect your models and tools, and walk tickets from research to a green pull request.',
+      favicon: '/favicon.svg',
+      customCss: ['./src/docs/docs.css'],
+      components: {
+        Head: './src/docs/Head.astro',
+        SiteTitle: './src/docs/SiteTitle.astro',
+        SocialIcons: './src/docs/SocialIcons.astro',
+        ThemeProvider: './src/docs/ThemeProvider.astro',
+        ThemeSelect: './src/theme/SiteThemePicker.astro',
+      },
+      expressiveCode: {
+        themes: await codeThemes(),
+        themeCssSelector: codeThemeSelector,
+        useDarkModeMediaQuery: false,
+        // AA, with room for rounding: a token too faint on its panel is nudged until it reads.
+        minSyntaxHighlightingColorContrast: 4.55,
+        styleOverrides: CODE_FRAME_STYLES,
+      },
+      lastUpdated: false,
+      sidebar: [
+        {
+          label: 'Getting started',
+          items: [
+            'docs/getting-started/introduction',
+            'docs/getting-started/how-visor-works',
+            'docs/getting-started/first-chat',
+          ],
+        },
+        {
+          label: 'Install',
+          items: [
+            'docs/install/macos',
+            'docs/install/linux',
+            'docs/install/from-source',
+            'docs/install/first-launch',
+            'docs/install/signing-in',
+            'docs/install/data',
+          ],
+        },
+        {
+          label: 'Integrations',
+          items: [
+            'docs/connect/tokens',
+            'docs/connect/models',
+            'docs/connect/github',
+            'docs/connect/jira',
+            'docs/connect/google',
+            'docs/connect/home-assistant',
+            'docs/connect/immich',
+            'docs/connect/beszel',
+            'docs/connect/discord',
+            'docs/connect/browser-extension',
+            'docs/connect/voice',
+            'docs/connect/simulators',
+            'docs/connect/more-connectors',
+          ],
+        },
+        {
+          label: 'Wall frame',
+          items: [
+            'docs/frame/overview',
+            'docs/frame/photos',
+            'docs/frame/quick-controls',
+            'docs/frame/screens',
+            'docs/frame/today',
+            'docs/frame/home',
+            'docs/frame/cameras',
+            'docs/frame/voice',
+            'docs/frame/servers',
+            'docs/frame/night',
+          ],
+        },
+        {
+          label: 'Using Visor',
+          items: [
+            'docs/using/projects-and-worktrees',
+            'docs/using/conversations',
+            'docs/using/sidebar-and-needs-you',
+            'docs/using/github-and-jira',
+            'docs/using/code',
+            'docs/using/code-editing',
+            'docs/using/code-intelligence',
+            'docs/using/code-review',
+            'docs/using/planning',
+            'docs/using/bot',
+            'docs/using/agent-tools',
+            'docs/using/browser-extension',
+            'docs/using/devices',
+            'docs/using/voice',
+            'docs/using/dev-containers',
+          ],
+        },
+        {
+          label: 'Settings and machines',
+          items: [
+            'docs/settings/settings',
+            'docs/settings/desktop',
+            'docs/settings/machines',
+            'docs/settings/instances',
+            'docs/settings/cli',
+          ],
+        },
+        'docs/troubleshooting',
+      ],
+    }),
+  ],
+});

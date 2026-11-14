@@ -1,0 +1,167 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
+import {
+  PROVIDER_USAGE_FAMILIES,
+  USAGE_FAMILY_PROVIDERS,
+} from '@visor/shared/models/provider-usage';
+import { type AgentSettings } from '@visor/shared/types';
+
+import { projectFolders } from '@/server/chats/projects';
+import { cliExecutable } from '@/server/cli/executable';
+import { readTicketState } from '@/server/conversations/tickets';
+import { profilePaths } from '@/server/database/profile-paths';
+import { createApplicationModelCatalog } from '@/server/models/application-model-catalog';
+import { type ApplicationModelState } from '@/server/models/application-models';
+import { type ModelAvailabilityStore } from '@/server/models/model-availability';
+import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
+import { updateTicketAgentSettings } from '@/server/models/ticket-agent-settings';
+import { requireRunnable } from '@/server/models/unattended-model';
+import {
+  createProviderUsage,
+  type ProviderUsageSelection,
+} from '@/server/models/usage/provider-usage';
+import { requireProject } from '@/server/repositories/repositories';
+import type { Config } from '@/server/runtime/config';
+import { serialize } from '@/server/runtime/serialize';
+import { type ReadSettings, type SettingsRepository } from '@/server/settings/repository';
+import { type Engine } from '@/server/workflow/engine';
+import {
+  loadAgentCatalog,
+  mentionAgentDefinitions,
+} from '@/server/workflow/subagents/agent-catalog';
+
+const context = BACKGROUND_CONTEXT;
+
+type ModelReadDependencies = {
+  harness: Harness;
+  root: Conversation;
+  engine: Engine;
+  readSettings: ReadSettings;
+  modelState: ApplicationModelState;
+  modelAvailability: ModelAvailabilityStore;
+  settings: Pick<SettingsRepository, 'favorites'>;
+  options: { modelOptions?: ApplicationModelsOptions };
+};
+
+// Usage comes through Visor's own CLI; tests pass a stand-in.
+export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
+  const providerUsage = createProviderUsage({
+    cacheFile: profilePaths(config.database).providerUsage,
+    ...modelOptions?.providerUsage,
+    // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
+    // it can't be used meanwhile.
+    executable: modelOptions?.cliExecutable ?? (() => cliExecutable()),
+  });
+
+  return {
+    read: (selection?: ProviderUsageSelection) => providerUsage.readSnapshot(selection),
+    refresh: () => providerUsage.refresh(),
+    close: () => providerUsage.close(),
+  };
+};
+
+export type UsageReader = ReturnType<typeof createUsageReader>;
+
+// Account limits for every provider family Pi can sign in to, for the Usage view.
+const readUsageView = (usage: UsageReader) =>
+  PROVIDER_USAGE_FAMILIES.map((family) => usage.read({ provider: USAGE_FAMILY_PROVIDERS[family] }));
+
+// The model a new chat starts with, and that provider's account limits.
+const readChatAgent = async (
+  modelState: ApplicationModelState,
+  usage: UsageReader,
+  provider?: string,
+) => {
+  await modelState.initialize();
+
+  const settings = await modelState.initialAgentSettings();
+
+  return { settings, usage: usage.read({ provider: provider ?? settings.provider }) };
+};
+
+const readAgentDefinitions = async (
+  { harness, root, engine, readSettings }: ModelReadDependencies,
+  key?: string,
+  project?: string,
+) => {
+  const settings = await readSettings();
+  const conversation = key ? await engine.conversationFor(key) : undefined;
+
+  const ticket = conversation
+    ? await harness.commit((tx) => readTicketState(tx, conversation.id), context)
+    : undefined;
+
+  const scope = ticket
+    ? { workspace: ticket.workspace ?? ticket.repository, sourceProject: ticket.repository }
+    : {
+        workspace: project
+          ? requireProject(await projectFolders(harness, root, context), project)
+          : undefined,
+      };
+
+  return mentionAgentDefinitions(await loadAgentCatalog(scope, settings.agentsRoot));
+};
+
+// A chat's next message goes to its model only while that model can run.
+const checkConversationModel = async (
+  { harness, engine, modelState, modelAvailability }: ModelReadDependencies,
+  key: string,
+) => {
+  // One that isn't there is the send's to report.
+  const conversation = await engine.conversationFor(key).catch(() => undefined);
+
+  if (!conversation) return;
+
+  const agent = await harness.snapshot(AgentDoc, conversation.id, context);
+
+  if (!agent?.model) return;
+
+  await requireRunnable(modelState, modelAvailability, {
+    ...agent.model,
+    thinkingLevel: agent.thinkingLevel ?? 'off',
+  });
+};
+
+export const createModelReads = (core: ModelReadDependencies, usage: UsageReader) => {
+  const { harness, engine, modelState } = core;
+
+  const models = createApplicationModelCatalog({
+    state: modelState,
+    modelOptions: core.options.modelOptions,
+    favoriteRepository: core.settings.favorites,
+    harness,
+    context,
+    findConversation: engine.conversationFor,
+    serialize,
+  });
+
+  return {
+    updateSettings: createTicketSettingsUpdater(core),
+    agentDefinitions: (key?: string, project?: string) => readAgentDefinitions(core, key, project),
+    modelsForTicket: models.modelsForTicket,
+    modelsForSettings: models.modelsForSettings,
+    availableModels: models.availableModels,
+    chatAgent: (provider?: string) => readChatAgent(modelState, usage, provider),
+    usage: () => readUsageView(usage),
+    refreshUsage: () => {
+      usage.refresh();
+
+      return readUsageView(usage);
+    },
+    setSettingsModelFavorite: models.setSettingsModelFavorite,
+    setModelFavorite: models.setModelFavorite,
+    checkConversationModel: (key: string) => checkConversationModel(core, key),
+    /** The owner thinks a refused model works again: its mark goes, and the next run tries it. */
+    retryModel: (model: { provider: string; modelId: string }) =>
+      core.modelAvailability.clear(model),
+  };
+};
+
+const createTicketSettingsUpdater =
+  ({ engine, modelState }: Pick<ModelReadDependencies, 'engine' | 'modelState'>) =>
+  (key: string, input: AgentSettings) =>
+    updateTicketAgentSettings(
+      { state: modelState, context, findConversation: engine.conversationFor, serialize },
+      key,
+      input,
+    );

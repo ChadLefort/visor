@@ -1,0 +1,229 @@
+import { getLogger } from '@logtape/logtape';
+import { type NewChatInput, NewChatSchema } from '@visor/shared/chats';
+import type { HandOff } from '@visor/shared/hand-offs';
+import type { MentionInstance } from '@visor/shared/mentions';
+import { PlanningSourceSchema } from '@visor/shared/planning';
+import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { agentMentionNote } from '@visor/shared/send-notes';
+import type { SettingsValues } from '@visor/shared/settings';
+import { newChatKey } from '@visor/shared/tasks/local-tasks';
+import type { ChatOrigin, Ticket } from '@visor/shared/types';
+
+import type { OwnerPrincipal } from '@/server/auth/principal';
+import type { HandOffs } from '@/server/chats/hand-offs';
+import { normalizedLinks, pullContext, ticketContext } from '@/server/chats/links';
+import { type ContextFileReader, withFolderFileContext } from '@/server/code/message-context';
+import type { PlanningActions } from '@/server/planning/actions';
+import { isRepository, PROJECT_ERROR } from '@/server/repositories/repositories';
+import { listWorktrees } from '@/server/repositories/worktrees';
+import { expandSkillCommand } from '@/server/skills/catalog';
+import type { Engine } from '@/server/workflow/engine';
+import {
+  loadAgentCatalog,
+  mentionAgentDefinitions,
+} from '@/server/workflow/subagents/agent-catalog';
+
+import type { ChatLimits } from './start-chat-tool';
+import { firstLine } from './text';
+
+const logger = getLogger(['visor', 'chats', 'start']);
+
+export const NEW_CHAT_ERROR =
+  'Start a chat with a message or an image, an optional repository, and folder or worktree mode. A worktree needs a repository.';
+
+export const parseNewChat = (input: unknown) => parseRequest(NewChatSchema, input, NEW_CHAT_ERROR);
+
+// A chat's title is its first line, like a conversation title in Visor.
+const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
+
+type ChatActionOptions = {
+  engine: () => Engine;
+  settings: () => Promise<Pick<SettingsValues, 'skillsRoot' | 'agentsRoot'>>;
+  /** The owner's project folders, which any chat may start in. */
+  projects: () => Promise<string[]>;
+  owner?: OwnerPrincipal;
+  readFile?: ContextFileReader;
+  /** The owner's first message goes to the linked instances it mentions as the chat starts. */
+  handOffs?: Pick<HandOffs, 'handOff'>;
+  mentionInstances?: () => readonly MentionInstance[];
+  linkAdmittedChat?: PlanningActions['linkAdmittedChat'];
+  /** The worktrees on the board and of the owner's projects, which a folder chat may start in too. */
+  worktrees?: () => Promise<string[]>;
+  /** Links the ticket a chat's pull request is named after, once GitHub says which. */
+  linkPullTicket?: (chat: string, url: string) => Promise<void>;
+  /**
+   * The real path of a folder the owner chose that isn't a repository, or why it can't be a chat's.
+   * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
+   */
+  ownerFolder?: (path: string) => Promise<string>;
+};
+
+// A chat started from a to-do or event links to it as it's admitted, and reads it as context.
+const planningLink = (
+  options: ChatActionOptions,
+  input: NewChatInput['planningSource'],
+  owner: OwnerPrincipal,
+  limits: ChatLimits,
+) => {
+  if (input === undefined) return undefined;
+
+  const source = parseRequest(PlanningSourceSchema, input);
+
+  if (!options.linkAdmittedChat || limits.sandboxed) {
+    throw new WorkflowControlError(
+      'invalid-request',
+      'Linked planning context is unavailable for this chat.',
+    );
+  }
+
+  return options.linkAdmittedChat(source, owner);
+};
+
+type Place = { sourceRepo?: string; workspace?: string; branch?: string; plainFolder?: true };
+
+const refuseFolder = () => new WorkflowControlError('invalid-request', PROJECT_ERROR);
+
+// One of the project's worktrees, which the chat works in while it stays the project's chat.
+const existingWorktree = async (folder: string, path: string) => {
+  const worktree = (await listWorktrees(folder)).find((item) => item.path === path);
+
+  if (!worktree)
+    throw new WorkflowControlError('invalid-request', "Choose one of the project's worktrees.");
+
+  return { sourceRepo: folder, workspace: worktree.path, branch: worktree.branch };
+};
+
+/**
+ * Where a chat works: one of the owner's projects, maybe in one of its worktrees, or for a folder
+ * chat a worktree of one or on the board. Only the owner's own starter may pass any other
+ * folder they chose, which `ownerFolder` checks.
+ */
+const placeOf = async (
+  options: ChatActionOptions,
+  { folder, mode, worktree }: Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>,
+): Promise<Place> => {
+  if (!folder) return {};
+
+  const repository = (await options.projects()).includes(folder);
+
+  if (worktree !== undefined) {
+    if (!repository) throw refuseFolder();
+
+    return existingWorktree(folder, worktree);
+  }
+
+  if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(folder)))
+    return { sourceRepo: folder };
+
+  if (mode !== 'folder' || !options.ownerFolder) throw refuseFolder();
+
+  const chosen = await options.ownerFolder(folder);
+
+  return {
+    sourceRepo: chosen,
+    ...((await isRepository(chosen)) ? {} : { plainFolder: true as const }),
+  };
+};
+
+// The note takes the hand-offs, which start once the chat exists.
+const firstMessage = async (
+  options: ChatActionOptions,
+  content: string,
+  input: Pick<NewChatInput, 'folder' | 'mentions' | 'fileMentions' | 'context'>,
+) => {
+  const settings = await options.settings();
+
+  const definitions = mentionAgentDefinitions(
+    await loadAgentCatalog({ workspace: input.folder }, settings.agentsRoot),
+  );
+
+  const text = expandSkillCommand(content, settings.skillsRoot);
+
+  return {
+    text: await withFolderFileContext(options.readFile, input.folder, text, input.fileMentions),
+    note: (handOffs: HandOff[] = []) =>
+      agentMentionNote(
+        text,
+        definitions,
+        { handOffs, ...input.mentions, ...(input.context ? { context: input.context } : {}) },
+        {
+          instances: options.mentionInstances?.() ?? [],
+          files: input.fileMentions?.map(({ path }) => path),
+        },
+      ),
+  };
+};
+
+// Visor reads these links in the first message; the item shows them from the start.
+const linkedContext = (
+  linkedTicket: Ticket['linkedTicket'] | null,
+  pullRequest: Ticket['pullRequest'] | null,
+) =>
+  [linkedTicket && ticketContext(linkedTicket), pullRequest && pullContext(pullRequest.url)].filter(
+    Boolean,
+  );
+
+/** Starts a chat for the owner, an agent, Discord or a cron. */
+export const createChatStarter =
+  (options: ChatActionOptions) =>
+  async (
+    { content: raw, links = {}, planningSource, ...input }: NewChatInput,
+    owner = options.owner,
+    origin?: ChatOrigin,
+    limits: ChatLimits = {},
+    key = newChatKey(),
+  ) => {
+    if (!owner) throw new WorkflowControlError('invalid-request', 'Sign in to start a chat.');
+
+    const planning = planningLink(options, planningSource, owner, limits);
+    const content = raw.trim();
+    const summary = chatTitle(content);
+    const { linkedTicket, pullRequest } = normalizedLinks(links);
+
+    const place = await placeOf(options, input);
+
+    const withFiles = await firstMessage(options, content, {
+      ...input,
+      folder: place.sourceRepo,
+    });
+
+    const { handOff } = input;
+    const { handOffs } = options;
+
+    const started = await options.engine().admit(
+      {
+        key,
+        source: 'local',
+        kind: 'chat',
+        summary,
+        // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
+        description: [withFiles.text, ...linkedContext(linkedTicket, pullRequest)].join('\n\n'),
+        sendNote: withFiles.note(),
+        ...place,
+        images: input.images ?? [],
+        workspaceMode: input.mode,
+        agent: input.agent,
+        ...(linkedTicket ? { linkedTicket } : {}),
+        ...(pullRequest ? { pullRequest } : {}),
+        ...(origin ? { origin } : {}),
+        ...limits,
+      },
+      owner,
+      planning,
+      // Other instances start their chats only once this one exists to link back to.
+      handOff && handOffs
+        ? async () => withFiles.note(await handOffs.handOff(key, key, handOff))
+        : undefined,
+    );
+
+    // A chat from a pull request links its ticket too, as the agent would, without waiting on
+    // GitHub; one it can't read just stays without.
+    if (pullRequest && !linkedTicket)
+      void options.linkPullTicket?.(key, pullRequest.url).catch((error: unknown) => {
+        logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
+      });
+
+    return started;
+  };
+
+export type ChatStarter = ReturnType<typeof createChatStarter>;

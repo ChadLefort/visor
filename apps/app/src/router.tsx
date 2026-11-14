@@ -1,0 +1,79 @@
+import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { createRouter } from '@tanstack/react-router';
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { ApiError } from '@visor/ui/api';
+
+import { getNonce } from '@/lib/nonce.server';
+import { SESSION_KEY } from '@/web/data/query-keys';
+import { watchChunkLoads } from '@/web/router/new-build';
+import { RouteError, RouteNotFound, RoutePending } from '@/web/router/RouteStates';
+
+import { routeTree } from './routeTree.gen';
+
+const requestNonce = createIsomorphicFn()
+  .server(() => getNonce())
+  .client(() => undefined);
+
+// The desktop window stays visible behind other apps, so switching back to it is a window focus
+// rather than a visibility change. Either one reads stale queries again.
+focusManager.setEventListener((handleFocus) => {
+  if (typeof window === 'undefined') return undefined;
+
+  const refocus = () => handleFocus();
+
+  window.addEventListener('focus', refocus);
+  document.addEventListener('visibilitychange', refocus);
+
+  return () => {
+    window.removeEventListener('focus', refocus);
+    document.removeEventListener('visibilitychange', refocus);
+  };
+});
+
+// From the first load on, since a page served before an update fails on its own first import.
+watchChunkLoads();
+
+export const getRouter = () => {
+  const handleAuthError = (error: Error) => {
+    if (error instanceof ApiError && error.status === 401)
+      queryClient.setQueryData(SESSION_KEY, { authenticated: false, requiresAuth: true });
+  };
+
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: handleAuthError }),
+    mutationCache: new MutationCache({ onError: handleAuthError }),
+    defaultOptions: {
+      queries: {
+        staleTime: 10_000,
+        retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+      },
+      mutations: { retry: false },
+    },
+  });
+
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    scrollRestoration: true,
+    // The page scrolls in the main column, not the window, so a new page starts that at the top
+    // and Back puts it where it was. Kept by path, so a tab or filter in the URL leaves it alone.
+    scrollToTopSelectors: ['window', '#main-content'],
+    getScrollRestorationKey: (location) => location.pathname,
+    // Hovering or touching a link loads its route's code and starts its data. Queries keep the
+    // data, so the router keeps none of its own.
+    defaultPreload: 'intent',
+    defaultPreloadStaleTime: 0,
+    defaultPendingComponent: RoutePending,
+    defaultPendingMs: 300,
+    defaultErrorComponent: RouteError,
+    defaultNotFoundComponent: RouteNotFound,
+    ssr: { nonce: requestNonce() },
+  });
+};
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof getRouter>;
+    server: { requestContext: { clientAddress: string | undefined } };
+  }
+}

@@ -1,0 +1,79 @@
+import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
+import { IconButton } from '@visor/ui/controls';
+import { FileDiff, Maximize2, Minimize2, X } from 'lucide-react';
+import { type FC, lazy, Suspense, useState } from 'react';
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+
+import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import '@visor/editor/code-view/assets/diff.css';
+
+const DiffViewer = lazy(() =>
+  import('./DiffViewer').then((module) => ({ default: module.DiffViewer })),
+);
+
+type DiffDialogProps = {
+  ticketKey: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export const DiffModal: FC<DiffDialogProps & { file?: string }> = ({
+  ticketKey,
+  file,
+  isOpen,
+  onOpenChange,
+}) => {
+  const [expanded, setExpanded] = useState(true);
+
+  const setOpen = (open: boolean) => {
+    setExpanded(true);
+    onOpenChange(open);
+  };
+
+  return (
+    <ModalOverlay
+      isOpen={isOpen}
+      onOpenChange={setOpen}
+      className={`diff-overlay${expanded ? ' diff-overlay-expanded' : ''}`}
+      isDismissable
+    >
+      <Modal className="diff-modal">
+        <Dialog className="diff-dialog diff-window" data-diff-window>
+          <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
+          <div className="expanded-view-content">
+            <header className="diff-heading">
+              <div>
+                <Heading slot="title">Changes</Heading>
+                <span className="mono">{ticketKey}</span>
+              </div>
+              <div className="diff-window-actions">
+                <IconButton
+                  label={expanded ? 'Restore diff size' : 'Expand diff'}
+                  aria-pressed={expanded}
+                  onPress={() => setExpanded(!expanded)}
+                >
+                  {expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+                </IconButton>
+                <IconButton label="Close diff" slot="close">
+                  <X size={22} />
+                </IconButton>
+              </div>
+            </header>
+            <Suspense fallback={<DiffSkeleton label="Loading diff viewer" />}>
+              <DiffViewer ticketKey={ticketKey} file={file} />
+            </Suspense>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+};
+
+export const DiffDialog: FC<DiffDialogProps> = (props) => (
+  <>
+    <IconButton label="View diff" onPress={() => props.onOpenChange(true)}>
+      <FileDiff size={18} />
+    </IconButton>
+    <DiffModal {...props} />
+  </>
+);

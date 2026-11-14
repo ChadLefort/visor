@@ -1,0 +1,32 @@
+import type { Context } from '@earendil-works/chord';
+import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
+import type { ToolName } from '@visor/shared/tool-catalog';
+
+import { readOwner } from './documents';
+
+/**
+ * Tools that act for the item or need the owner's attention, which only a primary conversation has.
+ * A subagent is made without them. Each still refuses a subagent's call, as one made before they
+ * were left out still has them, and says what to do instead.
+ */
+export const PRIMARY_ONLY = {
+  stage_report: 'Only the primary reports the stage. End your turn with your findings as text.',
+  return_to_stage:
+    'Only the primary goes back to an earlier stage. End your turn and say in your answer which stage the work should go back to, and why.',
+  prepare_workspace:
+    'Only the primary prepares the workspace. End your turn and say in your answer that the work needs a prepared worktree or services.',
+  ask_question:
+    'Only the primary asks the owner. End your turn with the question and its choices in your answer.',
+  start_chat:
+    'Only the primary starts chats. End your turn and say in your answer what the chat should do.',
+  tidy_up: 'Only the main conversation tidies its panels.',
+} as const satisfies Partial<Record<ToolName, string>>;
+
+export const refuseSubagent = async (
+  read: DocumentReader,
+  id: ConversationId,
+  tool: keyof typeof PRIMARY_ONLY,
+  context: Context,
+) => {
+  if ((await readOwner(read, id, context)) !== id) throw new Error(PRIMARY_ONLY[tool]);
+};

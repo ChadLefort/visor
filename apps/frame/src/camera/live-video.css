@@ -1,0 +1,11 @@
+/* The button over a camera's video when the browser wants a touch before it plays. */
+
+.camera-play {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--text);
+  font-size: 24px;
+}

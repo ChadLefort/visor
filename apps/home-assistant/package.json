@@ -1,0 +1,15 @@
+{
+  "name": "@visor/home-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "python3 tooling/check.py custom_components/visor",
+    "copy": "bun tooling/copy.ts",
+    "typecheck": "bun --check --tsconfig-override tsconfig.json",
+    "test": "cd ../.. && bun test apps/home-assistant/"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4"
+  }
+}

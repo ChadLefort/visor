@@ -1,0 +1,398 @@
+import type { Context } from '@earendil-works/chord';
+import { StringEnum } from '@earendil-works/pi-ai';
+import { configure, defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
+import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github';
+import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { toolRegistration } from '@visor/shared/tool-catalog';
+import { hasStages, isChat, type WorkspaceRuntime } from '@visor/shared/types';
+import {
+  MANAGED_RESTART_GUIDANCE,
+  STAGE_ID,
+  STAGE_ID_LIMIT,
+  STAGE_LIMIT,
+} from '@visor/shared/workflow-config';
+import { stageRefusal } from '@visor/shared/workflow-policy';
+
+import { cliExecutable } from '@/server/cli/executable';
+import { textOutput } from '@/server/tools/text-output';
+import type { Workspaces } from '@/server/workspaces/managed';
+
+import { clearCompletedTodos, openTodosReminder } from './checklist';
+import {
+  ItemDoc,
+  readOwnedItem,
+  readOwner,
+  requireItem,
+  type StoredItem,
+  TodosDoc,
+  WorkspaceDoc,
+} from './documents';
+import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
+import { switchPull } from './pulls';
+import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
+import { type ReadWorkflow, recordStageReport } from './transitions';
+
+const text = (maxLength: number) => str({ minLength: 1, maxLength });
+
+/** A stage by its id, as long as the workflow lets one be. */
+export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
+
+export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
+  defineTool({
+    ...toolRegistration('stage_report'),
+    description:
+      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need, or set noChangeNeeded when the ticket needs no code change.',
+    parameters: obj({
+      stage: stageId,
+      outcome: StringEnum(['completed', 'blocked'] as const),
+      summary: text(6000),
+      blockers: opt(arr(text(2000), { maxItems: 20 })),
+      skipStages: opt(arr(stageId, { maxItems: STAGE_LIMIT })),
+      noChangeNeeded: opt(bool()),
+    }),
+    replay: 'safe',
+    execute: async (args, api, context) => {
+      await refuseSubagent(api, api.conversationId, 'stage_report', context);
+
+      const workflow = await readWorkflow();
+
+      const { reply, ends } = await api.commit(async (tx) => {
+        const item = await requireItem(tx, api.conversationId);
+        const working = await backgroundAgentsWorking(tx, api.conversationId);
+
+        if (working.length)
+          return {
+            reply: `Not recorded yet: ${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. End your turn to wait; each report arrives as a message. Then report the stage.`,
+            ends: false,
+          };
+
+        const reminder =
+          args.outcome === 'completed'
+            ? await openTodosReminder(tx, api.conversationId, item)
+            : undefined;
+
+        if (reminder) return { reply: reminder, ends: false };
+
+        return recordStageReport(item, args, workflow);
+      }, context);
+
+      return {
+        output: [{ type: 'text' as const, text: reply }],
+        ...(ends ? { control: { terminate: true as const } } : {}),
+      };
+    },
+  });
+
+type LinkInput = {
+  kind: 'ticket' | 'pull_request' | 'url' | 'container';
+  target: string;
+  title?: string;
+  remove?: boolean;
+};
+
+const updateResourceLink = (item: StoredItem, args: LinkInput & { kind: 'url' | 'container' }) => {
+  const { kind, target, title, remove } = args;
+
+  if (kind === 'url') {
+    const url = URL.parse(target);
+
+    if (!url || !['http:', 'https:'].includes(url.protocol))
+      throw new Error('Give an http(s) URL.');
+  } else if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(target)) {
+    throw new Error('Give a Docker container or Compose project name.');
+  }
+
+  const links = (item.links ?? []).filter((link) => link.kind !== kind || link.target !== target);
+
+  if (!remove) links.push({ kind, target, ...(title ? { title } : {}) });
+
+  item.links = links.slice(-12);
+
+  return `${remove ? 'Removed' : 'Linked'} ${target}.`;
+};
+
+const updateLink = (item: StoredItem, args: LinkInput) => {
+  const { kind, target, title, remove } = args;
+
+  if (remove && (kind === 'ticket' || kind === 'pull_request'))
+    throw new Error('Only URL and container links can be removed with this tool.');
+
+  if (kind === 'ticket') {
+    if (!JIRA_KEY.test(target) || target.length > 40) throw new Error('Give a Jira ticket key.');
+
+    item.linkedTicket = { key: target, ...(title ? { summary: title } : {}) };
+
+    return `Linked ${target}.`;
+  }
+
+  if (kind === 'pull_request') {
+    const match = target.match(PULL_REQUEST_IN_TEXT);
+
+    if (!match) throw new Error('Give a github.com pull request URL.');
+
+    switchPull(item, { number: Number(match[3]), url: match[0] });
+
+    return `Linked pull request #${match[3]}.`;
+  }
+
+  return updateResourceLink(item, { kind, target, title, remove });
+};
+
+export const linkTool = defineTool({
+  ...toolRegistration('link'),
+  description:
+    'Link a Jira ticket, GitHub pull request, http(s) URL or Docker container/Compose project to this item. Ticket replaces the linked ticket; pull_request selects the current PR and keeps earlier PRs. Optional title labels a link or supplies the ticket summary. URL and container links keep the newest 12; linking again updates the title. Use remove only for URL or container links. Managed services and containers appear automatically.',
+  parameters: obj({
+    kind: StringEnum(['ticket', 'pull_request', 'url', 'container'] as const),
+    target: text(2048),
+    title: opt(text(300)),
+    remove: opt(bool()),
+  }),
+  replay: 'safe',
+  execute: async (args, api, context) => {
+    const owner = await readOwner(api, api.conversationId, context);
+
+    const reply = await api.commit(async (tx) => {
+      const item = await requireItem(tx, owner);
+      const result = updateLink(item, args);
+
+      item.updatedAt = new Date().toISOString();
+
+      return result;
+    }, context);
+
+    return textOutput(reply);
+  },
+});
+
+export const askQuestionTool = defineTool({
+  ...toolRegistration('ask_question'),
+  description:
+    'Ask the owner one question with a few short answers to pick from, then stop and wait. Their answer arrives as the next message. They can always type their own answer, so leave out an "Other" option. Use it when a choice is theirs to make; keep blockers for `stage_report`.',
+  parameters: obj({
+    question: text(1000),
+    options: arr(obj({ label: text(120), description: opt(text(300)) }), {
+      minItems: 2,
+      maxItems: 6,
+    }),
+  }),
+  replay: 'safe',
+  execute: async (args, api, context) => {
+    await refuseSubagent(api, api.conversationId, 'ask_question', context);
+
+    const labels = new Set(args.options.map((option) => option.label.trim().toLowerCase()));
+
+    if (labels.size !== args.options.length) throw new Error('Give each option a different label.');
+
+    return {
+      output: [
+        { type: 'text', text: 'Asked the owner. Stop here; their answer is the next message.' },
+      ],
+      control: { terminate: true },
+    };
+  },
+});
+
+export const tidyUpTool = defineTool({
+  ...toolRegistration('tidy_up'),
+  description:
+    "Clear finished work from the panels above the conversation: completed checklist items, the owner's included, and subagents that are done and whose reports you've read. Pending items and running subagents stay, and subagents' conversations and reports stay in the history. Use it when those panels have filled with old work, like after a stage or between parts of a stack.",
+  parameters: obj({
+    checklist: opt(bool({ description: 'Clear completed checklist items. Default true.' })),
+    agents: opt(bool({ description: 'Clear finished subagents. Default true.' })),
+  }),
+  replay: 'safe',
+  execute: async (args, api, context) => {
+    const owner = await readOwner(api, api.conversationId, context);
+
+    // A subagent's panels are its primary's, so it leaves them alone.
+    if (owner !== api.conversationId) throw new Error(PRIMARY_ONLY.tidy_up);
+
+    const cleared = await api.commit(async (tx) => {
+      let todos = 0;
+
+      if (args.checklist !== false) {
+        todos = clearCompletedTodos(await tx.doc(TodosDoc, owner));
+      }
+
+      const agents = args.agents === false ? 0 : await clearFinishedAgents(tx, owner);
+
+      return { todos, agents };
+    }, context);
+
+    return {
+      output: [
+        {
+          type: 'text',
+          text: `Cleared ${countText(cleared.todos, 'completed checklist item')} and ${countText(cleared.agents, 'finished subagent')}.`,
+        },
+      ],
+    };
+  },
+});
+
+// Preparing a workspace runs the managed CLI, the repository's Git hooks and its installs on the
+// host, outside the sandbox, so a sandboxed chat can't reach either tool.
+const refuseSandboxed = (item: { sandboxed?: boolean }) => {
+  if (item.sandboxed)
+    throw new Error("A sandboxed chat can't prepare a workspace or its services.");
+};
+
+const listServicesTool = (workspaces: () => Workspaces) =>
+  defineTool({
+    ...toolRegistration('list_services'),
+    description:
+      'List the local dev services this repository can run in a worktree, with their dependencies.',
+    parameters: obj({}),
+    replay: 'safe',
+    execute: async (_args, api, context) => {
+      const { item } = await readOwnedItem(api, api.conversationId, context);
+
+      if (!item?.sourceRepo) throw new Error('This ticket has no repository.');
+
+      refuseSandboxed(item);
+
+      if (item.plainFolder)
+        throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+
+      const services = await workspaces().listServices(item.sourceRepo, context);
+
+      return textOutput(JSON.stringify(services, null, 2));
+    },
+  });
+
+const workspaceReport = (
+  prepared: Awaited<ReturnType<Workspaces['prepare']>>,
+  executable: string,
+) => {
+  const services = prepared.services.length
+    ? [
+        'Dev servers running (use these URLs, not the default ports):',
+        ...prepared.services.map(
+          (service) =>
+            `- ${service.service}: ${service.origin}${service.local ? ` (also ${service.local})` : ''}`,
+        ),
+        'Their env files and logs (`managed-<service>.log` in `git rev-parse --absolute-git-dir`) are already set up.',
+      ]
+    : ['No dev servers are running.'];
+
+  return [
+    `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
+    ...(prepared.mode === 'container'
+      ? [
+          'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate bash calls on the host.',
+        ]
+      : []),
+    ...services,
+    `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
+    "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Call `prepare_workspace` once for setup; calling it again can stop and start services and reassign their ports.",
+    ...(prepared.mode === 'container'
+      ? [
+          `Run this executable with \`managed status\`, \`managed start\` or \`managed stop\` in a bash call of its own, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then start.`,
+        ]
+      : [
+          `Use this executable without asking again, with arguments \`managed status\`, \`managed start\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. Start also needs \`services\` IDs from \`list_services\`.`,
+          'Restart preserves the managed environment, recorded ports and URLs; stop/start may assign new ports. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
+          MANAGED_RESTART_GUIDANCE,
+        ]),
+    'Ordinary `visor api dev` does not automatically load `.env.worktree.local`; use managed recovery.',
+    ...prepared.notes,
+    'Your working directory is now the worktree.',
+  ].join('\n');
+};
+
+// The owner asked for a runtime in words rather than in the app; it's theirs until a worktree exists.
+const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context: Context) =>
+  api.commit(async (tx) => {
+    const item = await requireItem(tx, api.conversationId);
+    const workspace = await tx.doc(WorkspaceDoc, api.conversationId);
+    const current = workspace.mode ?? 'host';
+
+    // A claim without a branch is a prepare that never finished, not a worktree.
+    if (workspace.workspace && workspace.branch && current !== runtime)
+      throw new Error(
+        `This worktree already runs on ${current === 'host' ? 'the host' : 'a dev container'}; its runtime is fixed once it exists.`,
+      );
+
+    item.workspaceRuntime = runtime;
+  }, context);
+
+const prepareWorkspaceTool = (
+  workspaces: () => Workspaces,
+  readWorkflow: ReadWorkflow,
+  executable?: string,
+) =>
+  defineTool({
+    ...toolRegistration('prepare_workspace'),
+    description:
+      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
+    parameters: obj({
+      branch: str({ pattern: BRANCH_NAME.source }),
+      services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
+      runtime: opt(StringEnum(['host', 'container'] as const)),
+    }),
+    execute: async (args, api, context) => {
+      await refuseSubagent(api, api.conversationId, 'prepare_workspace', context);
+
+      const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
+
+      if (!item?.sourceRepo) throw new Error('This ticket has no repository.');
+
+      refuseSandboxed(item);
+
+      if (item.plainFolder)
+        throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+
+      const refusal = hasStages(item)
+        ? stageRefusal(item, 'prepareWorkspace', await readWorkflow())
+        : undefined;
+
+      if (refusal) throw new Error(refusal);
+
+      if (args.runtime) await chooseRuntime(api, args.runtime, context);
+
+      const prepared = await workspaces().prepare(
+        api.conversationId,
+        {
+          key: item.key,
+          sourceRepo: item.sourceRepo,
+          branch: args.branch,
+          services: args.services,
+        },
+        (step) => api.output(`${step}…\n`),
+        context,
+      );
+
+      await api.commit(async (tx) => {
+        const current = await requireItem(tx, api.conversationId);
+
+        current.workspace = prepared.workspace;
+        current.branch = prepared.branch;
+        current.workspaceRuntime = prepared.mode;
+
+        if (isChat(current)) current.workspaceMode = 'worktree';
+
+        current.updatedAt = new Date().toISOString();
+        await configure(tx, api.conversationId, { cwd: prepared.workspace });
+      }, context);
+
+      return {
+        output: [
+          {
+            type: 'text',
+            text: workspaceReport(prepared, executable ?? cliExecutable()),
+          },
+        ],
+      };
+    },
+  });
+
+/** `executable` is a test's stand-in for Visor's own CLI. */
+export const createWorkspaceTools = (
+  workspaces: () => Workspaces,
+  readWorkflow: ReadWorkflow,
+  executable?: string,
+) => [listServicesTool(workspaces), prepareWorkspaceTool(workspaces, readWorkflow, executable)];
+
+const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

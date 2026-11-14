@@ -1,0 +1,402 @@
+.finder-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--overlay-tint);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+}
+
+/* The command palette, widened for a preview: one panel split by dividers. Big enough that the
+   preview shows a good stretch of the file, and never past the window. */
+.finder {
+  width: min(100%, 1760px);
+  height: min(100%, 1080px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.finder-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: none;
+}
+
+.finder-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.finder-header .code-folder-select {
+  margin-left: auto;
+}
+
+.finder-close {
+  flex-shrink: 0;
+}
+
+.finder-prompt {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block: 1px solid var(--border-subtle);
+  color: var(--muted);
+}
+
+.finder-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.finder-search input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  outline: none;
+}
+
+/* With nothing above it, it meets the modal's corners, and its focus ring has to follow them. */
+.finder-dialog > .finder-prompt:first-child {
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+
+/* Normal mode moves through results, so the prompt shows no text cursor. */
+.finder-prompt[data-vim-mode='normal'] input {
+  caret-color: transparent;
+}
+
+.finder-search input::placeholder {
+  color: var(--dim);
+}
+
+.finder-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.finder-count {
+  flex-shrink: 0;
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+
+.finder-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.finder-results {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.finder-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2);
+  outline: none;
+}
+
+.finder-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 6px var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font: var(--text-sm) / 1.6 var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.finder-row[data-hovered] {
+  color: var(--text);
+}
+
+.finder-row[data-selected] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.finder-name {
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+.finder-directory,
+.finder-location {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+}
+
+.finder-location {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+
+.finder-location .finder-name {
+  color: var(--muted);
+}
+
+.finder-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.finder-text mark {
+  background: none;
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* A problem's severity. */
+.finder-text[data-tone='danger'] mark {
+  color: var(--danger);
+}
+
+.finder-text[data-tone='warning'] mark {
+  color: var(--warning);
+}
+
+/* VS Code Dark Plus git decorations, matching the file tree. */
+.finder-name[data-status='modified'] {
+  color: var(--git-modified);
+}
+
+.finder-name[data-status='added'],
+.finder-name[data-status='untracked'],
+.finder-name[data-status='renamed'] {
+  color: var(--git-added);
+}
+
+.finder-name[data-status='deleted'] {
+  color: var(--git-deleted);
+}
+
+.finder-empty,
+.finder-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.finder-error {
+  color: var(--danger);
+}
+
+.finder-preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.finder-preview-path {
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--dim);
+  font: var(--text-xs) / 1.6 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder-preview-message {
+  flex-shrink: 0;
+  max-height: 40%;
+  margin: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
+  font: var(--text-sm) / 1.6 var(--mono);
+  white-space: pre-wrap;
+}
+
+.finder-preview > .code-file {
+  flex: 1;
+}
+
+.finder-preview > .loading,
+.finder-preview > .code-unavailable {
+  margin: auto;
+}
+
+.finder-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.finder-keys kbd {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+@media (max-width: 760px) {
+  /* At the top, so sized to what the keyboard leaves, it ends where the keyboard starts. */
+  .finder-overlay {
+    align-items: flex-start;
+    padding: 0;
+  }
+
+  .finder {
+    width: 100%;
+    height: var(--visual-viewport-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .finder-header {
+    padding: max(var(--space-4), var(--safe-top)) var(--space-3) var(--space-3);
+  }
+
+  /* Search type and close share the top row, then how it matches and where, each its own row. */
+  .finder-match {
+    display: flex;
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .finder-match .segment {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* The list's own padding brings them in line with the search icon. */
+  .finder-empty,
+  .finder-error {
+    padding-inline: var(--space-1);
+  }
+
+  .finder-header .code-folder-select {
+    flex: 1 1 100%;
+    order: 2;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .finder-header .code-folder-trigger {
+    width: 100%;
+  }
+
+  .finder-close {
+    margin-left: auto;
+  }
+
+  .finder-prompt {
+    padding-inline: var(--space-3);
+  }
+
+  .finder-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finder-results {
+    border-right: 0;
+  }
+
+  .finder-list {
+    padding-bottom: max(var(--space-2), var(--safe-bottom));
+  }
+
+  .finder-preview,
+  .finder-keys {
+    display: none;
+  }
+
+  /* A phone can't fit a path beside its name, so it goes underneath, whole. */
+  .finder-row {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    line-height: 1.3;
+  }
+
+  .finder-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .finder-directory,
+  .finder-location {
+    flex-shrink: 1;
+    max-width: none;
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .finder-prompt .vim-mode {
+    display: none;
+  }
+
+  .finder-count {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+  }
+}
+
+@media (pointer: coarse) {
+  .finder-row {
+    min-height: 44px;
+  }
+}
+
+/* A short list with nothing to preview, as tall as it needs. */
+.finder.finder-compact {
+  width: min(100%, 560px);
+  height: auto;
+  max-height: min(100%, 420px);
+}
+
+.finder-compact .finder-dialog {
+  max-height: min(100dvh - 2 * var(--space-4), 420px);
+}
+
+.finder-compact .finder-list {
+  overflow-y: auto;
+  padding-bottom: var(--space-2);
+}

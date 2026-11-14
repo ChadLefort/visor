@@ -1,0 +1,342 @@
+.todos-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-6);
+  width: min(100%, 760px);
+  min-width: 0;
+  min-height: 0;
+  margin: 0 auto;
+  overflow: auto;
+}
+.todos-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.todos-empty,
+.todo-group-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--dim);
+}
+.todos-empty {
+  padding-block: var(--space-6);
+  text-align: center;
+}
+.todos-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.todo-capture-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.todo-capture-form > .field {
+  flex: 1;
+  min-width: 0;
+}
+.todo-capture {
+  --capture-height: 48px;
+  --vim-mode-width: 64px;
+}
+.todo-capture-form input {
+  min-height: var(--capture-height);
+  font-size: var(--text-md);
+}
+.todo-capture-submit {
+  width: var(--capture-height);
+  min-width: var(--capture-height);
+  height: var(--capture-height);
+}
+.todo-capture-bone {
+  height: var(--capture-height);
+  margin-block: 0;
+}
+/* Inset, the add button sits inside the field's end, so the field spans the card. */
+.todo-capture[data-inset] .todo-capture-form {
+  position: relative;
+}
+.todo-capture[data-inset] .todo-capture-form input {
+  padding-inline-end: var(--capture-height);
+}
+.todo-capture[data-inset] .todo-capture-submit {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: calc(var(--capture-height) - 8px);
+  min-width: calc(var(--capture-height) - 8px);
+  height: calc(var(--capture-height) - 8px);
+}
+/* The Vim mode sits inside the field's end, before the add button when that's inset. */
+.todo-capture-form > .field {
+  position: relative;
+}
+.todo-capture-form .vim-mode {
+  position: absolute;
+  top: calc(var(--capture-height) / 2);
+  right: var(--space-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.todo-capture-form input[data-vim] {
+  padding-inline-end: calc(var(--space-3) + var(--vim-mode-width));
+}
+.todo-capture[data-inset] .todo-capture-form .vim-mode {
+  right: var(--capture-height);
+}
+.todo-capture[data-inset] .todo-capture-form input[data-vim] {
+  padding-inline-end: calc(var(--capture-height) + var(--vim-mode-width));
+}
+.todo-capture [role='alert'] {
+  margin-top: var(--space-2);
+}
+.todo-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.todo-group h2,
+.todo-day h3 {
+  margin: 0;
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.todo-group[data-group='today'] h2 {
+  color: var(--text);
+  font-size: var(--text-md);
+}
+.todo-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.todo-day h3 {
+  color: var(--dim);
+  font-weight: 500;
+}
+.todo-completed .ticket-heading-toggle {
+  align-self: flex-start;
+  padding-inline: var(--space-3);
+}
+.todo-rows {
+  display: flex;
+  flex-direction: column;
+  /* Tinted rows, like two overdue ones, read as one block without it. */
+  gap: var(--space-1);
+  outline: none;
+}
+.todo-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  outline: none;
+}
+.todo-row[data-hovered] {
+  background: var(--surface-hover);
+}
+.todo-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.todo-row[data-dragging] {
+  opacity: 0.5;
+}
+.todo-row[data-overdue] {
+  background: var(--warning-soft);
+}
+.todo-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+.todo-row-title {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.todo-row[data-done] .todo-row-title {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.todo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.todo-chips:empty {
+  display: none;
+}
+.todo-chips :is([role='alert'], .instance-unanswered) {
+  flex-basis: 100%;
+}
+.todo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+.todo-chip > span {
+  overflow: hidden;
+  max-width: 28ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-chip .ticket-status-icon {
+  display: inline-flex;
+}
+.todo-chip[data-tone='warning'] {
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+.todo-chip[data-tone='accent'] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:is(button, a).todo-chip {
+  cursor: pointer;
+}
+/* Every chip, so a to-do's chips stay one height when some open something and some don't. */
+@media (pointer: coarse) {
+  .todo-chip {
+    min-height: 44px;
+  }
+}
+:is(button, a).todo-chip:is([data-hovered], :hover) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+:is(button, a).todo-chip:is([data-focus-visible], :focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.todo-drag {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  margin-top: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--dim);
+  cursor: grab;
+  opacity: 0;
+}
+.todo-row:is([data-hovered], [data-focus-visible], :focus-within) .todo-drag {
+  opacity: 1;
+}
+.todo-drag[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.todo-drop-indicator {
+  outline: none;
+}
+.todo-drop-indicator[data-drop-target] {
+  height: 2px;
+  margin-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+@media (hover: none) {
+  .todo-drag {
+    opacity: 0.6;
+  }
+}
+@media (max-width: 760px) {
+  .todos-page {
+    gap: var(--space-5);
+    padding: var(--space-4);
+  }
+  .todo-row {
+    min-height: 44px;
+    padding-inline: var(--space-1);
+  }
+  .todo-drag {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+  }
+}
+.todo-completion {
+  display: contents;
+}
+/* Always there, so a screen reader hears what's put in it; empty, it leaves the flow and its gap. */
+.todo-completion-status {
+  margin: 0;
+  color: var(--muted);
+}
+.todo-completion-status:empty {
+  position: absolute;
+}
+.todo-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.todo-check {
+  color: var(--muted);
+}
+.todo-check-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-xs);
+}
+.todo-check-box svg {
+  visibility: hidden;
+}
+.todo-check[data-selected] .todo-check-box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.todo-check[data-selected] svg {
+  visibility: visible;
+}
+.todo-scope {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.todo-recurrence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.todo-recurrence .segmented {
+  flex-wrap: wrap;
+}
+
+/* Show more sits centred under the last completed to-do. */
+.todos-more {
+  display: block;
+  margin: var(--space-2) auto var(--space-3);
+}

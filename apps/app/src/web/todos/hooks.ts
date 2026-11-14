@@ -1,0 +1,164 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { withChat } from '@visor/shared/links';
+import type { Todo, TodoEdit, TodoInput, TodoMove, TodoRevision } from '@visor/shared/todo-list';
+import { call } from '@visor/ui/api';
+import { toast } from '@visor/ui/toast';
+import { hc } from 'hono/client';
+
+import type { TodosApp } from '@/server/todos/route';
+import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
+import { writeAction } from '@/web/data/write-action';
+import { invalidatePlanning } from '@/web/planning/queries';
+
+import { cachedTodo, placeTodo } from './data';
+import { reorder } from './reorder';
+
+type TodoCommand =
+  | { action: 'create'; input: TodoInput }
+  | { action: 'edit'; input: TodoEdit }
+  | { action: 'complete'; input: TodoRevision }
+  | { action: 'reopen'; input: TodoRevision };
+
+const todos = hc<TodosApp>('/api').todos;
+
+const todoWriteKey = (id: string) => ['todo-write', id] as const;
+
+const runCommand = (id: string, command: TodoCommand): Promise<Todo> => {
+  switch (command.action) {
+    case 'create':
+      return call(todos.$post({ json: command.input }));
+    case 'edit':
+      return call(todos[':id'].edit.$post({ param: { id }, json: command.input }));
+    case 'complete':
+      return call(todos[':id'].complete.$post({ param: { id }, json: command.input }));
+    case 'reopen':
+      return call(todos[':id'].reopen.$post({ param: { id }, json: command.input }));
+  }
+};
+
+/** Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. */
+export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> =>
+  call(
+    todos[':id'].edit.$post({
+      param: { id: todo.id },
+      json: {
+        title: todo.title,
+        notes: todo.notes,
+        dueAt: todo.dueAt,
+        timeZone: todo.timeZone,
+        repeat: todo.repeat,
+        urls: todo.urls,
+        conversationKeys: withChat(todo.conversationKeys, key, set),
+        revision: todo.revision,
+      },
+    }),
+  );
+
+const useSettled = () => {
+  const client = useQueryClient();
+
+  return () => {
+    void refreshDashboard(client, { streamed: true });
+
+    return invalidatePlanning(client);
+  };
+};
+
+export const useTodoActions = (id = 'new') => {
+  const client = useQueryClient();
+  const settled = useSettled();
+
+  const mutation = useMutation({
+    mutationKey: todoWriteKey(id),
+    retry: false,
+    mutationFn: (command: TodoCommand) => runCommand(id, command),
+    onSuccess: (todo, command) => {
+      const before =
+        command.action === 'create'
+          ? undefined
+          : cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), todo.id);
+
+      placeTodo(client, { id: todo.id, todo, before });
+    },
+    onSettled: settled,
+  });
+
+  return { ...mutation, pending: mutation.isPending, submit: writeAction(mutation.mutateAsync) };
+};
+
+export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
+  const client = useQueryClient();
+  const settled = useSettled();
+
+  const mutation = useMutation({
+    mutationKey: todoWriteKey(id),
+    retry: false,
+    mutationFn: (input: TodoRevision) =>
+      call(todos[':id'].delete.$post({ param: { id }, json: input })),
+    onSuccess: () => {
+      const before = cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), id);
+
+      placeTodo(client, { id, before });
+      onDeleted?.(id);
+    },
+    onSettled: settled,
+  });
+
+  return {
+    ...mutation,
+    pending: mutation.isPending,
+  };
+};
+
+/** "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. */
+export const useStartTodoWorkflow = (id: string) => {
+  const client = useQueryClient();
+  const settled = useSettled();
+
+  const mutation = useMutation({
+    mutationKey: todoWriteKey(id),
+    retry: false,
+    mutationFn: (input: TodoRevision) =>
+      call(todos[':id'].start.$post({ param: { id }, json: input })),
+    onSuccess: ({ todo }) => {
+      placeTodo(client, { id: todo.id, todo, before: todo });
+    },
+    // No Try again: starting is work, and Start as workflow is still in the menu.
+    onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
+    onSettled: settled,
+  });
+
+  return { ...mutation, submit: writeAction(mutation.mutateAsync) };
+};
+
+/** Moves a to-do in the owner's order, showing the new order straight away. */
+export const useMoveTodo = () => {
+  const client = useQueryClient();
+  const settled = useSettled();
+
+  const reordered = (list: Todo[]) =>
+    updateDashboard(client, (dashboard) => ({ ...dashboard, todos: list }));
+
+  const mutation = useMutation({
+    mutationKey: ['todo-move'],
+    retry: false,
+    mutationFn: ({ id, ...input }: TodoMove & { id: string }) =>
+      call(todos[':id'].move.$post({ param: { id }, json: input })),
+    onMutate: ({ id, beforeId }) => {
+      const list = client.getQueryData<Dashboard>(DASHBOARD_KEY)?.todos;
+
+      if (list) reordered(reorder(list, id, beforeId));
+    },
+    onSuccess: reordered,
+    // Reading the list again puts the to-do back where it was.
+    onError: (error) => toast.error("Couldn't move the to-do", { error }),
+    onSettled: settled,
+  });
+
+  return {
+    pending: mutation.isPending,
+    move: (id: string, beforeId: string | null) => mutation.mutate({ id, beforeId }),
+  };
+};

@@ -1,0 +1,152 @@
+import { expect, it } from 'bun:test';
+
+import type { LiveTool, Message } from '@visor/shared/types';
+
+import {
+  batchKinds,
+  batchState,
+  batchSummary,
+  timelineItems,
+  workingSummary,
+} from './tool-batches';
+
+const pi = (id: string): Message => ({ id, role: 'assistant', text: 'Reply' });
+
+const call = (id: string, toolName = 'bash', extra: Partial<Message> = {}): Message => ({
+  id,
+  role: 'tool',
+  text: 'output',
+  toolCallId: id,
+  toolName,
+  toolPhase: 'result',
+  ...extra,
+});
+
+const live = (id: string): LiveTool =>
+  ({ id, name: 'bash', arguments: '{}', output: '' }) as LiveTool;
+
+const shape = (messages: Message[], tools: LiveTool[] = []) =>
+  timelineItems(messages, tools).map((item) =>
+    item.type === 'batch' ? item.calls.map(({ message }) => message.id) : item.message.id,
+  );
+
+it('gathers each unbroken run of calls, split by anything that is not a call', () => {
+  expect(shape([pi('a'), call('b'), call('c'), pi('d'), call('e')])).toEqual([
+    'a',
+    ['b', 'c'],
+    'd',
+    ['e'],
+  ]);
+});
+
+it('leaves out what is meant to be seen: questions, reports, images and finished attachments', () => {
+  const image = { images: [{ mimeType: 'image/png', data: 'x' }] } as Partial<Message>;
+
+  expect(
+    shape([
+      call('a'),
+      call('question', 'ask_question'),
+      call('b'),
+      call('report', 'stage_report'),
+      call('c'),
+      call('shot', 'screen_snapshot', image),
+      call('d'),
+      call('note', 'voice_note'),
+      call('e'),
+      call('artifact', 'create_artifact'),
+    ]),
+  ).toEqual([['a'], 'question', ['b'], 'report', ['c'], 'shot', ['d'], 'note', ['e'], 'artifact']);
+
+  // One that failed has nothing to show, so it's just another call.
+  expect(shape([call('a'), call('b', 'create_artifact', { error: true })])).toEqual([['a', 'b']]);
+});
+
+it('leaves suggested replies out, since they show above the composer, but not a refused call', () => {
+  expect(shape([pi('a'), call('b'), call('offer', 'suggest_replies')])).toEqual(['a', ['b']]);
+  expect(shape([call('b'), call('offer', 'suggest_replies', { error: true })])).toEqual([
+    ['b', 'offer'],
+  ]);
+});
+
+it('adds a live tool to the running batch and keeps the key once its call arrives', () => {
+  const before = timelineItems([call('a')], [live('b')]);
+  const after = timelineItems([call('a'), call('b', 'bash', { toolPhase: 'call' })], [live('b')]);
+
+  expect(before.at(-1)).toMatchObject({ type: 'batch', key: 'a' });
+  expect(shape([call('a')], [live('b')])).toEqual([['a', 'b']]);
+  expect(after.at(-1)).toMatchObject({ type: 'batch', key: 'a' });
+
+  const started = timelineItems([], [live('b')]);
+  const arrived = timelineItems([call('b', 'bash', { toolPhase: 'call' })], [live('b')]);
+
+  expect(started[0]).toMatchObject({ key: 'b' });
+  expect(arrived[0]).toMatchObject({ key: 'b' });
+});
+
+it('keeps only the batch Visor is working in open, until its reply starts or the turn ends', () => {
+  const calls = [{ message: call('a') }];
+  const turn = { last: true, running: true, streaming: false };
+
+  expect(batchState(calls, turn).working).toBe(true);
+  expect(batchState(calls, { ...turn, streaming: true }).working).toBe(false);
+  expect(batchState(calls, { ...turn, running: false }).working).toBe(false);
+  expect(batchState(calls, { ...turn, last: false }).working).toBe(false);
+  expect(
+    batchState([{ message: call('a'), liveTool: live('a') }], { ...turn, streaming: true }).working,
+  ).toBe(true);
+});
+
+it('keeps a batch open only when the turn stopped on its failure', () => {
+  const failed = [{ message: call('a') }, { message: call('b', 'bash', { error: true }) }];
+  const recovered = [{ message: call('a', 'bash', { error: true }) }, { message: call('b') }];
+  const ended = { last: true, running: false, streaming: false };
+
+  expect(batchState(failed, ended).stoppedOnFailure).toBe(true);
+  expect(batchState(recovered, ended).stoppedOnFailure).toBe(false);
+  expect(batchState(failed, { ...ended, last: false }).stoppedOnFailure).toBe(false);
+  expect(batchState(failed, { ...ended, running: true }).stoppedOnFailure).toBe(false);
+});
+
+it('sums a batch up in the order things happened', () => {
+  const summary = (...messages: Message[]) =>
+    batchSummary(messages.map((message) => ({ message })));
+
+  expect(summary(call('a'), call('b'))).toBe('Ran 2 commands');
+  expect(summary(call('a', 'web_search'), call('b', 'read'), call('c', 'read'))).toBe(
+    'Searched the web · read 2 files',
+  );
+  expect(
+    summary(call('a', 'mcp__grafana__query_loki_logs'), call('b', 'edit'), call('c', 'mystery')),
+  ).toBe('Used grafana · edited a file · used a tool');
+});
+
+it('keeps leading underscores in configured MCP server names', () => {
+  expect(batchSummary([{ message: call('a', 'mcp___private__search') }])).toBe('Used _private');
+});
+
+it('counts what a working batch has finished', () => {
+  expect(
+    workingSummary([
+      { message: call('a') },
+      { message: call('b') },
+      { message: call('c', 'bash', { toolPhase: 'call' }), liveTool: live('c') },
+    ]),
+  ).toBe('Working · 2 done');
+  expect(workingSummary([{ message: call('a', 'bash', { toolPhase: 'call' }) }])).toBe('Working');
+});
+
+it('lists the kinds of work in a batch once each, in the order they happened', () => {
+  expect(
+    batchKinds(
+      [
+        call('a', 'read'),
+        call('b', 'bash'),
+        call('c', 'read'),
+        call('d', 'edit'),
+        call('e', 'mcp__grafana__query'),
+        call('f', 'screen_click'),
+        call('g', 'mystery'),
+      ].map((message) => ({ message })),
+    ),
+  ).toEqual(['file', 'command', 'edit', 'mcp', 'web', 'other']);
+});

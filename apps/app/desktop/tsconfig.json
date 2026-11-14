@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "bun", "vite/client"],
+    "paths": {
+      "electrobun/main": ["../.hutch/devkit/api/sdks/main/index.ts"],
+      "@/*": ["../src/*"]
+    }
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/desktop/*.ts",
+    "../src/server/database/migrations/sql.d.ts",
+    "../electrobun.config.ts",
+    "../hutch.config.ts"
+  ]
+}

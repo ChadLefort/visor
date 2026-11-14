@@ -1,0 +1,321 @@
+import { getLogger } from '@logtape/logtape';
+import { readBoundedJson } from '@visor/shared/bounded-body';
+import type { FrameChat } from '@visor/shared/frame';
+import {
+  LINK_INSTANCE_HEADER,
+  LINK_SYNC_PATH,
+  LINK_VERSION,
+  type LinkedItem,
+  type LinkMember,
+} from '@visor/shared/link';
+import { ErrorSchema, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import * as z from 'zod';
+
+import { MAX_PHOTO_BYTES } from '@/server/auth/owner-photo';
+import type { SecretRow } from '@/server/database/secret-rows';
+import type { BackendRestart } from '@/server/local-backend/restart';
+
+import {
+  type Field,
+  FIELDS,
+  type Group,
+  type LinkConfig,
+  mergeShared,
+  newerGroup,
+  parseGroup,
+  parseShared,
+  type Shared,
+} from './config';
+import type { RecordKind, RecordStore } from './record-store';
+
+const logger = getLogger(['visor', 'link', 'trade']);
+
+/**
+ * Where a shared value lives on this instance. A read gives undefined while it's still the default,
+ * and writing null puts the default back. A write throws for a value it won't keep.
+ */
+export type FieldStore = { read: () => Promise<unknown>; write: (value: unknown) => Promise<void> };
+
+export type LinkOptions = {
+  row: SecretRow;
+  fields: Partial<Record<Field, FieldStore>>;
+  /** This instance's name and badge, from its settings. */
+  own: () => Promise<Omit<LinkMember, 'url'>>;
+  setInstances: (members: LinkMember[]) => Promise<void>;
+  /** A one-time sign-in for another linked instance to open this one with. */
+  issueClaim?: () => string;
+  /** What this instance has on now, for the others' sidebars. */
+  nowItems?: () => Promise<LinkedItem[]>;
+  /** A chat as this instance's wall frame would show it, for another's; none it wouldn't show. */
+  frameChat?: (key: string) => Promise<FrameChat | undefined>;
+  /** Where the to-dos and events the group can sync live here. */
+  records?: Partial<Record<RecordKind, RecordStore>>;
+  backendRestart?: BackendRestart;
+  /** Other instances; tests pass a fake. */
+  fetch?: typeof fetch;
+  now?: () => number;
+};
+
+export type LinkState = {
+  options: LinkOptions;
+  now: () => number;
+  config?: LinkConfig;
+  /** When each field's value was turned down here as invalid, so the same one isn't tried again. */
+  rejected: Map<Field, number>;
+  running: Promise<void>;
+  round?: Promise<void>;
+  /** The config as last written, so a save that changes nothing writes nothing. */
+  saved?: string;
+};
+
+const CALL_MS = 10_000;
+
+/**
+ * The largest link message, a sync carrying a full base64 owner photo plus 64 KiB for the linked
+ * group and shared preferences. Every reply from another instance is held to it.
+ */
+export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
+
+export const publicMember = ({ keyHash: _hash, ...member }: Group['members'][number]): LinkMember =>
+  member;
+
+export const others = (group: Group, self: string) =>
+  group.members.filter((member) => member.url !== self).map(publicMember);
+
+export const exchangeBody = (config: LinkConfig) => ({
+  version: LINK_VERSION,
+  group: config.group,
+  shared: config.shared,
+});
+
+const ExchangeSchema = z.object({
+  version: z.number().optional().catch(undefined),
+  group: z.unknown(),
+  shared: z.unknown().optional(),
+});
+
+export const parseExchange = (value: unknown) => {
+  const parsed = ExchangeSchema.safeParse(value);
+  const group = parsed.success ? parseGroup(parsed.data.group) : undefined;
+
+  if (!parsed.success || !group)
+    throw new WorkflowControlError('invalid-request', 'Send the linked group and shared settings.');
+
+  if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION)
+    throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
+
+  return { group, shared: parseShared(parsed.data.shared) };
+};
+
+// One change at a time, so a trade and an owner's action never write over each other.
+export const serial = <T>(state: LinkState, work: () => Promise<T>) => {
+  const next = state.running.then(work);
+
+  state.running = next.then(
+    () => {},
+    () => {},
+  );
+
+  return next;
+};
+
+// Each round saves what it traded, which is mostly what was already there.
+export const save = async (state: LinkState) => {
+  const value = JSON.stringify(state.config) ?? '';
+
+  if (value === state.saved) return;
+
+  await state.options.row.write(state.config);
+  state.saved = value;
+};
+
+/** Calls another instance, signed with this one's link key unless it's joining. */
+export const call = async (
+  state: LinkState,
+  url: string,
+  path: string,
+  body: unknown,
+  signed = true,
+  limit = LINK_BODY_BYTES,
+) => {
+  const { config } = state;
+  const signal = AbortSignal.timeout(CALL_MS);
+
+  const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(signed && config
+        ? { Authorization: `Bearer ${config.key}`, [LINK_INSTANCE_HEADER]: config.self }
+        : {}),
+    },
+    body: JSON.stringify(body),
+    signal,
+  }).catch(() => {
+    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  });
+
+  // Malformed or oversized peer JSON is rejected by the exchange schema or the failure below.
+  const value = await readBoundedJson(response.body, {
+    limit,
+    signal,
+  }).catch(() => undefined);
+
+  if (response.ok) return value;
+
+  const failure = ErrorSchema.safeParse(value);
+  // A 4xx is the other instance refusing it; anything else may be passing.
+  const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
+
+  throw new WorkflowControlError(
+    refused ? 'invalid-request' : 'unavailable',
+    failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
+  );
+};
+
+// A default nobody has changed isn't shared, so it never overrides what another one set.
+const noticeFields = async (state: LinkState, current: LinkConfig) => {
+  for (const field of FIELDS) {
+    const store = state.options.fields[field];
+
+    if (!store) continue;
+
+    const value = (await store.read()) ?? null;
+    const entry = current.shared[field];
+
+    if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value))
+      current.shared[field] = { value, at: state.now() };
+  }
+};
+
+/** Picks up what changed here since the last look, including this instance's own name and badge. */
+export const notice = async (state: LinkState, current: LinkConfig) => {
+  await noticeFields(state, current);
+
+  const own = { url: current.self, ...(await state.options.own()) };
+  const entry = current.group.members.find((member) => member.url === current.self);
+
+  if (!entry || Bun.deepEquals(publicMember(entry), own)) return;
+
+  current.group = {
+    ...current.group,
+    members: current.group.members.map((member) =>
+      member.url === current.self ? { ...own, keyHash: member.keyHash } : member,
+    ),
+    at: state.now(),
+  };
+};
+
+/** Back to standing alone, as when it's removed from the group elsewhere. */
+export const unlink = async (state: LinkState) => {
+  state.config = undefined;
+  await save(state);
+  await state.options.setInstances([]);
+};
+
+// Whether the value went in here. A storage failure is tried again on the next trade; a value this
+// instance turned down as invalid waits for a newer one.
+const install = async (state: LinkState, field: Field, entry: { value: unknown; at: number }) => {
+  if (state.rejected.get(field) === entry.at) return false;
+
+  try {
+    await state.options.fields[field]?.write(entry.value);
+    state.rejected.delete(field);
+
+    return true;
+  } catch (error) {
+    if (error instanceof RequestError && error.code === 'invalid-request')
+      state.rejected.set(field, entry.at);
+
+    logger.warning('A linked {field} could not be saved here: {reason}', {
+      field,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+
+    return false;
+  }
+};
+
+/** Takes what's newer from the other side and writes it where it lives here. */
+export const adopt = async (
+  state: LinkState,
+  current: LinkConfig,
+  remote: { group: Group; shared: Shared },
+) => {
+  current.group = newerGroup(current.group, remote.group);
+
+  const { merged, changed } = mergeShared(current.shared, remote.shared);
+  const previous = current.shared;
+
+  current.shared = merged;
+
+  for (const field of changed) {
+    const entry = merged[field];
+
+    if (entry && (await install(state, field, entry))) continue;
+
+    // Still the old value here, so it's kept as it was. Marked as taken, the unchanged value would
+    // read as a newer edit and undo the change everywhere.
+    if (previous[field]) merged[field] = previous[field];
+    else delete merged[field];
+  }
+
+  if (!current.group.members.some((member) => member.url === current.self)) return unlink(state);
+
+  await state.options.setInstances(others(current.group, current.self));
+};
+
+export const trade = async (state: LinkState, current: LinkConfig, url: string) =>
+  adopt(
+    state,
+    current,
+    parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current))),
+  );
+
+const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => {
+  // The call itself waits outside the lock, so a peer that hangs never holds up the owner's actions
+  // or another instance joining.
+  const remote = parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current)));
+
+  await serial(state, async () => {
+    if (state.config === current) await adopt(state, current, remote);
+  });
+};
+
+const tradeRound = async (state: LinkState) => {
+  const current = state.config;
+
+  if (!current) return;
+
+  await serial(state, () => notice(state, current));
+
+  const targets =
+    current.group.master === current.self
+      ? others(current.group, current.self).map((member) => member.url)
+      : [current.group.master];
+
+  for (const url of targets) {
+    if (state.config !== current) break;
+
+    await tradeWith(state, current, url).catch(() => {
+      logger.debug('A linked-instance exchange could not complete.');
+    });
+  }
+
+  await serial(state, async () => {
+    if (state.config) await save(state);
+  });
+};
+
+/**
+ * The leader trades with each of the others, and they trade with it. One at a time, each on what
+ * the last brought; an instance that's away misses this round. A round still going answers for the
+ * next one asked for.
+ */
+export const tick = (state: LinkState) => {
+  state.round ??= tradeRound(state).finally(() => {
+    state.round = undefined;
+  });
+
+  return state.round;
+};

@@ -1,0 +1,256 @@
+import { afterEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { createLoginAgent, daemonLaunch, loginAgentPlist, loginServiceUnit } from './login-agent';
+
+const homes: string[] = [];
+
+afterEach(async () => {
+  delete process.env.EXPORTED_SECRET;
+
+  for (const home of homes.splice(0)) await rm(home, { recursive: true, force: true });
+});
+
+const launch = {
+  executable: '/Applications/Visor.app/Contents/MacOS/bun',
+  script: '/Applications/Visor.app/Contents/Resources/app/server/shared-backend.js',
+  root: '/Users/owner/.config/visor',
+  resources: '/Applications/Visor.app/Contents/Resources/app',
+};
+
+test('only the desktop app’s backend daemon can start at login', () => {
+  const argv = ['bun', launch.script, '--root', launch.root, '--resources', launch.resources];
+
+  expect(daemonLaunch(argv, launch.executable, 'darwin')).toEqual(launch);
+  expect(daemonLaunch(argv, launch.executable, 'linux')).toEqual(launch);
+  expect(daemonLaunch(argv, launch.executable, 'win32')).toBeUndefined();
+  // Tower's service and the dev servers start some other way.
+  expect(
+    daemonLaunch(
+      ['bun', '/repo/src/server/local-backend/cli.ts', 'start'],
+      launch.executable,
+      'linux',
+    ),
+  ).toBeUndefined();
+  expect(daemonLaunch(['bun', '/repo/serve.ts'], launch.executable, 'darwin')).toBeUndefined();
+  // A checkout's daemon isn't the app's, so it never takes over the login agent.
+  expect(
+    daemonLaunch(['bun', '/repo/src/server/local-backend/daemon.ts'], launch.executable, 'darwin'),
+  ).toBeUndefined();
+  // Nor does the installer's smoke run on a one-off port.
+  expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
+});
+
+test('the agent starts the backend as the app does, and only a crash brings it back', async () => {
+  const plist = loginAgentPlist(
+    { ...launch, root: '/Users/owner/Visor & <co>' },
+    { HOME: '/Users/owner', PATH: '/usr/bin:/bin' },
+  );
+
+  expect(plist).toContain(`<string>${launch.executable}</string><string>--no-env-file</string>`);
+  expect(plist).toContain('<string>/Users/owner/Visor &amp; &lt;co&gt;/backend.log</string>');
+  expect(plist).toContain('<key>Crashed</key><true/>');
+  // The private backend log stays 0600 when launchd creates it.
+  expect(plist).toContain('<key>Umask</key><integer>63</integer>');
+  expect(plist).not.toContain('SuccessfulExit');
+
+  if (existsSync('/usr/bin/plutil')) {
+    const path = join(await mkdtemp(join(tmpdir(), 'pi-login-agent-')), 'agent.plist');
+
+    homes.push(join(path, '..'));
+    await writeFile(path, plist);
+
+    const lint = Bun.spawnSync(['/usr/bin/plutil', '-lint', path]);
+
+    expect(lint.exitCode).toBe(0);
+  }
+});
+
+test('turning it on writes the agent, off removes it, and a refresh only keeps one already on', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const agent = createLoginAgent({
+    launch,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+  });
+
+  const path = join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist');
+
+  // The backend's environment holds the owner's shell variables, which stay out of the agent.
+  process.env.EXPORTED_SECRET = 'private-secret';
+  await agent.refresh();
+  expect(existsSync(path)).toBe(false);
+
+  expect(await agent.setEnabled(true)).toEqual({ available: true, enabled: true });
+
+  const written = await readFile(path, 'utf8');
+
+  expect(written).toContain(`<key>HOME</key><string>${home}</string>`);
+  expect(written).not.toContain('private-secret');
+
+  await writeFile(path, 'stale');
+  await agent.refresh();
+  expect(await readFile(path, 'utf8')).toBe(written);
+
+  expect(await agent.setEnabled(false)).toEqual({ available: true, enabled: false });
+  expect(existsSync(path)).toBe(false);
+});
+
+test('the agent runs the app’s Visor program when it has one, so macOS names the item Visor', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const macos = join(home, 'Visor.app/Contents/MacOS');
+  const bundled = { ...launch, executable: join(macos, 'bun') };
+  const path = join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist');
+
+  const agent = createLoginAgent({
+    launch: bundled,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+  });
+
+  await agent.setEnabled(true);
+  expect(await readFile(path, 'utf8')).toContain(
+    `<string>${bundled.executable}</string><string>--no-env-file`,
+  );
+
+  await mkdir(macos, { recursive: true });
+  await writeFile(join(macos, 'Visor'), '');
+  await agent.setEnabled(true);
+  expect(await readFile(path, 'utf8')).toContain(
+    `<string>${join(macos, 'Visor')}</string><string>--no-env-file`,
+  );
+});
+
+const linuxLaunch = {
+  executable: '/opt/visor-desktop/bin/bun',
+  script: '/opt/visor-desktop/Resources/app/server/shared-backend.js',
+  root: '/home/owner/.config/visor',
+  resources: '/opt/visor-desktop/Resources/app',
+};
+
+test('on Linux a systemd user service starts the backend as the app does, back after a crash only', () => {
+  const unit = loginServiceUnit(
+    { ...linuxLaunch, root: '/home/owner/50% "Visor" $HOME' },
+    { HOME: '/home/owner', PATH: '/usr/bin:/bin' },
+  );
+
+  expect(unit).toContain(
+    'ExecStart="/opt/visor-desktop/bin/bun" "--no-env-file" "/opt/visor-desktop/Resources/app/server/shared-backend.js" "--root" "/home/owner/50%% \\"Visor\\" $$HOME"',
+  );
+  // systemd takes a working directory as written, quotes and all, and $ only means a variable on the command line.
+  expect(unit).toContain('WorkingDirectory=/opt/visor-desktop/Resources/app\n');
+  expect(unit).toContain('Environment="HOME=/home/owner"');
+  expect(loginServiceUnit(linuxLaunch, { PS: 'a$b "c"' })).toContain(
+    'Environment="PS=a$b \\"c\\""',
+  );
+  expect(unit).toContain('StandardOutput=append:/home/owner/50%% "Visor" $HOME/backend.log');
+  expect(unit).toContain('UMask=0077');
+  expect(unit).toContain('Restart=on-abnormal');
+  expect(unit).toContain('WantedBy=default.target');
+  expect(() => loginServiceUnit(linuxLaunch, { NOTE: 'two\nlines' })).toThrow('one line');
+});
+
+test('on Linux turning it on writes and enables the service, and off disables and removes it', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+  const calls: string[][] = [];
+
+  homes.push(home);
+
+  const agent = createLoginAgent({
+    launch: linuxLaunch,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'linux',
+    contained: false,
+    systemctl: async (args) => {
+      calls.push(args);
+    },
+  });
+
+  const path = join(home, '.config/systemd/user/dev.visor.desktop.backend.service');
+
+  expect(await agent.setEnabled(true)).toEqual({ available: true, enabled: true });
+  expect(await readFile(path, 'utf8')).toContain(`Environment="HOME=${home}"`);
+  await agent.refresh();
+  expect(await agent.setEnabled(false)).toEqual({ available: true, enabled: false });
+  expect(existsSync(path)).toBe(false);
+  expect(calls).toEqual([
+    ['daemon-reload'],
+    ['enable', 'dev.visor.desktop.backend.service'],
+    ['daemon-reload'],
+    ['disable', 'dev.visor.desktop.backend.service'],
+  ]);
+});
+
+test('a backend started at login gets the app’s manifest, CLIs and skills, as the app gives it', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+  const resources = join(home, 'opt/visor-desktop/Resources/app');
+
+  homes.push(home);
+  await mkdir(join(resources, 'bin'), { recursive: true });
+  await mkdir(join(resources, 'skills'));
+  await writeFile(join(resources, 'app.json'), '{}');
+
+  const agent = createLoginAgent({
+    launch: { ...linuxLaunch, resources },
+    account: async () => ({ username: 'owner', home }),
+    platform: 'linux',
+    contained: false,
+    systemctl: async () => {},
+  });
+
+  await agent.setEnabled(true);
+
+  const unit = await readFile(
+    join(home, '.config/systemd/user/dev.visor.desktop.backend.service'),
+    'utf8',
+  );
+
+  expect(unit).toContain(`Environment="VISOR_APP_MANIFEST=${join(resources, 'app.json')}"`);
+  expect(unit).toContain(`Environment="VISOR_BUNDLED_TOOLS=${join(resources, 'bin')}"`);
+  expect(unit).toContain(`Environment="VISOR_BUNDLED_SKILLS=${join(resources, 'skills')}"`);
+  // The app's CLIs come last on the PATH, after any the owner installed.
+  expect(unit).toMatch(new RegExp(`Environment="PATH=[^"]*:${join(resources, 'bin')}"`));
+});
+
+test('a service systemd won’t enable is removed again, so it never reads as on', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const agent = createLoginAgent({
+    launch: linuxLaunch,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'linux',
+    contained: false,
+    systemctl: async () => {
+      throw new Error('Failed to connect to bus');
+    },
+  });
+
+  await expect(agent.setEnabled(true)).rejects.toThrow('bus');
+  expect(await agent.status()).toEqual({ available: true, enabled: false });
+});
+
+test('a backend that isn’t the desktop app’s, or runs in a container, says so', async () => {
+  const agent = createLoginAgent({ launch: undefined });
+
+  expect(await agent.status()).toEqual({ available: false, enabled: false });
+  await expect(agent.setEnabled(true)).rejects.toThrow('desktop app');
+
+  const boxed = createLoginAgent({
+    launch: linuxLaunch,
+    platform: 'linux',
+    contained: true,
+  });
+
+  expect(await boxed.status()).toEqual({ available: false, enabled: false });
+});

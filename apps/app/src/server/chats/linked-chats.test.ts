@@ -1,0 +1,1116 @@
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { createModels } from '@earendil-works/pi-ai/models';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import {
+  createRegistry,
+  defineExtension,
+  Harness,
+  MemoryStorage,
+  type TaskId,
+} from '@earendil-works/pi-durable';
+import {
+  LINK_CHAT_PATH,
+  LINK_CHATS_PATH,
+  LINK_INSTANCE_HEADER,
+  LINK_REPORT_PATH,
+} from '@visor/shared/link';
+import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { type LinkedWaiting, needsOwner } from '@visor/shared/types';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { createApiHandler } from '@/server/api';
+import { setArchived } from '@/server/archive/archive';
+import { hashKey } from '@/server/auth/key-hash';
+import { createLocalFixture } from '@/server/auth/local.fixture';
+import { SHELL_ENTRY } from '@/server/conversation-shell/documents';
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { type LinkConfig, newKey } from '@/server/link/config';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  settleChat,
+} from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { createTaskClock } from '@/server/runtime/task-clock.fixture';
+import { createSettingsRepository } from '@/server/settings/repository';
+
+import { createLinkedReportTask } from './linked-chats';
+import type { ChatTurn } from './turn';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanups.splice(0).reverse()) await close();
+
+  mock.restore();
+});
+
+const TOWER = 'https://visor-tower.example.test';
+const MAC = 'https://pi-mac.example.test';
+const BRIEF = 'Run the migration audit.';
+
+type Transcript = { messages: { role: string; content: unknown }[] };
+
+const said = (message: Transcript['messages'][number] | undefined) => {
+  const content = message?.content;
+
+  if (typeof content === 'string') return content;
+
+  return Array.isArray(content)
+    ? content
+        .flatMap((block: { type?: string; text?: string }) =>
+          block.type === 'text' && block.text ? [block.text] : [],
+        )
+        .join('\n')
+    : '';
+};
+
+// Tower is this instance; Mac is a linked one, answered by `answer` as a fake.
+const linkedGroup = () => {
+  const key = newKey();
+  const macKey = newKey();
+
+  const saved: LinkConfig = {
+    self: TOWER,
+    key,
+    group: {
+      master: TOWER,
+      members: [
+        { url: TOWER, name: 'Tower', keyHash: hashKey(key) },
+        { url: MAC, name: 'Mac', keyHash: hashKey(macKey) },
+      ],
+      at: 1,
+    },
+    shared: {},
+    invites: [],
+  };
+
+  return { saved, signed: { authorization: `Bearer ${macKey}`, [LINK_INSTANCE_HEADER]: MAC } };
+};
+
+type Sent = { url: string; headers: Headers; body: unknown };
+
+// The agent hands work to an instance when told to, answers a brief it was handed, and notes the
+// rest. Each tool result it sees is kept in `results`.
+const scriptModel = (results: string[]) => {
+  const { options, faux } = createFixtureModels();
+
+  faux.setResponses(
+    Array.from({ length: 30 }, () => (transcript: Transcript) => {
+      const first = said(transcript.messages.find((message) => message.role === 'user'));
+      const last = transcript.messages.at(-1);
+      const handTo = /^Hand it to (\S+)$/.exec(said(last))?.[1];
+      const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
+
+      if (last?.role === 'toolResult') {
+        results.push(said(last));
+
+        return fauxAssistantMessage('Handed off.');
+      }
+
+      if (handTo)
+        return fauxAssistantMessage(
+          fauxToolCall('start_chat', {
+            prompt: BRIEF,
+            instance: handTo,
+            model: 'fixture/fixture:high',
+          }),
+          { stopReason: 'toolUse' },
+        );
+
+      if (checkOn)
+        return fauxAssistantMessage(
+          fauxToolCall('start_chat', { prompt: 'How is it going?', chat: checkOn }),
+          { stopReason: 'toolUse' },
+        );
+
+      if (said(last) === 'And the views?') return fauxAssistantMessage('Views are fine.');
+
+      return fauxAssistantMessage(
+        first.startsWith(BRIEF) ? 'Audit done: 3 tables need indexes.' : 'Noted.',
+      );
+    }),
+  );
+
+  return options;
+};
+
+// A peer answers with JSON, a Response of its own, or nothing at all when it's offline.
+const fixture = async (answer: (url: string, body: unknown) => unknown, remote?: string) => {
+  const sent: Sent[] = [];
+  const clock = createTaskClock();
+  const results: string[] = [];
+
+  const peers = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+
+    const body: unknown = JSON.parse(String(init?.body ?? 'null'));
+
+    sent.push({ url, headers: new Headers(init?.headers), body });
+
+    const reply = answer(url, body);
+
+    if (reply === undefined) throw new TypeError('Fixture peers are offline.');
+
+    return reply instanceof Response ? reply : Response.json(reply);
+  };
+
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(peers, { preconnect: fetch.preconnect }),
+  );
+
+  const local = await createLocalFixture();
+
+  cleanups.push(local.close);
+
+  const { saved, signed } = linkedGroup();
+  const settings = await createSettingsRepository(local.store);
+
+  // A checkout of `remote`, which the app can add as a project.
+  const workspace = remote
+    ? await realpath(await mkdtemp(join(tmpdir(), 'pi-linked-project-')))
+    : undefined;
+
+  if (workspace) {
+    Bun.spawnSync(['git', 'init', '-q'], { cwd: workspace });
+    Bun.spawnSync(['git', 'remote', 'add', 'origin', remote ?? ''], { cwd: workspace });
+    cleanups.push(() => rm(workspace, { recursive: true, force: true }));
+
+    const current = await settings.read();
+
+    await settings.update({
+      revision: current.revision,
+      settings: { ...current.settings, jiraWorkspace: workspace },
+    });
+  }
+
+  const config = { ...loadConfig({ PUBLIC_ORIGIN: local.origin }), database: local.database };
+
+  const app = await openFixtureApplication({
+    config,
+    storage: new MemoryStorage(),
+    modelOptions: scriptModel(results),
+    owner: local.owner,
+    settings,
+    secrets: createMemorySecretRows({ link: saved }),
+    jiraReader: async () => [],
+    now: clock.now,
+  });
+
+  const stopClock = clock.start(app.harness);
+
+  cleanups.push(async () => {
+    stopClock();
+    await app.close();
+  });
+
+  const api = createApiHandler(app, config, local.auth);
+
+  cleanups.push(api.close);
+
+  const request = (path: string, body: unknown, headers: Record<string, string> = signed) =>
+    api.fetch(
+      new Request(`${config.origin}${path}`, {
+        method: 'POST',
+        headers: {
+          host: new URL(config.origin).host,
+          'content-type': 'application/json',
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  // As the owner, signed in, for the conversation's own routes.
+  const owned = async (path: string, body: unknown) =>
+    request(path, body, Object.fromEntries((await local.login()).headers));
+
+  return { app, owner: local.owner, request, owned, sent, results, workspace };
+};
+
+test("a linked instance's agent hands work here, and the chat's answer goes back to it", async () => {
+  const { app, request, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
+  );
+
+  const body = {
+    prompt: BRIEF,
+    model: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' },
+    origin: { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' },
+  };
+
+  expect((await request(LINK_CHAT_PATH, body, {})).status).toBe(401);
+
+  const started = await request(LINK_CHAT_PATH, body);
+
+  expect(started.status).toBe(200);
+
+  const chat = (await started.json()) as { key: string; summary: string };
+  const snapshot = await app.conversations.snapshot(chat.key);
+
+  expect(chat.summary).toBe(BRIEF);
+  expect(snapshot.ticket.origin).toBe('agent');
+  expect(snapshot.agent.thinkingLevel).toBe('high');
+  expect(snapshot.messages.find((message) => message.role === 'user')?.text).toContain(
+    `Mac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`,
+  );
+
+  await eventually(() => sent.some((item) => item.url === `${MAC}${LINK_REPORT_PATH}`), {
+    message: 'Timed out waiting for the report to go back.',
+  });
+
+  const reports = () => sent.filter((item) => item.url === `${MAC}${LINK_REPORT_PATH}`);
+
+  expect(reports()[0]?.body).toEqual({
+    origin: 'chat-origin',
+    chat,
+    state: expect.stringMatching(/^waiting:/),
+    report: 'Audit done: 3 tables need indexes.',
+  });
+  expect(reports()[0]?.headers.get(LINK_INSTANCE_HEADER)).toBe(TOWER);
+
+  // A shell command the owner runs there isn't a turn, so nothing new goes back for it.
+  const id = await app.conversations.conversationId(chat.key);
+
+  await app.harness.commit(
+    (tx) =>
+      tx.appendEntry(id, {
+        kind: SHELL_ENTRY,
+        data: {
+          command: 'git status',
+          shared: false,
+          requestId: crypto.randomUUID(),
+          output: '',
+          truncated: false,
+          status: 'done',
+          exitCode: 0,
+          startedAt: 0,
+          durationMs: 0,
+        },
+      }),
+    BACKGROUND_CONTEXT,
+  );
+
+  // The owner carries on there; that turn's answer goes back too, and nothing goes twice.
+  await app.conversations.message(chat.key, 'And the views?', 'followUp', 'request-views');
+  await eventually(() => reports().length >= 2, {
+    message: 'Timed out waiting for the second report.',
+  });
+
+  // Once the watcher has looked again at the unchanged chat, a repeat would have gone.
+  const sleepsUntil = async () => {
+    const task = (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.find(
+      ({ record }) => record.kind === 'durable.linked-report',
+    );
+
+    return task?.state.kind === 'sleeping' ? task.state.until : undefined;
+  };
+
+  const reported = await eventually(sleepsUntil);
+
+  await eventually(async () => ((await sleepsUntil()) ?? 0) > reported, {
+    message: 'Timed out waiting for the watcher to look again.',
+  });
+
+  expect(reports().map(({ body }) => (body as { report: string }).report)).toEqual([
+    'Audit done: 3 tables need indexes.',
+    'Views are fine.',
+  ]);
+  expect(new Set(reports().map(({ body }) => (body as { state: string }).state)).size).toBe(2);
+});
+
+test("a chat handed here starts in this instance's project of the same repository, if it has one", async () => {
+  const { app, request, workspace } = await fixture(
+    () => undefined,
+    'git@github.com:example/site.git',
+  );
+
+  if (!workspace) throw new Error('Missing the workspace.');
+
+  await app.projects.addProject({ path: workspace });
+
+  const start = async (repository: string) => {
+    const started = await request(LINK_CHAT_PATH, {
+      prompt: BRIEF,
+      repository,
+      origin: { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' },
+    });
+
+    return (await app.conversations.snapshot(((await started.json()) as { key: string }).key))
+      .ticket;
+  };
+
+  expect((await start('github.com/example/site')).repository).toBe(workspace);
+  expect((await start('github.com/example/other')).repository).toBeUndefined();
+});
+
+test("a hand-off names the asking conversation's repository by its remote, not its path", async () => {
+  const { app, owner, owned, sent, workspace } = await fixture(
+    (url) =>
+      url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+    'https://github.com/Example/Site.git',
+  );
+
+  if (!workspace) throw new Error('Missing the workspace.');
+
+  await app.projects.addProject({ path: workspace });
+
+  const chat = await app.chats.createChat(
+    { content: 'Plan the release', mode: 'folder', folder: workspace },
+    owner,
+  );
+
+  await owned(`/api/tickets/${chat.key}/messages`, {
+    content: '@mac run the migration audit.',
+    requestId: 'request-site',
+    handOff: { instances: [MAC], prompt: 'run the migration audit.' },
+  });
+
+  expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toMatchObject({
+    repository: 'github.com/example/site',
+  });
+});
+
+test('a report from a linked instance lands once in the conversation that asked for it', async () => {
+  const { app, owner, request } = await fixture(() => undefined);
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  const report = {
+    origin: chat.key,
+    chat: { key: 'chat-remote', summary: BRIEF },
+    state: 'waiting:7',
+    report: 'Audit done: 3 tables need indexes.',
+  };
+
+  expect((await request(LINK_REPORT_PATH, report)).status).toBe(200);
+  expect((await request(LINK_REPORT_PATH, report)).status).toBe(200);
+  expect((await request(LINK_REPORT_PATH, { ...report, origin: 'chat-missing' })).status).toBe(404);
+
+  await settleChat(app, chat.key);
+  expect((await app.conversations.snapshot(chat.key)).messages.at(-1)?.text).toBe('Noted.');
+
+  const reports = (await app.conversations.snapshot(chat.key)).messages.filter(
+    (message) => message.source === 'agent',
+  );
+
+  expect(reports).toHaveLength(1);
+  expect(reports[0]).toMatchObject({ agent: 'Mac' });
+  expect(reports[0]?.text).toBe(
+    `Audit done: 3 tables need indexes.\n\n[Open it on Mac](${MAC}/chat/chat-remote)`,
+  );
+});
+
+test('start_chat hands work to a linked instance by name, with the mentioned model', async () => {
+  const { app, owner, sent, results } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Hand it to mac', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+
+  expect(results[0]).toBe(
+    `Started the chat "${BRIEF}" (chat-remote) on Mac: ${MAC}/chat/chat-remote. Its answer comes back here as a report when it finishes.`,
+  );
+
+  const asked = sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`);
+
+  expect(asked?.body).toEqual({
+    prompt: BRIEF,
+    model: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' },
+    origin: { key: chat.key, summary: 'Hand it to mac', path: `/chat/${chat.key}` },
+  });
+  expect(asked?.headers.get(LINK_INSTANCE_HEADER)).toBe(TOWER);
+  expect(asked?.headers.get('authorization')).toStartWith('Bearer ');
+
+  await app.conversations.message(chat.key, 'Hand it to nowhere', 'followUp', 'request-nowhere');
+  await settleChat(app, chat.key);
+
+  expect(results[1]).toContain("nowhere isn't a linked instance.");
+});
+
+test('a message that mentions an instance starts the chat there as it is sent, once', async () => {
+  const { app, owner, owned, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+  const asked = () => sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`);
+
+  const message = {
+    content: '@mac run the migration audit.',
+    requestId: 'request-audit',
+    handOff: { instances: [MAC], prompt: 'run the migration audit.' },
+  };
+
+  expect((await owned(`/api/tickets/${chat.key}/messages`, message)).status).toBe(202);
+  // The same message sent again, as after a dropped answer, starts nothing more.
+  expect((await owned(`/api/tickets/${chat.key}/messages`, message)).status).toBe(202);
+  expect(asked()).toHaveLength(1);
+  // Without a model, the other instance starts it on its own default.
+  expect(asked()[0]?.body).toEqual({
+    idempotencyKey: 'request-audit-0',
+    prompt: 'run the migration audit.',
+    origin: { key: chat.key, summary: 'Plan the release', path: `/chat/${chat.key}` },
+  });
+
+  const snapshot = await app.conversations.snapshot(chat.key);
+
+  expect(snapshot.handOffs).toEqual([
+    {
+      id: 'request-audit-0',
+      instance: { url: MAC, name: 'Mac' },
+      status: 'started',
+      chat: { key: 'chat-remote', summary: BRIEF },
+    },
+  ]);
+  expect(snapshot.messages.find((item) => item.text.startsWith('@mac'))).toMatchObject({
+    text: message.content,
+    sendOutcome: { ids: ['request-audit-0'] },
+  });
+});
+
+test("a new chat's first message hands its words to the instance, not its mentions", async () => {
+  const { app, owner, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat(
+    {
+      content: '@mac use @anthropic/claude-opus-5-5:medium to tell me a joke',
+      mode: 'folder',
+      handOff: {
+        instances: [MAC],
+        model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
+        prompt: 'use Claude Opus 5.5 (medium thinking) to tell me a joke',
+      },
+    },
+    owner,
+  );
+
+  expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toEqual({
+    idempotencyKey: `${chat.key}-0`,
+    prompt: 'use Claude Opus 5.5 (medium thinking) to tell me a joke',
+    model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
+    origin: {
+      key: chat.key,
+      summary: '@mac use @anthropic/claude-opus-5-5:medium to tell me a joke',
+      path: `/chat/${chat.key}`,
+    },
+  });
+});
+
+test("a model the other instance can't use fails clearly, and a retry on its default starts it", async () => {
+  const { app, owner, owned, request, sent } = await fixture((url, body) => {
+    if (url !== `${MAC}${LINK_CHAT_PATH}`) return undefined;
+
+    return body && typeof body === 'object' && 'model' in body
+      ? Response.json(
+          { error: "anthropic/claude-opus-5-5 isn't signed in on this instance." },
+          { status: 400 },
+        )
+      : { key: 'chat-remote', summary: BRIEF };
+  });
+
+  // This instance says so plainly when another asks it for a model it can't use.
+  const refused = await request(LINK_CHAT_PATH, {
+    prompt: BRIEF,
+    model: { provider: 'anthropic', modelId: 'claude-opus-5-5' },
+    origin: { key: 'chat-origin', summary: 'Plan', path: '/chat/chat-origin' },
+  });
+
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toEqual({
+    code: 'invalid-request',
+    error: "anthropic/claude-opus-5-5 isn't signed in on this instance.",
+  });
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  await owned(`/api/tickets/${chat.key}/messages`, {
+    content: '@mac use @anthropic/claude-opus-5-5 for the audit',
+    requestId: 'request-opus',
+    handOff: {
+      instances: [MAC],
+      model: { provider: 'anthropic', modelId: 'claude-opus-5-5' },
+      prompt: 'use Claude Opus 5.5 for the audit',
+    },
+  });
+
+  expect((await app.conversations.snapshot(chat.key)).handOffs?.[0]).toMatchObject({
+    status: 'failed',
+    model: { provider: 'anthropic', modelId: 'claude-opus-5-5' },
+    error: "anthropic/claude-opus-5-5 isn't signed in on this instance.",
+  });
+
+  // Trying the same model again fails the same way; the instance's default starts it.
+  const again = await owned(`/api/tickets/${chat.key}/hand-offs/retry`, { id: 'request-opus-0' });
+
+  expect(await again.json()).toMatchObject({ status: 'failed' });
+
+  const fallback = await owned(`/api/tickets/${chat.key}/hand-offs/retry`, {
+    id: 'request-opus-0',
+    withoutModel: true,
+  });
+
+  expect(await fallback.json()).toEqual({
+    id: 'request-opus-0',
+    instance: { url: MAC, name: 'Mac' },
+    status: 'started',
+    chat: { key: 'chat-remote', summary: BRIEF },
+  });
+  expect(
+    sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body,
+  ).not.toHaveProperty('model');
+});
+
+test('a hand-off retry after a lost response admits one remote chat, even concurrently', async () => {
+  const { app, request } = await fixture(() => ({ reported: true }));
+
+  const body = {
+    idempotencyKey: 'send-1-0',
+    prompt: BRIEF,
+    origin: { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' },
+  };
+
+  const replies = await Promise.all([request(LINK_CHAT_PATH, body), request(LINK_CHAT_PATH, body)]);
+  const chats = await Promise.all(replies.map((response) => response.json()));
+
+  expect(CHAT_ID.test(chats[0].key)).toBe(true);
+  expect(chats[1]).toEqual(chats[0]);
+  expect(await (await request(LINK_CHAT_PATH, body)).json()).toEqual(chats[0]);
+  expect((await app.dashboard()).chats).toHaveLength(1);
+  expect(
+    (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.filter(
+      ({ record }) => record.kind === 'durable.linked-report',
+    ),
+  ).toHaveLength(1);
+});
+
+const HOUR = 60 * 60_000;
+
+// The report watcher alone, on a clock the test moves, with the chat and the asking instance faked.
+const watchReports = async () => {
+  const context = BACKGROUND_CONTEXT;
+  const chat: { read: () => ChatTurn; refuse?: Error } = { read: () => answered('first') };
+  const reports: string[] = [];
+  const waits: (LinkedWaiting | undefined)[] = [];
+  let clock = 0;
+  let reads = 0;
+
+  const task = createLinkedReportTask({
+    readTurn: async () => {
+      reads++;
+
+      return chat.read();
+    },
+    waitForIdle: async () => true,
+    send: async (_url, report) => {
+      if (chat.refuse) throw chat.refuse;
+
+      reports.push(report.removed ? '(removed)' : report.report);
+      waits.push(report.waiting);
+    },
+  });
+
+  const registry = createRegistry();
+
+  registry.install(defineExtension({ name: 'linked-report-test', tasks: [task] }));
+
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { registry, models: createModels(), now: () => clock },
+    context,
+  );
+
+  cleanups.push(() => harness.close(context));
+
+  const root = await harness.root(context);
+
+  const id: TaskId<string> = await root.commit(
+    (tx) =>
+      tx.createTask(
+        task,
+        { chat: 'chat-here', summary: BRIEF, to: { url: MAC, key: 'chat-origin' } },
+        { ownership: { kind: 'conversation' }, background: true },
+      ),
+    context,
+  );
+
+  // Moves the clock and lets the watcher look once more.
+  const step = async (ms: number) => {
+    const before = reads;
+
+    clock += ms;
+    harness.resume();
+    await eventually(
+      async () => {
+        const record = (await harness.inspect(context)).tasks.find((item) => item.record.id === id);
+
+        return reads > before && record?.record.state.status !== 'running';
+      },
+      { message: 'Timed out waiting for the watcher to look again.' },
+    );
+  };
+
+  await step(0);
+
+  return {
+    chat,
+    reports,
+    waits,
+    step,
+    outcome: async () => (await harness.waitForTask(id, context)).state.outcome,
+  };
+};
+
+const answered = (text: string): ChatTurn => ({
+  status: 'waiting',
+  messages: [{ id: text, role: 'assistant', text }],
+});
+
+test("a linked report keeps waiting through a chat it can't read yet, and ends once it's gone", async () => {
+  const { chat, reports, waits, step, outcome } = await watchReports();
+
+  chat.read = () => {
+    throw new Error('Fixture storage is busy.');
+  };
+  await step(HOUR);
+
+  chat.read = () => answered('second');
+  await step(HOUR);
+  expect(reports).toEqual(['first', 'second']);
+
+  chat.read = () => {
+    throw new RequestError('not-found', 'Ticket not found.');
+  };
+  // Gone, it tells the asking instance so nothing there waits on it, once that instance answers.
+  chat.refuse = new WorkflowControlError('unavailable', 'Mac is asleep.');
+  await step(HOUR);
+  chat.refuse = undefined;
+  await step(HOUR);
+  expect(reports).toEqual(['first', 'second', '(removed)']);
+  expect(waits.at(-1)).toBeUndefined();
+  expect(await outcome()).toEqual({ status: 'completed', result: 'removed' });
+});
+
+test('a linked report still goes back after a quiet week', async () => {
+  const { chat, reports, step } = await watchReports();
+
+  await step(8 * 24 * HOUR);
+  chat.read = () => answered('next week');
+  await step(HOUR);
+
+  expect(reports).toEqual(['first', 'next week']);
+});
+
+test('a linked report retries an asleep instance past a day, and stops once it refuses', async () => {
+  const { chat, reports, step, outcome } = await watchReports();
+
+  chat.read = () => answered('second');
+  chat.refuse = new WorkflowControlError('unavailable', 'Mac is asleep.');
+  await step(HOUR);
+  await step(2 * 24 * HOUR);
+  await step(HOUR);
+
+  chat.refuse = undefined;
+  await step(HOUR);
+  expect(reports).toEqual(['first', 'second']);
+
+  chat.read = () => answered('third');
+  chat.refuse = new WorkflowControlError('invalid-request', 'Unknown linked instance.');
+  await step(HOUR);
+  expect(await outcome()).toEqual({ status: 'completed', result: 'rejected' });
+});
+
+test('a new chat hands off only once it exists, and a send only once its files check out', async () => {
+  const { app, owner, owned, sent } = await fixture(() => ({ key: 'chat-remote', summary: BRIEF }));
+  const handOff = { instances: [MAC], prompt: 'Audit remotely.' };
+  const remote = () => sent.filter(({ url }) => url === `${MAC}${LINK_CHAT_PATH}`);
+  const admission = spyOn(app.root, 'commit').mockRejectedValueOnce(new Error('Admission failed.'));
+
+  try {
+    await expect(
+      app.chats.createChat({ content: 'Audit it.', mode: 'folder', handOff }, owner),
+    ).rejects.toThrow('Admission failed.');
+  } finally {
+    admission.mockRestore();
+  }
+
+  expect(remote()).toEqual([]);
+
+  const chat = await app.chats.createChat({ content: 'Prepare.', mode: 'folder' }, owner);
+
+  const response = await owned(`/api/tickets/${chat.key}/messages`, {
+    content: 'Audit it.',
+    requestId: 'invalid-files',
+    handOff,
+    fileMentions: [{ folder: '/other-folder', path: 'private.txt' }],
+  });
+
+  expect(response.status).toBe(400);
+  expect(remote()).toEqual([]);
+});
+
+test('a linked report says what the chat waits on the owner for there, and nothing once it answers', async () => {
+  const { chat, waits, step } = await watchReports();
+
+  chat.read = () => ({
+    status: 'waiting',
+    messages: [
+      {
+        id: 'ask',
+        role: 'assistant',
+        text: '',
+        toolName: TOOL_NAMES.ask_question,
+        toolPhase: 'call',
+        toolArguments: JSON.stringify({ question: 'Which branch?', options: [] }),
+      },
+    ],
+  });
+  await step(HOUR);
+  chat.read = () => ({ ...answered('approve'), status: 'approval' });
+  await step(HOUR);
+  chat.read = () => ({ ...answered('failed'), failed: true });
+  await step(HOUR);
+  chat.read = () => answered('done');
+  await step(HOUR);
+
+  expect(waits).toEqual([undefined, 'question', 'approval', 'failure', undefined]);
+});
+
+const ORIGIN = { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' };
+
+test('a chat a linked conversation started here carries on when it asks: revived, on the model it names', async () => {
+  const { app, request } = await fixture((url) =>
+    url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
+  );
+
+  const model = { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' };
+
+  const chat = (await (
+    await request(LINK_CHAT_PATH, {
+      idempotencyKey: 'send-1-0',
+      prompt: BRIEF,
+      model,
+      origin: ORIGIN,
+    })
+  ).json()) as { key: string; summary: string };
+
+  await settleChat(app, chat.key);
+  await setArchived(app.context, { key: chat.key, archived: true });
+
+  // Another conversation there can't carry it on, and neither can a model this instance can't run.
+  const carry = (body: object) =>
+    request(LINK_CHAT_PATH, {
+      prompt: 'And the views?',
+      origin: ORIGIN,
+      continue: chat.key,
+      ...body,
+    });
+
+  expect((await carry({ origin: { ...ORIGIN, key: 'chat-other' } })).status).toBe(400);
+  expect(
+    await (await carry({ model: { provider: 'anthropic', modelId: 'claude-opus-5-5' } })).json(),
+  ).toMatchObject({ error: "anthropic/claude-opus-5-5 isn't signed in on this instance." });
+
+  const again = { idempotencyKey: 'send-2-0', model: { ...model, thinkingLevel: 'low' } };
+
+  expect(await (await carry(again)).json()).toEqual(chat);
+  // Sent again after a lost answer, it goes in once.
+  expect(await (await carry(again)).json()).toEqual(chat);
+  await settleChat(app, chat.key);
+
+  const snapshot = await app.conversations.snapshot(chat.key);
+
+  expect(snapshot.agent.thinkingLevel).toBe('low');
+  expect(snapshot.messages.filter(({ text }) => text === 'And the views?')).toHaveLength(1);
+  expect(snapshot.messages.at(-1)?.text).toBe('Views are fine.');
+
+  const [listed] = (await app.dashboard()).chats ?? [];
+
+  // Marked with where it came from, out of Needs you here, and back from the archive.
+  expect(listed).toMatchObject({
+    key: chat.key,
+    linkedFrom: { instance: { url: MAC, name: 'Mac' }, chat: ORIGIN },
+  });
+  expect(listed?.archivedAt).toBeUndefined();
+  expect(listed?.unseenCompletion).toBeUndefined();
+  expect(listed && needsOwner(listed)).toBe(false);
+  expect(
+    (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.filter(
+      ({ record }) => record.kind === 'durable.linked-report',
+    ),
+  ).toHaveLength(1);
+});
+
+test('a chat whose watcher ended, as when its report was refused, is watched again when carried on', async () => {
+  let refuse = true;
+  const reported: unknown[] = [];
+
+  const { app, request } = await fixture((url, body) => {
+    if (url !== `${MAC}${LINK_REPORT_PATH}`) return undefined;
+
+    if (refuse) return Response.json({ error: 'Unknown linked instance.' }, { status: 400 });
+
+    reported.push(body);
+
+    return { reported: true };
+  });
+
+  const watchers = async () =>
+    (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks
+      .filter(({ record }) => record.kind === 'durable.linked-report')
+      .map(({ record }) => record.state.status);
+
+  const chat = (await (
+    await request(LINK_CHAT_PATH, { idempotencyKey: 'send-1-0', prompt: BRIEF, origin: ORIGIN })
+  ).json()) as { key: string };
+
+  await settleChat(app, chat.key);
+  await eventually(async () => (await watchers()).every((status) => status === 'terminal'), {
+    message: 'Timed out waiting for the refused watcher to end.',
+  });
+
+  refuse = false;
+  await request(LINK_CHAT_PATH, {
+    idempotencyKey: 'send-2-0',
+    prompt: 'And the views?',
+    origin: ORIGIN,
+    continue: chat.key,
+  });
+  await settleChat(app, chat.key);
+  await eventually(async () => reported.length > 0, {
+    message: 'Timed out waiting for the carried-on chat to report.',
+  });
+
+  expect(reported).toMatchObject([{ origin: ORIGIN.key, chat: { key: chat.key } }]);
+});
+
+test('the chats a linked conversation started here say how they are, to that conversation only', async () => {
+  const { app, request } = await fixture(() => ({ reported: true }));
+
+  const start = async (origin: typeof ORIGIN) =>
+    ((await (await request(LINK_CHAT_PATH, { prompt: BRIEF, origin })).json()) as { key: string })
+      .key;
+
+  const mine = await start(ORIGIN);
+  const other = await start({ ...ORIGIN, key: 'chat-other' });
+
+  await settleChat(app, mine);
+  await setArchived(app.context, { key: mine, archived: true });
+
+  const states = await request(LINK_CHATS_PATH, {
+    origin: ORIGIN.key,
+    keys: [mine, other, 'chat-gone'],
+  });
+
+  expect(await states.json()).toEqual({
+    chats: [
+      {
+        key: mine,
+        summary: BRIEF,
+        status: 'waiting',
+        model: 'fixture/fixture',
+        archived: true,
+        updatedAt: expect.any(String),
+      },
+    ],
+  });
+  expect((await request(LINK_CHATS_PATH, { origin: ORIGIN.key, keys: [] }, {})).status).toBe(401);
+});
+
+test('a chat carries on a chat it started on another instance, which lists them as they are there', async () => {
+  const states: { chats: object[] } = { chats: [] };
+  let started = 0;
+  let offline = false;
+
+  const { app, owner, owned, sent } = await fixture((url, body) => {
+    const { continue: carried } = (body ?? {}) as { continue?: string };
+
+    if (url === `${MAC}${LINK_CHAT_PATH}`)
+      return { key: carried ?? `chat-remote-${++started}`, summary: BRIEF };
+
+    if (url === `${MAC}${LINK_CHATS_PATH}`) return offline ? undefined : states;
+
+    return undefined;
+  });
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  const send = (content: string, requestId: string, handOff: object) =>
+    owned(`/api/tickets/${chat.key}/messages`, { content, requestId, handOff });
+
+  // Each mention of the instance starts another chat there.
+  await send('@mac run the audit', 'request-audit', { instances: [MAC], prompt: 'run the audit' });
+  await send('@mac check the views', 'request-views', {
+    instances: [MAC],
+    prompt: 'check the views',
+  });
+
+  const at = (minutes: number) => new Date(Date.UTC(2026, 10, 11, 9, minutes)).toISOString();
+
+  states.chats = [
+    {
+      key: 'chat-remote-1',
+      summary: 'Audit',
+      status: 'running',
+      model: 'fixture/fixture',
+      updatedAt: at(5),
+    },
+    { key: 'chat-remote-2', summary: BRIEF, status: 'waiting', archived: true, updatedAt: at(1) },
+  ];
+
+  const instance = { url: MAC, name: 'Mac' };
+
+  // Most recently active first, numbered in the order they started there.
+  expect(await app.remoteChats.list(chat.key)).toEqual([
+    {
+      instance,
+      key: 'chat-remote-1',
+      summary: 'Audit',
+      number: 1,
+      state: { status: 'running', model: 'fixture/fixture', updatedAt: at(5) },
+    },
+    {
+      instance,
+      key: 'chat-remote-2',
+      summary: BRIEF,
+      number: 2,
+      state: { status: 'waiting', archived: true, updatedAt: at(1) },
+    },
+  ]);
+
+  // Deleted there, it drops out; while Mac is offline, each shows as it was.
+  states.chats = states.chats.slice(0, 1);
+  expect((await app.remoteChats.list(chat.key)).map(({ key }) => key)).toEqual(['chat-remote-1']);
+  offline = true;
+  expect(await app.remoteChats.list(chat.key)).toEqual([
+    { instance, key: 'chat-remote-2', summary: BRIEF, number: 2 },
+    { instance, key: 'chat-remote-1', summary: BRIEF, number: 1 },
+  ]);
+
+  const model = { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'low' as const };
+
+  await send('@mac:1 use @fixture/fixture:low. And the views?', 'request-more', {
+    instances: [],
+    chats: [{ url: MAC, key: 'chat-remote-1' }],
+    model,
+    prompt: 'And the views?',
+  });
+
+  expect(sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body).toEqual({
+    idempotencyKey: 'request-more-0',
+    prompt: 'And the views?',
+    model,
+    origin: { key: chat.key, summary: 'Plan the release', path: `/chat/${chat.key}` },
+    continue: 'chat-remote-1',
+  });
+  expect((await app.conversations.snapshot(chat.key)).handOffs?.at(-1)).toEqual({
+    id: 'request-more-0',
+    instance,
+    model,
+    status: 'started',
+    continued: true,
+    chat: { key: 'chat-remote-1', summary: BRIEF },
+  });
+});
+
+test("a report that a chat on another instance waits on the owner makes the asking chat's Needs you row", async () => {
+  const states: { chats: object[] } = { chats: [] };
+
+  const { app, owner, request } = await fixture((url) =>
+    url === `${MAC}${LINK_CHATS_PATH}` ? states : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  const report = (state: string, waiting?: LinkedWaiting) =>
+    request(LINK_REPORT_PATH, {
+      origin: chat.key,
+      chat: { key: 'chat-remote', summary: BRIEF },
+      state,
+      report: 'Which branch?',
+      ...(waiting ? { waiting } : {}),
+    });
+
+  const asking = async () => {
+    await settleChat(app, chat.key);
+
+    return (await app.dashboard()).chats?.find((item) => item.key === chat.key);
+  };
+
+  expect((await report('waiting:1', 'question')).status).toBe(200);
+  expect((await asking())?.remoteWaiting).toEqual({
+    instance: { url: MAC, name: 'Mac' },
+    chat: { key: 'chat-remote', summary: BRIEF },
+    kind: 'question',
+  });
+
+  const waiting = await asking();
+
+  expect(waiting && needsOwner(waiting)).toBe(true);
+
+  // Answered there, its next report clears it.
+  await report('waiting:2');
+  expect((await asking())?.remoteWaiting).toBeUndefined();
+
+  // Removed there, as the prune does to a failed chat, it clears without a message to read.
+  await report('failed:3', 'failure');
+  expect((await asking())?.remoteWaiting?.kind).toBe('failure');
+
+  const messages = (await app.conversations.snapshot(chat.key)).messages.length;
+
+  expect(
+    (
+      await request(LINK_REPORT_PATH, {
+        origin: chat.key,
+        chat: { key: 'chat-remote', summary: BRIEF },
+        state: 'removed',
+        report: '',
+        removed: true,
+      })
+    ).status,
+  ).toBe(200);
+  expect((await asking())?.remoteWaiting).toBeUndefined();
+  expect((await app.conversations.snapshot(chat.key)).messages).toHaveLength(messages);
+
+  // A wait whose report never came, as when the link was removed, clears once Mac answers without it.
+  await report('failed:4', 'failure');
+  expect((await asking())?.remoteWaiting?.kind).toBe('failure');
+  expect(await app.remoteChats.list(chat.key)).toEqual([]);
+  expect((await asking())?.remoteWaiting).toBeUndefined();
+});
+
+test('start_chat carries on a chat this conversation started on another instance, by its key', async () => {
+  const { app, owner, sent, results } = await fixture((url, body) =>
+    url === `${MAC}${LINK_CHAT_PATH}`
+      ? { key: (body as { continue?: string }).continue ?? 'chat-remote', summary: BRIEF }
+      : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Hand it to mac', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+  await app.conversations.message(chat.key, 'Check on chat-remote', 'followUp', 'request-check');
+  await settleChat(app, chat.key);
+
+  expect(results[1]).toBe(
+    `Continued the chat "${BRIEF}" (chat-remote) on Mac: ${MAC}/chat/chat-remote. Its answer comes back here as a report when it finishes.`,
+  );
+  expect(sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body).toMatchObject({
+    prompt: 'How is it going?',
+    continue: 'chat-remote',
+  });
+
+  await app.conversations.message(chat.key, 'Check on chat-nowhere', 'followUp', 'request-nowhere');
+  await settleChat(app, chat.key);
+  expect(results[2]).toContain(`Its chats on other instances: Mac "${BRIEF}" (chat-remote).`);
+});

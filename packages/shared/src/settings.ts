@@ -1,0 +1,278 @@
+import * as z from 'zod/mini';
+
+import { ReminderSchema } from './calendar';
+import { CalendarStylesSchema } from './calendar-sources';
+import {
+  InstanceColorSchema,
+  InstanceIconSchema,
+  InstanceNameSchema,
+  InstanceSchema,
+  MAX_INSTANCES,
+} from './instances';
+import { DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
+import { identifier } from './models/model-preferences';
+import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
+import { ThinkingLevelSchema } from './types';
+import { RailEntrySchema, ViewIdSchema, VIEWS } from './views';
+import { webUrl } from './wire';
+import { DEFAULT_WORKFLOW, WorkflowConfigSchema } from './workflow-config';
+
+export const WEB_SEARCH_PROVIDERS = ['brave', 'firecrawl'] as const;
+
+export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number];
+
+export const WEB_FETCH_PROVIDERS = ['firecrawl', 'direct'] as const;
+
+export type WebFetchProvider = (typeof WEB_FETCH_PROVIDERS)[number];
+
+export const PROMPT_CACHES = ['5m', '1h'] as const;
+
+/** How long the model provider keeps a conversation's prompt cached. */
+export type PromptCache = (typeof PROMPT_CACHES)[number];
+
+export const GITHUB_REPOSITORIES = ['mine', 'organizations'] as const;
+
+export type GithubRepositories = (typeof GITHUB_REPOSITORIES)[number];
+
+const SETUP_FILES = [
+  '.env',
+  '.env.local',
+  '.env.playwright',
+  '.env.agent.local',
+  'AGENTS.md',
+  'CLAUDE.md',
+] as const;
+
+const TextSchema = z.string().check(
+  z.minLength(1),
+  z.maxLength(4096),
+  z.refine((value) => !/\p{Cc}/u.test(value)),
+);
+
+const PathSchema = TextSchema.check(
+  z.startsWith('/', 'Workspace and skill paths must be absolute.'),
+);
+
+const webOrigin =
+  ({ loopback = false, allowSlash = false } = {}) =>
+  (value: string) => {
+    const url = webUrl(value);
+
+    return Boolean(
+      url &&
+      (url.origin === value || (allowSlash && `${url.origin}/` === value)) &&
+      (!loopback || isLoopbackHost(url.hostname)),
+    );
+  };
+
+const integer = (min: number, max: number) => {
+  const range = `Use a whole number from ${min} to ${max}.`;
+
+  return z.int(range).check(z.gte(min, range), z.lte(max, range));
+};
+
+const uniqueList = <Item extends z.ZodMiniType>(schema: Item, max: number) =>
+  z.pipe(
+    z.array(schema).check(z.maxLength(max)),
+    z.transform((values) => [...new Set(values)]),
+  );
+
+const NamesSchema = uniqueList(z.string().check(z.regex(/^[\w.:-]{1,100}$/)), 100);
+
+export const SETTINGS = {
+  workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
+  /** The stages, what agents are told in each, validation, Jira moves and pull request rules. */
+  workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
+  host: {
+    schema: TextSchema.check(
+      z.maxLength(253),
+      z.refine(
+        (value) =>
+          /^[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$/.test(value) ||
+          z.safeParse(z.ipv6(), value.replace(/%[a-zA-Z0-9_.-]+$/, '')).success,
+      ),
+    ),
+    default: '127.0.0.1',
+    restart: 'required',
+  },
+  port: { schema: PortSchema, default: 4310, restart: 'required' },
+  origin: {
+    schema: TextSchema.check(z.refine(webOrigin())),
+    default: 'http://127.0.0.1:4310',
+    restart: 'required',
+  },
+  /** The project Jira tickets start in; a ticket can't start until one is chosen. */
+  jiraWorkspace: { schema: z.optional(PathSchema), restart: 'live' },
+  skillsRoot: { schema: PathSchema, restart: 'required' },
+  agentsRoot: { schema: PathSchema, restart: 'live' },
+  provider: { schema: z.optional(identifier(100)), restart: 'live' },
+  model: { schema: z.optional(identifier(200)), restart: 'live' },
+  thinkingLevel: { schema: z.optional(ThinkingLevelSchema), restart: 'live' },
+  /** New tickets and chats start in fast mode on models that have one. */
+  fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
+  promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
+  /** False on a fresh install until its owner finishes setup; profiles from before setup leave it unset. */
+  setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */
+  setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },
+  jiraEnabled: { schema: z.boolean(), default: false, restart: 'required' },
+  jiraIntervalMs: { schema: integer(15000, 86400000), default: 60000, restart: 'required' },
+  /**
+   * The default Jira board, which intake and Needs you follow and a device opens until it picks its
+   * own: its projects' keys, its columns and what each status means.
+   */
+  jiraBoard: { schema: JiraBoardSchema, default: DEFAULT_JIRA_BOARD, restart: 'live' },
+  /** Other boards opened on a device, with their mappings; their projects link tickets too. */
+  jiraBoards: {
+    schema: z.optional(z.array(JiraBoardSchema).check(z.maxLength(20))),
+    restart: 'live',
+  },
+  /** Days a chat without a project, like a cron run or a Discord DM, stays after its last message; 0 keeps them. */
+  botChatRetentionDays: { schema: integer(0, 3650), default: 2, restart: 'live' },
+  /** Days a project chat stays after its last message; 0 keeps them. */
+  projectChatRetentionDays: { schema: integer(0, 3650), default: 30, restart: 'live' },
+  /** Scheduled cron runs and heartbeat checks skip while set; Run now and Check now still run. */
+  automaticRunsPaused: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** US dollars that a day's cron and heartbeat chats may spend before scheduled runs skip. */
+  automaticSpendCap: {
+    schema: z.optional(
+      z.number('Use an amount in dollars.').check(z.gt(0, 'Use more than $0.'), z.lte(10_000)),
+    ),
+    restart: 'live',
+  },
+  chromeEndpoint: {
+    schema: z.optional(
+      z
+        .pipe(
+          TextSchema,
+          z.transform((value) => URL.parse(value)?.href ?? value),
+        )
+        .check(
+          z.refine(
+            webOrigin({ loopback: true, allowSlash: true }),
+            'Chrome endpoint must be a loopback HTTP origin without credentials.',
+          ),
+        ),
+    ),
+    restart: 'required',
+  },
+  /** Where worktrees go, unless their project names a folder of its own. */
+  worktreeRoot: { schema: z.optional(PathSchema), restart: 'live' },
+  managedPortRange: {
+    schema: z.optional(SettingsPortRangeSchema),
+    default: { min: 45000, max: 45999 },
+    restart: 'required',
+  },
+  /** Tools the agent is not offered. Required workflow tools stay on. */
+  disabledTools: { schema: z.optional(NamesSchema), restart: 'live' },
+  /** Skills left out of the agent's skill list. */
+  disabledSkills: { schema: z.optional(NamesSchema), restart: 'live' },
+  /** Skills the app carries that the owner unchecked in setup, so setup doesn't install them. */
+  declinedSkills: { schema: z.optional(NamesSchema), restart: 'live' },
+  /** MCP servers from Pi's `mcp.json` that stay disconnected. */
+  disabledMcpServers: { schema: z.optional(NamesSchema), restart: 'live' },
+  /** Which service `web_search` uses; unset tries Brave, then Firecrawl. */
+  webSearchProvider: { schema: z.optional(z.enum(WEB_SEARCH_PROVIDERS)), restart: 'live' },
+  /** How `web_fetch` reads pages; unset tries Firecrawl, then a direct fetch. */
+  webFetchProvider: { schema: z.optional(z.enum(WEB_FETCH_PROVIDERS)), restart: 'live' },
+  /** What this instance is called in the switcher, like Tower. */
+  instanceName: { schema: z.optional(InstanceNameSchema), restart: 'live' },
+  /** Its badge color in the switcher; unset picks one from the name. */
+  instanceColor: { schema: z.optional(InstanceColorSchema), restart: 'live' },
+  /** Its badge picture in the switcher; unset shows the name's first letter. */
+  instanceIcon: { schema: z.optional(InstanceIconSchema), restart: 'live' },
+  /** Other Visor instances the sidebar switches to. */
+  instances: {
+    schema: z.optional(z.array(InstanceSchema).check(z.maxLength(MAX_INSTANCES))),
+    restart: 'live',
+  },
+  /** Whose repositories the GitHub page shows: the owner's own or their organizations'. Unset shows both. */
+  githubRepositories: { schema: z.optional(z.enum(GITHUB_REPOSITORIES)), restart: 'live' },
+  managedSetupFiles: {
+    schema: z.optional(uniqueList(z.enum(SETUP_FILES), SETUP_FILES.length)),
+    default: [],
+    restart: 'required',
+  },
+  /** How long before an event Visor reminds the owner, unless the event says; unset is 15 minutes. */
+  eventReminder: { schema: z.optional(ReminderSchema), restart: 'live' },
+  /** False stops notifications for calendar events on every device; Needs you still lists them. */
+  eventNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** False stops notifications for due to-dos on every device; Needs you still lists them. */
+  todoNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** Calendars kept out of Calendar, Needs you and reminders, by key, like `google:team@…`. */
+  hiddenCalendars: {
+    schema: z.optional(
+      z.array(z.string().check(z.minLength(1), z.maxLength(600))).check(z.maxLength(200)),
+    ),
+    restart: 'live',
+  },
+  /** Each calendar's own color and icon, by key; unset ones are picked from the calendar. */
+  calendarStyles: { schema: z.optional(CalendarStylesSchema), restart: 'live' },
+  /** Where new events go: `pi`, unset, or a writable Google calendar's key. */
+  newEventCalendar: {
+    schema: z.optional(z.string().check(z.minLength(1), z.maxLength(600))),
+    restart: 'live',
+  },
+  /** The rail's views and dividers in the owner's order; unset is the default layout. */
+  sidebarOrder: {
+    schema: z.optional(z.array(RailEntrySchema).check(z.maxLength(VIEWS.length * 2))),
+    restart: 'live',
+  },
+  /** Views turned off: out of the rail, palette, Mac menu and Needs you. */
+  sidebarOff: {
+    schema: z.optional(uniqueList(ViewIdSchema, VIEWS.length)),
+    restart: 'live',
+  },
+} satisfies Record<
+  string,
+  {
+    schema: z.ZodMiniType;
+    default?: unknown;
+    restart: 'required' | 'live';
+  }
+>;
+
+const settingsShape = Object.fromEntries(
+  Object.entries(SETTINGS).map(([key, setting]) => [key, setting.schema]),
+) as { [Key in keyof typeof SETTINGS]: (typeof SETTINGS)[Key]['schema'] };
+
+export const SettingsValuesSchema = z.strictObject(settingsShape);
+
+export type SettingsValues = z.infer<typeof SettingsValuesSchema>;
+
+export type SettingId = keyof typeof SETTINGS;
+
+export const settingsDefaults = () =>
+  Object.fromEntries(
+    Object.entries(SETTINGS).flatMap(([id, field]) =>
+      'default' in field ? [[id, structuredClone(field.default)]] : [],
+    ),
+  );
+
+export const restartSettings = (values: SettingsValues) =>
+  Object.fromEntries(
+    Object.entries(values).filter(
+      ([key]) => SETTINGS[key as keyof typeof SETTINGS].restart === 'required',
+    ),
+  );
+
+const RevisionSchema = integer(1, Number.MAX_SAFE_INTEGER);
+
+export const SettingsSnapshotSchema = z
+  .strictObject({
+    settings: SettingsValuesSchema,
+    revision: RevisionSchema,
+    activeRevision: RevisionSchema,
+    restartRequired: z.boolean(),
+  })
+  .check(z.refine(({ revision, activeRevision }) => activeRevision <= revision));
+
+export type SettingsSnapshot = z.infer<typeof SettingsSnapshotSchema>;
+
+export const SettingsUpdateSchema = z.strictObject({
+  revision: RevisionSchema,
+  settings: SettingsValuesSchema,
+});
+
+export type SettingsUpdate = z.infer<typeof SettingsUpdateSchema>;

@@ -1,0 +1,186 @@
+import { useRouter } from '@tanstack/react-router';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { useIsMobile } from '@visor/ui/useIsMobile';
+import { X } from 'lucide-react';
+import { type CSSProperties, type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+
+import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
+
+import { SidebarResize } from '../resize/SidebarResize';
+import { swipeToClose } from './sheet-close';
+import { openReporter, registerSheet, trackOpenSheet } from './sheet-registry';
+import '../assets/mobile.css';
+
+// On a phone the heading is hidden, so its close button doesn't take focus; the dialog does.
+type SideSheetHeadingProps = { title: string; focusClose: boolean };
+
+const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose }) => (
+  <header className="side-sheet-heading">
+    <Heading slot="title">{title}</Heading>
+    <TooltipTrigger>
+      <Button
+        className="side-sheet-close"
+        slot="close"
+        // Meant: on desktop the dialog's first focus goes to its close button.
+        autoFocus={focusClose}
+        aria-label={`Close ${title.toLowerCase()}`}
+      >
+        <X size={22} />
+      </Button>
+      <Tooltip>Close {title.toLowerCase()}</Tooltip>
+    </TooltipTrigger>
+  </header>
+);
+
+type SideSheetProps = {
+  side: 'left' | 'right';
+  title: string;
+  icon: ReactNode;
+  availableOnDesktop?: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: (close: () => void) => ReactNode;
+};
+
+type SheetOpenOptions = Pick<SideSheetProps, 'side' | 'title' | 'isOpen' | 'onOpenChange'> & {
+  isMobile: boolean;
+};
+
+// Sets the sheet's own state and tells a parent that controls it.
+const openSetter =
+  (setLocalOpen: (open: boolean) => void, report?: (open: boolean) => void) => (open: boolean) => {
+    setLocalOpen(open);
+    report?.(open);
+  };
+
+// Whether the sheet is open, and every way it closes: a swipe, navigating, or another sheet opening.
+const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpenOptions) => {
+  const router = useRouter();
+  const [localOpen, setLocalOpen] = useState(false);
+  // Where a swipe let go of it, so it slides on from there instead of from off screen.
+  const [from, setFrom] = useState<number>();
+
+  const report = openReporter(isOpen, onOpenChange);
+  const setOpen = openSetter(setLocalOpen, report);
+
+  // A swipe on the page opens it on phones.
+  useEffect(() => {
+    if (!isMobile) return;
+
+    return registerSheet({
+      side,
+      title,
+      open: (offset) => {
+        setFrom(offset);
+        openSetter(setLocalOpen, report)(true);
+      },
+    });
+  }, [isMobile, side, title, report]);
+
+  // Going anywhere, back and forward included, closes it, so it never sits over another page.
+  // That counts steps that only change the search, like focus mode or the terminal going back.
+  useEffect(
+    () =>
+      router.subscribe('onBeforeNavigate', ({ hrefChanged }) => {
+        if (hrefChanged) openSetter(setLocalOpen, report)(false);
+      }),
+    [router, report],
+  );
+
+  // Known as open while it is, so navigating from a phone can close it first.
+  const shown = isOpen ?? localOpen;
+
+  useEffect(() => {
+    if (!isMobile || !shown) return;
+
+    return trackOpenSheet(() => openSetter(setLocalOpen, report)(false));
+  }, [isMobile, shown, report]);
+
+  // Kept across renders, since the dashboard re-renders it often and a drag must survive that.
+  const swipeRef = useMemo(
+    () => swipeToClose(side, () => openSetter(setLocalOpen, report)(false)),
+    [side, report],
+  );
+
+  // A later opening by the parent, like a menu item or shortcut, slides in from off screen again.
+  if (!shown && from !== undefined) setFrom(undefined);
+
+  return { shown, from, setOpen, swipeRef, openFromTrigger: () => setFrom(undefined) };
+};
+
+type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
+  onOpen: () => void;
+};
+
+const SheetTrigger: FC<SheetTriggerProps> = ({ title, icon, onOpen }) => (
+  <TooltipTrigger>
+    <Button
+      className="mobile-sheet-trigger"
+      data-sheet-trigger
+      aria-label={`Open ${title.toLowerCase()}`}
+      onPress={onOpen}
+    >
+      {icon}
+    </Button>
+    <Tooltip>Open {title.toLowerCase()}</Tooltip>
+  </TooltipTrigger>
+);
+
+export const SideSheet: FC<SideSheetProps> = ({
+  side,
+  title,
+  icon,
+  availableOnDesktop = false,
+  isOpen,
+  onOpenChange,
+  children,
+}) => {
+  const isMobile = useIsMobile();
+  const sidebarSide = side === 'left' ? 'navigation' : 'details';
+  const width = useSidebarWidth(sidebarSide);
+  const sheet = useSheetOpen({ side, title, isOpen, onOpenChange, isMobile });
+
+  if (!isMobile && !availableOnDesktop) return null;
+
+  return (
+    <>
+      <SheetTrigger
+        title={title}
+        icon={icon}
+        onOpen={() => {
+          sheet.openFromTrigger();
+          sheet.setOpen(true);
+        }}
+      />
+      <ModalOverlay
+        className={`side-sheet-overlay side-sheet-overlay-${side}`}
+        isDismissable
+        isOpen={sheet.shown}
+        onOpenChange={sheet.setOpen}
+      >
+        <Modal
+          ref={isMobile ? sheet.swipeRef : undefined}
+          className={`side-sheet side-sheet-${side}`}
+          style={
+            {
+              '--sheet-width': `${width}px`,
+              '--sheet-from': sheet.from === undefined ? undefined : `${sheet.from}px`,
+            } as CSSProperties
+          }
+          data-side-sheet
+        >
+          <Dialog className="side-sheet-dialog">
+            {({ close }) => (
+              <>
+                <SideSheetHeading title={title} focusClose={!isMobile} />
+                <div className="side-sheet-body">{children(close)}</div>
+                {!isMobile && <SidebarResize side={sidebarSide} />}
+              </>
+            )}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </>
+  );
+};

@@ -1,0 +1,24 @@
+---
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { siteThemeScript } from '@visor/ui/themes/site-theme';
+
+// Starlight's own light styles key on data-theme, so it carries the chosen theme's scheme.
+const schemes = Object.fromEntries(BUILT_IN_THEMES.map((theme) => [theme.id, theme.scheme]));
+
+const script = `${siteThemeScript}
+try {
+  const root = document.documentElement;
+  root.dataset.theme = ${JSON.stringify(schemes)}[root.dataset.siteTheme] ?? 'dark';
+} catch {}`;
+---
+
+<script is:inline set:html={script} />
+
+<script>
+  import { followSiteTheme } from '@visor/ui/themes/site-theme';
+
+  // The site's picker draws the theme; this keeps Starlight's light or dark in step with it.
+  followSiteTheme(({ scheme }) => {
+    document.documentElement.dataset.theme = scheme;
+  });
+</script>

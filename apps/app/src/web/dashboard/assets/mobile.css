@@ -1,0 +1,505 @@
+.topbar {
+  container: workspace-header / inline-size;
+}
+
+@container workspace-header (max-width: 640px) {
+  .desktop-development-overview {
+    display: none;
+  }
+}
+
+/* A 36px button holds an 18px icon, so the last one overhangs to put its icon on the content's edge. */
+.app-shell .topbar-actions,
+.run-toolbar-overflow {
+  margin-right: -9px;
+}
+
+.desktop-ticket-sidebar {
+  display: contents;
+}
+.desktop-run-details {
+  min-width: 0;
+}
+.desktop-run-details > .evidence-panel {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.side-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: stretch;
+  height: var(--visual-viewport-height, 100dvh);
+  overscroll-behavior: contain;
+}
+
+.side-sheet-overlay-left {
+  justify-content: flex-start;
+}
+.side-sheet-overlay-right {
+  justify-content: flex-end;
+}
+.side-sheet-overlay .side-sheet {
+  position: relative;
+  width: min(370px, calc(100vw - 32px));
+  height: 100%;
+  min-height: 0;
+  background: var(--sidebar);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--border);
+}
+.side-sheet-overlay .side-sheet-left {
+  --sheet-shift: -100%;
+  border-left: 0;
+}
+.side-sheet-overlay .side-sheet-right {
+  --sheet-shift: 100%;
+  border-right: 0;
+}
+@media (min-width: 761px) {
+  .side-sheet-overlay .side-sheet-left {
+    width: clamp(220px, var(--sheet-width, 320px), min(480px, calc(100vw - 480px)));
+  }
+  .side-sheet-overlay .side-sheet-right {
+    width: clamp(260px, var(--sheet-width, 335px), min(520px, calc(100vw - 420px)));
+  }
+}
+.side-sheet-overlay .side-sheet-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  outline: none;
+}
+.side-sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: max(12px, var(--safe-top)) max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+  border-bottom: 1px solid var(--border);
+}
+.side-sheet-heading h2 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.side-sheet-close,
+.mobile-sheet-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+.side-sheet-close[data-hovered],
+.mobile-sheet-trigger[data-hovered] {
+  background: var(--panel-light);
+  color: var(--text);
+}
+.mobile-sheet-trigger {
+  display: none;
+  padding: var(--space-2);
+}
+.side-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--safe-bottom);
+}
+.side-sheet-overlay .sidebar .ticket-list {
+  display: block;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+.side-sheet-overlay .sidebar .ticket-item {
+  width: 100%;
+  min-height: 44px;
+}
+.side-sheet-overlay .evidence-panel {
+  display: block;
+  border: 0;
+  background: transparent;
+}
+/* Its own layer, so the compositor slides it without repainting, even while the page is busy. */
+.side-sheet {
+  will-change: transform;
+}
+.side-sheet[data-entering] {
+  animation: side-sheet-in var(--motion-slow) var(--ease-out);
+}
+/* Eases out, so a flick to close keeps its speed as the sheet takes over. */
+.side-sheet[data-exiting] {
+  animation: side-sheet-out var(--motion) var(--ease-out) forwards;
+}
+
+/* A swipe hands over where the finger let go: --sheet-from opening, --sheet-at closing. */
+@keyframes side-sheet-in {
+  from {
+    transform: translateX(var(--sheet-from, var(--sheet-shift)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes side-sheet-out {
+  from {
+    transform: translateX(var(--sheet-at, 0));
+  }
+  to {
+    transform: translateX(var(--sheet-shift));
+  }
+}
+
+@media (max-width: 760px) {
+  /* The strip above the header matches the status bar, so the iOS blur over it doesn't show. */
+  .app-shell {
+    height: var(--visual-viewport-height, 100dvh);
+    min-height: 0;
+    padding-top: var(--safe-top);
+    overflow: hidden;
+  }
+  .app-shell .desktop-ticket-sidebar,
+  .app-shell .desktop-run-details,
+  .app-shell .desktop-development-overview {
+    display: none;
+  }
+  .app-shell .workspace-main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .app-shell .topbar {
+    flex-shrink: 0;
+    height: auto;
+    min-height: 60px;
+    padding: 0 max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
+    gap: 10px;
+  }
+  .app-shell .breadcrumbs {
+    min-width: 0;
+    gap: 10px;
+  }
+  .app-shell .breadcrumbs > strong {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell .topbar-actions {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+  .app-shell .icon-button.mobile-palette-trigger {
+    display: inline-flex;
+  }
+  /* Filters stay on one line and slide sideways, leaving the room to the list. */
+  .app-shell .page-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-shell .page-filters > * {
+    flex-shrink: 0;
+  }
+  /* Phones mention the connection in a pill instead, and toggle focus from the conversation. */
+  .app-shell .topbar :is(.connection-state, .focus-toggle) {
+    display: none;
+  }
+  .app-shell .connection-pill {
+    position: fixed;
+    top: calc(var(--safe-top) + 72px);
+    left: 50%;
+    z-index: 70;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--warning-border);
+    border-radius: 999px;
+    background: var(--panel);
+    box-shadow: var(--shadow-popover);
+    color: var(--warning);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: connection-pill-in 160ms ease-out;
+  }
+  /*
+   * iOS paints the status bar with the page background, so it matches the header below it: one
+   * surface across the top, the top bar and the drawer sharing the sidebar's colour.
+   */
+  :root:has(.app-shell),
+  :root:has(.instance-frame) {
+    background: var(--sidebar);
+  }
+  .app-shell {
+    background: var(--bg) content-box;
+  }
+  .app-shell .topbar {
+    background: var(--sidebar);
+  }
+  :root:has(.zen-mode .conversation-panel) {
+    background: var(--panel-dark);
+  }
+  :root:has(.code-mode) {
+    background: var(--sidebar);
+  }
+  .app-shell .mobile-sheet-trigger {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .app-shell .main-content:not(.main-content-board) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow-y: auto;
+  }
+  /* The top bar names the page, so phones keep its own title for screen readers only. */
+  .app-shell :is(.page-header .page-title, #board-title, #usage-title, #projects-title) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Pages and the conversation stop at their ends instead of bouncing. */
+  .app-shell .main-content,
+  .app-shell .timeline {
+    overscroll-behavior-y: none;
+  }
+  .app-shell .main-content > .notice {
+    flex-shrink: 0;
+    margin: 6px 10px;
+    font-size: 14px;
+  }
+  .app-shell .active-run {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .app-shell .run-header {
+    flex-shrink: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-shell .ticket-key {
+    font-size: 12px;
+  }
+  .app-shell .run-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .app-shell .conversation-panel {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  .app-shell .panel-heading {
+    min-height: 44px;
+    flex-shrink: 0;
+    padding: 9px var(--space-4);
+  }
+  .app-shell .timeline {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    padding: 16px var(--space-4) 8px;
+  }
+  .app-shell .conversation-bottom {
+    flex-shrink: 0;
+    padding: 0 var(--space-4) max(10px, var(--safe-bottom));
+  }
+  /* A 44px button holds an 18px icon, so the first and last overhang to put their icons on the
+     same edge as the text and cards below. */
+  .app-shell :is(.topbar, .conversation-heading-title) > :first-child .mobile-sheet-trigger,
+  .app-shell .conversation-heading-title > .mobile-sheet-trigger {
+    margin-left: -13px;
+  }
+  .app-shell .topbar-actions,
+  .app-shell .run-toolbar-overflow {
+    margin-right: -13px;
+  }
+  .app-shell .composer .composer-editor .cm-editor {
+    min-height: 52px;
+    max-height: 140px;
+    font-size: 16px;
+  }
+  .app-shell .composer .composer-editor .cm-content {
+    padding: 11px 12px;
+  }
+  .app-shell .composer-toolbar {
+    padding: 5px 8px;
+  }
+  /* A little under the 44px other phone buttons get, so the composer stays compact. */
+  .app-shell .composer-toolbar button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .app-shell .composer-toolbar .send-button {
+    width: 38px;
+    height: 38px;
+  }
+  .app-shell .pending-messages {
+    padding: 6px 4px 4px 9px;
+    margin-bottom: 7px;
+    font-size: 14px;
+  }
+  .app-shell .pending-cancel {
+    min-height: 44px;
+  }
+  .app-shell .latest-button {
+    bottom: 215px;
+    min-height: 44px;
+  }
+  .app-shell .empty-state {
+    border: 0;
+    border-radius: 0;
+    margin: auto 0;
+    padding: 28px 18px;
+  }
+  .app-shell .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@keyframes connection-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+
+.run-workspace[data-details='hidden'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.run-workspace[data-details='hidden'] > .desktop-run-details {
+  display: none;
+}
+
+.app-shell .mobile-palette-trigger {
+  display: none;
+}
+
+/*
+ * On phones a sheet is a full drawer: no title bar, and the status bar takes its colour, since iOS
+ * paints the status bar with the page background. Tapping beside it or a swipe closes it. The title
+ * stays for screen readers.
+ */
+@media (max-width: 760px) {
+  /* As specific as the focused conversation's colour above, and later, so it wins while open. */
+  :root:has(.side-sheet-overlay[data-rac]) {
+    background: var(--sidebar);
+  }
+  /* Full-screen sheets give the status bar their colour too. */
+  :root:has(:is(.form-modal, .finder)[data-rac]) {
+    background: var(--panel);
+  }
+  :root:has(.agent-sheet[data-rac]) {
+    background: var(--bg);
+  }
+  .side-sheet-overlay .side-sheet {
+    border-top: 0;
+    border-bottom: 0;
+  }
+  .side-sheet-overlay .side-sheet-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .side-sheet-overlay .side-sheet-body:not(:has(> .sidebar)) {
+    padding-top: calc(var(--safe-top) + var(--space-3));
+  }
+}
+
+/* A side sheet being pulled out by a swipe on a phone, until the real sheet takes over on release. */
+.sheet-pull {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  height: var(--visual-viewport-height, 100dvh);
+  pointer-events: none;
+}
+.sheet-pull[hidden] {
+  display: none;
+}
+.sheet-pull-panel {
+  position: absolute;
+  will-change: transform;
+  top: 0;
+  bottom: 0;
+  width: var(--pull-width, 370px);
+  border-inline: 1px solid var(--border);
+  background: var(--sidebar);
+  box-shadow: var(--shadow-popover);
+  transform: translateX(var(--pull-shift, -100%));
+}
+.sheet-pull[data-side='left'] .sheet-pull-panel {
+  left: 0;
+  border-left: 0;
+}
+.sheet-pull[data-side='right'] .sheet-pull-panel {
+  right: 0;
+  border-right: 0;
+}
+.sheet-pull[data-returning] .sheet-pull-panel {
+  transition: transform 180ms var(--ease-in);
+}
+
+/* The command palette's search bar dropping in with a pull, placed where the palette opens. */
+.command-palette-overlay.palette-pull {
+  z-index: 129;
+  pointer-events: none;
+}
+.palette-pull[hidden] {
+  display: none;
+}
+/* Everything else comes from the palette itself; the pull only moves and fades it. */
+.palette-pull::before {
+  opacity: var(--pull-progress, 0);
+}
+.palette-pull-bar {
+  will-change: transform, opacity;
+  opacity: var(--pull-progress, 0);
+  transform: translateY(var(--pull-y, -48px)) scale(var(--pull-scale, 0.92));
+}
+.palette-pull[data-returning] .palette-pull-bar {
+  transition:
+    transform 180ms var(--ease-in),
+    opacity 180ms var(--ease-in);
+}
+.palette-pull[data-returning]::before {
+  transition: opacity 180ms var(--ease-in);
+}

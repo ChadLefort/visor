@@ -1,0 +1,162 @@
+/** @jest-environment happy-dom */
+import { expect, test } from 'bun:test';
+
+import { QueryClient } from '@tanstack/react-query';
+import { screen, waitFor } from '@testing-library/react';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+
+import { SESSION_KEY } from '@/web/data/query-keys';
+import { jiraBackend } from '@/web/jira/jira-backend.fixture';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { renderWebComponent } from '@/web/testing/render.fixture';
+
+import { SetupPage } from './SetupPage';
+
+const owner = { id: 'fixture', name: 'Fixture', username: 'fixture' };
+
+// Setup run again from Settings, so every step is a click away, over the demo's Jira.
+const open = async (backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true })) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+
+  queryClient.setQueryData(SESSION_KEY, { authenticated: true, requiresAuth: true, owner });
+  queryClient.setQueryData(SETTINGS_KEY, await backend.settings.snapshot());
+
+  const view = await renderWebComponent(<SetupPage />, {
+    dashboard: null,
+    queryClient,
+    handleRequest: backend.handleRequest,
+  });
+
+  const title = () => document.querySelector('#setup-title')?.textContent;
+  const next = () => view.user.click(screen.getByRole('button', { name: 'Continue' }));
+
+  await view.user.click(await screen.findByRole('button', { name: /Jira/ }));
+  await waitFor(() => expect(title()).toBe('Connect Jira'));
+
+  return { ...view, ...backend, title, next };
+};
+
+const current = () => document.querySelector('.setup-jira-parts [aria-current]')?.textContent;
+
+const card = (status: string) =>
+  [...document.querySelectorAll<HTMLElement>('.jira-status-card')].find(
+    (each) => each.querySelector('.jira-status-name')?.textContent === status,
+  );
+
+const laneOf = (status: string) =>
+  card(status)?.closest('.jira-map-lane')?.getAttribute('data-stage');
+
+const moveTo = async (setup: Awaited<ReturnType<typeof open>>, status: string, stage: RegExp) => {
+  await setup.user.click(screen.getByRole('button', { name: `Move ${status}` }));
+  await setup.user.click(await screen.findByRole('menuitemradio', { name: stage }));
+};
+
+test('connects, picks a board, reviews the guessed mapping and saves it', async () => {
+  const setup = await open();
+
+  await screen.findByText('Connected to Jira');
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('2Board'));
+  // Continue waits for a board.
+  expect(screen.getByRole('button', { name: 'Continue' }).hasAttribute('disabled')).toBe(true);
+
+  await setup.user.click(await screen.findByRole('radio', { name: /Gel Kanban/ }));
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('3Mapping'));
+  expect(setup.calls).toContain('POST /api/jira/boards/3/default');
+
+  // Selected for Development is a common name, so its guess is sure and sits in To do.
+  expect(laneOf('Selected for Development')).toBe('new');
+  expect(card('Selected for Development')?.textContent).not.toContain('not sure');
+  await moveTo(setup, 'Selected for Development', /^Building/);
+  await waitFor(() => expect(laneOf('Selected for Development')).toBe('building'));
+
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('4Ready'));
+  expect(document.querySelector('.setup-jira-ready')?.textContent).toContain(
+    'Jira intake starts your tickets from Selected for Development or In Progress',
+  );
+  expect(document.querySelector('.setup-jira-ready')?.textContent).toContain(
+    'GEL keys in branches and pull request titles link their tickets',
+  );
+
+  await setup.next();
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+
+  const saved = (await setup.settings.snapshot()).settings.jiraBoard;
+
+  expect(saved.name).toBe('Gel Kanban');
+  expect(saved.stages['10021']).toBe('building');
+});
+
+test('a guess from the Jira category alone is flagged not sure', async () => {
+  const setup = await open();
+
+  await setup.next();
+  await setup.user.click(await screen.findByRole('radio', { name: /TEST Bug triage/ }));
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('3Mapping'));
+
+  // Triage isn't a common name, so its stage comes from its Jira category alone.
+  expect(laneOf('Triage')).toBe('new');
+  expect(card('Triage')?.textContent).toContain('not sure');
+  expect(card('In Progress')?.textContent).not.toContain('not sure');
+});
+
+test('without a connection, Continue goes on past Jira, as Skip does', async () => {
+  const backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true });
+
+  const handleRequest = async (request: Request) =>
+    new URL(request.url).pathname === '/api/jira/connection'
+      ? Response.json({ connected: false, error: 'Set JIRA_API_TOKEN to use the Jira view.' })
+      : backend.handleRequest(request);
+
+  const setup = await open({ ...backend, handleRequest });
+
+  await screen.findByText('Jira is not connected');
+  await setup.next();
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+  expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
+
+  await setup.user.click(screen.getByRole('button', { name: /Jira/ }));
+  await waitFor(() => expect(setup.title()).toBe('Connect Jira'));
+  await setup.user.click(screen.getByRole('button', { name: 'Skip Jira' }));
+  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+});
+
+test('a Jira with no boards says so on the Board part', async () => {
+  const backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true });
+
+  const handleRequest = async (request: Request) =>
+    new URL(request.url).pathname === '/api/jira/boards'
+      ? Response.json({ boards: [], complete: true, readAt: new Date(0).toISOString() })
+      : backend.handleRequest(request);
+
+  const setup = await open({ ...backend, handleRequest });
+
+  await screen.findByText('Connected to Jira');
+  await setup.next();
+  await screen.findByText(/Jira has no boards you can see/);
+});
+
+test('Back to Board, then Continue, keeps the edited mapping and its not sure flags', async () => {
+  const setup = await open();
+
+  await setup.next();
+  await setup.user.click(await screen.findByRole('radio', { name: /TEST Bug triage/ }));
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('3Mapping'));
+
+  await moveTo(setup, 'In Progress', /^In review/);
+  await waitFor(() => expect(laneOf('In Progress')).toBe('review'));
+  await setup.user.click(screen.getByRole('button', { name: 'Back' }));
+  await waitFor(() => expect(current()).toBe('2Board'));
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('3Mapping'));
+
+  expect(laneOf('In Progress')).toBe('review');
+  expect(card('Triage')?.textContent).toContain('not sure');
+  expect(setup.calls.filter((call) => call.endsWith('/default'))).toHaveLength(1);
+});

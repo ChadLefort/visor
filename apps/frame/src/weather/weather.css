@@ -1,0 +1,555 @@
+/* The Weather tab: static, drawn once per forecast; rain in the theme's cyan, the rest text and muted. */
+
+.weather-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  contain: content;
+}
+
+.weather-now {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.weather-now-top {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.weather-now-temperature {
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.weather-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.weather-hours {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 18px var(--space-5) var(--space-4);
+}
+
+/* The hours sit midway between the title and sunrise and sunset. */
+.weather-hour-grid {
+  display: grid;
+  margin: auto 0;
+}
+
+.weather-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.weather-hour-time {
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.weather-hour-temperature {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.weather-hour-chance,
+.weather-chance {
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+/* Rain chances keep the theme's cyan. */
+.weather-hour-chance.is-rain,
+.weather-chance.is-rain {
+  color: var(--cyan);
+}
+
+/* Two rows high, the hours tighten so their times still fit over them. */
+.weather-hours.is-short {
+  padding-top: 14px;
+  padding-bottom: 10px;
+}
+
+.weather-hours.is-short .weather-hour {
+  gap: var(--space-1);
+}
+
+.weather-hours.is-short .weather-hour-temperature {
+  font-size: 17px;
+}
+
+/* Sunrise goes over sunset when they don't fit side by side. */
+.weather-sun {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.weather-days {
+  flex-grow: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  overflow-y: auto;
+}
+
+.weather-day {
+  display: grid;
+  grid-template-columns: 76px 36px 52px 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  column-gap: var(--space-3);
+  /* Seven rows fit under the hourly card at 800 high. */
+  min-height: 46px;
+}
+
+.weather-day + .weather-day {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.weather-day-name,
+.weather-low,
+.weather-high {
+  font-size: 18px;
+}
+
+.weather-low {
+  color: var(--muted);
+  text-align: right;
+}
+
+.weather-high {
+  font-weight: 500;
+}
+
+.weather-track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+
+.weather-range {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+}
+
+.weather-dot {
+  position: absolute;
+  top: -3px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+/* A narrower week drops the rain chances, then the bar and the lows, keeping each day's high. */
+@container (max-width: 440px) {
+  .weather-day {
+    grid-template-columns: minmax(0, 1fr) 36px 48px minmax(0, 1.4fr) 48px;
+  }
+
+  .weather-chance {
+    display: none;
+  }
+}
+
+@container (max-width: 300px) {
+  .weather-day {
+    grid-template-columns: minmax(0, 1fr) 30px 44px;
+  }
+
+  .weather-low,
+  .weather-track {
+    display: none;
+  }
+}
+
+.weather-quiet {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.weather-empty {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  text-align: center;
+}
+
+.weather-empty h2 {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.weather-empty p {
+  font-size: 18px;
+}
+
+/*
+ * The weather now on the condition's sky: its color with flat shapes at the right, the words in the
+ * board's light colors whatever the theme, since every sky is dark.
+ */
+.weather-sky {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  color: #f4f5f7;
+}
+
+.weather-now.is-medium .weather-sky {
+  flex: 1 1 auto;
+}
+
+.weather-backdrop,
+.weather-ground,
+.weather-shapes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.weather-backdrop,
+.weather-ground {
+  left: 0;
+}
+
+.weather-ground {
+  width: 100%;
+  height: 100%;
+}
+
+.weather-shapes {
+  height: 100%;
+}
+
+.weather-sky-label,
+.weather-sky-main,
+.weather-sky-foot {
+  position: relative;
+}
+
+.weather-sky-label {
+  color: #e2e5ea;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 27px;
+}
+
+.weather-sky-condition {
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.weather-sky-rain {
+  margin-top: 2px;
+  color: #9cdcfd;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.weather-sky-foot {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  color: #e2e5ea;
+  font-size: 17px;
+  line-height: 27px;
+}
+
+/* Under a full card's sky, its readings: hairlines between the rows, no box around each. */
+.weather-readings {
+  display: grid;
+  flex: 1 1 auto;
+  column-gap: var(--space-6);
+  min-height: 0;
+  margin: 0;
+}
+
+.weather-reading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.weather-reading.has-line {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.weather-reading dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.weather-reading dd {
+  overflow: hidden;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * A weather card with its whole face a button that opens the full weather. The card stays the size
+ * container its rows lay out by, not the wrapper.
+ */
+.weather-opens {
+  position: relative;
+  display: flex;
+}
+
+.grid-cell > .weather-opens {
+  container-type: normal;
+}
+
+.weather-opens > .weather-card {
+  container-type: size;
+}
+
+.weather-open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--radius-lg);
+}
+
+.weather-open:active {
+  background: var(--surface-active);
+  opacity: 0.4;
+}
+
+/* The full weather: now and its readings at the left, the next hours and the week at the right. */
+.wd-body {
+  display: grid;
+  flex-grow: 1;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+  padding: 0 var(--space-8) 24px;
+}
+
+.wd-left,
+.wd-right {
+  display: grid;
+  grid-template-rows: 296px minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.wd-title {
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.wd-now {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 28px;
+}
+
+.wd-now-head,
+.wd-now-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wd-now-foot {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.wd-temperature {
+  font-size: 96px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.wd-condition {
+  margin-top: var(--space-2);
+  font-size: 22px;
+}
+
+.wd-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.wd-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 14px var(--space-4);
+  border-radius: 14px;
+  background: var(--panel-dark);
+}
+
+.wd-tile-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.wd-tile-value {
+  font-size: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wd-hours {
+  position: relative;
+  padding: 22px 24px;
+}
+
+.wd-hour-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin-top: 26px;
+}
+
+.wd-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.wd-hour-time {
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.wd-hour-temperature {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.wd-chance {
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.wd-chance.is-rain {
+  color: var(--cyan);
+}
+
+.wd-sun {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  left: 24px;
+  display: flex;
+  gap: 24px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.wd-days {
+  padding: 20px 24px 16px;
+  overflow: hidden;
+}
+
+.wd-days .wd-title {
+  margin-bottom: var(--space-2);
+}
+
+.wd-day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 40px;
+  font-size: 18px;
+}
+
+.wd-day-name {
+  flex: none;
+  width: 64px;
+}
+
+.wd-day .wd-chance {
+  flex: none;
+  width: 44px;
+  font-size: 15px;
+  text-align: right;
+}
+
+.wd-low,
+.wd-high {
+  flex: none;
+  width: 40px;
+}
+
+.wd-low {
+  color: var(--muted);
+  text-align: right;
+}
+
+.wd-high {
+  font-weight: 500;
+}
+
+/* The week's range on one bar: a single neutral fill, no gradient. */
+.wd-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border-subtle);
+}
+
+.wd-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--muted);
+}

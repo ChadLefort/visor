@@ -1,0 +1,25 @@
+import type { OpenInPiProps } from '@visor/editor/host';
+import { Button, IconButton } from '@visor/ui/controls';
+import { SquarePen } from 'lucide-react';
+import type { FC } from 'react';
+
+import { useOpenCode } from './hooks';
+
+export const OpenInPi: FC<OpenInPiProps> = ({ compact, isDisabled, folder, path, line }) => {
+  const openCode = useOpenCode();
+  const open = () => openCode(folder, path, line);
+
+  if (compact)
+    return (
+      <IconButton label="Open in Visor" isDisabled={isDisabled} onPress={open}>
+        <SquarePen size={16} aria-hidden="true" />
+      </IconButton>
+    );
+
+  return (
+    <Button className="button button-quiet" isDisabled={isDisabled} onPress={open}>
+      <SquarePen size={16} aria-hidden="true" />
+      Open in Visor
+    </Button>
+  );
+};

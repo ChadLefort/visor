@@ -1,0 +1,111 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Session } from '@visor/shared/auth';
+import { Button } from '@visor/ui/controls';
+import { LogOut } from 'lucide-react';
+import type { FC } from 'react';
+
+import {
+  getAuthenticationMetadata,
+  requestPasswordChange,
+  revokeLocalTrust,
+  setOwnerPassword,
+} from '@/web/auth/auth-client';
+import { useSignOut } from '@/web/auth/useSignOut';
+import { SESSION_KEY } from '@/web/data/query-keys';
+import { Avatar } from '@/web/profile/Avatar';
+import { ProfileFields } from '@/web/profile/ProfileFields';
+import { RerunSetup } from '@/web/settings/RerunSetup';
+
+import { AuthenticationSettings } from './authentication/AuthenticationSettings';
+import type { SectionProps } from './sections';
+
+const useAuthenticationMetadata = (session: Session) => {
+  const client = useQueryClient();
+
+  const authentication = useQuery({
+    queryKey: ['authentication', session.owner?.id],
+    queryFn: getAuthenticationMetadata,
+    enabled: session.authenticated,
+    retry: false,
+  });
+
+  const updateAuthentication = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (cause) {
+      await client.invalidateQueries({ queryKey: SESSION_KEY });
+      await client.invalidateQueries({ queryKey: ['authentication'] });
+      throw cause;
+    }
+
+    await client.invalidateQueries({ queryKey: SESSION_KEY });
+    await client.invalidateQueries({ queryKey: ['authentication'] });
+  };
+
+  const refreshMetadata = async () => {
+    const result = await authentication.refetch();
+
+    if (result.error || !result.data) throw new Error('Sign-in details are unavailable.');
+
+    return result.data;
+  };
+
+  return { metadata: authentication.data, refreshMetadata, updateAuthentication };
+};
+
+type OwnerProps = { session: Session; saving: boolean };
+
+const Owner: FC<OwnerProps> = ({ session, saving }) => {
+  const logout = useSignOut();
+
+  return (
+    <>
+      <div className="settings-owner" aria-label="Owner">
+        <Avatar />
+        {session.owner ? (
+          <span className="settings-owner-name">
+            <strong>{session.owner.name}</strong>
+            <span>@{session.owner.username}</span>
+          </span>
+        ) : (
+          <span className="settings-owner-name">Owner information unavailable</span>
+        )}
+        {session.authenticated && session.requiresAuth && (
+          <Button
+            className="button"
+            onPress={() => logout.mutate()}
+            isDisabled={logout.isPending || saving}
+          >
+            <LogOut size={16} />
+            {logout.isPending ? 'Signing out...' : 'Sign out'}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+};
+
+export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, disabled }) => {
+  const { metadata, refreshMetadata, updateAuthentication } = useAuthenticationMetadata(session);
+
+  return (
+    <>
+      <Owner session={session} saving={disabled} />
+      <fieldset className="settings-section">
+        <legend>Profile</legend>
+        <ProfileFields />
+      </fieldset>
+      <RerunSetup snapshot={snapshot} unsaved={unsaved} />
+      <AuthenticationSettings
+        key={session.owner?.id}
+        metadata={metadata}
+        onRefreshMetadata={refreshMetadata}
+        onSetPassword={(password) => updateAuthentication(() => setOwnerPassword(password))}
+        onChangePassword={(current, password) =>
+          updateAuthentication(() => requestPasswordChange(current, password))
+        }
+        onRevokeLocalTrust={() => updateAuthentication(revokeLocalTrust)}
+      />
+    </>
+  );
+};

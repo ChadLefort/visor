@@ -1,0 +1,153 @@
+.idle {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.idle.is-night {
+  background: var(--night);
+}
+
+.wake {
+  touch-action: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Two stacked slides: only their opacity changes, so a swap is a composite, not a repaint. A photo
+ * covers the screen when that crops little, else shows whole on the theme's ground; two portrait
+ * photos share a slide, a half each with a 16 px gap.
+ */
+.photos {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--bg);
+}
+
+.slide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease-in-out;
+}
+
+.slide.is-front {
+  opacity: 1;
+}
+
+/* A layer about to take a new photo goes at once, even mid-fade, so no photo changes on screen. */
+.slide.is-gone {
+  opacity: 0;
+  transition: none;
+}
+
+.photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  /* Only a loaded, decoded photo paints, so the browser's broken-image glyph never can. */
+  visibility: hidden;
+}
+
+.photo.is-ready {
+  visibility: visible;
+}
+
+.photo.is-cover {
+  object-fit: cover;
+}
+
+.photo.is-contain {
+  object-fit: contain;
+}
+
+.photo + .photo {
+  display: none;
+}
+
+.slide.is-pair .photo {
+  /* In rem, so the 16 px gap stays whole at every scale, as the slideshow's fit expects. */
+  width: calc(50% - 0.5rem);
+}
+
+.slide.is-pair .photo + .photo {
+  display: block;
+  left: calc(50% + 0.5rem);
+}
+
+/* The owner's cards over the photos, a `.frame-grid` as the tabs are. */
+.widgets {
+  transition: opacity 0.2s ease-out;
+}
+
+/* The docked voice panel sits where the widgets do, over the photo alone. */
+.voice.is-docked ~ .idle .widgets {
+  opacity: 0;
+}
+
+.night {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  color: var(--night-text);
+}
+
+.night-mark {
+  margin-bottom: var(--space-5);
+  opacity: 0.55;
+}
+
+.night-time {
+  font-size: 168px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -4px;
+}
+
+.night-line {
+  font-size: 22px;
+}
+
+.night-next {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-top: 28px;
+  font-size: 20px;
+}
+
+.night-next-time {
+  color: var(--night-accent);
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .widgets {
+    transition: none;
+  }
+}
+
+.night .stale {
+  color: inherit;
+}

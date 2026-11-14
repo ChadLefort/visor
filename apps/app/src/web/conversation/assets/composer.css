@@ -1,0 +1,508 @@
+.composer {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+/* A ring after Tab; with Vim on it always shows, in the mode's color. */
+:root[data-tab-focus] .composer:focus-within,
+.composer[data-vim]:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The focus ring takes the Vim mode's color, as its badge does. */
+.composer[data-vim='insert']:focus-within {
+  outline-color: var(--accent);
+}
+
+.composer[data-vim^='visual']:focus-within {
+  outline-color: var(--warning);
+}
+
+.composer .composer-editor .cm-editor {
+  max-height: 40dvh;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.composer .composer-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.composer .composer-editor .cm-scroller {
+  font-family: inherit;
+  line-height: 1.6;
+  overflow: auto;
+}
+
+.composer .composer-editor .cm-content {
+  min-height: 64px;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  /* The app turns synthesis off; Roboto has no italic face, so italics are its upright, slanted. */
+  font-synthesis: style;
+}
+
+.composer .composer-editor .cm-line {
+  padding: 0;
+}
+
+.composer .composer-editor .cm-placeholder {
+  color: var(--dim);
+}
+
+.composer .composer-editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+.composer .composer-editor .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+
+/* Slack's formatting in the current theme: code in the mono face, quotes with a bar, lists with dots. */
+.composer .composer-editor .cm-md-mark,
+.composer .composer-editor .cm-md-mark * {
+  color: var(--dim);
+}
+
+.composer .composer-editor .cm-md-code {
+  padding: 1px 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--bg-solid);
+  color: var(--string);
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-size: 0.875em;
+}
+
+.composer .composer-editor .cm-md-code .cm-md-mark {
+  color: var(--dim);
+}
+
+.composer .composer-editor .cm-md-codeblock {
+  padding: 0 var(--space-3);
+  border-inline: 1px solid var(--border-subtle);
+  background: var(--bg-solid);
+  color: var(--text);
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-size: 0.875em;
+}
+
+.composer .composer-editor .cm-md-codeblock-start {
+  border-top: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.composer .composer-editor .cm-md-codeblock-end {
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.composer .composer-editor .cm-md-codeblock-start.cm-md-codeblock-end {
+  border-radius: var(--radius-sm);
+}
+
+.composer .composer-editor .cm-md-link,
+.composer .composer-editor .cm-md-link * {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.composer .composer-editor .cm-md-quote {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--dim);
+  color: var(--muted);
+}
+
+.composer .composer-editor .cm-md-list-mark,
+.composer .composer-editor .cm-md-bullet {
+  color: var(--muted);
+}
+
+/* Vim's block cursor, in the normal mode badge's color. */
+.composer .composer-editor .cm-vimCursorLayer .cm-fat-cursor {
+  background: var(--info-border);
+  color: var(--text);
+}
+
+.composer .composer-editor .cm-editor:not(.cm-focused) .cm-vimCursorLayer .cm-fat-cursor {
+  visibility: hidden;
+}
+
+/* Vim's own messages and prompts, like "1 lines yanked" or :s, in the app's colors. Vim sets their
+   red inline. */
+.composer .composer-editor .cm-panels-bottom {
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.composer .composer-editor .cm-vim-message {
+  color: var(--muted) !important;
+}
+
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.composer .runtime-statusline-container {
+  flex: 1;
+  min-width: 0;
+}
+
+.composer .runtime-statusline {
+  margin-top: 0;
+}
+
+.send-button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition:
+    background 120ms,
+    scale 120ms;
+}
+
+.send-button[data-hovered] {
+  background: var(--accent-hover);
+}
+
+.stop-button {
+  position: relative;
+  border-radius: 50%;
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.stop-button[data-hovered] {
+  background: var(--surface-hover);
+}
+
+/* The spinning ring doubles as the working indicator. */
+.stop-button::before {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop-button::before {
+    animation: none;
+    border-color: var(--accent-border);
+  }
+}
+
+.send-button[data-disabled] {
+  background: var(--panel-light);
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .composer .composer-editor .cm-content {
+    min-height: 72px;
+    padding: var(--space-3);
+  }
+
+  .send-button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  /* Phones give the status line its own row under the buttons. */
+  .composer-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .composer .runtime-statusline-container {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .send-button {
+    margin-left: auto;
+  }
+}
+
+.composer > .image-chips {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.composer-attach {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.vim-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--dim);
+  font: 600 var(--text-xs) / 1 var(--mono);
+  cursor: pointer;
+}
+
+.vim-toggle[data-hovered] {
+  color: var(--text);
+}
+
+.vim-toggle[data-selected] {
+  border-color: var(--info-border);
+  color: var(--info);
+}
+
+.composer[data-vim='insert'] .vim-toggle {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.composer[data-vim^='visual'] .vim-toggle {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.vim-pending {
+  color: var(--text);
+}
+
+.vim-toggle[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.slash-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  /* The room above the composer that's on screen; the menu scrolls inside rather than the page. */
+  max-height: min(320px, var(--menu-room, 320px));
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  list-style: none;
+}
+
+.slash-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.slash-option[aria-selected='true'] {
+  background: var(--surface-hover);
+}
+
+.slash-option[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.slash-name {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.slash-name span {
+  color: var(--dim);
+}
+
+.slash-description {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .vim-toggle {
+    display: none;
+  }
+}
+
+/* The message box's skeleton: the empty field and a status line of bones, at the real sizes. */
+.composer-skeleton-field {
+  min-height: 64px;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.composer-skeleton-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  overflow: hidden;
+  font: 14px/1.4 var(--mono);
+}
+
+/* On a phone the status line takes its own row, and send keeps to the right, as they do for real. */
+@media (max-width: 760px) {
+  .composer-toolbar > .bone:last-child {
+    margin-left: auto;
+  }
+}
+
+.composer .composer-editor[data-bash] .cm-scroller {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+
+.composer .composer-editor[data-bash] .cm-editor {
+  color: var(--file-editor-fg, var(--text));
+}
+
+.composer-toolbar:has(.bash-toggle) {
+  flex-wrap: wrap;
+}
+
+.bash-toggle {
+  display: inline-flex;
+}
+
+/* Shell mode's badge matches its ring in every Vim mode and when the command isn't shared. */
+.composer .vim-toggle.bash-toggle,
+.composer[data-vim] .vim-toggle.bash-toggle {
+  border-color: var(--purple);
+  color: var(--purple);
+}
+
+/* Shell mode always shows its ring, in magenta, so a command never looks like a message. */
+.composer:has(.composer-editor[data-bash]):focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  outline-color: var(--purple);
+}
+
+/*
+ * On a phone an empty, idle composer rests as one row: the field and Send, with the microphone
+ * when there is one. A press or focus in it opens it to the whole composer (`data-open`, from
+ * ComposerForm), and it stays open through its own menus and sheets until a press or focus lands
+ * outside. It also opens while it shows an unavailable model, a usage warning or a model error.
+ * Resting only hides rows, so the folder, model and effort stay as they were.
+ */
+@media (max-width: 760px) and (pointer: coarse) {
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer
+    > :not(.composer-editor, .composer-toolbar),
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-toolbar
+    > :not(.send-button, .composer-record) {
+    display: none;
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-editor {
+    flex: 1;
+    min-width: 0;
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-editor
+    .cm-editor {
+    min-height: 44px;
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-editor
+    .cm-content {
+    min-height: 0;
+    /* Clear of the pill's round end. */
+    padding: 9px var(--space-3) 9px var(--space-5);
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-toolbar {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+  }
+  .composer-wrap[data-resting]:not(
+      [data-open],
+      :has([data-unavailable], .runtime-quota[data-warning], .runtime-error)
+    )
+    .composer-toolbar
+    :is(.send-button, .composer-record) {
+    /*
+     * A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom
+     * and end, so it follows the pill's curve. The focus ring follows the circle, inside it.
+     */
+    width: 44px;
+    height: 44px;
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background-clip: content-box;
+    outline-offset: calc(var(--focus-ring-offset) - var(--space-1));
+  }
+}
+
+/* What opens fades in, under the field it grew from. */
+@media (max-width: 760px) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .composer-wrap[data-resting] .composer > :not(.composer-editor, .composer-toolbar),
+  .composer-wrap[data-resting] .composer-toolbar > :not(.send-button, .composer-record) {
+    animation: fade-in var(--motion-fast) var(--ease-out);
+  }
+}

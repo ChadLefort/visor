@@ -1,0 +1,18 @@
+---
+import { GithubIcon } from '@visor/ui/BrandIcons';
+import { SentinelMark } from '@visor/ui/SentinelMark';
+
+import { GITHUB } from '../links';
+import SiteThemePicker from '../theme/SiteThemePicker.astro';
+---
+
+<nav class="nav" aria-label="Site">
+  <a class="nav-brand" href="#top"><SentinelMark size={32} /><span>VISOR</span></a>
+  <a href="#factory">Workflow</a>
+  <a href="#features">Features</a>
+  <a href="#tour">Tour</a>
+  <a href="#install">Install</a>
+  <a href="/docs/">Docs</a>
+  <SiteThemePicker />
+  <a class="nav-github" href={GITHUB} aria-label="Visor on GitHub"><GithubIcon size={20} /></a>
+</nav>

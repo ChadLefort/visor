@@ -1,0 +1,23 @@
+{
+  "name": "@visor/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./image.node": "./src/image.node.ts",
+    "./intro": "./src/intro.ts",
+    "./media/tour-thumbnail.jpg": "./media/tour-thumbnail.jpg",
+    "./palette": "./src/palette.ts",
+    "./sentinel": "./src/sentinel.ts",
+    "./sentinel-mark": "./src/sentinel-mark.ts",
+    "./svg": "./src/svg.ts",
+    "./wordmark": "./src/wordmark.ts"
+  },
+  "dependencies": {
+    "@visor/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0",
+    "zod": "4.6.7"
+  }
+}

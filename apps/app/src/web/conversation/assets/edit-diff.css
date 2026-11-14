@@ -1,0 +1,14 @@
+.edit-diffs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.edit-diff {
+  --diffs-font-family: var(--mono);
+  --diffs-font-size: var(--text-xs);
+  --diffs-line-height: 20px;
+
+  max-height: 560px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}

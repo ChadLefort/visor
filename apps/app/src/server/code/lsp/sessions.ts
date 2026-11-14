@@ -1,0 +1,172 @@
+import { randomUUID } from 'node:crypto';
+
+import type { LspProvider } from '@visor/shared/code/lsp-providers';
+
+import { killWithGrace } from '@/lib/process-termination.server';
+import { safeEnvironment } from '@/server/processes/environment';
+
+import { createCrashGuard } from './crash-guard';
+import { createFrameReader, frame } from './frames';
+import { createMessageAdapter } from './messages';
+
+export type LanguageServer = {
+  command: readonly string[];
+
+  name?: string;
+  provider?: LspProvider;
+
+  env?: Readonly<Record<string, string>>;
+  /** Holds only the open files rather than the whole project, so it doesn't take a heavy one's turn. */
+  light?: boolean;
+};
+
+/** `exited` is a server that stopped on its own, rather than one that was closed. */
+type Listener = { message: (text: string) => void; ended: (exited?: boolean) => void };
+
+type Session = {
+  folder: string;
+  server: LanguageServer;
+  process: Bun.Subprocess<'pipe', 'pipe', 'ignore'>;
+  listener: Listener;
+  startedAt: number;
+  reading: AbortController;
+  check: ReturnType<typeof createMessageAdapter>;
+};
+
+// A server holds the project's types in memory, around 800 MB on a repo of about 1,300 files, and
+// rust-analyzer's 300 MB on a one-file crate grows into gigabytes, so only one of these runs across
+// every language: whoever needs it last has it, and the oldest goes when another starts. JSON, CSS
+// and HTML only hold the files that are open, 70 to 160 MB each, so they run beside it and each other
+// rather than restarting TypeScript on every switch to a stylesheet.
+const MAX_SESSIONS = 1;
+const MAX_LIGHT_SESSIONS = 3;
+
+// Copilot holds only the open files too, and asks GitHub for the rest, so one for each of a couple
+// of folders runs beside the language servers rather than taking either of their turns.
+const MAX_COPILOT_SESSIONS = 2;
+
+type Lane = 'heavy' | 'light' | 'copilot';
+
+const laneOf = ({ provider, light }: LanguageServer): Lane =>
+  provider === 'copilot' ? 'copilot' : light ? 'light' : 'heavy';
+
+// One that ignores being asked to stop would keep all of that memory.
+const KILL_AFTER_MS = 3_000;
+
+const start = (folder: string, server: LanguageServer, listener: Listener): Session => ({
+  folder,
+  server,
+  listener,
+  startedAt: Date.now(),
+  reading: new AbortController(),
+  check: createMessageAdapter(server.provider ?? 'standard', folder),
+  process: Bun.spawn([...server.command], {
+    cwd: folder,
+    env: { ...safeEnvironment(), ...server.env },
+    stdin: 'pipe',
+    stdout: 'pipe',
+    stderr: 'ignore',
+  }),
+});
+
+const stop = ({ process }: Session) => {
+  const timer = killWithGrace((signal) => {
+    if (signal === 'SIGTERM' || process.exitCode === null) process.kill(signal);
+  }, KILL_AFTER_MS);
+
+  timer.unref();
+};
+
+const crashKey = (folder: string, { command }: LanguageServer) => [folder, ...command].join('\0');
+
+export const createLspSessions = (limit = MAX_SESSIONS) => {
+  const sessions = new Map<string, Session>();
+  const crashes = createCrashGuard();
+
+  const limits: Record<Lane, number> = {
+    heavy: limit,
+    light: MAX_LIGHT_SESSIONS,
+    copilot: MAX_COPILOT_SESSIONS,
+  };
+
+  const end = (id: string, exited = false) => {
+    const session = sessions.get(id);
+
+    if (!session) return;
+
+    sessions.delete(id);
+    session.reading.abort();
+    stop(session);
+    session.listener.ended(exited);
+  };
+
+  const makeRoom = (starting: LanguageServer) => {
+    const lane = laneOf(starting);
+
+    const same = [...sessions]
+      .filter(([, { server }]) => laneOf(server) === lane)
+      .sort(([, a], [, b]) => a.startedAt - b.startedAt);
+
+    const allowed = limits[lane];
+
+    for (const [id] of same.slice(0, Math.max(0, same.length - allowed + 1))) end(id);
+  };
+
+  const watch = async (id: string, session: Session) => {
+    const read = createFrameReader((text) => session.listener.message(text));
+
+    await Promise.race([
+      session.process.stdout
+        .pipeTo(new WritableStream({ write: read }), { signal: session.reading.signal })
+        .catch(() => {}),
+      session.process.exited,
+    ]);
+
+    if (!sessions.has(id)) return;
+
+    crashes.exited(crashKey(session.folder, session.server), session.startedAt);
+    end(id, true);
+  };
+
+  return {
+    open: (folder: string, server: LanguageServer, listener: Listener) => {
+      makeRoom(server);
+
+      const id = randomUUID();
+      const session = start(folder, server, listener);
+
+      sessions.set(id, session);
+      void watch(id, session);
+
+      return id;
+    },
+    /** Whether this has stopped by itself so often lately that starting it again won't help. */
+    keepsStopping: (folder: string, server: LanguageServer) =>
+      crashes.keepsStopping(crashKey(folder, server)),
+    write: async (id: string, text: string) => {
+      const session = sessions.get(id);
+
+      if (!session) return false;
+
+      try {
+        session.process.stdin.write(frame(text));
+        await session.process.stdin.flush();
+      } catch {
+        end(id, true);
+
+        return false;
+      }
+
+      return sessions.has(id);
+    },
+    folder: (id: string) => sessions.get(id)?.folder,
+    check: (id: string, text: string, listed: (path: string) => Promise<boolean>) =>
+      sessions.get(id)?.check(text, listed),
+    close: (id: string) => end(id),
+    closeAll: () => {
+      for (const id of [...sessions.keys()]) end(id);
+    },
+  };
+};
+
+export type LspSessions = ReturnType<typeof createLspSessions>;

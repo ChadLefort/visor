@@ -1,0 +1,6 @@
+nerd-glyphs.woff2 is the icon ranges (U+E000-F8FF, U+F0000-FFFFD) of JetBrainsMono Nerd Font Mono,
+subset to show agent icons.
+
+Nerd Fonts (https://www.nerdfonts.com) is MIT licensed. Its glyphs keep their sources' licenses,
+including Material Design Icons (Apache 2.0), Codicons (CC BY 4.0), Font Awesome (SIL OFL 1.1),
+Octicons (MIT) and Devicons (MIT). JetBrains Mono is SIL OFL 1.1; see JetBrainsMono-OFL.txt.

@@ -1,0 +1,309 @@
+import { afterEach, expect, jest, setSystemTime, spyOn, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { type ConversationId, MemoryStorage } from '@earendil-works/pi-durable';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+
+import { JiraDoc } from '@/server/jira/jira';
+import { createProviderUsage } from '@/server/models/usage/provider-usage';
+import type { Application } from '@/server/runtime/application';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  settleChat,
+} from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { TodosDoc } from '@/server/workflow/documents';
+
+import { createEvents } from './events';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  jest.useRealTimers();
+  setSystemTime();
+
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+test('a quiet conversation sends only tiny keepalives for a fake-clocked minute', async () => {
+  let now = Date.now();
+
+  const usage = createProviderUsage({
+    now: () => now,
+    ttlMs: 120_000,
+    transport: async (): Promise<ProviderUsageAccount> => ({
+      label: 'Codex',
+      credentialSource: 'codex-cli',
+      status: 'success',
+      observedAt: new Date(now).toISOString(),
+      cacheAgeMs: 0,
+      stale: false,
+      limits: [
+        {
+          label: 'Weekly limit',
+          percentage: 20,
+          percentageMeaning: 'used',
+          resetLabel: null,
+          resetAt: null,
+        },
+      ],
+    }),
+  });
+
+  const selection = { provider: 'openai' };
+
+  usage.readSnapshot(selection);
+  await Bun.sleep(0);
+  jest.useFakeTimers();
+  setSystemTime(new Date(now));
+
+  const id = 1 as ConversationId;
+  const abort = new AbortController();
+  const streams = new Set<() => void>();
+  const reads = new Set<Promise<void>>();
+  const chunks: string[] = [];
+  let status = 'running';
+  let fast = false;
+
+  const commits = {
+    count: 0,
+    settled: 0,
+    conversations: new Map([[id, 0]]),
+    settledConversations: new Map(),
+    owners: new Map(),
+  };
+
+  const app = {
+    root: { id: 2 },
+    harness: { observeDoc: async () => undefined },
+    commits,
+    conversations: {
+      snapshot: async () => ({
+        messages: [],
+        partial: '',
+        ticket: { status },
+        agent: { fast, providerUsage: usage.readSnapshot(selection) },
+      }),
+    },
+    browserExtension: { control: { subscribe: () => () => {} } },
+  } as unknown as Application;
+
+  const events = createEvents({
+    app,
+    streams,
+    reads,
+    authenticated: async () => true,
+    finish: () => undefined,
+  });
+
+  const response = events.snapshot(
+    new Request('http://localhost/events', { signal: abort.signal }),
+    'chat',
+    id,
+  );
+
+  const reading = (async () => {
+    for await (const chunk of response.body!) chunks.push(new TextDecoder().decode(chunk));
+  })();
+
+  const tick = async () => {
+    now += 150;
+    setSystemTime(new Date(now));
+    jest.advanceTimersByTime(150);
+    await Promise.all([...reads]);
+  };
+
+  try {
+    await Promise.all([...reads]);
+    expect(chunks.shift()).toStartWith('event: snapshot\n');
+
+    for (let step = 0; step < 400; step++) await tick();
+
+    expect(chunks.length).toBeGreaterThan(0);
+    expect(chunks.every((chunk) => chunk === 'event: ping\ndata:\n\n')).toBe(true);
+    expect(Buffer.byteLength(chunks.join(''))).toBeLessThan(1024);
+    chunks.length = 0;
+
+    for (const next of ['waiting', 'running', 'completed']) {
+      status = next;
+      commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
+      await tick();
+      expect(chunks.pop()).toContain(`"status":"${next}"`);
+    }
+
+    // Agent state outside Harness commits still arrives on the periodic refresh.
+    fast = true;
+
+    for (let step = 0; step < 35; step++) await tick();
+
+    expect(chunks.some((chunk) => chunk.includes('"fast":true'))).toBe(true);
+  } finally {
+    abort.abort();
+    await reading;
+    await usage.close();
+    expect(streams.size).toBe(0);
+  }
+});
+
+// The fixture application's streams on fake timers, so each tick runs when the test says. Tickets
+// named by `keys` have their first reply in and their documents created by a first read first, so
+// nothing more commits to them on its own.
+const openStreams = async (keys: string[] = []) => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-events-'));
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') },
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    jiraReader: async () => [],
+  });
+
+  const abort = new AbortController();
+
+  cleanups.push(async () => {
+    abort.abort();
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const tickets: ConversationId[] = [];
+
+  for (const key of keys) {
+    await app.jira.createTicket({ key, summary: key, description: '' });
+    await settleChat(app, key);
+    await app.conversations.snapshot(key);
+    tickets.push(await app.conversations.conversationId(key));
+  }
+
+  // A first read creates the board's documents, which is a commit of its own.
+  await app.dashboard();
+
+  const streams = new Set<() => void>();
+  const reads = new Set<Promise<void>>();
+
+  jest.useFakeTimers();
+
+  const events = createEvents({
+    app,
+    streams,
+    reads,
+    authenticated: async () => true,
+    finish: () => undefined,
+  });
+
+  const decoder = new TextDecoder();
+
+  return {
+    app,
+    tickets,
+    request: () => new Request('http://localhost/events', { signal: abort.signal }),
+    reader: (response: Response) => {
+      if (!response.body) throw new Error('Missing event stream.');
+
+      const reader = response.body.getReader();
+
+      return { reader, next: async () => decoder.decode((await reader.read()).value) };
+    },
+    // Runs the streams' timers for `ms`, and waits for the reads they started.
+    tick: async (ms: number) => {
+      jest.advanceTimersByTime(ms);
+      await Promise.all([...reads]);
+    },
+    poll: () =>
+      app.root.commit(async (tx) => {
+        (await tx.doc(JiraDoc, app.root.id)).lastPoll = new Date().toISOString();
+      }, BACKGROUND_CONTEXT),
+    events,
+  };
+};
+
+test("the dashboard's stream doesn't reread while nothing is committed, and does once something is", async () => {
+  const { app, events, request, reader, tick, poll } = await openStreams();
+  const readDashboard = spyOn(app, 'dashboard');
+  const stream = reader(events.dashboard(request(), false));
+
+  expect(await stream.next()).toStartWith('event: dashboard\n');
+
+  // Short of the refresh that rereads anyway.
+  for (let step = 0; step < 6; step++) await tick(750);
+
+  expect(readDashboard).toHaveBeenCalledTimes(1);
+
+  await poll();
+  await tick(750);
+  expect(readDashboard).toHaveBeenCalledTimes(2);
+});
+
+test("a conversation's stream rereads only after its own commits", async () => {
+  const { app, tickets, events, request, reader, tick } = await openStreams(['PROJ-1', 'PROJ-2']);
+  const [watchedId, busyId] = tickets;
+
+  if (!watchedId || !busyId) throw new Error('Missing fixture tickets.');
+
+  const readSnapshot = spyOn(app.conversations, 'snapshot');
+  const reads = (key: string) => readSnapshot.mock.calls.filter(([read]) => read === key).length;
+  const watched = reader(events.snapshot(request(), 'PROJ-1', watchedId));
+  const busy = reader(events.snapshot(request(), 'PROJ-2', busyId));
+
+  expect(await watched.next()).toStartWith('event: snapshot\n');
+  expect(await busy.next()).toStartWith('event: snapshot\n');
+
+  const addTodo = (id: ConversationId, subject: string) =>
+    app.harness.commit(async (tx) => {
+      (await tx.doc(TodosDoc, id)).items = [{ id: '1', subject, status: 'pending' }];
+    }, BACKGROUND_CONTEXT);
+
+  await addTodo(busyId, 'Busy work');
+  await tick(150);
+  expect(await busy.next()).toContain('Busy work');
+
+  // A few ticks of the watched stream pass without a read.
+  for (let step = 0; step < 3; step++) await tick(150);
+
+  expect(reads('PROJ-1')).toBe(1);
+
+  await addTodo(watchedId, 'Watched work');
+  await tick(150);
+  expect(await watched.next()).toContain('Watched work');
+  expect(reads('PROJ-1')).toBe(2);
+});
+
+test('a stream that falls behind gets nothing new until it catches up, and ends after half a minute', async () => {
+  const { app, events, request, tick, poll } = await openStreams();
+  const dashboard = await app.dashboard();
+  let revision = 0;
+
+  const readDashboard = spyOn(app, 'dashboard').mockImplementation(async () => ({
+    ...dashboard,
+    jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(300_000)}` },
+  }));
+
+  // Nothing reads it, so its first value stays queued.
+  const response = events.dashboard(request(), false);
+
+  if (!response.body) throw new Error('Missing event stream.');
+
+  const closed = response.body.getReader().closed.then(
+    () => 'closed',
+    (error: Error) => error.message,
+  );
+
+  await tick(0);
+
+  // A reader that's behind gets nothing new, even as things commit, so a slow phone isn't cut off.
+  for (let step = 0; step < 4; step++) {
+    await poll();
+    await tick(750);
+  }
+
+  expect(readDashboard).toHaveBeenCalledTimes(1);
+
+  // One that stays behind for half a minute is.
+  await poll();
+  await tick(31_000);
+  expect(await closed).toContain('Stream consumer is too slow');
+});

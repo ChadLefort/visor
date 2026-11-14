@@ -1,0 +1,10 @@
+body.sb-show-main {
+  background: var(--bg);
+  color: var(--text);
+}
+.story-canvas {
+  max-width: 640px;
+}
+.story-card {
+  padding: var(--space-5);
+}

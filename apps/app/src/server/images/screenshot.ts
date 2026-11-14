@@ -1,0 +1,67 @@
+import type { ToolExecutionResult } from '@earendil-works/pi-durable';
+import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+
+import { sniffImageType } from './sniff';
+
+// Models refuse bigger images once a conversation holds many of them.
+const CHAT_IMAGE_SIZE = 2000;
+
+/** An image shrunk to what a chat transcript carries, or undefined when photon can't read it. */
+export const chatSizedImage = async (bytes: Uint8Array, mimeType: string) => {
+  const { createNodePhotonImages } = await import('@earendil-works/pi-durable/images/node');
+  const images = await createNodePhotonImages();
+
+  return images.prepare(bytes, mimeType, {
+    maxWidth: CHAT_IMAGE_SIZE,
+    maxHeight: CHAT_IMAGE_SIZE,
+    maxBytes: MAX_IMAGE_LENGTH,
+  });
+};
+
+const failure = (message: string): ToolExecutionResult => ({
+  isError: true,
+  output: [{ type: 'text', text: message }],
+});
+
+/** The size of the image a screenshot's result shows, which is what a model points into. */
+export type ShownSize = { width: number; height: number };
+
+/**
+ * A base64 PNG screenshot as an image result, shrunk to what the transcript carries, with the size
+ * it's shown at.
+ */
+export const sizedScreenshot = async (
+  data: string,
+  source: string,
+): Promise<{ result: ToolExecutionResult; size?: ShownSize }> => {
+  const bytes = Buffer.from(data, 'base64');
+
+  if (
+    sniffImageType(bytes) !== 'image/png' ||
+    bytes.length < 33 ||
+    bytes.readUInt32BE(8) !== 13 ||
+    bytes.toString('ascii', 12, 16) !== 'IHDR'
+  )
+    return { result: failure(`${source} returned an invalid PNG.`) };
+
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+
+  // Bound decoded memory before handing an untrusted image to the decoder.
+  if (!width || !height || width > 16384 || height > 16384 || width * height > 16_777_216)
+    return { result: failure(`${source} returned unsupported image dimensions.`) };
+
+  const prepared = await chatSizedImage(bytes, 'image/png');
+
+  if (!prepared)
+    return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };
+
+  return {
+    result: { output: [{ type: 'image', mimeType: prepared.mimeType, data: prepared.data }] },
+    size: prepared.resized?.to ?? { width, height },
+  };
+};
+
+/** A browser's base64 PNG screenshot as an image result, shrunk to what the transcript carries. */
+export const screenshotResult = async (data: string, source: string) =>
+  (await sizedScreenshot(data, source)).result;

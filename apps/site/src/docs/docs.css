@@ -1,0 +1,145 @@
+/* Starlight in Visor's look: the app's palette (the picked theme, One Dark until it paints), its
+   tokens, Roboto for reading and JetBrains Mono for code and headings, as on the marketing site. */
+
+/* The app's controls, for the site's theme picker in the header, layered under Starlight's own so
+   they don't restyle its cards. Starlight loads this sheet first, so this sets the layer order. */
+@layer visor, starlight;
+@import '@visor/ui/assets/styles/tokens.css';
+@import '@visor/ui/assets/styles/components.css' layer(visor);
+
+@font-face {
+  font-family: Roboto;
+  src: url('@visor/ui/assets/fonts/roboto.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('@visor/ui/assets/fonts/jetbrains-mono.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --sl-font: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sl-font-mono: var(--mono);
+  --sl-content-width: 48rem;
+}
+
+:root[data-theme='dark'],
+:root[data-theme='light'] {
+  --sl-color-white: var(--text);
+  --sl-color-gray-1: var(--text);
+  --sl-color-gray-2: var(--muted);
+  --sl-color-gray-3: var(--dim);
+  --sl-color-gray-4: color-mix(in srgb, var(--dim), var(--border));
+  --sl-color-gray-5: var(--border);
+  --sl-color-gray-6: var(--panel-solid);
+  --sl-color-gray-7: var(--sidebar-solid);
+  --sl-color-black: var(--bg-solid);
+  --sl-color-accent-low: color-mix(in srgb, var(--accent) 18%, var(--bg-solid));
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-hover);
+  --sl-color-text: var(--text);
+  --sl-color-text-accent: var(--accent);
+  --sl-color-text-invert: var(--on-accent);
+  --sl-color-bg: var(--bg-solid);
+  --sl-color-bg-nav: var(--sidebar-solid);
+  --sl-color-bg-sidebar: var(--sidebar-solid);
+  --sl-color-bg-inline-code: var(--panel-solid);
+  --sl-color-bg-accent: var(--accent);
+  --sl-color-hairline-light: var(--border);
+  --sl-color-hairline: var(--border-subtle);
+  --sl-color-hairline-shade: var(--bg-solid);
+  --sl-color-backdrop-overlay: var(--overlay-tint);
+  /* Asides and badges set their -high text on their -low tint; this mix keeps it at AA in every
+     theme. */
+  --sl-color-orange-low: color-mix(in srgb, var(--orange) 10%, var(--bg-solid));
+  --sl-color-orange: var(--orange);
+  --sl-color-orange-high: color-mix(in srgb, var(--orange) 60%, var(--text));
+  --sl-color-green-low: color-mix(in srgb, var(--green) 10%, var(--bg-solid));
+  --sl-color-green: var(--green);
+  --sl-color-green-high: color-mix(in srgb, var(--green) 60%, var(--text));
+  --sl-color-blue-low: color-mix(in srgb, var(--blue) 10%, var(--bg-solid));
+  --sl-color-blue: var(--blue);
+  --sl-color-blue-high: color-mix(in srgb, var(--blue) 60%, var(--text));
+  --sl-color-purple-low: color-mix(in srgb, var(--purple) 10%, var(--bg-solid));
+  --sl-color-purple: var(--purple);
+  --sl-color-purple-high: color-mix(in srgb, var(--purple) 60%, var(--text));
+  --sl-color-red-low: color-mix(in srgb, var(--red) 10%, var(--bg-solid));
+  --sl-color-red: var(--red);
+  --sl-color-red-high: color-mix(in srgb, var(--red) 60%, var(--text));
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 27%, transparent);
+  color: var(--text);
+}
+
+/* The marketing site's thin mono display type, a little heavier so it reads at heading sizes. */
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1#_top,
+.hero h1 {
+  font-family: var(--mono);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
+.sl-markdown-content :is(h2, h3, h4) {
+  font-weight: 400;
+}
+
+.site-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-name {
+  font: 200 var(--text-lg) var(--mono);
+  letter-spacing: 0.14em;
+}
+
+.site-section {
+  font: 400 var(--text-sm) var(--mono);
+  color: var(--muted);
+}
+
+.home-link {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.github-link {
+  display: flex;
+  color: var(--muted);
+}
+
+.home-link:hover,
+.github-link:hover {
+  color: var(--text);
+}
+
+/* Starlight's cards share the app's .card class; Starlight sets the rest, but not the corners. */
+.sl-markdown-content .card {
+  border-radius: 0;
+}
+
+/* Screenshots sit on the page like the site's: a thin border and the card radius. */
+.sl-markdown-content img {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* JetBrains Mono's ligatures would draw `Visor-<version>` with an arrow in it. */
+.sl-markdown-content code {
+  font-variant-ligatures: none;
+}

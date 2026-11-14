@@ -1,0 +1,151 @@
+import { DashboardSchema } from '@visor/shared/dashboard';
+import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
+import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
+import { viewById } from '@visor/shared/views';
+import { carriesItem, SHELL_COMMANDS } from '@visor/shared/web-shell';
+import { useCommands } from '@visor/ui/commands/registry';
+import { RotateCw, SquareTerminal } from 'lucide-react';
+import { useState } from 'react';
+
+import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
+import { useSignOut } from '@/web/auth/useSignOut';
+import { useDesktopBrowserSync } from '@/web/browser/hooks';
+import { desktopBrowserSupport } from '@/web/browser/views';
+import { useCodeEverywhere, useCodeTerminal } from '@/web/code/hooks';
+import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
+import { useDashboard } from '@/web/data/dashboard';
+import { useEventStream } from '@/web/data/event-stream';
+import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '@/web/data/query-keys';
+import { useHostPaused } from '@/web/instances/useHostPaused';
+import {
+  isChatKey,
+  useDashboardView,
+  useSelectedTicket,
+  useTerminalLayout,
+  useZenMode,
+} from '@/web/router/workspace-state';
+import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
+import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
+import { useThemeSync } from '@/web/themes/apply';
+import { useTodosRefresh } from '@/web/todos/data';
+
+type TerminalLayout = ReturnType<typeof useTerminalLayout>;
+
+type WorkspaceCommandsOptions = {
+  zen: boolean;
+  ticketsOpen: boolean;
+  setTicketsOpen: (open: boolean) => void;
+  terminal: TerminalLayout[0];
+  setTerminal: TerminalLayout[1];
+};
+
+const useWorkspaceCommands = ({
+  zen,
+  ticketsOpen,
+  setTicketsOpen,
+  terminal,
+  setTerminal,
+}: WorkspaceCommandsOptions) => {
+  const sidebar = useSidebarLayout();
+
+  useSidebarCommand(sidebar, zen ? () => setTicketsOpen(!ticketsOpen) : undefined);
+
+  const restart = useDesktopRestart();
+
+  useCommands([
+    {
+      id: SHELL_COMMANDS.terminal.id,
+      label: terminal ? 'Hide terminal' : 'Show terminal',
+      icon: SquareTerminal,
+      keys: 'app.terminal',
+      run: () => setTerminal(terminal ? undefined : 'open'),
+    },
+    ...(restart
+      ? [{ id: 'restart-backend', label: 'Restart backend', icon: RotateCw, run: () => restart() }]
+      : []),
+  ]);
+};
+
+const useDashboardStream = (desktop: boolean, paused: boolean) =>
+  useEventStream(
+    paused ? null : dashboardEventsPath(desktop),
+    VIEW_STREAMS.dashboard.event,
+    DASHBOARD_KEY,
+    DashboardSchema,
+    undefined,
+    { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
+  );
+
+export const useWorkspace = () => {
+  const dashboard = useDashboard();
+
+  useThemeSync();
+
+  const [requestedKey, select] = useSelectedTicket();
+  const [view, setView] = useDashboardView();
+  const [focus, setZen] = useZenMode();
+
+  useArchivedRefresh(dashboard.data?.archivedCount);
+  useTodosRefresh(dashboard.data?.doneTodos);
+
+  // An archived chat with a ticket's key, which the dashboard doesn't list, is looked up by it.
+  const [archived] = useArchivedLookup(
+    dashboard.data,
+    requestedKey && !CHAT_ID.test(requestedKey) ? [requestedKey] : [],
+  );
+
+  const chatKey =
+    requestedKey && isChatKey(dashboard.data, requestedKey, archived) ? requestedKey : '';
+
+  // Development's items are tickets; the other item views' are chats.
+  const chatView = carriesItem(view) && view !== 'conversation';
+
+  // A chat is only open when one is chosen; Development falls back to the newest ticket.
+  const selected = chatView ? chatKey : (requestedKey ?? dashboard.data?.tickets[0]?.key ?? '');
+  const panel = Boolean(viewById(view).panel);
+  const runless = view === 'board' || panel;
+  const zen = focus && !runless;
+
+  const desktop = desktopBrowserSupport();
+
+  const paused = useHostPaused();
+  const connection = useDashboardStream(desktop, paused);
+  const logout = useSignOut();
+
+  useCodeEverywhere();
+
+  const codeTerminal = useCodeTerminal(view === 'code');
+  const [ticketsOpen, setTicketsOpen] = useState(false);
+  const [terminal, setTerminal] = useTerminalLayout();
+  const running = selected && !runless ? selected : undefined;
+
+  useWorkspaceCommands({ zen, ticketsOpen, setTicketsOpen, terminal, setTerminal });
+
+  useDesktopBrowserSync(desktop, dashboard.data);
+
+  const onLocalTaskDeleted = (id: string) => {
+    if (requestedKey === id) setView(view);
+  };
+
+  return {
+    dashboard,
+    select,
+    view,
+    setZen,
+    selected,
+    panel,
+    zen,
+    paused,
+    connection,
+    logout,
+    codeTerminal,
+    ticketsOpen,
+    setTicketsOpen,
+    terminal,
+    setTerminal,
+    running,
+    onLocalTaskDeleted,
+  };
+};
+
+export type WorkspaceState = ReturnType<typeof useWorkspace>;

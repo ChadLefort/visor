@@ -1,0 +1,33 @@
+/* Mirrors the editor's rename box: one input over the title and a hint below it. */
+.rename-chat-box {
+  width: clamp(320px, var(--trigger-width), calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+}
+.rename-chat-dialog {
+  outline: none;
+}
+.rename-chat-box input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.rename-chat-hint {
+  padding: 2px var(--space-2) 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+}

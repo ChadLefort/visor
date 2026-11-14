@@ -1,0 +1,124 @@
+.rail-rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.rail-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  outline: none;
+}
+
+.rail-row + .rail-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.rail-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.rail-row[data-dragging] {
+  opacity: 0.5;
+}
+
+.rail-row[data-divider] {
+  min-height: 40px;
+}
+
+.rail-row[data-off] :is(.rail-row-icon, .rail-row-text) {
+  opacity: 0.6;
+}
+
+.rail-drag {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--dim);
+  cursor: grab;
+}
+
+.rail-drag[data-focus-visible] {
+  outline: var(--focus-ring);
+}
+
+.rail-row-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.rail-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rail-row-text strong {
+  font-weight: 500;
+}
+
+.rail-row-text span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.rail-row-locked {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+/* A rule either side of its name, as the rail draws its own dividers. */
+.rail-row-divider {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.rail-row-divider::before,
+.rail-row-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  content: '';
+}
+
+.rail-drop {
+  outline: none;
+}
+
+.rail-drop[data-drop-target] {
+  height: 2px;
+  margin-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.rail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rail-keys {
+  flex: 1;
+  min-width: 240px;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}

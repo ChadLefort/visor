@@ -1,0 +1,150 @@
+import { expect, test } from 'bun:test';
+
+import type { MentionSources } from '@visor/shared/mentions';
+import type { ModelOption } from '@visor/shared/types';
+
+import { mentionOptions, rankFiles } from './mention-options';
+
+const model = (provider: string, id: string, name: string, levels: string[]): ModelOption => ({
+  provider,
+  id,
+  name,
+  contextWindow: 200_000,
+  thinkingLevels: levels as ModelOption['thinkingLevels'],
+});
+
+const sources: MentionSources = {
+  instances: [
+    { name: 'Tower', url: 'https://tower.example.test' },
+    { name: 'iMac', url: 'https://mac.example.test' },
+  ],
+  models: [
+    model('anthropic', 'claude-opus-5-5', 'Claude Opus 5.5', ['off', 'low', 'high']),
+    model('anthropic', 'claude-sonnet-5', 'Claude Sonnet 5', ['off', 'high']),
+    model('openrouter', 'deepseek/deepseek-v4.1-flash', 'DeepSeek-V4.1-Flash', []),
+  ],
+};
+
+const inserts = (query: string) =>
+  mentionOptions(query, sources).options.map(({ insert }) => insert);
+
+test('a query finds instances and models by name or id, however it is punctuated', () => {
+  expect(inserts('')).toEqual([
+    '@tower ',
+    '@imac ',
+    '@subagent ',
+    '@anthropic/claude-opus-5-5',
+    '@anthropic/claude-sonnet-5',
+    '@openrouter/deepseek/deepseek-v4.1-flash ',
+  ]);
+  expect(inserts('mac')).toEqual(['@imac ']);
+  expect(inserts('opus-5.5')).toEqual(['@anthropic/claude-opus-5-5']);
+  expect(inserts('deepseek')).toEqual(['@openrouter/deepseek/deepseek-v4.1-flash ']);
+  expect(inserts('src/app')).toEqual([]);
+});
+
+test('a picked model offers its thinking levels, and a typed level narrows them', () => {
+  const picked = mentionOptions('anthropic/claude-opus-5-5', sources);
+
+  expect(picked.levelsOf?.name).toBe('Claude Opus 5.5');
+  expect(picked.options.map(({ insert }) => insert)).toEqual([
+    '@anthropic/claude-opus-5-5 ',
+    '@anthropic/claude-opus-5-5:off ',
+    '@anthropic/claude-opus-5-5:low ',
+    '@anthropic/claude-opus-5-5:high ',
+  ]);
+  expect(inserts('anthropic/claude-opus-5-5:h')).toEqual(['@anthropic/claude-opus-5-5:high ']);
+  expect(inserts('claude:hi')).toEqual([
+    '@anthropic/claude-opus-5-5:high ',
+    '@anthropic/claude-sonnet-5:high ',
+  ]);
+});
+
+test('subagents come up by name or role, those still working first', () => {
+  const agent = (id: string, agentName: string, status: 'running' | 'reported') => ({
+    id,
+    stage: 'implement' as const,
+    role: 'reviewer' as const,
+    assignment: 'Review it.',
+    agentName,
+    status,
+  });
+
+  const withAgents = {
+    ...sources,
+    agents: [agent('3', 'Explorer', 'reported'), agent('7', 'Checker', 'running')],
+  };
+
+  const agentInserts = (query: string) =>
+    mentionOptions(query, withAgents).options.flatMap((option) =>
+      option.kind === 'agent' ? [option.insert] : [],
+    );
+
+  expect(agentInserts('')).toEqual(['@agent:7 ', '@agent:3 ']);
+  expect(agentInserts('explo')).toEqual(['@agent:3 ']);
+  expect(agentInserts('review')).toEqual(['@agent:7 ', '@agent:3 ']);
+});
+
+test('files answer the query by name first, then path, then letters in order, and others go', () => {
+  const files = [
+    'AGENTS.md',
+    'README.md',
+    'styles/site.css',
+    'src/cards/list.ts',
+    'src/pricing-cart.ts',
+    'src/cart.ts',
+    'pricing.html',
+  ].map((path) => ({ path }));
+
+  const paths = (query: string) => rankFiles(query, files).map(({ path }) => path);
+
+  expect(paths('ca')).toEqual(['src/cart.ts', 'src/cards/list.ts', 'src/pricing-cart.ts']);
+  expect(paths('cart.ts')).toEqual(['src/cart.ts', 'src/pricing-cart.ts', 'src/cards/list.ts']);
+  expect(paths('prct')).toEqual(['src/pricing-cart.ts', 'pricing.html']);
+  expect(paths('zz')).toEqual([]);
+  expect(paths('')).toHaveLength(files.length);
+});
+
+test('offers agent definitions by name or description beside a general new subagent', () => {
+  const definitions = [
+    { name: 'Coder', description: 'Implement changes', source: 'global' as const },
+    { name: 'Reviewer', description: 'Review changes', source: 'project' as const },
+  ];
+
+  const options = mentionOptions('implement', { ...sources, definitions }).options;
+
+  expect(options).toEqual([{ kind: 'definition', definition: definitions[0], insert: '@coder ' }]);
+  expect(inserts('subagent')).toEqual(['@subagent ']);
+});
+
+test('under each instance come the chats this one started there, and `@tower:` lists only those', () => {
+  const tower = { name: 'Tower', url: 'https://tower.example.test' };
+  const mac = { name: 'iMac', url: 'https://mac.example.test' };
+
+  const chat = (number: number, summary: string, instance = tower) => ({
+    instance,
+    key: `chat-${summary}`,
+    summary,
+    number,
+  });
+
+  // Most recent first, as the server lists them.
+  const withChats: MentionSources = {
+    ...sources,
+    conversations: [chat(2, 'Fix the login bug'), chat(1, 'Run the audit'), chat(1, 'Views', mac)],
+  };
+
+  const rows = (query: string) =>
+    mentionOptions(query, withChats).options.map(({ insert }) => insert);
+
+  expect(rows('tower')).toEqual(['@tower ', '@tower:2 ', '@tower:1 ']);
+  // A title finds its chat under its instance, though the instance doesn't match.
+  expect(rows('login')).toEqual(['@tower ', '@tower:2 ']);
+  expect(rows('tower:')).toEqual(['@tower:2 ', '@tower:1 ']);
+  expect(rows('imac:1')).toEqual(['@imac:1 ']);
+  // An instance without chats still reads a colon as a model's thinking level.
+  expect(rows('claude:hi')).toEqual([
+    '@anthropic/claude-opus-5-5:high ',
+    '@anthropic/claude-sonnet-5:high ',
+  ]);
+});

@@ -1,0 +1,90 @@
+import type { Context } from '@earendil-works/chord';
+import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
+import { isChat } from '@visor/shared/types';
+
+import { readTranscript } from '@/server/runtime/snapshot/snapshot';
+import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+
+type ChatMatch = { key: string; title: string; updatedAt: string; snippet: string };
+
+const SNIPPET = 160;
+
+const snippet = (text: string, at: number) => {
+  const start = Math.max(0, at - SNIPPET);
+  const end = Math.min(text.length, at + SNIPPET);
+
+  return `${start ? '…' : ''}${text.slice(start, end).replace(/\s+/g, ' ').trim()}${end < text.length ? '…' : ''}`;
+};
+
+const occurrences = (text: string, term: string) => text.split(term).length - 1;
+
+type TranscriptLine = Awaited<ReturnType<typeof readTranscript>>['messages'][number];
+
+// Who said each line, as the search text reads: the owner, Visor, or a subagent by name. A command
+// the owner didn't share stays theirs.
+const speakerLine = ({ role, text, source, agent, shell }: TranscriptLine) => {
+  if (shell && !shell.shared) return [];
+
+  if (role === 'user' && source === 'agent') return [`${agent}: ${text}`];
+
+  if (role === 'user') return [`Owner: ${text}`];
+
+  return role === 'assistant' ? [`Visor: ${text}`] : [];
+};
+
+// Where the first search term appears, for the snippet; the start when none does.
+const firstMatch = (text: string, terms: string[]) => {
+  const lower = text.toLowerCase();
+  const found = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0);
+
+  return found.length ? Math.min(...found) : 0;
+};
+
+// Plain term matching over each chat's title and latest messages, best matches first.
+export const createChatSearch =
+  (harness: () => Harness, root: () => Conversation) =>
+  async (query: string, exclude: ConversationId, context: Context, limit = 5) => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const board = await harness().snapshot(BoardDoc, root().id, context);
+    const matches: (ChatMatch & { score: number })[] = [];
+
+    for (const [key, id] of Object.entries(board?.tickets ?? {})) {
+      if (id === exclude) continue;
+
+      const chat = await harness().commit(async (tx) => {
+        const { item } = await tx.doc(ItemDoc, id);
+
+        if (!item || !isChat(item)) return undefined;
+
+        const { messages } = await readTranscript(tx, id);
+
+        return {
+          title: item.summary,
+          updatedAt: item.updatedAt,
+          text: messages.flatMap(speakerLine).join('\n'),
+        };
+      }, context);
+
+      if (!chat) continue;
+
+      const haystack = `${chat.title}\n${chat.text}`.toLowerCase();
+      const score = terms.reduce((sum, term) => sum + occurrences(haystack, term), 0);
+
+      if (!score) continue;
+
+      matches.push({
+        key,
+        title: chat.title,
+        updatedAt: chat.updatedAt,
+        snippet: snippet(chat.text, firstMatch(chat.text, terms)),
+        score,
+      });
+    }
+
+    return matches
+      .sort((a, b) => b.score - a.score || b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, limit)
+      .map(({ score: _score, ...match }) => match);
+  };
+
+export type ChatSearch = ReturnType<typeof createChatSearch>;

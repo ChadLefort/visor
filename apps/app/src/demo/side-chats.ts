@@ -1,0 +1,151 @@
+import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+
+// Chats the site's screenshots start (apps/site/screenshots/site.ts): a side question, a guided
+// review, a question about a line, picking up a ticket, three takes as an artifact and a hand-off
+// to GLaDOS. Each is known by its first message and answers with a few tool calls, then its reply.
+
+type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
+
+type SideChat = {
+  first: RegExp;
+  calls?: Call[];
+  answer: string;
+  /** The reply to the owner's next message, once the answer is in. */
+  followUp?: string;
+};
+
+const PULL = 'https://github.com/aperture/test-chambers/pull/124';
+const FILES = '/github/aperture/test-chambers/pull/124?tab=files&file=';
+
+const take = (letter: string, title: string, note: string, body: string, pick = false) => `
+<section class="take${pick ? ' pick' : ''}"><header><b>${letter}</b><h2>${title}</h2>${pick ? '<em>Visor’s pick</em>' : ''}</header><p>${note}</p><div class="phone">${body}</div></section>`;
+
+const chamber = (name: string, state: string, tone = '') =>
+  `<div class="chamber${tone ? ` ${tone}` : ''}"><strong>${name}</strong><span>${state}</span><i></i><i></i></div>`;
+
+const TAKES = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;padding:24px 28px;background:#1d2128;color:#e6e9ef;font:14px/1.45 system-ui,sans-serif}
+small{color:#4ec9b0;font-weight:600}h1{margin:4px 0 2px;font-size:26px}body>p{margin:0 0 18px;color:#9aa3b2}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.take{padding:16px;border:1px solid #333a46;border-radius:12px;background:#232832}.take.pick{border-color:#4ec9b0;box-shadow:0 0 24px #4ec9b033}
+.take header{display:flex;gap:10px;align-items:center}.take b{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#333a46}.pick b{background:#4ec9b0;color:#14171c}
+.take h2{margin:0;font-size:16px;flex:1}.take em{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#4ec9b0;color:#14171c}
+.take p{margin:6px 0 12px;color:#9aa3b2}
+.phone{height:300px;overflow:hidden;padding:12px;border-radius:18px;background:#f4f6fa;color:#1c2230;display:flex;flex-direction:column;gap:8px}
+.chamber{display:grid;gap:4px;padding:10px;border:1px solid #d9dee8;border-radius:10px;background:#fff}.chamber.testing{border-color:#2f6fde}.chamber.missing{border-color:#d1242f;color:#d1242f}
+.chamber span{font-size:15px;font-weight:700}.chamber i{display:block;height:6px;width:70%;border-radius:3px;background:#dfe3eb}
+.row{display:flex;gap:8px;overflow:hidden}.row .chamber{min-width:78%}.dots{text-align:center;color:#9aa3b2;letter-spacing:4px}
+.list .chamber{grid-template-columns:1fr auto;align-items:center}.list .chamber i{display:none}
+</style></head><body><small>Chamber board · phones</small><h1>Chamber cards: three takes</h1><p>The same four chambers at 390px wide.</p><main>${take(
+  'A',
+  'Stacked',
+  'One column, chambers in test first. Nothing to discover.',
+  chamber('Chamber 04', 'In test', 'testing') +
+    chamber('Chamber 01', 'Ready') +
+    chamber('Chamber 07', 'Being cleaned') +
+    chamber('Chamber 09', 'Cake missing', 'missing'),
+  true,
+)}${take(
+  'B',
+  'Swipe',
+  'One card at a time, swipe for the rest.',
+  `<div class="row">${chamber('Chamber 04', 'In test', 'testing')}${chamber('Chamber 01', 'Ready')}</div><div class="dots">● ○ ○ ○</div>`,
+)}${take(
+  'C',
+  'Compact list',
+  'Chambers as rows; tap one for its details.',
+  `<div class="list">${chamber('Chamber 04', 'In test', 'testing')}${chamber('Chamber 01', 'Ready')}${chamber('Chamber 07', 'Being cleaned')}${chamber('Chamber 09', 'Cake missing', 'missing')}</div>`,
+)}</main></body></html>`;
+
+const SIDE_CHATS: SideChat[] = [
+  {
+    first: /^how do other status boards stack on phones/i,
+    answer: [
+      'Most stack the cards in one column and lead with what’s active, the way TEST-436 does.',
+      '',
+      'Many also pin a **status filter** above them so it stays in reach. None of them track cake, so keep chamber 09’s card.',
+    ].join('\n'),
+  },
+  {
+    first: /^Guided review of #124/,
+    answer: [
+      'Three spots worth your eyes, most important first:',
+      '',
+      `1. [src/cart/saved.ts:3-6](${FILES}src/cart/saved.ts): \`savedCarts\` is async now. Every caller has to \`await\` it, or the account page renders a pending promise. Check the two callers in checkout.`,
+      `2. [src/cart/saved.ts:6](${FILES}src/cart/saved.ts): expired items are filtered here, so the badge count and this list can disagree for a day. Worth a test.`,
+      `3. [src/account/AccountPage.tsx:13](${FILES}src/account/AccountPage.tsx): \`<SavedCarts />\` has no empty state yet.`,
+      '',
+      'The rest is mechanical; nothing else to check.',
+    ].join('\n'),
+  },
+  {
+    first: /^Why does chamber 09 return undefined here/,
+    answer: [
+      'Chamber 09 is decommissioned pending the cake investigation, so there’s no status to show. `undefined` tells the board to show **Under review**.',
+      '',
+      "If you want that in the type, return `{ status: 'review' }` and let the card render it.",
+    ].join('\n'),
+  },
+  {
+    first: /^Pick up TEST-412/,
+    calls: [
+      {
+        say: 'It already has a pull request. Linking it so its checks show up here.',
+        name: 'link',
+        args: { kind: 'pull_request', target: PULL },
+      },
+    ],
+    answer: [
+      'On it. **TEST-412** is in review as **test-chambers#124**, approved by Doug with checks green.',
+      '',
+      'Cave asked whether `savedCarts` could read from the cart cache. It can: I’ll switch it to the cached `readCart`, push, and answer him on the PR once checks pass.',
+    ].join('\n'),
+  },
+  {
+    first: /^Give me three takes on the chamber cards/i,
+    calls: [
+      {
+        say: 'Mocking up three takes.',
+        name: 'create_artifact',
+        args: { title: 'Chamber cards: three takes', kind: 'html', content: TAKES },
+      },
+    ],
+    answer: [
+      'Three takes on the chamber cards at phone width: **Chamber cards: three takes**.',
+      '',
+      '- **A, stacked**: one column with chambers in test first. My pick.',
+      '- **B, swipe**: one card at a time; the other chambers are easy to miss.',
+      '- **C, compact list**: the shortest page, but each chamber’s note hides behind a tap.',
+    ].join('\n'),
+    followUp:
+      'Going with A. Stacking the cards with chambers in test first, then checking it on the iPhone beside us.',
+  },
+  {
+    // Handed to GLaDOS with an @ mention; its report comes back as the owner's next message.
+    first: /run the migration audit on staging/,
+    answer: 'Started it on GLaDOS. Its report lands here when it’s done.',
+    followUp: 'The index drop is the one to fix first. Want me to open a ticket for it?',
+  },
+];
+
+/**
+ * The scripted reply to one of the site's chats, or undefined for any other chat. `results` counts
+ * the tool results so far and `owners` the owner's messages.
+ */
+export const sideChatReply = (first: string, results: number, owners: number) => {
+  const chat = SIDE_CHATS.find((item) => item.first.test(first));
+
+  if (!chat) return undefined;
+
+  const next = chat.calls?.[results];
+
+  if (next)
+    return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {
+      stopReason: 'toolUse',
+    });
+
+  if (owners > 1)
+    return fauxAssistantMessage(chat.followUp ?? 'Noted. Anything else about this one?');
+
+  return fauxAssistantMessage(chat.answer);
+};

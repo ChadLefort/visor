@@ -1,0 +1,277 @@
+{
+  "scale": "standard",
+  "idleAfter": 60,
+  "tabs": [
+    {
+      "id": "today",
+      "title": "Today",
+      "areaChips": false,
+      "pages": [
+        {
+          "cards": [
+            {
+              "id": "events",
+              "kind": "events",
+              "x": 0,
+              "y": 1,
+              "w": 10,
+              "h": 4
+            },
+            {
+              "id": "weather",
+              "kind": "weather-now",
+              "x": 10,
+              "y": 1,
+              "w": 6,
+              "h": 4
+            },
+            {
+              "id": "needs",
+              "kind": "needs",
+              "x": 0,
+              "y": 5,
+              "w": 5,
+              "h": 5
+            },
+            {
+              "id": "todos",
+              "kind": "todos",
+              "x": 5,
+              "y": 5,
+              "w": 6,
+              "h": 5
+            },
+            {
+              "id": "working",
+              "kind": "working",
+              "x": 11,
+              "y": 5,
+              "w": 5,
+              "h": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "title": "Home",
+      "areaChips": true,
+      "pages": [
+        {
+          "cards": [
+            {
+              "id": "climate.thermostat",
+              "kind": "entity",
+              "entity": "climate.thermostat",
+              "x": 0,
+              "y": 1,
+              "w": 8,
+              "h": 2
+            },
+            {
+              "id": "light.kitchen_ceiling",
+              "kind": "entity",
+              "entity": "light.kitchen_ceiling",
+              "x": 8,
+              "y": 1,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "light.island",
+              "kind": "entity",
+              "entity": "light.island",
+              "x": 12,
+              "y": 1,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "light.living_lamp",
+              "kind": "entity",
+              "entity": "light.living_lamp",
+              "x": 0,
+              "y": 3,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "light.porch",
+              "kind": "entity",
+              "entity": "light.porch",
+              "x": 4,
+              "y": 3,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "lock.front_door",
+              "kind": "entity",
+              "entity": "lock.front_door",
+              "x": 8,
+              "y": 3,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "sensor.living_temperature",
+              "kind": "entity",
+              "entity": "sensor.living_temperature",
+              "x": 12,
+              "y": 3,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "sensor.living_humidity",
+              "kind": "entity",
+              "entity": "sensor.living_humidity",
+              "x": 0,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "cover.pigs_desk",
+              "kind": "entity",
+              "entity": "cover.pigs_desk",
+              "x": 4,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "cover.living_blinds",
+              "kind": "entity",
+              "entity": "cover.living_blinds",
+              "x": 8,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "cover.garage",
+              "kind": "entity",
+              "entity": "cover.garage",
+              "x": 12,
+              "y": 5,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "media.kitchen",
+              "kind": "entity",
+              "entity": "media.kitchen",
+              "x": 0,
+              "y": 7,
+              "w": 8,
+              "h": 2
+            },
+            {
+              "id": "binary_sensor.back_door",
+              "kind": "entity",
+              "entity": "binary_sensor.back_door",
+              "x": 8,
+              "y": 7,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "switch.fan",
+              "kind": "entity",
+              "entity": "switch.fan",
+              "x": 12,
+              "y": 7,
+              "w": 4,
+              "h": 2
+            },
+            {
+              "id": "fan.bedroom",
+              "kind": "entity",
+              "entity": "fan.bedroom",
+              "x": 0,
+              "y": 9,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "id": "scene.movie",
+              "kind": "entity",
+              "entity": "scene.movie",
+              "x": 2,
+              "y": 9,
+              "w": 2,
+              "h": 1
+            },
+            {
+              "id": "scene.night",
+              "kind": "entity",
+              "entity": "scene.night",
+              "x": 4,
+              "y": 9,
+              "w": 2,
+              "h": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
+      "areaChips": false,
+      "pages": [
+        {
+          "cards": [
+            {
+              "id": "now",
+              "kind": "weather-now",
+              "x": 0,
+              "y": 1,
+              "w": 6,
+              "h": 9
+            },
+            {
+              "id": "hourly",
+              "kind": "weather-hourly",
+              "x": 6,
+              "y": 1,
+              "w": 10,
+              "h": 4
+            },
+            {
+              "id": "daily",
+              "kind": "weather-daily",
+              "x": 6,
+              "y": 5,
+              "w": 10,
+              "h": 5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "idle": [
+    {
+      "id": "clock",
+      "kind": "clock",
+      "x": 0,
+      "y": 7,
+      "w": 5,
+      "h": 3
+    },
+    {
+      "id": "events",
+      "kind": "events",
+      "x": 11,
+      "y": 7,
+      "w": 5,
+      "h": 3
+    }
+  ],
+  "photoFit": "fit",
+  "panelOpacity": 74,
+  "panelBlur": 0
+}

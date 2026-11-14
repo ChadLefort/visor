@@ -1,0 +1,46 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Harness } from '@earendil-works/pi-durable';
+
+import { createShellActions } from '@/server/conversation-shell/actions';
+import type { ShellTask } from '@/server/conversation-shell/task';
+import type { ReadSettings } from '@/server/settings/repository';
+import { expandSkillCommand } from '@/server/skills/catalog';
+import type { Engine } from '@/server/workflow/engine';
+import { createSubagents } from '@/server/workflow/subagents/subagents';
+
+const context = BACKGROUND_CONTEXT;
+
+type ConversationActionDependencies = {
+  engine: Engine;
+  harness: Harness;
+  readSettings: ReadSettings;
+  shellTask: ShellTask;
+};
+
+export const createConversationActions = (core: ConversationActionDependencies) => {
+  const { engine, readSettings } = core;
+
+  return {
+    message: async (...[key, content, ...rest]: Parameters<typeof engine.reply>) =>
+      engine.reply(key, expandSkillCommand(content, (await readSettings()).skillsRoot), ...rest),
+    ...createShellActions({
+      harness: core.harness,
+      conversationFor: engine.conversationFor,
+      task: core.shellTask,
+      context,
+    }),
+    addTodo: engine.addTodo,
+    ...createSubagents({
+      harness: core.harness,
+      conversationFor: engine.conversationFor,
+      context,
+    }),
+    approve: engine.approve,
+    setMode: engine.setMode,
+    stop: engine.stop,
+    compact: engine.compact,
+    withdraw: engine.withdraw,
+    sendNow: engine.sendNow,
+    sendAllNow: engine.sendAllNow,
+  };
+};

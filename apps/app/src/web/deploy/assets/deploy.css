@@ -1,0 +1,307 @@
+/* Deploy: the choice, then visor's plan across the page, then the deploys it started. */
+.deploy-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+.deploy-form {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+.deploy-step {
+  display: grid;
+  gap: var(--space-3);
+}
+.deploy-step h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.deploy-step .panel-muted {
+  margin: calc(var(--space-2) * -1) 0 0;
+}
+.deploy-step > .text-button {
+  justify-self: start;
+}
+
+/* Production looks different from the rest everywhere it shows. */
+.deploy-env[data-production][data-selected] {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.deploy-env-badge[data-production] {
+  color: var(--danger);
+}
+
+.deploy-releases {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deploy-release {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.deploy-release-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.deploy-tag-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 160px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.deploy-tag-trigger > .mono {
+  flex: 1;
+  text-align: left;
+}
+.deploy-tag-trigger > svg {
+  color: var(--muted);
+}
+.deploy-tag-trigger[data-hovered] {
+  border-color: var(--border-strong);
+}
+.deploy-tag-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.deploy-tag-menu {
+  max-height: 320px;
+  overflow-y: auto;
+}
+/* The chosen tag's check, the tag, and "Newest" beside the first, on one short row. */
+.run-actions-menu.deploy-tag-menu [role='menuitem'] {
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  min-height: 34px;
+}
+.run-actions-menu.deploy-tag-menu [slot='description'] {
+  grid-column: 3;
+}
+.deploy-tag-chosen {
+  display: inline-grid;
+  color: var(--accent);
+}
+
+.deploy-plan {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.deploy-plan-heading .deploy-start {
+  margin-left: auto;
+}
+.deploy-plan > :not(.page-card-heading) {
+  margin-inline: var(--space-4);
+}
+.deploy-plan-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.deploy-plan .deploy-plan-empty {
+  padding: 0;
+}
+.deploy-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.deploy-warning[data-tone='danger'] {
+  color: var(--danger);
+}
+.deploy-dispatches {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One column for each environment, side by side, so a bigger deploy grows across, not down. A
+   narrow window takes them two at a time. */
+.deploy-env-groups {
+  display: grid;
+  grid-template-columns: repeat(var(--env-columns, 1), minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+@media (max-width: 900px) {
+  .deploy-env-groups {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
+.deploy-env-group {
+  container: deploy-env / inline-size;
+  display: grid;
+  gap: 2px;
+}
+.deploy-env-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: inherit;
+}
+/* One line a workflow: its state, the apps, then the workflow and tag, with the run at the end. */
+.deploy-dispatch {
+  display: grid;
+  grid-template-columns: 16px minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: 30px;
+  font-size: var(--text-sm);
+}
+.deploy-dispatch-state {
+  grid-column: 1;
+  color: var(--muted);
+}
+/* The run's state keeps the colours it has everywhere else. */
+.deploy-dispatch > .ci-status {
+  grid-column: 1;
+}
+.deploy-dispatch-state[data-status='dispatched'] {
+  color: var(--teal);
+}
+.deploy-dispatch-state[data-status='failed'] {
+  color: var(--danger);
+}
+/* Each part keeps its column, so a row reads the same before its state shows. */
+.deploy-dispatch > .deploy-dispatch-apps {
+  grid-column: 2;
+}
+.deploy-dispatch > .deploy-dispatch-workflow {
+  grid-column: 3;
+}
+.deploy-dispatch-apps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deploy-dispatch-workflow {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deploy-dispatch > .button {
+  grid-column: 4;
+}
+/* A narrow column puts the run's link under the apps rather than squeezing them. */
+@container deploy-env (max-width: 360px) {
+  .deploy-dispatch > .button {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+.deploy-dispatch-error {
+  grid-column: 2 / -1;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+.deploy-summary {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.deploy-summary p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+/* A touch-sized row, held clear of the dialog's buttons below it. */
+.deploy-confirm-check {
+  min-height: 44px;
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.deploy-recent {
+  margin-top: var(--space-4);
+}
+.deploy-runs {
+  display: grid;
+}
+.deploy-run + .deploy-run {
+  border-top: 1px solid var(--border-subtle);
+}
+.deploy-run-heading {
+  margin: 0;
+  font: inherit;
+}
+.deploy-run-trigger {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, auto) minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.deploy-run-trigger[data-hovered] {
+  background: var(--surface-hover);
+}
+.deploy-run-chevron {
+  color: var(--muted);
+  transition: rotate 120ms;
+}
+.deploy-run[data-expanded] .deploy-run-chevron {
+  rotate: 180deg;
+}
+/* Only an open panel is a grid with gaps, so a closed one adds no height under its row. */
+.deploy-run[data-expanded] .deploy-run-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+/* A run with no jobs to show yet: its message, then the way to the run at the end of the row. */
+.deploy-run-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.deploy-run-state > :first-child {
+  flex: 1 1 16rem;
+}
+.deploy-run-state .deploy-plan-empty {
+  padding: 0;
+}
+
+/* Databases purple, APIs orange, clients blue, wherever an app shows. Red stays for production. */
+.deploy-app-icon {
+  flex-shrink: 0;
+}
+.deploy-app-icon[data-kind='database'] {
+  color: var(--purple);
+}
+.deploy-app-icon[data-kind='api'] {
+  color: var(--orange);
+}
+.deploy-app-icon[data-kind='client'] {
+  color: var(--blue);
+}

@@ -1,0 +1,287 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { fileContext } from '@visor/shared/code/file-context';
+import type { AgentStatus } from '@visor/shared/conversation';
+import type { HandOff } from '@visor/shared/hand-offs';
+import type { LinkView, RemoteChat } from '@visor/shared/link';
+import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { Message, Ticket } from '@visor/shared/types';
+import { createRoot } from 'react-dom/client';
+
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
+import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+
+import '@/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+
+import { DashboardSearchSchema } from '@/web/router/search';
+import { linkOptions } from '@/web/settings/instances/link-hooks';
+import { ToolFolder } from '@/web/shared/markdown/tool-folder';
+
+import { Composer } from '../composer/Composer';
+import { useComposerDraft } from '../composer/useComposerDraft';
+import { MessageItem } from '../messages/MessageItem';
+import { agentDefinitionsOptions } from './agent-definitions';
+import { ConversationMentions } from './conversation-mentions';
+
+const MAC = 'https://pi-mac.example.test';
+const TOWER = 'https://visor-tower.example.test';
+
+const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+
+const opus = {
+  provider: 'anthropic',
+  id: 'claude-opus-5-5',
+  name: 'Claude Opus 5.5',
+  contextWindow: 200_000,
+  thinkingLevels: ['off', 'low', 'medium', 'high'] as AgentStatus['model']['thinkingLevels'],
+};
+
+const flash = {
+  provider: 'openrouter',
+  id: 'deepseek/deepseek-v4.1-flash[1m]',
+  name: 'DeepSeek-V4.1-Flash[1m]',
+  contextWindow: 1_000_000,
+  thinkingLevels: [] as AgentStatus['model']['thinkingLevels'],
+};
+
+client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+client.setQueryData(DASHBOARD_KEY, {
+  tickets: [],
+  jira: { enabled: false, baseline: false },
+  capabilities: { worktrees: false, chrome: false },
+  speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
+});
+
+const link: LinkView = {
+  linked: true,
+  self: MAC,
+  master: MAC,
+  members: [
+    { url: MAC, name: 'Mac' },
+    { url: TOWER, name: 'Tower', color: '#4ec9b0', icon: 'server' },
+  ],
+  sync: { todos: false, calendar: false },
+};
+
+client.setQueryData(linkOptions.queryKey, link);
+client.setQueryData(modelCatalogKey('available'), {
+  models: [opus, flash],
+  workspace: { path: null, branch: null },
+});
+
+const ticket: Ticket = {
+  key: 'chat-1',
+  source: 'local',
+  kind: 'chat',
+  summary: 'Fixture',
+  description: '',
+  conversationId: '1',
+  mode: 'manual',
+  status: 'waiting',
+  stage: 'research',
+  stages: [],
+  createdAt: '',
+  updatedAt: '',
+  results: [],
+  repository: '/project-a',
+};
+
+const agent: AgentStatus = {
+  model: { ...opus, provider: 'fixture', id: 'fixture', name: 'Fixture' },
+  thinkingLevel: 'off',
+  fast: false,
+  context: { tokens: 0, window: 10000, estimated: false },
+  quota: { reason: 'Fixture' },
+};
+
+const originalFetch = window.fetch;
+
+const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(String(input), location.origin);
+
+  if (url.pathname.endsWith('/agent-definitions')) return originalFetch(input, init);
+
+  if (url.pathname === '/api/code/search') {
+    const q = url.searchParams.get('q') ?? '';
+    const paths = ['src/app.ts', 'src/routes/(shop)/[id]/page.tsx', 'README.md'];
+
+    return Response.json({
+      mode: 'files',
+      files: paths.filter((path) => path.includes(q)).map((path) => ({ path })),
+      total: paths.length,
+    });
+  }
+
+  if (url.pathname.endsWith('/agents/7/messages')) {
+    document.body.dataset.steered = String(init?.body);
+
+    return Response.json({ ok: true });
+  }
+
+  if (url.pathname.endsWith('/messages')) {
+    document.body.dataset.sent = String(init?.body);
+
+    return Response.json({ ok: true });
+  }
+
+  if (url.pathname.endsWith('/hand-offs/retry')) {
+    document.body.dataset.retried = String(init?.body);
+
+    return Response.json(handOffs[0]);
+  }
+
+  return Response.json({ error: 'Unexpected fixture request.' }, { status: 404 });
+};
+
+window.fetch = Object.assign(fixtureFetch, { preconnect: fetch.preconnect });
+
+const handOffs: HandOff[] = [
+  {
+    id: 'request-1-0',
+    instance: { url: TOWER, name: 'Tower' },
+    model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'high' },
+    status: 'started',
+    chat: { key: 'chat-audit', summary: 'Run the migration audit' },
+  },
+  {
+    id: 'request-1-1',
+    instance: { url: MAC, name: 'Mac' },
+    model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'high' },
+    status: 'failed',
+    error: "anthropic/claude-opus-5-5 isn't signed in on this instance.",
+  },
+  {
+    id: 'request-1-2',
+    instance: { url: TOWER, name: 'Tower' },
+    status: 'started',
+    continued: true,
+    chat: {
+      key: 'chat-staging',
+      summary:
+        'Audit the staging migrations and tell me whether anything is pending before the release goes out on Friday',
+    },
+  },
+];
+
+// The chats this conversation started on Tower, as Tower says they're getting on.
+const remoteChats: RemoteChat[] = [
+  {
+    instance: { url: TOWER, name: 'Tower' },
+    key: 'chat-audit',
+    summary: 'Run the migration audit',
+    number: 1,
+    state: { status: 'completed', model: 'anthropic/claude-opus-5-5', updatedAt: '' },
+  },
+];
+
+client.setQueryData(['remote-chats', ticket.key, handOffs.length], remoteChats);
+
+const agents: StageAgentProgress[] = [
+  {
+    id: '7',
+    stage: 'implement',
+    role: 'reviewer',
+    assignment: 'Review the change.',
+    agentName: 'Reviewer',
+    color: 'purple',
+    status: 'running',
+  },
+  {
+    id: '8',
+    stage: 'implement',
+    role: 'reviewer',
+    assignment: 'Review the change.',
+    agentName: 'Shop-Reviewer',
+    color: 'purple',
+    icon: '\uf00e',
+    status: 'reported',
+  },
+];
+
+// Messages as the backend stores them: with a file's contents after the text, and what Visor did.
+const sent: Message[] = [
+  {
+    id: 'switched',
+    role: 'user',
+    text: '@anthropic/claude-opus-5-5:high review the plan',
+    sendOutcome: {
+      ids: [],
+      switched: {
+        provider: 'anthropic',
+        modelId: 'claude-opus-5-5',
+        thinkingLevel: 'high',
+      },
+    },
+  },
+  {
+    id: 'sent',
+    role: 'user',
+    sendOutcome: { ids: handOffs.map(({ id }) => id) },
+    text: [
+      'Ask @tower to run the audit with @anthropic/claude-opus-5-5:high, starting from @src/app.ts, then try @openrouter/deepseek/deepseek-v4.1-flash[1m].',
+      fileContext([{ path: 'src/app.ts', content: 'export const answer = 42;\n' }]),
+    ].join('\n\n'),
+  },
+  {
+    id: 'started',
+    role: 'tool',
+    toolName: 'start_chat',
+    toolCallId: 'call-1',
+    toolPhase: 'result',
+    text: `Started the chat "Run the migration audit." (chat-remote) on Tower: ${TOWER}/chat/chat-remote. Its answer comes back here as a report when it finishes.`,
+  },
+  { id: 'delegated', role: 'user', text: 'Ask @reviewer to check it, or a @subagent.' },
+];
+
+const FixtureComposer = () => {
+  const draft = useComposerDraft(ticket);
+
+  return <Composer ticket={ticket} agent={agent} draft={draft} />;
+};
+
+const Fixture = () => (
+  <QueryClientProvider client={client}>
+    <ConversationMentions value={{ ticketKey: ticket.key, handOffs, agents }}>
+      <main className="mentions-fixture" style={{ padding: 16, maxWidth: 760 }}>
+        <ToolFolder.Provider value="/project-a">
+          <section aria-label="Transcript">
+            {sent.map((message) => (
+              <MessageItem key={message.id} message={message} />
+            ))}
+          </section>
+        </ToolFolder.Provider>
+        <div style={{ position: 'relative', marginTop: 360 }}>
+          <FixtureComposer />
+        </div>
+      </main>
+    </ConversationMentions>
+  </QueryClientProvider>
+);
+
+const root = document.getElementById('root');
+const rootRoute = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
+const index = createRoute({ getParentRoute: () => rootRoute, path: '/' });
+
+const router = createRouter({
+  routeTree: rootRoute.addChildren([index]),
+  history: createMemoryHistory({ initialEntries: ['/'] }),
+});
+
+await client.prefetchQuery(agentDefinitionsOptions(ticket.key));
+await router.load();
+
+if (root)
+  createRoot(root).render(
+    <PreferencesProvider>
+      <RouterProvider router={router} />
+    </PreferencesProvider>,
+  );

@@ -1,0 +1,244 @@
+{
+  "now": {
+    "temperature": 48,
+    "unit": "°F",
+    "condition": "partlycloudy",
+    "high": 54,
+    "low": 39,
+    "apparent": 44,
+    "humidity": 62,
+    "windSpeed": 8,
+    "windBearing": 315,
+    "windUnit": "mph",
+    "uv": 2,
+    "dewPoint": 36,
+    "pressure": 30.1,
+    "pressureUnit": "inHg",
+    "visibility": 10,
+    "visibilityUnit": "mi",
+    "cloudCoverage": 45
+  },
+  "hourly": [
+    {
+      "at": "2026-11-12T15:00:00.000Z",
+      "temperature": 48,
+      "condition": "partlycloudy",
+      "precipitation": 10,
+      "windSpeed": 8
+    },
+    {
+      "at": "2026-11-12T16:00:00.000Z",
+      "temperature": 48,
+      "condition": "partlycloudy",
+      "precipitation": 10,
+      "windSpeed": 9
+    },
+    {
+      "at": "2026-11-12T17:00:00.000Z",
+      "temperature": 50,
+      "condition": "sunny",
+      "precipitation": 5,
+      "windSpeed": 10
+    },
+    {
+      "at": "2026-11-12T18:00:00.000Z",
+      "temperature": 51,
+      "condition": "sunny",
+      "precipitation": 5,
+      "windSpeed": 11
+    },
+    {
+      "at": "2026-11-12T19:00:00.000Z",
+      "temperature": 53,
+      "condition": "sunny",
+      "precipitation": 0,
+      "windSpeed": 12
+    },
+    {
+      "at": "2026-11-12T20:00:00.000Z",
+      "temperature": 54,
+      "condition": "partlycloudy",
+      "precipitation": 0,
+      "windSpeed": 8
+    },
+    {
+      "at": "2026-11-12T21:00:00.000Z",
+      "temperature": 54,
+      "condition": "cloudy",
+      "precipitation": 10,
+      "windSpeed": 9
+    },
+    {
+      "at": "2026-11-12T22:00:00.000Z",
+      "temperature": 53,
+      "condition": "cloudy",
+      "precipitation": 20,
+      "windSpeed": 10
+    },
+    {
+      "at": "2026-11-12T23:00:00.000Z",
+      "temperature": 52,
+      "condition": "rainy",
+      "precipitation": 40,
+      "windSpeed": 11
+    },
+    {
+      "at": "2026-11-13T00:00:00.000Z",
+      "temperature": 50,
+      "condition": "rainy",
+      "precipitation": 60,
+      "windSpeed": 12
+    },
+    {
+      "at": "2026-11-13T01:00:00.000Z",
+      "temperature": 47,
+      "condition": "rainy",
+      "precipitation": 40,
+      "windSpeed": 8
+    },
+    {
+      "at": "2026-11-13T02:00:00.000Z",
+      "temperature": 45,
+      "condition": "cloudy",
+      "precipitation": 20,
+      "windSpeed": 9
+    },
+    {
+      "at": "2026-11-13T03:00:00.000Z",
+      "temperature": 44,
+      "condition": "cloudy",
+      "precipitation": 10,
+      "windSpeed": 10
+    },
+    {
+      "at": "2026-11-13T04:00:00.000Z",
+      "temperature": 43,
+      "condition": "cloudy",
+      "precipitation": 10,
+      "windSpeed": 11
+    },
+    {
+      "at": "2026-11-13T05:00:00.000Z",
+      "temperature": 42,
+      "condition": "cloudy",
+      "precipitation": 5,
+      "windSpeed": 12
+    },
+    {
+      "at": "2026-11-13T06:00:00.000Z",
+      "temperature": 41,
+      "condition": "partlycloudy",
+      "precipitation": 5,
+      "windSpeed": 8
+    },
+    {
+      "at": "2026-11-13T07:00:00.000Z",
+      "temperature": 40,
+      "condition": "partlycloudy",
+      "precipitation": 0,
+      "windSpeed": 9
+    },
+    {
+      "at": "2026-11-13T08:00:00.000Z",
+      "temperature": 40,
+      "condition": "partlycloudy",
+      "precipitation": 0,
+      "windSpeed": 10
+    },
+    {
+      "at": "2026-11-13T09:00:00.000Z",
+      "temperature": 39,
+      "condition": "partlycloudy",
+      "precipitation": 0,
+      "windSpeed": 11
+    },
+    {
+      "at": "2026-11-13T10:00:00.000Z",
+      "temperature": 39,
+      "condition": "sunny",
+      "precipitation": 0,
+      "windSpeed": 12
+    },
+    {
+      "at": "2026-11-13T11:00:00.000Z",
+      "temperature": 41,
+      "condition": "sunny",
+      "precipitation": 0,
+      "windSpeed": 8
+    },
+    {
+      "at": "2026-11-13T12:00:00.000Z",
+      "temperature": 44,
+      "condition": "sunny",
+      "precipitation": 0,
+      "windSpeed": 9
+    },
+    {
+      "at": "2026-11-13T13:00:00.000Z",
+      "temperature": 47,
+      "condition": "sunny",
+      "precipitation": 0,
+      "windSpeed": 10
+    },
+    {
+      "at": "2026-11-13T14:00:00.000Z",
+      "temperature": 50,
+      "condition": "partlycloudy",
+      "precipitation": 5,
+      "windSpeed": 11
+    }
+  ],
+  "daily": [
+    {
+      "date": "2026-11-12",
+      "high": 54,
+      "low": 39,
+      "condition": "partlycloudy",
+      "precipitation": 60
+    },
+    {
+      "date": "2026-11-13",
+      "high": 58,
+      "low": 41,
+      "condition": "sunny",
+      "precipitation": 0
+    },
+    {
+      "date": "2026-11-14",
+      "high": 61,
+      "low": 44,
+      "condition": "sunny",
+      "precipitation": 0
+    },
+    {
+      "date": "2026-11-15",
+      "high": 57,
+      "low": 46,
+      "condition": "cloudy",
+      "precipitation": 20
+    },
+    {
+      "date": "2026-11-16",
+      "high": 52,
+      "low": 43,
+      "condition": "rainy",
+      "precipitation": 70
+    },
+    {
+      "date": "2026-11-17",
+      "high": 49,
+      "low": 38,
+      "condition": "pouring",
+      "precipitation": 40
+    },
+    {
+      "date": "2026-11-18",
+      "high": 47,
+      "low": 35,
+      "condition": "sunny",
+      "precipitation": 0
+    }
+  ],
+  "sunrise": "2026-11-12T14:00:00.000Z",
+  "sunset": "2026-11-13T00:00:00.000Z"
+}

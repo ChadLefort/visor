@@ -1,0 +1,13 @@
+import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
+import { type CliColors } from '@visor/cli-shared/theme/colors';
+
+export const getProviderStatusMessage = (hex: CliColors, result: ProviderResult) => {
+  const messages = {
+    'not-configured': { color: hex.muted, text: 'Not configured' },
+    error: { color: hex.error, text: `Error: ${result.errorMessage ?? 'Unknown error'}` },
+    success:
+      result.limits.length === 0 ? { color: hex.muted, text: result.detail ?? 'Active' } : null,
+  };
+
+  return messages[result.status];
+};

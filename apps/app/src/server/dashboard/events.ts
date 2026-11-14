@@ -1,0 +1,159 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
+import type { AgentStatus } from '@visor/shared/conversation';
+import { VIEW_STREAMS } from '@visor/shared/transport';
+import type { Message } from '@visor/shared/types';
+
+import { viewStream, type ViewStreams } from '@/lib/http/view-stream.server';
+import { createPromiseCache } from '@/server/cache/promises';
+import type { Application } from '@/server/runtime/application.ts';
+import { conversationCommits } from '@/server/runtime/commits';
+
+// Every message on every tick, so a plain look rather than a schema.
+const runningShell = (item: unknown) =>
+  typeof item === 'object' &&
+  item !== null &&
+  (item as Partial<Message>).shell?.status === 'running';
+
+/**
+ * How long one dashboard read serves other streams at the same commit count: about one tick, so
+ * a desktop window and a phone read once between them.
+ */
+const SHARED_READ_MS = 750;
+
+type EventsContext = ViewStreams & {
+  app: Application;
+  /** Whether a stream's request still has a session; checked before each send. */
+  authenticated: (request: Request) => Promise<boolean>;
+  /** Releases a request's admission once its stream ends. */
+  finish: (request: Request) => (() => void) | undefined;
+};
+
+const snapshotReader = (app: Application, key: string) => {
+  let agent: AgentStatus | undefined;
+  let previous: string | undefined;
+
+  return async () => {
+    const value = await app.conversations.snapshot(key);
+
+    // Cache ages advance without an observation; the page dates readings from observedAt.
+    const data = JSON.stringify(value.agent, (key, entry: unknown) =>
+      key === 'cacheAgeMs' ? undefined : entry,
+    );
+
+    if (agent && data === previous) return { ...value, agent };
+
+    agent = value.agent;
+    previous = data;
+
+    return value;
+  };
+};
+
+/**
+ * How often a conversation's live state has changed since its stream opened. Pi Durable stores a
+ * reply's streaming text and tool output about once a second, so the stored commits alone would
+ * show them in steps; the live state changes as each part streams.
+ */
+const followLive = (app: Application, conversationId: ConversationId) => {
+  let changes = 0;
+  let stopped = false;
+  let observation: { detach: () => void } | undefined;
+
+  void app.harness
+    .observeDoc(
+      LiveDoc,
+      conversationId,
+      {
+        advance: () => {
+          changes++;
+        },
+        end: () => {},
+      },
+      BACKGROUND_CONTEXT,
+    )
+    .then((attached) => {
+      if (stopped) attached?.detach();
+      else observation = attached;
+    })
+    .catch(() => {
+      // Without it, the stream still follows the stored commits.
+    });
+
+  return {
+    changes: () => changes,
+    stop: () => {
+      stopped = true;
+      observation?.detach();
+    },
+  };
+};
+
+export const createEvents = (context: EventsContext) => {
+  const { app, authenticated, finish } = context;
+
+  /** The latest dashboard read, shared by every stream reading at the same commit count. */
+  const dashboardReads = createPromiseCache<number, Awaited<ReturnType<Application['dashboard']>>>({
+    ttlMs: SHARED_READ_MS,
+  });
+
+  const readDashboard = () => dashboardReads.read(app.commits.settled, () => app.dashboard());
+
+  const dashboard = (request: Request, desktop: boolean) => {
+    // A desktop window's stream doubles as its signal that the inline browser pane is available.
+    const release = desktop ? app.browser.connectDesktop() : undefined;
+    const finished = finish(request);
+
+    return viewStream(context, request, {
+      event: VIEW_STREAMS.dashboard.event,
+      value: readDashboard,
+      authorized: () => authenticated(request),
+      intervalMs: 750,
+      // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
+      commits: () => app.commits.settled,
+      // Desktop windows listen for the extension's captures once one is paired.
+      notices: (notify) =>
+        app.browserExtension.pairings.subscribe(() => notify(VIEW_STREAMS.dashboard.notice, {})),
+      onClose: () => {
+        release?.();
+        finished?.();
+      },
+    });
+  };
+
+  // A conversation's stream rereads after a commit to it or its subagents, or to the board that
+  // finds it by key, not while another conversation streams its reply.
+  const snapshot = (request: Request, key: string, conversationId: ConversationId) => {
+    const live = followLive(app, conversationId);
+    const finished = finish(request);
+
+    return viewStream(context, request, {
+      event: VIEW_STREAMS.snapshot.event,
+      value: snapshotReader(app, key),
+      authorized: () => authenticated(request),
+      intervalMs: 150,
+      commits: () =>
+        conversationCommits(app.commits, conversationId) +
+        conversationCommits(app.commits, app.root.id) +
+        live.changes(),
+      onClose: () => {
+        live.stop();
+        finished?.();
+      },
+      // Streaming text and tool output change many times a second; the messages far less often.
+      split: 'messages',
+      // Each message comes from a stored entry, which never changes, but for a shell command's,
+      // which shows how it ended once it has; its output streams in `shells` meanwhile.
+      stable: (item) => !runningShell(item),
+      // The heading's Chrome chip reads its tabs again when one is granted or let go.
+      notices: (notify) =>
+        app.browserExtension.control.subscribe((changed) => {
+          if (changed === key) notify(VIEW_STREAMS.snapshot.notice, { key });
+        }),
+    });
+  };
+
+  return { dashboard, snapshot };
+};
+
+export type Events = ReturnType<typeof createEvents>;

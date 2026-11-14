@@ -1,0 +1,212 @@
+/*
+ * Motion for the app's overlays and a few moments that change the page. Things arrive quickly from
+ * where they come from and leave a little faster; nothing loops or moves on its own. Exits hold
+ * their end state, since React Aria keeps an overlay until its slowest part finishes. The reduced
+ * motion rule in styles.css turns all of it off.
+ */
+
+/* Popovers and menus grow out of their trigger. */
+[data-trigger][data-placement] {
+  --pop-x: 0;
+  --pop-y: -4px;
+
+  transform-origin: top center;
+}
+[data-trigger][data-placement='top'] {
+  --pop-y: 4px;
+
+  transform-origin: bottom center;
+}
+[data-trigger][data-placement='left'] {
+  --pop-x: 4px;
+  --pop-y: 0;
+
+  transform-origin: center right;
+}
+[data-trigger][data-placement='right'] {
+  --pop-x: -4px;
+  --pop-y: 0;
+
+  transform-origin: center left;
+}
+[data-trigger][data-entering] {
+  animation: pop-in var(--motion-fast) var(--ease-out);
+}
+[data-trigger][data-exiting] {
+  animation: pop-in 100ms var(--ease-in) reverse;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--pop-x), var(--pop-y)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.button-tooltip[data-entering] {
+  animation: fade-in var(--motion-fast) var(--ease-out);
+}
+.button-tooltip[data-exiting] {
+  animation: fade-in 80ms var(--ease-in) reverse;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Dialogs: the backdrop fades while the dialog rises into place. */
+:is(
+  .artifact-overlay,
+  .checks-overlay,
+  .confirm-overlay,
+  .diff-overlay,
+  .finder-overlay,
+  .image-preview-overlay,
+  .pi-fork-overlay,
+  .settings-leave-overlay,
+  .form-modal-overlay
+)[data-entering] {
+  animation: fade-in var(--motion) var(--ease-out);
+}
+:is(
+  .artifact-overlay,
+  .checks-overlay,
+  .confirm-overlay,
+  .diff-overlay,
+  .finder-overlay,
+  .image-preview-overlay,
+  .pi-fork-overlay,
+  .settings-leave-overlay,
+  .form-modal-overlay
+)[data-exiting] {
+  animation: fade-in var(--motion) var(--ease-in) reverse forwards;
+}
+:is(
+  .artifact-modal,
+  .checks-modal,
+  .confirm-modal,
+  .diff-modal,
+  .finder,
+  .image-preview,
+  .pi-fork-modal,
+  .settings-leave-modal,
+  .form-modal
+)[data-entering] {
+  animation: dialog-in var(--motion) var(--ease-out);
+}
+:is(
+  .artifact-modal,
+  .checks-modal,
+  .confirm-modal,
+  .diff-modal,
+  .finder,
+  .image-preview,
+  .pi-fork-modal,
+  .settings-leave-modal,
+  .form-modal
+)[data-exiting] {
+  animation: dialog-in var(--motion-fast) var(--ease-in) reverse forwards;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A subagent's sheet slides in from the right, like the side sheets. */
+.agent-sheet[data-entering],
+.agent-sheet[data-exiting] {
+  will-change: transform;
+}
+.agent-sheet[data-entering] {
+  animation: slide-from-right var(--motion-slow) var(--ease-out);
+}
+.agent-sheet[data-exiting] {
+  animation: slide-from-right var(--motion) var(--ease-in) reverse forwards;
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/*
+ * Buttons give a little under the finger or pointer, through `scale` so it never fights a
+ * transform. A control with its own transition list adds `scale` to it.
+ */
+:is(.button, .icon-button, .send-button, .mobile-sheet-trigger, .image-chip-open) {
+  transition-property: background, border-color, color, scale;
+  transition-duration: var(--motion-fast);
+}
+:is(.button, .icon-button, .send-button, .mobile-sheet-trigger, .image-chip-open)[data-pressed] {
+  scale: 0.96;
+}
+
+/* What you just sent, and the start of Visor's reply, rise into the conversation. */
+.timeline-content > [data-new],
+.message-partial {
+  animation: message-in var(--motion-slow) var(--ease-out);
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A new conversation fades in rather than snapping. */
+.conversation-panel {
+  animation: fade-in var(--motion) var(--ease-out);
+}
+
+/* Attachments and notices settle in where they appear. */
+.image-chip {
+  animation: chip-in var(--motion) var(--ease-settle);
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.notice {
+  animation: notice-in var(--motion) var(--ease-out);
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

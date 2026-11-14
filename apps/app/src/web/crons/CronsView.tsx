@@ -1,0 +1,224 @@
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { describeSchedule } from '@visor/shared/cron-schedule';
+import type { Cron } from '@visor/shared/crons';
+import { DiscordIcon } from '@visor/ui/BrandIcons';
+import { Button } from '@visor/ui/controls';
+import { listOf, listValue } from '@visor/ui/search-params';
+import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
+import { toast } from '@visor/ui/toast';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { Pencil, Plus } from 'lucide-react';
+import { type FC, useState } from 'react';
+
+import { useDashboardPart } from '@/web/data/dashboard';
+import { FilterBar, FilteredEmpty } from '@/web/shared/filters/FilterChips';
+import { applyFilter, countFilters, includesText } from '@/web/shared/filters/filters';
+import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
+import { browserTimeZone } from '@/web/shared/time-zone';
+
+import { CronCard, CronCardShell, CronSwitch } from './CronCard';
+import { CronEditor, type CronTemplate } from './CronEditor';
+import { CRON_FILTERS } from './filters';
+import { useCronAction } from './hooks';
+import { CRON_TEMPLATES } from './templates';
+import './assets/crons.css';
+
+type Editing = { cron?: Cron; template?: CronTemplate } | undefined;
+
+type SuggestedCronMetaProps = { template: CronTemplate; discord: boolean };
+
+const SuggestedCronMeta: FC<SuggestedCronMetaProps> = ({ template, discord }) => (
+  <p className="cron-card-meta">
+    <span>{describeSchedule(template.schedule)}</span>
+    <span>Suggested</span>
+    {discord && (
+      <span className="cron-card-project">
+        <DiscordIcon size={15} />
+        Posts to Discord
+      </span>
+    )}
+  </p>
+);
+
+type SuggestedCronFooterProps = { name: string; onCustomize: () => void };
+
+const SuggestedCronFooter: FC<SuggestedCronFooterProps> = ({ name, onCustomize }) => (
+  <>
+    <p className="cron-runs-empty">Switch it on to run it on this schedule.</p>
+    <div className="cron-card-actions">
+      <Button
+        className="button button-quiet"
+        aria-label={`Customize ${name}`}
+        onPress={onCustomize}
+      >
+        <Pencil size={16} />
+        Customize
+      </Button>
+    </div>
+  </>
+);
+
+type SuggestedCronProps = { template: CronTemplate; onCustomize: () => void };
+
+// A starter looks like any other cron, switched off; switching it on creates it as is.
+const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
+  const actions = useCronAction();
+  const discord = Boolean(useDashboardPart((dashboard) => dashboard.discord?.home).data);
+
+  const create = () =>
+    actions.mutate(
+      {
+        action: 'create',
+        input: {
+          ...template,
+          timeZone: browserTimeZone(),
+          enabled: true,
+          ...(discord ? { discord } : {}),
+        },
+      },
+      { onError: (error) => toast.error(`Couldn't turn on ${template.name}`, { error }) },
+    );
+
+  return (
+    <CronCardShell
+      name={template.name}
+      enabled={false}
+      prompt={template.prompt}
+      meta={<SuggestedCronMeta template={template} discord={discord} />}
+      toggle={
+        <CronSwitch
+          name={template.name}
+          isSelected={actions.pending}
+          isDisabled={actions.pending}
+          onChange={(enabled) => {
+            if (enabled) create();
+          }}
+        />
+      }
+      footer={<SuggestedCronFooter name={template.name} onCustomize={onCustomize} />}
+    />
+  );
+};
+
+type SuggestedCronsProps = { onCustomize: (template: CronTemplate) => void };
+
+const SuggestedCrons: FC<SuggestedCronsProps> = ({ onCustomize }) => (
+  <>
+    <p className="crons-empty">
+      No crons yet. Switch one of these on, or make your own with New cron.
+    </p>
+    <ul className="crons-list" aria-label="Suggested crons" {...{ [VIM.list]: 'controls' }}>
+      {CRON_TEMPLATES.map((template) => (
+        <SuggestedCron
+          key={template.name}
+          template={template}
+          onCustomize={() => onCustomize(template)}
+        />
+      ))}
+    </ul>
+  </>
+);
+
+const CronCardSkeleton: FC<{ index: number }> = ({ index }) => (
+  <li className="cron-card card" style={wave(index * 3)}>
+    <header className="cron-card-header">
+      <div className="cron-card-title">
+        <h3>
+          <Bone width={index ? 230 : 170} />
+        </h3>
+        <p className="cron-card-meta">
+          <Bone width={200} />
+        </p>
+      </div>
+      <Bone width={44} height={24} />
+    </header>
+    <div className="cron-card-preview">
+      <Lines count={2} offset={index} />
+    </div>
+    <footer className="cron-card-footer">
+      <Bone width={220} />
+      <div className="cron-card-actions">
+        <Bone width={250} height={40} className="bone-box" />
+      </div>
+    </footer>
+  </li>
+);
+
+const useCronFilters = (crons: Cron[]) => {
+  const { show, q = '' } = useSearch({ from: '/_workspace/bot/' });
+  const navigate = useNavigate({ from: '/bot/' });
+
+  const change = (next: { show?: string | string[]; q?: string }) => {
+    void navigate({ search: (previous) => ({ ...previous, ...next }), replace: true });
+  };
+
+  const text = useTypedFilter(q, (next) => change({ q: next || undefined }));
+
+  const typed = crons.filter((cron) =>
+    includesText(text.text, cron.name, cron.prompt, cron.script, cron.project),
+  );
+
+  return {
+    filter: text.text,
+    setFilter: text.change,
+    show: listOf(show),
+    setShow: (next: string[]) => change({ show: listValue(next) }),
+    typed,
+    shown: applyFilter(CRON_FILTERS, typed, listOf(show)),
+  };
+};
+
+export const CronsView: FC = () => {
+  const saved = useDashboardPart((dashboard) => dashboard.crons);
+  const [editing, setEditing] = useState<Editing>();
+  const crons = saved.data ?? [];
+  const filters = useCronFilters(crons);
+
+  return (
+    <section className="bot-panel" aria-labelledby="crons-title">
+      <header className="bot-panel-heading">
+        <h2 id="crons-title">Crons</h2>
+        <Button className="button button-primary" onPress={() => setEditing({})}>
+          <Plus size={17} />
+          <span className="bot-new-label">New cron</span>
+        </Button>
+      </header>
+      {crons.length > 1 && (
+        <FilterBar
+          what="crons"
+          filter={filters.filter}
+          onFilter={filters.setFilter}
+          chips={{
+            options: countFilters(CRON_FILTERS, filters.typed),
+            total: filters.typed.length,
+            value: filters.show,
+            onChange: filters.setShow,
+          }}
+        />
+      )}
+      {saved.isPending && (
+        <ul className="crons-list" {...skeleton('Loading crons')}>
+          <CronCardSkeleton index={0} />
+          <CronCardSkeleton index={1} />
+        </ul>
+      )}
+      {saved.data && !crons.length && (
+        <SuggestedCrons onCustomize={(template) => setEditing({ template })} />
+      )}
+      {crons.length > 0 && !filters.shown.length && <FilteredEmpty what="crons" />}
+      <ul className="crons-list" {...{ [VIM.list]: 'controls' }}>
+        {filters.shown.map((cron) => (
+          <CronCard cron={cron} key={cron.id} onEdit={() => setEditing({ cron })} />
+        ))}
+      </ul>
+      {editing && (
+        <CronEditor
+          key={editing.cron?.id ?? editing.template?.name ?? 'new'}
+          cron={editing.cron}
+          template={editing.template}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+    </section>
+  );
+};

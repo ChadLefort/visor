@@ -1,0 +1,322 @@
+import { getLogger } from '@logtape/logtape';
+import type { VaultStatus } from '@visor/shared/integrations/vault';
+
+import { capture } from '@/server/processes/capture';
+import { homeDirectory } from '@/server/runtime/home';
+import { searchPath } from '@/server/setup/search-path';
+
+import { type VaultConfig, vaultReady } from './config';
+
+const logger = getLogger(['visor', 'vault', 'bitwarden']);
+
+/** A login the agent may use, without its password. */
+export type VaultLogin = {
+  id: string;
+  name: string;
+  username?: string;
+  /** Hosts the login belongs to, from its saved web addresses. */
+  sites: string[];
+  /** Whether it holds an authenticator key, so it can make one-time codes. */
+  code: boolean;
+};
+
+export type LoginField = 'username' | 'password' | 'code';
+
+export type NewLogin = { name: string; site: string; username?: string };
+
+export type Vault = {
+  check: () => Promise<VaultStatus>;
+  logins: () => Promise<VaultLogin[]>;
+  secret: (id: string, field: LoginField) => Promise<string>;
+  /** Saves a login with a newly generated password and returns both. */
+  saveLogin: (login: NewLogin) => Promise<{ id: string; password: string }>;
+  /** Signs out, so the next use signs in again with the saved settings. */
+  reset: () => Promise<void>;
+};
+
+type VaultOptions = {
+  config: () => Promise<VaultConfig>;
+  /** The CLI's own data folder, kept apart from any `bw` the owner uses in a terminal. */
+  folder: string;
+  /** The `bw` executable; found on the PATH by default. */
+  binary?: string;
+};
+
+type BwItem = {
+  id?: unknown;
+  type?: unknown;
+  name?: unknown;
+  login?: {
+    username?: unknown;
+    password?: unknown;
+    totp?: unknown;
+    uris?: { uri?: unknown; match?: unknown }[];
+  };
+};
+
+const ITEM_ID = /^[0-9a-f-]{36}$/i;
+
+// Bitwarden's "Never" match: the address is kept for reference and never filled.
+const NEVER = 5;
+
+const SYNC_AFTER = 60_000;
+
+class VaultLocked extends Error {}
+
+// Bitwarden keeps addresses as typed, so `github.com` gets a scheme before it's read.
+const host = (uri: unknown) => {
+  const text = String(uri ?? '').trim();
+
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+
+    return ['http:', 'https:'].includes(url.protocol)
+      ? url.hostname.replace(/^www\./, '')
+      : undefined;
+  } catch {
+    // Malformed sites cannot authorize filling a vault credential.
+
+    return undefined;
+  }
+};
+
+const loginOf = (item: BwItem): VaultLogin | undefined => {
+  if (item.type !== 1 || typeof item.id !== 'string' || !item.login) return undefined;
+
+  const sites = [
+    ...new Set(
+      (item.login.uris ?? [])
+        .filter((uri) => uri.match !== NEVER)
+        .map((uri) => host(uri.uri))
+        .filter((site): site is string => Boolean(site)),
+    ),
+  ];
+
+  if (!sites.length) return undefined;
+
+  const username = typeof item.login.username === 'string' ? item.login.username : '';
+
+  return {
+    id: item.id,
+    name: typeof item.name === 'string' && item.name ? item.name : (sites[0] ?? ''),
+    ...(username ? { username } : {}),
+    sites,
+    code: typeof item.login.totp === 'string' && item.login.totp.length > 0,
+  };
+};
+
+const parse = <T>(text: string): T => JSON.parse(text) as T;
+
+// The CLI's first line says what went wrong; the rest is its stack.
+const message = (stderr: string) =>
+  Bun.stripANSI(stderr).trim().split('\n')[0]?.slice(0, 200) || 'Bitwarden CLI failed.';
+
+export const createVault = ({ config, folder, binary }: VaultOptions): Vault => {
+  let session: string | undefined;
+  let syncedAt = 0;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const executable = () => {
+    const found = binary ?? Bun.which('bw', { PATH: searchPath() });
+
+    if (!found) throw new Error('Install the Bitwarden CLI (bw) on this machine first.');
+
+    return found;
+  };
+
+  const bw = async (
+    args: string[],
+    { env = {}, stdin }: { env?: Record<string, string>; stdin?: string } = {},
+  ) => {
+    const { code, stdout, stderr } = await capture([executable(), ...args, '--nointeraction'], {
+      env: {
+        PATH: searchPath(),
+        HOME: homeDirectory(),
+        BITWARDENCLI_APPDATA_DIR: folder,
+        NO_COLOR: '1',
+        ...(session ? { BW_SESSION: session } : {}),
+        ...env,
+      },
+      input: stdin,
+      timeout: 60_000,
+    });
+
+    if (code === 0) return stdout;
+
+    if (/locked|session|not logged in/i.test(stderr)) throw new VaultLocked(message(stderr));
+
+    throw new Error(message(stderr));
+  };
+
+  // One call at a time: the CLI keeps its state in one data folder.
+  const serial = <T>(work: () => Promise<T>) => {
+    const next = queue.then(work, work);
+
+    queue = next.catch(
+      () => /* The caller receives the failure; later vault operations must still run. */ undefined,
+    );
+
+    return next;
+  };
+
+  const unlock = async () => {
+    const settings = await config();
+
+    if (!vaultReady(settings)) throw new Error('Set up Vaultwarden under Connectors first.');
+
+    session = undefined;
+
+    const status = parse<{ status?: string; serverUrl?: string | null }>(await bw(['status']));
+    let signedIn = status.status !== 'unauthenticated';
+
+    if ((status.serverUrl ?? '').replace(/\/$/, '') !== settings.url) {
+      if (signedIn) await bw(['logout']);
+
+      await bw(['config', 'server', settings.url]);
+      signedIn = false;
+    }
+
+    if (!signedIn)
+      await bw(['login', '--apikey'], {
+        env: { BW_CLIENTID: settings.clientId, BW_CLIENTSECRET: settings.clientSecret },
+      });
+
+    // The password reaches the CLI through its own environment only, never its arguments.
+    const token = (
+      await bw(['unlock', '--raw', '--passwordenv', 'VISOR_VAULT_PASSWORD'], {
+        env: { VISOR_VAULT_PASSWORD: settings.password },
+      })
+    ).trim();
+
+    if (!token) throw new Error('Vaultwarden did not unlock.');
+
+    session = token;
+    syncedAt = 0;
+  };
+
+  const unlocked = <T>(work: () => Promise<T>) =>
+    serial(async () => {
+      if (!session) await unlock();
+
+      try {
+        return await work();
+      } catch (error) {
+        if (!(error instanceof VaultLocked)) throw error;
+
+        await unlock();
+
+        return work();
+      }
+    });
+
+  const synced = async () => {
+    if (Date.now() - syncedAt < SYNC_AFTER) return;
+
+    await bw(['sync']);
+    syncedAt = Date.now();
+  };
+
+  const logins = () =>
+    unlocked(async () => {
+      await synced();
+
+      return parse<BwItem[]>(await bw(['list', 'items']))
+        .map(loginOf)
+        .filter((login): login is VaultLogin => Boolean(login));
+    });
+
+  const collection = async (name: string | undefined) => {
+    if (!name) return {};
+
+    const found = parse<{ id?: string; name?: string; organizationId?: string }[]>(
+      await bw(['list', 'collections', '--search', name]),
+    ).find((item) => item.name === name);
+
+    if (!found?.id || !found.organizationId)
+      throw new Error(`The agent can't see a collection named ${name}.`);
+
+    return { organizationId: found.organizationId, collectionIds: [found.id] };
+  };
+
+  return {
+    check: async () => {
+      if (!vaultReady(await config())) return { connected: false };
+
+      try {
+        const found = await logins();
+        const status = await serial(() => bw(['status']));
+        const account = parse<{ userEmail?: string }>(status).userEmail;
+
+        return { connected: true, logins: found.length, ...(account ? { account } : {}) };
+      } catch (error) {
+        return {
+          connected: false,
+          error: error instanceof Error ? error.message : 'Vaultwarden did not answer.',
+        };
+      }
+    },
+    logins,
+    secret: (id, field) => {
+      if (!ITEM_ID.test(id)) return Promise.reject(new Error('Unknown vault login.'));
+
+      return unlocked(async () => {
+        if (field === 'code') return (await bw(['get', 'totp', id])).trim();
+
+        const item = parse<BwItem>(await bw(['get', 'item', id]));
+        const value = field === 'username' ? item.login?.username : item.login?.password;
+
+        if (typeof value !== 'string' || !value) throw new Error(`That login has no ${field}.`);
+
+        return value;
+      });
+    },
+    saveLogin: ({ name, site, username }) =>
+      unlocked(async () => {
+        const settings = await config();
+
+        const password = (
+          await bw([
+            'generate',
+            '--uppercase',
+            '--lowercase',
+            '--number',
+            '--special',
+            '--length',
+            '24',
+          ])
+        ).trim();
+
+        const item = {
+          ...(await collection(settings.collection)),
+          type: 1,
+          name,
+          notes: 'Saved by Visor.',
+          favorite: false,
+          login: { username: username ?? null, password, uris: [{ uri: site, match: null }] },
+        };
+
+        // The new password goes in on stdin, so it never shows in the process list.
+        const created = parse<{ id?: string }>(
+          await bw(['create', 'item'], {
+            stdin: Buffer.from(JSON.stringify(item)).toString('base64'),
+          }),
+        );
+
+        if (typeof created.id !== 'string') throw new Error('Vaultwarden did not save the login.');
+
+        syncedAt = 0;
+
+        return { id: created.id, password };
+      }),
+    reset: () =>
+      serial(async () => {
+        session = undefined;
+        syncedAt = 0;
+        await bw(['logout']).catch(() => {
+          logger.warning('The vault CLI could not sign out.');
+
+          return undefined;
+        });
+      }),
+  };
+};

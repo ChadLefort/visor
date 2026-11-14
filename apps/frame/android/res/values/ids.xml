@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- A view's theme binding: what it does with the theme's colors when Visor's theme changes. -->
+  <item type="id" name="theme_binding" />
+  <!-- How many of the Home grid's four columns a tile takes. -->
+  <item type="id" name="tile_span" />
+  <!-- The layout card a view stands for on a screen's grid. -->
+  <item type="id" name="grid_card" />
+  <!-- The weather condition an icon shows, for its colors. -->
+  <item type="id" name="weather_condition" />
+  <!-- Text that names something (a device, an event, a card): the only text a card may cut short. -->
+  <item type="id" name="name_text" />
+  <!-- A row part that steps aside when the row is narrow, by priority: the highest goes first. -->
+  <item type="id" name="optional" />
+  <!-- The card a view on a screen's grid draws, which fits itself to the size it gets. -->
+  <item type="id" name="card_view" />
+  <!-- The size a card was last fitted to. -->
+  <item type="id" name="card_size" />
+  <!-- A small entity card's header row, which the contact sheets line up across kinds. -->
+  <item type="id" name="card_header" />
+  <!-- A small entity card's control row, which the contact sheets line up with the light's slider. -->
+  <item type="id" name="card_control" />
+</resources>

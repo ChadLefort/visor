@@ -1,0 +1,104 @@
+import {
+  DEFAULT_REMINDER,
+  type Reminder,
+  REMINDER_LABELS,
+  REMINDERS,
+} from '@visor/shared/calendar';
+import { Button } from '@visor/ui/controls';
+import { ChevronDown } from 'lucide-react';
+import type { FC } from 'react';
+import {
+  Label,
+  ListBox,
+  ListBoxItem,
+  Popover,
+  Select,
+  SelectValue,
+  Switch,
+  Text,
+} from 'react-aria-components';
+
+import type { SettingsGroupProps } from './draft';
+import { turnFailure, useSettingChanges } from './setting-changes';
+
+type ReminderSwitchProps = SettingsGroupProps & {
+  name: 'eventNotifications' | 'todoNotifications';
+  label: string;
+  description: string;
+};
+
+const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, value, disabled }) => {
+  const changes = useSettingChanges();
+
+  return (
+    <Switch
+      className="switch"
+      name={name}
+      data-setting-id={name}
+      isSelected={value[name] !== false}
+      onChange={(on) =>
+        changes.set(name, on ? undefined : false, turnFailure(on, label.toLowerCase()))
+      }
+      isDisabled={disabled}
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>{label}</strong>
+        <span>{description}</span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
+};
+
+const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
+  <Select
+    className="field settings-narrow"
+    name="eventReminder"
+    data-setting-id="eventReminder"
+    selectedKey={value.eventReminder ?? DEFAULT_REMINDER}
+    isDisabled={disabled}
+    onSelectionChange={(key) => {
+      const eventReminder: Reminder | undefined = REMINDERS.find((item) => item === key);
+
+      if (eventReminder) onChange({ eventReminder });
+    }}
+    data-setting-field
+  >
+    <Label>Default event reminder</Label>
+    <Button className="select-trigger">
+      <SelectValue />
+      <ChevronDown size={16} aria-hidden="true" />
+    </Button>
+    <Popover className="popover">
+      <ListBox>
+        {REMINDERS.map((reminder) => (
+          <ListBoxItem key={reminder} id={reminder}>
+            {REMINDER_LABELS[reminder]}
+          </ListBoxItem>
+        ))}
+      </ListBox>
+    </Popover>
+    <Text slot="description">
+      For events without their own. All-day events show the morning of unless they have one.
+    </Text>
+  </Select>
+);
+
+export const ReminderSettings: FC<SettingsGroupProps> = (group) => (
+  <>
+    <DefaultReminderField {...group} />
+    <ReminderSwitch
+      {...group}
+      name="eventNotifications"
+      label="Event reminders"
+      description="Notify before calendar events, from Visor and Home Assistant."
+    />
+    <ReminderSwitch
+      {...group}
+      name="todoNotifications"
+      label="To-do reminders"
+      description="Notify when a to-do comes due. Needs you still lists both."
+    />
+  </>
+);

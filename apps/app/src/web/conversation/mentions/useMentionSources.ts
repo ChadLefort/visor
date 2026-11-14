@@ -1,0 +1,94 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { type RemoteChat, RemoteChatsSchema } from '@visor/shared/link';
+import {
+  type MentionAgentDefinition,
+  type MentionConversation,
+  type MentionInstance,
+  mentionInstances,
+  type MentionSources,
+  resolveMention,
+} from '@visor/shared/mentions';
+import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { ModelOption } from '@visor/shared/types';
+import { request } from '@visor/ui/api';
+
+import { useAvailableModelCatalog } from '@/web/runs/model/queries';
+import { linkOptions } from '@/web/settings/instances/link-hooks';
+
+import { agentDefinitionsOptions } from './agent-definitions';
+import { useConversationMentions } from './conversation-mentions';
+
+const NO_INSTANCES: readonly MentionInstance[] = [];
+const NO_MODELS: readonly ModelOption[] = [];
+const NO_DEFINITIONS: readonly MentionAgentDefinition[] = [];
+const NO_AGENTS: readonly StageAgentProgress[] = [];
+const NO_CONVERSATIONS: readonly MentionConversation[] = [];
+
+/**
+ * The chats a conversation started on other linked instances, and how each is getting on there,
+ * read again once it hands another message off.
+ */
+const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: boolean) =>
+  queryOptions({
+    queryKey: ['remote-chats', key, handOffs],
+    queryFn: ({ signal }) =>
+      request(`/api/tickets/${encodeURIComponent(key ?? '')}/remote-chats`, RemoteChatsSchema, {
+        signal,
+      }),
+    enabled: enabled && Boolean(key),
+    staleTime: 15_000,
+  });
+
+// Each as the @ menu offers it: with the instance's badge and its model by name where this
+// instance knows it.
+const mentionConversations = (
+  chats: readonly RemoteChat[],
+  instances: readonly MentionInstance[],
+  models: readonly ModelOption[],
+): MentionConversation[] =>
+  chats.map(({ instance, key, summary, number, state }) => {
+    const model = models.find((item) => `${item.provider}/${item.id}` === state?.model);
+
+    return {
+      instance: instances.find((item) => item.url === instance.url) ?? instance,
+      key,
+      summary,
+      number,
+      ...(state?.model ? { model: model?.name ?? state.model } : {}),
+      ...(state ? { status: state.status === 'running' ? 'running' : 'done' } : {}),
+      ...(state?.archived ? { archived: true } : {}),
+    };
+  });
+
+/**
+ * What `@` can mention besides files: the other linked instances, the models with a login and, in
+ * a conversation, its subagents and the chats it started on other instances.
+ */
+export const useMentionSources = (project?: string): MentionSources => {
+  const instances = useQuery({ ...linkOptions, select: mentionInstances, staleTime: 60_000 }).data;
+  const models = useAvailableModelCatalog().data?.models;
+  const conversation = useConversationMentions();
+  const definitions = useQuery(agentDefinitionsOptions(conversation?.ticketKey, project)).data;
+  const agents = conversation?.agents;
+
+  const chats = useQuery(
+    remoteChatsOptions(
+      conversation?.ticketKey,
+      conversation?.handOffs.length ?? 0,
+      Boolean(instances?.length),
+    ),
+  ).data;
+
+  return {
+    instances: instances ?? NO_INSTANCES,
+    conversations: chats
+      ? mentionConversations(chats, instances ?? NO_INSTANCES, models ?? NO_MODELS)
+      : NO_CONVERSATIONS,
+    models: models ?? NO_MODELS,
+    agents: agents ?? NO_AGENTS,
+    definitions: definitions ?? NO_DEFINITIONS,
+  };
+};
+
+/** What a token after `@` mentions, if it names one of them. */
+export const useMention = (token: string) => resolveMention(token, useMentionSources());

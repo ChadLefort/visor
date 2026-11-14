@@ -1,0 +1,152 @@
+/* A server card and its screen, kept small: the frame's CSS budget is shared by every card. */
+.sv-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  color: var(--text);
+  text-align: left;
+}
+
+.sv-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sv-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.sv-name,
+.sv-os,
+.sv-meter-label,
+.sv-foot {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sv-name {
+  font-weight: 600;
+}
+
+.sv-up,
+.sv-legend {
+  margin-left: auto;
+}
+
+.sv-os,
+.sv-meter-detail,
+.sv-axis,
+.sv-times {
+  color: var(--dim);
+}
+
+.sv-meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sv-meter {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 64px;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.sv-meter-label,
+.sv-foot,
+.sv-legend,
+.sv-up {
+  color: var(--muted);
+}
+
+.sv-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--border-subtle);
+}
+
+.sv-track > span {
+  display: block;
+  height: 100%;
+}
+
+.sv-meter-value {
+  font-size: 22px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.sv-meter-detail {
+  grid-column: 2 / 4;
+}
+
+.sv-foot {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  white-space: pre;
+}
+
+/* Two rows tall, the meters stand side by side: label and value over each bar. */
+.sv-meters[data-row] {
+  flex-direction: row;
+}
+
+.sv-meters[data-row] .sv-meter {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+}
+
+.sv-meters[data-row] .sv-track {
+  grid-column: 1 / 3;
+}
+
+/* A server's screen: its meters now on the left, its last hour's charts two by two on the right. */
+.sv-charts {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.sv-plot {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.sv-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 72px;
+  text-align: right;
+}
+
+.sv-plot svg {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.sv-times {
+  display: flex;
+  justify-content: space-between;
+  margin-left: 80px;
+}
+
+.sv-axis,
+.sv-times {
+  font-size: 14px;
+}

@@ -1,0 +1,1178 @@
+/* One definition per shared control. Feature CSS adds layout, not new looks. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+
+.button[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.button[data-pressed] {
+  background: var(--surface-active);
+}
+
+.button-primary,
+.button-approve {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button-primary[data-hovered],
+.button-approve[data-hovered] {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.button-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.button-quiet[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.button-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.button-danger[data-hovered] {
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+}
+
+.button[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+
+.icon-button[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-button.copy-button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: var(--space-1);
+}
+
+.icon-button[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Text fields, number fields and selects share one field shape. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The disabled input dims itself; its description still needs to read clearly. */
+.field[data-disabled] {
+  opacity: 1;
+}
+
+.field .react-aria-Label,
+.field > label,
+.field-label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.field input,
+.field textarea,
+.field .select-trigger {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  outline: none;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.field textarea {
+  padding: var(--space-3);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field input[data-focus-visible],
+.field textarea[data-focus-visible],
+.field .select-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.password-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.field .password-input input {
+  padding-right: 48px;
+}
+
+.password-input .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.field input[data-invalid],
+.field textarea[data-invalid] {
+  border-color: var(--danger);
+}
+
+/* React Aria's hidden native select is visually hidden; keep it out of the grid gap. */
+.field > [data-a11y-ignore] {
+  position: absolute;
+}
+
+.field :is([slot='description'], .field-description) {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.field :is(.react-aria-FieldError, .field-error) {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.field-mono input {
+  font-family: var(--mono);
+  font-size: var(--input-text);
+}
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-trigger .react-aria-SelectValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-trigger svg {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+/*
+ * Popovers, menus and list boxes. Every menu shares one row: icon, label, then any count and a
+ * check on the right. What's chosen is the accent text and its check, never a filled row.
+ */
+.popover {
+  min-width: var(--trigger-width);
+  max-height: min(400px, calc(100dvh - 120px));
+  overflow: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  outline: none;
+}
+
+.popover [role='option'],
+.popover [role='menuitem'],
+.popover [role='menuitemradio'],
+.popover [role='menuitemcheckbox'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  outline: none;
+  cursor: pointer;
+}
+
+.popover [data-focused] {
+  background: var(--surface-hover);
+}
+
+.popover [data-selected] {
+  color: var(--accent);
+}
+
+.popover [data-disabled] {
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+/*
+ * A detail after an option's name, like a board's project key: muted and never cut short, at the
+ * row's end so a menu's details line up in one column, and just before a select's chevron. The
+ * name takes the rest, wrapping in the menu and ending in an ellipsis in the select.
+ */
+.popover [role='option']:has(> .option-detail),
+.select-trigger .react-aria-SelectValue:has(> .option-detail) {
+  align-items: baseline;
+}
+
+/* A long name ends in an ellipsis rather than widening the field past its card. */
+.field .select-trigger:has(.option-detail) {
+  min-width: 0;
+}
+
+.select-trigger .react-aria-SelectValue:has(> .option-detail) {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+}
+
+.option-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.select-trigger .option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popover [role='option'] > .option-detail {
+  margin-inline-start: var(--space-4);
+}
+
+.option-detail {
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.filter-popover {
+  min-width: min(260px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+
+.filter-menu {
+  outline: none;
+}
+
+.filter-menu header {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Groups narrow each other, so each one after the first sits apart. */
+.filter-menu [role='group'] + [role='group'] {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.filter-menu [data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.filter-menu [slot='label'] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keeps its width unselected, so the counts don't move as the choice changes. */
+.filter-option-check {
+  display: flex;
+  flex: 0 0 16px;
+  color: var(--accent);
+}
+
+/* Holds no room until it's needed, so counts line up at the menu's edge and stay there. */
+.filter-option-check:empty {
+  display: none;
+}
+
+.filter-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-control > .filter-clear {
+  flex-shrink: 0;
+}
+
+.filter-menu-trigger {
+  min-width: 0;
+  max-width: 260px;
+}
+
+.filter-menu-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-menu-trigger[data-active] {
+  color: var(--accent);
+}
+
+.card {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.6 var(--mono);
+  white-space: nowrap;
+}
+
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* A details summary with a chevron instead of the browser's triangle. */
+.disclosure-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+
+details[open] > .disclosure-summary::before {
+  transform: rotate(45deg);
+}
+
+.disclosure-summary:hover {
+  color: var(--text);
+}
+
+/* Toggle switch (React Aria Switch with a .switch-track child). */
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: background 120ms;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 120ms;
+}
+
+.switch[data-selected] .switch-track {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.switch[data-selected] .switch-track::after {
+  background: var(--on-accent);
+  transform: translateX(16px);
+}
+
+/* The ring goes on the track, not around the whole row as the global rule would draw it. */
+.switch[data-focus-visible] {
+  outline: none;
+}
+
+.switch[data-focus-visible] .switch-track {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.switch[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Segmented choice (React Aria RadioGroup with .segment radios). */
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.segment {
+  padding: 6px var(--space-4);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segment[data-hovered] {
+  color: var(--text);
+}
+
+.segment[data-selected] {
+  background: var(--panel-light);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+
+/* A list of choices, one per row (React Aria RadioGroup with .radio-row radios). */
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.radio-row[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.radio-row[data-selected] {
+  background: var(--accent-soft);
+}
+
+.radio-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.radio-row[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.radio-indicator {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.radio-row[data-selected] .radio-indicator {
+  border: 5px solid var(--accent);
+}
+
+/* Toggle choices and filter counts. */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.filter-chip[data-hovered] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.filter-chip[data-selected] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.filter-chip[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.filter-chip-count {
+  order: 1;
+  color: var(--dim);
+  font: 500 var(--text-xs) / 1 var(--mono);
+}
+.filter-menu [data-selected] .filter-chip-count {
+  color: inherit;
+}
+/* Touch raises targets to 44px, as --control-height does for buttons and fields. */
+@media (pointer: coarse) {
+  .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .segment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .filter-chip {
+    min-height: 44px;
+  }
+}
+.filter-bar {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.filtered-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+.filtered-empty p {
+  margin: 0;
+}
+
+/* Days of the week (React Aria CheckboxGroup of .day-picker-day checkboxes). */
+.day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.day-picker-day {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.day-picker-day[data-hovered] {
+  color: var(--text);
+}
+
+.day-picker-day[data-selected] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.day-picker-day[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Date and time fields (React Aria DateInput segments), alone or in a date picker's group, and a
+   combo box's input with its button. */
+.date-input,
+.date-group,
+.combo-group {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.date-group,
+.combo-group {
+  gap: var(--space-2);
+  padding-right: var(--space-1);
+}
+
+.field .combo-group input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.date-group .date-input {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.date-input[data-focus-visible],
+.date-group[data-focus-visible],
+:root[data-tab-focus] .combo-group:has(input:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.date-group .date-input[data-focus-visible],
+.field .combo-group input[data-focus-visible] {
+  outline: none;
+}
+
+/* A field made of several parts rings as one, around its icon, count and Vim mode too: when Tab
+   brought focus there, or always with Vim on, where the ring shows the mode. Such fields opt in
+   with `field-ring`. */
+:root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
+.field-ring[data-vim-mode]:has(input:focus),
+[data-vim-mode] > .field-ring:has(input:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+:is(.search-field, .field-ring) input:is(:focus-visible, [data-focus-visible]) {
+  outline: none;
+}
+
+/* The ring takes the Vim mode's color, as its badge does. */
+.field-ring[data-vim-mode='insert']:has(input:focus),
+[data-vim-mode='insert'] > .field-ring:has(input:focus) {
+  outline-color: var(--accent);
+}
+
+/* A text field with its own Vim rings while it has focus, in its mode's color as the composer
+   does, and a search field rings as one. Normal mode draws its cursor as a block, not a caret. */
+input[data-vim]:focus,
+.search-field:has(> input[data-vim]:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.search-field > input[data-vim]:focus {
+  outline: none;
+}
+
+input[data-vim='insert']:focus,
+.search-field:has(> input[data-vim='insert']:focus) {
+  outline-color: var(--accent);
+}
+
+input[data-vim='normal'] {
+  caret-color: transparent;
+}
+
+/* A number with its unit (UnitNumberField): one box as tall as a field, only as wide as its
+   values, with the unit dim inside it and optional steppers at its ends. */
+.unit-number-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.unit-number-group:has(.unit-number-step) {
+  padding: 0 var(--space-1);
+}
+
+/* The value takes the box's full height, so a press anywhere on it lands in the input. */
+.field .unit-number-group input {
+  flex: none;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-number-unit {
+  display: grid;
+  color: var(--dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.unit-number-unit > span {
+  grid-area: 1 / 1;
+}
+
+.unit-number-unit > [data-shown='false'] {
+  visibility: hidden;
+}
+
+/* Only a wrapper to name the error for screen readers; the error itself sits in the field's grid. */
+.unit-number-error {
+  display: contents;
+}
+
+.unit-number-group .unit-number-step {
+  min-width: 28px;
+  min-height: 28px;
+  padding: var(--space-1);
+}
+
+/* On touch a stepper takes the box's full height. */
+@media (pointer: coarse) {
+  .unit-number-group .unit-number-step {
+    align-self: stretch;
+    min-width: 44px;
+  }
+}
+
+.unit-number-group[data-focus-visible],
+:root[data-tab-focus] .unit-number-group:has(input:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.field .unit-number-group input[data-focus-visible] {
+  outline: none;
+}
+
+.unit-number-group[data-invalid] {
+  border-color: var(--danger);
+}
+
+.field .unit-number-group[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The box dims once; its input and steppers don't dim again inside it. */
+.field .unit-number-group[data-disabled] [data-disabled] {
+  opacity: 1;
+}
+
+.date-input[data-invalid],
+.date-group[data-invalid] {
+  border-color: var(--danger);
+}
+
+.date-segment {
+  padding: 0 1px;
+  border-radius: var(--radius-xs);
+  outline: none;
+}
+
+.date-segment[data-type='literal'] {
+  padding: 0;
+  white-space: pre;
+  color: var(--dim);
+}
+
+.date-segment[data-placeholder] {
+  color: var(--dim);
+}
+
+.date-segment[data-focused] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.date-picker-button {
+  width: 32px;
+  height: 32px;
+}
+
+.calendar-popover {
+  min-width: 0;
+}
+
+.calendar {
+  padding: var(--space-2);
+}
+
+.calendar header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.calendar header h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.calendar table {
+  border-collapse: collapse;
+}
+
+.calendar th {
+  padding-bottom: var(--space-1);
+  color: var(--dim);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.calendar-cell {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  outline: none;
+  cursor: pointer;
+}
+
+.calendar-cell[data-outside-month] {
+  display: none;
+}
+
+.calendar-cell[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.calendar-cell[data-selected] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.calendar-cell[data-disabled],
+.calendar-cell[data-unavailable] {
+  color: var(--dim);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.calendar-cell[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Sentinel's accent glow, the one glow Visor draws. It reaches out a share of the mark's size, so a
+   large mark gets a full halo and a message avatar a tight one that stays around its tile. Light
+   themes get a fainter one, and reduced transparency none. */
+.sentinel-mark {
+  filter: drop-shadow(
+      0 0 calc(var(--sentinel-size, 32px) * 0.086)
+        light-dark(
+          color-mix(in srgb, var(--accent) 10%, transparent),
+          color-mix(in srgb, var(--accent) 18%, transparent)
+        )
+    )
+    drop-shadow(
+      0 0 calc(var(--sentinel-size, 32px) * 0.023)
+        light-dark(
+          color-mix(in srgb, var(--accent) 8%, transparent),
+          color-mix(in srgb, var(--accent) 12%, transparent)
+        )
+    );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sentinel-mark {
+    filter: none;
+  }
+}
+
+/*
+ * Toasts: news about something the owner just did, or that happened in the background, on a plain
+ * panel whatever their kind; the icon and the words carry it. Top right on a wide screen, clear of
+ * the pinned top bar (the app sets --toast-inset-top), and across the foot of a phone. They sit
+ * above popovers and dialogs, which React Aria places at 100000, so one raised from a dialog shows.
+ */
+.toast-region {
+  position: fixed;
+  z-index: 100001;
+  top: var(--toast-inset-top, var(--space-4));
+  /* Clear of a landscape phone's notch, which is wider than the phone layout. */
+  right: max(var(--space-6), var(--safe-right));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(420px, calc(100vw - 2 * var(--space-6)));
+  outline: none;
+}
+.toast-region[data-focus-visible],
+.toast[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.toast[data-detail] {
+  align-items: flex-start;
+  padding-block: var(--space-3);
+}
+.toast-body {
+  display: flex;
+  flex: 1 1 0;
+  align-items: inherit;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.toast-icon {
+  flex: none;
+}
+.toast[data-detail] .toast-icon {
+  margin-top: 2px;
+}
+.toast[data-kind='success'] .toast-icon {
+  color: var(--green);
+}
+.toast[data-kind='working'] .toast-icon {
+  color: var(--teal);
+}
+.toast[data-kind='info'] .toast-icon {
+  color: var(--info);
+}
+.toast[data-kind='warning'] .toast-icon {
+  color: var(--warning);
+}
+.toast[data-kind='error'] .toast-icon {
+  color: var(--danger);
+}
+.toast-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toast-title {
+  font-weight: 500;
+  line-height: 22px;
+}
+.toast-detail {
+  color: var(--muted);
+  line-height: 20px;
+}
+.toast-action {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.toast-action[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.toast-close {
+  flex: none;
+}
+/* With a second line the buttons line up with the title rather than the middle. */
+.toast[data-detail] :is(.toast-action, .toast-close) {
+  margin-top: -7px;
+}
+@media (max-width: 760px) {
+  /* As tall as the part of the screen the keyboard leaves, so a toast raised while typing sits
+     above the keyboard rather than behind it. The region lets taps through; only toasts take them. */
+  .toast-region {
+    top: 0;
+    right: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: auto;
+    height: var(--visual-viewport-height, 100dvh);
+    padding: 0 var(--space-3) calc(var(--space-3) + var(--safe-bottom));
+    flex-direction: column-reverse;
+    pointer-events: none;
+  }
+  .toast {
+    gap: var(--space-2);
+    padding: var(--space-1) 6px var(--space-1) var(--space-4);
+    font-size: var(--text-md);
+    pointer-events: auto;
+  }
+  .toast-title {
+    line-height: 24px;
+  }
+  .toast-detail {
+    line-height: 22px;
+  }
+  .toast :is(.toast-action, .toast-close) {
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .toast-action {
+    padding: 0 var(--space-3);
+    font-size: var(--text-md);
+  }
+  /* The action drops under the words, so they keep the width. */
+  .toast[data-detail] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+    padding: var(--space-3) 6px 6px var(--space-4);
+  }
+  .toast[data-detail] .toast-action {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: end;
+    margin-top: 0;
+  }
+  .toast[data-detail] .toast-close {
+    margin-top: -10px;
+  }
+}
+/* A short rise and fade in. Leaving is instant, so a closing toast never holds its slot or a click. */
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 150ms ease-out;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

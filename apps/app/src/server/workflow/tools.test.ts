@@ -1,0 +1,414 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { TranscriptContext } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+  seedProjects,
+} from '@/server/runtime/application.fixture';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import type { Workspaces } from '@/server/workspaces/managed';
+import type { ManagedCli } from '@/server/workspaces/managed-cli';
+
+import { requireItem } from './documents';
+import { createWorkspaceTools } from './tools';
+
+const cleanup: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close();
+});
+
+type Link = { kind: string; target: string; title?: string; remove?: boolean };
+
+const linked = async (calls: Link[]) => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-links-'));
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
+
+  const { options, faux } = createFixtureModels();
+
+  faux.setResponses([
+    ...calls.map((args) =>
+      fauxAssistantMessage(fauxToolCall('link', args), { stopReason: 'toolUse' }),
+    ),
+    fauxAssistantMessage('Done.'),
+  ]);
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') },
+    storage: new MemoryStorage(),
+    modelOptions: options,
+  });
+
+  cleanup.push(() => app.close());
+  await seedProjects(app, [root]);
+
+  const chat = await app.chats.createChat(
+    { content: 'Link these resources.', folder: root, mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  const conversation = await app.harness.conversation(
+    await app.conversations.conversationId(chat.key),
+    BACKGROUND_CONTEXT,
+  );
+
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+
+  return (await app.conversations.snapshot(chat.key)).ticket;
+};
+
+test('a sandboxed chat cannot list or prepare a workspace, which run on the host', async () => {
+  const asked: string[] = [];
+
+  const workspaces = {
+    listServices: async () => {
+      asked.push('list');
+
+      return [];
+    },
+    prepare: async () => {
+      asked.push('prepare');
+
+      throw new Error('prepared');
+    },
+  } as unknown as Workspaces;
+
+  const api = {
+    conversationId: 'chat',
+    snapshot: async () => ({ item: { kind: 'chat', sourceRepo: '/repo', sandboxed: true } }),
+  } as unknown as ToolExecutionApi;
+
+  for (const [tool, args] of [
+    [
+      createWorkspaceTools(
+        () => workspaces,
+        async () => DEFAULT_WORKFLOW,
+      )[0],
+      {},
+    ],
+    [
+      createWorkspaceTools(
+        () => workspaces,
+        async () => DEFAULT_WORKFLOW,
+      )[1],
+      { branch: 'fix', services: [] },
+    ],
+  ] as const)
+    await expect(tool.execute(args as never, api, BACKGROUND_CONTEXT)).rejects.toThrow(
+      "A sandboxed chat can't prepare a workspace",
+    );
+
+  expect(asked).toEqual([]);
+});
+
+test('link replaces the Jira ticket and switches current PR while retaining previous PRs', async () => {
+  const first = 'https://github.com/example/site/pull/7';
+  const second = 'https://github.com/example/api/pull/9';
+
+  const ticket = await linked([
+    { kind: 'ticket', target: 'PROJ-1', title: 'First' },
+    { kind: 'ticket', target: 'PROJ-2', title: 'Second' },
+    { kind: 'pull_request', target: first },
+    { kind: 'pull_request', target: second },
+    { kind: 'pull_request', target: second },
+  ]);
+
+  expect(ticket.linkedTicket).toEqual({ key: 'PROJ-2', summary: 'Second' });
+  expect(ticket.pullRequest).toEqual({ number: 9, url: second });
+  expect(ticket.pullRequests).toEqual([
+    { number: 7, url: first },
+    { number: 9, url: second },
+  ]);
+});
+
+test('URL and container links update titles, remove independently and keep the newest twelve', async () => {
+  const urls = Array.from({ length: 13 }, (_, i) => ({
+    kind: 'url',
+    target: `https://example.com/${i}`,
+  }));
+
+  const ticket = await linked([
+    ...urls,
+    { kind: 'url', target: 'https://example.com/1', title: 'Preview' },
+    { kind: 'container', target: 'pi-site', title: 'Database' },
+    { kind: 'container', target: 'pi-site', title: 'Dev database' },
+    { kind: 'url', target: 'https://example.com/3', remove: true },
+  ]);
+
+  expect(ticket.links).toHaveLength(11);
+  expect(ticket.links?.slice(-2)).toEqual([
+    { kind: 'url', target: 'https://example.com/1', title: 'Preview' },
+    { kind: 'container', target: 'pi-site', title: 'Dev database' },
+  ]);
+  expect(
+    ticket.links?.some((link) => ['/0', '/2', '/3'].some((suffix) => link.target.endsWith(suffix))),
+  ).toBe(false);
+});
+
+test('invalid links and removing tickets or PRs leave the stored links alone', async () => {
+  const ticket = await linked([
+    { kind: 'ticket', target: 'PROJ-1' },
+    { kind: 'ticket', target: 'PROJ-2', remove: true },
+    { kind: 'ticket', target: 'bad key' },
+    { kind: 'pull_request', target: 'https://example.com/pull/1' },
+    { kind: 'pull_request', target: 'https://github.com/a/b/pull/1', remove: true },
+    { kind: 'url', target: 'javascript:alert(1)' },
+    { kind: 'url', target: 'not a URL' },
+    { kind: 'container', target: 'bad/name' },
+    { kind: 'container', target: 'temporary' },
+    { kind: 'container', target: 'temporary', remove: true },
+  ]);
+
+  expect(ticket.linkedTicket).toEqual({ key: 'PROJ-1' });
+  expect(ticket.pullRequest).toBeUndefined();
+  expect(ticket.links).toEqual([]);
+});
+
+test.each([
+  { stage: 'research' as const, workspace: true, blocked: 'Research is read-only' },
+  { stage: 'implement' as const, workspace: false, blocked: 'Call prepare_workspace first' },
+  { stage: 'implement' as const, workspace: true, blocked: undefined },
+])('managed restart guard (%j)', async ({ stage, workspace, blocked }) => {
+  const root = await mkdtemp(join(tmpdir(), 'pi managed guard-'));
+  const executable = join(root, 'visor');
+  const { options, faux } = createFixtureModels();
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  await writeFile(executable, '#!/bin/sh\nprintf "fixture restart: "\ncat\n', { mode: 0o755 });
+  faux.setResponses([fauxAssistantMessage('Ready.')]);
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') },
+    storage: new MemoryStorage(),
+    modelOptions: options,
+  });
+
+  cleanup.push(() => app.close());
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Recover a service.', description: '' });
+
+  const id = await app.conversations.conversationId('PROJ-1');
+  const conversation = await app.harness.conversation(id, BACKGROUND_CONTEXT);
+
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+  await app.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id);
+
+    item.stage = stage;
+    item.workspace = workspace ? root : undefined;
+  }, BACKGROUND_CONTEXT);
+
+  const input = JSON.stringify({ workspace: root, services: ['astro-site'] });
+  const command = `printf '%s' '${input}' | '${executable}' managed restart`;
+
+  faux.setResponses([
+    fauxAssistantMessage(fauxToolCall('bash', { command }), { stopReason: 'toolUse' }),
+    fauxAssistantMessage('Done.'),
+  ]);
+  await app.conversations.message(
+    'PROJ-1',
+    'Recover the managed service.',
+    'followUp',
+    'recover-service',
+  );
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+
+  const result = (await app.conversations.snapshot('PROJ-1')).messages.find(
+    (message) => message.toolName === 'bash' && message.toolPhase === 'result',
+  );
+
+  expect(result?.text).toContain(
+    blocked ?? JSON.stringify(`fixture restart: ${input}`).slice(1, -1),
+  );
+
+  if (blocked) expect(result?.text).not.toContain('fixture restart:');
+});
+
+test.each([
+  { runtime: 'container', fails: true, running: false },
+  { runtime: 'container', fails: false, running: false },
+  { runtime: 'container', fails: false, running: true },
+  { runtime: 'host', fails: false, running: false },
+  { runtime: 'host', fails: false, running: true },
+])('prepare runtime and recovery (%j)', async ({ runtime, fails, running }) => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-runtime-'));
+  const modes: string[] = [];
+  const results: string[] = [];
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
+
+  await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
+
+  const cli: ManagedCli = {
+    services: async () => [],
+    prepare: async ({ root: parent, name, branch, mode }) => {
+      const workspace = join(parent, name);
+
+      modes.push(mode ?? 'host');
+
+      if (fails) throw new Error('install failed');
+
+      await Bun.spawn(['git', 'init', '--quiet', workspace], { env: process.env }).exited;
+
+      return { workspace, branch, baseCommit: 'abc123' };
+    },
+    start: async (input) => ({
+      services: running
+        ? [
+            {
+              service: 'astro-site',
+              port: 3456,
+              origin: 'http://change.astro-site.site.localhost',
+            },
+          ]
+        : [],
+      ...(input.mode === 'container'
+        ? {
+            container: { project: 'site-change' },
+            notes: ['Test users sign in with `password`.'],
+          }
+        : {}),
+    }),
+    status: async () => ({ running: false, services: [], phone: [] }),
+    phone: async (_workspace, service) => ({
+      service,
+      port: 3100,
+      urls: ['http://10.0.1.2:3100'],
+    }),
+    stop: async () => ({ stopped: 0 }),
+    remove: async () => ({ removed: true }),
+  };
+
+  const { options, faux } = createFixtureModels();
+
+  const prepare = (runtime: string) =>
+    fauxAssistantMessage(
+      fauxToolCall('prepare_workspace', {
+        branch: 'change',
+        services: running ? ['astro-site'] : [],
+        runtime,
+      }),
+      {
+        stopReason: 'toolUse',
+      },
+    );
+
+  faux.setResponses(
+    [
+      prepare(runtime),
+      prepare(runtime === 'host' ? 'container' : 'host'),
+      fauxAssistantMessage('Done.'),
+    ].map((response) => (transcript: TranscriptContext) => {
+      const last = transcript.messages.at(-1);
+
+      if (last?.role === 'toolResult')
+        results.push(
+          last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
+        );
+
+      return response;
+    }),
+  );
+
+  const app = await openFixtureApplication({
+    config: {
+      ...loadConfig({}),
+      jiraWorkspace: root,
+      worktreeRoot: join(root, 'worktrees'),
+      database: join(root, 'state.sqlite'),
+    },
+    storage: new MemoryStorage(),
+    modelOptions: options,
+    managedCli: () => cli,
+    workspaceExecutable: join(root, 'bin', 'visor'),
+  });
+
+  cleanup.push(() => app.close());
+  await seedProjects(app, [root]);
+
+  const chat = await app.chats.createChat(
+    { content: `Prepare a ${runtime} worktree.`, folder: root, mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  const conversation = await app.harness.conversation(
+    await app.conversations.conversationId(chat.key),
+    BACKGROUND_CONTEXT,
+  );
+
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+
+  const other = runtime === 'host' ? 'container' : 'host';
+
+  // A prepare that failed made no worktree, so the next try may choose the other runtime.
+  if (fails) {
+    expect(modes).toEqual([runtime, other]);
+    expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(other);
+    expect(results[0]).toContain('install failed');
+    expect(results[0]).not.toContain('Host CLI path');
+    expect(results[1]).toContain('install failed');
+
+    return;
+  }
+
+  expect(modes).toEqual([runtime]);
+  expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(runtime);
+  expect(results[1]).toContain('its runtime is fixed once it exists');
+  expect(results[0]).toContain(
+    running ? 'http://change.astro-site.site.localhost' : 'No dev servers',
+  );
+  expect(results[0]).toContain("only this workspace's managed services");
+  expect(results[0]).toContain('checkout-built or bundled, not PATH');
+  expect(results[0]).toContain(
+    `shown as JSON, not shell syntax): ${JSON.stringify(join(root, 'bin', 'visor'))}`,
+  );
+  expect(results[0]).not.toContain('<cli>');
+  expect(results[0]).toContain('Call `prepare_workspace` once for setup');
+  expect(results[0]).toContain('can stop and start services and reassign their ports');
+  expect(results[0]).toContain(
+    "Never kill arbitrary ports or touch another workspace's services unless the owner asks you to",
+  );
+  expect(results[0]).toContain('does not automatically load `.env.worktree.local`');
+  expect(results[0]).not.toContain('call `prepare_workspace` again');
+  expect(results[0]).not.toContain('Do not start them by hand');
+
+  if (runtime === 'container') {
+    expect(results[0]).toContain('does not support containers');
+    expect(results[0]).toContain('in a bash call of its own, and Visor runs it on the host');
+    expect(results[0]).toContain('Test users sign in with `password`.');
+    expect(results[0]).not.toContain('Use this executable without asking again');
+    expect(results[0]).not.toContain('After changing API source');
+  } else {
+    expect(results[0]).toContain(
+      'After changing API source, migrations or env files, run `managed restart` for that service',
+    );
+    expect(results[0]).toContain(
+      '`managed status`, `managed start`, `managed stop` or `managed restart`',
+    );
+    expect(results[0]).toContain(
+      `JSON stdin: ${JSON.stringify({ workspace: (await app.conversations.snapshot(chat.key)).ticket.workspace })}`,
+    );
+    expect(results[0]).toContain('Omit `services` to restart all recorded services');
+    expect(results[0]).toContain('only the recorded IDs to restart');
+    expect(results[0]).toContain(
+      'Restart preserves the managed environment, recorded ports and URLs',
+    );
+    expect(results[0]).toContain('stop/start may assign new ports');
+    expect(results[0]).toContain('Use this executable without asking again');
+    expect(results[0]).toContain(
+      'never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`',
+    );
+  }
+});

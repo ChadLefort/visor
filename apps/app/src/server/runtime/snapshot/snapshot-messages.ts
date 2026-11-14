@@ -1,0 +1,157 @@
+import type { EntryRecord } from '@earendil-works/pi-durable';
+import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
+import { readSendMessage } from '@visor/shared/send-notes';
+import type { ShellCommand } from '@visor/shared/shell-command';
+import { type Message, WorkflowContextSchema } from '@visor/shared/types';
+
+import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
+import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
+import { userText, WORKFLOW_ENTRY } from '@/server/workflow/documents';
+import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
+
+type ModelMessage = NonNullable<EntryRecord['model']>[number];
+
+const assistantMessages = (message: Extract<ModelMessage, { role: 'assistant' }>, id: string) =>
+  message.content.flatMap((block, index): Message[] => {
+    if (block.type === 'text')
+      return [{ id: `${id}:${index}`, role: 'assistant', text: block.text }];
+
+    if (block.type === 'toolCall')
+      return [
+        {
+          id: `${id}:${index}`,
+          role: 'tool',
+          text: '',
+          toolName: block.name,
+          toolCallId: block.id,
+          toolPhase: 'call',
+          toolArguments: JSON.stringify(block.arguments),
+        },
+      ];
+
+    return [];
+  });
+
+// Image data is returned separately, so tool output text only notes that an image was there.
+const messageText = (message: Exclude<ModelMessage, { role: 'system' | 'assistant' }>) => {
+  if (message.role === 'toolResult')
+    return JSON.stringify(
+      message.content.map((block) =>
+        block.type === 'image' ? { type: 'image', mimeType: block.mimeType } : block,
+      ),
+    );
+
+  return userText(message.content);
+};
+
+const messageImages = (message: ModelMessage) =>
+  (message.role === 'user' || message.role === 'toolResult') && typeof message.content !== 'string'
+    ? message.content.flatMap((block) => {
+        if (block.type !== 'image') return [];
+
+        const image = ImageAttachmentSchema.safeParse({
+          mimeType: block.mimeType,
+          data: block.data,
+        });
+
+        return image.success ? [image.data] : [];
+      })
+    : [];
+
+/** How many entries a transcript's latest page holds, and what reading its latest state reads. */
+export const TRANSCRIPT_PAGE = 200;
+
+// Snapshots go to every open page, so a patch bigger than this falls back to the call's own text.
+const MAX_PATCH_LENGTH = 100_000;
+
+// The edit tool records the real patch, which the call's own snippets can't give line numbers for.
+const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
+  const details: unknown = message.details;
+
+  if (typeof details !== 'object' || details === null) return {};
+
+  const { patch, firstChangedLine: line } = details as {
+    patch?: unknown;
+    firstChangedLine?: unknown;
+  };
+
+  if (typeof patch !== 'string' || patch.length > MAX_PATCH_LENGTH) return {};
+
+  return { toolEdit: { patch, ...(typeof line === 'number' ? { line } : {}) } };
+};
+
+type Origin = Pick<Message, 'source' | 'agent' | 'workflow'>;
+
+// Who an input came from, when it wasn't the owner: the app's stage instructions, or a background
+// subagent whose report starts with a line for the model that the transcript leaves out.
+const originOf = (entry: EntryRecord): Origin | undefined => {
+  if (entry.kind === WORKFLOW_ENTRY) {
+    const parsed = WorkflowContextSchema.safeParse(entry.data);
+
+    return { source: 'workflow', ...(parsed.success ? { workflow: parsed.data } : {}) };
+  }
+
+  if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;
+
+  const data = entry.data as { name?: unknown } | undefined;
+
+  return { source: 'agent', agent: typeof data?.name === 'string' ? data.name : 'Subagent' };
+};
+
+const reportBody = (text: string) => {
+  const start = text.indexOf('\n\n');
+
+  return start === -1 ? text : text.slice(start + 2);
+};
+
+const modelMessages = (message: ModelMessage, id: string, entry: EntryRecord): Message[] => {
+  const origin = originOf(entry);
+
+  if (message.role === 'system') return [];
+
+  if (message.role === 'assistant') return assistantMessages(message, id);
+
+  const raw = messageText(message);
+  const text = message.role === 'user' && origin?.source === 'agent' ? reportBody(raw) : raw;
+  const images = messageImages(message);
+  const sent = message.role === 'user' && !origin ? readSendMessage(text, entry) : { text };
+
+  return [
+    {
+      id,
+      role: message.role === 'toolResult' ? 'tool' : message.role,
+      ...sent,
+      ...(message.role === 'toolResult'
+        ? {
+            toolName: message.toolName,
+            toolCallId: message.toolCallId,
+            toolPhase: 'result',
+            error: message.isError,
+            ...toolEdit(message),
+          }
+        : {}),
+      ...(message.role === 'user' && origin ? origin : {}),
+      ...(images.length ? { images } : {}),
+    },
+  ];
+};
+
+export const snapshotMessages = (
+  entries: readonly EntryRecord[],
+  shells: Record<string, ShellCommand> = {},
+): Message[] =>
+  [...entries].reverse().flatMap((entry) => {
+    if (entry.kind === SHELL_CONTEXT_ENTRY || entry.kind === TICKET_CONTEXT_ENTRY) return [];
+
+    if (entry.kind === SHELL_ENTRY) {
+      const shell = shells[String(entry.id)];
+
+      return shell
+        ? [{ id: String(entry.id), role: 'user' as const, text: shell.command, shell }]
+        : [];
+    }
+
+    return (entry.model ?? []).flatMap((message, index) =>
+      modelMessages(message, `${entry.id}:${index}`, entry),
+    );
+  });

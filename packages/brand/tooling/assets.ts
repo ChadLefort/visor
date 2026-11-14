@@ -1,0 +1,49 @@
+import { sentinelIconPng } from '../src/image.node';
+import { sentinelIconSvg, sentinelSvg } from '../src/svg';
+import { BANNER, bannerHtml } from '../src/templates/banner';
+import { coverHtml } from '../src/templates/cover';
+import { dmgBackgroundSvg } from '../src/templates/dmg-background';
+import { TEMPLATE_FONTS } from '../src/templates/fonts';
+import { THUMBNAIL, THUMBNAIL_FILES, tourThumbnailHtml } from '../src/templates/tour-thumbnail';
+import type { Shot } from './rasterize';
+
+/**
+ * A committed brand file, by its path in the repository: written straight from code, or photographed
+ * from an HTML template in Chromium.
+ */
+export type Asset =
+  { path: string; contents: () => string | Uint8Array } | { path: string; shot: () => Shot };
+
+const HOME_ASSISTANT = 'apps/home-assistant/custom_components/visor/brand';
+
+export const ASSETS: Asset[] = [
+  {
+    path: 'apps/site/src/assets/images/banner@2x.png',
+    shot: () => ({ html: bannerHtml(), files: TEMPLATE_FONTS, ...BANNER, scale: 2, type: 'png' }),
+  },
+  {
+    path: 'packages/brand/media/tour-thumbnail.jpg',
+    shot: () => ({
+      html: tourThumbnailHtml(),
+      files: { ...TEMPLATE_FONTS, ...THUMBNAIL_FILES },
+      ...THUMBNAIL,
+      scale: 1,
+      type: 'jpeg',
+      quality: 85,
+    }),
+  },
+  { path: 'apps/site/public/favicon.svg', contents: sentinelIconSvg },
+  { path: 'apps/app/desktop/dmg-background.svg', contents: dmgBackgroundSvg },
+  { path: 'packages/design-system/components/Cover/preview.html', contents: coverHtml },
+  { path: 'packages/design-system/assets/Logos/sentinel-mark.svg', contents: sentinelSvg },
+  { path: 'packages/design-system/assets/Logos/sentinel-icon.svg', contents: sentinelIconSvg },
+  { path: `${HOME_ASSISTANT}/icon.png`, contents: () => sentinelIconPng(256) },
+  { path: `${HOME_ASSISTANT}/icon@2x.png`, contents: () => sentinelIconPng(512) },
+  // The frame kiosk's launcher icon at each Android density, 48 dp square.
+  ...Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }).map(
+    ([density, size]) => ({
+      path: `apps/frame/android/res/mipmap-${density}/ic_launcher.png`,
+      contents: () => sentinelIconPng(size),
+    }),
+  ),
+];

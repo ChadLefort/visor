@@ -1,0 +1,410 @@
+import { expect, test } from 'bun:test';
+
+import { DEFAULT_JIRA_BOARD, type JiraBoard } from '@visor/shared/jira-panel';
+
+import { createJiraPanel, createJiraRest, JiraRefusal, type JiraRest } from './panel';
+
+const SITE = 'https://example.atlassian.net';
+
+const user = (id: string, name: string) => ({
+  accountId: id,
+  displayName: name,
+  avatarUrls: { '48x48': `https://avatar-management.atl-paas.net/${id}.png` },
+});
+
+const issue = (key: string, assignee?: ReturnType<typeof user>) => ({
+  key,
+  fields: {
+    summary: `Summary ${key}`,
+    status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+    priority: { name: 'High' },
+    issuetype: { name: 'Story' },
+    assignee: assignee ?? null,
+    updated: '2026-10-20T10:00:00.000-0400',
+  },
+});
+
+// Answers like Jira's REST API without leaving the process.
+const fake = (
+  respond: (path: string, body: unknown) => unknown,
+  board: JiraBoard = DEFAULT_JIRA_BOARD,
+) => {
+  const calls: { path: string; method?: string; body?: unknown }[] = [];
+
+  const rest: JiraRest = {
+    site: async () => SITE,
+    avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
+    request: async (path, options = {}) => {
+      calls.push({ path, method: options.method, body: options.body });
+
+      return respond(path, options.body);
+    },
+  };
+
+  return { calls, panel: createJiraPanel(rest, async () => board) };
+};
+
+test('the board marks the owner’s issues and links each to the site', async () => {
+  const { calls, panel } = fake((path) =>
+    path === '/myself'
+      ? user('me', 'Chad')
+      : {
+          issues: [
+            issue('PROJ-1', user('me', 'Chad')),
+            {
+              ...issue('PROJ-2', user('caroline', 'Caroline')),
+              fields: {
+                ...issue('PROJ-2', user('caroline', 'Caroline')).fields,
+                status: { name: 'Odd', statusCategory: { key: 'later' } },
+              },
+            },
+            issue('bad'),
+          ],
+        },
+  );
+
+  const board = await panel.board();
+
+  expect(board.map((item) => [item.key, item.mine, item.assignee?.name])).toEqual([
+    ['PROJ-1', true, 'Chad'],
+    ['PROJ-2', false, 'Caroline'],
+  ]);
+  expect(board.map((item) => [item.status, item.statusCategory])).toEqual([
+    ['In Progress', 'indeterminate'],
+    ['Odd', undefined],
+  ]);
+  expect(board[0]?.url).toBe(`${SITE}/browse/PROJ-1`);
+  expect(board[0]?.assignee?.avatar).toBe('https://avatar-management.atl-paas.net/me.png');
+  expect(calls.find((call) => call.path === '/search/jql')?.body).toMatchObject({
+    maxResults: 100,
+  });
+});
+
+test('the board follows Jira’s pages past the first hundred issues', async () => {
+  const { calls, panel } = fake((path, body) => {
+    if (path === '/myself') return user('me', 'Chad');
+
+    const next = body && typeof body === 'object' && 'nextPageToken' in body;
+
+    return next && body.nextPageToken === 'page-2'
+      ? { issues: [issue('PROJ-101', user('me', 'Chad'))], isLast: true }
+      : { issues: [issue('PROJ-1')], nextPageToken: 'page-2' };
+  });
+
+  const board = await panel.board();
+
+  expect(board.map((item) => [item.key, item.mine])).toEqual([
+    ['PROJ-1', false],
+    ['PROJ-101', true],
+  ]);
+  expect(calls.filter((call) => call.path === '/search/jql')).toHaveLength(2);
+});
+
+test('search escapes text for JQL and jumps to keys', async () => {
+  const { calls, panel } = fake(() => ({ issues: [] }));
+
+  await panel.search('say "hi" \\ there');
+  await panel.search('proj-12');
+  expect(calls.map((call) => (call.body as { jql: string }).jql)).toEqual([
+    'project = PROJ AND text ~ "say \\"hi\\" \\\\ there" ORDER BY updated DESC',
+    'key = PROJ-12',
+  ]);
+  expect(() => panel.search('')).toThrow('Search for a key');
+});
+
+test("the board and search read the configured board's projects and lanes", async () => {
+  const board: JiraBoard = {
+    name: 'Platform Ops',
+    projectKeys: ['TEST', 'CORE'],
+    columns: [
+      { name: 'To Do', statuses: [{ id: '1', name: 'To Do' }] },
+      { name: 'In Progress', statuses: [{ id: '3', name: 'In Progress' }] },
+      { name: 'Done', statuses: [{ id: '5', name: 'Done' }] },
+    ],
+    stages: { 1: 'new', 3: 'building', 5: 'done' },
+  };
+
+  const { calls, panel } = fake(
+    (path) => (path === '/myself' ? user('me', 'Chad') : { issues: [] }),
+    board,
+  );
+
+  await panel.board();
+  await panel.search('webhooks');
+  expect(
+    calls.flatMap((call) =>
+      call.path === '/search/jql' ? [(call.body as { jql: string }).jql] : [],
+    ),
+  ).toEqual([
+    'project IN (TEST, CORE) AND status IN ("To Do", "In Progress", "Done") AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes() ORDER BY rank',
+    'project IN (TEST, CORE) AND text ~ "webhooks" ORDER BY updated DESC',
+  ]);
+});
+
+test('the board asks for each sub-task’s parent and each issue’s sub-tasks to count', async () => {
+  const { calls, panel } = fake((path) =>
+    path === '/myself' ? user('me', 'Chad') : { issues: [] },
+  );
+
+  await panel.board();
+  expect(calls.find((call) => call.path === '/search/jql')?.body).toMatchObject({
+    fields: expect.arrayContaining(['parent', 'subtasks']),
+  });
+});
+
+const subtask = (key: string, assignee?: ReturnType<typeof user>) => ({
+  ...issue(key, assignee),
+  fields: {
+    ...issue(key, assignee).fields,
+    issuetype: { name: 'Sub-task', subtask: true },
+    parent: { key: 'PROJ-1', fields: { summary: 'Parent', status: { name: 'To Do' } } },
+  },
+});
+
+test('the board’s sub-tasks come from a query of their own, each with its parent', async () => {
+  const { calls, panel } = fake((path) =>
+    path === '/myself'
+      ? user('me', 'Chad')
+      : { issues: [subtask('PROJ-2', user('me', 'Chad')), issue('PROJ-3')] },
+  );
+
+  const subtasks = await panel.subtasks();
+
+  // A search that answers with an issue that isn't a sub-task leaves it to the board.
+  expect(subtasks.map((item) => [item.key, item.mine, item.parent?.key])).toEqual([
+    ['PROJ-2', true, 'PROJ-1'],
+  ]);
+  expect(calls.find((call) => call.path === '/search/jql')?.body).toMatchObject({
+    jql: 'project = PROJ AND status IN ("To Do", "In Progress", "In Review", "Done") AND issuetype IN subTaskIssueTypes() ORDER BY rank',
+  });
+});
+
+test('a Jira that refuses the sub-task query has none, while other failures still fail', async () => {
+  const refusing = fake((path) => {
+    if (path === '/myself') return user('me', 'Chad');
+
+    throw new JiraRefusal(['The issue type function is not available.']);
+  });
+
+  expect(await refusing.panel.subtasks()).toEqual([]);
+
+  const failing = fake((path) => {
+    if (path === '/myself') return user('me', 'Chad');
+
+    throw new Error('offline');
+  });
+
+  await expect(failing.panel.subtasks()).rejects.toThrow('Jira read failed');
+});
+
+test('an issue reads its description, people and comments as Markdown', async () => {
+  const doc = (text: string) => ({
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  });
+
+  const { panel } = fake((path) =>
+    path === '/myself'
+      ? user('me', 'Chad')
+      : {
+          ...issue('PROJ-3', user('caroline', 'Caroline')),
+          fields: {
+            ...issue('PROJ-3', user('caroline', 'Caroline')).fields,
+            reporter: user('cave', 'Cave'),
+            description: doc('Ship it'),
+            labels: ['web', 3],
+            subtasks: [issue('PROJ-4')],
+            comment: {
+              comments: [
+                {
+                  id: '7',
+                  author: user('doug', 'Doug'),
+                  body: doc('Looks good'),
+                  created: 'now',
+                },
+              ],
+            },
+          },
+        },
+  );
+
+  expect(await panel.issue('PROJ-3')).toMatchObject({
+    description: 'Ship it',
+    reporter: { accountId: 'cave', name: 'Cave' },
+    labels: ['web'],
+    subtasks: [
+      {
+        key: 'PROJ-4',
+        summary: 'Summary PROJ-4',
+        status: 'In Progress',
+        statusCategory: 'indeterminate',
+      },
+    ],
+    viewer: 'me',
+    comments: [{ id: '7', author: { name: 'Doug' }, body: 'Looks good', created: 'now' }],
+  });
+});
+
+test('comments post an Atlassian document and users come from the issue', async () => {
+  const { calls, panel } = fake((path) =>
+    path.startsWith('/user/') ? [user('cave', 'Cave'), {}] : {},
+  );
+
+  await panel.comment('PROJ-5', 'Hi [@Cave](mention:cave)');
+  expect(calls[0]).toMatchObject({
+    path: '/issue/PROJ-5/comment',
+    method: 'POST',
+    body: { body: { type: 'doc', content: [{ type: 'paragraph' }] } },
+  });
+  expect(await panel.users('PROJ-5', 'ma')).toEqual([
+    { accountId: 'cave', name: 'Cave', avatar: 'https://avatar-management.atl-paas.net/cave.png' },
+  ]);
+  expect(calls[1]?.path).toBe('/user/assignable/search?issueKey=PROJ-5&query=ma&maxResults=8');
+});
+
+test('the owner moves and assigns an issue through its workflow', async () => {
+  const { calls, panel } = fake((path, body) =>
+    path.endsWith('/transitions') && body === undefined
+      ? {
+          transitions: [
+            { id: '31', name: 'Ready for review', to: { name: 'In Review' } },
+            { id: '', name: 'Broken', to: { name: 'Nowhere' } },
+          ],
+        }
+      : {},
+  );
+
+  expect(await panel.transitions('PROJ-6')).toEqual([
+    { id: '31', name: 'Ready for review', status: 'In Review' },
+  ]);
+  await panel.transition('PROJ-6', '31');
+  await panel.assign('PROJ-6', 'caroline');
+  await panel.assign('PROJ-6', null);
+  expect(calls.slice(1)).toEqual([
+    { path: '/issue/PROJ-6/transitions', method: 'POST', body: { transition: { id: '31' } } },
+    { path: '/issue/PROJ-6/assignee', method: 'PUT', body: { accountId: 'caroline' } },
+    { path: '/issue/PROJ-6/assignee', method: 'PUT', body: { accountId: null } },
+  ]);
+});
+
+test('a refused move or assignee says why in Jira’s words, and a refused read does not', async () => {
+  const answers: Response[] = [
+    Response.json(
+      { errorMessages: ['You must fill in Resolution.'], errors: { assignee: 'Not assignable.' } },
+      { status: 400 },
+    ),
+    Response.json({ errors: { assignee: 'User cannot be assigned issues.' } }, { status: 400 }),
+    new Response('not json', { status: 400 }),
+    Response.json({ errorMessages: ['Issue is secret.'] }, { status: 403 }),
+  ];
+
+  const rest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'owner@example.com' }),
+    token: () => 'secret',
+    fetch: Object.assign(async () => answers.shift() ?? Response.json({}), {
+      preconnect: () => {},
+    }),
+  });
+
+  const panel = createJiraPanel(rest, async () => DEFAULT_JIRA_BOARD);
+
+  await expect(panel.transition('PROJ-7', '31')).rejects.toThrow(
+    'Jira said no: You must fill in Resolution. Not assignable.',
+  );
+  await expect(panel.assign('PROJ-7', 'person-1')).rejects.toThrow(
+    'Jira said no: User cannot be assigned issues.',
+  );
+  await expect(panel.transition('PROJ-7', '31')).rejects.toThrow(
+    "Jira didn't accept that status change. Check the issue's workflow.",
+  );
+  await expect(panel.transitions('PROJ-7')).rejects.toThrow('Jira read failed.');
+});
+
+test('the REST client signs Jira requests and keeps credentials off other hosts', async () => {
+  const requests: { url: string; authorization?: string }[] = [];
+
+  const rest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    token: () => 'secret',
+    fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+
+      requests.push({
+        url: String(input),
+        authorization: headers.get('authorization') ?? undefined,
+      });
+
+      return String(input).endsWith('.png')
+        ? new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } })
+        : Response.json({ accountId: 'me' });
+    }) as typeof fetch,
+  });
+
+  expect(await rest.request('/myself')).toEqual({ accountId: 'me' });
+  await rest.avatar('https://avatar-management.atl-paas.net/me.png');
+  await rest.avatar(`${SITE}/avatar/me.png`);
+  await expect(rest.avatar('https://evil.example/me.png')).rejects.toThrow('isn’t allowed');
+  expect(requests).toEqual([
+    { url: `${SITE}/rest/api/3/myself`, authorization: `Basic ${btoa('chad@example.com:secret')}` },
+    { url: 'https://avatar-management.atl-paas.net/me.png', authorization: undefined },
+    { url: `${SITE}/avatar/me.png`, authorization: `Basic ${btoa('chad@example.com:secret')}` },
+  ]);
+});
+
+test('an avatar past the size cap is refused before or while it streams, not after', async () => {
+  const chunk = new Uint8Array(64 * 1024);
+  let pulled = 0;
+  let cancelled = false;
+
+  const body = () =>
+    new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pulled += 1;
+
+        if (pulled > 64) controller.close();
+        else controller.enqueue(chunk);
+      },
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+
+  let headers: Record<string, string> = {};
+
+  const rest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    token: () => 'secret',
+    fetch: (async (_input: string | URL | Request) =>
+      new Response(body(), {
+        headers: { 'content-type': 'image/png', ...headers },
+      })) as typeof fetch,
+  });
+
+  headers = { 'content-length': String(4 * 1024 * 1024) };
+  await expect(rest.avatar(`${SITE}/avatar/me.png`)).rejects.toThrow('Jira read failed');
+  expect(pulled).toBeLessThanOrEqual(1);
+
+  pulled = 0;
+  headers = {};
+  await expect(rest.avatar(`${SITE}/avatar/me.png`)).rejects.toThrow('Jira read failed');
+  expect(pulled).toBeLessThan(16);
+  expect(cancelled).toBe(true);
+});
+
+test('a missing token fails without calling Jira', async () => {
+  let called = false;
+
+  const rest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'chad@example.com' }),
+    token: () => undefined,
+    fetch: (async () => {
+      called = true;
+
+      return Response.json({});
+    }) as unknown as typeof fetch,
+  });
+
+  await expect(rest.request('/myself')).rejects.toThrow('JIRA_API_TOKEN');
+  expect(called).toBe(false);
+});

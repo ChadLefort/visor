@@ -1,0 +1,86 @@
+/* The file tree's icon colors, on the theme's own. */
+.code-tab-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='typescript'],
+  [data-icon-token='python'],
+  [data-icon-token='docker'],
+  [data-icon-token='c'],
+  [data-icon-token='cpp'],
+  [data-icon-token='biome'],
+  [data-icon-token='webpack'],
+  [data-icon-token='vscode']
+) {
+  color: var(--blue);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='html'],
+  [data-icon-token='json'],
+  [data-icon-token='rust'],
+  [data-icon-token='svg'],
+  [data-icon-token='swift'],
+  [data-icon-token='zig'],
+  [data-icon-token='zip'],
+  [data-icon-token='claude']
+) {
+  color: var(--orange);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='javascript'],
+  [data-icon-token='babel'],
+  [data-icon-token='browserslist']
+) {
+  color: var(--yellow);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='markdown'],
+  [data-icon-token='bash'],
+  [data-icon-token='vue'],
+  [data-icon-token='svgo']
+) {
+  color: var(--green);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='go'],
+  [data-icon-token='react'],
+  [data-icon-token='tailwind'],
+  [data-icon-token='mcp'],
+  [data-icon-token='prettier'],
+  [data-icon-token='table']
+) {
+  color: var(--cyan);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='astro'],
+  [data-icon-token='vite'],
+  [data-icon-token='database'],
+  [data-icon-token='css'],
+  [data-icon-token='eslint'],
+  [data-icon-token='bootstrap'],
+  [data-icon-token='terraform'],
+  [data-icon-token='wasm'],
+  [data-icon-token='graphql'],
+  [data-icon-token='sass'],
+  [data-icon-token='image'],
+  [data-icon-token='bun']
+) {
+  color: var(--purple);
+}
+
+.code-tab-icon:is(
+  [data-icon-token='yml'],
+  [data-icon-token='ruby'],
+  [data-icon-token='svelte'],
+  [data-icon-token='npm'],
+  [data-icon-token='postcss']
+) {
+  color: var(--red);
+}

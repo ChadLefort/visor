@@ -1,0 +1,797 @@
+/*
+ * Settings, Frame: wider than other Settings pages, filling the pane at the owner's window and
+ * stopping at a sensible width on wide screens.
+ */
+.settings-main:has(.frame-settings) > *,
+.settings-outlet:has(.frame-settings) > * {
+  max-width: 1680px;
+}
+
+/*
+ * The frame's own colors, whatever Visor's theme: its bezel, the black night clock, Sentinel, the
+ * words on a weather sky, a camera's still, a warm white light, and the shapes standing in for a
+ * photo. Everything else in its previews follows the theme through the app's tokens, as the frame's
+ * own stylesheets do.
+ */
+.frame-settings,
+.se-page {
+  --frame-bezel: #0d0f12;
+  --frame-night: #000000;
+  --frame-sentinel: #9aa1ab;
+  --frame-sentinel-ring: #c9ced6;
+  --frame-sky-text: #f4f5f7;
+  --frame-sky-text-soft: #e2e5ea;
+  --frame-camera: #6b6155;
+  --frame-camera-text: #ffffff;
+  --frame-camera-badge: rgb(27 31 36 / 0.7);
+  --frame-warm-white: #ffd8a8;
+  --frame-photo: #7d93b5;
+  --frame-photo-subject: #8a7461;
+  --frame-photo-face: #d9b38c;
+}
+
+.frame-settings {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+
+.sp-title {
+  flex: 1 1 320px;
+  align-self: center;
+  min-width: 0;
+}
+
+.sp-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.sp-label {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sp-wrap {
+  flex-wrap: wrap;
+  gap: 16px 20px;
+}
+
+.sp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sp-field {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.sp-icon-button {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
+}
+
+.sp-h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.sp-h2 > svg {
+  color: var(--muted);
+}
+
+.sp-h2-small {
+  font-size: var(--text-md);
+}
+
+.sp-aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--dim);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.sp-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.sp-dot[data-online] {
+  background: var(--teal);
+}
+
+/* The save state beside the title, and the Undo toast at the bottom. */
+.frame-save-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+.frame-save-state svg {
+  color: var(--teal);
+}
+
+.frame-save-state[data-tone='error'] {
+  color: var(--danger);
+}
+
+/* The wall now, and where the frame shows. */
+/* The wall beside where it shows, down to a content width of about 860 px; below that, stacked. */
+.sp-now-row {
+  display: grid;
+  /* The wall takes the larger share, up to 860 px; the list keeps at least 380 px. */
+  grid-template-columns: minmax(420px, 860px) minmax(380px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+@container (width < 860px) {
+  .sp-now-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sp-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.sp-wall-stage {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+.sp-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Where it shows, with the brightness under it. */
+.sp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sp-bright {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel-dark);
+}
+
+.sp-bright-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* A level's label, its track and its value in a row. */
+.sp-level {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-level .settings-slider-track {
+  grid-column: auto;
+}
+
+.sp-level output {
+  color: var(--muted);
+  font: var(--text-sm) var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sp-level[data-disabled] .settings-slider-track {
+  opacity: 0.4;
+}
+
+.sp-where-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sp-where-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-where {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel-dark);
+}
+
+.sp-where-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.sp-where-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sp-where-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.sp-where-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+.sp-mono {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+}
+
+.sp-details span {
+  white-space: nowrap;
+}
+
+.frame-pair-modal .frame-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Photos, Screens and Night as cards. */
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@container (width < 800px) {
+  .sp-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sp-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.sp-night {
+  grid-column: 1 / -1;
+}
+
+.sp-select-button {
+  justify-content: space-between;
+  min-width: 150px;
+  cursor: pointer;
+}
+
+.sp-strip {
+  display: grid;
+  grid-template-rows: 40px;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  grid-auto-rows: 0;
+  gap: 0 6px;
+  overflow: hidden;
+}
+
+.sp-photo {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sp-stepper {
+  gap: 6px;
+}
+
+.sp-seconds {
+  justify-content: center;
+  width: 64px;
+  text-align: center;
+}
+
+.sp-fits {
+  display: flex;
+  gap: 10px;
+}
+
+.sp-fit {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--panel-dark);
+  cursor: pointer;
+}
+
+.sp-fit[data-selected] {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+
+.sp-fit[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sp-fit-name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* A photo drawn whole on the background, or filling the tile around a face. */
+.sp-fit-art {
+  position: relative;
+  height: 82px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-solid);
+}
+
+.sp-fit-art span {
+  position: absolute;
+  inset: 0 46px;
+  background: var(--frame-photo-subject);
+}
+
+.sp-fit-art[data-fit='fill'] {
+  background: var(--frame-photo-subject);
+}
+
+.sp-fit-art i {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--frame-photo-face);
+}
+
+.sp-fit-art[data-fit='fill'] i {
+  top: 14px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+}
+
+.sp-fit-art b {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+
+.sp-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--blue);
+  font-size: var(--text-sm);
+}
+
+.sp-screens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Big enough to match Photos beside it: two across in a narrow card, four in a wide one. */
+@container (width < 440px) {
+  .sp-screens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 820px) {
+  .sp-screens {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Edit screens, then Size and the idle timeout with their choices, kept at the card's foot. */
+.sp-screens-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: auto;
+}
+
+.sp-screens-controls {
+  align-self: stretch;
+  justify-content: space-between;
+}
+
+.sp-idle {
+  min-width: 110px;
+}
+
+.sp-size {
+  flex-wrap: nowrap;
+}
+
+.sp-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sp-screen:focus-visible,
+.sp-screen[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sp-screen[data-disabled] {
+  opacity: 0.5;
+}
+
+.sp-add-thumb {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--dim);
+}
+
+/* Night's band of the day. */
+.sp-time-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sp-times .sp-field {
+  height: 40px;
+}
+
+.sp-time .date-input {
+  display: inline-flex;
+}
+
+.sp-band-box {
+  position: relative;
+  height: 92px;
+}
+
+.sp-band {
+  position: absolute;
+  top: 18px;
+  right: 0;
+  left: 0;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--panel-dark);
+}
+
+.sp-day {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-left: 14px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.sp-dark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding-left: 14px;
+  overflow: hidden;
+  background: var(--frame-night);
+  color: var(--dim);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Each end is a slider over the whole band; only its handle takes the pointer. */
+.sp-edge-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sp-handle {
+  position: absolute;
+  pointer-events: auto;
+  top: 26px;
+  z-index: 2;
+  width: 14px;
+  height: 28px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: var(--teal);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* Its hidden input stays as narrow as its handle, so it never reaches past a phone's edge. */
+.sp-handle input {
+  width: 1px;
+}
+
+.sp-handle[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sp-now {
+  position: absolute;
+  top: 6px;
+  height: 68px;
+  border-left: 2px solid var(--warning);
+}
+
+.sp-now-label[data-flip] {
+  margin-left: -6px;
+  transform: translateX(-100%);
+}
+
+.sp-now-label {
+  position: absolute;
+  top: -6px;
+  margin-left: 6px;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.sp-hours {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+}
+
+/* Screen thumbnails, shared with the editor's strip: each card a box on its cells. */
+.sb-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--panel-dark) center / cover no-repeat;
+}
+
+.sb-thumb[data-kind='photos']:not([style]) {
+  background-color: var(--frame-photo);
+}
+
+.sb-thumb[data-kind='night'] {
+  background: var(--frame-night);
+}
+
+.sb-cells {
+  position: absolute;
+  inset: 3px;
+}
+
+.sb-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: var(--border);
+  background-clip: padding-box;
+}
+
+.sb-header {
+  background-color: var(--border-subtle);
+}
+
+.sb-box[data-tint='climate'] {
+  background-color: var(--info-soft);
+}
+
+.sb-box[data-tint='light'] {
+  background-color: var(--warning-soft);
+}
+
+.sb-box[data-tint='camera'] {
+  background-color: var(--frame-camera);
+}
+
+.sb-thumb[data-kind='photos'] .sb-box {
+  background-color: color-mix(in srgb, var(--bg-solid) 75%, transparent);
+}
+
+.sb-night-clock {
+  color: var(--dim);
+  font-size: var(--text-xl);
+  font-weight: 200;
+}
+
+.sb-spacer {
+  flex: 1 1 0;
+}
+
+.frame-segmented-inline .segment {
+  padding: 4px var(--space-3);
+}
+
+/*
+ * Narrow pages, a phone's 360 to 430 px: the Night card's times under its title, either side by
+ * side or stacked, the photo strip scrolling inside its card, and rows that wrap.
+ */
+@container (width < 560px) {
+  .sp-night .sp-h2 {
+    flex-wrap: wrap;
+  }
+
+  /* The two times side by side, each with its word above it. */
+  .sp-times {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .sp-time-pick {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .sp-times .sp-field {
+    width: 100%;
+    padding: 0 8px;
+  }
+
+  .sp-strip {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .sp-photo {
+    flex: none;
+    width: 58px;
+  }
+
+  .sp-where {
+    flex-wrap: wrap;
+  }
+
+  .sp-where-text {
+    flex: 1 1 180px;
+  }
+
+  .sp-card {
+    padding: 16px;
+  }
+
+  .sp-hours span:nth-child(even) {
+    visibility: hidden;
+  }
+}

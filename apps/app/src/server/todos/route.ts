@@ -1,0 +1,116 @@
+import {
+  TODO_ID,
+  TodoDoneQuerySchema,
+  TodoLookupQuerySchema,
+  type TodoRevision,
+} from '@visor/shared/todo-list';
+import { Hono } from 'hono';
+import * as z from 'zod/mini';
+
+import {
+  type ApiEnv,
+  noQuery,
+  paramOf,
+  parsedBody,
+  queryOf,
+  requestContext,
+  stillSignedIn,
+} from '@/lib/http/middleware.server';
+import { json } from '@/lib/http/response.server';
+
+import type { TodoActions } from './actions';
+import { parseTodo, parseTodoEdit, parseTodoMove, parseTodoRevision } from './documents';
+
+const notFound = () => json(404, { error: 'To-do endpoint not found.' });
+const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
+// Checked before the action, not after: a change that already happened isn't reported as refused.
+const signedIn = stillSignedIn('Sign in to manage to-dos.');
+const revision = parsedBody<TodoRevision>(parseTodoRevision);
+
+/**
+ * The owner's to-dos: the open ones listed, completed ones a page at a time, any by id, and each
+ * made, edited, completed, reordered and handed to the Board.
+ */
+export const createTodoRoutes = (app: TodoActions) =>
+  new Hono<ApiEnv>()
+    .basePath('/todos')
+    // The two reads that take a query come before the rule that every other takes none.
+    .get('/done', queryOf(TodoDoneQuerySchema), signedIn, async (c) =>
+      c.json(await app.listDoneTodos(c.req.valid('query'), c.var.session.owner, requestContext(c))),
+    )
+    .get('/lookup', queryOf(TodoLookupQuerySchema), signedIn, async (c) =>
+      c.json(await app.findTodos(c.req.valid('query').ids, c.var.session.owner, requestContext(c))),
+    )
+    .use(noQuery('To-do actions take no query parameters.'))
+    .get('/', signedIn, async (c) =>
+      c.json(await app.listTodos(c.var.session.owner, requestContext(c))),
+    )
+    .post('/', parsedBody(parseTodo), signedIn, async (c) =>
+      c.json(
+        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c)),
+        201,
+      ),
+    )
+    .post('/:id/edit', todo, parsedBody(parseTodoEdit), signedIn, async (c) =>
+      c.json(
+        await app.editTodo(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .post('/:id/delete', todo, revision, signedIn, async (c) =>
+      c.json(
+        await app.deleteTodo(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .post('/:id/complete', todo, revision, signedIn, async (c) =>
+      c.json(
+        await app.completeTodo(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .post('/:id/reopen', todo, revision, signedIn, async (c) =>
+      c.json(
+        await app.reopenTodo(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .post('/:id/move', todo, parsedBody(parseTodoMove), signedIn, async (c) =>
+      c.json(
+        await app.moveTodo(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .post('/:id/start', todo, revision, signedIn, async (c) =>
+      c.json(
+        await app.startTodoWorkflow(
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          c.var.session.owner,
+          requestContext(c),
+        ),
+      ),
+    )
+    .all('*', notFound);
+
+export type TodosApp = ReturnType<typeof createTodoRoutes>;

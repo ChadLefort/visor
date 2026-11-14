@@ -1,0 +1,101 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { createRoot } from 'react-dom/client';
+
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
+import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '@/web/router/search';
+import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
+
+import '@/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+import '@visor/ui/assets/styles/motion.css';
+import '@/web/dashboard/assets/mobile.css';
+import '../assets/layout.css';
+import { activitySnapshot } from '../activity-data.fixture';
+import { Conversation } from '../Conversation';
+
+const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+
+client.setQueryData(DASHBOARD_KEY, dashboard);
+client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+
+// An idle chat of a few turns, as a phone shows it, on a model that's there to pick.
+const base = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+
+const catalog = { models: [base.agent.model], workspace: { path: null, branch: null } };
+
+client.setQueryData(modelCatalogKey('available'), catalog);
+client.setQueryData(modelCatalogKey('phone-chat'), catalog);
+
+const snapshot = {
+  ...base,
+  ticket: { ...base.ticket, key: 'phone-chat', kind: 'chat' as const, summary: 'Plan the release' },
+  messages: Array.from({ length: 6 }, (_, index) => ({
+    id: `phone-${index}`,
+    role: index % 2 ? ('assistant' as const) : ('user' as const),
+    text: index % 2 ? 'A reply about the release plan. '.repeat(6) : `Question ${index / 2 + 1}?`,
+  })),
+};
+
+// Snapshots stream nowhere here.
+class QuietSource extends EventTarget {
+  readyState = 1;
+  close() {}
+}
+
+Object.assign(window, { EventSource: QuietSource });
+
+const Fixture = () => {
+  useVisualViewport();
+
+  return (
+    <div className="app-shell" data-app-shell>
+      <div className="workspace-main">
+        <header className="topbar" data-topbar>
+          Plan the release
+        </header>
+        <main id="main-content" className="main-content">
+          <section className="active-run">
+            <div className="run-workspace" data-details="hidden">
+              <Conversation snapshot={snapshot} />
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
+const page = createRoute({ getParentRoute: () => root, path: '/chat/$key' });
+
+const router = createRouter({
+  routeTree: root.addChildren([page]),
+  history: createMemoryHistory({ initialEntries: ['/chat/phone-chat'] }),
+});
+
+await router.load();
+
+const container = document.getElementById('root');
+
+if (container)
+  createRoot(container).render(
+    <PreferencesProvider>
+      <QueryClientProvider client={client}>
+        <ContextMenuProvider>
+          <RouterProvider router={router} />
+        </ContextMenuProvider>
+      </QueryClientProvider>
+    </PreferencesProvider>,
+  );

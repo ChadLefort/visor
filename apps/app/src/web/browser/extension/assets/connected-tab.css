@@ -1,0 +1,19 @@
+.connected-tab {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.connected-tab-where {
+  display: inline-block;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+/* A phone leaves the heading its title: the chip is just the Chrome mark there. */
+@media (max-width: 760px) {
+  .connected-tab-where {
+    display: none;
+  }
+}

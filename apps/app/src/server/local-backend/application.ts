@@ -1,0 +1,278 @@
+import { isAbsolute, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+
+import type { DesktopApplication } from '@/desktop/host';
+import { ownedOrigin } from '@/desktop/navigation';
+import type { prepareDesktopProfile } from '@/desktop/profile';
+import { createTrustedClaim } from '@/desktop/protocol';
+import type { clientAssetResponse } from '@/lib/http/client-assets.server';
+import type { securityHeaders } from '@/lib/http/response.server';
+import type { PreparedLocalProfile } from '@/server/auth/profiles/prepared-profile';
+import type { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
+import type { framePageResponse } from '@/server/frame/page';
+
+type DesktopStartOptions = { resourcesPath: string; profilePath: string };
+
+export class DesktopStartupCleanupError extends AggregateError {
+  constructor(error: unknown, failure: unknown) {
+    super([error, failure], 'Desktop startup could not close safely.', { cause: failure });
+  }
+}
+
+export type DesktopServerEntry = {
+  rejectUntrustedRequest: typeof rejectUntrustedRequest;
+  securityHeaders: typeof securityHeaders;
+  clientAssetResponse: typeof clientAssetResponse;
+  framePageResponse: typeof framePageResponse;
+  isApiPath: typeof isApiPath;
+  default: {
+    fetch: (
+      request: Request,
+      options: { context: { clientAddress?: string } },
+    ) => Response | Promise<Response>;
+  };
+  startRuntime: (options: { profile: PreparedLocalProfile }) => Promise<unknown>;
+  getRuntimeConfig: () => { host: string; port: number; origin: string };
+  bindRuntimeListener: <T>(bind: () => T) => Promise<T>;
+  onRuntimeClose: (callback: () => void | Promise<void>) => void;
+  closeRuntime: () => Promise<void>;
+  enableRuntimeRestart: () => void;
+  runtimeEnded: () => Promise<void>;
+};
+
+type DesktopListenerOptions = {
+  hostname: string;
+  port: number;
+  idleTimeout: 0;
+  fetch: (
+    request: Request,
+    server: { requestIP: (request: Request) => { address: string } | null },
+  ) => Promise<Response>;
+  error: () => Response;
+};
+
+type DesktopDependencies = {
+  prepareProfile: typeof prepareDesktopProfile;
+  loadServer: (path: string) => Promise<DesktopServerEntry>;
+  listen: (options: DesktopListenerOptions) => { stop: (force: boolean) => void | Promise<void> };
+};
+
+type DesktopState = {
+  accepting: boolean;
+  listener: ReturnType<DesktopDependencies['listen']> | undefined;
+  pendingClaim: string | undefined;
+};
+
+type DesktopConfiguration = PreparedLocalProfile['configuration'];
+
+type ListenerContext = {
+  entry: DesktopServerEntry;
+  state: DesktopState;
+  config: DesktopConfiguration;
+  clientRoot: string;
+  frameRoot: string;
+};
+
+const assertAccepting = (state: DesktopState) => {
+  if (!state.accepting) throw new Error('Desktop is shutting down.');
+};
+
+const listenerOptions = ({
+  entry,
+  state,
+  config,
+  clientRoot,
+  frameRoot,
+}: ListenerContext): DesktopListenerOptions => {
+  const { rejectUntrustedRequest, securityHeaders, isApiPath } = entry;
+
+  return {
+    hostname: config.host,
+    port: config.port,
+    idleTimeout: 0,
+    async fetch(request, server) {
+      if (!state.accepting)
+        return new Response('Visor is shutting down.', {
+          status: 503,
+          headers: securityHeaders(),
+        });
+
+      const path = new URL(request.url).pathname;
+
+      // The API checks its own Host, keys and Origin.
+      if (!isApiPath(path)) {
+        const rejected = rejectUntrustedRequest(request, config);
+
+        if (rejected) return rejected;
+
+        const asset =
+          (await entry.framePageResponse(request, frameRoot)) ??
+          (await entry.clientAssetResponse(request, clientRoot));
+
+        if (asset) return asset;
+      }
+
+      return entry.default.fetch(request, {
+        context: { clientAddress: server.requestIP(request)?.address },
+      });
+    },
+    error: () =>
+      new Response('Internal server error.', { status: 500, headers: securityHeaders() }),
+  };
+};
+
+const desktopOrigin = (config: DesktopConfiguration) => {
+  const origin = ownedOrigin(`${config.origin}/`);
+  const url = new URL(origin);
+
+  if (config.host !== '127.0.0.1' || config.port !== Number(url.port))
+    throw new Error('Desktop listener must match its exact private loopback origin.');
+
+  return origin;
+};
+
+const assertRuntimeUnchanged = (
+  entry: DesktopServerEntry,
+  config: DesktopConfiguration,
+  origin: string,
+) => {
+  const active = entry.getRuntimeConfig();
+
+  if (active.origin !== origin || active.host !== config.host || active.port !== config.port)
+    throw new Error('Desktop runtime configuration changed during startup.');
+};
+
+const createApplication = (
+  entry: DesktopServerEntry,
+  state: DesktopState,
+  origin: string,
+  rejectNewRequests: () => void,
+): DesktopApplication => {
+  let closing: Promise<void> | undefined;
+
+  return {
+    origin,
+    rejectNewRequests,
+    close: () => {
+      rejectNewRequests();
+
+      return (closing ??= entry.closeRuntime());
+    },
+    claimSession: createTrustedClaim(
+      async () => {
+        const claim = state.pendingClaim;
+
+        state.pendingClaim = undefined;
+
+        if (!claim) throw new Error('Desktop claim is unavailable.');
+
+        return { claim };
+      },
+      () => {
+        assertAccepting(state);
+      },
+    ),
+  };
+};
+
+const closeFailedStart = async (
+  entry: DesktopServerEntry,
+  transferred: boolean,
+  profile: PreparedLocalProfile | undefined,
+) => {
+  if (transferred) await entry.closeRuntime();
+  else await profile?.close();
+};
+
+// Stops taking requests once the runtime closes; returns the switch for closing it early.
+const gateRequests = (entry: DesktopServerEntry, state: DesktopState) => {
+  const rejectNewRequests = () => {
+    state.accepting = false;
+    state.pendingClaim = undefined;
+  };
+
+  entry.onRuntimeClose(async () => {
+    rejectNewRequests();
+    await state.listener?.stop(true);
+  });
+
+  return rejectNewRequests;
+};
+
+const prepareProfile = (
+  entry: DesktopServerEntry,
+  dependencies: DesktopDependencies,
+  profilePath: string,
+  rejectNewRequests: () => void,
+) =>
+  dependencies.prepareProfile({
+    profilePath,
+    onCompromised: () => {
+      rejectNewRequests();
+      void entry.closeRuntime().catch((error: unknown) => {
+        console.error(
+          'Visor shutdown failed; ownership retained:',
+          error instanceof Error ? error.message : error,
+        );
+        process.exitCode = 1;
+      });
+    },
+  });
+
+export const startDesktopApplication = async (
+  options: DesktopStartOptions,
+  dependencies: DesktopDependencies,
+): Promise<DesktopApplication> => {
+  if (!isAbsolute(options.resourcesPath) || !isAbsolute(options.profilePath))
+    throw new Error('Desktop requires explicit absolute resource and private profile paths.');
+
+  const clientRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.client);
+  const frameRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.frame);
+
+  const entry = await dependencies.loadServer(
+    pathToFileURL(resolve(options.resourcesPath, DESKTOP_RUNTIME.ssr)).href,
+  );
+
+  const state: DesktopState = { accepting: true, listener: undefined, pendingClaim: undefined };
+  const rejectNewRequests = gateRequests(entry, state);
+  let profile: PreparedLocalProfile | undefined;
+  let transferred = false;
+
+  try {
+    profile = await prepareProfile(entry, dependencies, options.profilePath, rejectNewRequests);
+
+    const config = profile.configuration;
+    const origin = desktopOrigin(config);
+
+    assertAccepting(state);
+    transferred = true;
+    await entry.startRuntime({ profile });
+    assertRuntimeUnchanged(entry, config, origin);
+    await entry.bindRuntimeListener(
+      () =>
+        (state.listener = dependencies.listen(
+          listenerOptions({ entry, state, config, clientRoot, frameRoot }),
+        )),
+    );
+    assertAccepting(state);
+
+    if ((await profile.auth.metadata()).localTrust === 'enabled')
+      state.pendingClaim = (await profile.auth.issuePrivateClaim()).claim;
+
+    assertAccepting(state);
+
+    return createApplication(entry, state, origin, rejectNewRequests);
+  } catch (error) {
+    rejectNewRequests();
+
+    try {
+      await closeFailedStart(entry, transferred, profile);
+    } catch (failure) {
+      throw new DesktopStartupCleanupError(error, failure);
+    }
+
+    throw error;
+  }
+};

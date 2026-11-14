@@ -1,0 +1,123 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApp } from '@visor/cli-shared/app/context';
+import { usePane } from '@visor/cli-shared/app/pane';
+import {
+  getSelectMenuAction,
+  runSelectMenuAction,
+} from '@visor/cli-shared/components/select-menu-logic';
+import { useToast } from '@visor/cli-shared/components/Toast';
+import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
+import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { restoreIndex } from '@visor/cli-shared/utils/navigation-restore';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import { NEEDS_YOU_SHOWN, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+
+import type { AppDefinition } from '../../app/definition';
+import type { NavigationRestore } from '../../types/common';
+import type { View } from '../../types/view';
+import { useAiUsageQuery } from '../ai-usage/useAiUsageQuery';
+import { jiraQuery, pullsQuery, worktreesQuery } from './home-data';
+
+// What Home's other rows take beside Needs you's: the headings, a worktree, four usage bars, the
+// lines between sections, the key line and a row to spare. With room a blank row sits on each side
+// of the lines and between the bars; a small terminal drops them, and Needs you gets the rest.
+const OTHER_ROWS = 13;
+const ROOMY_ROWS = 7;
+const ROOMY_HEIGHT = 25;
+
+const homeSpacing = (height: number) => {
+  const spacing = { roomy: height >= ROOMY_HEIGHT };
+  const others = OTHER_ROWS + (spacing.roomy ? ROOMY_ROWS : 0);
+
+  return { spacing, needsYouRows: Math.max(2, Math.min(NEEDS_YOU_SHOWN, height - others)) };
+};
+
+const noJira = async () => ({ ok: true as const, data: [] });
+
+// Visor's calendar and to-dos have no view here.
+const targetView = ({ target }: NeedsYouItem, jira: AppDefinition['jira']): View | undefined => {
+  if (target.kind === 'pull')
+    return { name: 'github-pr-detail', repo: target.repository, prNumber: target.number };
+
+  if (target.kind === 'jira') return jira?.view(target.key);
+};
+
+type UseHomeOptions = {
+  onNavigate: (view: View, restore?: NavigationRestore) => void;
+  onBack: () => void;
+  initialRestore?: NavigationRestore;
+};
+
+/** Home's reads, each loading and failing on its own, and the keys for its Needs you rows. */
+export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) => {
+  const { definition, config, managed } = useApp();
+  const { spacing, needsYouRows } = homeSpacing(usePane().height);
+  const client = useQueryClient();
+  const { toast } = useToast();
+  const pulls = useQuery(pullsQuery(definition.githubRepo));
+
+  const jira = useQuery({
+    ...jiraQuery(definition.jira?.issues ?? noJira),
+    enabled: Boolean(definition.jira),
+  });
+
+  const worktrees = useQuery(worktreesQuery(managed));
+  const usage = useAiUsageQuery(config.ai_usage);
+
+  // Without Jira no ticket holds a PR back; with Jira, linked PRs wait for its board to be read.
+  const items = needsYouItems({
+    pulls: pulls.data ?? undefined,
+    issues: definition.jira ? jira.data : [],
+    // A build without Jira still names pull requests' tickets the default way.
+    board: definition.jira?.board ?? DEFAULT_JIRA_BOARD,
+    shown: new Set(),
+  });
+
+  const navigation = useMenuNavigation({
+    total: items.length,
+    visibleCount: needsYouRows,
+    initialFocusIndex: initialRestore?.kind === 'index' ? initialRestore.index : 0,
+  });
+
+  useViewKeyboard((event) => {
+    if (event.eventType !== 'press') return;
+
+    if (event.name === 'r') {
+      toast('Refreshing...', 'info');
+      void client.invalidateQueries({ queryKey: ['home'] });
+      void usage.refresh();
+
+      return;
+    }
+
+    runSelectMenuAction(getSelectMenuAction(event.name), {
+      key: event.name,
+      shift: event.shift,
+      focusIndex: navigation.focusIndex,
+      total: items.length,
+      itemValue: items[navigation.focusIndex]?.id,
+      focusNext: navigation.focusNext,
+      focusPrev: navigation.focusPrev,
+      onSelect: (id) => {
+        const index = items.findIndex((item) => item.id === id);
+        const item = items[index];
+
+        const view = item && targetView(item, definition.jira);
+
+        if (view) onNavigate(view, restoreIndex(index));
+      },
+      onBack,
+      handleJumpInput: navigation.handleJumpInput,
+    });
+  });
+
+  return {
+    pulls,
+    jira: definition.jira ? jira : null,
+    worktrees,
+    usage,
+    items,
+    navigation,
+    spacing,
+  };
+};

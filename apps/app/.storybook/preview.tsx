@@ -1,0 +1,51 @@
+import type { Preview } from '@storybook/react-vite';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { useTabFocus } from '@visor/ui/tab-focus';
+import { themeCss } from '@visor/ui/themes/css';
+import { setSyntaxTheme } from '@visor/ui/themes/syntax';
+import { useLayoutEffect } from 'react';
+
+import '../src/web/assets/styles/tailwind.css';
+import '@visor/ui/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+import '../src/web/settings/assets/checkbox.css';
+import '../src/web/settings/assets/settings.css';
+import '../src/web/shell/assets/sidebar.css';
+import './preview.css';
+
+const preview: Preview = {
+  globalTypes: {
+    theme: {
+      description: 'Visor theme',
+      toolbar: {
+        icon: 'paintbrush',
+        items: BUILT_IN_THEMES.map(({ id, name }) => ({ value: id, title: name })),
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { theme: 'one-dark' },
+  parameters: { a11y: { test: 'error' }, layout: 'padded' },
+  decorators: [
+    (Story, context) => {
+      const theme =
+        BUILT_IN_THEMES.find(({ id }) => id === context.globals.theme) ?? BUILT_IN_THEMES[0]!;
+
+      useTabFocus();
+      useLayoutEffect(() => {
+        setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
+      }, [theme]);
+
+      return (
+        <main className="story-canvas">
+          <style>{themeCss(theme)}</style>
+          <Story />
+        </main>
+      );
+    },
+  ],
+};
+
+export default preview;

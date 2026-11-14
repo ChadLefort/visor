@@ -1,0 +1,82 @@
+import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { LoaderCircle, TriangleAlert } from 'lucide-react';
+import type { FC } from 'react';
+import { Switch } from 'react-aria-components';
+
+import type { ControlState } from '../protocol';
+import { errorMessage, request } from './state';
+
+const useAgentControl = (tabId: number, queryKey: QueryKey, state: ControlState) => {
+  const client = useQueryClient();
+
+  const control = useMutation({
+    retry: false,
+    mutationFn: async (enabled: boolean) => {
+      await request({ action: 'set-control', tabId, enabled });
+    },
+    // Refetch authority rather than letting a late enable reply overwrite a newer disconnect.
+    onSettled: () => client.invalidateQueries({ queryKey, exact: true }),
+  });
+
+  return {
+    enabled: control.isPending ? (control.variables ?? state.enabled) : state.enabled,
+    changing: control.isPending || state.status === 'connecting',
+    error: control.error ?? state.error,
+    set: control.mutate,
+  };
+};
+
+type ControlOnProps = { conversation: string; host: string; working: boolean };
+
+const ControlOn: FC<ControlOnProps> = ({ conversation, host, working }) => (
+  <>
+    <p className="control-on" role="status">
+      <TriangleAlert size={18} aria-hidden="true" />
+      <span>
+        On: <strong>{conversation}</strong> can click, type and submit on{' '}
+        <span className="mono">{host}</span>
+      </span>
+    </p>
+    {working && (
+      <p className="pending" role="status">
+        <LoaderCircle size={16} className="spin" aria-hidden="true" />
+        Agent is using this tab…
+      </p>
+    )}
+  </>
+);
+
+type AgentControlProps = {
+  tabId: number;
+  queryKey: QueryKey;
+  state: ControlState;
+  conversation: string;
+  host: string;
+};
+
+export const AgentControl: FC<AgentControlProps> = ({ tabId, queryKey, state, ...target }) => {
+  const { enabled, changing, error, set } = useAgentControl(tabId, queryKey, state);
+
+  return (
+    <section className="agent-control" aria-label="Agent control">
+      <Switch className="switch" isSelected={enabled} onChange={set}>
+        <span className="agent-control-copy">
+          <strong>Allow agent control</strong>
+          {!enabled && (
+            <span className="secondary">Let this conversation click, type and submit forms.</span>
+          )}
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </Switch>
+      {changing && (
+        <p className="pending" role="status">
+          <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          {enabled ? 'Connecting agent…' : 'Disconnecting agent…'}
+        </p>
+      )}
+      {enabled && !changing && <ControlOn {...target} working={state.status === 'working'} />}
+      {error && <ErrorNotice>{errorMessage(error)}</ErrorNotice>}
+    </section>
+  );
+};

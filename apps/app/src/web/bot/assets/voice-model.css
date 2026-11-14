@@ -1,0 +1,52 @@
+/* The model field crons, the heartbeat and voice share, wherever it opens. */
+.voice-model {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.voice-model-picker {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.voice-model-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.voice-model .settings-model-trigger {
+  width: 100%;
+}
+
+.voice-fast {
+  grid-column: 1 / -1;
+}
+
+.voice-fast-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.voice-fast-label strong {
+  font-weight: 500;
+}
+
+.voice-fast-label span {
+  color: var(--muted);
+}
+
+.voice-model .settings-model-trigger > span {
+  flex: 1;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .voice-model {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
