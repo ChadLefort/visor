@@ -8,6 +8,7 @@ import { DetailHeader } from '../home/DetailHeader';
 import { Icon } from '../ui/Icon';
 import { Sentinel } from '../ui/Sentinel';
 import { LinkCard } from './ItemModal';
+import { type QrCode, qrFor } from './qr';
 import { type OpenLink, Reply, type TappedLink } from './Reply';
 
 /** How often an open conversation looks for new messages. */
@@ -248,8 +249,12 @@ export const ChatDetail = ({
 }) => {
   const { chat, gone, failed } = useChat(key);
   const talk = useListen(key);
-  // What a tapped link in a reply does: shows its address on a card. The one place to change it.
-  const [link, openLink] = useState<TappedLink>();
+  // What a tapped link in a reply does: a modal with its QR code and address. The one place to
+  // change it.
+  const [link, setLink] = useState<TappedLink & { code: QrCode | undefined }>();
+
+  // Encoded as the card opens, not as the chat draws, and kept for the next time it opens.
+  const openLink: OpenLink = (tapped) => setLink({ ...tapped, code: qrFor(tapped.href) });
 
   const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
 
@@ -281,7 +286,7 @@ export const ChatDetail = ({
         )}
         <ChatFoot chat={chat} gone={gone} talk={talk} />
       </div>
-      {link && <LinkCard {...link} onClose={() => openLink(undefined)} />}
+      {link && <LinkCard {...link} onClose={() => setLink(undefined)} />}
     </div>
   );
 };

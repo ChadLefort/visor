@@ -1,5 +1,5 @@
 import type { FrameEvent, FrameToday } from '@visor/shared/frame';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
@@ -8,6 +8,8 @@ import { dayKeyText, dayNameText, dueInText, spanText, untilText } from '../time
 import { Glyph } from '../ui/Glyph';
 import { Icon, type IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
+import type { QrCode } from './qr';
+import { QrImage } from './QrImage';
 
 import './details.css';
 
@@ -49,8 +51,14 @@ type CardProps = {
   pill?: { text: string; tone: 'accent' | 'warning' | 'neutral' };
   children: ReactNode;
   footer?: ReactNode;
+  /** In the middle of the screen and as tall as it holds, rather than near the top. */
+  centered?: boolean;
   onClose: () => void;
 };
+
+const CENTERED = { alignItems: 'center', paddingTop: 0 } as const;
+
+const UNCAPPED = { maxHeight: 'none' } as const;
 
 /**
  * A modal card over the tab, which stays in view behind its tint: a tap outside or Close closes
@@ -64,6 +72,7 @@ export const ModalCard = ({
   pill,
   children,
   footer,
+  centered,
   onClose,
 }: CardProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -88,6 +97,7 @@ export const ModalCard = ({
     <dialog
       ref={dialog}
       className="scrim item-modal"
+      style={centered ? CENTERED : undefined}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -102,7 +112,7 @@ export const ModalCard = ({
         tabIndex={-1}
         onClick={onClose}
       />
-      <div className="modal-card has-dim">
+      <div className="modal-card has-dim" style={centered ? UNCAPPED : undefined}>
         <div className="modal-head">
           <span
             className="modal-icon"
@@ -311,28 +321,69 @@ const TodoModal = ({
   );
 };
 
+// The address under the code: three lines at most.
+const ADDRESS: CSSProperties = {
+  display: '-webkit-box',
+  overflow: 'hidden',
+  color: 'var(--muted)',
+  fontSize: 'max(16px, calc(18px * var(--scale)))',
+  lineHeight: 1.4,
+  textAlign: 'center',
+  overflowWrap: 'anywhere',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 3,
+};
+
+const LINK_BODY: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 'calc(14px * var(--scale))',
+};
+
+/** Words longer than this end in an ellipsis, so the code keeps its room. */
+const TITLE_MAX = 90;
+
 /**
- * A link tapped in a chat: its address on a card, since the frame has no browser and a tap must
- * never leave the page. A tap outside or Close closes it.
+ * A link tapped in a chat, as a modal in the middle of the screen: the link's words, a QR code of
+ * its address for a phone to open, since the frame has no browser and a tap must never leave the
+ * page, and the address under it. A tap outside or Close closes it. An address too long for a code
+ * shows on its own.
  */
 export const LinkCard = ({
   href,
   words,
+  code,
   onClose,
 }: {
   href: string;
   words: string;
+  /** The address's code, or none when it's too long for one. */
+  code: QrCode | undefined;
   onClose: () => void;
-}) => (
-  <ModalCard
-    icon={<Glyph size={ICON_SIZE}>{LINK_GLYPHS.web}</Glyph>}
-    title={words && words !== href ? words : 'Link'}
-    when="The frame has no browser, so open it on your phone or computer."
-    onClose={onClose}
-  >
-    <Fact label="Address">{href}</Fact>
-  </ModalCard>
-);
+}) => {
+  const title = words && words !== href ? words : 'Link';
+
+  return (
+    <ModalCard
+      icon={<Glyph size={ICON_SIZE}>{LINK_GLYPHS.web}</Glyph>}
+      title={title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}
+      when="The frame has no browser: scan the code with your phone."
+      centered
+      onClose={onClose}
+      footer={
+        <button type="button" className="button modal-action" onClick={onClose}>
+          Close
+        </button>
+      }
+    >
+      <div style={LINK_BODY}>
+        {code && <QrImage code={code} />}
+        <span style={ADDRESS}>{href}</span>
+      </div>
+    </ModalCard>
+  );
+};
 
 /** An event's or a to-do's card over the tab it was opened from. */
 export const ItemModal = ({
