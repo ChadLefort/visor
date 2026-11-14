@@ -93,7 +93,7 @@ private const val ALL_ICON = "layout-grid"
  */
 class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private val ui = deps.ui
-  override val view: FrameLayout = ui.layer()
+  override val view = InertLayer(ui.context)
   private val column = ui.column()
   private val chips = ui.row(10f)
   private val strip = PageStrip(ui.context)
@@ -417,6 +417,8 @@ class ActiveScreen(
   private var camerasOn = false
   private var camerasDue = false
   private val camerasTurn = Runnable { placeCameras() }
+  // The tab on screen when the last show ended, to fade from.
+  private var tabOnScreen: TabScreen? = null
 
   var screen = Screen()
     private set
@@ -588,7 +590,15 @@ class ActiveScreen(
     header.shown(!full)
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
-    for ((id, tabScreen) in screens) tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
+    val before = tabOnScreen
+    for ((id, tabScreen) in screens) {
+      settle(tabScreen.view)
+      tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
+    }
+    if (before != null && shownTab != null && before !== shownTab && before.view.parent != null && view.isShown && Fades.on(ui.context)) {
+      crossfade(before.view, shownTab.view)
+    }
+    tabOnScreen = shownTab
     camerasOn = view.isShown
     camerasSoon()
     light.view.shown(next.detail?.kind == DetailKind.LIGHT)
@@ -631,6 +641,27 @@ class ActiveScreen(
     times?.bound()
     times?.let { logWhenDrawn(view, it) }
     onShown()
+  }
+
+  /** Ends a fade on a screen's layer at once: fully drawn, in place, taking touches. */
+  private fun settle(layer: InertLayer) {
+    layer.animate().cancel()
+    layer.alpha = 1f
+    layer.translationY = 0f
+    layer.inert = false
+  }
+
+  /** The old tab fades out as the new one fades in, each on a layer; a tap reaches the new one at once. */
+  private fun crossfade(from: InertLayer, to: InertLayer) {
+    from.visibility = View.VISIBLE
+    from.inert = true
+    from.animate().alpha(0f).setDuration(Fades.TAB_MS).withLayer().withEndAction {
+      from.visibility = View.INVISIBLE
+      from.alpha = 1f
+      from.inert = false
+    }.start()
+    to.alpha = 0f
+    to.animate().alpha(1f).setDuration(Fades.TAB_MS).withLayer().start()
   }
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
@@ -767,8 +798,8 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
     if (opening) {
       // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
-      dialog.translationY = ui.pxf(12f)
-      dialog.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
+      dialog.translationY = ui.pxf(Fades.RISE)
+      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).withLayer().start()
     }
     title.say(question.title)
     body.say(question.body)
