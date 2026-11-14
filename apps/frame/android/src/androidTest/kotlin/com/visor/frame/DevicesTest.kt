@@ -72,8 +72,12 @@ class DevicesTest {
 
   @Test
   fun onlyTheDevicesThatDoMoreThanTheirCardOpenAScreen() {
-    for (name in listOf("Living room blinds", "Front door", "Bedroom fan")) waitFor("$name's arrow") { described("$name settings") != null }
-    for (name in listOf("Pig's Desk", "Garage door", "Ceiling fan")) assertNull(Device.onMain { described("$name settings") })
+    // A screen for the blinds, the lock and the fan; a sheet for the garage door, which asks first,
+    // and the switch, as Entities.hasSheet has them. Only the desk does nothing more than its card.
+    for (name in listOf("Living room blinds", "Front door", "Bedroom fan", "Garage door", "Ceiling fan")) {
+      waitFor("$name's arrow") { described("$name settings") != null }
+    }
+    assertNull(Device.onMain { described("Pig's Desk settings") })
     waitFor("the fan's speed") { text("Speed 2 of 4") != null }
     shoot("cards")
     tapDescribed("Speed 4")
