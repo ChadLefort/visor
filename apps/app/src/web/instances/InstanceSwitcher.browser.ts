@@ -181,7 +181,7 @@ const versionLabelFits = (page: Page) =>
 
 // An offline device may only be stale, so it stays there to choose and try again.
 const checkOfflineInstanceChoosable = async (page: Page) => {
-  for (const label of ['Online, Online', 'Offline, Offline'])
+  for (const label of [PROBLEM_LABEL, 'Offline, Offline'])
     await expect(
       page.locator(`[aria-label="${label}"]:not([aria-disabled="true"])`),
     ).toBeAttached();
@@ -202,6 +202,10 @@ const menuFitsItsTrigger = (page: Page) =>
   });
 
 const output = (page: Page) => page.locator('output');
+
+// The online one answers but couldn't say what it has on.
+const PROBLEM = "online didn't say what it has on.";
+const PROBLEM_LABEL = `Online, problem: ${PROBLEM}`;
 
 test('mobile instance choices refresh, scroll, retry stale offline devices and restore focus', async ({
   page,
@@ -258,13 +262,69 @@ test('desktop instance choices keep their anchored popover', async ({ page, open
   await expect(page.locator('.run-actions-popover')).toBeAttached();
   await expect(page.locator('.bottom-sheet')).toHaveCount(0);
   expect(await menuFitsItsTrigger(page)).toBe(true);
-  // Offline already says why; one that answers but couldn't share its activity says so.
-  await expect(page.locator('.instance-menu [slot=description]')).toHaveText([
-    "online didn't say what it has on.",
-  ]);
   await expect(page.locator('.instance-menu:focus-within')).toBeAttached();
   await page.keyboard.press('Escape');
   await expect(switcher).toBeFocused();
+});
+
+test('an instance with a problem shows a red dot on one line, with the reason for those who look', async ({
+  page,
+  openFixture,
+}) => {
+  await fixture(page, openFixture, 'instances', 1200);
+
+  const switcher = page.locator('.instance-switcher');
+
+  const box = () =>
+    switcher.evaluate((element) => {
+      const { width, height } = element.getBoundingClientRect();
+
+      return { width, height };
+    });
+
+  const resting = await box();
+
+  await switcher.click();
+  await expect(page.locator('.run-actions-popover')).toBeAttached();
+  expect(await menuFitsItsTrigger(page)).toBe(true);
+
+  const problem = page.locator(`[aria-label="${PROBLEM_LABEL}"]`);
+  const offline = page.locator('[aria-label="Offline, Offline"]');
+  const dot = problem.locator('.instance-status');
+
+  // No sentence in the row: the reason is on the dot and in the row's name.
+  await expect(page.locator('.instance-menu [slot=description]')).toHaveCount(0);
+  await expect(problem).not.toContainText(PROBLEM);
+  await expect(dot).toHaveAttribute('data-state', 'problem');
+  await expect(dot).toHaveAttribute('title', `Problem: ${PROBLEM}`);
+
+  const look = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.instance-menu [role=menuitemradio]')];
+    const menu = document.querySelector('.run-actions-popover')?.getBoundingClientRect();
+
+    const color = (state: string) => {
+      const dot = document.querySelector(`.instance-status[data-state="${state}"]`);
+
+      return dot ? getComputedStyle(dot).backgroundColor : undefined;
+    };
+
+    return {
+      heights: rows.map((row) => row.getBoundingClientRect().height),
+      // Every row's content stays inside the menu.
+      inside: rows.every((row) => !!menu && row.getBoundingClientRect().right <= menu.right + 0.5),
+      problem: color('problem'),
+      offline: color('offline'),
+    };
+  });
+
+  // As red as offline, and the row as tall as the others.
+  expect(look.problem).toBeDefined();
+  expect(look.problem).toBe(look.offline);
+  expect(new Set(look.heights).size).toBe(1);
+  expect(look.inside).toBe(true);
+  await expect(offline).toContainText('Offline');
+  await page.keyboard.press('Escape');
+  expect(await box()).toEqual(resting);
 });
 
 test('mobile project actions retain confirmation and add failures stay open for retry', async ({

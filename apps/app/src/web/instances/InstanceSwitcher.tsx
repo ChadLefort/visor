@@ -16,17 +16,20 @@ import './assets/instances.css';
 
 type Availability = ReturnType<typeof useInstanceAvailability>;
 
-const statusOf = (instance: InstanceChoice, availability: Availability) => {
+// One that answers but couldn't say what it has on shows the same red as one that's offline,
+// without the word, since it can still be opened.
+const statusOf = (instance: InstanceChoice, availability: Availability, error?: string) => {
   if (availability.checking && !instance.current && !instance.local) return 'checking';
 
-  if (availability.instances.some((item) => item.url === instance.url)) return 'online';
+  if (availability.instances.some((item) => item.url === instance.url))
+    return error ? 'problem' : 'online';
 
   if (availability.unavailable.some((item) => item.url === instance.url)) return 'offline';
 
   return 'checking';
 };
 
-const STATUS = { online: 'Online', offline: 'Offline', checking: 'Checking' };
+const STATUS = { online: 'Online', offline: 'Offline', checking: 'Checking', problem: 'Problem' };
 
 type InstanceOptionProps = {
   instance: InstanceChoice;
@@ -35,27 +38,27 @@ type InstanceOptionProps = {
   error?: string;
 };
 
+// The reason is for those who look for it, on the dot and to a screen reader, so the row stays one
+// short line.
 const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error }) => {
-  const status = statusOf(instance, availability);
-  // Offline already says why.
-  const problem = status === 'offline' ? undefined : error;
+  const status = statusOf(instance, availability, error);
+  const said = status === 'problem' ? `problem: ${error}` : STATUS[status];
 
   return (
-    <MenuItem
-      id={instance.url}
-      textValue={instance.name}
-      aria-label={`${instance.name}, ${STATUS[status]}`}
-    >
+    <MenuItem id={instance.url} textValue={instance.name} aria-label={`${instance.name}, ${said}`}>
       <InstanceBadge {...instance} />
       <Text slot="label">
         {instance.name}
         {instance.local && <span className="instance-local"> (This system)</span>}
       </Text>
       <span className="instance-availability" aria-hidden="true">
-        <span className="instance-status" data-state={status} title={STATUS[status]} />
+        <span
+          className="instance-status"
+          data-state={status}
+          title={status === 'problem' ? `Problem: ${error}` : STATUS[status]}
+        />
         {status === 'offline' && <span>Offline</span>}
       </span>
-      {problem && <Text slot="description">{problem}</Text>}
     </MenuItem>
   );
 };

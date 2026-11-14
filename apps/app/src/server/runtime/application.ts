@@ -746,6 +746,7 @@ const closeApplication = async (
   beszel.close();
   parts.browserExtension.close();
   parts.devices.close();
+  parts.instanceStatus.close();
   parts.terminals.closeAll();
   parts.lspSessions.closeAll();
 
