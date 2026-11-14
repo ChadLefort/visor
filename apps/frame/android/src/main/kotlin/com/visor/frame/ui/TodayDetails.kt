@@ -19,6 +19,8 @@ import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Markdown
+import com.visor.frame.logic.Qr
+import com.visor.frame.logic.QrCode
 
 /**
  * An event's or a to-do's card over the tab, which stays in view behind the scrim's tint: 640 px
@@ -35,11 +37,9 @@ class ItemModal(
   private val onChat: (String) -> Unit = {},
 ) :
   TabView {
-  override val view: FrameLayout = ui.layer()
-  private val card = ui.column(20f)
-  private val icon = ui.layer()
-  private val title = ui.text(26f, "text", 600, lines = 3)
-  private val whenText = ui.text(18f, "muted")
+  private val modal = ModalFrame(ui, centered = false) { onClose() }
+  override val view: FrameLayout = modal.view
+  private val card = modal.card
   private val pills = ui.row(8f)
   private val pill = ui.text(15f, "accent", 500)
   private val facts = ui.column()
@@ -58,25 +58,6 @@ class ItemModal(
   private var shown: Any? = null
 
   init {
-    ui.bind(view) { view.setBackgroundColor(it["scrim"]) }
-    view.isClickable = true
-    view.contentDescription = "Close, outside the card"
-    view.setOnClickListener { onClose() }
-    card.isClickable = true
-    ui.surface(card, "panel", 20f, "border")
-    card.pad(ui, 32f, 28f, 32f, 32f)
-    val head = ui.row(16f, center = false)
-    ui.surface(icon, "panel-light", 14f)
-    head.addView(icon, ui.linear(ui.px(56), ui.px(56)))
-    val titles = ui.column(4f)
-    titles.pad(ui, 0f, 2f, 0f, 0f)
-    titles.addView(title)
-    titles.addView(whenText)
-    head.addView(titles, ui.linear(0, ui.wrap(), 1f))
-    val close = ui.iconButton("close", "Close")
-    close.setOnClickListener { onClose() }
-    head.addView(close)
-    card.addView(head)
     pill.gravity = Gravity.CENTER_VERTICAL
     pill.pad(ui, 14f, 0f)
     pill.compoundDrawablePadding = ui.px(6)
@@ -93,8 +74,6 @@ class ItemModal(
     dismiss.setOnClickListener { onClose() }
     footer.addView(dismiss, ui.linear(ui.px(168), ui.touch(60f)))
     card.addView(footer, ui.linear(ui.match(), ui.wrap()))
-    view.addView(card, ui.frame(ui.px(640), ui.wrap(), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = ui.px(120) })
-    view.shown(false)
   }
 
   /** Opens the card for an event or a to-do by its id. */
@@ -104,10 +83,7 @@ class ItemModal(
       lastTodo = null
       marked = null
       shown = null
-      // It rises 12 px as it fades in, as the confirm dialog does.
-      card.alpha = 0f
-      card.translationY = ui.pxf(Fades.RISE)
-      card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(card).start()
+      modal.rise()
     }
     this.kind = kind
     this.id = id
@@ -176,13 +152,9 @@ class ItemModal(
   }
 
   private fun head(iconName: String, titleText: String, whenLine: String) {
-    if (icon.tag != iconName) {
-      icon.removeAllViews()
-      icon.tag = iconName
-      icon.addView(ui.icon(iconName, 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
-    }
-    title.say(titleText)
-    whenText.say(whenLine)
+    modal.icon(iconName)
+    modal.title.say(titleText)
+    modal.subtitle.say(whenLine)
   }
 
   /** The status pill: accent for a coming event, warning for a late to-do, else neutral. */
@@ -574,64 +546,73 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
 }
 
 /**
- * A link tapped in a chat: its address on a card over the conversation, since the frame has no
- * browser. A tap outside or Close closes it. The web frame's `LinkCard` is the same card.
+ * A link tapped in a chat, as a modal in the middle of the screen: the link's words, a QR code of
+ * its address for a phone to open, since the frame has no browser, and the address under it. A tap
+ * outside or Close closes it. The code is made off the main thread as the card opens, and kept for
+ * the next time the same link opens; an address too long for a code shows on its own. The web
+ * frame's `LinkCard` is the same card.
  */
 class LinkCard(private val ui: Ui) {
-  val view: FrameLayout = ui.layer()
-  private val card = ui.column(20f)
-  private val title = ui.text(26f, "text", 600, lines = 3)
-  private val address = ui.text(18f, "text", lines = 0)
+  private val modal = ModalFrame(ui, centered = true, subtitleLines = 2) { close() }
+  val view: FrameLayout get() = modal.view
+  private val image = QrView(ui)
+  private val address = ui.text(18f, "muted", lines = 3)
+  private val main = Handler(Looper.getMainLooper())
+  private var href: String? = null
+  // The last address encoded and its code.
+  private var kept: Pair<String, QrCode?>? = null
 
   init {
-    ui.bind(view) { view.setBackgroundColor(it["scrim"]) }
-    view.isClickable = true
-    view.contentDescription = "Close, outside the card"
-    view.setOnClickListener { close() }
-    card.isClickable = true
-    ui.surface(card, "panel", 20f, "border")
-    card.pad(ui, 32f, 28f, 32f, 32f)
-    val head = ui.row(16f, center = false)
-    val icon = ui.layer()
-    ui.surface(icon, "panel-light", 14f)
-    icon.addView(ui.icon("link", 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
-    head.addView(icon, ui.linear(ui.px(56), ui.px(56)))
-    val titles = ui.column(4f)
-    titles.pad(ui, 0f, 2f, 0f, 0f)
-    titles.addView(title)
-    titles.addView(ui.text(18f, "muted", lines = 2).apply { text = "The frame has no browser, so open it on your phone or computer." })
-    head.addView(titles, ui.linear(0, ui.wrap(), 1f))
-    val close = ui.iconButton("close", "Close")
-    close.setOnClickListener { close() }
-    head.addView(close)
-    card.addView(head)
-    val fact = ui.row(16f, center = false)
-    fact.addView(ui.text(15f, "muted").apply {
-      text = "Address"
-      setPadding(0, ui.px(2), 0, 0)
-    }, ui.linear(ui.px(96), ui.wrap()))
-    fact.addView(address, ui.linear(0, ui.wrap(), 1f))
-    val divided = ui.column()
-    divided.addView(View(ui.context).also { line -> ui.bind(line) { line.setBackgroundColor(it["border-subtle"]) } }, ui.linear(ui.match(), ui.px(1)))
-    fact.pad(ui, 0f, 14f, 0f, 14f)
-    divided.addView(fact, ui.linear(ui.match(), ui.wrap()))
-    card.addView(divided, ui.linear(ui.match(), ui.wrap()))
-    view.addView(card, ui.frame(ui.px(640), ui.wrap(), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = ui.px(120) })
-    view.shown(false)
+    modal.icon("link")
+    modal.subtitle.text = "The frame has no browser: scan the code with your phone."
+    image.contentDescription = "QR code of the address"
+    address.gravity = Gravity.CENTER_HORIZONTAL
+    val body = ui.column(14f)
+    body.gravity = Gravity.CENTER_HORIZONTAL
+    body.addView(image, ui.linear(ui.wrap(), ui.wrap()))
+    body.addView(address, ui.linear(ui.match(), ui.wrap()))
+    modal.card.addView(body, ui.linear(ui.match(), ui.wrap()))
+    val dismiss = ui.button("Close", height = 60f, size = 19f)
+    dismiss.setOnClickListener { close() }
+    modal.card.addView(dismiss, ui.linear(ui.match(), ui.touch(60f)))
   }
 
   /** Shows `href`, titled by the link's words unless they're only the address again. */
   fun show(href: String, words: String) {
-    title.say(if (words.isNotBlank() && words != href) words else "Link")
+    this.href = href
+    val title = if (words.isNotBlank() && words != href) words else "Link"
+    modal.title.say(if (title.length > TITLE_MAX) title.take(TITLE_MAX - 1) + "…" else title)
     address.say(href)
+    val known = kept?.takeIf { it.first == href }
+    image.code = known?.second
+    image.shown(known == null || known.second != null)
     view.shown(true)
-    // It rises 12 px as it fades in, as the to-do's card does.
-    card.alpha = 0f
-    card.translationY = ui.pxf(Fades.RISE)
-    card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(card).start()
+    modal.rise()
+    if (known == null) encode(href)
   }
 
-  fun close() = view.shown(false)
+  // A long address's code takes a moment on the frame: never on the main thread.
+  private fun encode(text: String) {
+    Thread {
+      val code = Qr.encode(text)
+      main.post {
+        kept = text to code
+        if (href != text) return@post
+        image.code = code
+        image.shown(code != null)
+      }
+    }.start()
+  }
+
+  fun close() {
+    href = null
+    view.shown(false)
+  }
+
+  private companion object {
+    /** Words longer than this end in an ellipsis, so the code keeps its room. */
+    const val TITLE_MAX = 90
+  }
 }
 
 /**

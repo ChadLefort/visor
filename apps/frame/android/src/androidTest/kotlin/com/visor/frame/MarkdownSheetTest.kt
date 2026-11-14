@@ -12,6 +12,9 @@ import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import com.visor.frame.generated.FrameMarkdownCases
 import com.visor.frame.logic.Markdown
+import com.visor.frame.logic.Qr
+import com.visor.frame.ui.LinkCard
+import com.visor.frame.ui.QrView
 import com.visor.frame.ui.ReplyView
 import com.visor.frame.ui.Ui
 import java.io.File
@@ -24,7 +27,8 @@ import org.junit.Test
  * Every shared markdown case drawn as a reply at the owner's three scales, as a chat lays it out,
  * and checked: nothing outside the reply but what scrolls sideways in its box, no text cut off,
  * nothing to tap but links. One contact sheet per scale goes to /sdcard/Download/visor-contact-sheets,
- * as `markdown-<scale>.png`. Then the heaviest reply Visor can send, timed from its words to laid out.
+ * as `markdown-<scale>.png`. Then the link card at each scale, and the heaviest reply Visor can send,
+ * timed from its words to laid out.
  */
 class MarkdownSheetTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -42,6 +46,81 @@ class MarkdownSheetTest {
     shell("mkdir -p /sdcard/Download/visor-contact-sheets")
     shell("cp -r ${out.absolutePath}/. /sdcard/Download/visor-contact-sheets/")
     if (problems.isNotEmpty()) fail("${problems.size} problems:\n" + problems.take(60).joinToString("\n"))
+  }
+
+  /**
+   * The link card at each scale, for a short address, a reply's link, a long one and one too long
+   * for any code: in the middle of the 1280 by 800 screen and all on it, its code in whole pixels
+   * per module with its quiet zone, as large as the scale asks, and the same modules as the
+   * encoder makes. One sheet per scale goes beside the others, as `link-card-<scale>.png`.
+   */
+  @Test
+  fun theLinkCardFitsTheScreenAtEveryScale() {
+    val out = File(context.getExternalFilesDir(null), "link-sheets").apply {
+      deleteRecursively()
+      mkdirs()
+    }
+    val links = listOf(
+      "https://example.com" to "Example",
+      "https://www.home-assistant.io/docs/automation/" to "the automation docs",
+      "https://example.com/search?q=" + "porch+lights+".repeat(30) to "a long search",
+      "https://example.com/?" + "x".repeat(2400) to "too long for a code",
+    )
+    val problems = mutableListOf<String>()
+    for (scale in listOf(0.85f, 1f, 1.2f)) {
+      val cards = links.map { (href, words) ->
+        val card = Device.onMain { LinkCard(Ui(context).scaled(scale)).also { it.show(href, words) } }
+        // The code is made off the main thread; the card shows without one past version 40.
+        Device.waitFor("the code for $words at $scale") {
+          val image = Device.views(card.view).filterIsInstance<QrView>().first()
+          image.code != null || image.visibility == View.GONE
+        }
+        Device.onMain {
+          card.view.measure(View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
+          card.view.layout(0, 0, 1280, 800)
+          problems += checkCard(card, href).map { "$words at $scale: $it" }
+        }
+        card
+      }
+      Device.onMain { drawCards(cards.map { (it.view as ViewGroup).getChildAt(0) }, File(out, "link-card-$scale.png")) }
+    }
+    shell("mkdir -p /sdcard/Download/visor-contact-sheets")
+    shell("cp -r ${out.absolutePath}/. /sdcard/Download/visor-contact-sheets/")
+    if (problems.isNotEmpty()) fail(problems.joinToString("\n"))
+  }
+
+  private fun checkCard(card: LinkCard, href: String): List<String> {
+    val problems = mutableListOf<String>()
+    val panel = (card.view as ViewGroup).getChildAt(0)
+    if (panel.top < 0 || panel.bottom > 800) problems += "the card runs off the screen: ${panel.top} to ${panel.bottom}"
+    if (Math.abs((panel.top + panel.bottom) / 2 - 400) > 2) problems += "the card isn't in the middle: ${panel.top} to ${panel.bottom}"
+    val image = Device.views(card.view).filterIsInstance<QrView>().first()
+    val code = image.code
+    val expected = Qr.encode(href)
+    if (code == null) {
+      if (expected != null) problems += "no code for an address that has one"
+      return problems
+    }
+    if (expected == null || Qr.describe(code) != Qr.describe(expected)) problems += "the code isn't the encoder's"
+    if (image.width != (code.size + 2 * Qr.QUIET_ZONE) * image.module || image.height != image.width) problems += "${image.width} px isn't whole modules"
+    if (image.width < 280 && code.size <= 41) problems += "a small code only ${image.width} px wide"
+    return problems
+  }
+
+  private fun drawCards(cards: List<View>, file: File) {
+    val bitmap = Bitmap.createBitmap(cards.sumOf { it.width + 16 } + 16, 800, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(Ui(context).tokens["bg"])
+    var x = 16f
+    for (card in cards) {
+      canvas.save()
+      canvas.translate(x, card.top.toFloat())
+      card.draw(canvas)
+      canvas.restore()
+      x += card.width + 16
+    }
+    FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    bitmap.recycle()
   }
 
   /**

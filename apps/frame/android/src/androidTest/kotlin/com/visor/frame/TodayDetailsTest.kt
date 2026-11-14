@@ -3,6 +3,7 @@ package com.visor.frame
 import android.graphics.Rect
 import android.text.Spanned
 import android.view.Gravity
+import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.TableLayout
 import android.widget.TextView
@@ -14,12 +15,14 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
+import com.visor.frame.logic.Qr
 import com.visor.frame.ui.FaceSpan
 import com.visor.frame.ui.GroundSpan
 import com.visor.frame.ui.LeadSpan
 import com.visor.frame.ui.LinkSpan
 import com.visor.frame.ui.MarkdownText
 import com.visor.frame.ui.PhotosView
+import com.visor.frame.ui.QrView
 import com.visor.frame.ui.ReplyView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,14 +151,39 @@ class TodayDetailsTest {
     assertEquals(onMain { cells.take(3).map { it.left } }, onMain { cells.drop(3).take(3).map { it.left } })
     assertEquals(emptyList<String>(), targetsFit())
     capture("chat-markdown")
-    // A tapped link shows its address on a card and opens nothing.
+    // A tapped link opens a modal in the middle of the screen with a QR code of its address, the
+    // address under it, and opens nothing.
     val address = "https://www.home-assistant.io/docs/automation/"
     val (x, y) = onMain { linkPoint(texts.last(), address) }
     Device.tapAt(x, y)
-    waitFor("the link's card") { text(address) != null && text("the automation docs") != null }
+    waitFor("the link's card and its code") {
+      text(address) != null && text("the automation docs") != null && Device.find<QrView>()?.code != null
+    }
     assertNotNull("still the frame", Device.activity)
     assertEquals(emptyList<String>(), targetsFit())
-    capture("chat-link")
+    Device.settle()
+    onMain {
+      val image = Device.views(Device.rootView()).filterIsInstance<QrView>().first { it.isShown }
+      val code = image.code ?: error("no code")
+      // Version 4, 33 modules, as the shared cases make it.
+      assertEquals(4, code.version)
+      assertEquals(listOf(Qr.encode(address)?.let(Qr::describe)), listOf(Qr.describe(code)))
+      // Whole pixels per module, the quiet zone included, and big enough to scan across a room.
+      assertEquals((code.size + 2 * Qr.QUIET_ZONE) * image.module, image.width)
+      assertEquals(image.width, image.height)
+      assertTrue("${image.module} px modules", image.module >= 8)
+      // The address under the code, the card in the middle of the screen.
+      val words = Device.views(Device.rootView()).filterIsInstance<TextView>().first { it.isShown && it.text.toString() == address }
+      val at = IntArray(2).also(image::getLocationOnScreen)
+      val under = IntArray(2).also(words::getLocationOnScreen)
+      assertTrue("address under the code", under[1] >= at[1] + image.height)
+      val card = image.parent.parent as View
+      val box = IntArray(2).also(card::getLocationOnScreen)
+      assertTrue("centered: ${box[1]} + ${card.height}", Math.abs(box[1] + card.height / 2 - 400) <= 2)
+      assertTrue("on screen", box[1] >= 0 && box[1] + card.height <= 800)
+    }
+    // The screenshot to read with a real decoder.
+    capture("chat-link-qr")
     tapDescribed("Close")
     waitFor("the card closed") { text(address) == null }
     assertTrue(onMain { text("Read only here")?.isShown == true })

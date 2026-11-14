@@ -203,7 +203,41 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
   expect(await targetsFit(page, '.modal-card')).toBe(true);
   expect(page.url()).toBe(address);
 
-  await card.getByRole('button', { name: 'Close' }).tap();
+  // A QR code of the address: version 4's 33 modules, inside a quiet zone of four, dark on white,
+  // big enough to scan across a room, on a card in the middle of the screen.
+  const code = card.getByRole('img', { name: 'QR code of the address' });
+
+  await expect(code).toHaveAttribute('data-modules', '33');
+  await expect(code).toHaveAttribute('viewBox', '0 0 41 41');
+  expect(
+    await code.locator('path').evaluate((path) => {
+      const box = (path as SVGPathElement).getBBox();
+
+      return [box.x, box.y, box.width, box.height];
+    }),
+  ).toEqual([4, 4, 33, 33]);
+  expect(await code.evaluate((svg) => getComputedStyle(svg).backgroundColor)).toBe(
+    'rgb(255, 255, 255)',
+  );
+
+  const [image, panel] = await Promise.all([
+    code.boundingBox(),
+    card.locator('.modal-card').boundingBox(),
+  ]);
+
+  expect(image?.width).toBeGreaterThanOrEqual(320);
+  expect(image?.height).toBeCloseTo(image?.width ?? 0, 1);
+  // Once it has risen into place.
+  await expect
+    .poll(async () => {
+      const box = await card.locator('.modal-card').boundingBox();
+
+      return Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - 400);
+    })
+    .toBeLessThan(2);
+  expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeLessThanOrEqual(800);
+
+  await card.locator('.modal-footer').getByRole('button', { name: 'Close' }).tap();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Read only here')).toBeVisible();
 });
