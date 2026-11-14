@@ -1,7 +1,12 @@
-/* Callers set the size and may set --tracking; the video's titles track at 0.04em. */
+/*
+ * Callers set the size and may set --tracking; the video's titles track at 0.04em. The line takes its
+ * whole width from the start and the letters are uncovered in place, with the caret slid along by a
+ * transform, so typing never moves the line or what's beside it.
+ */
 .typed-text {
   --tracking: 0.04em;
   --typing: calc(var(--letters) * var(--letter-ms));
+  --typed-width: calc(var(--letters) * (1ch + var(--tracking)));
   margin-right: calc(-1 * var(--tracking));
   font-family: var(--mono);
   font-weight: 100;
@@ -10,7 +15,6 @@
 }
 .typed-letters {
   display: inline-block;
-  overflow: hidden;
   vertical-align: bottom;
   animation: typed-letters var(--typing) steps(var(--letters)) both;
 }
@@ -22,15 +26,26 @@
   margin-left: 0.08em;
   vertical-align: -0.1em;
   background: var(--accent);
-  /* It blinks twice after the last letter, then goes, so a finished line doesn't keep a caret. */
-  animation: typed-caret 1.6s step-end var(--typing) forwards;
+  /* It follows the letters, then blinks twice after the last and goes, so a finished line keeps
+     no caret. */
+  animation:
+    typed-caret-along var(--typing) steps(var(--letters)) both,
+    typed-caret 1.6s step-end var(--typing) forwards;
 }
 @keyframes typed-letters {
   from {
-    width: 0;
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    width: calc(var(--letters) * (1ch + var(--tracking)));
+    clip-path: inset(0);
+  }
+}
+@keyframes typed-caret-along {
+  from {
+    translate: calc(-1 * var(--typed-width));
+  }
+  to {
+    translate: 0;
   }
 }
 @keyframes typed-caret {

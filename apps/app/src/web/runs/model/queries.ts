@@ -132,6 +132,14 @@ export const availableModelCatalogOptions = queryOptions({
 
 export const useAvailableModelCatalog = () => useQuery(availableModelCatalogOptions);
 
+/** The model a new chat starts on with a provider, or the default, and that account's limits. */
+export const chatAgentOptions = (provider?: string) =>
+  queryOptions({
+    queryKey: ['chat-agent', provider],
+    queryFn: ({ signal }) =>
+      call(models['chat-agent'].$get({ query: { provider } }, { init: { signal } })),
+  });
+
 /** A star put on a model or taken off, with its name to say which if that fails. */
 const FavoriteChangeSchema = z.object({
   provider: z.string(),

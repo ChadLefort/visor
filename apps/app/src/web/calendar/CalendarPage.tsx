@@ -108,6 +108,7 @@ export const CalendarPage: FC = () => {
         onCreate={() => setCreating(true)}
         calendars={calendar.filterCalendars}
         schedules={calendar.schedules}
+        loading={calendar.events.isPending || calendar.dashboard.isPending}
       />
       <CalendarEventDialog calendar={calendar} creating={creating} onCreatingChange={setCreating} />
       <ExternalDetails calendar={calendar} />

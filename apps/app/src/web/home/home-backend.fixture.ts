@@ -123,6 +123,7 @@ type Upcoming = NonNullable<Dashboard['upcoming']>;
  */
 export const homeBackend = ({
   homeAssistant = false,
+  weather = true,
   todos = true,
   held,
   linkedHeld,
@@ -132,6 +133,8 @@ export const homeBackend = ({
   reading = false,
 }: {
   homeAssistant?: boolean;
+  /** Home Assistant has a weather entity to read. */
+  weather?: boolean;
   todos?: boolean;
   held?: Promise<void>;
   /** Holds the linked instances' answer, which is then GLaDOS's items, or none without `linked`. */
@@ -206,7 +209,7 @@ export const homeBackend = ({
 
     if (path === '/api/home-assistant/weather')
       return Response.json({
-        weather: { temperature: 62.4, unit: '°F', condition: 'partlycloudy' },
+        weather: weather ? { temperature: 62.4, unit: '°F', condition: 'partlycloudy' } : null,
       });
 
     if (path === '/api/todos') {

@@ -1,24 +1,21 @@
 /* oxlint-disable react-doctor/only-export-components -- The agent hook sits beside the statusline that edits it. */
 import { useQuery } from '@tanstack/react-query';
 import type { AgentSettings, ModelOption } from '@visor/shared/types';
-import { call, errorText } from '@visor/ui/api';
-import { hc } from 'hono/client';
+import { errorText } from '@visor/ui/api';
 import { Brain } from 'lucide-react';
 import type { FC } from 'react';
 
-import type { ModelsApp } from '@/server/models/route';
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { FastToggle } from '@/web/runs/model/FastToggle';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
+import { chatAgentOptions, useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { RuntimePicker } from '@/web/runs/model/RuntimePicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { thinkingColor } from '@/web/runs/statusline/color';
 import { RuntimeError } from '@/web/runs/statusline/RuntimeError';
+import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
 import '@/web/runs/assets/statusline.css';
-
-const models = hc<ModelsApp>('/api');
 
 type NewChatStatuslineProps = {
   value?: AgentSettings;
@@ -26,12 +23,7 @@ type NewChatStatuslineProps = {
 };
 
 const useChatAgentDefaults = (provider?: string) =>
-  useQuery({
-    queryKey: ['chat-agent', provider],
-    queryFn: ({ signal }) =>
-      call(models['chat-agent'].$get({ query: { provider } }, { init: { signal } })),
-    refetchInterval: 30_000,
-  });
+  useQuery({ ...chatAgentOptions(provider), refetchInterval: 30_000 });
 
 type ThinkingPickerProps = {
   model: ModelOption;
@@ -78,7 +70,10 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
   const marks = useModelMarks();
   const unavailable = unavailableModel(settings, marks, catalog.data?.runnable);
 
-  if (!models.length || (!settings && defaults.isPending)) return null;
+  // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
+  if (catalog.isPending || (!settings && defaults.isPending)) return <StatuslineSkeleton />;
+
+  if (!models.length) return null;
 
   return (
     <div className="runtime-statusline-container">

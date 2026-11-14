@@ -348,6 +348,32 @@ for (const width of [1440, 390])
     }
   });
 
+// On a desktop an empty To-dos card is a few pixels past the cards' room, so the quiet case is a phone's.
+for (const [width, quiet] of [
+  [1440, false],
+  [390, true],
+] as const)
+  test(`keeps the weather line's place without a weather entity${quiet ? ", and the summary's with nothing to say" : ''}, so nothing moves up, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+    try {
+      await open(page, openFixture, { homeAssistant: true, weather: false, quiet, width, held });
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+
+      const loading = await boxes(page);
+
+      release();
+      await expect(page.locator('.home-card')).toHaveCount(3);
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      expectNoShift(loading, await boxes(page), width < 761);
+    } finally {
+      release();
+    }
+  });
+
 const EMPTY = ['All clear', 'Free for the rest of today', 'Nothing to do'];
 
 for (const width of [1280, 390])

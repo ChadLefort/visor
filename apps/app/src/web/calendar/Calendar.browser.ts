@@ -370,6 +370,46 @@ test('the phone agenda shows its first event without scrolling past empty days',
   await expect(page.locator('.calendar-agenda-item').first()).toBeInViewport({ ratio: 1 });
 });
 
+// Where the header's controls, the content and its first day's heading sit, to the pixel.
+const calendarBoxes = (page: Page) =>
+  page.evaluate(() =>
+    [
+      '.calendar-header',
+      '[aria-label="Calendar view"]',
+      '.calendar-content',
+      '.calendar-month',
+      '.calendar-agenda-day h2',
+    ].map((selector) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+
+      return box && [box.left, box.top].map(Math.round);
+    }),
+  );
+
+for (const mobile of [false, true])
+  test(`${mobile ? 'the phone agenda' : 'the desktop month'} holds bones while the events load, then fills in without moving`, async ({
+    page,
+    openCalendar,
+  }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+    try {
+      await openCalendar({ mobile, date: '2030-04-09', held });
+      await expect(page.locator('.calendar-agenda [aria-busy="true"]').first()).toBeAttached();
+      // It says nothing is planned only once it knows.
+      await expect(page.locator('.calendar-empty, .calendar-empty-day')).toHaveCount(0);
+
+      const loading = await calendarBoxes(page);
+
+      release();
+      await waitText(page, 'Design review');
+      await expect(page.locator('.calendar-agenda [aria-busy]')).toHaveCount(0);
+      expect(await calendarBoxes(page)).toEqual(loading);
+    } finally {
+      release();
+    }
+  });
+
 const AxTreeSchema = z.object({
   nodes: z.array(
     z.object({

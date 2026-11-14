@@ -282,6 +282,31 @@ test.describe('on a phone', () => {
   });
 });
 
+test("holds the status line's place while the model and limits load, so the toolbar's buttons stay put", async ({
+  page,
+  openFixture,
+}) => {
+  await fakeNewChatBackend(page);
+  await navigate(page, openFixture, '?agent-held', 1280, 900);
+  await expect(page.locator('.composer-skeleton-status')).toBeAttached();
+
+  const toolbar = () =>
+    page.evaluate(() =>
+      ['.composer', '.composer .vim-toggle', '.composer .send-button'].map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+
+        return box && [box.left, box.top, box.width, box.height].map(Math.round);
+      }),
+    );
+
+  const loading = await toolbar();
+
+  await page.evaluate('window.releaseAgent()');
+  await expect(page.locator('.runtime-statusline')).toBeVisible();
+  await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
+  expect(await toolbar()).toEqual(loading);
+});
+
 const PLAN = 'todo-12345678-1234-4234-8234-123456789abc';
 
 const linkRow = (page: Page) => page.getByRole('group', { name: 'Where and links' });

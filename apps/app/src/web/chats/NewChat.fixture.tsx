@@ -58,18 +58,6 @@ client.setQueryData(DASHBOARD_KEY, {
   // A to-do a chat can start from, whose title the composer shows.
   todos: [{ ...todo, title: 'Plan the release' }],
 });
-client.setQueryData(modelCatalogKey('available'), {
-  models: [
-    model,
-    { ...model, id: 'second-model', name: 'Second fixture model' },
-    ...Array.from({ length: 178 }, (_, index) => ({
-      ...model,
-      provider: index % 2 ? 'fixture-alternate' : 'fixture',
-      id: `catalog-model-${index}`,
-      name: `Catalog fixture model ${index}`,
-    })),
-  ],
-});
 
 const usage: ProviderUsageSnapshot = {
   state: 'ready',
@@ -105,10 +93,29 @@ const usage: ProviderUsageSnapshot = {
   },
 };
 
-client.setQueryData(['chat-agent', undefined], {
-  settings: { provider: model.provider, modelId: model.id, thinkingLevel: 'medium' },
-  usage: params.has('usage') ? usage : { state: 'unavailable', account: null },
-});
+// The models and the default's limits, which `agent-held` leaves unread until the test calls
+// `releaseAgent`, to see the status line while they load.
+const readAgent = () => {
+  client.setQueryData(modelCatalogKey('available'), {
+    models: [
+      model,
+      { ...model, id: 'second-model', name: 'Second fixture model' },
+      ...Array.from({ length: 178 }, (_, index) => ({
+        ...model,
+        provider: index % 2 ? 'fixture-alternate' : 'fixture',
+        id: `catalog-model-${index}`,
+        name: `Catalog fixture model ${index}`,
+      })),
+    ],
+  });
+  client.setQueryData(['chat-agent', undefined], {
+    settings: { provider: model.provider, modelId: model.id, thinkingLevel: 'medium' },
+    usage: params.has('usage') ? usage : { state: 'unavailable', account: null },
+  });
+};
+
+if (params.has('agent-held')) Object.assign(window, { releaseAgent: readAgent });
+else readAgent();
 
 // The project's worktrees and the board, which the Where menu shows; GitHub answers through the
 // fake backend.
