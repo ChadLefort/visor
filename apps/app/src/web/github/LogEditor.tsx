@@ -1,17 +1,17 @@
-import type { EditorView } from '@codemirror/view';
+// oxlint-disable-next-line react-doctor/prefer-dynamic-import -- This module is the lazy chunk, loaded by LogView.
+import { Compartment, EditorState } from '@codemirror/state';
+// oxlint-disable-next-line react-doctor/prefer-dynamic-import -- This module is the lazy chunk, loaded by LogView.
+import { EditorView, lineNumbers } from '@codemirror/view';
 import type * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { logDecorations, logDocument } from './log-editor';
 import './log-editor.css';
 
-const { Compartment, EditorState } = await import('@codemirror/state');
-const { EditorView: LogEditorView, lineNumbers } = await import('@codemirror/view');
-
 const EXTENSIONS = [
   EditorState.readOnly.of(true),
-  LogEditorView.editable.of(false),
-  LogEditorView.contentAttributes.of({
+  EditorView.editable.of(false),
+  EditorView.contentAttributes.of({
     tabindex: '0',
     role: 'textbox',
     'aria-label': 'Job log',
@@ -32,7 +32,7 @@ export const LogEditor: React.FC<{ text: string; wrap?: boolean }> = ({ text, wr
   useLayoutEffect(() => {
     if (!host.current) return;
 
-    const editor = new LogEditorView({
+    const editor = new EditorView({
       parent: host.current,
       extensions: [...EXTENSIONS, wrapping.of([])],
     });
@@ -47,7 +47,7 @@ export const LogEditor: React.FC<{ text: string; wrap?: boolean }> = ({ text, wr
 
   useLayoutEffect(() => {
     view.current?.dispatch({
-      effects: wrapping.reconfigure(wrap ? LogEditorView.lineWrapping : []),
+      effects: wrapping.reconfigure(wrap ? EditorView.lineWrapping : []),
     });
   }, [wrap, wrapping]);
 
