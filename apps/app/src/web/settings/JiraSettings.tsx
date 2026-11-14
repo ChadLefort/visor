@@ -58,9 +58,10 @@ const ConnectionBones: FC = () => (
         </span>
         <span className="jira-connection-status">
           <span aria-hidden="true" />
-          <span>
+          {/* Not a span, which the status draws as its dot. */}
+          <i>
             <Bone width="9ch" className="settings-inline-bone" />
-          </span>
+          </i>
         </span>
       </dd>
     </div>
