@@ -1012,8 +1012,9 @@ input[data-vim='normal'] {
 /*
  * Toasts: news about something the owner just did, or that happened in the background, on a plain
  * panel whatever their kind; the icon and the words carry it. Top right on a wide screen, clear of
- * the pinned top bar (the app sets --toast-inset-top), and across the foot of a phone. They sit
- * above popovers and dialogs, which React Aria places at 100000, so one raised from a dialog shows.
+ * the pinned top bar (the app sets --toast-inset-top), and across the foot of a phone, above any
+ * pinned bottom bar (the app sets --toast-inset-bottom). They sit above popovers and dialogs,
+ * which React Aria places at 100000, so one raised from a dialog shows.
  */
 .toast-region {
   position: fixed;
@@ -1114,7 +1115,9 @@ input[data-vim='normal'] {
 }
 @media (max-width: 760px) {
   /* As tall as the part of the screen the keyboard leaves, so a toast raised while typing sits
-     above the keyboard rather than behind it. The region lets taps through; only toasts take them. */
+     above the keyboard rather than behind it, and above the bar pinned to the foot, like the
+     composer, which the app measures as --toast-inset-bottom. The region lets taps through; only
+     toasts take them. */
   .toast-region {
     top: 0;
     right: 0;
@@ -1122,7 +1125,8 @@ input[data-vim='normal'] {
     box-sizing: border-box;
     width: auto;
     height: var(--visual-viewport-height, 100dvh);
-    padding: 0 var(--space-3) calc(var(--space-3) + var(--safe-bottom));
+    padding: 0 var(--space-3)
+      calc(var(--space-3) + max(var(--safe-bottom), var(--toast-inset-bottom, 0px)));
     flex-direction: column-reverse;
     pointer-events: none;
   }

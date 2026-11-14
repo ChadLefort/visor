@@ -7,12 +7,15 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { toast } from '@visor/ui/toast';
+import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
 
 import '@/web/assets/styles/styles.css';
@@ -55,9 +58,12 @@ class QuietSource extends EventTarget {
 }
 
 Object.assign(window, { EventSource: QuietSource });
+// Tests raise a toast over the composer with this.
+Object.assign(window, { toast });
 
 const Fixture = () => {
   useVisualViewport();
+  useToastInset();
 
   return (
     <div className="app-shell" data-app-shell>
@@ -73,6 +79,7 @@ const Fixture = () => {
           </section>
         </main>
       </div>
+      <Toasts />
     </div>
   );
 };

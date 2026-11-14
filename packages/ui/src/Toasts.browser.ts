@@ -122,6 +122,15 @@ test.describe('with reduced motion', () => {
         Math.round(((await dismissed.boundingBox())?.y ?? 0) + (newest?.height ?? 0)),
       )
       .toBe(488);
+    // And above a bar pinned to the foot, which the app measures.
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--toast-inset-bottom', '100px'),
+    );
+    await expect
+      .poll(async () =>
+        Math.round(((await dismissed.boundingBox())?.y ?? 0) + (newest?.height ?? 0)),
+      )
+      .toBe(388);
     // Its action and close are full touch targets.
     expect(
       (await saved(page).getByRole('button', { name: 'Try again' }).boundingBox())?.height,
