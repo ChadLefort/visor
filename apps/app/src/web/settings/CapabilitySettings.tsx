@@ -7,13 +7,15 @@ import {
 } from '@visor/shared/settings';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
-import { type FC, useState } from 'react';
+import { type FC, Fragment, type ReactNode, useState } from 'react';
 import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
 
+import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
+import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { InlineBone } from './SettingsBones';
 import { PanelFilter, SettingsPanel } from './SettingsPanel';
 
 const summary = (description: string) =>
@@ -32,14 +34,30 @@ const mcpStatus = (server: McpServerInfo) => {
   }
 };
 
-const keyStatus = (found: boolean, name: string) => `${name} key ${found ? 'found' : 'missing'}.`;
+const KEYS = [
+  ['Brave', 'brave'],
+  ['Firecrawl', 'firecrawl'],
+] as const;
+
+// Whether each key is set, or a bone the width of the word while capabilities load.
+const KeyStatus: FC<{ keys: Capabilities['webKeys'] | undefined }> = ({ keys }) =>
+  KEYS.map(([name, id]) => {
+    const found = keys && (keys[id] ? 'found' : 'missing');
+
+    return (
+      <Fragment key={id}>
+        {' '}
+        {name} key {found ?? <InlineBone chars={7} />}.
+      </Fragment>
+    );
+  });
 
 type ChoiceProps = {
   label: string;
   name: keyof Pick<SettingsValues, 'webSearchProvider' | 'webFetchProvider'>;
   value: string | undefined;
   choices: [string, string][];
-  description: string;
+  description: ReactNode;
   disabled: boolean;
   /** Saves the pick at once, as a switch does; Automatic is `auto`. */
   onPick: (choice: string) => void;
@@ -214,32 +232,53 @@ const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disab
 };
 
 type CapabilitySectionProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
-  capabilities: Capabilities;
-  keys?: Capabilities['webKeys'];
+  /** None while they load, when the lists and what they add up to are bones. */
+  capabilities: Capabilities | undefined;
 };
 
-const toolBurden = ({ tools }: Capabilities, disabledTools: readonly string[] = []) => {
-  const off = new Set(disabledTools);
-  const on = tools.filter((tool) => tool.required || !off.has(tool.name));
+// About how many tokens, or a bone that wide until it's known.
+const Tokens: FC<{ tokens: number | undefined }> = ({ tokens }) =>
+  tokens === undefined ? (
+    <>
+      <InlineBone chars={4} /> tokens
+    </>
+  ) : (
+    tokensText(tokens)
+  );
+
+type BurdenProps = { capabilities: Capabilities | undefined; off: readonly string[] | undefined };
+
+const ToolBurden: FC<BurdenProps> = ({ capabilities, off = [] }) => {
+  const on = capabilities?.tools.filter((tool) => tool.required || !off.includes(tool.name));
 
   const sum = (deferred: boolean) =>
-    on.filter((tool) => tool.deferred === deferred).reduce((total, tool) => total + tool.tokens, 0);
+    on
+      ?.filter((tool) => tool.deferred === deferred)
+      .reduce((total, tool) => total + tool.tokens, 0);
 
-  return `The tools always offered come to about ${tokensText(sum(false))}, though each chat only gets the ones it uses. On demand ones add up to ${tokensText(sum(true))} more once loaded.`;
+  return (
+    <>
+      The tools always offered come to about <Tokens tokens={sum(false)} />, though each chat only
+      gets the ones it uses. On demand ones add up to <Tokens tokens={sum(true)} /> more once
+      loaded.
+    </>
+  );
 };
 
-const skillBurden = ({ skills }: Capabilities, disabledSkills: readonly string[] = []) => {
-  const off = new Set(disabledSkills);
-
-  const tokens = skills
-    .filter((skill) => !off.has(skill.name))
-    .reduce((total, skill) => total + skill.tokens, 0);
-
-  return `The skills list adds about ${tokensText(tokens)} to every request.`;
-};
+const SkillBurden: FC<BurdenProps> = ({ capabilities, off = [] }) => (
+  <>
+    The skills list adds about{' '}
+    <Tokens
+      tokens={capabilities?.skills
+        .filter((skill) => !off.includes(skill.name))
+        .reduce((total, skill) => total + skill.tokens, 0)}
+    />{' '}
+    to every request.
+  </>
+);
 
 // Each switch and provider pick here saves the moment it changes.
-const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities, keys }) => {
+const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
   const changes = useSettingChanges();
 
   return (
@@ -258,7 +297,12 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
           ['brave', 'Brave'],
           ['firecrawl', 'Firecrawl'],
         ]}
-        description={`Automatic uses Brave, then Firecrawl. ${keys ? `${keyStatus(keys.brave, 'Brave')} ${keyStatus(keys.firecrawl, 'Firecrawl')}` : ''}`}
+        description={
+          <>
+            Automatic uses Brave, then Firecrawl.
+            <KeyStatus keys={capabilities?.webKeys} />
+          </>
+        }
         disabled={disabled}
         onPick={(choice) =>
           changes.set(
@@ -288,23 +332,27 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
         }
       />
       <p className="settings-section-description">
-        {toolBurden(capabilities, value.disabledTools)}
+        <ToolBurden capabilities={capabilities} off={value.disabledTools} />
       </p>
-      <CapabilityList
-        label="Tools"
-        disabled={disabled}
-        items={capabilities.tools.map((tool) => ({
-          name: tool.name,
-          detail: tool.required ? 'Always on: Visor needs it.' : summary(tool.description),
-          on: tool.required || !value.disabledTools?.includes(tool.name),
-          locked: tool.required,
-          tokens: tool.tokens,
-          ...(tool.deferred ? { tag: ON_DEMAND } : {}),
-        }))}
-        onToggle={(name, on) =>
-          changes.list('disabledTools', name, !on, turnFailure(on, `the ${name} tool`))
-        }
-      />
+      {capabilities ? (
+        <CapabilityList
+          label="Tools"
+          disabled={disabled}
+          items={capabilities.tools.map((tool) => ({
+            name: tool.name,
+            detail: tool.required ? 'Always on: Visor needs it.' : summary(tool.description),
+            on: tool.required || !value.disabledTools?.includes(tool.name),
+            locked: tool.required,
+            tokens: tool.tokens,
+            ...(tool.deferred ? { tag: ON_DEMAND } : {}),
+          }))}
+          onToggle={(name, on) =>
+            changes.list('disabledTools', name, !on, turnFailure(on, `the ${name} tool`))
+          }
+        />
+      ) : (
+        <CapabilityListBones label="Tools" list="tools" views={[ON_DEMAND, 'Always on']} />
+      )}
     </fieldset>
   );
 };
@@ -316,27 +364,31 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
       <p className="settings-section-description">
-        From your skills folder. {skillBurden(capabilities, value.disabledSkills)}
+        From your skills folder.{' '}
+        <SkillBurden capabilities={capabilities} off={value.disabledSkills} />
       </p>
-      {capabilities.skills.length === 0 && (
+      {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
+      {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>
       )}
-      <CapabilityList
-        label="Skills"
-        disabled={disabled}
-        items={capabilities.skills.map((skill) => ({
-          name: skill.name,
-          detail: skill.manualOnly
-            ? 'Its own settings keep it from agents.'
-            : summary(skill.description),
-          on: !skill.manualOnly && !value.disabledSkills?.includes(skill.name),
-          locked: skill.manualOnly,
-          tokens: skill.tokens,
-        }))}
-        onToggle={(name, on) =>
-          changes.list('disabledSkills', name, !on, turnFailure(on, `the ${name} skill`))
-        }
-      />
+      {capabilities && (
+        <CapabilityList
+          label="Skills"
+          disabled={disabled}
+          items={capabilities.skills.map((skill) => ({
+            name: skill.name,
+            detail: skill.manualOnly
+              ? 'Its own settings keep it from agents.'
+              : summary(skill.description),
+            on: !skill.manualOnly && !value.disabledSkills?.includes(skill.name),
+            locked: skill.manualOnly,
+            tokens: skill.tokens,
+          }))}
+          onToggle={(name, on) =>
+            changes.list('disabledSkills', name, !on, turnFailure(on, `the ${name} skill`))
+          }
+        />
+      )}
     </fieldset>
   );
 };
@@ -350,24 +402,27 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
       <p className="settings-section-description">
         From Pi&apos;s <span className="mono">mcp.json</span>, shared with the Pi CLI.
       </p>
-      {capabilities.mcpServers.length === 0 && (
+      {!capabilities && <CapabilityListBones label="MCP servers" list="mcpServers" />}
+      {capabilities?.mcpServers.length === 0 && (
         <p className="settings-section-description">
           No servers in <span className="mono">~/.pi/agent/mcp.json</span>.
         </p>
       )}
-      <CapabilityList
-        label="MCP servers"
-        disabled={disabled}
-        items={capabilities.mcpServers.map((server) => ({
-          name: server.name,
-          detail: [mcpStatus(server), server.description].filter(Boolean).join(' · '),
-          on: !value.disabledMcpServers?.includes(server.name),
-          locked: false,
-        }))}
-        onToggle={(name, on) =>
-          changes.list('disabledMcpServers', name, !on, turnFailure(on, `the ${name} MCP server`))
-        }
-      />
+      {capabilities && (
+        <CapabilityList
+          label="MCP servers"
+          disabled={disabled}
+          items={capabilities.mcpServers.map((server) => ({
+            name: server.name,
+            detail: [mcpStatus(server), server.description].filter(Boolean).join(' · '),
+            on: !value.disabledMcpServers?.includes(server.name),
+            locked: false,
+          }))}
+          onToggle={(name, on) =>
+            changes.list('disabledMcpServers', name, !on, turnFailure(on, `the ${name} MCP server`))
+          }
+        />
+      )}
     </fieldset>
   );
 };
@@ -382,24 +437,32 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
       query.state.data?.mcpServers.some((server) => server.status === 'connecting') ? 2000 : false,
   });
 
-  const keys = capabilities.data?.webKeys;
-  const group = { value, disabled };
+  const { data } = capabilities;
+  const group = { value, disabled, capabilities: data };
 
-  return (
-    <div className="settings-group">
-      {capabilities.isPending && <Loading label="Reading tools and skills" />}
-      {capabilities.error && (
+  useRememberCounts(
+    data && {
+      tools: data.tools.length,
+      'tools:onDemand': data.tools.filter((tool) => tool.deferred).length,
+      skills: data.skills.length,
+      mcpServers: data.mcpServers.length,
+    },
+  );
+
+  if (capabilities.error)
+    return (
+      <div className="settings-group">
         <ErrorNotice retry={() => void capabilities.refetch()}>
           {errorText(capabilities.error)}
         </ErrorNotice>
-      )}
-      {capabilities.data && (
-        <>
-          <ToolsSection {...group} capabilities={capabilities.data} keys={keys} />
-          <SkillsSection {...group} capabilities={capabilities.data} />
-          <McpServersSection {...group} capabilities={capabilities.data} />
-        </>
-      )}
+      </div>
+    );
+
+  return (
+    <div className="settings-group">
+      <ToolsSection {...group} />
+      <SkillsSection {...group} />
+      <McpServersSection {...group} />
     </div>
   );
 };

@@ -79,7 +79,7 @@ const AddBones: FC = () => (
 // A field: its label over a control as tall as the app's, and any hint under it.
 const FieldBone: FC<{ label: number; children?: ReactNode }> = ({ label, children }) => (
   <div className="field">
-    <span className="se-label field-label">
+    <span className="field-label">
       <Bone width={label} />
     </span>
     <span className="combo-group bone-field">

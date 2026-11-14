@@ -2054,3 +2054,28 @@ body:has(.settings-page),
     overscroll-behavior: contain;
   }
 }
+
+/* A bone inside a sentence, as wide as the words it stands in for, on the sentence's line. */
+.bone.settings-inline-bone {
+  display: inline-block;
+  margin-block: 0;
+  vertical-align: middle;
+}
+
+/* Bones that sit in their section's own flow, as the fields they stand in for do. */
+.settings-bones {
+  display: contents;
+}
+
+/* An empty field's bone, as wide as the field it stands in for. */
+@media (min-width: 761px) {
+  .settings-section-page .field > .bone-field {
+    max-width: var(--field-width-lg);
+  }
+}
+
+/* Bones for lines of text, a line each, with nothing collapsed between them. */
+.settings-lines {
+  display: flex;
+  flex-direction: column;
+}

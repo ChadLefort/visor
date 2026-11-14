@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { calendarsFixture } from './fixtures.test-utils';
+import { expectSectionStill, openHeldSection, rememberCounts } from './settings-layout.fixture';
 
 const trackOutline = (page: Page) =>
   page.evaluate(() => {
@@ -40,3 +41,36 @@ test('rings a switch’s track for keyboard focus, not for a click', async ({
   await expect(page.locator('.switch input').nth(1)).toBeFocused();
   expect(await trackOutline(page)).toBe('none');
 });
+
+for (const width of [1440, 390])
+  test(`the calendars load into a bone each, grouped by source, without a shift at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await rememberCounts(page, {
+      'calendars:pi': 1,
+      'calendars:home-assistant': 1,
+      'calendars:google': 2,
+    });
+
+    const release = await openHeldSection(
+      page,
+      openFixture,
+      'calendars',
+      (request) =>
+        new URL(request.url).pathname === '/api/calendar/calendars'
+          ? Response.json({ ...calendarsFixture, errors: [] })
+          : undefined,
+      { width },
+    );
+
+    const rows = page.locator('.calendar-settings-group li');
+
+    await expect(rows).toHaveCount(4);
+    await expectSectionStill(page, release, [
+      '.calendar-settings-group',
+      '.calendar-settings-group li',
+      '.select-trigger',
+    ]);
+    await expect(rows.filter({ hasText: 'Cave' })).toHaveCount(1);
+  });

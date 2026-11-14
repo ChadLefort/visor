@@ -5,7 +5,6 @@ import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { toast } from '@visor/ui/toast';
-import { Loading } from '@visor/ui/ui';
 import { type FC, type ReactNode, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
@@ -21,6 +20,7 @@ import {
   useRestartLinkedBackends,
   useSetLinkMaster,
 } from './link-hooks';
+import { LinkBones } from './LinkSkeleton';
 
 // The address other instances reach this one at; the Mac app's own page is only on this Mac.
 const pageAddress = () =>
@@ -390,7 +390,7 @@ export const LinkSettings: FC = () => {
         They share your profile and preferences, and send notifications to the one that leads.
       </p>
       {link.error && <ErrorNotice>{errorText(link.error)}</ErrorNotice>}
-      {!link.error && !view && <Loading label="Loading linked instances" />}
+      {!link.error && !view && <LinkBones />}
       {view?.linked === false && <Unlinked />}
       {view?.linked && <LinkedGroup view={view} />}
     </section>

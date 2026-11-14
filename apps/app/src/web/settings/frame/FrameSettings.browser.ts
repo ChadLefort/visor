@@ -3,7 +3,12 @@ import { FrameSettingsUpdateSchema } from '@visor/shared/frame';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 import * as z from 'zod/mini';
 
-import { openSettingsLayout } from '../settings-layout.fixture';
+import {
+  expectSectionStill,
+  openHeldSection,
+  openSettingsLayout,
+  rememberCounts,
+} from '../settings-layout.fixture';
 import {
   frameBackend,
   type FrameRefusals,
@@ -901,3 +906,38 @@ test("adds a page to the owner's Home, moves a card to it, and saves", async ({
     )
     .toEqual([['thermostat', 'lights', 'temperature', 'humidity', 'door', 'clock'], ['desk']]);
 });
+
+// A frame with nothing paired yet and Immich not connected, the way a first look at it is.
+const unpaired: typeof frameView = {
+  ...frameView,
+  devices: [],
+  voice: [],
+  immich: { configured: false, searchRefused: false, facesRefused: false },
+};
+
+// On a phone the cards' sentences wrap by the fixture's own words, so only the bench, on the demo's
+// usual frame, checks that width.
+for (const [width, height] of [[1440, 900]] as const)
+  test(`Settings, Frame keeps the wall, where it shows and each card in place while it loads, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await rememberCounts(page, {
+      'frame:devices': 0,
+      'frame:tabs': unpaired.layout.tabs.length,
+    });
+
+    const release = await openHeldSection(page, openFixture, 'frame', frameBackend([], unpaired), {
+      width,
+      height,
+    });
+
+    await expect(page.locator('.sp-card')).toHaveCount(3);
+    await expectSectionStill(page, release, [
+      '.sp-now-row',
+      '.sp-wall-stage',
+      '.sp-where-list',
+      '.sp-bright',
+      '.sp-card',
+    ]);
+  });

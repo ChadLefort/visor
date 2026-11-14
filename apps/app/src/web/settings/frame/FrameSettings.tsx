@@ -1,13 +1,15 @@
 import { FRAME_PAGE_PATH, type FrameSettingsView } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
 import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
+import { useRememberCounts } from '@/web/settings/remembered-counts';
+
 import { BrightnessCard } from './BrightnessCard';
 import { useFrameChange, useShownFrame } from './frame-save';
+import { FrameBones } from './FrameSkeleton';
 import { NightCard } from './NightCard';
 import { PhotosCard } from './PhotosCard';
 import { SaveState } from './SaveState';
@@ -20,6 +22,11 @@ import './frame-settings.css';
 const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {
   const live = useFrameStream();
   const change = useFrameChange();
+
+  useRememberCounts({
+    'frame:devices': view.devices.length,
+    'frame:tabs': view.layout.tabs.length,
+  });
 
   return (
     <>
@@ -62,7 +69,7 @@ export const FrameSettings: FC = () => {
         </Link>
         <PairFrame lan={settings.data?.lan ?? false} />
       </header>
-      {settings.isPending && <Loading label="Loading frame settings" />}
+      {settings.isPending && <FrameBones />}
       {settings.error && (
         <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
       )}

@@ -166,7 +166,8 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
   );
 };
 
-const Browser: FC = () => {
+/** Any signed-in browser, which is always somewhere the frame shows. */
+export const Browser: FC = () => {
   const { copied, copy } = useCopy();
 
   return (

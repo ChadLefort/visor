@@ -8,13 +8,14 @@ import { call, errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
-import { Loading } from '@visor/ui/ui';
 import { hc } from 'hono/client';
 import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { InstructionsApp } from '@/server/instructions/route';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { InstructionsSkeleton } from './InstructionsSkeleton';
+import { useRememberCounts } from './remembered-counts';
 import type { SectionProps } from './sections';
 
 const api = hc<InstructionsApp>('/api');
@@ -145,6 +146,16 @@ export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
     queryFn: ({ signal }) => call(api.instructions.$get(undefined, { init: { signal } })),
   });
 
+  useRememberCounts(
+    files.data &&
+      Object.fromEntries(
+        files.data.map((file) => [
+          `instructions:${file.name}:missing`,
+          Number(file.state === 'missing'),
+        ]),
+      ),
+  );
+
   // Either file's unsaved edit holds the page.
   const editing = useRef(new Set<InstructionsName>());
 
@@ -155,7 +166,13 @@ export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
     onEditingChange(editing.current.size > 0);
   };
 
-  if (files.isPending) return <Loading label="Loading instructions" rows={2} />;
+  if (files.isPending)
+    return (
+      <InstructionsSkeleton
+        files={Object.keys(SETTING_IDS) as InstructionsName[]}
+        about={(name) => ABOUT[name].description}
+      />
+    );
 
   const notice = files.error && (
     <ErrorNotice retry={() => void files.refetch()}>{errorText(files.error)}</ErrorNotice>

@@ -3,9 +3,11 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
-import { Loading } from '@visor/ui/ui';
 import { type FC, useId, useState } from 'react';
+
+import { useRememberCounts, useRememberedCount } from '@/web/settings/remembered-counts';
 
 import { ConnectionCode } from './ConnectionCode';
 import { useCreateExtensionCode, useExtensionPairings, useRevokeExtension } from './hooks';
@@ -59,10 +61,44 @@ const ConnectedExtension: FC<ExtensionProps> = ({ pairing }) => {
   );
 };
 
+// The extensions while they load, as many as last time: none, usually, which is a line saying so.
+const ExtensionBones: FC = () => {
+  const count = useRememberedCount('extensions', 0);
+
+  if (!count)
+    return (
+      <p {...skeleton('Loading connected extensions')}>
+        <Bone width="30%" />
+      </p>
+    );
+
+  return (
+    <ul className="settings-links" {...skeleton('Loading connected extensions')}>
+      {range(count).map((index) => (
+        <li key={index} className="settings-link">
+          <div className="settings-link-row">
+            <span className="settings-link-name settings-link-fill">
+              <strong>
+                <Bone width="40%" />
+              </strong>
+              <span className="settings-link-id">
+                <Bone width="60%" />
+              </span>
+            </span>
+            <Bone width={78} height="var(--control-height)" className="bone-box" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const ConnectedExtensions: FC = () => {
   const title = useId();
   const extensions = useExtensionPairings();
   const connected = extensions.data?.pairings.filter((pairing) => pairing.revokedAt === null);
+
+  useRememberCounts(connected && { extensions: connected.length });
 
   return (
     <section
@@ -71,7 +107,7 @@ const ConnectedExtensions: FC = () => {
       aria-labelledby={title}
     >
       <h3 id={title}>Connected extensions</h3>
-      {extensions.isPending && <Loading label="Loading connected extensions" />}
+      {extensions.isPending && <ExtensionBones />}
       {extensions.error && (
         <ErrorNotice retry={() => void extensions.refetch()}>
           {errorText(extensions.error)}

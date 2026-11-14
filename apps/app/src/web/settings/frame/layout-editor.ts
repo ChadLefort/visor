@@ -621,3 +621,10 @@ export const idleSentence = (seconds: number | undefined) => {
 /** The system a new server card shows: the first one the tab doesn't show yet, else the first. */
 export const nextSystem = (systems: readonly SystemName[], placed: readonly FrameCard[]) =>
   (systems.find((system) => !placed.some((card) => card.system === system.id)) ?? systems[0])?.id;
+
+/** How large everything on the frame is drawn. */
+export const SCALES = [
+  { id: 'compact', label: 'Compact' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'large', label: 'Large' },
+] as const;

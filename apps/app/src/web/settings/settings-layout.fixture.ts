@@ -124,6 +124,15 @@ export const expectSettingsDocumentStill = async (page: Page) => {
 
 type Box = [number, number, number, number];
 
+/** As if Settings' lists had loaded before with `counts` rows, as their bones remember. */
+export const rememberCounts = (page: Page, counts: Record<string, number>) =>
+  page.addInitScript(
+    (stored) => {
+      localStorage.setItem('visor:settings:counts', stored);
+    },
+    JSON.stringify({ state: { counts }, version: 1 }),
+  );
+
 /** The nav, the section's heading and its body's blocks, and any `more`, each box to the pixel. */
 export const sectionBoxes = (page: Page, more: readonly string[] = []) =>
   page.evaluate(
