@@ -1,0 +1,161 @@
+import { expect, mock, test } from 'bun:test';
+
+import type { DesktopApplication } from '../src/desktop/host';
+
+// A stand-in for Electrobun's native side: what the window loads, the rules it navigates by, and
+// the events the page and native code send it.
+type FakeView = {
+  id: number;
+  isRemoved: boolean;
+  loads: string[];
+  rules: string[][];
+  html: string[];
+  handlers: Map<string, ((event: unknown) => void)[]>;
+};
+
+const events = new Map<string, ((event: unknown) => void)[]>();
+const windows: { options: Record<string, unknown>; webview: FakeView }[] = [];
+
+const emit = (
+  handlers: Map<string, ((event: unknown) => void)[]>,
+  name: string,
+  event: unknown,
+) => {
+  for (const handler of handlers.get(name) ?? []) handler(event);
+};
+
+const listen =
+  (handlers: Map<string, ((event: unknown) => void)[]>) =>
+  (name: string, handler: (event: unknown) => void) => {
+    handlers.set(name, [...(handlers.get(name) ?? []), handler]);
+  };
+
+class BrowserWindow {
+  ptr = null;
+  webview: FakeView & Record<string, unknown>;
+
+  constructor(options: Record<string, unknown>) {
+    const view: FakeView = {
+      id: windows.length + 1,
+      isRemoved: false,
+      loads: [],
+      rules: [],
+      html: [],
+      handlers: new Map(),
+    };
+
+    this.webview = Object.assign(view, {
+      on: listen(view.handlers),
+      loadURL: (url: string) => view.loads.push(url),
+      loadHTML: (html: string) => view.html.push(html),
+      setNavigationRules: (rules: string[]) => view.rules.push(rules),
+      executeJavascript: () => {},
+    });
+    windows.push({ options, webview: view });
+  }
+
+  setWindowButtonPosition() {}
+  on() {}
+  unminimize() {}
+  show() {}
+  activate() {}
+  hide() {}
+  isFullScreen() {
+    return false;
+  }
+  setFullScreen() {}
+}
+
+mock.module('electrobun/main', () => ({
+  default: { events: { on: listen(events), off: () => {} } },
+  ApplicationMenu: { setApplicationMenu: () => {}, on: () => {} },
+  BrowserWindow,
+  Session: { fromPartition: () => ({ clearStorageData: () => {} }) },
+  Utils: { quit: () => true, openExternal: () => true, showMessageBox: async () => ({}) },
+}));
+
+const { createElectrobunHost } = await import('./electrobun-host');
+const { attachDesktopHost } = await import('../src/desktop/host');
+
+const origin = 'http://127.0.0.1:3141';
+const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
+const server = { name: 'Server', url: 'https://server.example.com:3443' };
+
+const application = (): DesktopApplication => ({
+  origin,
+  claimSession: async () => ({ claim: 'a'.repeat(64) }),
+  rejectNewRequests: () => {},
+  close: async () => {},
+});
+
+// The page's bridge token, as the preload hands it to this computer's page.
+const homeToken = (options: Record<string, unknown>) => {
+  const preload = String(options.preload);
+  const token = /home \? "([a-f0-9]{64})"/.exec(preload)?.[1];
+
+  if (!token) throw new Error('The preload carries no bridge token.');
+
+  return token;
+};
+
+const loaded = (view: FakeView, url: string) =>
+  emit(view.handlers, 'dom-ready', { data: { detail: url } });
+
+const switchTo = (view: FakeView, token: string, url: string) =>
+  emit(events, `host-message-${view.id}`, {
+    data: { detail: { token, kind: 'switch', payload: url } },
+  });
+
+// The ways the window comes up: a cold start shows the launch page before the backend answers;
+// with the backend already running, it can answer before the launch page has even loaded.
+const launches = {
+  'a cold start': async (view: FakeView, start: () => void) => {
+    loaded(view, 'about:blank');
+    start();
+  },
+  'a backend already running': async (_view: FakeView, start: () => void) => {
+    start();
+  },
+  // The window hidden and shown again from the Dock, then the page reloaded, keep what it had.
+  'a reopen from the Dock and a reload': async (view: FakeView, start: () => void) => {
+    start();
+    await Promise.resolve();
+    loaded(view, `${origin}/`);
+    emit(events, 'reopen', {});
+  },
+};
+
+test.each(Object.entries(launches))(
+  'after %s, the window switches to each instance and back home',
+  async (_name, launch) => {
+    const { promise, resolve } = Promise.withResolvers<DesktopApplication>();
+
+    attachDesktopHost(
+      { setup: { origin, instances: [tower, server] }, application: promise },
+      createElectrobunHost(),
+    );
+
+    const { options, webview } = windows.at(-1) ?? { options: {}, webview: undefined };
+
+    if (!webview) throw new Error('No window opened.');
+
+    await launch(webview, () => resolve(application()));
+    await promise;
+    await Promise.resolve();
+    loaded(webview, `${origin}/`);
+
+    const token = homeToken(options);
+
+    switchTo(webview, token, tower.url);
+    switchTo(webview, token, server.url);
+
+    expect(webview.loads).toEqual([`${origin}/`, `${tower.url}/`, `${server.url}/`]);
+    // The rules the app's page navigates by name every instance.
+    expect(webview.rules.at(-1)).toEqual([
+      '^*',
+      `${origin}/*`,
+      `${tower.url}/*`,
+      `${server.url}/*`,
+    ]);
+  },
+);
