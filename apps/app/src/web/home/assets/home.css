@@ -28,6 +28,24 @@
 .home-summary > .bone {
   margin-inline: auto;
 }
+/* A column, so its two lines' bones keep each line's height rather than sharing a margin. */
+.home-summary:has(> .bone) {
+  display: flex;
+  flex-direction: column;
+}
+/* Its usual words fit one line wherever the screen is wider than a phone's. On a phone they wrap to
+   two, so the line holds two, loading or loaded, and the cards under it never move. */
+@media (min-width: 480px) {
+  .home-summary > .bone + .bone {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .home-summary,
+  .home-summary:empty {
+    min-height: calc(2 * round(up, 1.6em, 1px));
+  }
+}
 /* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
 .home-summary > svg {
   margin-inline-end: var(--space-2);

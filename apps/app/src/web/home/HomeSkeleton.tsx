@@ -75,8 +75,10 @@ const TodosBones: FC = () => (
 export const HomeSkeleton: FC = () => (
   <>
     <WeatherBone />
+    {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
     <p className="home-summary" aria-hidden="true" data-skeleton="">
       <Bone width="15em" />
+      <Bone width="11em" />
     </p>
     <div className="home-cards" {...skeleton('Loading Home')}>
       <HomeCard title="Needs you" icon={ShieldCheck}>
