@@ -318,3 +318,39 @@ export const sidebarCrowdedTicket: Ticket = {
   summary: `Approve the reconciliation plan for ${LONG}`,
   status: 'approval',
 };
+
+/**
+ * The dashboard the page shows, as its search asks: `empty`, `many`, `archived`, `calendar`, `stale`,
+ * `working`, `crowded`.
+ */
+export const sidebarRoutesData = (params: URLSearchParams) => {
+  const empty = params.has('empty');
+
+  const tickets = params.has('many')
+    ? Array.from({ length: 30 }, (_, index) => ({
+        ...sidebarRouteDashboard.tickets[0],
+        key: `local-approval-${index}`,
+        summary: `Approval ${index + 1}`,
+      }))
+    : sidebarRouteDashboard.tickets;
+
+  const working = params.has('working') ? sidebarWorkingProjects.chats : [];
+  const crowded = params.has('crowded');
+
+  return {
+    ...sidebarRouteDashboard,
+    tickets: empty ? [] : [...(crowded ? [sidebarCrowdedTicket] : []), ...tickets],
+    chats: empty
+      ? []
+      : [
+          ...(sidebarRouteDashboard.chats ?? []),
+          ...working,
+          ...(crowded ? sidebarCrowded.chats : []),
+        ],
+    archivedCount: empty ? 0 : sidebarArchived(params).length,
+    ...(params.has('working') ? { projects: sidebarWorkingProjects.projects } : {}),
+    ...(crowded ? { projects: sidebarCrowded.projects, pins: sidebarCrowded.pins } : {}),
+    ...(params.has('calendar') ? sidebarCalendar(Date.now()) : {}),
+    ...(params.has('stale') ? { needDismissals: [staleDismissal] } : {}),
+  };
+};

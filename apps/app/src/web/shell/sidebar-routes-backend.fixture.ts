@@ -4,8 +4,15 @@ import {
   sidebarArchived,
   sidebarLinkedItems,
   sidebarRouteDashboard,
+  sidebarRoutesData,
   staleDismissal,
 } from './sidebar-routes-data.fixture';
+
+// The linked instances as the server sends them, where a ticket carries no kind.
+const linkedOnTheWire = sidebarLinkedItems.map(({ instance, items }) => ({
+  instance,
+  items: items.map(({ kind: _, ...item }) => item),
+}));
 
 const TITLE = /^\/api\/tickets\/([^/]+)\/title$/;
 
@@ -18,11 +25,18 @@ const renamedDashboard = (titles: ReadonlyMap<string, string>) => ({
   })),
 });
 
+type Held = {
+  /** Answers the dashboard, as `query` shapes it, once this settles, for a page that reads it. */
+  held?: Promise<void>;
+  /** Answers the linked instances once this settles. */
+  linkedHeld?: Promise<void>;
+};
+
 /**
  * The backend behind the sidebar routes page for `query`'s options: it renames chats, archives,
  * keeps dismissals and lists linked instances, recording what each save asked for.
  */
-export const sidebarRoutesBackend = (query = '') => {
+export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}) => {
   const params = new URLSearchParams(query);
   const titles = new Map<string, string>();
 
@@ -81,8 +95,13 @@ export const sidebarRoutesBackend = (query = '') => {
     if (request.method === 'GET' && path === '/api/dashboard' && titles.size)
       return Response.json(renamedDashboard(titles));
 
+    if (request.method === 'GET' && path === '/api/dashboard' && held)
+      return held.then(() => Response.json(sidebarRoutesData(params)));
+
     if (request.method === 'GET' && path === '/api/link/now')
-      return Response.json(params.has('empty') ? [] : sidebarLinkedItems);
+      return (linkedHeld ?? Promise.resolve()).then(() =>
+        Response.json(params.has('empty') ? [] : linkedOnTheWire),
+      );
 
     if (path.startsWith('/api/'))
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });
