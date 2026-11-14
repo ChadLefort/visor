@@ -29,10 +29,8 @@ const FALLBACK: Downloads = {
 
 /** A release's files, one per package; any it lacks fall back to the release page. */
 export const pickDownloads = (tag: string, assets: readonly Asset[]): Downloads => {
-  // The latest release still carries Team builds beside these; drop this once one without them is.
-  const current = assets.filter((asset) => !/team/i.test(asset.name));
   const find = (pattern: RegExp) =>
-    current.find((asset) => pattern.test(asset.name))?.browser_download_url ?? LATEST_RELEASE;
+    assets.find((asset) => pattern.test(asset.name))?.browser_download_url ?? LATEST_RELEASE;
 
   return {
     tag,
@@ -46,6 +44,7 @@ export const pickDownloads = (tag: string, assets: readonly Asset[]): Downloads 
 /**
  * The latest release's files, looked up while the site builds. Only with a GitHub token, which the
  * deploy provides: the repository is private, and tests and offline builds make no network calls.
+ * A repository with no release yet answers 404, and the links go to the release page.
  */
 export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise<Downloads> => {
   if (!token) return FALLBACK;
@@ -55,6 +54,7 @@ export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
   });
 
+  if (response.status === 404) return FALLBACK;
   if (!response.ok) throw new Error(`Couldn't look up the latest release: ${response.status}`);
 
   const release = (await response.json()) as { tag_name: string; assets: Asset[] };

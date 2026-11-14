@@ -11,7 +11,7 @@ The app never asks which visor it has. It asks what that visor offers, through `
 ```json
 {
   "version": 1,
-  "cli": { "id": "personal", "name": "Visor", "version": "1.0.0" },
+  "cli": { "id": "personal", "name": "Visor", "version": "0.1.0" },
   "capabilities": ["workspaces", "environment-check"]
 }
 ```

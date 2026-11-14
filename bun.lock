@@ -17,7 +17,7 @@
     },
     "apps/app": {
       "name": "@visor/app",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "dependencies": {
         "@codemirror/commands": "6.11.1",
         "@codemirror/lang-markdown": "6.5.2",
@@ -158,7 +158,7 @@
     },
     "apps/cli": {
       "name": "@visor/cli",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "bin": {
         "visor": "./dist/visor",
       },
@@ -240,7 +240,7 @@
     },
     "packages/brand": {
       "name": "@visor/brand",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@visor/shared": "workspace:*",
       },
@@ -276,7 +276,7 @@
     },
     "packages/design-system": {
       "name": "@visor/design-system",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@visor/shared": "workspace:*",
         "@visor/ui": "workspace:*",
@@ -284,7 +284,7 @@
     },
     "packages/editor": {
       "name": "@visor/editor",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@codemirror/autocomplete": "6.20.4",
         "@codemirror/commands": "6.11.1",
@@ -326,7 +326,7 @@
     },
     "packages/shared": {
       "name": "@visor/shared",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@internationalized/date": "3.12.4",
         "escape-string-regexp": "5.0.0",
@@ -335,7 +335,7 @@
     },
     "packages/testing": {
       "name": "@visor/testing",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@internationalized/date": "3.12.4",
         "@playwright/test": "1.65.1",
@@ -351,7 +351,7 @@
     },
     "packages/ui": {
       "name": "@visor/ui",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@internationalized/date": "3.12.4",
         "@tanstack/react-form": "1.33.5",
