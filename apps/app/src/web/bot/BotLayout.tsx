@@ -41,7 +41,7 @@ const useBotSummary = () => {
     loaded: Boolean(dashboard),
     discord: discordState(dashboard?.discord),
     home: homeState(dashboard?.homeAssistant),
-    crons: crons.length,
+    crons: dashboard ? crons.length : undefined,
     on: crons.filter((cron) => cron.enabled).length,
     memories: memory ? entriesOf(memory.user).length + entriesOf(memory.memory).length : undefined,
   };
@@ -64,23 +64,44 @@ const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
       {/* Until the dashboard loads, "not set up" and "no crons" would be wrong, so they hold their place. */}
       <li data-state={summary.discord.state}>
         <DiscordIcon size={16} />
-        {summary.loaded ? summary.discord.label : <Bone width={120} />}
+        {summary.loaded ? summary.discord.label : <Bone width={113} />}
       </li>
+      {/* Until the dashboard says, Home Assistant counts as set up, as an owner who has it has it. */}
+      {!summary.loaded && (
+        <li>
+          <HomeAssistantIcon size={16} />
+          <Bone width={169} />
+        </li>
+      )}
       {summary.home && (
         <li data-state={summary.home.state}>
           <HomeAssistantIcon size={16} />
           {summary.home.label}
         </li>
       )}
-      <li>{summary.loaded ? cronLabel(summary) : <Bone width={90} />}</li>
-      {summary.memories !== undefined && (
-        <li>
-          {summary.memories} {summary.memories === 1 ? 'memory' : 'memories'}
-        </li>
-      )}
+      <li>{summary.loaded ? cronLabel(summary) : <Bone width={93} />}</li>
+      <li>
+        {summary.memories === undefined ? (
+          <Bone width={74} />
+        ) : (
+          `${summary.memories} ${summary.memories === 1 ? 'memory' : 'memories'}`
+        )}
+      </li>
     </ul>
   </header>
 );
+
+// A count holds a badge's place until it loads, and none shows for nothing.
+const TabCount: FC<{ count: number | undefined }> = ({ count }) => {
+  if (count === undefined)
+    return (
+      <span className="bot-tab-count">
+        <Bone width="1ch" />
+      </span>
+    );
+
+  return count ? <span className="bot-tab-count">{count}</span> : null;
+};
 
 const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
   const tabs = [
@@ -108,7 +129,7 @@ const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
         >
           <tab.icon size={16} aria-hidden="true" />
           {tab.label}
-          {'count' in tab && tab.count ? <span className="bot-tab-count">{tab.count}</span> : null}
+          {'count' in tab && <TabCount count={tab.count} />}
         </Link>
       ))}
     </nav>
