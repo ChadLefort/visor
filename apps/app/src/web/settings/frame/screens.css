@@ -668,3 +668,11 @@
 .se-add-page {
   align-self: flex-start;
 }
+
+/* Loading lines, a line each with nothing collapsed between them, as wide as their row leaves. */
+.se-skeleton-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}

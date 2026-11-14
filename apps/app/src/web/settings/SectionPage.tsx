@@ -36,12 +36,16 @@ export const SectionPage: FC = () => {
   const id = useParams({ strict: false, select: (params) => params.section });
   const setting = useSearch({ strict: false, select: (search) => search.setting });
   const draft = use(SettingsDraftContext);
-  const section = useVisibleSections().find((item) => item.id === id);
+  const { sections, pending } = useVisibleSections();
+  const section = sections.find((item) => item.id === id);
   const root = useRef<HTMLElement>(null);
 
   useFocusSetting(root, setting, draft ? section?.id : undefined);
 
   if (!draft) return null;
+
+  // A section that waits on a read isn't missing until the read says so.
+  if (!section && pending) return null;
 
   if (!section)
     return <Empty title="Not available here">This section is only in the Mac app.</Empty>;

@@ -28,7 +28,7 @@ type SettingsWorkspaceProps = { session: Session };
  */
 const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
   const settings = useSettings();
-  const sections = useVisibleSections();
+  const { sections } = useVisibleSections();
   const phone = useIsMobile();
   const open = useParams({ strict: false, select: (params) => params.section });
   const [query, setQuery] = useState('');
@@ -85,7 +85,7 @@ const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
 /** `/settings`: the list on a phone, and the first section anywhere else. */
 export const SettingsIndex: FC = () => {
   const phone = useIsMobile();
-  const [first] = useVisibleSections();
+  const [first] = useVisibleSections().sections;
 
   if (phone || !first) return null;
 

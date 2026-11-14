@@ -355,9 +355,15 @@ const PAGES: PageDefinition[] = [
   {
     name: 'frame screens',
     path: '/settings/frame/screens',
-    // It shows the startup screen until its read lands, rather than the settings around it.
-    ready: '.full-loading, .settings-page',
-    parts: { 'top bar': '.se-bar' },
+    // A page of its own, without the settings around it.
+    ready: '.se-page',
+    parts: {
+      'top bar': '.se-bar',
+      strip: '.se-strip',
+      'add panel': '.se-add-panel',
+      frame: '.se-center .frame-stage-frame',
+      picked: '.se-picked',
+    },
   },
 ];
 

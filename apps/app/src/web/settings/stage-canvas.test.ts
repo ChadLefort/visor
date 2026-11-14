@@ -3,18 +3,16 @@ import { expect, it } from 'bun:test';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
 import {
-  ADD_NODE,
   canvasEdges,
-  canvasHeight,
   canvasNodes,
   connectedStages,
   HANDLE,
   linePath,
   readNodeChanges,
-  stagePlaces,
   tabStop,
   withoutLine,
 } from './stage-canvas';
+import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import {
   addStage,
   placeStages,
