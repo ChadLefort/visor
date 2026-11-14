@@ -186,6 +186,8 @@ for (const width of [1280, 390]) {
       await expect(page.locator('body')).toContainText('Fixture refused comment');
       await expect(page.locator('.feed-card .avatar-image')).toHaveCount(0);
       await expect(page.locator(COMPOSER)).toHaveText('A real author, not the PR author');
+      // On a phone the toast sits over the composer's buttons, so it's closed before trying again.
+      await page.locator('.toast-close').click();
       f.refuse(false);
       await page.locator(SUBMIT).click();
       await expect(

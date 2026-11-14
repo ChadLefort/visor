@@ -13,6 +13,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { DashboardSearchSchema } from '@/web/router/search';
@@ -83,6 +84,7 @@ if (container) {
     <PreferencesProvider>
       <QueryClientProvider client={client}>
         <RouterProvider router={router} />
+        <Toasts />
       </QueryClientProvider>
     </PreferencesProvider>,
   );
