@@ -24,6 +24,7 @@ mock.module('./build', () => ({
 mock.module('./micro', () => ({ runMicroBenchmarks: async () => ({ metrics: [] }) }));
 mock.module('./endpoints', () => ({ measureEndpoints: async () => [] }));
 mock.module('./frame', () => ({ measureFrame: async () => [] }));
+mock.module('./backend', () => ({ measureBackend: async () => [] }));
 mock.module('./visor', () => ({
   measureVisor: async () => {
     if (options.fail) throw new Error('later group failed');

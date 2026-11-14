@@ -77,6 +77,45 @@ test('startup attaches the injected native host only after the owned application
   expect(f.reports).toEqual([]);
 });
 
+test('the native host loads while the backend starts, not after it answers', async () => {
+  const f = fixture();
+  const loadNative = f.dependencies.loadNative;
+  let nativeLoading = false;
+
+  f.dependencies.loadNative = () => {
+    nativeLoading = true;
+
+    return loadNative();
+  };
+  f.dependencies.startApplication = async () => {
+    f.calls.push(nativeLoading ? 'start while native loads' : 'start alone');
+
+    return f.application;
+  };
+
+  expect(await startDesktop(f.dependencies)).toBe(true);
+  expect(f.calls).toEqual(['start while native loads', 'window', 'ready']);
+});
+
+test('a native host that failed to load early is loaded again to report a failed start', async () => {
+  const f = fixture();
+  const loadNative = f.dependencies.loadNative;
+  let loads = 0;
+
+  f.dependencies.loadNative = async () => {
+    loads += 1;
+
+    if (loads === 1) throw new Error('fixture native failure');
+
+    return loadNative();
+  };
+
+  expect(await startDesktop(f.dependencies)).toBe(false);
+  expect(f.calls).toEqual(['start', 'gate', 'close']);
+  expect(f.reports).toHaveLength(1);
+  expect(loads).toBe(2);
+});
+
 test('startup reports a static native error without leaking details or opening a window', async () => {
   const f = fixture();
 

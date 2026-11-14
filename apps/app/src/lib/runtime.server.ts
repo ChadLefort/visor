@@ -29,6 +29,7 @@ import { configureLogging } from '@/server/logging/logging';
 import { openApplication } from '@/server/runtime/application';
 import type { Config } from '@/server/runtime/config';
 import { type ApplicationOptions } from '@/server/runtime/options';
+import { logStartupTiming, markStartup } from '@/server/runtime/startup-timing';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);
@@ -553,11 +554,18 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
 
     const listener = await bind();
 
+    markStartup('listening');
+
     state.abort?.signal.throwIfAborted();
     await runtime.store.assertOwner();
     state.listenerBound = true;
 
-    if (state.backendRoot && !state.control) await startControl(runtime, state.backendRoot);
+    if (state.backendRoot && !state.control) {
+      await startControl(runtime, state.backendRoot);
+      markStartup('control socket');
+    }
+
+    logStartupTiming();
 
     return listener;
   } catch (error) {

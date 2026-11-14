@@ -17,7 +17,7 @@ Run from the repository root with Bun. The full bench builds this checkout into 
 | `bun run bench:report [--last N] [--history <file>]`           | Reads the last N SQLite runs, 10 by default, and prints metric trends. Missing or empty history prints a hint without creating a file. |
 | `bun run bench:nightly [--baseline <file>] [--history <file>]` | Full comparison with recording and compact output for a Visor cron.                                                                    |
 
-Groups for `--only` are `bundle,micro,endpoints,frame,visor,server,loads,stream,idle`. The `server` group also measures `render`; SQLite stores those as separate groups. `--record` works with `--only`; history shows gaps for groups that were not measured. A failed run still saves and records whatever groups completed. Source fingerprints hash tracked file names and contents, independently of staging and untracked files. Dirty or changing source is annotated and never discards the result.
+Groups for `--only` are `bundle,micro,endpoints,frame,visor,backend,server,loads,stream,idle`. The `server` group also measures `render`; SQLite stores those as separate groups. `--record` works with `--only`; history shows gaps for groups that were not measured. A failed run still saves and records whatever groups completed. Source fingerprints hash tracked file names and contents, independently of staging and untracked files. Dirty or changing source is annotated and never discards the result.
 
 ## Nightly on a quiet machine
 
@@ -53,7 +53,7 @@ CREATE INDEX IF NOT EXISTS metrics_name ON metrics(name, run_id);
 
 A database created before the CLI had one build also has an `edition` column in `runs`, which later runs leave empty.
 
-`grp` is `bundle`, `micro`, `endpoints`, `frame`, `visor`, `server`, `render`, `loads`, `stream` or `idle`, from the metric name prefix (`load:` becomes `loads`, `endpoint:` becomes `endpoints`). A metric past its budget is stored as regressed. `kind` retains the measurement kind used for tolerance. The SQLite `unit`, `value` and `baseline` mapping is:
+`grp` is `bundle`, `micro`, `endpoints`, `frame`, `visor`, `backend`, `server`, `render`, `loads`, `stream` or `idle`, from the metric name prefix (`load:` becomes `loads`, `endpoint:` becomes `endpoints`). A metric past its budget is stored as regressed. `kind` retains the measurement kind used for tolerance. The SQLite `unit`, `value` and `baseline` mapping is:
 
 | Result unit / kind                  | SQLite unit | Value and baseline conversion |
 | ----------------------------------- | ----------- | ----------------------------- |
@@ -119,6 +119,9 @@ All current metrics are lower-is-better. Time and heap increases can also come f
 | `bundle: total css`                                                    | Sum of all emitted client asset CSS; more shipped styles grows the total.                                                                                                                                                  |
 | `visor: --version`                                                     | Fastest of 27 warmed binary starts for version output in a throwaway HOME; eager imports or startup work slows it.                                                                                                         |
 | `visor: managed services`                                              | Fastest of 27 warmed binary starts to answer a managed-services JSON request; startup or service-discovery work slows it.                                                                                                  |
+| `backend: first start`                                                 | The daemon's start on a new throwaway profile, from its process to its control socket answering; creating a profile or anything a start does before listening slows it.                                                    |
+| `backend: start`                                                       | Fastest of seven daemon starts on that existing profile, from its process to its control socket answering, which is when the app opens its window; module loading or work done before listening slows it.                  |
+| `backend: first page`                                                  | Fastest whole response for the window's first page right after each of those starts; cold server rendering slows it.                                                                                                       |
 | `server: demo rss after seeding`                                       | The demo server's resident memory after a full collection once seeding goes quiet; bigger caches, retained seeding work or more eager imports grow it.                                                                     |
 | `server: /api/dashboard p50`                                           | Pooled median whole-response time for the dashboard read; more reads, serialization or payload work slows it.                                                                                                              |
 | `server: /api/dashboard p90`                                           | Pooled 90th-percentile whole-response time for the dashboard read; recurring stalls, contention or slow queries raise the tail.                                                                                            |

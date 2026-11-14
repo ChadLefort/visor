@@ -166,6 +166,10 @@ const launchWithPrivateLog = async (
   }
 };
 
+// The window opens once the backend answers, so a slow poll is time the owner waits; asking is a
+// file read and, once the record is there, one local socket request.
+const POLL_MS = 25;
+
 const waitForBackend = async (
   connect: typeof connectBackend,
   identity: { root: string; database: string },
@@ -180,7 +184,7 @@ const waitForBackend = async (
       return client;
     }
 
-    await Bun.sleep(100);
+    await Bun.sleep(POLL_MS);
   } while (Date.now() < deadline);
 
   throw new Error(

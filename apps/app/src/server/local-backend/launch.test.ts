@@ -326,7 +326,7 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
       dirname(executable),
       join(ownerHome, '.local/bin'),
       '/opt/homebrew/bin',
-      '/home/linuxbrew/.linuxbrew/bin',
+      ...(process.platform === 'linux' ? ['/home/linuxbrew/.linuxbrew/bin'] : []),
       '/usr/local/bin',
       join(ownerHome, '.bun/bin'),
       '/usr/bin',

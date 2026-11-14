@@ -12,6 +12,7 @@ import type { securityHeaders } from '@/lib/http/response.server';
 import type { PreparedLocalProfile } from '@/server/auth/profiles/prepared-profile';
 import type { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
 import type { framePageResponse } from '@/server/frame/page';
+import { markStartup } from '@/server/runtime/startup-timing';
 
 type DesktopStartOptions = { resourcesPath: string; profilePath: string };
 
@@ -235,6 +236,8 @@ export const startDesktopApplication = async (
     pathToFileURL(resolve(options.resourcesPath, DESKTOP_RUNTIME.ssr)).href,
   );
 
+  markStartup('server bundle');
+
   const state: DesktopState = { accepting: true, listener: undefined, pendingClaim: undefined };
   const rejectNewRequests = gateRequests(entry, state);
   let profile: PreparedLocalProfile | undefined;
@@ -243,12 +246,15 @@ export const startDesktopApplication = async (
   try {
     profile = await prepareProfile(entry, dependencies, options.profilePath, rejectNewRequests);
 
+    markStartup('profile');
+
     const config = profile.configuration;
     const origin = desktopOrigin(config);
 
     assertAccepting(state);
     transferred = true;
     await entry.startRuntime({ profile });
+    markStartup('app');
     assertRuntimeUnchanged(entry, config, origin);
     await entry.bindRuntimeListener(
       () =>
