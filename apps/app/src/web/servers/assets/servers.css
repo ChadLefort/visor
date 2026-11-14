@@ -298,6 +298,14 @@
   font-size: var(--text-sm);
   list-style: none;
 }
+/* A chart's reading or legend while it loads, centred on the title's line. */
+.server-chart-header > .bone {
+  align-self: center;
+}
+.server-chart-header > .server-legend-bone {
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
 .server-legend li::before {
   display: inline-block;
   width: 10px;

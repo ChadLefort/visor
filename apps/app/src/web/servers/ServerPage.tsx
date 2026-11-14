@@ -18,11 +18,11 @@ import { type ServerContainer } from '@visor/shared/integrations/beszel-system';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
+import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { LineChart, ServerMeter } from './charts';
+import { ChartSkeleton, LineChart, ServerMeter, ServerMeterSkeleton } from './charts';
 import { RangePicker } from './parts';
 import { serverOptions } from './queries';
 import { RANGE_SPANS } from './text';
@@ -223,14 +223,21 @@ const Containers: FC<{ containers: readonly ServerContainer[] }> = ({ containers
   );
 };
 
-const Header: FC<{ detail: ServerDetail; range: ServerRange }> = ({ detail, range }) => {
+// The name and the range, there from the first paint: the range is the page's own, and only the
+// name waits on Beszel.
+const Header: FC<{ id: string; name?: string; range: ServerRange }> = ({ id, name, range }) => {
   const navigate = useNavigate();
-  const { system } = detail;
 
   return (
     <header className="page-header">
       <div className="page-title">
-        <h1 id="server-title">{system.name}</h1>
+        <h1 id="server-title">
+          {name ?? (
+            <span className="skeleton-stack">
+              <Bone width={90} />
+            </span>
+          )}
+        </h1>
       </div>
       <RangePicker
         ranges={SERVER_RANGES}
@@ -238,7 +245,7 @@ const Header: FC<{ detail: ServerDetail; range: ServerRange }> = ({ detail, rang
         onChange={(next) =>
           void navigate({
             to: '/servers/$id',
-            params: { id: system.id },
+            params: { id },
             search: next === '1h' ? {} : { range: next },
           })
         }
@@ -246,6 +253,31 @@ const Header: FC<{ detail: ServerDetail; range: ServerRange }> = ({ detail, rang
     </header>
   );
 };
+
+// The page as it lands: the status line, the meters now and the four charts, their fixed names for
+// real. Swap and extra disks, and the containers, come in below their places.
+const ServerSkeleton: FC = () => (
+  <>
+    <p className="page-title-detail server-status" {...skeleton('Reading Beszel')}>
+      <Bone width={103} height={26} />
+      <Bone width={320} />
+    </p>
+    <section className="server-panel" aria-hidden="true" data-skeleton>
+      <h2>Now</h2>
+      <div className="server-now">
+        {['CPU', 'Memory', 'Disk'].map((label) => (
+          <ServerMeterSkeleton key={label} label={label} detail />
+        ))}
+      </div>
+    </section>
+    <div className="server-charts" aria-hidden="true" data-skeleton>
+      <ChartSkeleton title="CPU" />
+      <ChartSkeleton title="Memory" />
+      <ChartSkeleton title="Network" legend={254} />
+      <ChartSkeleton title="Disk I/O" legend={233} />
+    </div>
+  </>
+);
 
 /** One server: its readings now, its charts over the range and its containers. */
 export const ServerPage: FC = () => {
@@ -262,13 +294,13 @@ export const ServerPage: FC = () => {
           Servers
         </Link>
       </nav>
-      {server.isPending && <Loading label="Reading Beszel" rows={4} />}
+      <Header id={id} name={detail?.system.name} range={range} />
+      {server.isPending && <ServerSkeleton />}
       {server.error && (
         <ErrorNotice retry={() => void server.refetch()}>{errorText(server.error)}</ErrorNotice>
       )}
       {detail && (
         <>
-          <Header detail={detail} range={range} />
           <p className="page-title-detail server-status">
             <span className="server-pill" data-status={detail.system.status}>
               <span className="server-dot" aria-hidden="true" />

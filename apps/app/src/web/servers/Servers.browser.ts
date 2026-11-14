@@ -25,7 +25,10 @@ const openServers = async (
     change,
     systems,
     token = DEMO_BESZEL.token,
+    held,
   }: {
+    /** Holds every answer until it settles, to see the page while it loads. */
+    held?: Promise<void>;
     vim?: boolean;
     change?: (hub: ReturnType<typeof createDemoBeszel>) => void;
     systems?: DemoBeszelOptions['systems'];
@@ -43,7 +46,11 @@ const openServers = async (
 
   const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
 
-  await fakeBackend(page, (request) => api.fetch(request));
+  await fakeBackend(page, async (request) => {
+    await held;
+
+    return api.fetch(request);
+  });
   await openFixture(new URL('./Servers.fixture.tsx', import.meta.url), {
     search: `?route=${encodeURIComponent(route)}${vim ? '&vim' : ''}`,
   });
@@ -281,4 +288,124 @@ test('the cards fit a phone without scrolling sideways', async ({ page, openFixt
   });
 
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+type Box = [left: number, top: number, width: number, height: number];
+
+// Each part's box, to the pixel: every block of the page, and every card or chart.
+const boxes = (page: Page, rows: string) =>
+  page.evaluate((rowSelector) => {
+    const place = (selector: string): Box[] =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round) as Box;
+      });
+
+    return {
+      blocks: place('.servers-view > *'),
+      actions: place('.page-header > *, .page-actions > *'),
+      rows: place(rowSelector),
+    };
+  }, rows);
+
+const holding = async (
+  page: Page,
+  openFixture: Open,
+  route: string,
+  { width, systems }: { width: number; systems?: DemoBeszelOptions['systems'] },
+) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  await page.setViewportSize({ width, height: 900 });
+  await openServers(page, openFixture, route, { held, ...(systems ? { systems } : {}) });
+  await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  return release;
+};
+
+// Box by box, to within a pixel, as a subpixel edge can round either way.
+const expectSame = (loaded: Box[], loading: Box[]) => {
+  expect(loaded).toHaveLength(loading.length);
+  loaded.forEach((box, index) =>
+    box.forEach((value, side) =>
+      expect(Math.abs(value - (loading[index]?.[side] ?? Number.NaN))).toBeLessThanOrEqual(1),
+    ),
+  );
+};
+
+const settled = async (page: Page) => {
+  await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+};
+
+for (const width of [1280, 390]) {
+  test(`the overview's skeleton is the five cards, the count line and a warning, where each lands, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await holding(page, openFixture, '/servers/', { width });
+
+    try {
+      const loading = await boxes(page, '.server-card');
+
+      // The header's actions, Open Beszel's place among them, are there from the start.
+      await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
+      release();
+      await settled(page);
+      await expect(page.locator('.servers-notice')).toContainText("atlas's disk is 81% full");
+
+      const loaded = await boxes(page, '.server-card');
+
+      expect(loading.rows).toHaveLength(5);
+      expectSame(loaded.rows, loading.rows);
+      expectSame(loaded.blocks, loading.blocks);
+      expectSame(loaded.actions, loading.actions);
+    } finally {
+      release();
+    }
+  });
+
+  test(`a server's skeleton is its header, the meters and the four charts, each where it lands, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await holding(page, openFixture, '/servers/g1ad0s000000001', { width });
+
+    try {
+      const loading = await boxes(page, '.server-chart, .server-meter');
+
+      // The range is the page's own, so it's there before Beszel answers.
+      await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
+      release();
+      await settled(page);
+      await expect(page.getByRole('heading', { level: 1, name: 'GLaDOS' })).toBeVisible();
+
+      const loaded = await boxes(page, '.server-chart, .server-meter');
+
+      expect(loading.rows).toHaveLength(7);
+      expectSame(loaded.rows, loading.rows);
+      expectSame(loaded.blocks, loading.blocks);
+    } finally {
+      release();
+    }
+  });
+}
+
+test('with no systems, the skeleton never says so before Beszel answers', async ({
+  page,
+  openFixture,
+}) => {
+  const release = await holding(page, openFixture, '/servers/', { width: 1280, systems: [] });
+
+  try {
+    await expect(page.locator('.server-card')).toHaveCount(5);
+    await expect(page.getByText('No systems yet')).toHaveCount(0);
+    release();
+    await expect(page.getByRole('heading', { name: 'No systems yet' })).toBeVisible();
+    await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+  } finally {
+    release();
+  }
 });
