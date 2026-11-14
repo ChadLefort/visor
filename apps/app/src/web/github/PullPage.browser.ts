@@ -13,12 +13,16 @@ type Comment = { author: typeof author; body: string; createdAt: string };
 const COMPOSER = '.feed-composer .cm-content';
 const SUBMIT = '.feed-composer button[type=submit]';
 
-/** Opens the pull on a fake `gh` that records its reads and comments, and can refuse comments. */
+/**
+ * Opens the pull on a fake `gh` that records its reads and comments, and can refuse comments. Given
+ * `held`, the pull's read waits for it, and the page is left loading.
+ */
 const fixture = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
   comments: Comment[] = [],
   fields: Record<string, unknown> = {},
+  held?: Promise<void>,
 ) => {
   let reads = 0;
   let writes = 0;
@@ -64,8 +68,11 @@ const fixture = async (
   await fakeBackend(page, async (request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === '/api/github/pulls/fixture/ready/1')
+    if (path === '/api/github/pulls/fixture/ready/1') {
+      await held;
+
       return Response.json(await panel.readPull('fixture/ready', 1));
+    }
 
     if (path === '/api/github/pulls/fixture/ready/1/comments' && request.method === 'POST') {
       const body: unknown = await request.json();
@@ -95,8 +102,11 @@ const fixture = async (
   // The pull's link, which the page shows rather than follows.
   await fakeBackend(page, () => new Response('External PR fixture'), '**/external-github-fixture');
   await openFixture(new URL('./PullReady.fixture.tsx', import.meta.url));
-  await expect(page.locator('#pull-title')).toBeAttached();
-  await expect(page.locator(`${COMPOSER}[contenteditable=true]`)).toBeAttached();
+
+  if (!held) {
+    await expect(page.locator('#pull-title')).toBeAttached();
+    await expect(page.locator(`${COMPOSER}[contenteditable=true]`)).toBeAttached();
+  }
 
   return {
     reads: () => reads,
@@ -203,3 +213,73 @@ for (const width of [1280, 390]) {
     });
   });
 }
+
+const HEADER_PARTS = [
+  '.pull-header',
+  '.pull-header h1',
+  '.pull-header .page-actions',
+  '.pull-tabs',
+  '.page-columns',
+  '.feed > :first-child',
+  '.page-aside > :first-child',
+] as const;
+
+// Where each part of the page sits, rounded to the pixel.
+const places = (page: Page) =>
+  page.evaluate(
+    (parts) =>
+      parts.map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+
+        return box && [box.left, box.top, box.width, box.height].map(Math.round);
+      }),
+    HEADER_PARTS,
+  );
+
+for (const width of [1280, 390])
+  test(`the pull request lands where its skeleton stood: header, actions, tabs and the feed's top, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+
+    await page.setViewportSize({ width, height: 900 });
+
+    try {
+      await fixture(
+        page,
+        openFixture,
+        [{ author, body: 'Looks good once CI is green.', createdAt: '2026-11-01T11:00:00Z' }],
+        // A title as long as most, which a phone wraps onto a second line.
+        { title: 'Show saved carts on the account page', additions: 50, deletions: 14 },
+        promise,
+      );
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const loading = await places(page);
+      // Refresh, Ask Visor, GitHub and Review, each at its own size.
+      const bones = await page.locator('.pull-header .page-actions > *').count();
+
+      resolve();
+      await expect(page.locator('#pull-title')).toBeAttached();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      await expect(page.locator('.pull-header .page-actions > *')).toHaveCount(bones);
+
+      // The header, its title and actions and the tabs hold still; the columns, the feed's and the
+      // side column's first boxes start where they did, however long their content.
+      const loaded = await places(page);
+
+      expect(loaded.slice(0, 4)).toEqual(loading.slice(0, 4));
+      expect(loaded[4]?.slice(0, 3)).toEqual(loading[4]?.slice(0, 3));
+
+      const [feed, aside] = loaded.slice(5);
+
+      // On a phone the side column comes first, as long as the fixture's facts make it.
+      if (width > 760) expect(feed?.slice(0, 3)).toEqual(loading[5]?.slice(0, 3));
+
+      expect(aside?.slice(0, 3)).toEqual(loading[6]?.slice(0, 3));
+    } finally {
+      resolve();
+    }
+  });

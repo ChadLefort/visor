@@ -10,11 +10,10 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ExternalLink } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { DetailPageSkeleton } from '@/web/panels/PageSkeletons';
-
 import { ActionsRunLink } from './ActionsRunLink';
 import { CiStatusIcon } from './CiStatusIcon';
 import { logOptions, runOptions } from './queries';
+import { LogBone, RunSkeleton } from './RunSkeleton';
 import { StepLog } from './StepLog';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
@@ -77,7 +76,9 @@ const JobCard: FC<JobCardProps> = ({ job, repository, runId }) => {
         pending={
           job.state === 'running' ? (
             <p className="checks-note">The log is ready when the job finishes.</p>
-          ) : undefined
+          ) : (
+            <LogBone label="Reading the log" />
+          )
         }
         onOpen={() => setWanted(true)}
       />
@@ -149,7 +150,7 @@ export const RunPage: FC = () => {
         <span aria-hidden="true">/</span>
         <span>Run {id}</span>
       </nav>
-      {query.isPending && <DetailPageSkeleton label="Reading the run" feed={[1, 1, 1]} />}
+      {query.isPending && <RunSkeleton />}
       {query.error && (
         <ErrorNotice
           retry={() => {

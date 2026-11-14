@@ -27,12 +27,12 @@ import {
   PencilLine,
   Reply,
 } from 'lucide-react';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useLinkedProjectKeys } from '@/web/jira/useJiraBoard';
 import { FeedComposer } from '@/web/panels/FeedComposer';
 import { LinkedItems } from '@/web/panels/LinkedItems';
-import { DetailPageSkeleton } from '@/web/panels/PageSkeletons';
+import { CountBone } from '@/web/panels/PageSkeletons';
 import { useReplyBox } from '@/web/panels/useReplyBox';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 import { Markdown } from '@/web/shared/markdown/Markdown';
@@ -50,6 +50,7 @@ import { GuidedReviewButton, PullFiles, ThreadComments } from './PullFiles';
 import { PullLabels } from './PullLabels';
 import { PullMerge } from './PullMerge';
 import { PullReadyButton, PullStatusMenu } from './PullReady';
+import { PullSkeleton } from './PullSkeleton';
 import { PullStack } from './PullStack';
 import { PullTicket } from './PullTicket';
 import { github, pullDiffOptions, pullOptions, pullParam } from './queries';
@@ -302,31 +303,30 @@ const PullCrumbs: FC<{ route: PullRoute }> = ({ route }) => (
   </nav>
 );
 
-// The page as it opens, with the open tab's own shape: its diff or its checks.
+// The open tab's own shape while the pull request loads: its diff or its checks.
+const PANEL_SKELETONS: Partial<Record<PullTab, ReactNode>> = {
+  files: (
+    <div className="pull-panel-frame pull-files diff-dialog">
+      <DiffSkeleton label="Reading the diff" />
+    </div>
+  ),
+  checks: (
+    <div className="pull-panel-frame">
+      <div className="pull-panel checks-dialog pull-checks">
+        <header className="checks-heading">
+          <div>
+            <h2>Checks</h2>
+          </div>
+        </header>
+        <ChecksSkeleton label="Reading checks" />
+      </div>
+    </div>
+  ),
+};
+
+// The page as it opens, with the open tab's own shape: its conversation, diff or checks.
 const PullPageSkeleton: FC<{ route: PullRoute; tab: PullTab }> = ({ route, tab }) => (
-  <DetailPageSkeleton
-    label="Reading the pull request"
-    tabs={<PullTabs route={route} tab={tab} />}
-    aside={['Review', 'Checks', 'Merge']}
-  >
-    {tab === 'files' && (
-      <div className="pull-panel-frame pull-files diff-dialog">
-        <DiffSkeleton label="Reading the diff" />
-      </div>
-    )}
-    {tab === 'checks' && (
-      <div className="pull-panel-frame">
-        <div className="pull-panel checks-dialog pull-checks">
-          <header className="checks-heading">
-            <div>
-              <h2>Checks</h2>
-            </div>
-          </header>
-          <ChecksSkeleton label="Reading checks" />
-        </div>
-      </div>
-    )}
-  </DetailPageSkeleton>
+  <PullSkeleton tabs={<PullTabs route={route} tab={tab} />}>{PANEL_SKELETONS[tab]}</PullSkeleton>
 );
 
 export const PullPage: FC = () => {
@@ -378,7 +378,7 @@ export const PullPage: FC = () => {
             onReview={() => setReviewing(true)}
             chat={chat}
           />
-          <PullTabs route={route} tab={tab} data={data} fileCount={files.data?.length} />
+          <PullTabs route={route} tab={tab} data={data} files={files} />
           <PullTabPanel
             route={route}
             tab={tab}
@@ -506,12 +506,13 @@ const PullHeader: FC<PullHeaderProps> = ({
 type PullTabsProps = {
   route: PullRoute;
   tab: PullTab;
-  /** Left out while the pull request loads; the tabs work, just without their counts. */
+  /** Left out while the pull request loads; the tabs work, with bones for their counts. */
   data?: GithubPullDetail;
-  fileCount?: number;
+  /** The diff, which counts the files; left out while the pull request loads. */
+  files?: { data?: readonly unknown[]; isPending: boolean };
 };
 
-const PullTabs: FC<PullTabsProps> = ({ route, tab, data, fileCount }) => {
+const PullTabs: FC<PullTabsProps> = ({ route, tab, data, files }) => {
   const { owner, repo, number } = route;
   const { ref, stuck } = useStuck<HTMLElement>();
 
@@ -521,9 +522,22 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, fileCount }) => {
       label: 'Conversation',
       icon: MessageSquare,
       count: data?.comments.length,
+      reading: !data,
     },
-    { id: 'files', label: 'Files', icon: FileDiff, count: fileCount },
-    { id: 'checks', label: 'Checks', icon: ListChecks, count: data?.checks.length },
+    {
+      id: 'files',
+      label: 'Files',
+      icon: FileDiff,
+      count: files?.data?.length,
+      reading: files?.isPending ?? true,
+    },
+    {
+      id: 'checks',
+      label: 'Checks',
+      icon: ListChecks,
+      count: data?.checks.length,
+      reading: !data,
+    },
   ] as const;
 
   return (
@@ -560,6 +574,7 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, fileCount }) => {
             <Icon size={16} aria-hidden="true" />
             {item.label}
             {item.count !== undefined && <span className="subtle-count">{item.count}</span>}
+            {item.count === undefined && item.reading && <CountBone />}
           </Link>
         );
       })}
