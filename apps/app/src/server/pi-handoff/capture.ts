@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc, type ConversationId, type Harness } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';

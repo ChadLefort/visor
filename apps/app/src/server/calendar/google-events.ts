@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { type GoogleEventInput, GoogleEventInputSchema } from '@visor/shared/calendar-sources';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 

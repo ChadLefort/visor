@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
 import {
   type EditProjectDto,

@@ -83,18 +83,19 @@
     "e2e:visual:update": "bun run --cwd apps/app e2e:visual:update"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
+    "@playwright/test": "1.65.1",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",
     "@visor/testing": "workspace:*",
-    "oxlint-plugin-react-doctor": "0.9.22",
-    "playwright": "1.65.0",
+    "oxlint-plugin-react-doctor": "0.9.23",
+    "playwright": "1.65.1",
     "typescript": "7.1.0-beta",
     "zod": "4.6.7"
   },
   "overrides": {
     "d3-selection": "3.0.1",
-    "d3-zoom": "3.0.1"
+    "d3-zoom": "3.0.1",
+    "glob": "14.0.2"
   },
   "engines": {
     "bun": ">=1.4.4-0"

@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { withAbortSignal } from '@earendil-works/chord/context';
 import type { CronContext } from '@visor/shared/crons';
 import { type LinkedPlanning, planningEvent } from '@visor/shared/planning';

@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineDoc } from '@earendil-works/pi-durable';
 import type { HandOff, HandOffInput } from '@visor/shared/hand-offs';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
