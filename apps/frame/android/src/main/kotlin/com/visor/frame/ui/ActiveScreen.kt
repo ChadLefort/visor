@@ -102,6 +102,8 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private var pages: List<List<LayoutCard>> = emptyList()
   // Whether the cards were made under the area chips, on their narrower cells.
   private var underChips = false
+  // Whether its cards were made since the store last drew them.
+  private var unbound = true
   var layout: TabLayout = layout
     private set
 
@@ -157,6 +159,7 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   }
 
   private fun build() {
+    unbound = true
     pages = pagesNow()
     underChips = chipAreas().isNotEmpty()
     val cell = if (underChips) FrameCardRules.CHIPS_CELL_WIDTH else FrameLayoutContract.CELL
@@ -204,6 +207,12 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   override fun render(now: Long) {
     renderChips()
     for (card in cards) card.bind(now)
+    unbound = false
+  }
+
+  /** Draws the tab only when its cards are new: under a card opening over it, it's drawn already. */
+  fun renderIfNew(now: Long) {
+    if (unbound) render(now)
   }
 
   /** Whether the tab is on screen, which a camera card streams only while. */
@@ -584,7 +593,14 @@ class ActiveScreen(
     }
     camera.visible(next.detail?.kind == DetailKind.CAMERA && view.isShown)
     times?.built()
-    current()?.render(now)
+    // A card opening over the tab draws alone; the tab drew as it showed and with each update.
+    val card = cardOver(next.detail?.kind)
+    if (card != null) {
+      shownTab?.renderIfNew(now)
+      card.render(now)
+    } else {
+      current()?.render(now)
+    }
     times?.bound()
     times?.let { logWhenDrawn(view, it) }
     onShown()
@@ -609,10 +625,16 @@ class ActiveScreen(
     screen.detail?.kind == DetailKind.FAN -> fan
     screen.detail?.kind == DetailKind.SENSOR -> sensor
     screen.detail?.kind == DetailKind.MEDIA -> media
-    screen.detail?.kind == DetailKind.SHEET -> withCard(screen.tab?.let { screens[it] }, sheet)
-    TodayScreens.isModal(screen.detail?.kind) -> withCard(screen.tab?.let { screens[it] }, today.modal)
+    overTab(screen.detail?.kind) -> cardOver(screen.detail?.kind)?.let { card -> withCard(screen.tab?.let { screens[it] }, card) }
     screen.detail != null -> today.of(screen.detail?.kind)
     else -> screen.tab?.let { screens[it] }
+  }
+
+  /** The card a detail of this kind opens over the tab, or null for one that replaces it. */
+  private fun cardOver(kind: DetailKind?): TabView? = when {
+    kind == DetailKind.SHEET -> sheet
+    TodayScreens.isModal(kind) -> today.modal
+    else -> null
   }
 
   /** The tab on screen, whatever it shows. */

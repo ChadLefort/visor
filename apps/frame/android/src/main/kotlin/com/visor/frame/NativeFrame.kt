@@ -520,8 +520,9 @@ class NativeFrame(
     showingActive = true
     store.set(Key.NIGHT_NOW, null)
     slideshow.stop()
+    // Showing the tab drew it; the header, the notice and the question are drawn here.
     screen.showTab(screen.tabs().first(), times = times)
-    renderActive()
+    renderActive(cards = false)
     screen.view.visibility = View.VISIBLE
     idle.view.visibility = View.INVISIBLE
     screen.visible(true)
@@ -578,11 +579,12 @@ class NativeFrame(
     idle.render(now)
   }
 
-  private fun renderActive() {
+  /** The dashboard drawn again; `cards` off when showing its tab or detail just drew them. */
+  private fun renderActive(cards: Boolean = true) {
     val screen = active ?: return
     val now = System.currentTimeMillis()
     screen.renderHeader(now)
-    screen.current()?.render(now)
+    if (cards) screen.current()?.render(now)
     screen.renderNotice(now)
     screen.renderConfirm(true)
   }
