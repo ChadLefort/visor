@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { LRUCache } from 'lru-cache';
 
 export const abortable = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => {

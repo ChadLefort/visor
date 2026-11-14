@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { fromAbsolute, toCalendarDate } from '@internationalized/date';
 import {
   type CalendarEvent,

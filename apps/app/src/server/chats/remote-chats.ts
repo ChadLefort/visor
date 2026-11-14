@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
 import {
   LINK_CHATS_PATH,

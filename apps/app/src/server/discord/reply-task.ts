@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 

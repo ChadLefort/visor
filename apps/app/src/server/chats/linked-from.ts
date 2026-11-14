@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc, configure, type Conversation } from '@earendil-works/pi-durable';
 import {
   type LinkedChat,

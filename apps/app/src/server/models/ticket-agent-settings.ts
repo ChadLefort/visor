@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { configure, type Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/conversation';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';

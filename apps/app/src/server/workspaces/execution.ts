@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename, isAbsolute, relative } from 'node:path';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { isMissing } from '@visor/shared/fs-errors';
 import { ManagedRequests } from '@visor/shared/managed-protocol';
