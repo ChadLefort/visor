@@ -131,7 +131,8 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   ).toBeVisible();
   await expect(page.getByText('Working', { exact: true })).toBeVisible();
 
-  const messages = page.getByRole('log', { name: 'Conversation' }).getByRole('listitem');
+  // The conversation's own items, not those of a reply's lists.
+  const messages = page.getByRole('log', { name: 'Conversation' }).locator(':scope > li');
 
   await expect(messages).toHaveCount(4);
   await expect(messages.last()).toContainText('Setting it up for Monday to Friday now.');
@@ -147,6 +148,64 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   await page.getByRole('button', { name: 'Stop listening' }).tap();
   await expect(page.getByRole('button', { name: 'Talk about it' })).toBeVisible();
   await expect.poll(() => frame.calls.at(-1)?.path).toBe(`/chats/${FIXTURE_CHAT}/stop`);
+});
+
+test('a reply shows its markdown, and a tapped link its address on a card, going nowhere', async ({
+  page,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+  await page
+    .locator('.card.working')
+    .getByRole('button', { name: /Porch lights at sunset/ })
+    .tap();
+
+  const reply = page.locator('.chat-visor').first();
+
+  await expect(reply.locator('strong')).toHaveText('Home Assistant automation');
+  await expect(reply.locator('em')).toHaveText('on');
+  await expect(reply.locator('ol > li')).toHaveCount(2);
+  await expect(reply.locator('ol ul > li')).toHaveText('only on days someone is home');
+  await expect(reply.locator('code')).toHaveText('23:00');
+  expect(await reply.locator('code').evaluate((code) => getComputedStyle(code).fontFamily)).toMatch(
+    /JetBrains Mono/,
+  );
+  await expect(reply.getByRole('columnheader')).toHaveText(['When', 'Lights', 'Brightness']);
+  await expect(reply.getByRole('row')).toHaveCount(3);
+  expect(
+    await reply
+      .getByRole('cell', { name: '80%' })
+      .evaluate((cell) => getComputedStyle(cell).textAlign),
+  ).toBe('right');
+  await expect(reply.locator('blockquote')).toContainText('Sunset moves through the year');
+  // No markdown left showing as its characters.
+  expect(await reply.innerText()).not.toMatch(/\*\*|\| :--|^>|\]\(/m);
+
+  // Everything inside the reply's column; the table scrolls in place when it can't fit.
+  const [column, table] = await Promise.all([
+    reply.locator(':scope > div').boundingBox(),
+    reply.locator('table').boundingBox(),
+  ]);
+
+  expect((table?.x ?? 0) + (table?.width ?? 0)).toBeLessThanOrEqual(
+    (column?.x ?? 0) + (column?.width ?? 0),
+  );
+
+  const address = page.url();
+
+  await reply.getByRole('link', { name: 'the automation docs' }).tap();
+
+  const card = page.getByRole('dialog', { name: 'the automation docs' });
+
+  await expect(card.getByText('https://www.home-assistant.io/docs/automation/')).toBeVisible();
+  await expect(card.getByText(/no browser/)).toBeVisible();
+  expect(await targetsFit(page, '.modal-card')).toBe(true);
+  expect(page.url()).toBe(address);
+
+  await card.getByRole('button', { name: 'Close' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Read only here')).toBeVisible();
 });
 
 test("a question in Needs you opens its chat; a linked instance's opens without Talk", async ({
