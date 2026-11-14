@@ -46,6 +46,8 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({
   editable = true,
 }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
+  // None while the dashboard loads, when the list and the pick are bones.
+  const shown = projects.isPending ? undefined : (projects.data ?? []);
   // Like the Jira view, it only applies once a Jira token is set.
   const jira = useJiraSet();
 
@@ -61,16 +63,11 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({
       <p className="settings-section-description">
         The repositories chats, tickets and Board tasks work in, wherever they are on this computer.
       </p>
-      <ProjectList projects={projects.data} editable={editable} />
+      <ProjectList projects={shown} editable={editable} />
       <VisorInUse />
       <RefusedProjects />
       {jira && (
-        <JiraProjectSelect
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          projects={projects.data}
-        />
+        <JiraProjectSelect value={value} onChange={onChange} disabled={disabled} projects={shown} />
       )}
       <TextField
         className="field field-mono"

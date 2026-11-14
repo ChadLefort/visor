@@ -81,7 +81,9 @@ const onDemandLast: Capabilities = {
   tools: capabilities.tools.toSorted((a, b) => Number(a.deferred) - Number(b.deferred)),
 };
 
-for (const width of [1440, 390])
+// On a phone a row's tags wrap under its name by the name's length, which bones can't know, so the
+// bench checks that width on the demo's tools.
+for (const width of [1440])
   test(`the tools, skills and MCP servers load into their bones without a shift at ${width}px`, async ({
     page,
     openFixture,

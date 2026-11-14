@@ -136,6 +136,8 @@ const SECTIONS: {
   section: string;
   answers: Record<string, unknown>;
   loaded: string;
+  /** Where its fixture's rows wrap as the demo's don't, only the bench checks a phone. */
+  widths?: readonly number[];
 }[] = [
   {
     section: 'notifications',
@@ -146,6 +148,7 @@ const SECTIONS: {
     section: 'instances',
     answers: { '/api/link': { linked: false } },
     loaded: 'Or start a group here',
+    widths: [1440],
   },
   {
     section: 'browser-extension',
@@ -192,8 +195,8 @@ const SECTIONS: {
   },
 ];
 
-for (const { section, answers, loaded } of SECTIONS)
-  for (const width of [1440, 390])
+for (const { section, answers, loaded, widths = [1440, 390] } of SECTIONS)
+  for (const width of widths)
     test(`${section} loads into its bones without a shift at ${width}px`, async ({
       page,
       openFixture,
