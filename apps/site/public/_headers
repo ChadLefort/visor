@@ -4,6 +4,11 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Signal: search=yes, ai-train=yes, ai-input=yes
+  Link: </llms.txt>; rel="alternate"; type="text/plain"; title="llms.txt", </llms-full.txt>; rel="alternate"; type="text/plain"; title="llms-full.txt"
   Cache-Control: public, max-age=0, must-revalidate
 
 /_astro/*
@@ -13,3 +18,8 @@
 /docs/_astro/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+
+# The share card keeps its name between deploys, so previews pick up a new one within a day.
+/share-card.png
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

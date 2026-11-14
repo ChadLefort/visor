@@ -175,6 +175,51 @@ test('follows the system light or dark with Auto', async ({ page, openSite }) =>
   expect(errors).toEqual([]);
 });
 
+// What a search engine or a link preview reads, from the built pages themselves. The schema.org
+// data is a list, named here by the type of each entry at its top level.
+const headOf = async (page: Page) => {
+  const data = (await page.locator('script[type="application/ld+json"]').textContent()) ?? '';
+
+  return {
+    canonical: await page.locator('link[rel=canonical]').getAttribute('href'),
+    robots: await page.locator('meta[name=robots]').getAttribute('content'),
+    image: await page.locator('meta[property="og:image"]').getAttribute('content'),
+    card: await page.locator('meta[name="twitter:card"]').getAttribute('content'),
+    types: Array.from(
+      data.matchAll(/\{"@context":"https:\/\/schema\.org","@type":"(\w+)"/g),
+      (match) => match[1],
+    ),
+  };
+};
+
+test('tells search engines and link previews what each page is', async ({ page, site }) => {
+  await page.goto(site);
+  expect(await headOf(page)).toEqual({
+    canonical: 'https://visor.chadlefort.com/',
+    robots: 'index, follow, max-image-preview:large',
+    image: 'https://visor.chadlefort.com/share-card.png',
+    card: 'summary_large_image',
+    types: ['SoftwareApplication', 'WebSite'],
+  });
+
+  await page.goto(`${site}docs/install/macos/`);
+  expect(await headOf(page)).toEqual({
+    canonical: 'https://visor.chadlefort.com/docs/install/macos/',
+    robots: 'index, follow, max-image-preview:large',
+    image: 'https://visor.chadlefort.com/share-card.png',
+    card: 'summary_large_image',
+    types: ['TechArticle'],
+  });
+
+  // The share card and the crawler rules ship with the pages.
+  expect((await page.request.get(`${site}share-card.png`)).headers()['content-type']).toBe(
+    'image/png',
+  );
+  expect(await (await page.request.get(`${site}robots.txt`)).text()).toContain(
+    'Sitemap: https://visor.chadlefort.com/sitemap-index.xml',
+  );
+});
+
 test.describe('the docs', () => {
   test('highlight code blocks in the theme, framed, with a copy button that copies', async ({
     page,

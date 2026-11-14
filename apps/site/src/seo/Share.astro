@@ -1,0 +1,23 @@
+---
+import { ldJson, ROBOTS, SHARE_IMAGE } from './seo';
+
+type Props = {
+  /** What search engines read about the page, as schema.org objects. */
+  structuredData: object[];
+};
+
+const { structuredData } = Astro.props;
+---
+
+<!-- What every page shares: how to index it, its picture in a link preview, and the pages agents read. -->
+<meta name="robots" content={ROBOTS} />
+<meta property="og:image" content={SHARE_IMAGE.url} />
+<meta property="og:image:type" content={SHARE_IMAGE.type} />
+<meta property="og:image:width" content={String(SHARE_IMAGE.width)} />
+<meta property="og:image:height" content={String(SHARE_IMAGE.height)} />
+<meta property="og:image:alt" content={SHARE_IMAGE.alt} />
+<meta name="twitter:image" content={SHARE_IMAGE.url} />
+<meta name="twitter:image:alt" content={SHARE_IMAGE.alt} />
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt: agent reading list" />
+<link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full site content for agents" />
+<script is:inline type="application/ld+json" set:html={ldJson(structuredData)} />

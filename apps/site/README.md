@@ -24,6 +24,10 @@ Each scene's animation is a pure timeline (`factory-timeline.ts`, `needs-timelin
 
 `/llms.txt` is the agent reading list (llmstxt.org): a summary and links, the docs list taken from the root README. `/llms-full.txt` carries the README's Install, Run from a checkout, How it works and Docs sections in one file, with relative links made absolute. Both are built from the README (`src/agents/llms.ts`), so they never drift, and the page's head links them as alternates. The page's "Give this to your agent" section offers a one-line prompt, with the design system's copy button, that points an agent at `/llms.txt`.
 
+## Search and link previews
+
+`src/seo/` holds what search engines and link previews read. `Share.astro` goes in every page's head: how to index the page, the share card (`public/share-card.png`, 1200 by 630, drawn by `@visor/brand` and rebuilt with `bun run brand:build`), the agent pages as alternates and the page's schema.org data. The landing page describes Visor as a `SoftwareApplication` and the site as a `WebSite`; each docs page is a `TechArticle`, added in `src/docs/Head.astro` after the title, description and canonical address Starlight writes. `public/robots.txt` welcomes search engines, agents looking something up and crawlers gathering pages for models, so assistants can know what Visor is, and names the sitemap, which Starlight's sitemap integration builds. `public/_headers` says the same with `Content-Signal`.
+
 ## Themes
 
 The picker in the nav (`src/theme/`), the same one the docs' header shows, offers every theme Visor ships (`BUILT_IN_THEMES`) and Auto, which follows the system's light or dark mode, and draws the page in it through the app's own `themeCss` and theme sheet, so readable text, color scheme and shadows match the app. The choice lives in `@visor/ui/themes/site-theme`, shared with the [docs](#the-docs), and the draw goes into the app's theme cache (`THEME_CACHE`); `siteThemeScript` in the page's head draws it before the page paints on the next visit, Auto from the system's mode. The page's deeper bands and dot grid follow the theme; the app screenshots stay in One Dark.
