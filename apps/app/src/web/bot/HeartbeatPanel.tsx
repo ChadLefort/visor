@@ -17,7 +17,7 @@ import { errorText } from '@visor/ui/api';
 import { Button, IconButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, Lines, skeleton } from '@visor/ui/Skeleton';
+import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import type { FC, Key, ReactNode } from 'react';
@@ -38,6 +38,7 @@ import { DayPicker } from '@/web/shared/DayPicker';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { browserTimeZone } from '@/web/shared/time-zone';
 
+import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';
 import { VoiceModel } from './VoiceModel';
 
@@ -482,6 +483,120 @@ const RecentChecks: FC<{ beats: HeartbeatBeat[] }> = ({ beats }) => {
   );
 };
 
+const SwitchSkeleton: FC = () => <Bone width={36} height={20} />;
+
+// The switch and Check now as they land, with the status line still to come.
+const StatusSkeleton: FC = () => (
+  <div className="bot-card heartbeat-status" {...skeleton('Loading the heartbeat')}>
+    <span className="switch heartbeat-on">
+      <SwitchSkeleton />
+      <span className="heartbeat-on-label">
+        <strong>Message me on Discord</strong>
+        <span>
+          <Bone width={160} />
+        </span>
+      </span>
+    </span>
+    <Button className="button" isDisabled>
+      Check now
+    </Button>
+  </div>
+);
+
+const PACE = ['Check every', 'At most one message every'];
+
+// The form's fixed labels for real, with bones where the saved days, hours and choices go.
+const WhenSkeleton: FC = () => (
+  <section className="heartbeat-section">
+    {/* The time zone joins the title's line when it loads. */}
+    <h3>When</h3>
+    <div className="field">
+      <span className="field-label">Days</span>
+      <div className="day-picker">
+        {range(7).map((day) => (
+          <Bone key={day} height={34} className="bone-box" />
+        ))}
+      </div>
+    </div>
+    <div className="heartbeat-windows">
+      {/* A window's own box around a bone, so it's as tall as its time fields wherever it opens. */}
+      {[205, 195].map((width) => (
+        <span key={width} className="heartbeat-window">
+          <span className="date-input">
+            <Bone width={width} />
+          </span>
+        </span>
+      ))}
+      <Bone width={122} height="var(--control-height)" className="bone-box" />
+    </div>
+    <div className="heartbeat-pace">
+      {PACE.map((label) => (
+        <div key={label} className="field">
+          <span className="field-label">{label}</span>
+          <Bone height="var(--control-height)" className="bone-field" />
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+const WatchSkeleton: FC = () => (
+  <section className="heartbeat-section">
+    <h3>Watch</h3>
+    <div className="heartbeat-sources">
+      {SOURCES.map(({ id, label }) => (
+        <span key={id} className="switch heartbeat-source">
+          <span>{label}</span>
+          <SwitchSkeleton />
+        </span>
+      ))}
+    </div>
+  </section>
+);
+
+const ModelSkeleton: FC = () => (
+  <section className="heartbeat-section">
+    <div className="voice-model">
+      <div className="voice-model-picker">
+        <span className="voice-model-label">Model</span>
+        <Bone height="var(--control-height)" className="bone-field" />
+      </div>
+      <span className="switch voice-fast">
+        <span className="voice-fast-label">
+          <strong>Fast mode</strong>
+          <span>Answers sooner for about twice the usage, on models that have it.</span>
+        </span>
+        <SwitchSkeleton />
+      </span>
+    </div>
+  </section>
+);
+
+/** The heartbeat as it lands: the status bar, then the form, HEARTBEAT.md and its footer. */
+const HeartbeatSkeleton: FC = () => (
+  <>
+    <StatusSkeleton />
+    <div className="bot-card heartbeat" aria-hidden="true" data-skeleton>
+      <div className="heartbeat-settings">
+        <WhenSkeleton />
+        <WatchSkeleton />
+        <ModelSkeleton />
+        <section className="heartbeat-section">
+          <EditorSkeleton label="HEARTBEAT.md" lines={6} />
+        </section>
+      </div>
+      <footer className="bot-card-footer">
+        <Button className="button button-quiet" isDisabled>
+          Discard
+        </Button>
+        <Button className="button button-primary" isDisabled>
+          Save
+        </Button>
+      </footer>
+    </div>
+  </>
+);
+
 export const HeartbeatPanel: FC = () => {
   const heartbeat = useHeartbeat();
   const save = useSaveHeartbeat();
@@ -499,12 +614,7 @@ export const HeartbeatPanel: FC = () => {
         </div>
       </header>
       {heartbeat.error && <ErrorNotice>{errorText(heartbeat.error)}</ErrorNotice>}
-      {heartbeat.isPending && (
-        <div className="bot-card" {...skeleton('Loading the heartbeat')}>
-          <Bone width={220} />
-          <Lines count={3} />
-        </div>
-      )}
+      {heartbeat.isPending && <HeartbeatSkeleton />}
       {heartbeat.data && (
         <>
           <HeartbeatEditor
