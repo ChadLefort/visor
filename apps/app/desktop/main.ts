@@ -86,6 +86,8 @@ const started = await startDesktop({
   },
   startApplication,
   loadNative: () => import('./electrobun-host'),
+  onWindowSetup: () => clock.mark('window setup'),
+  onNativeLoaded: () => clock.mark('native code'),
   onWindow: () => clock.mark('window'),
   onLaunchShown: () => clock.mark('first frame'),
   onPageLoaded: (application) => {

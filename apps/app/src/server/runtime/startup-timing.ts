@@ -173,6 +173,13 @@ export const startupSummary = (recorded: StartupTiming) => {
   return { total: Math.round(before + previous), phases: phases.join(', ') };
 };
 
+/** When this start's control socket answered, in milliseconds since the epoch. */
+export const controlSocketReadyAt = () => {
+  const ready = timing.steps.find(([name]) => name === 'control socket')?.[1];
+
+  return ready === undefined ? undefined : performance.timeOrigin + ready;
+};
+
 /** Logs the start's steps once, from process start, before the exec too when the daemon had one. */
 export const logStartupTiming = () => {
   if (timing.logged) return;

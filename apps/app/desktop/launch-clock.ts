@@ -32,6 +32,7 @@ export const createLaunchClock = (started = launchStart(), now = () => Date.now(
     },
     timing: (): LaunchTiming => ({
       steps: [...steps],
+      launchedAt: Math.round(started),
       ...(loginShell === undefined ? {} : { loginShell }),
     }),
   };

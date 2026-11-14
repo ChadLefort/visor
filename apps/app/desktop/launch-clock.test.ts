@@ -32,5 +32,6 @@ test('each step keeps its first time since the launch started', () => {
       ['window', 300],
     ],
     loginShell: 640,
+    launchedAt: 1000,
   });
 });

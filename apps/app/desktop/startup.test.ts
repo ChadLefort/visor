@@ -126,3 +126,20 @@ test('window creation failure reports the failed start before the application st
   expect(f.calls).toEqual(['setup']);
   expect(f.reports).toHaveLength(1);
 });
+
+// The launch line names what sits before the window, so a slow one shows on the owner's Mac.
+test('startup says when the window setup and native code are ready, before the window', async () => {
+  const f = fixture();
+
+  expect(
+    await startDesktop({
+      ...f.dependencies,
+      onWindowSetup: () => f.calls.push('setup read'),
+      onNativeLoaded: () => f.calls.push('native loaded'),
+      onWindow: () => f.calls.push('window shown'),
+    }),
+  ).toBe(true);
+  expect(f.calls.indexOf('setup read')).toBeLessThan(f.calls.indexOf('window'));
+  expect(f.calls.indexOf('native loaded')).toBeLessThan(f.calls.indexOf('window'));
+  expect(f.calls.indexOf('window')).toBeLessThan(f.calls.indexOf('window shown'));
+});

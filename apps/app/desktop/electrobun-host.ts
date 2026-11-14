@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { ViewId } from '@visor/shared/views';
 import Electrobun, { ApplicationMenu, BrowserWindow, Session, Utils } from 'electrobun/main';
@@ -40,7 +41,7 @@ import { createMacPermissions } from './mac-permissions';
 import { loadDesktopNotifications } from './notifications';
 import type { StartupFailure } from './startup';
 import { setWindowBlur } from './window-blur';
-import { clearWindowBackground } from './window-clear';
+import { clearWindowBackground, fillWindowBackground } from './window-clear';
 
 export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   const { response } = await Utils.showMessageBox({
@@ -314,6 +315,7 @@ const loadWithSession = (
 
   const current = () => window.webview === view && !view.isRemoved;
   const pageLoaded = once(options.onPageLoaded);
+  let appShown = false;
   const launchShown = once(options.onLaunchShown);
 
   // The launch page draws first; only the app's page gets the session.
@@ -321,6 +323,10 @@ const loadWithSession = (
     if (!current()) return;
 
     if (isOwnPage(url, origin)) {
+      // See-through when the owner turns the page's opacity down; it draws opaque otherwise.
+      if (!appShown) clearWindowBackground(window.ptr);
+
+      appShown = true;
       pageLoaded();
       void deliver(url);
     } else launchShown();
@@ -460,8 +466,8 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   placeButtons(window, 'heading');
 
-  // See-through when the owner turns the page's opacity down; it draws opaque otherwise.
-  clearWindowBackground(window.ptr);
+  // The launch colour at once, before the web view has painted; the app's page clears it.
+  fillWindowBackground(window.ptr, LAUNCH_BACKGROUND);
 
   const look = windowLook(window, options);
 
