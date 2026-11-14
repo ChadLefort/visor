@@ -104,6 +104,9 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private var underChips = false
   // Whether its cards were made since the store last drew them.
   private var unbound = true
+  // What the chips and the dots were last made from, to make them again only when it changes.
+  private var chipsFrom: Any? = null
+  private var dotsFrom: Any? = null
   var layout: TabLayout = layout
     private set
 
@@ -192,6 +195,9 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   }
 
   private fun renderDots() {
+    val from = pages.size to page
+    if (from == dotsFrom) return
+    dotsFrom = from
     dots.removeAllViews()
     dots.shown(pages.size > 1)
     if (pages.size < 2) return
@@ -235,6 +241,10 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
       return
     }
     if (area != null && areas.none { it.id == area }) filter(null)
+    // The chips' icons take the theme's colors as they're made.
+    val from = listOf(areas, area, ui.tokens)
+    if (from == chipsFrom) return
+    chipsFrom = from
     chips.removeAllViews()
     for ((id, name, icon) in listOf(Triple(null, "All", ALL_ICON)) + areas.map { Triple(it.id, it.name, it.icon) }) {
       val chosen = id == area
