@@ -93,6 +93,15 @@ class QuietSource extends EventTarget {
 let held: Promise<void> | undefined;
 let release = () => {};
 
+declare global {
+  interface Window {
+    /** Chat A's reply so far, as the stream leaves it between two bursts. */
+    replyStreams: (partial: string) => void;
+    /** Chat A's reply as it's stored once the turn ends, in place of what streamed. */
+    replyLands: (text: string) => void;
+  }
+}
+
 Object.assign(window, {
   EventSource: QuietSource,
   openSideChat,
