@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/heartbeat';

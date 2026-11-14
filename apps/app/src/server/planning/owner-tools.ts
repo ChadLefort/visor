@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, type Schema } from '@earendil-works/pi-schema';
 import {

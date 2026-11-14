@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentTranscript } from '@visor/shared/stage-agents';

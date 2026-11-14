@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { relative } from 'node:path';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import {
   defineExtension,
   type ToolExecutionApi,

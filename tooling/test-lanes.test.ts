@@ -105,7 +105,7 @@ it('runs only what a change reaches in every lane, and the repository tests what
     4,
     'main',
     ['apps/app/src/web/Thing.test.tsx'],
-    ['tooling/private-terms.test.ts'],
+    ['tooling/package-boundaries.test.ts'],
   );
 
   expect(lanes.map(({ name }) => name)).toEqual(['main', 'components', 'heavy', 'repository']);
@@ -116,8 +116,8 @@ it('runs only what a change reaches in every lane, and the repository tests what
 
   // No import leads to a test that reads the checkout, so they run unfiltered, and only once.
   expect(repository?.args).not.toContain('--changed=main');
-  expect(repository?.args).toContain('./tooling/private-terms.test.ts');
-  expect(main?.args).toContain('--path-ignore-patterns=tooling/private-terms.test.ts');
+  expect(repository?.args).toContain('./tooling/package-boundaries.test.ts');
+  expect(main?.args).toContain('--path-ignore-patterns=tooling/package-boundaries.test.ts');
 
   // A lane given no files would run every test.
   expect(affectedLanes(4, 'main', [], []).map(({ name }) => name)).toEqual(['main', 'heavy']);
