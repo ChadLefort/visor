@@ -42,12 +42,15 @@ const buildNativeEntry = (bunDirectory: string) => {
       {
         name: 'injected-native-entry-boundaries',
         setup(build) {
-          build.onResolve({ filter: /(?:client|electrobun-host|owner-environment)$/ }, (args) => {
-            if (args.importer === main)
-              return {
-                path: fileURLToPath(new URL('./startup-entry.fixture.ts', import.meta.url)),
-              };
-          });
+          build.onResolve(
+            { filter: /(?:client|electrobun-host|owner-environment|launch)$/ },
+            (args) => {
+              if (args.importer === main)
+                return {
+                  path: fileURLToPath(new URL('./startup-entry.fixture.ts', import.meta.url)),
+                };
+            },
+          );
         },
       },
     ],

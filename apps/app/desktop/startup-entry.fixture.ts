@@ -8,6 +8,15 @@ import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export const resolveOwnerHome = async () => homedir();
 
+// The owner's login shell and backend are the real launch's; the fixture reads and starts neither.
+export const readBackendEnvironment = async () => {
+  throw new Error('Fixture must not read the login shell.');
+};
+
+export const ensureBackend = async () => {
+  throw new Error('Fixture must not start a backend.');
+};
+
 export const startDesktopClient = async (
   options: BackendLaunchOptions,
 ): Promise<DesktopApplication> => {
@@ -16,7 +25,8 @@ export const startDesktopClient = async (
   console.log(JSON.stringify(options));
 
   return {
-    origin: 'http://127.0.0.1:4310',
+    // A new profile's address, which the window opens for.
+    origin: 'http://127.0.0.1:3141',
     claimSession: async () => {
       throw new Error('Fixture must not claim a session.');
     },

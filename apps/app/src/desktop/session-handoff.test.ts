@@ -155,3 +155,16 @@ test('failed HTTP redemption still releases the password fallback and malformed 
   expect(f.calls).toEqual([]);
   expect(() => desktopSessionDelivery(origin, 'secret";alert(1)')).toThrow('unavailable');
 });
+
+// The window plays the launch intro before its app page loads, so the page's own intro carries on.
+test('the window tells only its own page when its launch intro began', () => {
+  const own = page();
+  const other = page('http://127.0.0.1:1');
+
+  own.run(desktopSessionPreload(origin, 1_700_000_000_123.7));
+  other.run(desktopSessionPreload(origin, 1_700_000_000_123));
+
+  expect(Reflect.get(own.window, '__visorLaunchShown')).toBe(1_700_000_000_123);
+  expect(Reflect.get(other.window, '__visorLaunchShown')).toBeUndefined();
+  expect(desktopSessionPreload(origin)).not.toContain('__visorLaunchShown');
+});

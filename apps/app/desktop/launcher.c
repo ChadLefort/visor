@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -79,6 +80,10 @@ static const char *const SESSION_VARIABLES[] = {
 #endif
 
 int main(void) {
+    // The launch's start, which the app's code reports its first window frame against.
+    struct timeval launched;
+    gettimeofday(&launched, NULL);
+
     sigset_t signals;
     sigset_t child_mask;
     const int forwarded[] = {SIGINT, SIGTERM, SIGHUP};
@@ -140,11 +145,13 @@ int main(void) {
     char *script = NULL;
     char *path = NULL;
     char *launcher_pid = NULL;
+    char *launched_at = NULL;
 
     if (asprintf(&bun, "%s/bun", bin) < 0 ||
         asprintf(&script, "%s/../Resources/main.js", bin) < 0 ||
         asprintf(&path, "%s:" PACKAGE_BIN ":%s/.local/bin:%s/.bun/bin:" SYSTEM_PATH, bin, home, home) < 0 ||
-        asprintf(&launcher_pid, "%ld", (long)getpid()) < 0) {
+        asprintf(&launcher_pid, "%ld", (long)getpid()) < 0 ||
+        asprintf(&launched_at, "%lld", (long long)launched.tv_sec * 1000 + launched.tv_usec / 1000) < 0) {
         fail("launcher: path allocation");
     }
 
@@ -157,6 +164,7 @@ int main(void) {
         environment("TMPDIR", temporary != NULL && temporary[0] != '\0' ? temporary : "/tmp");
     environment_values[count++] = "LANG=en_US.UTF-8";
     environment_values[count++] = environment("ELECTROBUN_LAUNCHER_PID", launcher_pid);
+    environment_values[count++] = environment("VISOR_LAUNCHED_AT_MS", launched_at);
 
 #ifdef __APPLE__
     const char *service = getenv("XPC_SERVICE_NAME");

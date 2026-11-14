@@ -255,6 +255,7 @@ const environmentProbe = `const launcher = Number(process.env.ELECTROBUN_LAUNCHE
       path:process.env.PATH,bunPath:Bun.which("bun"),parent:process.ppid,launcher,
       identity:process.env.__CFBundleIdentifier ?? null,service:process.env.XPC_SERVICE_NAME ?? null,
       preload:process.env.LD_PRELOAD ?? null,
+      launchedAt:Number(process.env.VISOR_LAUNCHED_AT_MS),
       home:process.env.HOME,tmp:process.env.TMPDIR,lang:process.env.LANG}));`;
 
 const launchEnvironmentProbe = (root: string, bin: string) =>
@@ -283,12 +284,17 @@ test('native Bun launcher preserves a live application parent and suppresses dot
   await writeFile(join(bin, '.env'), 'DURABLE_FIXTURE_DOTENV=loaded');
   await writeFile(join(resources, 'main.js'), environmentProbe);
 
+  const before = Date.now();
   const child = launchEnvironmentProbe(root, bin);
   const stdout = await new Response(child.stdout).text();
 
   expect(await child.exited).toBe(0);
 
   const result = JSON.parse(stdout);
+
+  // The launch's start, which the app reports its first window frame against.
+  expect(result.launchedAt).toBeGreaterThanOrEqual(before);
+  expect(result.launchedAt).toBeLessThanOrEqual(Date.now());
 
   expect(result.dotenv).toBeNull();
   expect(result.inherited).toBeNull();

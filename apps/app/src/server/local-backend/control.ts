@@ -9,6 +9,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
+import { type LaunchTiming, LaunchTimingSchema } from '../runtime/launch-timing';
 import {
   type ControlPaths,
   controlPaths,
@@ -53,6 +54,8 @@ export type BackendClient = {
   sharingStatus: () => Promise<SharingStatus>;
   appearance: () => Promise<Appearance>;
   chooseTheme: (theme: string) => Promise<Appearance>;
+  /** Hands the desktop launcher's times to the backend's log. */
+  reportLaunch: (timing: LaunchTiming) => Promise<void>;
 };
 
 type OwnerInput = {
@@ -74,6 +77,8 @@ type OwnerInput = {
     read: () => Promise<Appearance>;
     choose: (theme: string) => Promise<Appearance>;
   };
+  /** Logs the desktop launcher's times, which it has no log of its own for. */
+  launchTiming?: (timing: LaunchTiming) => void;
 };
 
 type ControlAction =
@@ -84,7 +89,8 @@ type ControlAction =
   | 'unshare'
   | 'sharing-status'
   | 'appearance'
-  | 'choose-theme';
+  | 'choose-theme'
+  | 'launch-timing';
 
 const random = () => randomBytes(32).toString('hex');
 
@@ -203,8 +209,8 @@ const matches = (value: Record<string, unknown>, descriptor: Descriptor) =>
   value.database === descriptor.database &&
   value.origin === descriptor.origin;
 
-// What an action sends beside the identity: share's options or the theme to choose.
-type ControlExtra = { options?: SharingOptions; theme?: string };
+// What an action sends beside the identity: share's options, the theme to choose or launch times.
+type ControlExtra = { options?: SharingOptions; theme?: string; launch?: LaunchTiming };
 
 const postControl = async (
   path: string,
@@ -363,6 +369,9 @@ const backendClient = (
     sharingStatus: async () => parseSharingStatus((await call('sharing-status')).sharing),
     appearance: async () => appearanceOf(await call('appearance')),
     chooseTheme: async (theme) => appearanceOf(await call('choose-theme', { theme })),
+    reportLaunch: async (launch) => {
+      await call('launch-timing', { launch });
+    },
   };
 };
 
@@ -492,6 +501,8 @@ const allowedRequest = (value: Record<string, unknown>, action: string) => {
 
   if (action === '/choose-theme') allowedKeys.push('theme');
 
+  if (action === '/launch-timing') allowedKeys.push('launch');
+
   return Object.keys(value).every((key) => allowedKeys.includes(key));
 };
 
@@ -570,6 +581,12 @@ const runControlAction = async (
         : await input.appearance.choose(themeId(value.theme));
 
     return Response.json({ ...response, appearance });
+  }
+
+  if (action === '/launch-timing') {
+    input.launchTiming?.(LaunchTimingSchema.parse(value.launch));
+
+    return Response.json(response);
   }
 
   if (action === '/shutdown') {

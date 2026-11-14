@@ -6,7 +6,7 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 // shows whole from the first frame, and the eye lights and scans.
 // Fine enough to land on every step of the eye's look.
 const SAMPLE_MS = 5;
-const FADE_MS = 200;
+export const FADE_MS = 200;
 
 const frames = Array.from({ length: Math.floor(INTRO_MS / SAMPLE_MS) + 1 }, (_, step) => ({
   at: ((step * SAMPLE_MS) / INTRO_MS) * 100,
@@ -23,25 +23,39 @@ const keyframes = (name: string, rule: (frame: IntroFrame) => string) => {
 
 const eye = ({ lit, eye: across }: IntroFrame) => `opacity:${lit ? 1 : 0};translate:${across}px`;
 
-const shown = `@media (prefers-reduced-motion: no-preference){
-.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:${LAUNCH_BACKGROUND};animation:launch-intro-out ${FADE_MS}ms ease-out ${INTRO_MS}ms forwards}
-.launch-intro .sentinel-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end both}}`;
+// The eye's look and the fade, each started `delay` in: a negative one carries on part way through.
+const shown = (
+  fadeDelay = `${INTRO_MS}ms`,
+  eyeDelay = '',
+) => `@media (prefers-reduced-motion: no-preference){
+.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:${LAUNCH_BACKGROUND};animation:launch-intro-out ${FADE_MS}ms ease-out ${fadeDelay} forwards}
+.launch-intro .sentinel-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
+
+/** The eye's look, a step wherever the timeline changes; the desktop window's launch page plays it too. */
+export const introEyeKeyframes = (name: string) => keyframes(name, eye);
 
 // Only an installed app or the desktop window launches, so only they play the intro; a tab just
 // opens the page.
 export const launchIntroCss = `.launch-intro{display:none}
-@media (display-mode: standalone){${shown}}
+@media (display-mode: standalone){${shown()}}
 @keyframes launch-intro-out{to{opacity:0;visibility:hidden}}
-${keyframes('launch-intro-eye', eye)}`;
+${introEyeKeyframes('launch-intro-eye')}`;
 
 /**
  * The desktop window has no display mode of its own, but its preload has added `visorDesktop` by
- * the time the head runs, so this shows the intro there from the first paint too. The head can run
- * again on navigation; the intro has gone by then, and the guard keeps it to one sheet.
+ * the time the head runs, so this shows the intro there from the first paint too. The window plays
+ * the intro on its own launch page while the backend starts, and its preload says when that began
+ * (`__visorLaunchShown`), so the page carries on from there, or shows none once it has played. The
+ * head can run again on navigation; the guard keeps it to one sheet.
  */
 export const launchIntroScript = `if (window.visorDesktop && !window.__visorLaunchIntro) {
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(${JSON.stringify(shown)});
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  window.__visorLaunchIntro = sheet;
+  const started = window.__visorLaunchShown;
+  const elapsed = typeof started === 'number' ? Math.max(0, Date.now() - started) : 0;
+  window.__visorLaunchIntro = true;
+  if (elapsed < ${INTRO_MS}) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(${JSON.stringify(shown('FADE_DELAY', 'EYE_DELAY'))}
+      .replace('FADE_DELAY', (${INTRO_MS} - elapsed) + 'ms').replace('EYE_DELAY', -elapsed + 'ms'));
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }
 }`;

@@ -406,26 +406,28 @@ const prepareServices = async (
     }),
   );
 
-  const tools = await createToolRegistry(
-    {
-      ...local,
-      ...background,
-      ...sandbox,
-      config,
-      readSettings,
-      workspaceExecutable: options.workspaceExecutable,
-      shellTask,
-      sendNow,
-      fast,
-      workspaces: late.workspaces,
-      connectedTabs: late.connectedTabs,
-      deviceScreens: late.deviceScreens,
-      home: { client: local.homeClient },
-      ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
-      discordConnected: () => late.discord().status()?.connected === true,
-    },
-    options.desktopBrowsers,
-    options.codeFinders,
+  const tools = await timeStartupAsync('tools', () =>
+    createToolRegistry(
+      {
+        ...local,
+        ...background,
+        ...sandbox,
+        config,
+        readSettings,
+        workspaceExecutable: options.workspaceExecutable,
+        shellTask,
+        sendNow,
+        fast,
+        workspaces: late.workspaces,
+        connectedTabs: late.connectedTabs,
+        deviceScreens: late.deviceScreens,
+        home: { client: local.homeClient },
+        ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
+        discordConnected: () => late.discord().status()?.connected === true,
+      },
+      options.desktopBrowsers,
+      options.codeFinders,
+    ),
   );
 
   const promptCache = createPromptCache((await readSettings()).promptCache);
@@ -556,11 +558,19 @@ const openApplicationCore = async (
   lateServices: ReturnType<typeof createLateServices>,
 ) => {
   const { config } = options;
-  const { settings, readSettings, modelState } = await openSettings(options);
+
+  const { settings, readSettings, modelState } = await timeStartupAsync('settings', () =>
+    openSettings(options),
+  );
+
   const { opened, late } = lateServices;
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
-  const services = await prepareServices(options, readSettings, modelState, late);
+
+  const services = await timeStartupAsync('services', () =>
+    prepareServices(options, readSettings, modelState, late),
+  );
+
   const runtime = await openRuntime(openedWith, services);
 
   opened.runtime = runtime;
@@ -577,9 +587,11 @@ const openApplicationCore = async (
 
   opened.removeChat = removeChat;
 
-  await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
-  await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
-  await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+  await timeStartupAsync('chat setup', async () => {
+    await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
+    await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
+    await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+  });
 
   const connectors = openConnectors(runtime, openedWith, services);
 
@@ -894,6 +906,37 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
   };
 };
 
+// Older profiles' Projects folder becomes projects once, and stored ones are checked against the
+// folder rules; neither failing stops the start.
+const checkProjects = async (
+  options: ApplicationOptions,
+  core: ApplicationCore,
+  parts: ReturnType<typeof createApplicationParts>,
+) => {
+  await carryOverProjectsFolder(
+    options.settings,
+    parts.projects,
+    core.integrations.repositoryProvider,
+  ).catch((error: unknown) => {
+    logger.warning("The Projects folder's repositories couldn't become projects: {error}", {
+      error,
+    });
+  });
+  await parts.projects.checkStoredProjects().then(
+    (refused) => {
+      if (refused)
+        logger.warning('{refused} stored projects or worktree folders are refused and unused.', {
+          refused,
+        });
+    },
+    (error: unknown) => {
+      logger.warning("Stored projects couldn't be checked against the folder rules: {error}", {
+        error,
+      });
+    },
+  );
+};
+
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
@@ -902,33 +945,14 @@ export const openApplication = async (options: ApplicationOptions) => {
   const parts = createApplicationParts(core, lateServices.opened);
 
   try {
-    await carryOverProjectsFolder(
-      options.settings,
-      parts.projects,
-      core.integrations.repositoryProvider,
-    ).catch((error: unknown) => {
-      logger.warning("The Projects folder's repositories couldn't become projects: {error}", {
-        error,
-      });
-    });
-    await parts.projects.checkStoredProjects().then(
-      (refused) => {
-        if (refused)
-          logger.warning('{refused} stored projects or worktree folders are refused and unused.', {
-            refused,
-          });
-      },
-      (error: unknown) => {
-        logger.warning("Stored projects couldn't be checked against the folder rules: {error}", {
-          error,
-        });
-      },
+    await timeStartupAsync('projects', () => checkProjects(options, core, parts));
+    await timeStartupAsync('link', () => parts.link.start());
+    await timeStartupAsync('revive', () =>
+      reviveCutOffTasks(core.harness, async () => {
+        await core.crons.reviveCrons();
+        await core.heartbeat.revive();
+      }),
     );
-    await parts.link.start();
-    await reviveCutOffTasks(core.harness, async () => {
-      await core.crons.reviveCrons();
-      await core.heartbeat.revive();
-    });
 
     // Before Home Assistant can ask again, as no wait survives a restart.
     await abandonVoiceWaits(core.late);

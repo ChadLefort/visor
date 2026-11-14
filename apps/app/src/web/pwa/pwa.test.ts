@@ -603,34 +603,46 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     if (resumePage(page) === '/') expect(offlinePage(page)).toBe('/');
 });
 
-it('shows the launch intro in the desktop window once, and not in a tab', () => {
-  const head = (desktop: boolean) => {
-    const window: Record<string, unknown> = desktop ? { visorDesktop: {} } : {};
-    const document = { adoptedStyleSheets: [] as { css: string }[] };
+const desktopHead = (window: Record<string, unknown>) => {
+  const document = { adoptedStyleSheets: [] as { css: string }[] };
 
-    class CSSStyleSheet {
-      css = '';
-      replaceSync(css: string) {
-        this.css = css;
-      }
+  class CSSStyleSheet {
+    css = '';
+    replaceSync(css: string) {
+      this.css = css;
     }
+  }
 
-    const context = { window, document, CSSStyleSheet };
+  const context = { window, document, CSSStyleSheet };
 
-    // The head runs again on some navigations.
-    runInNewContext(launchIntroScript, context);
-    runInNewContext(launchIntroScript, context);
+  // The head runs again on some navigations.
+  runInNewContext(launchIntroScript, context);
+  runInNewContext(launchIntroScript, context);
 
-    return document.adoptedStyleSheets.map((sheet) => sheet.css);
-  };
+  return document.adoptedStyleSheets.map((sheet) => sheet.css);
+};
 
-  const [sheet, ...more] = head(true);
+it('shows the launch intro in the desktop window once, and not in a tab', () => {
+  const [sheet, ...more] = desktopHead({ visorDesktop: {} });
 
   expect(more).toEqual([]);
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
   expect(sheet).toContain(`.launch-intro{position:fixed;inset:0;z-index:200;display:grid`);
   expect(sheet).toContain(`background:${LAUNCH_BACKGROUND}`);
-  expect(head(false)).toEqual([]);
+  expect(sheet).toContain(`launch-intro-out 200ms ease-out ${INTRO_MS}ms forwards`);
+  expect(desktopHead({})).toEqual([]);
+});
+
+// The window plays the intro on its own page while the backend starts, so the app's carries on.
+it("carries on from the window's launch page, and plays none once that has played", () => {
+  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() - 400 });
+  const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms/.exec(sheet ?? '')?.[1]);
+  const eye = Number(/launch-intro-eye \d+ms step-end (-\d+)ms both/.exec(sheet ?? '')?.[1]);
+
+  expect(fade).toBeLessThanOrEqual(INTRO_MS - 400);
+  expect(fade).toBeGreaterThan(INTRO_MS - 500);
+  expect(eye).toBe(fade - INTRO_MS);
+  expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: Date.now() - INTRO_MS })).toEqual([]);
 });
 
 it('plays only the launch intro eye scan, with Sentinel whole from the first frame', () => {
