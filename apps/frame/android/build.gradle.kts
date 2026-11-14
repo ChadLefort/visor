@@ -47,6 +47,7 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
     repo.resolve("packages/brand/src/sentinel-mark.ts"),
     repo.resolve("packages/design-system/tokens.json"),
     repo.resolve("apps/frame/build/tokens.ts"),
+    repo.resolve("apps/frame/src/today/markdown-cases.ts"),
     // Every shared frame module the script reads, and those they import.
     fileTree(repo.resolve("packages/shared/src")) {
       include("frame*.ts")
