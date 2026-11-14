@@ -216,7 +216,23 @@ it('hides an empty trailing list item while streaming', () => {
   const html = renderToStaticMarkup(<Markdown streaming text={'- one\n- '} />);
 
   expect(html.match(/<li>/g)).toHaveLength(1);
-  expect(html).toContain('<li>one</li>');
+  expect(html).toContain('<li><span class="stream-word">one</span></li>');
+});
+
+it('gives each word of a streaming reply a span of its own, and leaves code and settled text whole', () => {
+  const streaming = renderToStaticMarkup(
+    <Markdown streaming text={'Take the **cake** to `chamber 19` now'} />,
+  );
+
+  // Every word fades in by itself, inside emphasis too; the spaces between stay plain text.
+  expect(streaming).toContain(
+    '<span class="stream-word">Take</span> <span class="stream-word">the</span> <strong><span class="stream-word">cake</span></strong>',
+  );
+  expect(streaming).toContain('chamber 19</code>');
+  expect(streaming).not.toContain('<span class="stream-word">chamber');
+
+  // A reply that has finished is the text alone.
+  expect(renderToStaticMarkup(<Markdown text="Take the cake" />)).toContain('<p>Take the cake</p>');
 });
 
 it('reads a leading rule as Markdown, gives headings no ids and drops tel links', () => {

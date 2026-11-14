@@ -96,6 +96,13 @@ Object.assign(window, {
   EventSource: QuietSource,
   openSideChat,
   messagesArrive: () => void client.setQueryData(snapshotKey('late'), late.after),
+  // Chat A's reply so far, as the stream leaves it between two bursts.
+  replyStreams: (partial: string) =>
+    void client.setQueryData<ConversationSnapshot>(
+      snapshotKey('a'),
+      (current) =>
+        current && { ...current, ticket: { ...current.ticket, status: 'running' }, partial },
+    ),
   changeSearch: () => void router.navigate({ to: '.', search: { zen: true } }),
   holdNavigation: () => {
     held = new Promise((resolve) => {
