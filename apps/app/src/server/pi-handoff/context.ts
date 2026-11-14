@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { Message, ModelThinkingLevel } from '@earendil-works/pi-ai';
 import type { FileEntry, SessionEntry } from '@earendil-works/pi-coding-agent';
 import type { AgentState, Conversation } from '@earendil-works/pi-durable';

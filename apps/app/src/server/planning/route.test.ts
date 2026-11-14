@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { Hono } from 'hono';
 
 import { type ApiEnv, failure } from '@/lib/http/middleware.server';

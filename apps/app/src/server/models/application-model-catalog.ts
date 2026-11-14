@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ModelCatalog } from '@visor/shared/conversation';
 import type { ModelFavorite, ModelFavorites } from '@visor/shared/models/model-preferences';

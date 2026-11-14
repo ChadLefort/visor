@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { lateRunGrace, nextRun } from '@visor/shared/cron-schedule';
 import type { CronRun } from '@visor/shared/crons';

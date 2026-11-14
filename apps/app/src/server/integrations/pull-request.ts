@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import { githubLink, isGithubRepository } from '@visor/shared/ci/external-links';
