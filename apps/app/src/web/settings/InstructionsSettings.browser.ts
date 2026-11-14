@@ -3,7 +3,12 @@ import type { InstructionsFile } from '@visor/shared/instructions';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
-import { openSettings } from './settings-layout.fixture';
+import {
+  expectSectionStill,
+  openHeldSection,
+  openSettings,
+  rememberCounts,
+} from './settings-layout.fixture';
 
 const LINKED: InstructionsFile = {
   name: 'AGENTS.md',
@@ -144,3 +149,33 @@ test('a failed refetch keeps the editors and their unsaved text', async ({ page,
   // The unsaved edit still holds the page.
   await leaveHeld(page);
 });
+
+for (const width of [1440, 390])
+  test(`each file loads into its own bones, the editor at its size, without a shift at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    // One file there and one not yet, as they were last time.
+    const files = [{ ...LINKED, target: undefined }, APPEND];
+
+    await rememberCounts(page, {
+      'instructions:AGENTS.md:missing': 0,
+      'instructions:APPEND_SYSTEM.md:missing': 1,
+    });
+
+    const release = await openHeldSection(
+      page,
+      openFixture,
+      'instructions',
+      (request) =>
+        new URL(request.url).pathname === '/api/instructions' ? Response.json(files) : undefined,
+      { width },
+    );
+
+    await expect(page.locator('fieldset[aria-busy="true"] .markdown-editor')).toHaveCount(2);
+    await expectSectionStill(page, release, [
+      '.markdown-editor',
+      '.settings-actions',
+      '.settings-section-description',
+    ]);
+  });

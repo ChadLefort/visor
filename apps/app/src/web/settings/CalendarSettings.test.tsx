@@ -30,7 +30,9 @@ const openCalendars = async () => {
     },
   );
 
-  await waitFor(() => expect(document.querySelector('.calendar-settings-group')).not.toBeNull());
+  await waitFor(() =>
+    expect(document.querySelector('.calendar-settings-group:not([aria-busy])')).not.toBeNull(),
+  );
 
   const value = () => {
     if (!latest) throw new Error('The draft never reported its value.');
@@ -64,7 +66,9 @@ test('each Show switch saves as it flips, and a source off keeps its calendarsâ€
 
   const hidden = () => settings.snapshot().settings.hiddenCalendars;
 
-  await waitFor(() => expect(document.querySelector('.calendar-settings-group')).not.toBeNull());
+  await waitFor(() =>
+    expect(document.querySelector('.calendar-settings-group:not([aria-busy])')).not.toBeNull(),
+  );
 
   await user.click(calendarSwitch('Cave'));
   await waitFor(() => expect(hidden()).toEqual(['google:owner@example.com']));

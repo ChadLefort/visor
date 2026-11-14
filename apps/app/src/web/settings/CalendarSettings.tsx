@@ -6,7 +6,7 @@ import {
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
+import { Bone } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import { type FC, useId } from 'react';
 import {
@@ -22,8 +22,10 @@ import {
 
 import { useCalendars } from '@/web/calendar/hooks';
 
+import { CalendarBones } from './CalendarSkeleton';
 import { CalendarStylePicker } from './CalendarStylePicker';
 import type { SettingsGroupProps } from './draft';
+import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import './assets/calendar-settings.css';
 
@@ -112,12 +114,15 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
   );
 };
 
-type NewEventsFieldProps = SettingsGroupProps & { calendars: CalendarInfo[] };
+type NewEventsFieldProps = SettingsGroupProps & {
+  /** None while they load, when the choice is a bone. */
+  calendars: CalendarInfo[] | undefined;
+};
 
 const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, disabled }) => {
   const hiddenSources = new Set(value.hiddenCalendars);
 
-  const writable = calendars.filter(
+  const writable = (calendars ?? []).filter(
     (calendar) => calendar.writable && !hiddenSources.has(calendar.source),
   );
 
@@ -137,7 +142,7 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
     >
       <Label>New events go to</Label>
       <Button className="select-trigger">
-        <SelectValue />
+        {calendars ? <SelectValue /> : <Bone width="40%" />}
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <Popover className="popover">
@@ -158,6 +163,16 @@ export const CalendarSettings: FC<SettingsGroupProps> = (group) => {
   const list = useCalendars();
   const calendars = list.data?.calendars ?? [];
 
+  useRememberCounts(
+    list.data &&
+      Object.fromEntries(
+        CALENDAR_SOURCES.map((source) => [
+          `calendars:${source.id}`,
+          calendars.filter((calendar) => calendar.source === source.id).length,
+        ]),
+      ),
+  );
+
   return (
     <fieldset className="settings-section">
       <legend>Calendars</legend>
@@ -168,8 +183,8 @@ export const CalendarSettings: FC<SettingsGroupProps> = (group) => {
       {list.data?.errors.map((error) => (
         <ErrorNotice key={error}>{error}</ErrorNotice>
       ))}
-      {list.isPending && <Loading label="Loading calendars" />}
-      {list.data && <NewEventsField {...group} calendars={calendars} />}
+      {!list.error && <NewEventsField {...group} calendars={list.data?.calendars} />}
+      {list.isPending && <CalendarBones />}
       {CALENDAR_SOURCES.map((source) => {
         const shown = calendars.filter((calendar) => calendar.source === source.id);
 

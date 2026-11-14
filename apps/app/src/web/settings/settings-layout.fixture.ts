@@ -121,3 +121,128 @@ export const expectSettingsDocumentStill = async (page: Page) => {
     await page.evaluate(() => (document.scrollingElement?.scrollHeight ?? Infinity) <= innerHeight),
   ).toBe(true);
 };
+
+type Box = [number, number, number, number];
+
+/** As if Settings' lists had loaded before with `counts` rows, as their bones remember. */
+export const rememberCounts = (page: Page, counts: Record<string, number>) =>
+  page.addInitScript(
+    (stored) => {
+      localStorage.setItem('visor:settings:counts', stored);
+    },
+    JSON.stringify({ state: { counts }, version: 1 }),
+  );
+
+/** The nav, the section's heading and its body's blocks, and any `more`, each box to the pixel. */
+export const sectionBoxes = (page: Page, more: readonly string[] = []) =>
+  page.evaluate(
+    (selectors) =>
+      Object.fromEntries(
+        selectors.map((selector) => [
+          selector,
+          [...document.querySelectorAll(selector)].map((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+
+            return [left, top, width, height].map(Math.round) as Box;
+          }),
+        ]),
+      ),
+    ['.settings-nav-groups', '.settings-page-header', '.settings-page-body > *', ...more],
+  );
+
+type HeldOptions = {
+  width?: number;
+  height?: number;
+  settings?: Partial<SettingsSnapshot['settings']>;
+};
+
+/**
+ * Opens a section on the web at `width` with Settings itself answered and every other read held
+ * until `release`, then answered by `answer`, as the bench holds them.
+ */
+export const openHeldSection = async (
+  page: Page,
+  openFixture: OpenFixture,
+  section: string,
+  answer: HandleRequest,
+  { width = 1440, height = 900, settings = {} }: HeldOptions = {},
+) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  await page.setViewportSize({ width, height });
+  await openSettings(page, openFixture, `/settings/${section}`, async (request) => {
+    if (new URL(request.url).pathname === '/api/settings')
+      return Response.json({
+        ...settingsFixture,
+        settings: { ...settingsFixture.settings, ...settings },
+        restartRequired: false,
+      });
+
+    await held;
+
+    return answer(request);
+  });
+  await expect(page.locator('.settings-section-page')).toBeAttached();
+
+  return release;
+};
+
+// Once the fonts are in and two frames have drawn, so what's measured is what shows.
+const settle = (page: Page) =>
+  page.evaluate(() =>
+    document.fonts.ready.then(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    ),
+  );
+
+/**
+ * Records the section's boxes while it loads, lets the reads through and checks that every frame
+ * until it settles drew them in the same places, with nothing out of its section's width.
+ */
+export const expectSectionStill = async (
+  page: Page,
+  release: () => void,
+  more: readonly string[] = [],
+) => {
+  await settle(page);
+
+  const loading = await sectionBoxes(page, more);
+
+  // Every frame's boxes, from now until the reads have landed, so a passing state shows too.
+  await page.evaluate((selectors) => {
+    const frames: string[] = [];
+
+    const record = () => {
+      frames.push(
+        JSON.stringify(
+          selectors.map((selector) =>
+            [...document.querySelectorAll(selector)].map((element) => {
+              const { left, top, width, height } = element.getBoundingClientRect();
+
+              return [left, top, width, height].map(Math.round);
+            }),
+          ),
+        ),
+      );
+      Object.assign(window, { shiftFrames: frames });
+      requestAnimationFrame(record);
+    };
+
+    requestAnimationFrame(record);
+  }, Object.keys(loading));
+  release();
+  await expect(page.locator('[aria-busy="true"], .bone')).toHaveCount(0);
+  await settle(page);
+
+  const loaded = await sectionBoxes(page, more);
+
+  const frames = await page.evaluate(() =>
+    'shiftFrames' in window ? (window.shiftFrames as string[]) : [],
+  );
+
+  expect(loaded).toEqual(loading);
+  expect(new Set(frames)).toEqual(new Set([JSON.stringify(Object.values(loading))]));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  return loaded;
+};

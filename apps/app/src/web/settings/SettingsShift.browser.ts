@@ -1,0 +1,219 @@
+import { IMAGE_LOGIN, type ModelLoginStatus } from '@visor/shared/setup';
+import { expect, test } from '@visor/testing/browser.fixture';
+
+import { frameBackend } from './frame/frame-settings-backend.fixture';
+import { expectSectionStill, openHeldSection, openSettings } from './settings-layout.fixture';
+
+// The frame around every section: the list of sections, a section that waits on a read, the
+// stages' canvas and the screens editor, each in its place from the first paint.
+
+const logins = (image: boolean): ModelLoginStatus => ({
+  providers: image
+    ? [
+        {
+          id: IMAGE_LOGIN,
+          name: 'ChatGPT images',
+          signIn: 'Image generation',
+          apiKey: false,
+          configured: false,
+        },
+      ]
+    : [],
+  models: [],
+});
+
+const answerLogins = (image: boolean) => (request: Request) =>
+  new URL(request.url).pathname === '/api/setup/models' ? Response.json(logins(image)) : undefined;
+
+for (const width of [1440, 2576])
+  test(`the list of sections is whole from the first paint, image generation and all, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await openHeldSection(page, openFixture, 'advanced', answerLogins(true), {
+      width,
+    });
+
+    const rows = page.locator('.settings-nav-groups li');
+
+    await expect(rows.filter({ hasText: 'Image generation' })).toHaveCount(1);
+
+    const count = await rows.count();
+
+    await expectSectionStill(page, release, ['.settings-nav-groups li']);
+    await expect(rows).toHaveCount(count);
+  });
+
+test('a build without image generation drops it once, and keeps it dropped on the next visit', async ({
+  page,
+  openFixture,
+}) => {
+  const release = await openHeldSection(page, openFixture, 'account', answerLogins(false));
+  const imageRow = page.locator('.settings-nav-groups li').filter({ hasText: 'Image generation' });
+
+  await expect(imageRow).toHaveCount(1);
+  release();
+  await expect(imageRow).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('.settings-nav-groups')).toBeVisible();
+  await expect(imageRow).toHaveCount(0);
+});
+
+test("image generation doesn't say it's unavailable while the sign-ins load", async ({
+  page,
+  openFixture,
+}) => {
+  const release = await openHeldSection(page, openFixture, 'image-generation', answerLogins(true));
+
+  await expect(page.locator('#settings-page-title')).toHaveText('Image generation');
+  await expect(page.getByText('Not available here')).toHaveCount(0);
+  release();
+  await expect(page.getByRole('group', { name: 'Image generation' })).toBeVisible();
+  await expect(page.getByText('Not available here')).toHaveCount(0);
+});
+
+test('the stages keep the canvas above their form from the first frame, while its code loads', async ({
+  page,
+  openFixture,
+}) => {
+  // Every frame from the first: whether the form sits beside a list or below the canvas's frame.
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+
+    const record = () => {
+      const form = document.querySelector('.stage-pipeline > .stage-form');
+
+      if (form)
+        seen.add(
+          document.querySelector('.stage-pipeline > .stage-canvas-frame')
+            ? 'below the canvas'
+            : 'beside the list',
+        );
+
+      Object.assign(window, { stagePlaces: [...seen] });
+      requestAnimationFrame(record);
+    };
+
+    requestAnimationFrame(record);
+  });
+
+  const release = await openHeldSection(page, openFixture, 'stages', () => undefined);
+
+  release();
+  await expect(page.locator('.react-flow__node[data-id="research"]')).toBeVisible();
+  expect(await page.evaluate(() => 'stagePlaces' in window && window.stagePlaces)).toEqual([
+    'below the canvas',
+  ]);
+});
+
+const SCREENS = ['.se-bar', '.se-strip', '.se-center .frame-stage-frame'];
+
+for (const [width, height, more] of [
+  [1440, 900, ['.se-add-panel', '.se-picked']],
+  [390, 844, []],
+] as const)
+  test(`Edit screens keeps its bar, strip, panels and frame in place while it loads, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    const backend = frameBackend([]);
+
+    await page.setViewportSize({ width, height });
+    await openSettings(page, openFixture, '/settings/frame/screens', async (request) => {
+      await held;
+
+      return backend(request);
+    });
+    await expect(page.locator('.se-page .se-strip[aria-busy="true"]')).toBeVisible();
+    await expectSectionStill(page, release, [...SCREENS, ...more]);
+    await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
+  });
+
+// Each section that waits on a read of its own, what that read answers, and what shows once it has.
+const SECTIONS: {
+  section: string;
+  answers: Record<string, unknown>;
+  loaded: string;
+  /** Where its fixture's rows wrap as the demo's don't, only the bench checks a phone. */
+  widths?: readonly number[];
+}[] = [
+  {
+    section: 'notifications',
+    answers: { '/api/push': { publicKey: 'fixture-key', devices: 2 } },
+    loaded: '2 devices get them.',
+  },
+  {
+    section: 'instances',
+    answers: { '/api/link': { linked: false } },
+    loaded: 'Or start a group here',
+    widths: [1440],
+  },
+  {
+    section: 'browser-extension',
+    answers: { '/api/browser-extension/pairings': { pairings: [] } },
+    loaded: 'No extensions connected.',
+  },
+  {
+    section: 'devices',
+    answers: {
+      '/api/devices': {
+        devices: [],
+        tools: {
+          xcode: { path: '/Applications/Xcode.app/Contents/Developer' },
+          android: { path: '/Users/chell/Library/Android/sdk' },
+          hub: { version: '1.4.0', running: true },
+        },
+      },
+    },
+    loaded: 'expo-device-hub 1.4.0, running',
+  },
+  {
+    section: 'jira',
+    answers: {
+      '/api/jira/connection': {
+        connected: true,
+        site: 'https://example.atlassian.net',
+        account: { name: 'Chell Johnson', email: 'chell@aperture.example' },
+      },
+      '/api/jira/boards': { boards: [], complete: true, readAt: new Date().toISOString() },
+    },
+    loaded: 'Chell Johnson',
+  },
+  {
+    section: 'image-generation',
+    answers: { '/api/setup/models': logins(true) },
+    loaded: 'ChatGPT images',
+  },
+  {
+    section: 'account',
+    answers: {
+      '/api/auth/metadata': { passwordConfigured: false, localTrust: 'enabled', authSource: null },
+    },
+    loaded: 'On for this app',
+  },
+];
+
+for (const { section, answers, loaded, widths = [1440, 390] } of SECTIONS)
+  for (const width of widths)
+    test(`${section} loads into its bones without a shift at ${width}px`, async ({
+      page,
+      openFixture,
+    }) => {
+      const release = await openHeldSection(
+        page,
+        openFixture,
+        section,
+        (request) => {
+          const answer = answers[new URL(request.url).pathname];
+
+          return answer === undefined ? undefined : Response.json(answer);
+        },
+        { width },
+      );
+
+      await expect(page.locator('.settings-page-body .bone').first()).toBeAttached();
+      await expectSectionStill(page, release, ['.settings-section', '.field', '.switch']);
+      await expect(page.getByText(loaded).first()).toBeVisible();
+    });

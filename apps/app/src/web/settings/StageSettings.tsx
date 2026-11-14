@@ -15,6 +15,7 @@ import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import type { SectionProps } from './sections';
+import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
 import {
@@ -34,7 +35,7 @@ import {
 } from './workflow-form';
 import './assets/stage-settings.css';
 
-// The canvas and React Flow load only with this page, and the list shows until they have.
+// The canvas and React Flow load only with this page, and the canvas's place is kept until they have.
 const StageCanvas = lazy(() =>
   import('./StageCanvas').then((module) => ({ default: module.StageCanvas })),
 );
@@ -191,7 +192,7 @@ const Pipeline: FC<PipelineProps> = ({ form, setStages, disabled }) => {
           errorComponent={NoCanvas}
           onCatch={() => setCanvasFailed(true)}
         >
-          <Suspense fallback={list}>
+          <Suspense fallback={<StageCanvasSkeleton stages={stages} fallback={list} />}>
             <StageCanvas
               stages={stages}
               picked={current?.id}

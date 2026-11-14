@@ -6,17 +6,18 @@ import { type FC, type ReactNode, useId } from 'react';
 
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';
-import { addTab, IDLE_SCREEN, idleLabel, idleSentence, NIGHT_SCREEN } from './layout-editor';
+import {
+  addTab,
+  IDLE_SCREEN,
+  idleLabel,
+  idleSentence,
+  NIGHT_SCREEN,
+  SCALES,
+} from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
 import { Segmented } from './Segmented';
 import type { FrameLive } from './use-frame-stream';
 import { firstPhoto } from './use-frame-stream';
-
-const SCALES = [
-  { id: 'compact', label: 'Compact' },
-  { id: 'standard', label: 'Standard' },
-  { id: 'large', label: 'Large' },
-] as const;
 
 type CardProps = {
   view: FrameSettingsView;

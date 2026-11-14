@@ -4,9 +4,11 @@ import {
   type AuthenticationSource,
 } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
+import { Bone } from '@visor/ui/Skeleton';
 import { type FC, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
+import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import {
   type AuthenticationActionResult,
   canChangeOwnerPassword,
@@ -28,6 +30,8 @@ import './assets/authentication.css';
 
 type AuthenticationSettingsProps = {
   metadata?: AuthenticationMetadata | null;
+  /** While the sign-in details are read, when what they say is bones. */
+  reading?: boolean;
   onRefreshMetadata?: () => Promise<AuthenticationMetadata>;
   onSetPassword?: SetOwnerPassword;
   onChangePassword?: ChangeOwnerPassword;
@@ -176,6 +180,7 @@ const useAuthenticationActions = (
 
 type SignInDetailsProps = {
   details: AuthenticationMetadata | null;
+  reading: boolean;
   operation: Operation | null;
   refreshDisabled: boolean;
   onRefresh: () => Promise<void>;
@@ -183,6 +188,7 @@ type SignInDetailsProps = {
 
 const SignInDetails: FC<SignInDetailsProps> = ({
   details,
+  reading,
   operation,
   refreshDisabled,
   onRefresh,
@@ -192,11 +198,23 @@ const SignInDetails: FC<SignInDetailsProps> = ({
     <dl className="authentication-metadata">
       <div>
         <dt>Password</dt>
-        <dd>{passwordLabel(details)}</dd>
+        <dd>
+          {reading ? (
+            <Bone width="13ch" className="settings-inline-bone" />
+          ) : (
+            passwordLabel(details)
+          )}
+        </dd>
       </div>
       <div>
         <dt>Device sign-in</dt>
-        <dd>{LOCAL_TRUST_LABELS[details?.localTrust ?? 'unavailable']}</dd>
+        <dd>
+          {reading ? (
+            <Bone width="15ch" className="settings-inline-bone" />
+          ) : (
+            LOCAL_TRUST_LABELS[details?.localTrust ?? 'unavailable']
+          )}
+        </dd>
       </div>
       {details?.authSource && (
         <div>
@@ -217,7 +235,7 @@ const SignInDetails: FC<SignInDetailsProps> = ({
         {operation === 'refresh' ? 'Refreshing...' : 'Refresh'}
       </Button>
     </div>
-    {!details && (
+    {!details && !reading && (
       <p role="status">Sign-in details are unavailable. Refresh before changing them.</p>
     )}
   </fieldset>
@@ -234,29 +252,60 @@ const NoticeText: FC<NoticeTextProps> = ({ notice }) => (
   </p>
 );
 
-export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
-  metadata,
-  onRefreshMetadata,
+// While the sign-in details are read, the password and device sign-in sections as they were last
+// time, their controls held until the details say what they can do.
+const ReadingSections: FC = () => {
+  const configured = useRememberedCount('account:password', 0) > 0;
+  const trusted = useRememberedCount('account:localTrust', 1) > 0;
+  const nothing = () => Promise.resolve();
+
+  return (
+    <>
+      {configured ? (
+        <PasswordChange disabled pending={false} connected onChangePassword={nothing} />
+      ) : (
+        <PasswordSetup
+          reading
+          metadata={null}
+          disabled
+          pending={false}
+          connected
+          onSetPassword={nothing}
+        />
+      )}
+      {trusted && (
+        <LocalTrustSettings
+          reading
+          metadata={null}
+          disabled
+          pending={false}
+          connected
+          onRevokeLocalTrust={nothing}
+        />
+      )}
+    </>
+  );
+};
+
+type LoadedSectionsProps = Pick<
+  AuthenticationSettingsProps,
+  'onSetPassword' | 'onChangePassword' | 'onRevokeLocalTrust'
+> &
+  Pick<ReturnType<typeof useAuthenticationActions>, 'details' | 'operation' | 'perform'>;
+
+// Setting or changing the password, and device sign-in when it's on, as the details allow.
+const LoadedSections: FC<LoadedSectionsProps> = ({
+  details,
+  operation,
+  perform,
   onSetPassword,
   onChangePassword,
   onRevokeLocalTrust,
 }) => {
-  const { details, operation, notice, perform, refresh } = useAuthenticationActions(
-    metadata,
-    onRefreshMetadata,
-  );
-
   const pending = operation !== null;
 
   return (
     <>
-      <SignInDetails
-        details={details}
-        operation={operation}
-        refreshDisabled={pending || !onRefreshMetadata}
-        onRefresh={refresh}
-      />
-      {notice && <NoticeText notice={notice} />}
       {details?.passwordConfigured !== true && (
         <PasswordSetup
           key={
@@ -287,11 +336,7 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
       )}
       {details?.localTrust === 'enabled' && (
         <LocalTrustSettings
-          key={
-            details
-              ? `trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`
-              : 'trust:unavailable'
-          }
+          key={`trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`}
           metadata={details}
           disabled={pending || !onRevokeLocalTrust || !canRevokeLocalTrust(details)}
           pending={operation === 'revoke'}
@@ -300,6 +345,45 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
             perform('revoke', () => revokeOwnerLocalTrust(details, confirmed, onRevokeLocalTrust))
           }
         />
+      )}
+    </>
+  );
+};
+
+export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
+  metadata,
+  reading = false,
+  onRefreshMetadata,
+  ...actions
+}) => {
+  const { details, operation, notice, perform, refresh } = useAuthenticationActions(
+    metadata,
+    onRefreshMetadata,
+  );
+
+  useRememberCounts(
+    details
+      ? {
+          'account:password': Number(details.passwordConfigured),
+          'account:localTrust': Number(details.localTrust === 'enabled'),
+        }
+      : undefined,
+  );
+
+  return (
+    <>
+      <SignInDetails
+        details={details}
+        reading={reading}
+        operation={operation}
+        refreshDisabled={operation !== null || !onRefreshMetadata}
+        onRefresh={refresh}
+      />
+      {notice && <NoticeText notice={notice} />}
+      {reading ? (
+        <ReadingSections />
+      ) : (
+        <LoadedSections {...actions} details={details} operation={operation} perform={perform} />
       )}
     </>
   );

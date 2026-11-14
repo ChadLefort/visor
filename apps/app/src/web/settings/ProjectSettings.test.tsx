@@ -127,7 +127,7 @@ const renderVisor = async (visor: InstalledTools['visor']) => {
   });
   await renderWebComponent(
     <ProjectSettings value={settingsFixture.settings} onChange={() => {}} disabled={false} />,
-    { queryClient },
+    { queryClient, dashboard },
   );
 
   // A panel with its own heading, like the projects beside it, which settings search finds.

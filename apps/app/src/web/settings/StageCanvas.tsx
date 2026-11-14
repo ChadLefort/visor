@@ -1,4 +1,3 @@
-import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import {
   type AriaLabelConfig,
@@ -11,37 +10,32 @@ import {
   useReactFlow,
   type XYPosition,
 } from '@xyflow/react';
-import { Maximize, Sparkles } from 'lucide-react';
 import {
   type FC,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
   useId,
-  useLayoutEffect,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 
 import {
-  ADD_NODE,
-  CANVAS_MIN_WIDTH,
   type CanvasEdge,
   canvasEdges,
-  canvasHeight,
   type CanvasNode,
   canvasNodes,
   connectedStages,
   readNodeChanges,
-  stagePlaces,
   tabStop,
   withoutLine,
 } from './stage-canvas';
+import { ADD_NODE, CANVAS_MIN_WIDTH, canvasHeight, stagePlaces } from './stage-places';
+import { CanvasBar, CanvasLegend } from './StageCanvasFrame';
 import { AddNode, StageLine, StageNode } from './StageNode';
+import { useFrameWidth } from './useFrameWidth';
 import { placeStages, type StageDraft, tidyStages } from './workflow-draft';
 import '@xyflow/react/dist/base.css';
-import './assets/stage-canvas.css';
 
 const NODE_TYPES = { stage: StageNode, add: AddNode };
 const EDGE_TYPES = { line: StageLine };
@@ -275,31 +269,6 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
   );
 };
 
-const Legend: FC = () => (
-  <ul className="stage-canvas-legend" aria-label="What the lines mean">
-    <li>
-      <svg aria-hidden="true" width="28" height="8" data-kind="next">
-        <path d="M 1 4 L 20 4" />
-        <path className="stage-line-head" d="M 27 4 L 19 0 L 19 8 Z" />
-      </svg>
-      Next stage
-    </li>
-    <li>
-      <svg aria-hidden="true" width="28" height="8" data-kind="skip">
-        <path d="M 1 4 L 27 4" />
-      </svg>
-      Can be left out
-    </li>
-    <li>
-      <svg aria-hidden="true" width="28" height="8" data-kind="back">
-        <path d="M 8 4 L 27 4" />
-        <path className="stage-line-head" d="M 1 4 L 9 0 L 9 8 Z" />
-      </svg>
-      The picked stage can go back
-    </li>
-  </ul>
-);
-
 type SectionProps = PipelineProps & { width: number; error?: string };
 
 // The canvas with its hint, Tidy up and fit above, and the legend below.
@@ -322,33 +291,19 @@ const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
       // picked stage's form, whose Markdown editor would otherwise keep every key.
       data-vim-pane
     >
-      <header className="stage-canvas-bar">
-        <p id={hintId} className="stage-canvas-hint">
-          Drag from a stage&apos;s right handle onto the stage that comes next, or from its top
-          handle onto an earlier stage it can go back to. Drag a stage to move it. The stage&apos;s
-          form below does the same.
-        </p>
-        <Button
-          className="button button-quiet"
-          isDisabled={disabled || stages.every((stage) => !stage.position)}
-          data-vim-stop
-          onPress={() => {
-            setStages(tidyStages(stages));
-            setFitRequest((count) => count + 1);
-          }}
-        >
-          <Sparkles size={16} aria-hidden="true" />
-          Tidy up
-        </Button>
-        <Button className="button button-quiet" onPress={() => void fitView(FIT)} data-vim-stop>
-          <Maximize size={16} aria-hidden="true" />
-          Fit to view
-        </Button>
-      </header>
+      <CanvasBar
+        hintId={hintId}
+        tidyDisabled={disabled || stages.every((stage) => !stage.position)}
+        onTidy={() => {
+          setStages(tidyStages(stages));
+          setFitRequest((count) => count + 1);
+        }}
+        onFit={() => void fitView(FIT)}
+      />
       <div className="stage-canvas-flow" style={{ height: canvasHeight(places) }}>
         <Flow {...props} places={places} fitRequest={fitRequest} width={width} coarse={coarse} />
       </div>
-      <Legend />
+      <CanvasLegend />
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </section>
   );
@@ -361,32 +316,6 @@ type StageCanvasProps = PipelineProps & {
   fallback: ReactNode;
 };
 
-// The width the canvas has to lay the rail out in, read before the first paint and on resizes.
-const useWidth = () => {
-  const frame = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-
-  useLayoutEffect(() => {
-    const node = frame.current;
-
-    if (!node) return;
-
-    const read = () => setWidth(node.getBoundingClientRect().width);
-
-    read();
-
-    if (typeof ResizeObserver !== 'function') return;
-
-    const observer = new ResizeObserver(read);
-
-    observer.observe(node);
-
-    return () => observer.disconnect();
-  }, []);
-
-  return [width, frame] as const;
-};
-
 /**
  * The stages as connected circles in the order they run, where there's room for six to a row, and
  * the list where there isn't, following the width as the window or the Settings sidebar changes.
@@ -394,7 +323,7 @@ const useWidth = () => {
  * the form's own errors work as they do for the list.
  */
 export const StageCanvas: FC<StageCanvasProps> = ({ fallback, ...props }) => {
-  const [width, frame] = useWidth();
+  const [width, frame] = useFrameWidth();
 
   return (
     <div ref={frame} className="stage-canvas-frame">

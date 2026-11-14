@@ -1,12 +1,12 @@
 import type { PushSettingsView } from '@visor/shared/push';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
 import type { FC } from 'react';
 
 import type { SettingsGroupProps } from './draft';
 import { usePush } from './push-hooks';
 import { ReminderSettings } from './ReminderSettings';
+import { InlineBone } from './SettingsBones';
 
 const host = (url: string) => new URL(url).host;
 
@@ -26,11 +26,11 @@ export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
     <fieldset className="settings-section">
       <legend>Notifications</legend>
       <p className="settings-section-description">
-        Turn them on from the bell on each device.{push.data && ` ${devicesText(push.data)}`}
+        Turn them on from the bell on each device. {push.data && devicesText(push.data)}
+        {push.isPending && <InlineBone chars={20} />}
       </p>
       {push.error && <ErrorNotice>{errorText(push.error)}</ErrorNotice>}
       {push.data?.error && <ErrorNotice>{push.data.error}</ErrorNotice>}
-      {!push.error && !push.data && <Loading label="Loading notifications" />}
       <ReminderSettings {...group} />
     </fieldset>
   );

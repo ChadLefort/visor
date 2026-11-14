@@ -11,7 +11,6 @@ import {
 import { packCards, tabCards } from '@visor/shared/frame-layout';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { StartupLoading } from '@visor/ui/ui';
 import { ChevronLeft } from 'lucide-react';
 import { type FC, useState } from 'react';
 import * as z from 'zod/mini';
@@ -39,6 +38,7 @@ import {
 import { PickedPanel } from './PickedPanel';
 import { SaveState } from './SaveState';
 import { ScreensSearchSchema } from './screens-search';
+import { ScreensSkeleton } from './ScreensSkeleton';
 import { ScreenStrip } from './ScreenStrip';
 import { firstPhoto, type FrameLive, useFrameStream } from './use-frame-stream';
 import '@/web/settings/assets/settings.css';
@@ -374,7 +374,7 @@ const Loaded: FC = () => {
       </main>
     );
 
-  return <StartupLoading label="Loading the frame's screens" />;
+  return <ScreensSkeleton bar={<TopBar />} />;
 };
 
 /**

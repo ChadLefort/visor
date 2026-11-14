@@ -4,9 +4,8 @@ import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
 import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-
 import type { SettingsGroupProps } from './draft';
+import { useJiraSet } from './jira-set';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
 type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
@@ -63,9 +62,9 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 };
 
 export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
-  // Like the Jira view, only once a Jira token is set; a switch already on stays to turn off.
-  const jira =
-    Boolean(useDashboardPart((dashboard) => dashboard.jira.panel).data) || value.jiraEnabled;
+  // Like the Jira view, only once a Jira token is set; a switch already on stays to turn off. Until
+  // the dashboard says, it's there if it was last time.
+  const jira = useJiraSet() || value.jiraEnabled;
 
   const changes = useSettingChanges();
 

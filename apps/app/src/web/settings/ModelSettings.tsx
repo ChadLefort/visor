@@ -2,6 +2,7 @@ import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
+import { Bone } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
@@ -79,11 +80,6 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
           meanwhile="New chats can't start on it, and crons and the heartbeat can't fall back to it."
         />
       )}
-      {catalog.isPending && (
-        <p className="settings-model-id" role="status">
-          Loading models…
-        </p>
-      )}
       {catalog.error && (
         <p className="settings-model-id" role="alert">
           Models unavailable.{' '}
@@ -103,6 +99,8 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
 
 type ThinkingSelectProps = SettingsGroupProps & {
   registered?: ModelOption;
+  /** While the models load, when the level and what it says about it are bones. */
+  pending?: boolean;
 };
 
 export const ThinkingSelect: FC<ThinkingSelectProps> = ({
@@ -110,6 +108,7 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
   onChange,
   disabled,
   registered,
+  pending = false,
 }) => {
   const levels = registered?.thinkingLevels ?? [];
   const unlistedThinking = value.thinkingLevel && !levels.includes(value.thinkingLevel);
@@ -131,7 +130,7 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
     >
       <Label>Thinking</Label>
       <Button className="select-trigger">
-        <SelectValue />
+        {pending ? <Bone width="50%" /> : <SelectValue />}
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <Popover className="popover">
@@ -150,11 +149,13 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
         </ListBox>
       </Popover>
       <Text slot="description">
-        {levels.length
-          ? 'Supported by the selected model.'
-          : registered
-            ? 'Thinking capabilities are unknown. Your saved preference is kept.'
-            : 'Choose a listed model to see supported levels.'}
+        {pending && <Bone width="60%" />}
+        {!pending &&
+          (levels.length
+            ? 'Supported by the selected model.'
+            : registered
+              ? 'Thinking capabilities are unknown. Your saved preference is kept.'
+              : 'Choose a listed model to see supported levels.')}
       </Text>
     </Select>
   );
@@ -243,7 +244,7 @@ export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disable
       <p className="settings-section-description">For new tasks and chats.</p>
       <div className="settings-model-controls">
         <DefaultModel {...group} catalog={catalog} selected={selected} />
-        <ThinkingSelect {...group} registered={registered} />
+        <ThinkingSelect {...group} registered={registered} pending={catalog.isPending} />
       </div>
       <FastMode value={value} disabled={disabled} />
       <CacheSettings value={value} disabled={disabled} />

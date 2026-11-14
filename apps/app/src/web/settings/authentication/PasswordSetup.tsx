@@ -8,10 +8,13 @@ import { FieldError, Form, Label, Text, TextField } from 'react-aria-components'
 
 import { PasswordInput } from '@/web/shared/PasswordInput';
 
+import { TextBones } from '../SettingsBones';
 import { isNewOwnerPassword } from './authentication';
 
 type PasswordSetupProps = {
   metadata: AuthenticationMetadata | null;
+  /** While the sign-in details are read, when whether it can be set yet is a bone. */
+  reading?: boolean;
   disabled: boolean;
   pending: boolean;
   connected: boolean;
@@ -38,6 +41,7 @@ type PasswordSetupForm = ReturnType<typeof usePasswordSetupForm>;
 
 export const PasswordSetup: FC<PasswordSetupProps> = ({
   metadata,
+  reading = false,
   disabled,
   pending,
   connected,
@@ -55,6 +59,7 @@ export const PasswordSetup: FC<PasswordSetupProps> = ({
         ) : (
           <NewPasswordFields
             metadata={metadata}
+            reading={reading}
             disabled={disabled}
             pending={pending}
             connected={connected}
@@ -72,6 +77,7 @@ type NewPasswordFieldsProps = Omit<PasswordSetupProps, 'onSetPassword'> & {
 
 const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
   metadata,
+  reading = false,
   disabled,
   pending,
   connected,
@@ -84,6 +90,11 @@ const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
       {disabled && connected && !pending && metadata && (
         <p className="settings-section-description">
           Open Settings from a verified local app launch to set the first password.
+        </p>
+      )}
+      {reading && (
+        <p className="settings-section-description">
+          <TextBones text="Open Settings from a verified local app launch to set the first password." />
         </p>
       )}
       {!connected && <p>Password setup is unavailable.</p>}
