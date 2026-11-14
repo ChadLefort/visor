@@ -175,6 +175,8 @@ const endpoints = (
     { name: 'to-do list (300)', run: get('/api/todos') },
     { name: 'code folders', run: get('/api/code/folders') },
     { name: 'model list', run: get('/api/models/available') },
+    // Each sample finds the last check too old, so it checks again: the away one never answers.
+    { name: 'instances (one away)', before: async () => age(), run: get('/api/instances/status') },
     { name: 'settings', run: get('/api/settings') },
   ];
 };
@@ -210,8 +212,13 @@ const time = async (all: Endpoint[]) => {
 
 const folder = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-profile-'));
 
+// Another instance that's away: it takes the connection and never answers, as one past a dropped
+// network does until the check gives up on it.
+const away = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => {} } });
+
 const config: Config = {
   ...defaultSettings(),
+  instances: [{ name: 'Away', url: `http://127.0.0.1:${away.port}` }],
   skillsRoot: join(folder, 'skills'),
   agentsRoot: join(folder, 'agents'),
   database: resolveDatabase(join(folder, 'profile', PROFILE_DATABASE)),
@@ -230,6 +237,7 @@ try {
   console.log(`${TIMINGS_LINE}${JSON.stringify(timings)}`);
 } finally {
   await counted.close();
+  away.stop(true);
   await rm(folder, { recursive: true, force: true });
 }
 

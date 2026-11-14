@@ -62,3 +62,15 @@ export const memoPromise = <Value>(load: () => Promise<Value>, options?: CacheOp
 
   return Object.assign(() => cache.read(undefined, load), { clear: cache.clear });
 };
+
+/** What `read` answers if it does within `ms`, else `missing`; `read` goes on either way. */
+export const within = <T>(read: Promise<T>, ms: number, missing: T) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  return Promise.race([
+    read,
+    new Promise<T>((resolve) => {
+      timer = setTimeout(() => resolve(missing), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+};

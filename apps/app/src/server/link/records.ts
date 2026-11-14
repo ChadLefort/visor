@@ -255,8 +255,7 @@ const ask = async (state: LinkState, leader: string, body: object) => {
       leader,
       LINK_RECORDS_PATH,
       { version: LINK_VERSION, ...body },
-      true,
-      RECORDS_BODY_BYTES,
+      { limit: RECORDS_BODY_BYTES },
     ),
   );
 

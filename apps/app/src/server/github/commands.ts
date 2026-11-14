@@ -177,8 +177,10 @@ const readCheckout = async (
   if ((await realpath(await git(['rev-parse', '--show-toplevel']))) !== root)
     throw new CommandError('The ticket workspace must be the exact checkout root.');
 
-  const branch = await git(['branch', '--show-current']);
-  const head = await git(['rev-parse', '--verify', 'HEAD^{commit}']);
+  const [branch, head] = await Promise.all([
+    git(['branch', '--show-current']),
+    git(['rev-parse', '--verify', 'HEAD^{commit}']),
+  ]);
 
   if (!OBJECT_ID.test(head)) throw new CommandError('Invalid local commit identity.');
 

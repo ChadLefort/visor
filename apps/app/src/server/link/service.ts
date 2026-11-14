@@ -189,7 +189,7 @@ const join = (state: LinkState, code: string | undefined, address: string | unde
     const member = { url: self, ...(await state.options.own()), key };
 
     const remote = parseExchange(
-      await call(state, url, LINK_ACCEPT_PATH, { token, member }, false),
+      await call(state, url, LINK_ACCEPT_PATH, { token, member }, { signed: false }),
     );
 
     const set = Object.fromEntries(
@@ -311,32 +311,62 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 };
 
 const NOW_MS = 10_000;
+/** How long another instance has to say what it has on now: the sidebar polls, and waits on it. */
+const NOW_CALL_MS = 2500;
+/** How long one that didn't answer is taken to be away before it's asked again. */
+const AWAY_MS = 30_000;
 
-// What the others have on now, each asked at once; one that doesn't answer says why.
-const gatherNow = async (state: LinkState): Promise<LinkedNow> => {
+type Instance = LinkedNow[number]['instance'];
+
+/** Why each instance that didn't answer is away, since when, and whether it's being asked again. */
+type Away = Map<string, { at: number; error: string; asking?: boolean }>;
+
+const askNow = async (state: LinkState, instance: Instance) => {
+  const now = LinkedItemsSchema.safeParse(
+    await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: NOW_CALL_MS }),
+  );
+
+  return now.success
+    ? { instance, items: now.data.items }
+    : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
+};
+
+// One that doesn't answer is remembered as away, and one that does is forgotten.
+const ask = async (state: LinkState, away: Away, instance: Instance) => {
+  try {
+    const entry = await askNow(state, instance);
+
+    away.delete(instance.url);
+
+    return entry;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : `${instance.name} didn't answer.`;
+
+    away.set(instance.url, { at: state.now(), error: reason });
+
+    return { instance, items: [], error: reason };
+  }
+};
+
+// What the others have on now, each asked at once; one that doesn't answer says why. One known to
+// be away answers with why at once, and is asked again behind the answer once it's been a while.
+const gatherNow = async (state: LinkState, away: Away): Promise<LinkedNow> => {
   const current = state.config;
 
   if (!current) return [];
 
   return Promise.all(
     others(current.group, current.self).map(async (instance) => {
-      try {
-        const now = LinkedItemsSchema.safeParse(await call(state, instance.url, LINK_NOW_PATH, {}));
+      const known = away.get(instance.url);
 
-        return now.success
-          ? { instance, items: now.data.items }
-          : {
-              instance,
-              items: [],
-              error: `${instance.name} sent an answer this instance can't read.`,
-            };
-      } catch (error) {
-        return {
-          instance,
-          items: [],
-          error: error instanceof Error ? error.message : `${instance.name} didn't answer.`,
-        };
+      if (!known) return ask(state, away, instance);
+
+      if (!known.asking && state.now() - known.at >= AWAY_MS) {
+        known.asking = true;
+        void ask(state, away, instance);
       }
+
+      return { instance, items: [], error: known.error };
     }),
   );
 };
@@ -348,9 +378,11 @@ const cachedNow = (state: LinkState) => {
     cacheErrors: true,
   });
 
+  const away: Away = new Map();
+
   return () =>
     gathered
-      .read(JSON.stringify(state.config?.group), () => gatherNow(state))
+      .read(JSON.stringify(state.config?.group), () => gatherNow(state, away))
       .then((entries) =>
         entries.filter((entry) =>
           state.config?.group.members.some((member) => member.url === entry.instance.url),
