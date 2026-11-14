@@ -95,6 +95,8 @@
   contain: content;
 }
 
+/* A list scrolls up and down, and a sideways move over it still comes to the frame as a swipe:
+   a scroller's own touch-action replaces the page's, so it says so too. */
 .card-scroll {
   display: flex;
   flex-direction: column;
@@ -102,6 +104,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 /* Rows keep their height, a wrapped title and all, and the list scrolls instead. */
