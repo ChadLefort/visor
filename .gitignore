@@ -97,6 +97,7 @@ Thumbs.db
 # Benchmark builds and results; apps/app/perf/baseline.json is committed
 /apps/app/perf/build/
 /apps/app/perf/results/
+/apps/app/perf/shift/
 
 # The production build the end-to-end run serves
 /apps/app/e2e/.build/

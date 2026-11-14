@@ -11,6 +11,7 @@ bun run bench                     # a full run, saved under apps/app/perf/result
 bun run bench --only bundle       # selected groups
 bun run bench --compare           # against apps/app/perf/baseline.json
 bun run bench:report              # trends from the recorded history
+bun run bench:shift               # each page's loading and loaded screenshots and layout shift
 ```
 
 ## Where it fits

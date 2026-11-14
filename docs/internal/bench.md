@@ -17,7 +17,20 @@ Run from the repository root with Bun. The full bench builds this checkout into 
 | `bun run bench:report [--last N] [--history <file>]`           | Reads the last N SQLite runs, 10 by default, and prints metric trends. Missing or empty history prints a hint without creating a file. |
 | `bun run bench:nightly [--baseline <file>] [--history <file>]` | Full comparison with recording and compact output for a Visor cron.                                                                    |
 
-Groups for `--only` are `bundle,micro,endpoints,frame,visor,backend,server,loads,stream,idle`. The `server` group also measures `render`; SQLite stores those as separate groups. `--record` works with `--only`; history shows gaps for groups that were not measured. A failed run still saves and records whatever groups completed. Source fingerprints hash tracked file names and contents, independently of staging and untracked files. Dirty or changing source is annotated and never discards the result.
+Groups for `--only` are `bundle,micro,endpoints,frame,visor,backend,server,loads,shift,stream,idle`. The `server` group also measures `render`; SQLite stores those as separate groups. `--record` works with `--only`; history shows gaps for groups that were not measured. A failed run still saves and records whatever groups completed. Source fingerprints hash tracked file names and contents, independently of staging and untracked files. Dirty or changing source is annotated and never discards the result.
+
+## Layout shift
+
+The `shift` group opens each page in [`shift-pages.ts`](../../apps/app/src/build/bench/shift-pages.ts) with its data held back, records where its named parts sit once the loading state is still, lets the data through and records them again once the page settles. It reports, per page and size (`wide` 2576×1408, `laptop` 1440×900, `phone` 390×844):
+
+| Metric                             | Shows                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shift: <page> <size>`             | Chrome's layout shift score from first paint until the page settled. It fails past the page's budget in `shift-pages.ts`, whatever the baseline holds. |
+| `shift: <page> <size> parts moved` | How many named parts moved or resized by more than a pixel, or only showed once loaded. Any increase is a regression.                                  |
+
+Chrome doesn't count content that replaces a skeleton as a shift, since it's new to the page, so a skeleton of the wrong size often scores 0; the parts catch it. A part is a selector, or a pair of them when a bone stands in for the element that replaces it, so the bench follows a skeleton's row to the real row in its place. Fixing a page's shift means lowering its budget in the same change, so it can't come back.
+
+`bun run bench:shift` measures the same pages without the rest of the bench and writes, to ignored `apps/app/perf/shift/` or `--out <dir>`, a loading and a loaded screenshot of each page at each size, `shift.md` with the score, the shift while still loading, the skeleton's bones, its rows against the content's, every part out of place and the elements Chrome says moved, and `shift.json` with every measurement. `--pages board,jira` and `--sizes phone` narrow it, and `--origin <url>` measures a demo already serving the production build instead of building and starting one. Measuring every page takes under three minutes, on top of the build and the demo's start.
 
 ## Nightly on a quiet machine
 
@@ -53,7 +66,7 @@ CREATE INDEX IF NOT EXISTS metrics_name ON metrics(name, run_id);
 
 A database created before the CLI had one build also has an `edition` column in `runs`, which later runs leave empty.
 
-`grp` is `bundle`, `micro`, `endpoints`, `frame`, `visor`, `backend`, `server`, `render`, `loads`, `stream` or `idle`, from the metric name prefix (`load:` becomes `loads`, `endpoint:` becomes `endpoints`). A metric past its budget is stored as regressed. `kind` retains the measurement kind used for tolerance. The SQLite `unit`, `value` and `baseline` mapping is:
+`grp` is `bundle`, `micro`, `endpoints`, `frame`, `visor`, `backend`, `server`, `render`, `loads`, `shift`, `stream` or `idle`, from the metric name prefix (`load:` becomes `loads`, `endpoint:` becomes `endpoints`). A metric past its budget is stored as regressed. `kind` retains the measurement kind used for tolerance. The SQLite `unit`, `value` and `baseline` mapping is:
 
 | Result unit / kind                  | SQLite unit | Value and baseline conversion |
 | ----------------------------------- | ----------- | ----------------------------- |
@@ -64,6 +77,7 @@ A database created before the CLI had one build also has an `edition` column in 
 | `B` JS heap and RSS                 | `MB`        | Divide by 1024 squared.       |
 | `/s` React commit rate              | `/s`        | Unchanged.                    |
 | `count` nodes, patches and commits  | `count`     | Unchanged.                    |
+| `score` layout shift                | `score`     | Unchanged.                    |
 
 KB and MB use binary scaling here. Percentages are unchanged by scaling. Open this dedicated database read-only in Grafana, with access to its directory and SQLite WAL files, rather than Visor's application database. Select a field unit matching `metrics.unit`. For example, one timing series:
 

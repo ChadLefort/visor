@@ -26,6 +26,7 @@ import {
 import { runMicroBenchmarks } from './micro';
 import { withSignalCleanup } from './process';
 import { measureIdle, measureRender, measureServer, seeded, settle } from './server';
+import { measureShift } from './shift';
 import { readSource } from './source';
 import { measureVisor } from './visor';
 
@@ -158,7 +159,7 @@ const measure = async (
   // The frame's page builds and serves itself, with no app build or demo.
   if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
 
-  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'stream', 'idle')) return;
+  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle')) return;
 
   await step('build', buildApp);
 
@@ -170,7 +171,7 @@ const measure = async (
   // The backend's start, before the demo's own backend runs beside it.
   if (wants('backend')) metrics.push(...(await step('backend', measureBackend)));
 
-  const demo = wants('server', 'loads', 'stream', 'idle')
+  const demo = wants('server', 'loads', 'shift', 'stream', 'idle')
     ? await step('demo start', () => startDemo(demoLog))
     : undefined;
 
@@ -188,8 +189,14 @@ const measure = async (
       metrics.push(...(await step('growth', () => measureGrowth(demo.origin))));
     }
 
-    // A chat that finishes mid-stream would add its own updates to the streaming numbers.
-    if (demo && wants('stream', 'idle')) await step('demo settling', () => settle(demo.origin));
+    // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
+    // reply still arriving would move its conversation while the shift group watches it.
+    if (demo && wants('shift', 'stream', 'idle'))
+      await step('demo settling', () => settle(demo.origin));
+
+    // Before streaming, whose chats would add rows to the sidebar between runs.
+    if (demo && wants('shift'))
+      metrics.push(...(await step('shift', () => measureShift(demo.origin))));
 
     if (demo && wants('stream')) {
       metrics.push(...(await step('streaming', () => measureStreaming(demo.origin))));
