@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.View
@@ -22,6 +23,7 @@ import com.visor.frame.logic.Formats
 import com.visor.frame.logic.IdleAfter
 import com.visor.frame.logic.Quick
 import com.visor.frame.logic.Schedule
+import com.visor.frame.logic.ShowTimer
 import com.visor.frame.logic.VoiceGate
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.FrameStream
@@ -41,6 +43,7 @@ import com.visor.frame.ui.QuickHost
 import com.visor.frame.ui.Screen
 import com.visor.frame.ui.Slideshow
 import com.visor.frame.ui.CardDeps
+import com.visor.frame.ui.Fades
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.VoiceScreen
 import com.visor.frame.ui.visorHostOf
@@ -79,6 +82,7 @@ class NativeFrame(
   } else null
   private val actions: Actions? = api?.let { Actions(it, store, io) }
   private val gate = VoiceGate()
+  private val timer = ShowTimer(SystemClock::uptimeMillis)
 
   val root: FrameLayout = ui.layer()
   private val idle: IdleScreen = IdleScreen(ui, store, formats, { wake() }, { slideshow.swipe(it) })
@@ -124,11 +128,12 @@ class NativeFrame(
     override fun cancel(run: Runnable) = main.removeCallbacks(run)
   }
 
-  private val stream: FrameStream? = api?.let { client ->
+  private val stream: FrameStream<Any?>? = api?.let { client ->
     FrameStream(
       open = client::stream,
       scheduler = scheduler,
       now = System::currentTimeMillis,
+      parse = Sections::parse,
       onSection = ::receive,
       onConnection = {
         store.set(Key.CONNECTION, it)
@@ -176,7 +181,11 @@ class NativeFrame(
   private val lingerEnd = Runnable { renderVoice() }
   private val ringEnd = Runnable { renderRing() }
   private val noticeEnd = Runnable { active?.renderNotice(System.currentTimeMillis()) }
-  private val buildActive = Runnable { activeScreen() }
+  private val buildActive = Runnable {
+    activeScreen()
+    main.post(buildAhead)
+  }
+  private val buildAhead = Runnable { buildNextTab() }
   private val pairRetry = Runnable { pairCode?.let(::pair) }
   private val awakeEnd = Runnable {
     if (!Quick.awake(store.awake, System.currentTimeMillis())) store.set(Key.AWAKE, null) else followAwake()
@@ -284,8 +293,8 @@ class NativeFrame(
     store.subscribe(Key.CONFIRM) { active?.renderConfirm(showingActive) ?: actions?.confirm(false) }
   }
 
-  private fun receive(section: Section, data: String) {
-    val parsed = Sections.parse(section, data)
+  /** A section as the stream read it, off the main thread: null when it doesn't match the contract. */
+  private fun receive(section: Section, parsed: Any?) {
     if (parsed == null) {
       Log.w(MainActivity.TAG, "Dropped a ${section.wire} section that doesn't match the contract")
       // Read the next copy even if it's the same, in case this app is the one that's behind.
@@ -344,6 +353,7 @@ class NativeFrame(
     main.removeCallbacks(minute)
     cancelIdle()
     main.removeCallbacks(buildActive)
+    main.removeCallbacks(buildAhead)
     main.removeCallbacks(pairRetry)
     main.removeCallbacks(awakeEnd)
   }
@@ -432,6 +442,7 @@ class NativeFrame(
       }
     }
     active?.relayout(now)
+    if (!showingActive) main.post(buildAhead)
     placeIdle(now)
     renderAll()
     // The photo on screen is drawn again for a new fit or blur.
@@ -474,6 +485,9 @@ class NativeFrame(
     }
   }
 
+  /** A finger lifted at `at`, its event's uptime: the screen it brings is timed to the log. */
+  fun tapped(at: Long) = timer.tapped(at)
+
   private fun cancelIdle() {
     main.removeCallbacks(goIdle)
     idleAt = null
@@ -499,28 +513,40 @@ class NativeFrame(
   private fun activeScreen(): ActiveScreen? {
     val current = active
     if (current != null || actions == null) return current
-    return ActiveScreen(screensUi, store, formats, actions, quickHost) { sleep() }.also {
+    return ActiveScreen(screensUi, store, formats, actions, quickHost, timer) { sleep() }.also {
       active = it
       it.onShown = ::reportShowing
-      it.view.visibility = View.GONE
+      // Hidden but laid out, as the photos are under the dashboard, so a tap finds it ready.
+      it.view.visibility = View.INVISIBLE
       root.addView(it.view, 1, FrameLayout.LayoutParams(-1, -1))
     }
   }
 
+  /**
+   * The dashboard's tabs not ready yet, made, drawn and laid out one per turn of the main loop
+   * while the photos show, so a tab's first tap doesn't wait for them; once all are, nothing runs.
+   */
+  private fun buildNextTab() {
+    if (!started || showingActive) return
+    if (active?.buildAhead(System.currentTimeMillis()) == true) main.post(buildAhead)
+  }
+
   /** A tap on the photos or the night clock: the dashboard, on Today. The night clock asked for now ends with it. */
   private fun wake() {
+    val times = timer.begin()
     val screen = activeScreen() ?: return
     showingActive = true
     store.set(Key.NIGHT_NOW, null)
     slideshow.stop()
-    screen.showTab(screen.tabs().first())
-    renderActive()
-    screen.view.visibility = View.VISIBLE
-    idle.view.visibility = View.INVISIBLE
+    // Showing the tab drew it; the header, the notice and the question are drawn here.
+    screen.showTab(screen.tabs().first(), times = times)
+    renderActive(cards = false)
+    fadeIn(screen.view)
     screen.visible(true)
     applyBacklight()
     renderVoice()
     touched()
+    times?.bound()
   }
 
   /** Back to the photos: a question left open goes, and so does any answer still on its way. */
@@ -533,11 +559,31 @@ class NativeFrame(
     actions?.leaveDashboard()
     active?.quick?.close()
     active?.visible(false)
-    active?.view?.visibility = View.GONE
+    active?.view?.let {
+      it.animate().cancel()
+      it.alpha = 1f
+      it.visibility = View.INVISIBLE
+    }
     idle.view.visibility = View.VISIBLE
     renderAll()
+    // A tab the owner added, or one a swipe interrupted, is made ahead now.
+    main.post(buildAhead)
     if (started && !idle.dark && !ringScreen.shown) slideshow.start()
     renderVoice()
+  }
+
+  /**
+   * The dashboard fades in as the photos go, at once without animations. The photos are hidden
+   * from the start, so nothing under the dashboard can be found or tapped while it comes.
+   */
+  private fun fadeIn(view: View) {
+    view.animate().cancel()
+    idle.view.visibility = View.INVISIBLE
+    view.visibility = View.VISIBLE
+    view.alpha = 1f
+    if (Fades.WAKE_MS == 0L || !Fades.on(activity)) return
+    view.alpha = 0f
+    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).withLayer().start()
   }
 
   private fun tick() {
@@ -570,11 +616,12 @@ class NativeFrame(
     idle.render(now)
   }
 
-  private fun renderActive() {
+  /** The dashboard drawn again; `cards` off when showing its tab or detail just drew them. */
+  private fun renderActive(cards: Boolean = true) {
     val screen = active ?: return
     val now = System.currentTimeMillis()
     screen.renderHeader(now)
-    screen.current()?.render(now)
+    if (cards) screen.current()?.render(now)
     screen.renderNotice(now)
     screen.renderConfirm(true)
   }

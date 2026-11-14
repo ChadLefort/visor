@@ -189,9 +189,11 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     val light = entity.kind == EntityKind.LIGHT
     val bulb = if (on && light) Entities.bulbColor(entity) else null
     val (fill, border) = frame(on)
-    view.background = android.graphics.drawable.StateListDrawable().apply {
-      addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 16f, if (inBar) null else border))
-      addState(intArrayOf(), if (inBar) ui.shape(0, 16f) else ui.shape(fill, 16f, border))
+    ui.ground(view, listOf(t["surface-active"], fill, border)) {
+      android.graphics.drawable.StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), ui.shape(t["surface-active"], 16f, if (inBar) null else border))
+        addState(intArrayOf(), if (inBar) ui.shape(0, 16f) else ui.shape(fill, 16f, border))
+      }
     }
     icon.name = iconFor(Tile.ICONS[entity.kind] ?: "bulb")
     when {
@@ -505,7 +507,7 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   protected fun paint(on: Boolean, alert: Boolean = false, tint: Int? = null) {
     val t = ui.tokens
     val (fill, border) = frame(on, alert)
-    view.background = ui.shape(fill, 16f, border)
+    ui.ground(view, fill to border) { ui.shape(fill, 16f, border) }
     when {
       tint != null -> paintIcon(box, icon, tint, Tokens.withAlpha(tint, 0.14))
       alert -> paintIcon(box, icon, t["warning"], t["warning-soft"])
@@ -805,7 +807,7 @@ class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Un
     this.entity = entity
     val t = ui.tokens
     val (fill, border) = frame(true)
-    view.background = ui.shape(fill, 16f, border)
+    ui.ground(view, fill to border) { ui.shape(fill, 16f, border) }
     val status = Entities.climateStatus(entity)
     icon.name = iconFor(status.icon)
     paintIcon(box, icon, t[status.color], t["panel-dark"])
@@ -1024,7 +1026,7 @@ abstract class Tile(protected val ui: Ui, protected val actions: Actions) {
   /** A tile's 44 px icon square: dim on the panel, or tinted by the accent, the warning, or a bulb's color. */
   protected fun paintIcon(holder: View, icon: IconView, fg: Int, bg: Int) {
     icon.color = fg
-    holder.background = ui.shape(bg, 12f)
+    ui.ground(holder, bg) { ui.shape(bg, 12f) }
   }
 
   protected fun iconBox(icon: IconView, size: Float = 44f): LinearLayout = ui.row().apply {

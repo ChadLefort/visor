@@ -27,13 +27,15 @@ class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   override val view: FrameLayout = ui.layer()
   private var inner: Tile? = null
   private var key: String? = null
-  private val missing = ui.text(16f, "muted", lines = 3).name().apply { pad(ui, 18f, 16f) }
+  // Made only for an entity Home Assistant stopped sending.
+  private val missing by lazy(LazyThreadSafetyMode.NONE) {
+    ui.text(16f, "muted", lines = 3).name().apply {
+      pad(ui, 18f, 16f)
+      ui.surface(this, "panel", 16f, "border-subtle")
+    }
+  }
   private var width = 0
   private var height = 0
-
-  init {
-    ui.surface(missing, "panel", 16f, "border-subtle")
-  }
 
   override fun bind(now: Long) {
     val entity = deps.store.home?.entities?.firstOrNull { it.id == card.entity }
@@ -136,7 +138,7 @@ class ClimateNumberCard(ui: Ui, actions: Actions, private val onScreen: (Screen)
   override fun bind(entity: Entity, now: Long) {
     this.entity = entity
     val t = ui.tokens
-    view.background = ui.shape(t["panel"], 16f, t["border-subtle"])
+    ui.ground(view, t["panel"] to t["border-subtle"]) { ui.shape(t["panel"], 16f, t["border-subtle"]) }
     val status = Entities.climateStatus(entity)
     name.say(entity.name)
     target.say(actions.pending.number(ClimateTarget.key(entity), entity.target, now)?.let(Formats::halfDegrees) ?: "")
@@ -249,8 +251,8 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     val changed = entity.hvacModes != this.entity?.hvacModes
     this.entity = entity
     val t = ui.tokens
-    view.background = ui.shape(t["panel"], 16f, t["border-subtle"])
-    modes.background = ui.shape(t["panel-dark"], 16f)
+    ui.ground(view, t["panel"] to t["border-subtle"]) { ui.shape(t["panel"], 16f, t["border-subtle"]) }
+    ui.ground(modes, t["panel-dark"]) { ui.shape(t["panel-dark"], 16f) }
     cardHeader.name.say(entity.name)
     cardHeader.more.contentDescription = "${entity.name} settings"
     // The header's box and its glyph by the mode, as the web's: tinted as a sensor's box is.
@@ -452,9 +454,12 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
       ui.tokens[color],
       text,
     )
-    // The card's ground is the frame's, so the graph inside it is clipped by its rounded corners.
-    view.background = face.view.background
-    face.view.background = null
+    // The card's ground is the frame's, so the graph inside it is clipped by its rounded corners. The
+    // frame makes one only when its colors change, and keeps none once it's moved.
+    face.view.background?.let {
+      view.background = it
+      face.view.background = null
+    }
     range.say(series?.let { SensorText.range(it.copy(unit = unit), now, deps.formats) })
     // The words' column follows the name and value it now has.
     if (width > 0) fit(width, height) else showRange()
@@ -525,7 +530,7 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
     this.entity = entity
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
     val (fill, border) = frame(on)
-    view.background = ui.shape(fill, 16f, border)
+    ui.ground(view, fill to border) { ui.shape(fill, 16f, border) }
     tile.iconName = iconName
     tile.bind(entity, now)
     bindBar(entity, now)

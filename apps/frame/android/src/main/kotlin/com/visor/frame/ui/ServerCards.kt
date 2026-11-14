@@ -245,6 +245,7 @@ class BusyContainersCard(deps: CardDeps) : ListCard(deps, "Busiest containers", 
   override fun bind(now: Long) {
     val servers = deps.store.servers
     val containers = servers?.containers.orEmpty()
+    if (!changed(listOf(containers, servers?.connected))) return
     body.removeAllViews()
     for ((index, container) in containers.withIndex()) {
       val row = ui.row(12f)

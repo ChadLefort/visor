@@ -348,7 +348,13 @@ object Sections {
 
   /** A section's data from its event, or null when it isn't valid. */
   fun parse(section: Section, data: String): Any? = try {
-    if (section == Section.CAMERAS) cameras(data) else parseObject(section, data)
+    // The layout and the history read their own JSON, once.
+    when (section) {
+      Section.CAMERAS -> cameras(data)
+      Section.LAYOUT -> Layout.parse(data)
+      Section.HISTORY -> History.parse(data)
+      else -> parseObject(section, data)
+    }
   } catch (e: BadSection) {
     null
   }
@@ -380,10 +386,8 @@ object Sections {
       Section.BRIGHTNESS -> brightness(json)
       Section.THEME -> theme(json)
       Section.WEATHER -> forecast(json)
-      Section.LAYOUT -> Layout.parse(data)
-      Section.HISTORY -> History.parse(data)
-      Section.CAMERAS -> null
       Section.SERVERS -> ServersSection.parse(json)
+      Section.LAYOUT, Section.HISTORY, Section.CAMERAS -> null
     }
   }
 

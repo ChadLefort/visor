@@ -1,5 +1,6 @@
 package com.visor.frame.ui
 
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -19,6 +20,8 @@ import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.data.TabLayout
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Formats
+import com.visor.frame.logic.ShowTimer
+import com.visor.frame.logic.ShowTimes
 import com.visor.frame.logic.WeatherText
 
 /** What the active frame shows: a tab by its id (null keeps the one on screen), or a detail screen for one entity. */
@@ -100,6 +103,12 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private var pages: List<List<LayoutCard>> = emptyList()
   // Whether the cards were made under the area chips, on their narrower cells.
   private var underChips = false
+  /** Whether its cards were made since the store last drew them. */
+  var unbound = true
+    private set
+  // What the chips and the dots were last made from, to make them again only when it changes.
+  private var chipsFrom: Any? = null
+  private var dotsFrom: Any? = null
   var layout: TabLayout = layout
     private set
 
@@ -155,6 +164,7 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   }
 
   private fun build() {
+    unbound = true
     pages = pagesNow()
     underChips = chipAreas().isNotEmpty()
     val cell = if (underChips) FrameCardRules.CHIPS_CELL_WIDTH else FrameLayoutContract.CELL
@@ -187,6 +197,9 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   }
 
   private fun renderDots() {
+    val from = pages.size to page
+    if (from == dotsFrom) return
+    dotsFrom = from
     dots.removeAllViews()
     dots.shown(pages.size > 1)
     if (pages.size < 2) return
@@ -202,6 +215,12 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   override fun render(now: Long) {
     renderChips()
     for (card in cards) card.bind(now)
+    unbound = false
+  }
+
+  /** Draws the tab only when its cards are new: under a card opening over it, it's drawn already. */
+  fun renderIfNew(now: Long) {
+    if (unbound) render(now)
   }
 
   /** Whether the tab is on screen, which a camera card streams only while. */
@@ -224,6 +243,10 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
       return
     }
     if (area != null && areas.none { it.id == area }) filter(null)
+    // The chips' icons take the theme's colors as they're made.
+    val from = listOf(areas, area, ui.tokens)
+    if (from == chipsFrom) return
+    chipsFrom = from
     chips.removeAllViews()
     for ((id, name, icon) in listOf(Triple(null, "All", ALL_ICON)) + areas.map { Triple(it.id, it.name, it.icon) }) {
       val chosen = id == area
@@ -350,6 +373,7 @@ class ActiveScreen(
   private val formats: Formats,
   private val actions: Actions,
   quickHost: QuickHost,
+  private val timer: ShowTimer,
   private val onIdle: () -> Unit,
 ) {
   val view: FrameLayout = ui.layer()
@@ -387,6 +411,14 @@ class ActiveScreen(
   private val sheet = EntitySheet(ui, store, formats, actions) { show(Screen(screen.tab)) }
   val quick = QuickSheet(ui, store, formats, actions, quickHost)
   private val quickButton = ui.iconButton("settings", "Quick controls")
+  // The screens shown so far, by name, for the log to tell a first show from another.
+  private val seen = HashSet<String>()
+  // Whether the screen's cameras may stream, as last asked, and whether placing them waits.
+  private var camerasOn = false
+  private var camerasDue = false
+  private val camerasTurn = Runnable { placeCameras() }
+  // The tab on screen when the last show ended, with no detail over it, to fade from.
+  private var tabOnScreen: TabScreen? = null
 
   var screen = Screen()
     private set
@@ -401,15 +433,9 @@ class ActiveScreen(
     // Row 0 of the grid: 80 px, as every tab's first row.
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
-    body.addView(light.view, ui.frame(ui.match(), ui.match()))
-    body.addView(climate.view, ui.frame(ui.match(), ui.match()))
-    body.addView(vacuum.view, ui.frame(ui.match(), ui.match()))
-    body.addView(upkeep.view, ui.frame(ui.match(), ui.match()))
-    body.addView(camera.view, ui.frame(ui.match(), ui.match()))
-    for (device in listOf(cover, lock, fan)) body.addView(device.view, ui.frame(ui.match(), ui.match()))
-    body.addView(sensor.view, ui.frame(ui.match(), ui.match()))
-    body.addView(media.view, ui.frame(ui.match(), ui.match()))
-    for (detail in today.screens) body.addView(detail.view, ui.frame(ui.match(), ui.match()))
+    for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
+      body.addView(detail.view, ui.frame(ui.match(), ui.match()))
+    }
     view.addView(column, ui.frame(ui.match(), ui.match()))
     // Over the header and the tab, under the notice and the confirm dialog.
     view.addView(today.modal.view, ui.frame(ui.match(), ui.match()))
@@ -498,17 +524,31 @@ class ActiveScreen(
     show(screen.copy(tab = tab), now)
   }
 
-  /** A tab's screen, made the first time it shows. */
+  /**
+   * A tab's screen, made the first time it shows or ahead of it. Hidden, it stays laid out
+   * (invisible, not gone), so showing it costs no new layout.
+   */
   private fun screenFor(id: String): TabScreen? = screens[id] ?: store.screens.firstOrNull { it.id == id }?.let { layout ->
     TabScreen(deps, layout).also {
       screens[id] = it
+      it.view.visibility = View.INVISIBLE
       body.addView(it.view, 0, ui.frame(ui.match(), ui.match()))
     }
   }
 
+  /**
+   * Makes and draws the first tab not ready yet (never made, or made again by a new layout), for
+   * the photos' idle time; answers whether another is left. One a turn keeps each step short.
+   */
+  fun buildAhead(now: Long): Boolean {
+    val next = store.screens.firstOrNull { screens[it.id]?.unbound != false } ?: return false
+    screenFor(next.id)?.render(now)
+    return store.screens.any { screens[it.id]?.unbound != false }
+  }
+
   /** A tab at its first page, or another, as a tap on the tab or the way back from the photos opens it. */
-  fun showTab(id: String, page: Int = 0) {
-    show(Screen(id))
+  fun showTab(id: String, page: Int = 0, times: ShowTimes? = timer.begin()) {
+    show(Screen(id), times = times)
     screens[id]?.let { tab -> tab.go(if (page < 0) tab.pageCount - 1 else page, animate = false) }
     onShown()
   }
@@ -530,20 +570,27 @@ class ActiveScreen(
     showTab(next, if (direction > 0) 0 else -1)
   }
 
-  fun show(next: Screen, now: Long = System.currentTimeMillis()) {
+  /** Shows a tab or a detail; `times` follows a tapped show to the log. */
+  fun show(next: Screen, now: Long = System.currentTimeMillis(), times: ShowTimes? = timer.begin()) {
     val tab = next.tab ?: screen.tab ?: store.screens.first().id
     screen = next.copy(tab = tab)
+    times?.let {
+      it.name = next.detail?.kind?.name?.lowercase() ?: tab
+      it.first = seen.add(it.name)
+    }
     // An event's, a to-do's or a smaller kind's card lies over the tab, which stays in view; the
     // rest replace it.
     val full = next.detail != null && !overTab(next.detail.kind)
     header.shown(!full)
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
+    val before = tabOnScreen
     for ((id, tabScreen) in screens) {
-      val visible = shownTab != null && id == tab && view.isShown
-      tabScreen.view.shown(id == tab && !full)
-      tabScreen.shown(visible)
+      settle(tabScreen.view)
+      tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
     }
+    camerasOn = view.isShown
+    camerasSoon()
     light.view.shown(next.detail?.kind == DetailKind.LIGHT)
     climate.view.shown(next.detail?.kind == DetailKind.CLIMATE)
     vacuum.view.shown(next.detail?.kind == DetailKind.VACUUM)
@@ -572,16 +619,59 @@ class ActiveScreen(
         DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.WEATHER, DetailKind.SERVER -> Unit
       }
     }
-    camera.visible(next.detail?.kind == DetailKind.CAMERA && view.isShown)
-    current()?.render(now)
+    // Only from one tab to another: a detail and the tab it goes back to show at once.
+    if (before != null && shownTab != null && before !== shownTab && view.isShown && Fades.on(ui.context)) fadeIn(shownTab.view)
+    tabOnScreen = shownTab
+    times?.built()
+    // A card opening over the tab draws alone; the tab drew as it showed and with each update.
+    val card = cardOver(next.detail?.kind)
+    if (card != null) {
+      shownTab?.renderIfNew(now)
+      card.render(now)
+    } else {
+      current()?.render(now)
+    }
+    times?.bound()
+    times?.let { logWhenDrawn(view, it) }
     onShown()
+  }
+
+  /** Ends a fade on a screen at once: fully drawn and in place. */
+  private fun settle(screen: View) {
+    screen.animate().cancel()
+    screen.alpha = 1f
+    screen.translationY = 0f
+  }
+
+  /** The tab just shown fades in on a layer; the one before is already hidden. It takes taps from the start. */
+  private fun fadeIn(screen: View) {
+    if (Fades.TAB_MS == 0L) return
+    screen.alpha = 0f
+    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).withLayer().start()
   }
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
   fun visible(shown: Boolean) {
+    camerasOn = shown
+    camerasSoon()
+  }
+
+  /**
+   * Starts and stops the cameras once the screen they follow is drawn, and the log has looked at
+   * it: making or dropping the camera's WebView takes the main thread for up to a second on the
+   * frame, which would otherwise hold the tab off the screen. Two frames on, then the next turn.
+   */
+  private fun camerasSoon() {
+    if (camerasDue) return
+    camerasDue = true
+    Choreographer.getInstance().postFrameCallback { Choreographer.getInstance().postFrameCallback { view.post(camerasTurn) } }
+  }
+
+  private fun placeCameras() {
+    camerasDue = false
     val tab = screen.tab
-    for ((id, tabScreen) in screens) tabScreen.shown(shown && id == tab && !fullDetail())
-    camera.visible(shown && screen.detail?.kind == DetailKind.CAMERA)
+    for ((id, tabScreen) in screens) tabScreen.shown(camerasOn && id == tab && !fullDetail())
+    camera.visible(camerasOn && screen.detail?.kind == DetailKind.CAMERA)
   }
 
   /** The tab or detail on screen now. */
@@ -596,10 +686,16 @@ class ActiveScreen(
     screen.detail?.kind == DetailKind.FAN -> fan
     screen.detail?.kind == DetailKind.SENSOR -> sensor
     screen.detail?.kind == DetailKind.MEDIA -> media
-    screen.detail?.kind == DetailKind.SHEET -> withCard(screen.tab?.let { screens[it] }, sheet)
-    TodayScreens.isModal(screen.detail?.kind) -> withCard(screen.tab?.let { screens[it] }, today.modal)
+    overTab(screen.detail?.kind) -> cardOver(screen.detail?.kind)?.let { card -> withCard(screen.tab?.let { screens[it] }, card) }
     screen.detail != null -> today.of(screen.detail?.kind)
     else -> screen.tab?.let { screens[it] }
+  }
+
+  /** The card a detail of this kind opens over the tab, or null for one that replaces it. */
+  private fun cardOver(kind: DetailKind?): TabView? = when {
+    kind == DetailKind.SHEET -> sheet
+    TodayScreens.isModal(kind) -> today.modal
+    else -> null
   }
 
   /** The tab on screen, whatever it shows. */
@@ -688,8 +784,8 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
     if (opening) {
       // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
-      dialog.translationY = ui.pxf(12f)
-      dialog.animate().alpha(1f).translationY(0f).setDuration(180).start()
+      dialog.translationY = ui.pxf(Fades.RISE)
+      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).withLayer().start()
     }
     title.say(question.title)
     body.say(question.body)

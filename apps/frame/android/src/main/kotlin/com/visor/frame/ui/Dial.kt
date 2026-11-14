@@ -247,7 +247,9 @@ class DialArea(
 
 /**
  * A sensor's last day as a smooth curve ([SensorText.monotone]) with a flat fill under it at
- * 0.25, drawn once per history update across the view. Its left 15% fades in.
+ * 0.25, drawn once per history update across the view. Its left 15% fades in. It draws into its
+ * own hardware layer, which the fade's mask needs, so the curve is drawn again only when it
+ * changes rather than each time the screen draws.
  */
 class GraphView(context: Context, private val ui: Ui) : View(context) {
   private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -263,6 +265,7 @@ class GraphView(context: Context, private val ui: Ui) : View(context) {
   var color: String = "accent"
 
   init {
+    setLayerType(View.LAYER_TYPE_HARDWARE, null)
     ui.bind(this) { invalidate() }
   }
 
@@ -289,13 +292,11 @@ class GraphView(context: Context, private val ui: Ui) : View(context) {
     fill.lineTo(points.first().first, height.toFloat())
     fill.close()
     val tone = ui.tokens[color]
-    val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
     area.color = Tokens.withAlpha(tone, 0.25)
     canvas.drawPath(fill, area)
     line.color = tone
     line.strokeWidth = ui.pxf(2f)
     canvas.drawPath(path, line)
     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fade)
-    canvas.restoreToCount(layer)
   }
 }

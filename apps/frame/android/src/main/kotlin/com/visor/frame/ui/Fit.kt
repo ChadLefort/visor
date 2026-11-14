@@ -79,22 +79,25 @@ class FitRow(context: Context, private val ui: Ui, gap: Float, private val nameM
     if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
       val width = MeasureSpec.getSize(widthMeasureSpec)
       val parts = (0 until childCount).map(::getChildAt).filter { it.getTag(R.id.optional) is Int }
-      for (part in parts) part.shown(true)
+      // Decided first and set once: a part shown and hidden again in the same pass asks for
+      // another layout of the whole screen.
+      val aside = HashSet<View>()
       for (part in parts.sortedByDescending { it.getTag(R.id.optional) as Int }) {
-        if (natural() <= width) break
-        part.shown(false)
+        if (natural(parts, aside) <= width) break
+        aside += part
       }
+      for (part in parts) part.shown(part !in aside)
     }
     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
   }
 
-  /** The row's width with every shown part at its own size and the name at its least. */
-  private fun natural(): Int {
+  /** The row's width with every part but those `aside` at its own size and the name at its least. */
+  private fun natural(parts: List<View>, aside: Set<View>): Int {
     var total = paddingLeft + paddingRight
     var shown = 0
     for (i in 0 until childCount) {
       val child = getChildAt(i)
-      if (child.visibility == GONE) continue
+      if (if (child in parts) child in aside else child.visibility == GONE) continue
       shown++
       val params = child.layoutParams as LayoutParams
       total += params.leftMargin + params.rightMargin + when {

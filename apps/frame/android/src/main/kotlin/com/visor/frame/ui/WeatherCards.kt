@@ -335,6 +335,8 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
   private val sun = ui.row(24f)
   private var parts = Parts()
   private var shown: Any? = null
+  // Measures lines of text for fitting, at each size in turn, rather than a new view for each.
+  private val probe = ui.text(15f)
   override val view: View get() = frame.view
 
   /** What fits under the title besides the temperatures, and whether they're tightened. */
@@ -368,7 +370,7 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
     val inner = width - frame.view.paddingLeft - frame.view.paddingRight
     // Under the title, less the card's 4 px gaps around the two spacers and the columns.
     val free = height - frame.view.paddingTop - frame.view.paddingBottom - (frame.heading?.naturalHeight(inner) ?: 0) - ui.px(16)
-    fun line(size: Float) = ui.text(size, "text").lineHeight().toFloat()
+    fun line(size: Float) = probe.apply { sizePx(ui.textPx(size)) }.lineHeight().toFloat()
     val time = line(15f)
     val compact = free < ui.px(28 + 8 + 8) + line(20f) + time
     val gap = ui.px(if (compact) 4 else 8)
@@ -377,7 +379,7 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
     val icons = fits(ui.px(if (compact) 24 else 28) + gap.toFloat())
     val times = fits(time + gap)
     val chances = fits(line(14f) + gap)
-    val stacked = ui.text(15f, "muted").widthOf("Sunrise 12:00 AM") * 2 + ui.px(24) > inner
+    val stacked = probe.apply { sizePx(ui.textPx(15f)) }.widthOf("Sunrise 12:00 AM") * 2 + ui.px(24) > inner
     val sunFits = fits(line(15f) * (if (stacked) 2 else 1) + ui.px(12))
     parts = Parts(icons, times, chances, sunFits, stacked, compact)
     bind(System.currentTimeMillis())
@@ -423,6 +425,9 @@ class DailyCard(private val deps: CardDeps) : CardView {
 
   private val days = FitColumn(ui.context, ui, 0f, spread = true)
   override val view: View get() = frame.view
+  // Measures the columns' widths, so they line up down the week.
+  private val measure = ui.text(18f, "text", 500)
+  private var shown: Any? = null
 
   init {
     frame.view.pad(ui, 20f, 16f, 20f, 8f)
@@ -431,14 +436,17 @@ class DailyCard(private val deps: CardDeps) : CardView {
   }
 
   override fun bind(now: Long) {
-    days.removeAllViews()
-    val list = deps.store.weather?.daily ?: return
-    val range = WeatherText.weekRange(list) ?: return
+    val list = deps.store.weather?.daily
     val todayKey = deps.formats.dateKey(now)
     val current = deps.store.weather?.now?.temperature ?: deps.store.today?.weather?.temperature
-    val names = list.map { day -> if (day.date == todayKey) "Today" else deps.formats.fromKey(day.date)?.let(deps.formats::shortWeekday) ?: day.date }
+    val names = list?.map { day -> if (day.date == todayKey) "Today" else deps.formats.fromKey(day.date)?.let(deps.formats::shortWeekday) ?: day.date }
+    val key = listOf(list, todayKey, current, names, ui.tokens)
+    if (key == shown) return
+    shown = key
+    days.removeAllViews()
+    if (list == null || names == null) return
+    val range = WeatherText.weekRange(list) ?: return
     // The columns line up down the week: each as wide as its widest entry.
-    val measure = ui.text(18f, "text", 500)
     val nameWidth = names.maxOf { measure.widthOf(it) }.toInt() + 1
     val degrees = list.flatMap { listOfNotNull(it.low, it.high) }.maxOfOrNull { measure.widthOf(Formats.degrees(it)) }?.toInt()?.plus(1) ?: 0
     list.forEachIndexed { index, day ->

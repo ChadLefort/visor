@@ -57,6 +57,8 @@ abstract class ListCard(
   private val frame = Card(ui, if (idle && !titled) null else title, icon)
   protected val body = FitColumn(ui.context, ui, 4f)
   override val view: View get() = frame.view
+  // What the rows were made from last, with the theme: they're made again only when it changes.
+  private var rowsFrom: Any? = null
 
   init {
     if (idle) deps.overPhoto(frame.view)
@@ -67,6 +69,17 @@ abstract class ListCard(
 
   /** The card's title row, for a count beside it. */
   protected val heading get() = frame.heading
+
+  /**
+   * Whether what the rows show changed since they were made, remembering it if so. `inputs` holds
+   * everything they read, words that change with the time ("in 5 m", when it's due) included.
+   */
+  protected fun changed(inputs: Any): Boolean {
+    val next = listOf(inputs, ui.tokens)
+    if (next == rowsFrom) return false
+    rowsFrom = next
+    return true
+  }
 
   protected fun empty(text: String) = ui.text(17f, "muted", lines = 0).apply { this.text = text }
 
@@ -119,9 +132,10 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
     val total = today?.needsCount ?: 0
     count.shown(total > 0)
     count.say(total.toString())
-    body.removeAllViews()
     val list = today?.needs ?: emptyList()
     hideWhenEmpty(total < 1)
+    if (!changed(listOf(list, HashSet(busy)))) return
+    body.removeAllViews()
     showEmpty(if (list.isEmpty() && !idle) ui.emptyState("shieldCheck", "All clear", "Nothing needs you right now.") else null)
     list.forEachIndexed { index, need -> body.addView(ruled(needRow(need), index == 0)) }
   }
@@ -208,9 +222,10 @@ class NeedsPill(deps: CardDeps) : CardView {
 
 class EventsCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCard(deps, "Today", "calendar", idle, titled) {
   override fun bind(now: Long) {
-    body.removeAllViews()
     val upcoming = Agenda.todaysEvents(deps.store.today?.events ?: emptyList(), now)
     hideWhenEmpty(upcoming.isEmpty())
+    if (!changed(upcoming.map { event -> listOf(event, starts(event, now), soon(event, now)) })) return
+    body.removeAllViews()
     showEmpty(if (upcoming.isEmpty() && !idle) ui.emptyState("calendarCheck", "Free for the rest of today", "Nothing else on your calendar.") else null)
     for (event in upcoming) body.addView(row(event, now))
   }
@@ -221,22 +236,28 @@ class EventsCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCa
     row.minimumHeight = ui.touch(52f)
     if (!idle) opens(row, event.title) { Detail(DetailKind.EVENT, event.id) }
     row.addView(ui.text(15f, "muted", mono = true).apply {
-      text = if (event.allDay) "All day" else deps.formats.time(event.start, now)
+      text = starts(event, now)
       minWidth = ui.px(84)
     })
     row.addView(ui.text(18f).name().apply { text = event.title }, ui.linear(0, ui.wrap(), 1f))
-    if (Agenda.startsSoon(event, now)) row.addView(ui.text(15f, "muted").optional().apply { text = Formats.until(event.start - now) })
+    soon(event, now)?.let { row.addView(ui.text(15f, "muted").optional().apply { text = it }) }
     return row
   }
+
+  private fun starts(event: com.visor.frame.data.Event, now: Long) = if (event.allDay) "All day" else deps.formats.time(event.start, now)
+
+  /** How soon it starts, when that's soon. */
+  private fun soon(event: com.visor.frame.data.Event, now: Long) = if (Agenda.startsSoon(event, now)) Formats.until(event.start - now) else null
 }
 
 class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
   /** The runs by the day they're next on, as the web frame's: today's first, then each later day under its name. */
   override fun bind(now: Long) {
-    body.removeAllViews()
     val list = deps.store.today?.working ?: emptyList()
+    if (!changed(list.map { work -> dayOf(work, now).let { day -> listOf(work, day, end(work, now, day == TODAY)) } })) return
+    body.removeAllViews()
     if (list.isEmpty()) body.addView(empty("Nothing running."))
-    val days = list.groupBy { work -> work.next?.takeUnless { work.running }?.let { deps.formats.dayName(it, now) } ?: TODAY }
+    val days = list.groupBy { work -> dayOf(work, now) }
       .entries.sortedBy { if (it.key == TODAY) 0 else 1 }
     days.forEachIndexed { index, (day, works) ->
       if (day != TODAY) body.addView(ruled(ui.text(15f, "muted", 500).apply {
@@ -253,19 +274,32 @@ class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
     row.minimumHeight = ui.touch(48f)
     // Only a chat outside every project opens, as its conversation.
     work.chat?.let { chat -> opens(row, work.title) { Detail(DetailKind.CHAT, chat) } }
-    val soon = !work.running && work.next != null && work.next > now && work.next - now < Instants.HOUR
+    val soon = isSoon(work, now)
     row.addView(if (work.running) ui.dot("accent") else ui.icon("clock", 20f, if (soon) "accent" else "dim"))
     work.ref?.let { row.addView(ui.text(15f, "muted", mono = true).optional(2).apply { text = it }) }
     row.addView(ui.text(18f).name().apply { text = work.stage ?: work.title }, ui.linear(0, ui.wrap(), 1f))
-    val end = when {
-      work.running -> work.detail
-      work.next == null -> null
-      soon -> "In ${Formats.until(work.next - now).removePrefix("in ")}"
-      today -> deps.formats.time(work.next, now)
-      else -> deps.formats.clockWithPeriod(work.next)
-    }
-    end?.let { row.addView(ui.text(15f, if (soon) "accent" else "muted").optional(1).apply { text = it }) }
+    end(work, now, today)?.let { row.addView(ui.text(15f, if (soon) "accent" else "muted").optional(1).apply { text = it }) }
     return row
+  }
+
+  /** The day it's next on, by name, or Today while it runs or comes today. */
+  private fun dayOf(work: com.visor.frame.data.Work, now: Long) =
+    work.next?.takeUnless { work.running }?.let { deps.formats.dayName(it, now) } ?: TODAY
+
+  /** Whether it's next on within the hour. */
+  private fun isSoon(work: com.visor.frame.data.Work, now: Long) =
+    !work.running && work.next != null && work.next > now && work.next - now < Instants.HOUR
+
+  /** What the row ends with: how it's going while it runs, else how soon or when it's next. */
+  private fun end(work: com.visor.frame.data.Work, now: Long, today: Boolean): String? {
+    val next = work.next
+    return when {
+      work.running -> work.detail
+      next == null -> null
+      isSoon(work, now) -> "In ${Formats.until(next - now).removePrefix("in ")}"
+      today -> deps.formats.time(next, now)
+      else -> deps.formats.clockWithPeriod(next)
+    }
   }
 
   private companion object {
@@ -278,11 +312,13 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
   private val ticks = HashMap<String, Pair<Boolean, Boolean>>()
 
   override fun bind(now: Long) {
-    body.removeAllViews()
     val all = deps.store.today?.todos ?: emptyList()
     // Over the photos, only the open ones; Visor sends them overdue first, then by day, then undated.
     val list = if (idle) all.filter { !it.done } else all
     hideWhenEmpty(list.isEmpty())
+    val inputs = list.map { todo -> listOf(todo, tickOf(todo), deps.formats.dueLine(todo.due, todo.overdue, now)) }
+    if (!changed(inputs)) return
+    body.removeAllViews()
     showEmpty(if (list.isEmpty() && !idle) ui.emptyState("listChecks", "Nothing to do", "Ask Visor to add one when something comes up.") else null)
     for (todo in list) body.addView(if (idle) dueRow(todo, now) else todoRow(todo, now))
   }
@@ -303,8 +339,11 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     return row
   }
 
+  /** A tick shown ahead of Visor that Visor hasn't caught up with yet. */
+  private fun tickOf(todo: Todo) = ticks[todo.id]?.takeIf { it.second == todo.done }
+
   private fun todoRow(todo: Todo, now: Long): View {
-    val tick = ticks[todo.id]?.takeIf { it.second == todo.done }
+    val tick = tickOf(todo)
     if (tick == null) ticks.remove(todo.id)
     val done = tick?.first ?: todo.done
     val row = ui.row(4f)

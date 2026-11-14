@@ -104,8 +104,8 @@ class ItemModal(
       shown = null
       // It rises 12 px as it fades in, as the confirm dialog does.
       card.alpha = 0f
-      card.translationY = ui.pxf(12f)
-      card.animate().alpha(1f).translationY(0f).setDuration(180).start()
+      card.translationY = ui.pxf(Fades.RISE)
+      card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).withLayer().start()
     }
     this.kind = kind
     this.id = id

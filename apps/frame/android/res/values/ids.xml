@@ -2,6 +2,8 @@
 <resources>
   <!-- A view's theme binding: what it does with the theme's colors when Visor's theme changes. -->
   <item type="id" name="theme_binding" />
+  <!-- The colors a view's background was last made from, so an unchanged bind keeps it. -->
+  <item type="id" name="ground" />
   <!-- How many of the Home grid's four columns a tile takes. -->
   <item type="id" name="tile_span" />
   <!-- The layout card a view stands for on a screen's grid. -->

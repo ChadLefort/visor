@@ -136,7 +136,7 @@ class NetTest {
     server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
     val scheduler = TestScheduler()
     val states = mutableListOf<Connection>()
-    val stream = FrameStream(VisorApi(origin(), client())::stream, scheduler, { 1000L }, { _, _ -> }, { states += it }, random = { 0.5 })
+    val stream = FrameStream(VisorApi(origin(), client())::stream, scheduler, { 1000L }, { _, data -> data }, { _, _ -> }, { states += it }, random = { 0.5 })
     stream.start()
     assertEquals(OPEN_MS, scheduler.delayed.single().second)
     scheduler.fire()
@@ -310,10 +310,16 @@ class NetTest {
     val sections = mutableListOf<Pair<Section, String>>()
     val states = mutableListOf<Connection>()
     val api = VisorApi(origin(), client())
-    val stream = FrameStream(api::stream, scheduler, { 1000L }, { s, d -> sections += s to d }, { states += it }, random = { 0.5 })
+    // Each section is read on the stream's own thread, and a repeat isn't read at all.
+    val reads = java.util.Collections.synchronizedList(mutableListOf<Pair<String, Boolean>>())
+    val test = Thread.currentThread()
+    val read = { _: Section, data: String -> data.also { reads += it to (Thread.currentThread() === test) } }
+    val stream = FrameStream(api::stream, scheduler, { 1000L }, read, { s, d -> sections += s to d }, { states += it }, random = { 0.5 })
     stream.start()
     scheduler.until { states.any { it is Connection.Offline } }
     assertEquals(listOf(Section.TODAY to "{\"a\":1}", Section.HOME to "{\"b\":1}", Section.THEME to "{\"c\":1}"), sections)
+    assertTrue(reads.none { it.second })
+    val firstReads = reads.size
     assertEquals(Connection.Live(null), states.first())
     // The server ended the stream: offline, with what came last, then a retry after a second.
     assertEquals(Connection.Offline(1000L), states.last())
@@ -322,6 +328,9 @@ class NetTest {
     scheduler.until { states.count { it is Connection.Offline } == 2 }
     assertEquals(Section.TODAY to "{\"a\":2}", sections.last())
     assertEquals(4, sections.size)
+    // The reconnect's first copy of today was the same as before, so only the new one was read.
+    assertEquals(listOf("{\"a\":2}"), reads.drop(firstReads).map { it.first })
+    assertTrue(reads.none { it.second })
     // A revoked frame: 401 is unpaired, and it keeps trying, doubling from the last good connection.
     scheduler.fire()
     scheduler.until { states.last() == Connection.Unpaired }
@@ -338,7 +347,7 @@ class NetTest {
     val sections = mutableListOf<Section>()
     val states = mutableListOf<Connection>()
     val stream = FrameStream(
-      VisorApi(origin(), client())::stream, scheduler, { 1000L }, { section, _ -> sections += section }, { states += it },
+      VisorApi(origin(), client())::stream, scheduler, { 1000L }, { _, data -> data }, { section, _ -> sections += section }, { states += it },
       random = { 0.5 }, onRing = { rings += it },
     )
     stream.start()
