@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { demoJiraRest } from '@/demo/integrations';
 import { DEMO_JIRA_BOARD, demoTransitions } from '@/demo/jira-boards';
 import type { JiraRest } from '@/server/jira/panel';
+import { settledOn } from '@/web/panels/page-boxes.fixture';
 import { openSettings } from '@/web/settings/settings-layout.fixture';
 
 import { jiraBackend } from './jira-backend.fixture';
@@ -1128,3 +1129,121 @@ test.describe('the workflow mapping on a phone', () => {
     await shot(page, 'mapping-phone');
   });
 });
+
+// Each column's place and card count, the filters' row and each column's first card, to the pixel.
+const boardLayout = (page: Page) =>
+  page.evaluate(() => {
+    const place = (element?: Element | null) => {
+      if (!element) return null;
+
+      const { left, top, width, height } = element.getBoundingClientRect();
+
+      return [left, top, width, height].map(Math.round);
+    };
+
+    const columns = [...document.querySelectorAll('.jira-board > .board-column')];
+
+    return {
+      filters: place(document.querySelector('.jira-filters')),
+      // The board fills the window, so a column's height is the fixture page's, not the board's.
+      columns: columns.map((column) => place(column)?.slice(0, 3)),
+      cards: columns.map((column) => column.querySelectorAll('.board-card-list > *').length),
+      // Where each column's first card starts; how tall it is depends on its title.
+      first: columns.map((column) =>
+        place(column.querySelector('.board-card-list > :first-child'))?.slice(0, 3),
+      ),
+    };
+  });
+
+for (const width of [1280, 390])
+  test(`the board lands where its skeleton stood, as many cards in each column as last time, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height: 860 });
+
+    // The first visit loads the board, which this device then remembers.
+    await openJira(page, openFixture);
+    await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const backend = jiraBackend();
+
+    try {
+      await openJira(page, openFixture, false, false, {
+        ...backend,
+        handleRequest: async (request) => {
+          if (new URL(request.url).pathname.startsWith('/api/jira/issues/board')) await promise;
+
+          return backend.handleRequest(request);
+        },
+      });
+      await expect(page.getByRole('status', { name: 'Reading Jira' })).toBeAttached();
+      // No backlog count is claimed before the board says what it holds.
+      await expect(page.locator('.jira-filters .filter-chip-count .bone')).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const loading = await boardLayout(page);
+
+      resolve();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+
+      const loaded = await boardLayout(page);
+
+      expect(loaded.cards.reduce((sum, count) => sum + count, 0)).toBeGreaterThan(8);
+      expect(settledOn(loaded, loading)).toEqual(loading);
+    } finally {
+      resolve();
+    }
+  });
+
+// The status menu, the results' card and each row, to the pixel.
+const searchLayout = (page: Page) =>
+  page.evaluate(() =>
+    ['.jira-page .filter-control', '.jira-page .page-card', '.jira-page .page-rows > li'].map(
+      (selector) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+
+          return [left, top, width, height].map(Math.round);
+        }),
+    ),
+  );
+
+for (const width of [1280, 390])
+  test(`search results land where their skeleton stood, the status menu over a card of rows, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height: 860 });
+
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const backend = jiraBackend();
+
+    try {
+      await openJira(page, openFixture, false, false, {
+        ...backend,
+        handleRequest: async (request) => {
+          if (new URL(request.url).pathname.startsWith('/api/jira/issues/search')) await promise;
+
+          return backend.handleRequest(request);
+        },
+      });
+      await page.getByRole('link', { name: 'Search' }).click();
+      await page.getByRole('button', { name: 'Search Jira' }).click();
+      await page.getByRole('searchbox', { name: 'Search Jira' }).fill('checkout');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status', { name: 'Searching Jira' })).toBeAttached();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const loading = await searchLayout(page);
+
+      resolve();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      // Three issues mention checkout, across two statuses.
+      await expect(page.locator('.jira-page .page-rows > li')).toHaveCount(3);
+      expect(settledOn(await searchLayout(page), loading)).toEqual(loading);
+    } finally {
+      resolve();
+    }
+  });

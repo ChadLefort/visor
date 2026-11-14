@@ -16,18 +16,16 @@ import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, RefreshCw } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { type FC, useEffect, useState } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 
 import { BoardColumn, BoardColumns } from '@/web/board/BoardColumn';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { linkedTicketKeys } from '@/web/panels/LinkedItems';
-import { PageRowsSkeleton } from '@/web/panels/PageSkeletons';
 import { PageTabs } from '@/web/panels/PageTabs';
 import { FilterChips, FilterSelect } from '@/web/shared/filters/FilterChips';
 import { ClearFilters } from '@/web/shared/filters/FilterMenu';
@@ -38,8 +36,21 @@ import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 
 import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
+import {
+  boardKey,
+  type BoardShape,
+  FIRST_BOARD,
+  rememberBoard,
+  useBoardShape,
+} from './board-shape';
 import { BoardPicker } from './BoardPicker';
 import { usePendingIssueChanges } from './issue-changes';
+import {
+  BacklogCountBone,
+  BoardFilterBones,
+  JiraBoardSkeleton,
+  SearchSkeleton,
+} from './JiraSkeletons';
 import { type JiraBoardColumn, JiraStack } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
@@ -164,6 +175,9 @@ const IssueRow: FC<{ issue: JiraIssue; linked: boolean }> = ({ issue, linked }) 
   </li>
 );
 
+const chipName = (person: JiraIssue['assignee']) =>
+  person ? (person.name.split(' ')[0] ?? person.name) : UNASSIGNED;
+
 const boardPeople = (issues: JiraIssue[]) =>
   [...new Map(issues.map((issue) => [issue.assignee?.accountId ?? '', issue.assignee]))].sort(
     ([, a], [, b]) => (a?.name ?? '~').localeCompare(b?.name ?? '~'),
@@ -224,6 +238,9 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
     setType: (next: string[]) => change({ type: listValue(next) }),
     board,
     subtasks,
+    // The board reads its sub-tasks after its issues, and shows once it has both, so their cards
+    // never arrive on a board already drawn.
+    loading: board.isPending || (board.isSuccess && subtasks.isPending),
     // Every issue a card can be, for finding the one moved.
     movable: [...(board.data ?? []), ...(subtasks.data ?? [])],
     move,
@@ -240,11 +257,42 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   };
 };
 
+type BoardState = ReturnType<typeof useBoard>;
+
+// The board as it loaded: how many cards each column shows, and its filters.
+const loadedShape = (lanes: BoardConfig, board: BoardState): BoardShape | undefined =>
+  board.board.data && {
+    columns: Object.fromEntries(
+      columnsOf(lanes, board.hidden).map((column) => [
+        column.title,
+        board.shown.filter((issue) => column.lanes.some((lane) => onLane(lanes, lane, issue)))
+          .length,
+      ]),
+    ),
+    people: board.people.map(([, person]) => chipName(person)),
+    types: board.types.length > 1 || board.type.length > 0,
+    backlog: board.backlog?.count ?? 0,
+  };
+
+// The board as this device last saw it, kept again whenever it loads, for the next skeleton.
+const useBoardShapes = (board: BoardState) => {
+  const lanes = useJiraBoard();
+  const key = boardKey(lanes);
+  const loaded = loadedShape(lanes, board);
+
+  useEffect(() => {
+    if (loaded) rememberBoard(key, loaded);
+  }, [key, loaded]);
+
+  return { shape: useBoardShape(key), columns: columnsOf(lanes, board.hidden) };
+};
+
 const useJiraView = () => {
   const [params, change] = useJiraSearch();
   const { tab, search = '' } = params;
   const linkedKeys = new Set(useDashboardPart(linkedTicketKeys).data);
   const board = useBoard(params, change);
+  const { shape, columns } = useBoardShapes(board);
 
   const results = useQuery({
     ...searchOptions(search),
@@ -265,6 +313,8 @@ const useJiraView = () => {
     results,
     linked,
     query: tab === 'search' ? results : board.board,
+    shape,
+    columns,
   };
 };
 
@@ -276,7 +326,7 @@ export const JiraView: FC = () => {
 
   useRereadBoard(useJiraBoard().id);
 
-  const { tab, query, board, subtasks, move, results, search, linked } = view;
+  const { tab, query, results, search, linked } = view;
 
   useWindowLayout(tab === 'search' ? undefined : 'jira-board');
 
@@ -297,13 +347,7 @@ export const JiraView: FC = () => {
         }}
       />
       <JiraToolbar view={view} />
-      {query.isFetching &&
-        !query.data &&
-        (tab === 'search' ? (
-          <PageRowsSkeleton label="Searching Jira" />
-        ) : (
-          <JiraBoardSkeleton hidden={view.hidden} />
-        ))}
+      {tab === 'search' && query.isFetching && !query.data && <SearchSkeleton />}
       {query.error && (
         <ErrorNotice
           retry={() => {
@@ -313,24 +357,7 @@ export const JiraView: FC = () => {
           {errorText(query.error)}
         </ErrorNotice>
       )}
-      {tab !== 'search' && !query.error && subtasks.error && (
-        <ErrorNotice
-          retry={() => {
-            void subtasks.refetch();
-          }}
-        >
-          {errorText(subtasks.error)}
-        </ErrorNotice>
-      )}
-      {tab !== 'search' && board.data && (
-        <JiraBoard
-          issues={view.movable}
-          shown={view.shown}
-          hidden={view.hidden}
-          linked={linked}
-          move={move}
-        />
-      )}
+      {tab !== 'search' && <BoardArea view={view} />}
       {tab === 'search' && (
         <SearchResults
           search={search}
@@ -344,12 +371,50 @@ export const JiraView: FC = () => {
   );
 };
 
+// The board's columns: their skeleton until the issues and sub-tasks are both read, then the board.
+const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
+  const { board, subtasks, loading } = view;
+
+  return (
+    <>
+      {loading && (
+        <JiraBoardSkeleton
+          columns={view.columns.map((column) => ({
+            title: column.title,
+            heading: <ColumnHeading column={column} />,
+          }))}
+          shape={view.shape}
+        />
+      )}
+      {!board.error && subtasks.error && (
+        <ErrorNotice
+          retry={() => {
+            void subtasks.refetch();
+          }}
+        >
+          {errorText(subtasks.error)}
+        </ErrorNotice>
+      )}
+      {board.data && !loading && (
+        <JiraBoard
+          issues={view.movable}
+          shown={view.shown}
+          hidden={view.hidden}
+          linked={view.linked}
+          move={view.move}
+        />
+      )}
+    </>
+  );
+};
+
 const JiraToolbar: FC<{ view: JiraViewState }> = ({ view }) => (
   // A pane of its own, so the tabs stay one of its controls rather than a pane apart.
   <Toolbar className="jira-toolbar" aria-label="Jira board" {...{ [VIM.pane]: true }}>
     <JiraTabs tab={view.tab} />
     {view.tab !== 'search' && (
       <BoardFilters
+        reading={view.loading ? (view.shape ?? FIRST_BOARD) : undefined}
         backlog={view.backlog}
         people={view.people}
         assignees={view.assignees}
@@ -461,7 +526,13 @@ const JiraTabs: FC<{ tab: JiraViewState['tab'] }> = ({ tab }) => (
 
 // Shows or hides the board's backlog on this device, saying how many it holds while hidden. A board
 // that snaps to its columns would keep the one it was on, so a shown backlog scrolls into view.
-const BacklogToggle: FC<{ backlog: Backlog }> = ({ backlog: { shown, count, onShow } }) => (
+type BacklogToggleProps = {
+  backlog: Backlog;
+  /** The board is on its way, so the count is a bone as wide as the one it last had. */
+  reading?: BoardShape;
+};
+
+const BacklogToggle: FC<BacklogToggleProps> = ({ backlog: { shown, count, onShow }, reading }) => (
   <ToggleButton
     className="filter-chip"
     isSelected={shown}
@@ -476,11 +547,14 @@ const BacklogToggle: FC<{ backlog: Backlog }> = ({ backlog: { shown, count, onSh
     aria-label={shown ? 'Backlog' : `Backlog, ${count} hidden`}
   >
     Backlog
-    {!shown && <span className="filter-chip-count">{count}</span>}
+    {!shown && reading && <BacklogCountBone count={reading.backlog} />}
+    {!shown && !reading && <span className="filter-chip-count">{count}</span>}
   </ToggleButton>
 );
 
 type BoardFiltersProps = {
+  /** While the board loads, the filters it had last time, as bones. */
+  reading?: BoardShape;
   backlog?: Backlog;
   people: JiraViewState['people'];
   assignees: string[];
@@ -492,6 +566,7 @@ type BoardFiltersProps = {
 };
 
 const BoardFilters: FC<BoardFiltersProps> = ({
+  reading,
   backlog,
   people,
   assignees,
@@ -502,7 +577,33 @@ const BoardFilters: FC<BoardFiltersProps> = ({
   onClear,
 }) => (
   <div className="jira-filters" role="group" aria-label="Board filters">
-    {backlog && <BacklogToggle backlog={backlog} />}
+    {backlog && <BacklogToggle backlog={backlog} reading={reading} />}
+    {reading && <BoardFilterBones shape={reading} />}
+    {!reading && (
+      <PeopleFilters
+        people={people}
+        assignees={assignees}
+        onAssignees={onAssignees}
+        types={types}
+        type={type}
+        onType={onType}
+      />
+    )}
+    <ClearFilters active={type.length > 0 || assignees.length > 0} onClear={onClear} />
+  </div>
+);
+
+type PeopleFiltersProps = Omit<BoardFiltersProps, 'reading' | 'backlog' | 'onClear'>;
+
+const PeopleFilters: FC<PeopleFiltersProps> = ({
+  people,
+  assignees,
+  onAssignees,
+  types,
+  type,
+  onType,
+}) => (
+  <>
     <FilterSelect
       label="Issue type"
       all="All types"
@@ -523,11 +624,10 @@ const BoardFilters: FC<BoardFiltersProps> = ({
         aria-label={person?.name ?? UNASSIGNED}
       >
         <PersonAvatar person={person} size={26} />
-        <span className="filter-chip-name">{person ? person.name.split(' ')[0] : UNASSIGNED}</span>
+        <span className="filter-chip-name">{chipName(person)}</span>
       </ToggleButton>
     ))}
-    <ClearFilters active={type.length > 0 || assignees.length > 0} onClear={onClear} />
-  </div>
+  </>
 );
 
 type JiraBoardProps = {
@@ -598,49 +698,6 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
         );
       })}
     </BoardColumns>
-  );
-};
-
-const JiraCardSkeleton = ({ index }: { index: number }) => (
-  <div className="board-card-row" style={wave(index)}>
-    <div className="board-card jira-card">
-      <span className="jira-card-top">
-        <span className="mono board-card-id">
-          <Bone width={64} />
-        </span>
-      </span>
-      <span className="jira-card-title">
-        <Lines count={index % 3 === 0 ? 2 : 1} offset={index} />
-      </span>
-      <span className="jira-card-bottom">
-        <span className="jira-card-assignee">
-          <Bone width={22} height={22} className="bone-round" />
-          <Bone width={88} />
-        </span>
-      </span>
-    </div>
-  </div>
-);
-
-// The board's columns are fixed, so they show for real around the bones of its cards.
-const JiraBoardSkeleton: FC<{ hidden?: string }> = ({ hidden }) => {
-  const board = useJiraBoard();
-
-  return (
-    <div className="board-columns jira-board" {...skeleton('Reading Jira')}>
-      {columnsOf(board, hidden).map((column, position) => (
-        <section key={column.title} className="board-column">
-          <h2>
-            <ColumnHeading column={column} />
-          </h2>
-          <div className="board-card-list">
-            {range(2 - (position % 2)).map((card) => (
-              <JiraCardSkeleton key={card} index={position + card} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
   );
 };
 

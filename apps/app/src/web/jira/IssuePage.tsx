@@ -20,13 +20,13 @@ import { ticketPullsOptions } from '@/web/github/queries';
 import { TicketPulls } from '@/web/github/TicketPulls';
 import { FeedComposer } from '@/web/panels/FeedComposer';
 import { LinkedItems } from '@/web/panels/LinkedItems';
-import { DetailPageSkeleton } from '@/web/panels/PageSkeletons';
 import { useReplyBox } from '@/web/panels/useReplyBox';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { AssigneePicker, StatusMenu } from './IssueControls';
+import { IssueSkeleton } from './IssueSkeleton';
 import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issueOptions, issues, readAssignable } from './queries';
@@ -124,9 +124,7 @@ export const IssuePage: FC = () => {
         <span aria-hidden="true">/</span>
         <span className="mono">{key}</span>
       </nav>
-      {query.isPending && (
-        <DetailPageSkeleton label="Reading the issue" feed={[3, 2, 1]} aside={['Details']} />
-      )}
+      {query.isPending && <IssueSkeleton issueKey={key} />}
       {query.error && (
         <ErrorNotice
           retry={() => {
