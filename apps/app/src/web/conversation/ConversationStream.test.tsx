@@ -48,5 +48,7 @@ test('a long reply renders fully once through reconnect, resume and settlement',
   act(() => streamReply(reply, true));
   await waitFor(() => expect(text('.message-assistant')).toBe(reply.trim()));
   expect(count('.message-assistant')).toBe(1);
-  expect(count('.message-partial')).toBe(0);
+  // The stored message takes over once the cursor has faded.
+  await waitFor(() => expect(count('.message-partial')).toBe(0));
+  expect(count('.message-assistant')).toBe(1);
 });

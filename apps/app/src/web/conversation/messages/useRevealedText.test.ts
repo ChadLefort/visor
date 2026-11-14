@@ -77,3 +77,21 @@ it('carries on from what shows when the text continues, and from where they agre
   expect(followText(reveal, 'Hello there, cube and turret').shown).toBe(13);
   expect(followText(reveal, 'Hello world').shown).toBe(6);
 });
+
+it('counts text as settled only once the words a step let out have had time to fade in', () => {
+  const text = WORDS.repeat(20);
+  let reveal = startReveal(text, 0);
+
+  for (let now = 50; now <= 600; now += 50) reveal = stepReveal(reveal, now, 50);
+
+  expect(reveal.settled).toBe(0);
+
+  const early = reveal.steps[0]?.shown ?? 0;
+
+  reveal = stepReveal(reveal, 700, 50);
+
+  expect(reveal.settled).toBe(early);
+  expect(reveal.settled).toBeLessThan(reveal.shown);
+  // Going back to where the texts agree takes what's settled back with it.
+  expect(followText(reveal, 'Something else').settled).toBe(0);
+});
