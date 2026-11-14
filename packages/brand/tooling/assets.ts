@@ -1,6 +1,6 @@
 import { sentinelIconPng } from '../src/image.node';
 import { sentinelIconSvg, sentinelSvg } from '../src/svg';
-import { BANNER, bannerHtml } from '../src/templates/banner';
+import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/banner';
 import { coverHtml } from '../src/templates/cover';
 import { dmgBackgroundSvg } from '../src/templates/dmg-background';
 import { TEMPLATE_FONTS } from '../src/templates/fonts';
@@ -20,6 +20,16 @@ export const ASSETS: Asset[] = [
   {
     path: 'apps/site/src/assets/images/banner@2x.png',
     shot: () => ({ html: bannerHtml(), files: TEMPLATE_FONTS, ...BANNER, scale: 2, type: 'png' }),
+  },
+  {
+    path: 'apps/site/public/share-card.png',
+    shot: () => ({
+      html: shareCardHtml(),
+      files: TEMPLATE_FONTS,
+      ...SHARE_CARD,
+      scale: 1,
+      type: 'png',
+    }),
   },
   {
     path: 'packages/brand/media/tour-thumbnail.jpg',

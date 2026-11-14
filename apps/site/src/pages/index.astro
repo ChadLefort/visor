@@ -13,6 +13,8 @@ import { Themes } from '../features/Themes';
 import { Hero } from '../hero/Hero';
 import { Machines } from '../machines/Machines';
 import { NeedsYou } from '../needs/NeedsYou';
+import { canonical, softwareLd, TITLE, websiteLd } from '../seo/seo';
+import Share from '../seo/Share.astro';
 import Agents from '../static/Agents.astro';
 import Footer from '../static/Footer.astro';
 import Install from '../static/Install.astro';
@@ -32,14 +34,22 @@ const description =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Visor: your local development agent</title>
+    <title>{TITLE}</title>
     <meta name="description" content={description} />
-    <meta property="og:title" content="Visor: your local development agent" />
+    <link rel="canonical" href={canonical(Astro.url.pathname)} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={TITLE} />
     <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical(Astro.url.pathname)} />
+    <meta property="og:site_name" content="Visor" />
+    <meta property="og:locale" content="en" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={TITLE} />
+    <meta name="twitter:description" content={description} />
     <meta name="theme-color" content="#1b1f24" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt: agent reading list" />
-    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full site content for agents" />
+    <Share structuredData={[softwareLd(description), websiteLd()]} />
     <!-- The visitor's last theme, drawn before the page paints, exactly as the app does. -->
     <script is:inline set:html={siteThemeScript} />
   </head>
