@@ -1,0 +1,9 @@
+/* A card's title wraps onto a second line only in a narrow column. */
+.jira-card-bones {
+  container-type: inline-size;
+}
+@container (min-width: 380px) {
+  .jira-card-bones .bone-narrow-line {
+    display: none;
+  }
+}

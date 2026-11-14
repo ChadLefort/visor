@@ -12,15 +12,17 @@ import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { listOf, listValue } from '@visor/ui/search-params';
+import { Bone } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2, RefreshCw } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useEffect } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
-import { useCliOffers } from '@/web/data/installed-tools';
+import { useInstalledTools } from '@/web/data/installed-tools';
+import { DeploySkeleton } from '@/web/deploy/DeploySkeleton';
 import { DeployView } from '@/web/deploy/DeployView';
 import { linkedPullUrls } from '@/web/panels/LinkedItems';
-import { PageRowsSkeleton } from '@/web/panels/PageSkeletons';
+import { CountBone, TextBone } from '@/web/panels/PageSkeletons';
 import { PageTabs } from '@/web/panels/PageTabs';
 import { FilterChips, FilteredEmpty, FilterSelect } from '@/web/shared/filters/FilterChips';
 import { ClearFilters, FilterMenu, type MenuOption } from '@/web/shared/filters/FilterMenu';
@@ -45,6 +47,17 @@ import {
   REVIEW_FILTERS,
   RUN_FILTERS,
 } from './filters';
+import {
+  type EntryShape,
+  type FilterSlot,
+  FIRST_SHAPES,
+  isListTab,
+  type ListShape,
+  rememberShapes,
+  type RowShape,
+  useListShapes,
+} from './list-shapes';
+import { FilterBone, ListSkeleton } from './ListSkeleton';
 import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
 import { pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { StackGroup } from './StackGroup';
@@ -177,6 +190,8 @@ type GithubTab = (typeof TABS)[number]['id'];
 
 type GithubHeaderProps = {
   login?: string;
+  /** The login is on its way, as wide as the one this device last had. */
+  readingLogin?: string | null;
   tab: GithubTab;
   filter: string;
   onFilter: (filter: string) => void;
@@ -184,8 +199,15 @@ type GithubHeaderProps = {
   onRefresh: () => void;
 };
 
+const LoginBone: FC<{ login: string | null }> = ({ login }) => (
+  <span className="page-title-detail">
+    {login ? <TextBone text={`@${login}`} /> : <Bone width={70} />}
+  </span>
+);
+
 const GithubHeader: FC<GithubHeaderProps> = ({
   login,
+  readingLogin,
   tab,
   filter,
   onFilter,
@@ -197,6 +219,7 @@ const GithubHeader: FC<GithubHeaderProps> = ({
       <GithubIcon size={24} />
       <h1 id="github-title">GitHub</h1>
       {login && <span className="page-title-detail">@{login}</span>}
+      {!login && readingLogin !== undefined && <LoginBone login={readingLogin} />}
     </div>
     {/* Deploy reads visor, with nothing to filter or refresh here. */}
     {tab !== 'deploy' && (
@@ -218,13 +241,31 @@ const GithubHeader: FC<GithubHeaderProps> = ({
 type GithubTabsProps = {
   tab: GithubTab;
   counts: Record<GithubTab, number | undefined>;
-  /** Deploy shows only where the app's visor offers deploys. */
-  deploys: boolean;
+  /** The counts on their way, as wide as the ones this device last had. */
+  readingCounts?: Partial<Record<GithubTab, number>>;
+  /** Deploy shows only where the app's visor offers deploys; unknown until the tools are read. */
+  deploys: boolean | undefined;
+  /** Whether Deploy showed here last time, to hold its place while the tools are read. */
+  deployed: boolean;
 };
 
-const GithubTabs: FC<GithubTabsProps> = ({ tab, counts, deploys }) => (
+const COUNTED: readonly GithubTab[] = ['mine', 'review', 'all'];
+
+const TabCount: FC<Pick<GithubTabsProps, 'counts' | 'readingCounts'> & { id: GithubTab }> = ({
+  id,
+  counts,
+  readingCounts,
+}) => {
+  if (counts[id] !== undefined) return <span className="subtle-count">{counts[id]}</span>;
+
+  return readingCounts && COUNTED.includes(id) ? <CountBone count={readingCounts[id]} /> : null;
+};
+
+const GithubTabs: FC<GithubTabsProps> = ({ tab, counts, readingCounts, deploys, deployed }) => (
   <PageTabs label="GitHub lists" current={tab}>
-    {TABS.filter((item) => item.id !== 'deploy' || deploys).map((item) => (
+    {TABS.filter(
+      (item) => item.id !== 'deploy' || deploys || (deploys === undefined && tab === 'deploy'),
+    ).map((item) => (
       <Link
         key={item.id}
         className="segment"
@@ -243,9 +284,14 @@ const GithubTabs: FC<GithubTabsProps> = ({ tab, counts, deploys }) => (
         aria-current={tab === item.id ? 'page' : undefined}
       >
         {item.label}
-        {counts[item.id] !== undefined && <span className="subtle-count">{counts[item.id]}</span>}
+        <TabCount id={item.id} counts={counts} readingCounts={readingCounts} />
       </Link>
     ))}
+    {deploys === undefined && tab !== 'deploy' && deployed && (
+      <span className="segment" aria-hidden="true">
+        <TextBone text="Deploy" />
+      </span>
+    )}
   </PageTabs>
 );
 
@@ -399,6 +445,8 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
 
   return {
     login: open.data?.login,
+    /** The open pull requests, which give the login and the tabs' counts, are on their way. */
+    reading: open.isPending,
     pulls: together(read),
     source,
     ownerView,
@@ -415,10 +463,8 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
 };
 
 const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) => {
-  const { login, pulls, source, ownerView, history, fetched, counts, states } = usePullLists(
-    tab,
-    listOf(search.show),
-  );
+  const { login, reading, pulls, source, ownerView, history, fetched, counts, states } =
+    usePullLists(tab, listOf(search.show));
 
   const runQuery = useQuery({ ...runsOptions, enabled: tab === 'actions' });
   const runs = together([runQuery]);
@@ -454,6 +500,7 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
 
   return {
     login,
+    reading,
     query: tab === 'actions' ? runs : pulls,
     history,
     counts,
@@ -470,6 +517,8 @@ type GithubFiltersProps = {
   narrowed: Narrowed<unknown>;
   /** The owner's open and history states, in place of the chips. */
   stateOptions?: MenuOption[];
+  /** While the list loads, the menus it showed last time, which hold their places as bones. */
+  reading?: readonly FilterSlot[];
   onChange: (changes: Partial<GithubSearch>) => void;
 };
 
@@ -477,20 +526,81 @@ type GithubFiltersProps = {
 const known = (show: GithubSearch['show'], options: readonly MenuOption[]) =>
   listOf(show).filter((id) => options.some((option) => option.id === id));
 
-const GithubFilters: FC<GithubFiltersProps> = ({
+// The menus that show, as FilterChips and FilterSelect decide: those with something to choose
+// between, or with a choice already made.
+const shownFilters = ({
+  tab,
+  search,
+  narrowed,
+  stateOptions,
+}: Omit<GithubFiltersProps, 'onChange' | 'reading'>): FilterSlot[] => {
+  const chips = narrowed.chips.filter(
+    (option) => option.count > 0 && option.count < narrowed.total,
+  );
+
+  const choosable = (options: FilterOption[], value: GithubSearch['repo']) =>
+    options.length > 1 || listOf(value).length > 0;
+
+  const shown: Record<FilterSlot, boolean> = {
+    state:
+      Boolean(stateOptions) || chips.length > 0 || known(search.show, narrowed.chips).length > 0,
+    repo: choosable(narrowed.repositories, search.repo),
+    label: tab !== 'actions' && choosable(narrowed.labels, search.label),
+    workflow: tab === 'actions' && choosable(narrowed.workflows, search.workflow),
+  };
+
+  return (['state', 'repo', 'label', 'workflow'] as const).filter((slot) => shown[slot]);
+};
+
+const GithubFilters: FC<GithubFiltersProps> = ({ reading, ...props }) => {
+  const shown = new Set(shownFilters(props));
+  const bone = (slot: FilterSlot) => !shown.has(slot) && reading?.includes(slot);
+  const pull = props.tab !== 'actions';
+
+  return (
+    <div className="page-filters" role="group" aria-label="GitHub filters">
+      {(['state', 'repo', 'label', 'workflow'] as const).map((slot) =>
+        bone(slot) ? (
+          <FilterBone key={slot} slot={slot} pull={pull} />
+        ) : (
+          <FilterControl key={slot} slot={slot} {...props} />
+        ),
+      )}
+      <ClearFilters
+        active={Boolean(
+          props.search.show || props.search.repo || props.search.workflow || props.search.label,
+        )}
+        onClear={() =>
+          props.onChange({
+            show: undefined,
+            repo: undefined,
+            workflow: undefined,
+            label: undefined,
+          })
+        }
+      />
+    </div>
+  );
+};
+
+const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot }> = ({
+  slot,
   tab,
   search,
   narrowed,
   stateOptions,
   onChange,
-}) => (
-  <div className="page-filters" role="group" aria-label="GitHub filters">
-    {stateOptions ? (
+}) => {
+  const change = (field: 'show' | 'label' | 'workflow') => (value: string[]) =>
+    onChange({ [field]: listValue(value) });
+
+  if (slot === 'state')
+    return stateOptions ? (
       <FilterMenu
         label="Pull request state"
         options={stateOptions}
         value={known(search.show, stateOptions)}
-        onChange={(show) => onChange({ show: listValue(show) })}
+        onChange={change('show')}
         clearable={false}
       />
     ) : (
@@ -499,63 +609,95 @@ const GithubFilters: FC<GithubFiltersProps> = ({
         options={narrowed.chips}
         total={narrowed.total}
         value={known(search.show, narrowed.chips)}
-        onChange={(show) => onChange({ show: listValue(show) })}
+        onChange={change('show')}
         clearable={false}
       />
-    )}
-    <FilterSelect
-      label="Repository"
-      all="All repositories"
-      clearable={false}
-      options={narrowed.repositories}
-      value={listOf(search.repo)}
-      onChange={(repo) => onChange({ repo: listValue(repo), workflow: undefined })}
-    />
-    {tab !== 'actions' && (
+    );
+
+  if (slot === 'repo')
+    return (
+      <FilterSelect
+        label="Repository"
+        all="All repositories"
+        clearable={false}
+        options={narrowed.repositories}
+        value={listOf(search.repo)}
+        onChange={(repo) => onChange({ repo: listValue(repo), workflow: undefined })}
+      />
+    );
+
+  if (slot === 'label')
+    return tab === 'actions' ? null : (
       <FilterSelect
         label="Label"
         all="All labels"
         clearable={false}
         options={narrowed.labels}
         value={listOf(search.label)}
-        onChange={(label) => onChange({ label: listValue(label) })}
+        onChange={change('label')}
       />
-    )}
-    {tab === 'actions' && (
-      <FilterSelect
-        label="Workflow"
-        all="All workflows"
-        clearable={false}
-        options={narrowed.workflows}
-        value={listOf(search.workflow)}
-        onChange={(workflow) => onChange({ workflow: listValue(workflow) })}
-      />
-    )}
-    <ClearFilters
-      active={Boolean(search.show || search.repo || search.workflow || search.label)}
-      onClear={() =>
-        onChange({ show: undefined, repo: undefined, workflow: undefined, label: undefined })
-      }
+    );
+
+  return tab === 'actions' ? (
+    <FilterSelect
+      label="Workflow"
+      all="All workflows"
+      clearable={false}
+      options={narrowed.workflows}
+      value={listOf(search.workflow)}
+      onChange={change('workflow')}
     />
-  </div>
-);
+  ) : null;
+};
+
+const rowShape = (pull: GithubPull): RowShape => ({
+  labels: pull.labels.length > 0,
+  badge: pull.review !== 'none' || pull.mergeable === 'conflicting',
+  meta: [`#${pull.number}`, pull.author, pull.branch, `updated ${relativeTime(pull.updatedAt)}`],
+});
+
+// Each card's rows and stacks as the list draws them, for the next visit's skeleton.
+const pullShape = (pulls: GithubPull[]): EntryShape[][] =>
+  byRepository(pulls).map(([, items]) =>
+    stackEntries(items).map((entry) =>
+      entry.kind === 'pull'
+        ? rowShape(entry.pull)
+        : {
+            stack: entry.pulls.map(rowShape),
+            open: entry.pulls.some(needsAttention),
+            base: entry.pulls.at(-1)?.stack?.position === 1,
+          },
+    ),
+  );
+
+const runShape = (runs: GithubRun[]): EntryShape[][] =>
+  byRepository(runs).map(([, items]) =>
+    items.map((run) => ({
+      labels: false,
+      badge: false,
+      meta: [run.workflow, run.branch, run.event.replaceAll('_', ' '), relativeTime(run.createdAt)],
+    })),
+  );
 
 type GithubListsProps = {
   tab: GithubTab;
   lists: ReturnType<typeof useGithubLists>;
   filtered: boolean;
   linked: PullGroupsProps['linked'];
+  /** The list as it last loaded here, which its skeleton takes the shape of. */
+  shape?: ListShape;
+  /** Deploys wait for the tools to say visor offers them. */
+  deploys: boolean | undefined;
 };
 
 // The open tab's list, or Deploy, which reads visor instead of GitHub.
-const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked }) => {
+const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked, shape, deploys }) => {
   const { query, history } = lists;
 
-  if (tab === 'deploy') return <DeployView />;
+  if (tab === 'deploy') return deploys ? <DeployView /> : <DeploySkeleton />;
 
   return (
     <>
-      {query.isPending && <PageRowsSkeleton label="Reading GitHub" />}
       {query.error && (
         <ErrorNotice
           retry={() => {
@@ -565,10 +707,14 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked }) => 
           {errorText(query.error)}
         </ErrorNotice>
       )}
-      {history.length > 0 && query.loaded && (
+      {/* Known from the address, so it holds its line while the lists load. */}
+      {history.length > 0 && !query.error && (
         <p className="panel-muted">
           The 50 most recently updated {history.join(' and ')} pull requests.
         </p>
+      )}
+      {query.isPending && shape && (
+        <ListSkeleton label="Reading GitHub" shape={shape} pull={tab !== 'actions'} />
       )}
       {/* Rows wait for every chosen list, so history that failed never leaves open work alone. */}
       {tab === 'actions' ? (
@@ -589,12 +735,51 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked }) => 
   );
 };
 
+type Remembered = {
+  tab: GithubTab;
+  lists: ReturnType<typeof useGithubLists>;
+  filters: FilterSlot[];
+  deploys: boolean | undefined;
+};
+
+// Keeps what each list looked like once it loads, so the next visit's skeleton matches it.
+const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
+  const { login, counts, query } = lists;
+
+  const list: ListShape | undefined = query.loaded
+    ? {
+        groups: tab === 'actions' ? runShape(lists.shownRuns) : pullShape(lists.shownPulls),
+        filters,
+      }
+    : undefined;
+
+  const { mine, review, all } = counts;
+
+  const known =
+    mine !== undefined && review !== undefined && all !== undefined
+      ? { mine, review, all }
+      : undefined;
+
+  // After every render, as the lists change with filters as well as reads; only a change is stored.
+  useEffect(() => {
+    rememberShapes({ tab, login, counts: known, deploys, list });
+  });
+};
+
+// The tools say whether visor deploys; until they're read, nothing claims either way.
+const useDeploys = () => {
+  const tools = useInstalledTools();
+
+  return tools && tools.cli.includes('deploy');
+};
+
 // Pull requests, owner history and Actions runs across every repository gh can see.
 export const GithubView: FC = () => {
   const search = useSearch({ from: '/_workspace/github/' });
   const navigate = useNavigate({ from: '/github/' });
   const { tab = 'mine' } = search;
   const linked = new Set(useDashboardPart(linkedPullUrls).data);
+  const remembered = useListShapes();
 
   const change = (changes: Partial<GithubSearch>) => {
     void navigate({ search: (previous) => ({ ...previous, ...changes }), replace: true });
@@ -602,17 +787,30 @@ export const GithubView: FC = () => {
 
   const typed = useTypedFilter(search.q ?? '', (next) => change({ q: next || undefined }));
   const filter = typed.text;
-  const deploys = useCliOffers('deploy');
+  const deploys = useDeploys();
   // A link to Deploy where visor doesn't deploy opens the pull requests instead.
-  const shown = tab === 'deploy' && !deploys ? 'mine' : tab;
+  const shown: GithubTab = tab === 'deploy' && deploys === false ? 'mine' : tab;
   const lists = useGithubLists(shown, filter, search);
   const { query, counts } = lists;
   const filtered = Boolean(filter || search.show || search.repo || search.workflow || search.label);
+  const shape = isListTab(shown) ? (remembered.lists[shown] ?? FIRST_SHAPES[shown]) : undefined;
+
+  const narrowing = {
+    tab: shown,
+    search,
+    narrowed: lists.narrowed,
+    stateOptions: lists.stateOptions,
+  };
+
+  const reading = lists.reading;
+
+  useRememberShapes({ tab: shown, lists, filters: shownFilters(narrowing), deploys });
 
   return (
     <section className="page" aria-labelledby="github-title" {...{ [VIM.list]: true }}>
       <GithubHeader
         login={lists.login}
+        readingLogin={reading ? remembered.login : undefined}
         tab={shown}
         filter={filter}
         onFilter={typed.change}
@@ -622,18 +820,29 @@ export const GithubView: FC = () => {
         }}
       />
       <div className="page-toolbar">
-        <GithubTabs tab={shown} counts={counts} deploys={deploys} />
+        <GithubTabs
+          tab={shown}
+          counts={counts}
+          readingCounts={reading ? remembered.counts : undefined}
+          deploys={deploys}
+          deployed={remembered.deploys ?? true}
+        />
         {shown !== 'deploy' && (
           <GithubFilters
-            tab={shown}
-            search={search}
-            narrowed={lists.narrowed}
-            stateOptions={lists.stateOptions}
+            {...narrowing}
+            reading={query.isPending ? shape?.filters : undefined}
             onChange={change}
           />
         )}
       </div>
-      <GithubLists tab={shown} lists={lists} filtered={filtered} linked={linked} />
+      <GithubLists
+        tab={shown}
+        lists={lists}
+        filtered={filtered}
+        linked={linked}
+        shape={shape}
+        deploys={deploys}
+      />
     </section>
   );
 };

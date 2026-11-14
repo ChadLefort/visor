@@ -1,0 +1,5 @@
+/* A log on its way: its lines inset like the log's text. */
+.log-bone {
+  display: grid;
+  padding-inline: var(--space-5);
+}

@@ -209,14 +209,13 @@ const PAGES: PageDefinition[] = [
   workspace('jira issue', '/jira/TEST-436', {
     crumbs: '.page-crumbs',
     'issue header': '.pull-header',
-    'issue title': {
-      loading: '.pull-header-text',
-      loaded: '.pull-header h1',
-    },
+    'issue title': '.pull-header h1',
+    'issue meta': '.pull-header-meta',
     'issue actions': '.pull-header .page-actions',
     feed: '.feed',
-    'feed 1': '.feed > :first-child',
+    ...nth('feed', '.feed > *', 4),
     aside: '.page-aside',
+    ...nth('aside', '.page-aside > *', 3),
   }),
   ...(
     [
@@ -242,21 +241,24 @@ const PAGES: PageDefinition[] = [
   workspace('github pull request', '/github/aperture/test-chambers/pull/124', {
     crumbs: '.page-crumbs',
     'pull header': '.pull-header',
-    'pull title': { loading: '.pull-header-text', loaded: '.pull-header h1' },
+    'pull title': '.pull-header h1',
+    'pull meta': '.pull-header-meta',
     'pull actions': '.pull-header .page-actions',
     'pull tabs': '.pull-tabs',
-    ...blocks('.pull-page', 4),
+    feed: '.pull-page .feed',
+    'feed 1': '.feed > :first-child',
+    composer: '.feed-composer',
+    aside: '.page-aside',
+    'aside 1': '.page-aside > :first-child',
   }),
   workspace('github actions run', '/github/aperture/test-chambers/actions/runs/9001', {
     crumbs: '.page-crumbs',
     'run header': '.pull-header',
-    'run title': { loading: '.pull-header-text', loaded: '.pull-header h1' },
+    'run title': '.pull-header h1',
+    'run meta': '.pull-header-meta',
     'run actions': '.pull-header .page-actions',
-    jobs: { loading: '.page-skeleton .feed', loaded: '.job-list' },
-    'job 1': {
-      loading: '.page-skeleton .feed > :first-child',
-      loaded: '.job-card',
-    },
+    jobs: '.job-list',
+    ...nth('job', '.job-card', 2),
   }),
   workspace(
     'projects',
