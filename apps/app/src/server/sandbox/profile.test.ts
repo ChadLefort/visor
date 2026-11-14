@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { profileRules, visorCliRules } from './profile';
-import { accessTo, hiddenBy } from './rules';
+import { accessTo, hiddenBy, sandboxRules } from './rules';
 
 const folders: string[] = [];
 
@@ -44,4 +44,16 @@ test("naming a hidden file as the owner's visor doesn't open it to a sandboxed c
   expect(
     accessTo(profileRules({ database }, { VISOR_CLI_PATH: join(root, 'visor') }), database),
   ).toBe('hidden');
+});
+
+// On a Mac /home is an automount, so a Linuxbrew rule there would make every start wait on it.
+test("Linuxbrew's programs are read-only on Linux, and a Mac never looks for them", () => {
+  const linuxbrew = '/home/linuxbrew/.linuxbrew';
+
+  const rulesOn = (platform: NodeJS.Platform) =>
+    sandboxRules({ profile: '/fixture/profile', home: '/fixture/home', platform });
+
+  expect(rulesOn('linux')).toContainEqual({ path: linuxbrew, access: 'read' });
+  expect(rulesOn('darwin').map(({ path }) => path)).not.toContain(linuxbrew);
+  expect(rulesOn('darwin')).toContainEqual({ path: '/opt/homebrew', access: 'read' });
 });

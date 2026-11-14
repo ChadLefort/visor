@@ -2,6 +2,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { arch, cpus, hostname, loadavg, platform, release, totalmem } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
+import { measureBackend } from './backend';
 import { combineRuns, formatSpreads } from './baseline';
 import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './browser';
 import { buildApp, measureBundle, root } from './build';
@@ -157,7 +158,7 @@ const measure = async (
   // The frame's page builds and serves itself, with no app build or demo.
   if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
 
-  if (!wants('bundle', 'visor', 'server', 'loads', 'stream', 'idle')) return;
+  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'stream', 'idle')) return;
 
   await step('build', buildApp);
 
@@ -165,6 +166,9 @@ const measure = async (
 
   // visor needs no demo, and its startup moves more with one running.
   if (wants('visor')) metrics.push(...(await step('visor', measureVisor)));
+
+  // The backend's start, before the demo's own backend runs beside it.
+  if (wants('backend')) metrics.push(...(await step('backend', measureBackend)));
 
   const demo = wants('server', 'loads', 'stream', 'idle')
     ? await step('demo start', () => startDemo(demoLog))

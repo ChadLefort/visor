@@ -9,6 +9,7 @@ export const GROUPS = {
   frame: ['frame: '],
   bundle: ['bundle: '],
   visor: ['visor: '],
+  backend: ['backend: '],
   server: ['server: ', 'render: '],
   loads: ['load: '],
   stream: ['stream: '],
@@ -29,6 +30,8 @@ const KINDS = {
   bundle: { unit: 'B', relative: 0, absolute: 1024 },
   micro: { unit: 'µs', relative: 0.2, absolute: 0.5 },
   visor: { unit: 'ms', relative: 0.2, absolute: 10 },
+  // The backend's start, from its process to its control socket answering.
+  backend: { unit: 'ms', relative: 0.2, absolute: 25 },
   server: { unit: 'ms', relative: 0.2, absolute: 2 },
   'server tail': { unit: 'ms', relative: 0.2, absolute: 4 },
   // One request answered in the bench's own fixture backend, with no HTTP or browser in the way.

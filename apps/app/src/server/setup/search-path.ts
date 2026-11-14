@@ -5,11 +5,15 @@ import { homeDirectory } from '@/server/runtime/home';
 /** Where the owner's own commands go, and where Visor links the CLIs it carries. */
 export const userBinFolder = (home = homeDirectory()) => join(home, '.local/bin');
 
-/** Where user installs, Homebrew and Linuxbrew put commands, which an app opened from the Dock has no PATH for. */
-export const installFolders = (home = homeDirectory()) => [
+/**
+ * Where user installs, Homebrew and Linuxbrew put commands, which an app opened from the Dock has no
+ * PATH for. Linuxbrew's folder is only looked in on Linux: on a Mac /home is an automount, and every
+ * look there waits on it for tens of milliseconds, finding nothing.
+ */
+export const installFolders = (home = homeDirectory(), platform = process.platform) => [
   userBinFolder(home),
   '/opt/homebrew/bin',
-  '/home/linuxbrew/.linuxbrew/bin',
+  ...(platform === 'linux' ? ['/home/linuxbrew/.linuxbrew/bin'] : []),
   // Tools a profile expects, like starship on Linux.
   '/usr/local/bin',
 ];

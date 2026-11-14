@@ -21,10 +21,15 @@ type StartupDependencies = {
 export const startDesktop = async (dependencies: StartupDependencies) => {
   let application: DesktopApplication | undefined;
   let native: NativeStartup | undefined;
+  // The window's native side loads while the backend starts, rather than after it answers.
+  const loadingNative = dependencies.loadNative();
+
+  // A failed load is retried below, for the dialog; this only keeps it from going unhandled.
+  void loadingNative.catch(() => {});
 
   try {
     application = await dependencies.startApplication();
-    native = await dependencies.loadNative();
+    native = await loadingNative;
 
     const { lifecycle } = attachDesktopHost(application, native.createElectrobunHost());
 

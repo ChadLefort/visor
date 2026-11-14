@@ -15,7 +15,7 @@ test('only absolute PATH folders are searched', () => {
 });
 
 test('the search path is PATH first, then the install folders, once each', () => {
-  expect(installFolders('/home/owner')).toEqual([
+  expect(installFolders('/home/owner', 'linux')).toEqual([
     '/home/owner/.local/bin',
     '/opt/homebrew/bin',
     '/home/linuxbrew/.linuxbrew/bin',
@@ -26,7 +26,16 @@ test('the search path is PATH first, then the install folders, once each', () =>
     '/usr/local/bin',
     join(homedir(), '.local/bin'),
     '/opt/homebrew/bin',
-    '/home/linuxbrew/.linuxbrew/bin',
+    ...installFolders(homedir()).filter((folder) => folder.startsWith('/home/linuxbrew')),
+  ]);
+});
+
+// On a Mac /home is an automount, so each look in Linuxbrew's folder there waits on it.
+test('a Mac never looks in the Linuxbrew folder', () => {
+  expect(installFolders('/Users/owner', 'darwin')).toEqual([
+    '/Users/owner/.local/bin',
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
   ]);
 });
 

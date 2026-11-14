@@ -103,8 +103,13 @@ const HOME_STARTUP = [
   '.config/autostart',
 ];
 
-// Where Homebrew keeps the programs its bin folders only link to.
-const PROGRAM_ROOTS = ['/opt/homebrew', '/usr/local', '/home/linuxbrew/.linuxbrew'];
+// Where Homebrew keeps the programs its bin folders only link to. Linuxbrew's is only on Linux; on a
+// Mac, /home is an automount that makes each look there wait.
+const programRoots = (platform: NodeJS.Platform) => [
+  '/opt/homebrew',
+  '/usr/local',
+  ...(platform === 'linux' ? ['/home/linuxbrew/.linuxbrew'] : []),
+];
 
 const BITWARDEN = 'Bitwarden CLI';
 
@@ -133,7 +138,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
   return [
     // The read-only rules come first, so that wherever one of these folders is put, even around
     // the profile, what's hidden stays so.
-    ...PROGRAM_ROOTS.map(read),
+    ...programRoots(inputs.platform).map(read),
     ...(inputs.searchFolders ?? []).map(read),
     ...HOME_STARTUP.map((path) => read(join(home, path))),
     ...(shellFolder ? ZSH_STARTUP.map((path) => read(join(shellFolder, path))) : []),

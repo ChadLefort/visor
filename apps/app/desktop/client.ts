@@ -49,12 +49,18 @@ export const startDesktopClient = async (
     );
   });
 
+  const [instances, editorPreferences, windowLook] = await Promise.all([
+    readDesktopInstances(options.root),
+    readEditorPreferences(options.root),
+    readWindowLook(options.root),
+  ]);
+
   return {
     origin: backend.origin,
-    ...(await readDesktopInstances(options.root)),
-    editorPreferences: await readEditorPreferences(options.root),
+    ...instances,
+    editorPreferences,
     saveEditorPreferences: (preferences) => writeEditorPreferences(options.root, preferences),
-    windowLook: await readWindowLook(options.root),
+    windowLook,
     saveWindowLook: (look) => writeWindowLook(options.root, look),
     claimSession: async () => {
       if (!attached) throw new Error('Desktop is detached.');

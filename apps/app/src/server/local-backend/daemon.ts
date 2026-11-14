@@ -1,13 +1,8 @@
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-
-import { prepareSharedProfile } from '../auth/profiles/shared-profile';
-import { configureLogging } from '../logging/logging';
-import { type DesktopServerEntry, startDesktopApplication } from './application';
+import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
-import { keepBackendLogRotated } from './log-file';
 import { enterOwnerEnvironment } from './owner-environment';
 
 const ENVIRONMENT_READY = DESKTOP_RUNTIME.ownerEnvironmentReady;
@@ -44,6 +39,20 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
       ...args,
     ]);
   }
+
+  // Loaded only once the environment is the owner's: the first process just reads it and replaces
+  // itself, so loading the backend there would only load it twice.
+  const [
+    { sharedProfilePaths },
+    { prepareSharedProfile },
+    { startDesktopApplication },
+    { keepBackendLogRotated },
+  ] = await Promise.all([
+    import('@/server/database/profile-paths'),
+    import('../auth/profiles/shared-profile'),
+    import('./application'),
+    import('./log-file'),
+  ]);
 
   const profilePath = options.root ?? sharedProfilePaths().root;
 
@@ -87,6 +96,8 @@ export const startBackendDaemon = async (args: string[]) => {
       entry = loaded;
     });
   } catch (error) {
+    const { configureLogging } = await import('../logging/logging');
+
     await configureLogging();
     logger.fatal(
       'Visor backend could not start or close safely. Check owner login shell configuration, the private profile and port configuration. {reason}',
