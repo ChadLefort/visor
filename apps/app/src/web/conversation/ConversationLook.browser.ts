@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 // How a conversation looks: the owner's messages on the right when they ask for that in
-// Appearance, and the model's own pet beside "thinking" when pets are on.
+// Appearance, and the model's own pet walking over "thinking" when pets are on.
 
 const main = (page: Page) => page.locator('main .conversation-panel');
 
@@ -66,11 +66,11 @@ test("with messages on opposite sides, the owner's are on the right and replies 
 });
 
 for (const [provider, family, title] of [
-  ['anthropic', 'claude', 'Clawd deep in thought'],
-  ['openai-codex', 'codex', 'Codex deep in thought'],
+  ['anthropic', 'claude', 'Clawd on the move'],
+  ['openai-codex', 'codex', 'Codex on the move'],
   ['github-copilot', 'copilot', 'Copilot flying high'],
 ] as const) {
-  test(`a thinking ${provider} model shows its pet beside the label`, async ({
+  test(`a thinking ${provider} model's pet walks along the top of the heading`, async ({
     page,
     openFixture,
   }) => {
@@ -79,17 +79,45 @@ for (const [provider, family, title] of [
 
     const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
     const pet = working.locator('.working-pet');
+    const heading = working.locator('.message-heading');
 
     await expect(pet).toHaveAttribute('data-family', family);
     await expect(pet).toHaveAttribute('title', title);
     await expect(pet.locator('img')).toHaveJSProperty('complete', true);
-    expect((await pet.boundingBox())?.width).toBe(22);
-    // Visor's own mark stays where it was.
+    // Visor's own mark stays where it was, and the label reads a size up from the other notes.
     await expect(working.locator('.agent-avatar')).toBeVisible();
-    // The label reads a size up from the heading's other notes.
     await expect(working.locator('.working-label')).toHaveCSS('font-size', '14px');
+
+    const [first, words] = [await pet.boundingBox(), await heading.boundingBox()];
+
+    if (!first || !words) throw new Error('The pet or the heading has no box.');
+
+    // On top of the words, within their width, and on the move.
+    expect(first.width).toBe(22);
+    expect(first.y).toBeLessThan(words.y);
+    expect(first.x).toBeGreaterThanOrEqual(words.x - 1);
+    expect(first.x + first.width).toBeLessThanOrEqual(words.x + words.width + 1);
+    await expect.poll(async () => (await pet.boundingBox())?.x).not.toBe(first.x);
   });
 }
+
+test.describe('with motion reduced', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the pet stands still at the start of the heading', async ({ page, openFixture }) => {
+    await open(page, openFixture);
+    await thinks(page, 'anthropic');
+
+    const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
+    const pet = working.locator('.working-pet');
+
+    await expect(pet.locator('img')).toHaveJSProperty('complete', true);
+    expect(await pet.evaluate((element) => element.parentElement?.getAnimations().length)).toBe(0);
+    expect((await pet.boundingBox())?.x).toBe(
+      (await working.locator('.message-heading').boundingBox())?.x,
+    );
+  });
+});
 
 test('with pets off, thinking shows no pet', async ({ page, openFixture }) => {
   await choose(page, { pets: false });

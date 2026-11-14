@@ -1,5 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { useMoodPet } from '@visor/ui/pets/useWorkingPet';
+import { usePacingPet } from '@visor/ui/pets/useWorkingPet';
 import { WorkingPet } from '@visor/ui/pets/WorkingPet';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { useEffect, useState } from 'react';
@@ -36,14 +36,14 @@ const workingLabel = (activity: Working) => {
 // the turn is under way.
 type WorkingMessageProps = {
   activity: Working;
-  /** The model's provider, whose pet keeps the wait company when the owner has pets on. */
+  /** The model's provider, whose pet paces over the heading when the owner has pets on. */
   provider?: string;
 };
 
 export const WorkingMessage = ({ activity, provider }: WorkingMessageProps) => {
   const elapsed = useElapsed(activity.since);
   const label = workingLabel(activity);
-  const pet = useMoodPet(provider, activity.thinking ? 'thinking' : 'waiting');
+  const pet = usePacingPet(provider);
 
   return (
     <div className="message message-assistant message-partial" role="status">
@@ -51,11 +51,11 @@ export const WorkingMessage = ({ activity, provider }: WorkingMessageProps) => {
         <SentinelMark />
       </span>
       <div className="message-body">
-        <div className="message-heading">
+        <div className="message-heading working-heading">
           <strong>Visor</strong>
-          {/* The label beside it already says what's happening, so the pet is only to look at. */}
+          {/* The label under it already says what's happening, so the pet is only to look at. */}
           {pet && (
-            <span className="working-label-pet" data-mood={activity.thinking && 'thinking'}>
+            <span className="working-pacer">
               <WorkingPet pet={pet} label="" />
             </span>
           )}

@@ -57,21 +57,18 @@ const PET_FAMILIES = Object.keys(PETS) as PetFamily[];
 const familyOf = (provider: string | undefined) =>
   PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
 
-/** What a model is doing before its answer shows: thinking it over, or yet to start. */
-export type PetMood = 'thinking' | 'waiting';
-
-// Clawd and Codex each think their own way and pace while they wait; Copilot only flies.
-const MOODS: { [F in PetFamily]: Record<PetMood, Extract<Pet, { family: F }>['variant']> } = {
-  claude: { thinking: 'thinking', waiting: 'walking' },
-  codex: { thinking: 'thinking', waiting: 'walking' },
-  copilot: { thinking: 'flying', waiting: 'flying' },
+// Clawd and Codex walk; Copilot only flies.
+const PACING: { [F in PetFamily]: Extract<Pet, { family: F }>['variant'] } = {
+  claude: 'walking',
+  codex: 'walking',
+  copilot: 'flying',
 };
 
-/** The pet a conversation shows while its model thinks or is on its way, the family's own for that. */
-export const moodPet = (provider: string | undefined, mood: PetMood): Pet | undefined => {
+/** The pet that paces over a conversation's heading while its model thinks: the family's walker. */
+export const pacingPet = (provider: string | undefined): Pet | undefined => {
   const family = familyOf(provider);
 
-  return family && ({ family, variant: MOODS[family][mood] } as Pet);
+  return family && ({ family, variant: PACING[family] } as Pet);
 };
 
 /**

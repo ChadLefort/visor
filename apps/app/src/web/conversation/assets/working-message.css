@@ -5,51 +5,50 @@
   white-space: pre;
 }
 
-/* The model's pet sits beside the label at a list row's size, and isn't one of the heading's notes. */
-.message-heading > .working-label-pet {
-  display: inline-flex;
-  font-size: inherit;
+/* As wide as what it says, so the pet has the words to walk on rather than the whole row. */
+.working-heading {
+  position: relative;
+  width: fit-content;
 }
 
-/* Clawd and Codex have a thinking pose of their own. Copilot only flies, so thinking tilts it
-   from side to side as it hovers. */
-.working-label-pet[data-mood='thinking'] [data-family='copilot'] img {
-  animation: pet-ponder 2.6s ease-in-out infinite;
+/* The model's pet walks along the top of the heading, end to end, and turns round at each side.
+   It stands on the words, in the gap the message above leaves. */
+.message-heading > .working-pacer {
+  position: absolute;
+  top: -15px;
+  left: 0;
+  display: inline-flex;
+  pointer-events: none;
+  animation: pacer-walk 7s linear infinite;
 }
-@keyframes pet-ponder {
-  0%,
-  100% {
-    transform: translateY(1px) rotate(-6deg);
+@keyframes pacer-walk {
+  0% {
+    left: 0;
+    transform: scaleX(1);
+  }
+  48% {
+    left: calc(100% - 22px);
+    transform: scaleX(1);
   }
   50% {
-    transform: translateY(-2px) rotate(6deg);
+    left: calc(100% - 22px);
+    transform: scaleX(-1);
   }
-}
-.working-shimmer {
-  position: absolute;
-  inset: 0;
-  color: var(--text);
-  pointer-events: none;
-}
-.working-shimmer > span {
-  opacity: 0;
-  animation: working-shimmer 2.8s linear infinite;
-}
-@keyframes working-shimmer {
-  0%,
-  36%,
+  98% {
+    left: 0;
+    transform: scaleX(-1);
+  }
   100% {
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.65;
+    left: 0;
+    transform: scaleX(1);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .working-shimmer {
     display: none;
   }
-  .working-label-pet[data-mood='thinking'] [data-family='copilot'] img {
+  .message-heading > .working-pacer {
     animation: none;
   }
 }
