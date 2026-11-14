@@ -1,12 +1,20 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { Browser, Page, Route } from 'playwright';
+import type { Browser, BrowserContext, Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 
 import { benchChrome } from './browser';
 import { measured, type Metric } from './metrics';
-import { type Part, SHIFT_PAGES, type ShiftPage, type Size, SIZES } from './shift-pages';
+import {
+  type Part,
+  SHIFT_PAGES,
+  type ShiftPage,
+  type Size,
+  SIZES,
+  type Visit,
+  VISITS,
+} from './shift-pages';
 
 // What a page shows before its data arrives: everything but the session and settings reads, which
 // the startup screen waits for before any page renders.
@@ -65,6 +73,7 @@ export type LayoutShift = z.infer<typeof ShiftsSchema>[number];
 export type PageShift = {
   page: string;
   size: Size['name'];
+  visit: Visit;
   /** The window's height, below which a part's move is out of sight. */
   height: number;
   url: string;
@@ -181,24 +190,53 @@ const holdData = async (page: Page, hold: RegExp | undefined) => {
 
 type MeasureOptions = { screenshots?: string };
 
+/** Waits until the page shows and nothing on it is busy. */
+const settledPage = (page: Page, shiftPage: ShiftPage) =>
+  still(
+    page,
+    `${present(shiftPage.ready ?? APP_SELECTOR)} && !${present(BUSY_SELECTOR)}`,
+    1200,
+    20_000,
+  );
+
+/** Visits `url` once with nothing held, so the app records the shapes it remembers. */
+const warmUp = async (context: BrowserContext, shiftPage: ShiftPage, url: string) => {
+  const page = await context.newPage();
+
+  try {
+    await page.addInitScript(SHIFT_PROBE);
+    await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
+    await settledPage(page, shiftPage);
+  } finally {
+    await page.close();
+  }
+};
+
 const slug = (name: string) =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-export const screenshotPath = (directory: string, page: string, size: string, state: string) =>
-  join(directory, `${slug(page)}-${size}-${state}.png`);
+export const screenshotPath = (
+  directory: string,
+  page: string,
+  size: string,
+  visit: Visit,
+  state: string,
+) => join(directory, `${slug(page)}-${size}-${visit === 'return' ? 'return-' : ''}${state}.png`);
 
 /**
  * Opens `url` at `size` with the page's data held back, records its parts once the loading state
- * is still, lets the data through, and records them again once the page has settled.
+ * is still, lets the data through, and records them again once the page has settled. A return
+ * visit first opens the page once in the same browser, with nothing held.
  */
 export const measurePage = async (
   browser: Browser,
   shiftPage: ShiftPage,
   url: string,
   size: Size,
+  visit: Visit,
   { screenshots }: MeasureOptions = {},
 ): Promise<PageShift> => {
   const context = await browser.newContext({
@@ -209,13 +247,15 @@ export const measurePage = async (
   });
 
   try {
+    if (visit === 'return') await warmUp(context, shiftPage, url);
+
     const page = await context.newPage();
     const release = await holdData(page, shiftPage.hold);
 
     const shot = (state: string) =>
       screenshots
         ? page.screenshot({
-            path: screenshotPath(screenshots, shiftPage.name, size.name, state),
+            path: screenshotPath(screenshots, shiftPage.name, size.name, visit, state),
           })
         : undefined;
 
@@ -228,7 +268,7 @@ export const measurePage = async (
     await shot('loading');
     release();
 
-    const settled = await still(page, `!${present(BUSY_SELECTOR)}`, 1200, 20_000);
+    const settled = await settledPage(page, shiftPage);
 
     const loaded = await snapshot(page, shiftPage, 'loaded');
 
@@ -241,6 +281,7 @@ export const measurePage = async (
     return {
       page: shiftPage.name,
       size: size.name,
+      visit,
       height: size.height,
       url,
       loading,
@@ -309,13 +350,20 @@ export const pagePath = (shiftPage: ShiftPage, dashboard: DemoDashboard) =>
 type RunOptions = MeasureOptions & {
   pages?: readonly ShiftPage[];
   sizes?: readonly Size[];
+  visits?: readonly Visit[];
   progress?: (message: string) => void;
 };
 
-/** Every page at every size, one page at a time. */
+/** Every page at every size, first and return visits, one page at a time. */
 export const measurePages = async (
   origin: string,
-  { pages = SHIFT_PAGES, sizes = SIZES, progress = () => {}, ...options }: RunOptions = {},
+  {
+    pages = SHIFT_PAGES,
+    sizes = SIZES,
+    visits = VISITS,
+    progress = () => {},
+    ...options
+  }: RunOptions = {},
 ) => {
   const browser = await benchChrome();
   const dashboard = await demoDashboard(origin);
@@ -332,21 +380,24 @@ export const measurePages = async (
       continue;
     }
 
-    // A page's sizes load side by side, each in its own context, which keeps a full run short.
-    const sized = await Promise.all(
-      sizes.map((size) => measurePage(browser, shiftPage, origin + path, size, options)),
-    );
+    // A page's sizes load side by side, each in its own context, which keeps a full run short. Its
+    // visits take turns, so a warm-up never loads beside a measured visit.
+    for (const visit of visits) {
+      const sized = await Promise.all(
+        sizes.map((size) => measurePage(browser, shiftPage, origin + path, size, visit, options)),
+      );
 
-    results.push(...sized);
-    progress(
-      `shift: ${shiftPage.name} ${sized.map(({ size, total }) => `${size} ${total.toFixed(3)}`).join(', ')}`,
-    );
+      results.push(...sized);
+      progress(
+        `shift: ${shiftPage.name} ${visit} visit ${sized.map(({ size, total }) => `${size} ${total.toFixed(3)}`).join(', ')}`,
+      );
+    }
   }
 
   return { results, missing };
 };
 
-/** The bench's shift group: each page's layout shift at each size, and how many parts moved. */
+/** The bench's shift group: each page's layout shift at each size and visit, and how many parts moved. */
 export const measureShift = async (origin: string): Promise<Metric[]> => {
   const { results, missing } = await measurePages(origin);
 
@@ -354,19 +405,11 @@ export const measureShift = async (origin: string): Promise<Metric[]> => {
 
   return results.flatMap((result) => {
     const shiftPage = SHIFT_PAGES.find(({ name }) => name === result.page);
+    const name = `shift: ${result.page} ${result.size} ${result.visit} visit`;
 
     return [
-      measured(
-        'shift',
-        `shift: ${result.page} ${result.size}`,
-        result.total,
-        shiftPage?.budget[result.size],
-      ),
-      measured(
-        'parts moved',
-        `shift: ${result.page} ${result.size} parts moved`,
-        partsOutOfPlace(result).length,
-      ),
+      measured('shift', name, result.total, shiftPage?.budget[result.visit][result.size]),
+      measured('parts moved', `${name} parts moved`, partsOutOfPlace(result).length),
     ];
   });
 };

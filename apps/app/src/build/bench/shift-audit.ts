@@ -16,14 +16,15 @@ import {
   type PageShift,
   screenshotPath,
 } from './shift';
-import { SHIFT_PAGES, SIZES } from './shift-pages';
+import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
 
-const USAGE = `Usage: bun run bench:shift [--origin url] [--out dir] [--pages names] [--sizes names]
+const USAGE = `Usage: bun run bench:shift [--origin url] [--out dir] [--pages names] [--sizes names] [--visits names]
 
   --origin  a demo already serving the production build; otherwise it builds and starts one
   --out     where the screenshots and shift.md go, apps/app/perf/shift by default
   --pages   page names, comma-separated, each matching a name or the start of one
-  --sizes   ${SIZES.map(({ name }) => name).join(',')}`;
+  --sizes   ${SIZES.map(({ name }) => name).join(',')}
+  --visits  ${VISITS.join(',')}`;
 
 const fail = (message: string): never => {
   throw new Error(`${message}\n\n${USAGE}`);
@@ -35,6 +36,7 @@ const parseFlags = (args: string[]) => {
     out: string;
     pages?: string[];
     sizes?: string[];
+    visits?: string[];
   } = {
     out: join(root, 'perf/shift'),
   };
@@ -47,16 +49,19 @@ const parseFlags = (args: string[]) => {
     else if (flag === '--out') flags.out = resolve(value);
     else if (flag === '--pages') flags.pages = value.split(',');
     else if (flag === '--sizes') flags.sizes = value.split(',');
+    else if (flag === '--visits') flags.visits = value.split(',');
     else fail(`Unknown option ${flag}.`);
   }
 
   return flags;
 };
 
-const choose = <T extends { name: string }>(all: readonly T[], names?: string[]) => {
+const named = ({ name }: { name: string }) => name;
+
+const choose = <T>(all: readonly T[], names: string[] | undefined, nameOf: (item: T) => string) => {
   if (!names) return all;
 
-  const chosen = all.filter(({ name }) => names.some((wanted) => name.startsWith(wanted)));
+  const chosen = all.filter((item) => names.some((wanted) => nameOf(item).startsWith(wanted)));
 
   return chosen.length ? chosen : fail(`Nothing matches ${names.join(',')}.`);
 };
@@ -98,13 +103,14 @@ const moves = (result: PageShift) =>
     .join('<br>');
 
 const summary = (results: PageShift[]) => [
-  '| page | size | layout shift | while loading | largest move | bones | rows | out of place | largest shifts |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  '| page | size | visit | layout shift | while loading | largest move | bones | rows | out of place | largest shifts |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ...results.map(
     (result) =>
       `| ${[
         result.page,
         result.size,
+        result.visit,
         result.total.toFixed(3),
         result.whileLoading.toFixed(3),
         `${largestMove(result)} px`,
@@ -117,9 +123,9 @@ const summary = (results: PageShift[]) => [
 ];
 
 const detail = (result: PageShift, out: string) => [
-  `### ${result.page}, ${result.size}`,
+  `### ${result.page}, ${result.size}, ${result.visit} visit`,
   '',
-  `${result.url.replace(/^https?:\/\/[^/]+/, '')}: [loading](${screenshotPath('.', result.page, result.size, 'loading')}), [loaded](${screenshotPath('.', result.page, result.size, 'loaded')}) in ${out}`,
+  `${result.url.replace(/^https?:\/\/[^/]+/, '')}: [loading](${screenshotPath('.', result.page, result.size, result.visit, 'loading')}), [loaded](${screenshotPath('.', result.page, result.size, result.visit, 'loaded')}) in ${out}`,
   '',
   '| part | loading | loaded | change |',
   '| --- | --- | --- | --- |',
@@ -136,7 +142,7 @@ export const shiftReport = (results: PageShift[], missing: string[], out: string
   [
     '# Layout shift by page',
     '',
-    'Each page opens with its data held back, then gets it all at once. Layout shift is Chrome’s score from first paint until the page settled; "while loading" is the part before the data arrived. Chrome doesn’t count content that replaces a skeleton as a shift, so largest move is the furthest a named part in sight moved, in CSS pixels. Bones counts the skeleton’s bones and busy regions; rows counts the skeleton’s rows against the content’s. Out of place lists each named part that moved, resized, or only showed once loaded (left, top, width, height in CSS pixels).',
+    'Each page opens with its data held back, then gets it all at once: on a first visit with empty storage, and on a return visit after one visit with nothing held, in the same browser, so what the app remembered is there. Layout shift is Chrome’s score from first paint until the page settled; "while loading" is the part before the data arrived. Chrome doesn’t count content that replaces a skeleton as a shift, so largest move is the furthest a named part in sight moved, in CSS pixels. Bones counts the skeleton’s bones and busy regions; rows counts the skeleton’s rows against the content’s. Out of place lists each named part that moved, resized, or only showed once loaded (left, top, width, height in CSS pixels).',
     '',
     ...(missing.length ? [`The demo had nothing to show for: ${missing.join(', ')}.`, ''] : []),
     ...summary(results),
@@ -148,8 +154,9 @@ export const shiftReport = (results: PageShift[], missing: string[], out: string
 
 const audit = async (origin: string, flags: ReturnType<typeof parseFlags>) => {
   const { results, missing } = await measurePages(origin, {
-    pages: choose(SHIFT_PAGES, flags.pages),
-    sizes: choose(SIZES, flags.sizes),
+    pages: choose(SHIFT_PAGES, flags.pages, named),
+    sizes: choose(SIZES, flags.sizes, named),
+    visits: choose(VISITS, flags.visits, (visit) => visit),
     screenshots: flags.out,
     progress: console.error,
   });
