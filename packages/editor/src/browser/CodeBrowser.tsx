@@ -24,6 +24,7 @@ import {
   type CSSProperties,
   type FC,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useRef,
@@ -55,7 +56,7 @@ import type { PaneName } from '../workspace/store';
 import { focusCodePane, useCodeSplit } from './code-split';
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
-import { CodeContentSkeleton } from './CodeSkeleton';
+import { CodeContentSkeleton, FolderPickerBone } from './CodeSkeleton';
 import { setFileTreeOpen, useFileTreeOpen } from './file-tree';
 import type { CodeViewSearch } from './search';
 import { type CodePanesState, useCodePanes } from './useCodePanes';
@@ -67,48 +68,53 @@ const README = /^readme(?:\.md|\.markdown|\.txt)?$/i;
 type CodeToolbarProps = {
   showTree: boolean;
   onToggleTree: () => void;
+  /** The folder picker and what acts on the folder, or their bones while the folders load. */
+  children: ReactNode;
+};
+
+const CodeToolbar: FC<CodeToolbarProps> = ({ showTree, onToggleTree, children }) => (
+  <div className="code-toolbar">
+    {/* The sidebar slides in from here, as everywhere else; leaving Code goes through it too. */}
+    {useNavigationSheet()}
+    <Button
+      className="button button-quiet diff-tree-toggle"
+      aria-label={showTree ? 'Hide file tree' : 'Show file tree'}
+      aria-pressed={showTree}
+      onPress={onToggleTree}
+    >
+      {showTree ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+    </Button>
+    {children}
+    <div className="code-search-buttons">
+      <Button className="button button-quiet" onPress={() => runCommand(FIND_FILES)}>
+        <FileSearch size={17} />
+        <span className="code-toolbar-label">Find file</span>
+        <KeyHint action="app.find-files" />
+      </Button>
+      <Button className="button button-quiet" onPress={() => runCommand(SEARCH_CODE)}>
+        <TextSearch size={17} />
+        <span className="code-toolbar-label">Search</span>
+        <KeyHint action="app.search-code" />
+      </Button>
+    </div>
+  </div>
+);
+
+type FolderControlsProps = {
   folders: CodeFolder[];
   folder: string;
   onFolder: (folder: string) => void;
 };
 
-const CodeToolbar: FC<CodeToolbarProps> = ({
-  showTree,
-  onToggleTree,
-  folders,
-  folder,
-  onFolder,
-}) => {
+const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder }) => {
   const { SideChats } = useEditorHost();
 
   return (
-    <div className="code-toolbar">
-      {/* The sidebar slides in from here, as everywhere else; leaving Code goes through it too. */}
-      {useNavigationSheet()}
-      <Button
-        className="button button-quiet diff-tree-toggle"
-        aria-label={showTree ? 'Hide file tree' : 'Show file tree'}
-        aria-pressed={showTree}
-        onPress={onToggleTree}
-      >
-        {showTree ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
-      </Button>
+    <>
       <FolderPicker folders={folders} value={folder} onChange={onFolder} />
       <OpenInEditor folder={folder} compact />
       <SideChats folder={folder} />
-      <div className="code-search-buttons">
-        <Button className="button button-quiet" onPress={() => runCommand(FIND_FILES)}>
-          <FileSearch size={17} />
-          <span className="code-toolbar-label">Find file</span>
-          <KeyHint action="app.find-files" />
-        </Button>
-        <Button className="button button-quiet" onPress={() => runCommand(SEARCH_CODE)}>
-          <TextSearch size={17} />
-          <span className="code-toolbar-label">Search</span>
-          <KeyHint action="app.search-code" />
-        </Button>
-      </div>
-    </div>
+    </>
   );
 };
 
@@ -422,11 +428,14 @@ type CodeBrowserBodyProps = {
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   const { folder, folders, showTree, toggleTree, show } = code;
 
+  // The toolbar is all there but the folder's name, and the tree or the file is where it will be.
   if (folders.isPending)
     return (
       <>
-        <CodeNavigationToolbar />
-        <CodeContentSkeleton label="Finding your folders" />
+        <CodeToolbar showTree={showTree} onToggleTree={() => toggleTree(!showTree)}>
+          <FolderPickerBone />
+        </CodeToolbar>
+        <CodeContentSkeleton label="Finding your folders" tree={showTree} />
       </>
     );
 
@@ -454,13 +463,13 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
 
   return (
     <>
-      <CodeToolbar
-        showTree={showTree}
-        onToggleTree={() => toggleTree(!showTree)}
-        folders={folders.data ?? []}
-        folder={folder}
-        onFolder={(next) => show({ folder: next, file: undefined })}
-      />
+      <CodeToolbar showTree={showTree} onToggleTree={() => toggleTree(!showTree)}>
+        <FolderControls
+          folders={folders.data ?? []}
+          folder={folder}
+          onFolder={(next) => show({ folder: next, file: undefined })}
+        />
+      </CodeToolbar>
       <CodeFolderContent code={code} panes={panes} folder={folder} />
     </>
   );
@@ -473,7 +482,8 @@ const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
 }) => {
   const { tree } = code;
 
-  if (tree.isPending) return <CodeContentSkeleton label="Indexing the folder" />;
+  if (tree.isPending)
+    return <CodeContentSkeleton label="Indexing the folder" tree={code.showTree} />;
 
   if (!tree.data)
     return (

@@ -6,6 +6,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
+import { createStore, useStore } from 'zustand';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { setProjectOpen } from '@/web/preferences/layout';
@@ -24,6 +25,8 @@ import { ProjectList } from './ProjectList';
 import { ProjectsHome } from './ProjectsHome';
 import '../assets/project.css';
 
+const asked = new URLSearchParams(location.search);
+
 const project = { name: 'Example project', path: '/repo', color: 'blue' as const };
 
 const chats = Array.from({ length: 3 }, (_, index) => ({
@@ -35,15 +38,44 @@ const chats = Array.from({ length: 3 }, (_, index) => ({
   summary: `A long conversation title that should fit on one line and truncate when necessary ${index}`,
 }));
 
+// `projects=n` lists that many, the others with a chat each on the Projects page; `held` leaves
+// the page loading until the test calls `releaseProjects`.
+const projects = Array.from({ length: Number(asked.get('projects') ?? 1) }, (_, index) =>
+  index ? { name: `Project ${index + 1}`, path: `/repo-${index + 1}` } : project,
+);
+
+const homeChats = [
+  ...chats,
+  ...projects.slice(1).map((item) => ({
+    ...generalTicket,
+    kind: 'chat' as const,
+    key: `chat${item.path}`,
+    repository: item.path,
+  })),
+];
+
+const shown = createStore(() => ({ projects: asked.has('held') ? undefined : projects }));
+
+Object.assign(window, { releaseProjects: () => shown.setState({ projects }) });
+
+const Home = () => (
+  <ProjectsHome
+    projects={useStore(shown, (state) => state.projects)}
+    chats={homeChats}
+    onSelect={() => {}}
+  />
+);
+
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 client.setQueryData(DASHBOARD_KEY, { ...dashboard, projects: [project], chats });
-setProjectOpen(project.path, true);
+// Its chats show under its card, unless the test is about loading, where every card starts closed.
+setProjectOpen(project.path, !asked.has('held'));
 
 const root = createRootRoute({
   component: () => (
     <main>
-      <ProjectsHome projects={[project]} chats={chats} onSelect={() => {}} />
+      <Home />
       <aside className="sidebar" data-cards="compact" style={{ width: 'min(100%, 360px)' }}>
         <div className="sidebar-content">
           <ProjectList projects={[project]} chats={chats} selected="chat-0" onSelect={() => {}} />

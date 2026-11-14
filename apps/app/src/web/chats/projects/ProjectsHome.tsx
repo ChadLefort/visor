@@ -1,9 +1,10 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { type FC, useEffect, useId } from 'react';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
@@ -25,17 +26,49 @@ type ProjectsHomeProps = {
   onSelect: (key: string) => void;
 };
 
+// How many projects the page last listed on this device, so its bones are as many as its cards.
+const shownCount = persistedStore<{ count: number }>({
+  key: 'visor:projects:count',
+  defaults: { count: 1 },
+  accept: (value): value is { count: number } =>
+    hasFields<{ count: number }>(value, {
+      count: (field) => Number.isInteger(field) && Number(field) >= 0,
+    }),
+});
+
+// Past these, the bones already run off the screen.
+const MOST_BONES = 12;
+
+const useRememberedCount = (projects?: Project[]) => {
+  const count = useStore(shownCount, (state) => state.count);
+  const listed = projects?.length;
+
+  // The store lives outside React, so the count it keeps follows the list as it loads.
+  useEffect(() => {
+    if (listed !== undefined && listed !== shownCount.getState().count)
+      shownCount.setState({ count: listed });
+  }, [listed]);
+
+  return Math.min(count, MOST_BONES);
+};
+
+// A card with chats, the usual kind: its name over a chat count that opens them, and New chat.
 const ProjectCardSkeleton: FC<{ index: number }> = ({ index }) => (
   <li className="project-card" style={wave(index)}>
     <div className="project-card-row">
       <Bone width={18} height={18} className="bone-icon" />
       <div>
         <strong>
-          <Bone width={index ? 110 : 150} />
+          <Bone width={index % 2 ? 110 : 150} />
         </strong>
-        <Bone width={60} />
+        <span className="project-card-toggle">
+          <Bone width={60} />
+        </span>
       </div>
-      <Bone width={112} height={40} className="bone-box" />
+      <span className="button button-quiet">
+        <Bone width={16} height={16} className="bone-icon" />
+        <Bone width="4.5em" />
+      </span>
     </div>
   </li>
 );
@@ -94,29 +127,34 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
 };
 
 // The Projects view before a project or chat is chosen.
-export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect }) => (
-  <section className="projects-home" aria-labelledby="projects-title">
-    <div className="projects-home-intro">
-      <h1 id="projects-title">Projects</h1>
-      <p>
-        Add a repository once, then start chats in it. Each chat edits in the folder or its own
-        worktree.
-      </p>
-    </div>
-    <ul
-      className="project-cards"
-      {...(projects ? { [VIM.list]: 'controls' } : skeleton('Loading projects'))}
-    >
-      {!projects && range(2).map((index) => <ProjectCardSkeleton key={index} index={index} />)}
-      {projects?.map((project) => (
-        <ProjectCard
-          key={project.path}
-          project={project}
-          chats={chats.filter((chat) => chat.repository === project.path)}
-          onSelect={onSelect}
-        />
-      ))}
-    </ul>
-    <AddProject projects={projects ?? []} label="Add a project" className="button button-quiet" />
-  </section>
-);
+export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect }) => {
+  const bones = useRememberedCount(projects);
+
+  return (
+    <section className="projects-home" aria-labelledby="projects-title">
+      <div className="projects-home-intro">
+        <h1 id="projects-title">Projects</h1>
+        <p>
+          Add a repository once, then start chats in it. Each chat edits in the folder or its own
+          worktree.
+        </p>
+      </div>
+      <ul
+        className="project-cards"
+        {...(projects ? { [VIM.list]: 'controls' } : skeleton('Loading projects'))}
+      >
+        {!projects &&
+          range(bones).map((index) => <ProjectCardSkeleton key={index} index={index} />)}
+        {projects?.map((project) => (
+          <ProjectCard
+            key={project.path}
+            project={project}
+            chats={chats.filter((chat) => chat.repository === project.path)}
+            onSelect={onSelect}
+          />
+        ))}
+      </ul>
+      <AddProject projects={projects ?? []} label="Add a project" className="button button-quiet" />
+    </section>
+  );
+};

@@ -24,16 +24,22 @@ export type TodosSeed = {
   dashboard?: Partial<Dashboard>;
   instances?: Instance[];
   unanswered?: boolean;
+  /** The dashboard's read answers only once this settles, to see the page while it loads. */
+  held?: Promise<void>;
 };
 
 type Saved = { path: string; body: unknown };
 
-const read = (
+const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered }: TodosSeed,
+  { instances = [], unanswered, held }: TodosSeed,
 ) => {
-  if (path === '/api/dashboard') return Response.json(current());
+  if (path === '/api/dashboard') {
+    await held;
+
+    return Response.json(current());
+  }
 
   if (path === '/api/settings')
     return Response.json({

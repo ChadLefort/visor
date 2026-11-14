@@ -19,6 +19,8 @@ import { groupTodos } from './todo-groups';
 import { CompletionStatus } from './TodoCompletion';
 import { TodoEditor } from './TodoEditor';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
+import { rememberOutline } from './todos-outline';
+import { TodosSkeleton } from './TodosSkeleton';
 import './assets/todos.css';
 
 // The completed ones the dashboard carries, from the last week, and older ones read a page at a
@@ -89,6 +91,7 @@ const useTodosPage = () => {
   };
 
   return {
+    loaded: dashboard !== undefined,
     groups,
     completed,
     empty: todos.length === 0 && completed.total === 0,
@@ -113,7 +116,7 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
       )}
     </section>
     {groups.upcoming.length > 0 && (
-      <section className="todo-group" aria-labelledby="todos-upcoming">
+      <section className="todo-group" aria-labelledby="todos-upcoming" data-group="upcoming">
         <h2 id="todos-upcoming">Upcoming</h2>
         {groups.upcoming.map(({ date, todos }) => (
           <div key={date} className="todo-day">
@@ -124,7 +127,7 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
       </section>
     )}
     {groups.someday.length > 0 && (
-      <section className="todo-group" aria-labelledby="todos-someday">
+      <section className="todo-group" aria-labelledby="todos-someday" data-group="someday">
         <h2 id="todos-someday">Someday</h2>
         <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
       </section>
@@ -170,17 +173,21 @@ export const TodosPage: FC = () => {
         <h1 className="sr-only">To-dos</h1>
         <QuickCapture />
       </header>
-      <div className="todos-list" {...{ [VIM.pane]: 'todos' }}>
-        <CompletionStatus message={page.status} />
-        {page.empty ? (
-          <p className="todos-empty">Nothing to do yet. Add a to-do above.</p>
-        ) : (
-          <>
-            <OpenGroups page={page} />
-            <CompletedGroup page={page} />
-          </>
-        )}
-      </div>
+      {page.loaded ? (
+        <div className="todos-list" ref={rememberOutline} {...{ [VIM.pane]: 'todos' }}>
+          <CompletionStatus message={page.status} />
+          {page.empty ? (
+            <p className="todos-empty">Nothing to do yet. Add a to-do above.</p>
+          ) : (
+            <>
+              <OpenGroups page={page} />
+              <CompletedGroup page={page} />
+            </>
+          )}
+        </div>
+      ) : (
+        <TodosSkeleton />
+      )}
       {page.editing && (
         <TodoEditor
           key={page.editing.id}

@@ -24,6 +24,9 @@
   padding-block: var(--space-6);
   text-align: center;
 }
+.todos-empty-bone {
+  margin-inline: auto;
+}
 .todos-list {
   display: flex;
   flex-direction: column;

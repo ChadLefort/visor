@@ -413,3 +413,126 @@ test('with Vim off, quick capture types every key and Esc leaves the text', asyn
   await expect(capture(page)).not.toHaveAttribute('data-vim');
   await expect(captureMode(page)).toHaveCount(0);
 });
+
+// Each group's and row's place and size, to the pixel, and the list's.
+const listBoxes = (page: Page) =>
+  page.evaluate(() =>
+    ['.todos-list', '.todos-list > .todo-group', '.todos-empty', '.todo-row'].map((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round);
+      }),
+    ),
+  );
+
+// Within a pixel, as a row's remembered height is rounded.
+const expectSameBoxes = (loaded: number[][][], loading: number[][][]) => {
+  expect(loaded.map((boxes) => boxes.length)).toEqual(loading.map((boxes) => boxes.length));
+  expect(
+    loaded.flat(2).every((value, index) => Math.abs(value - (loading.flat(2)[index] ?? 0)) <= 1),
+  ).toBe(true);
+};
+
+const overdue = {
+  ...todo,
+  id: 'todo-12345678-1234-4234-8234-123456789ac1',
+  title: 'Renew the passport before the summer trip, and book the photos first',
+  dueAt: '2026-01-01T09:00:00.000Z',
+  timeZone: 'UTC',
+};
+
+const loaded = (page: Page) => expect(page.locator('[aria-busy]')).toHaveCount(0);
+
+// Opens the page once to let it remember its outline, then again with the dashboard held.
+const reopenHeld = async (
+  page: Page,
+  openFixture: (entry: URL) => Promise<void>,
+  seed: TodosSeed,
+  held: Promise<void>,
+) => {
+  await fakeBackend(page, todosBackend(seed).handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await loaded(page);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('visor:todos:outline')))
+    .not.toBeNull();
+  await fakeBackend(page, todosBackend({ ...seed, held }).handleRequest);
+  await page.reload();
+  await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+};
+
+for (const [width, isMobile] of [
+  [390, true],
+  [1280, false],
+] as const)
+  test.describe(`loading at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile });
+
+    test('holds every group and row where the list last had them, then swaps without a shift', async ({
+      page,
+      openFixture,
+    }) => {
+      const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+      try {
+        await reopenHeld(page, openFixture, { todos: [overdue, ...spread] }, held);
+
+        const loading = await listBoxes(page);
+
+        // Today's, the 14th's two, the 15th's and Someday's.
+        expect(loading[3]).toHaveLength(5);
+        await expect(page.getByText(/Nothing/)).toHaveCount(0);
+        release();
+        await loaded(page);
+        await expect(page.locator('.todo-row')).toHaveCount(5);
+        expectSameBoxes(await listBoxes(page), loading);
+      } finally {
+        release();
+      }
+    });
+
+    test('an empty list waits in place without saying so, then says it', async ({
+      page,
+      openFixture,
+    }) => {
+      const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+      try {
+        await reopenHeld(page, openFixture, { todos: [] }, held);
+
+        const loading = await listBoxes(page);
+
+        await expect(page.getByText(/Nothing/)).toHaveCount(0);
+        release();
+        await expect(page.getByText('Nothing to do yet. Add a to-do above.')).toBeVisible();
+        expectSameBoxes(await listBoxes(page), loading);
+      } finally {
+        release();
+      }
+    });
+  });
+
+test('the first time, the list shows a usual day of bones and no empty state until it lands', async ({
+  page,
+  openFixture,
+}) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  try {
+    await fakeBackend(page, todosBackend({ todos: [overdue], held }).handleRequest);
+    await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+    await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+    await expect(page.locator('.todo-row')).toHaveCount(3);
+    await expect(page.getByText(/Nothing/)).toHaveCount(0);
+
+    const [, [today] = []] = await listBoxes(page);
+
+    release();
+    await expect(page.locator('.todo-row')).toHaveCount(1);
+    // Today's heading and first row stay put; the rows it didn't need give their room back below.
+    expect((await listBoxes(page))[1]?.[0]?.slice(0, 3)).toEqual(today?.slice(0, 3));
+  } finally {
+    release();
+  }
+});

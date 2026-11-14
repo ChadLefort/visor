@@ -291,7 +291,7 @@ const PAGES: PageDefinition[] = [
     {
       capture: '.todos-heading',
       list: '.todos-list',
-      ...blocks('.todos-list', 3),
+      ...nth('group', '.todos-list > .todo-group', 3),
       ...nth('row', '.todo-row', 3),
     },
     { rows: same('.todo-row') },

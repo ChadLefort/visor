@@ -16,6 +16,7 @@ import { HelpTip } from '@/web/shared/HelpTip';
 
 import { BOARD_FILTERS } from './board-filters';
 import { useBoardMove } from './board-hooks';
+import { useRememberLanes } from './board-lanes';
 import { BoardLane } from './BoardLane';
 import { LazyTaskEditor } from './LazyTaskEditor';
 import './assets/board.css';
@@ -144,6 +145,8 @@ export const Board: FC<BoardProps> = ({ dashboard, onSelect, onDeleted }) => {
   const [editor, setEditor] = useState<LocalTask | 'new'>();
   const { board, actions, moved, move } = useBoardMoves();
   const { filter, setFilter, show, setShow, typed, cards } = useBoardFilter(dashboard);
+
+  useRememberLanes(cards);
 
   return (
     <section ref={board} className="task-board" aria-labelledby="board-title">
