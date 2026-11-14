@@ -1,6 +1,29 @@
-.working-label {
+/* What the model is doing, a size up from the heading's other notes so it reads at a glance. */
+.message-heading > .working-label {
   position: relative;
+  font-size: var(--text-sm);
   white-space: pre;
+}
+
+/* The model's pet sits beside the label at a list row's size, and isn't one of the heading's notes. */
+.message-heading > .working-label-pet {
+  display: inline-flex;
+  font-size: inherit;
+}
+
+/* Clawd and Codex have a thinking pose of their own. Copilot only flies, so thinking tilts it
+   from side to side as it hovers. */
+.working-label-pet[data-mood='thinking'] [data-family='copilot'] img {
+  animation: pet-ponder 2.6s ease-in-out infinite;
+}
+@keyframes pet-ponder {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(6deg);
+  }
 }
 .working-shimmer {
   position: absolute;
@@ -25,5 +48,8 @@
 @media (prefers-reduced-motion: reduce) {
   .working-shimmer {
     display: none;
+  }
+  .working-label-pet[data-mood='thinking'] [data-family='copilot'] img {
+    animation: none;
   }
 }

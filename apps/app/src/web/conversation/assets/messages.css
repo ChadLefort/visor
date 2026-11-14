@@ -159,3 +159,23 @@
     padding: 3px 10px 12px;
   }
 }
+
+/* Messages on opposite sides, as a messaging app has them: the owner's on the right, as wide as
+   what they wrote up to most of the row, and replies where they were, on the left. */
+[data-message-sides] .message-user {
+  flex-direction: row-reverse;
+}
+[data-message-sides] .message-user .message-body {
+  flex: 0 1 auto;
+  max-width: min(78%, 760px);
+  border-radius: 7px 0 7px 7px;
+}
+[data-message-sides] .message-user .message-heading {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  [data-message-sides] .message-user .message-body {
+    max-width: 88%;
+  }
+}

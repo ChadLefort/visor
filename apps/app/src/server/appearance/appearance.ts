@@ -12,7 +12,7 @@ import { themeTokens } from '@visor/ui/themes/theme-tokens';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
-/** The owner's themes and sidebar layout, shared by every device and linked instance. */
+/** The owner's themes, sidebar layout and message sides, shared by every device and linked instance. */
 const AppearanceDoc = defineDoc<Appearance>({
   kind: 'durable.appearance',
   version: 1,
@@ -56,6 +56,9 @@ export const saveAppearance = async (options: FeatureContext, appearance: Appear
 
     if (appearance.sidebarWidths) doc.sidebarWidths = appearance.sidebarWidths;
     else delete doc.sidebarWidths;
+
+    if (appearance.messageSides) doc.messageSides = true;
+    else delete doc.messageSides;
   }, options.context);
   notify(options);
 

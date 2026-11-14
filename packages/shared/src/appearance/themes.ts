@@ -433,7 +433,10 @@ const copyTheme = ({
 const known = ({ theme, custom }: { theme: string; custom: { id: string }[] }) =>
   custom.some((item) => item.id === theme) || BUILT_IN_THEMES.some((item) => item.id === theme);
 
-/** The owner's themes and sidebar layout, shared by every device and linked instance. */
+/**
+ * The owner's themes, sidebar layout and which side their messages sit on, shared by every device
+ * and linked instance.
+ */
 export const AppearanceSchema = z.pipe(
   z
     .object({
@@ -444,13 +447,16 @@ export const AppearanceSchema = z.pipe(
       ),
       sidebarDensity: z.optional(z.enum(['comfortable', 'compact'])),
       sidebarWidths: z.optional(SidebarWidthsSchema),
+      /** The owner's messages on the right and replies on the left, as a messaging app has them. */
+      messageSides: z.optional(z.boolean()),
     })
     .check(z.refine(known)),
-  z.transform(({ theme, custom, sidebarDensity, sidebarWidths }) => ({
+  z.transform(({ theme, custom, sidebarDensity, sidebarWidths, messageSides }) => ({
     theme,
     custom: custom.map(copyTheme),
     ...(sidebarDensity ? { sidebarDensity } : {}),
     ...(sidebarWidths ? { sidebarWidths } : {}),
+    ...(messageSides ? { messageSides } : {}),
   })),
 );
 

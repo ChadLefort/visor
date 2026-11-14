@@ -54,12 +54,32 @@ export const petTitle = ({ family, variant }: Pet) => `${PETS[family].name} ${TI
 
 const PET_FAMILIES = Object.keys(PETS) as PetFamily[];
 
+const familyOf = (provider: string | undefined) =>
+  PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
+
+/** What a model is doing before its answer shows: thinking it over, or yet to start. */
+export type PetMood = 'thinking' | 'waiting';
+
+// Clawd and Codex each think their own way and pace while they wait; Copilot only flies.
+const MOODS: { [F in PetFamily]: Record<PetMood, Extract<Pet, { family: F }>['variant']> } = {
+  claude: { thinking: 'thinking', waiting: 'walking' },
+  codex: { thinking: 'thinking', waiting: 'walking' },
+  copilot: { thinking: 'flying', waiting: 'flying' },
+};
+
+/** The pet a conversation shows while its model thinks or is on its way, the family's own for that. */
+export const moodPet = (provider: string | undefined, mood: PetMood): Pet | undefined => {
+  const family = familyOf(provider);
+
+  return family && ({ family, variant: MOODS[family][mood] } as Pet);
+};
+
 /**
  * The pet for a working conversation, the same one each time for the same key so a row doesn't
  * change pets as the list refreshes. A provider with no pet keeps the spinner.
  */
 export const petFor = (provider: string | undefined, key: string): Pet | undefined => {
-  const family = PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
+  const family = familyOf(provider);
 
   if (!family) return undefined;
 

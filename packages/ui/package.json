@@ -42,6 +42,7 @@
     "./keys/vim-leader": "./src/keys/vim-leader.ts",
     "./navigation-sheet": "./src/navigation-sheet.ts",
     "./pets/useWorkingPet": "./src/pets/useWorkingPet.ts",
+    "./pets/WorkingPet": "./src/pets/WorkingPet.tsx",
     "./preferences/context": "./src/preferences/context.ts",
     "./preloadable": "./src/preloadable.tsx",
     "./search-params": "./src/search-params.ts",

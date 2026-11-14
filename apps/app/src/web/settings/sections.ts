@@ -70,9 +70,10 @@ const SECTION_LIST = [
     settings: [
       { id: 'appearance.theme', label: 'Theme' },
       { id: 'appearance.pets', label: 'Working pets' },
+      { id: 'appearance.sides', label: 'Messages on opposite sides' },
       { id: 'appearance.sidebar', label: 'Sidebar' },
     ],
-    terms: ['colors', 'dark', 'light', 'density', 'pets'],
+    terms: ['colors', 'dark', 'light', 'density', 'pets', 'bubbles', 'chat layout'],
   },
   {
     id: 'keyboard',

@@ -14,6 +14,7 @@ import { type ReactNode, type RefObject, useEffect, useId, useState } from 'reac
 import { ConnectedTab } from '@/web/browser/extension/ConnectedTab';
 import { useFolderComments } from '@/web/code/comment-threads';
 import { useEarlierMessages } from '@/web/conversation/useEarlierMessages';
+import { useDashboardPart } from '@/web/data/dashboard';
 import { PiForkButton } from '@/web/pi-handoff/PiForkButton';
 import { runHeaderProps } from '@/web/runs/header-pane';
 import { StageActivity } from '@/web/runs/StageActivity';
@@ -388,9 +389,14 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
 
   const running = snapshot.ticket.status === 'running';
   const anchors = new Set(outline.map((item) => item.index));
+  const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
 
   return (
-    <div className="timeline-content" data-timeline-content>
+    <div
+      className="timeline-content"
+      data-timeline-content
+      data-message-sides={sides ? '' : undefined}
+    >
       <EarlierMessages earlier={earlier} />
       {messages.length === 0 && !partial && <ConversationWelcome />}
       <TimelineItems
@@ -417,7 +423,10 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
       />
       {partial && <PartialMessage text={partial} />}
       {snapshot.responseActivity && !partial && tools.length === 0 && (
-        <WorkingMessage activity={snapshot.responseActivity} />
+        <WorkingMessage
+          activity={snapshot.responseActivity}
+          provider={snapshot.agent.model.provider}
+        />
       )}
     </div>
   );
