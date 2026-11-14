@@ -224,13 +224,19 @@ export const loadOwnerEnvironment = async (
   });
 };
 
+/** Replaces this process with `command`, which learns how long the login shell took. */
 export const enterOwnerEnvironment = async (
-  command: string[],
+  command: (shellMs: number) => string[],
   options?: EnvironmentOptions,
 ): Promise<never> => {
   if (!process.execve) throw new Error('Owner environment requires process replacement.');
 
+  const started = performance.now();
   const env = await loadOwnerEnvironment(options);
 
-  return process.execve(process.execPath, [process.execPath, ...command], env);
+  return process.execve(
+    process.execPath,
+    [process.execPath, ...command(performance.now() - started)],
+    env,
+  );
 };

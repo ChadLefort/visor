@@ -1,12 +1,14 @@
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
+import { markStartup, readyFlagWithTiming, takeReadyFlag } from '@/server/runtime/startup-timing';
+
 import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { enterOwnerEnvironment } from './owner-environment';
 
 const ENVIRONMENT_READY = DESKTOP_RUNTIME.ownerEnvironmentReady;
-const environmentReady = import.meta.main && process.argv[2] === ENVIRONMENT_READY;
+const environmentReady = import.meta.main && takeReadyFlag(ENVIRONMENT_READY, process.argv[2]);
 
 if (environmentReady) process.argv.splice(2, 1);
 
@@ -32,10 +34,10 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
   }
 
   if (import.meta.main && !environmentReady) {
-    return enterOwnerEnvironment([
+    return enterOwnerEnvironment((shellMs) => [
       ...process.execArgv,
       import.meta.path,
-      ENVIRONMENT_READY,
+      readyFlagWithTiming(ENVIRONMENT_READY, shellMs),
       ...args,
     ]);
   }
@@ -53,6 +55,8 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     import('./application'),
     import('./log-file'),
   ]);
+
+  markStartup('daemon code');
 
   const profilePath = options.root ?? sharedProfilePaths().root;
 
