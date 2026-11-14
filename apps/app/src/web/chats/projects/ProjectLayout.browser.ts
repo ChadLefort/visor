@@ -96,3 +96,51 @@ test.describe('on a phone', () => {
     await expect(chats).toHaveCount(3);
   });
 });
+
+// Each card's place and size and Add a project's, to the pixel.
+const homeBoxes = (page: Page) =>
+  page.evaluate(() =>
+    ['.project-card', '.projects-home > :last-child'].flatMap((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round);
+      }),
+    ),
+  );
+
+for (const [width, isMobile] of [
+  [390, true],
+  [1280, false],
+] as const)
+  test.describe(`loading at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 }, hasTouch: isMobile, isMobile });
+
+    for (const [count, name] of [
+      [1, 'one project, the first time,'],
+      [3, 'as many projects as last time'],
+      [0, 'no projects, as last time,'],
+    ] as const)
+      test(`${name} lands where its bones were`, async ({ page, openFixture }) => {
+        const fixture = new URL('./ProjectLayout.fixture.tsx', import.meta.url);
+
+        // The page lists them once, so it knows how many there are.
+        if (count !== 1) {
+          await openFixture(fixture, { search: `?projects=${count}` });
+          await expect(page.locator('.projects-home .project-card')).toHaveCount(count);
+        }
+
+        await openFixture(fixture, { search: `?projects=${count}&held` });
+        await expect(page.getByRole('status', { name: 'Loading projects' })).toBeAttached();
+        await expect(page.locator('.projects-home .project-card')).toHaveCount(count);
+        await expect(page.locator('.projects-home .bone').first()).toBeAttached({
+          attached: count > 0,
+        });
+
+        const loading = await homeBoxes(page);
+
+        await page.evaluate('window.releaseProjects()');
+        await expect(page.locator('.projects-home .bone')).toHaveCount(0);
+        expect(await homeBoxes(page)).toEqual(loading);
+      });
+  });
