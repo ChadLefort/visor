@@ -11,14 +11,14 @@ import { errorText } from '@visor/ui/api';
 import { BeszelIcon } from '@visor/ui/BrandIcons';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { Empty } from '@visor/ui/ui';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useNow } from '@/web/shared/useNow';
 
-import { ServerMeter, Sparkline } from './charts';
+import { ServerMeter, ServerMeterSkeleton, Sparkline } from './charts';
 import { NetworkRate, RangePicker } from './parts';
 import { serversOptions } from './queries';
 import { RANGE_SPANS, systemNotices } from './text';
@@ -116,18 +116,71 @@ const Notices: FC<{ overview: ServersOverview }> = ({ overview }) => {
   );
 };
 
+/** The cards a skeleton shows: what a small home lab usually has. */
+const SKELETON_SYSTEMS = 5;
+
+// A card from the real card's classes: the name and uptime, the CPU spark, the three meters, whose
+// names are fixed, and the foot.
+const CardSkeleton: FC<{ index: number }> = ({ index }) => (
+  <li>
+    <span className="server-card" style={wave(index * 3)}>
+      <span className="server-card-title">
+        <Bone width={10} height={10} className="bone-round" />
+        <strong>
+          <Bone width={index % 2 ? 50 : 70} />
+        </strong>
+        <span className="server-card-os">
+          <Bone width={120} />
+        </span>
+        <span className="server-card-up">
+          <Bone width={76} />
+        </span>
+      </span>
+      <span className="server-card-spark">
+        <span className="server-card-caption">
+          <Bone width={80} />
+          <Bone width={110} />
+        </span>
+        <span className="server-spark">
+          <Bone height={48} className="bone-box" />
+        </span>
+      </span>
+      <span className="server-meters">
+        <ServerMeterSkeleton label="CPU" />
+        <ServerMeterSkeleton label="Memory" detail />
+        <ServerMeterSkeleton label="Disk" detail />
+      </span>
+      <span className="server-card-foot">
+        <Bone width={220} />
+      </span>
+    </span>
+  </li>
+);
+
+// The overview as it usually lands: the count line, a warning and the cards. Until Beszel answers,
+// whether a warning shows can't be known, so its place is kept for one, as a disk past 80% gives.
 const ServersSkeleton: FC = () => (
-  <ul className="server-cards" {...skeleton('Reading Beszel')}>
-    {[0, 1, 2].map((index) => (
-      <li key={index} className="server-card" style={wave(index * 3)}>
-        <Bone width={140} />
-        <Bone height={48} width="100%" />
-        <Bone width="100%" />
-        <Bone width="100%" />
-        <Bone width="100%" />
-      </li>
-    ))}
-  </ul>
+  <>
+    <p className="page-title-detail" {...skeleton('Reading Beszel')}>
+      <Bone width={260} />
+    </p>
+    <div className="notice servers-notice" aria-hidden="true" data-skeleton>
+      <Bone width={18} height={18} className="bone-icon" />
+      <ul>
+        <li>
+          <Bone width={234} />
+          <span className="text-button">
+            <Bone width={67} />
+          </span>
+        </li>
+      </ul>
+    </div>
+    <ul className="server-cards" aria-hidden="true" data-skeleton>
+      {range(SKELETON_SYSTEMS).map((index) => (
+        <CardSkeleton key={index} index={index} />
+      ))}
+    </ul>
+  </>
 );
 
 const OpenBeszel: FC<{ url: string }> = ({ url }) => (
@@ -201,6 +254,9 @@ export const ServersView: FC = () => {
               void navigate({ to: '/servers', search: next === '1h' ? {} : { range: next } })
             }
           />
+          {overview.isPending && (
+            <Bone width={158} height="var(--control-height)" className="bone-box" />
+          )}
           {data?.url && <OpenBeszel url={data.url} />}
         </div>
       </header>

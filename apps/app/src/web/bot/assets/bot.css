@@ -174,12 +174,6 @@
   min-height: 220px;
 }
 
-.memory-skeleton-field {
-  min-height: 274px;
-  padding: 72px var(--space-4) var(--space-4);
-  font: var(--text-sm) / 1.7 var(--mono);
-}
-
 .memory-meter {
   display: flex;
   flex-direction: column;
@@ -706,6 +700,19 @@
   }
 }
 
+/* A skeleton's bones for a phone only, like the lines a text wraps onto there, and for wider screens. */
+@media (min-width: 761px) {
+  .bone.bot-phone-line {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bone.bot-wide-line {
+    display: none;
+  }
+}
+
 /* Voice: the voice picker and its preview beside it. */
 .voice-option {
   display: grid;
@@ -755,11 +762,4 @@
   gap: var(--space-1);
   margin: 0;
   padding-left: var(--space-5);
-}
-
-/* The persona editor's skeleton: the field's height, with room for its toolbar above the text. */
-.persona-skeleton-field {
-  min-height: 446px;
-  padding: 72px var(--space-4) var(--space-4);
-  font: var(--text-sm) / 1.7 var(--mono);
 }

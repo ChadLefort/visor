@@ -4,10 +4,10 @@ import type { Cron } from '@visor/shared/crons';
 import { DiscordIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Search } from 'lucide-react';
 import { type FC, useState } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -119,29 +119,67 @@ const SuggestedCrons: FC<SuggestedCronsProps> = ({ onCustomize }) => (
   </>
 );
 
+/** The crons a skeleton shows: about as many as an owner keeps. */
+const SKELETON_CRONS = 6;
+
+// The last run, as the first card's footer has it: its status and time, and Open chat.
+const RunSkeleton: FC = () => (
+  <span className="cron-run">
+    <Bone width={170} />
+    <span className="button button-quiet cron-run-chat">
+      <Bone width={64} />
+    </span>
+  </span>
+);
+
+// A card as it lands: a title and schedule over the switch, a prompt of a line or two, and the last
+// run beside Run now, Edit and Delete. The stacks keep each bone a whole line tall, and the schedule's
+// two parts wrap where the real ones do.
 const CronCardSkeleton: FC<{ index: number }> = ({ index }) => (
   <li className="cron-card card" style={wave(index * 3)}>
     <header className="cron-card-header">
       <div className="cron-card-title">
-        <h3>
+        <h3 className="skeleton-stack">
           <Bone width={index ? 230 : 170} />
         </h3>
         <p className="cron-card-meta">
-          <Bone width={200} />
+          <Bone width={130} />
+          <Bone width={150} />
         </p>
       </div>
-      <Bone width={44} height={24} />
+      <Bone width={36} height={20} />
     </header>
+    {/* A short prompt takes a line, or two on a phone. */}
     <div className="cron-card-preview">
-      <Lines count={2} offset={index} />
+      <span className="skeleton-stack">
+        <Bone width={lineWidth(index)} />
+        <Bone width="42%" className={index ? 'bot-phone-line' : undefined} />
+      </span>
     </div>
     <footer className="cron-card-footer">
-      <Bone width={220} />
+      {index ? (
+        <p className="cron-runs-empty">
+          <Bone width={90} />
+        </p>
+      ) : (
+        <RunSkeleton />
+      )}
       <div className="cron-card-actions">
-        <Bone width={250} height={40} className="bone-box" />
+        <Bone width={300} height="var(--control-height)" className="bone-box" />
       </div>
     </footer>
   </li>
+);
+
+// The filter bar is there from the first paint, so a phone lays the panel out for it at once.
+const FilterBarSkeleton: FC = () => (
+  <div className="filter-bar" aria-hidden="true">
+    <span className="search-field search-field-inline">
+      <Search size={17} />
+      <input placeholder="Filter crons" disabled tabIndex={-1} />
+    </span>
+    <Bone width={130} height="var(--control-height)" className="bone-box" />
+  </div>
 );
 
 const useCronFilters = (crons: Cron[]) => {
@@ -183,6 +221,7 @@ export const CronsView: FC = () => {
           <span className="bot-new-label">New cron</span>
         </Button>
       </header>
+      {saved.isPending && <FilterBarSkeleton />}
       {crons.length > 1 && (
         <FilterBar
           what="crons"
@@ -198,8 +237,9 @@ export const CronsView: FC = () => {
       )}
       {saved.isPending && (
         <ul className="crons-list" {...skeleton('Loading crons')}>
-          <CronCardSkeleton index={0} />
-          <CronCardSkeleton index={1} />
+          {range(SKELETON_CRONS).map((index) => (
+            <CronCardSkeleton key={index} index={index} />
+          ))}
         </ul>
       )}
       {saved.data && !crons.length && (

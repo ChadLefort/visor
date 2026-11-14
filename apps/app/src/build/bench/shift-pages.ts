@@ -337,10 +337,7 @@ const PAGES: PageDefinition[] = [
   workspace('server', '/servers/g1ad0s000000001', {
     back: '.servers-back',
     ...blocks('.servers-view', 5),
-    'server title': {
-      loading: '.servers-view .skeleton-row',
-      loaded: '.page-header',
-    },
+    'server title': '.page-header',
     now: '.server-panel',
     charts: '.server-charts',
   }),

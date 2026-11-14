@@ -5,6 +5,7 @@ import { scaleLinear } from '@tanstack/charts/scales/linear';
 import { scaleUtc } from '@tanstack/charts/scales/time';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { formatPercent, meterTone } from '@visor/shared/integrations/beszel-format';
+import { Bone } from '@visor/ui/Skeleton';
 import { type FC, useId } from 'react';
 import { Label, Meter } from 'react-aria-components';
 
@@ -31,6 +32,22 @@ export const ServerMeter: FC<ServerMeterProps> = ({ label, percent, detail }) =>
       </span>
     )}
   </Meter>
+);
+
+/** A meter while its reading loads: its fixed name, with bones for the bar, the value and the detail. */
+export const ServerMeterSkeleton: FC<{ label: string; detail?: boolean }> = ({ label, detail }) => (
+  <span className="server-meter">
+    <span className="server-meter-label">{label}</span>
+    <Bone height={8} className="server-meter-track" />
+    <span className="server-meter-value">
+      <Bone width={32} />
+    </span>
+    {detail && (
+      <span className="server-meter-detail">
+        <Bone width={80} />
+      </span>
+    )}
+  </span>
 );
 
 type Reading = { at: Date; value: number; series: string };
@@ -182,3 +199,21 @@ export const LineChart: FC<LineChartProps> = (props) => {
     </section>
   );
 };
+
+type ChartSkeletonProps = { title: string; legend?: number };
+
+/**
+ * A chart while its readings load: its fixed title, a bone for the reading or for a legend about
+ * `legend` wide, which wraps under the title where the real one would, and the plot's box.
+ */
+export const ChartSkeleton: FC<ChartSkeletonProps> = ({ title, legend }) => (
+  <section className="server-chart">
+    <header className="server-chart-header">
+      <h2>{title}</h2>
+      {legend ? <Bone width={legend} className="server-legend-bone" /> : <Bone width={60} />}
+    </header>
+    <div className="server-plot">
+      <Bone height={HEIGHT} className="bone-box" />
+    </div>
+  </section>
+);

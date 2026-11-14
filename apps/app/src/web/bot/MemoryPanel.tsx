@@ -2,13 +2,14 @@ import type { MemorySettings } from '@visor/shared/memory';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useState } from 'react';
 import { Meter } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { EditorSkeleton } from './EditorSkeleton';
 import { useMemory, useSaveMemory } from './memory-hooks';
 
 type MemoryFile = 'user' | 'memory';
@@ -96,19 +97,25 @@ const MemoryEditor: FC<MemoryEditorProps> = ({ file, name, placeholder, saved, s
   );
 };
 
-// Each file's name is fixed, so it shows for real above bones for its text.
+// Each file's name is fixed, so it shows for real above bones for its text and size. Discard and
+// Save stay off until the text changes, as they land.
 const MemoryEditorSkeleton: FC<{ name: string; index: number }> = ({ name, index }) => (
   <div className="bot-card memory-card" style={wave(index * 3)}>
-    <div className="markdown-editor-bar">
-      <span className="markdown-editor-label" data-setting-label>
-        {name}
+    <EditorSkeleton label={name} lines={3 - index} offset={index} />
+    <div className="memory-meter">
+      <Bone height={6} />
+      <span className="bot-count">
+        <Bone width={190} />
       </span>
-      <Bone width={186} height={44} className="bone-box" />
     </div>
-    <div className="markdown-editor-panel memory-skeleton-field" data-markdown-editor-panel>
-      <Lines count={3 - index} />
-    </div>
-    <Bone height={6} />
+    <footer className="bot-card-footer">
+      <Button className="button button-quiet" isDisabled>
+        Discard
+      </Button>
+      <Button className="button button-primary" isDisabled>
+        Save {name}
+      </Button>
+    </footer>
   </div>
 );
 

@@ -2,12 +2,13 @@ import type { MemorySettings } from '@visor/shared/memory';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, Lines, skeleton } from '@visor/ui/Skeleton';
+import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useState } from 'react';
 
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { EditorSkeleton } from './EditorSkeleton';
 import { useMemory, useSaveMemory } from './memory-hooks';
 
 type PersonaEditorProps = { saved: MemorySettings; save: ReturnType<typeof useSaveMemory> };
@@ -74,19 +75,20 @@ export const PersonaPanel: FC = () => {
       </header>
       {memory.error && <ErrorNotice>{errorText(memory.error)}</ErrorNotice>}
       {memory.isPending && (
-        // The editor as it opens: SOUL.md's label, the toolbar, then bones for the saved text.
+        // The editor as it opens, from its own classes, then the count and the buttons, which stay
+        // off until the text changes.
         <div className="bot-card" {...skeleton('Loading persona')}>
-          <div className="markdown-editor-bar">
-            <span className="markdown-editor-label" data-setting-label>
-              SOUL.md
-            </span>
-            <Bone width={186} height={44} className="bone-box" />
-          </div>
-          <div className="markdown-editor-panel persona-skeleton-field" data-markdown-editor-panel>
-            <Lines count={2} />
-          </div>
+          <EditorSkeleton label="SOUL.md" lines={2} />
           <footer className="bot-card-footer">
-            <Bone width={170} />
+            <span className="bot-count">
+              <Bone width={170} />
+            </span>
+            <Button className="button button-quiet" isDisabled>
+              Discard
+            </Button>
+            <Button className="button button-primary" isDisabled>
+              Save persona
+            </Button>
           </footer>
         </div>
       )}

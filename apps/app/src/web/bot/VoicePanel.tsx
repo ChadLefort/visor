@@ -119,6 +119,16 @@ const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
   );
 };
 
+const ListenLabel: FC = () => (
+  <span className="voice-fast-label" data-setting-label>
+    <strong>Listen on Visor's replies</strong>
+    <span>
+      In every conversation, replies get a Listen button and a voice message gets a spoken reply.{' '}
+      <code>/voice</code> changes it for one conversation.
+    </span>
+  </span>
+);
+
 const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
   const saved = useSpeechReady()?.listen ?? false;
   const save = useSaveListen();
@@ -134,13 +144,7 @@ const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
         isDisabled={!status.speaking}
         data-setting-field
       >
-        <span className="voice-fast-label" data-setting-label>
-          <strong>Listen on Visor's replies</strong>
-          <span>
-            In every conversation, replies get a Listen button and a voice message gets a spoken
-            reply. <code>/voice</code> changes it for one conversation.
-          </span>
-        </span>
+        <ListenLabel />
         <span className="switch-track" aria-hidden="true" />
       </Switch>
     </div>
@@ -167,6 +171,36 @@ const SpeechSetup: FC<{ status: SpeechStatus }> = ({ status }) => {
   );
 };
 
+// The voice picker and the Listen switch as they land, their fixed words for real. The voice's
+// description and its first-time download note are bones.
+const VoiceSkeleton: FC = () => (
+  <>
+    <div className="bot-card voice-option" {...skeleton('Loading voices')}>
+      <div className="voice-about">
+        <div className="field voice-picker">
+          <span className="field-label">Visor speaks as</span>
+          <Bone height="var(--control-height)" className="bone-field" />
+        </div>
+        <span className="skeleton-stack">
+          <Bone width="62%" />
+          <Bone width="40%" className="bot-phone-line" />
+        </span>
+        <span className="voice-download skeleton-stack">
+          <Bone width="34%" />
+          <Bone width="30%" className="bot-phone-line" />
+        </span>
+      </div>
+      <Bone width={78} height={23} className="bone-box" />
+    </div>
+    <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
+      <span className="switch voice-fast">
+        <ListenLabel />
+        <Bone width={36} height={20} />
+      </span>
+    </div>
+  </>
+);
+
 export const VoicePanel: FC = () => {
   const speech = useSpeech();
 
@@ -182,22 +216,13 @@ export const VoicePanel: FC = () => {
         </div>
       </header>
       {speech.error && <ErrorNotice>{errorText(speech.error)}</ErrorNotice>}
-      {speech.isPending && (
-        <div className="bot-card voice-option" {...skeleton('Loading voices')}>
-          <div className="voice-about">
-            <strong>
-              <Bone width={190} />
-            </strong>
-            <Bone width="62%" />
-          </div>
-          <Bone width={96} height={32} className="bone-box" />
-        </div>
-      )}
+      {speech.isPending && <VoiceSkeleton />}
+      {/* What's still missing comes last, so whether it shows or not, nothing above it moves. */}
       {speech.data && (
         <>
-          <SpeechSetup status={speech.data} />
           <VoiceCard status={speech.data} />
           <ListenSetting status={speech.data} />
+          <SpeechSetup status={speech.data} />
         </>
       )}
     </section>
