@@ -3,10 +3,7 @@ import { join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
-import { readEditorPreferences, writeEditorPreferences } from '../src/desktop/editor-preferences';
 import type { DesktopApplication } from '../src/desktop/host';
-import { readDesktopInstances } from '../src/desktop/instances';
-import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { shareBackend } from '../src/server/local-backend/cli';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
 import { type BackendLaunchOptions, ensureBackend } from '../src/server/local-backend/launch';
@@ -49,19 +46,9 @@ export const startDesktopClient = async (
     );
   });
 
-  const [instances, editorPreferences, windowLook] = await Promise.all([
-    readDesktopInstances(options.root),
-    readEditorPreferences(options.root),
-    readWindowLook(options.root),
-  ]);
-
   return {
     origin: backend.origin,
-    ...instances,
-    editorPreferences,
-    saveEditorPreferences: (preferences) => writeEditorPreferences(options.root, preferences),
-    windowLook,
-    saveWindowLook: (look) => writeWindowLook(options.root, look),
+    reportLaunch: (timing) => backend.reportLaunch(timing),
     claimSession: async () => {
       if (!attached) throw new Error('Desktop is detached.');
 

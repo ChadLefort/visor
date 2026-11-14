@@ -29,6 +29,8 @@ type LaunchDependencies = {
   account?: () => Promise<OwnerAccount>;
   spawn?: (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
   timeoutMs?: number;
+  /** When the backend process has started, for the launcher's times. */
+  onSpawned?: () => void;
 };
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
@@ -267,6 +269,7 @@ export const ensureBackend = async (
   }
 
   await launchWithPrivateLog(options, root, uid, dependencies);
+  dependencies.onSpawned?.();
 
   return waitForBackend(connect, identity, timeoutMs);
 };

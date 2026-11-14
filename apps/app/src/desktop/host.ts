@@ -2,8 +2,11 @@ import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/w
 import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
 import type { Instance, InstanceColor, InstanceIcon } from '@visor/shared/instances';
 
+import type { LaunchTiming } from '@/server/runtime/launch-timing';
+
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';
+import { LAUNCH_PAGE } from './launch-page';
 import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
 import { createTrustedClaim } from './protocol';
@@ -12,6 +15,14 @@ export type DesktopApplication = DesktopLifetime & {
   origin: string;
   claimSession: () => Promise<{ claim: string }>;
   stopBackend?: () => Promise<void>;
+  /** Hands the launcher's times to the backend's log, since the launcher has none of its own. */
+  reportLaunch?: (timing: LaunchTiming) => Promise<void>;
+};
+
+/** What the window needs to open, read from the profile's own files before the backend answers. */
+export type DesktopWindowSetup = {
+  /** Where the app's page will be, which its preload and navigation rules are bound to. */
+  origin: string;
   /** Other instances saved in Settings, which the window can switch to. */
   instances?: readonly Instance[];
   /** What Settings calls this instance; the window says This Mac without one. */
@@ -25,6 +36,17 @@ export type DesktopApplication = DesktopLifetime & {
   saveEditorPreferences?: (preferences: EditorPreferences) => Promise<void>;
 };
 
+/** A launch: the window opens at once and shows the app once the backend's application is ready. */
+export type DesktopLaunch = {
+  setup: DesktopWindowSetup;
+  /** Settles once the backend answers for `setup.origin`; the window shows its launch page until then. */
+  application: Promise<DesktopApplication>;
+  /** When the window has drawn its launch page. */
+  shown?: () => void;
+  /** When the app's page has loaded. */
+  loaded?: (application: DesktopApplication) => void;
+};
+
 export type DesktopWindow = {
   setFullScreen: (enabled: boolean) => void;
   isFullScreen: () => boolean;
@@ -33,6 +55,12 @@ export type DesktopWindow = {
 export type DesktopHost = {
   createWindow: (options: {
     origin: string;
+    /** What the window shows until `opened` settles: a page that runs no script and loads nothing. */
+    launchPage: string;
+    /** When the launch page began, in milliseconds since the epoch, for the app page's intro. */
+    launchShown: number;
+    /** The window loads `origin` once this resolves, and nothing if it rejects. */
+    opened: Promise<unknown>;
     claimSession: () => Promise<{ claim: string }>;
     instances: readonly DesktopInstance[];
     look: WindowLook;
@@ -40,6 +68,8 @@ export type DesktopHost = {
     saveLook: (look: WindowLook) => void;
     editorPreferences: EditorPreferences;
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
+    onLaunchShown?: () => void;
+    onPageLoaded?: () => void;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
   onQuit: (callback: () => void) => void;
@@ -54,8 +84,41 @@ export type DesktopHost = {
   reportShutdownFailure: () => void;
 };
 
-const bindDesktopLifetime = (application: DesktopApplication, host: DesktopHost) => {
-  const lifecycle = createDesktopLifecycle(application, host.quit);
+/**
+ * The application as far as the window's lifetime goes, before and after the backend answers.
+ * Closing only detaches the window, so a quit before then has nothing to wait for.
+ */
+const followApplication = (pending: Promise<DesktopApplication>) => {
+  let current: DesktopApplication | undefined;
+  let detached = false;
+
+  void pending.then(
+    (application) => {
+      current = application;
+
+      if (detached) application.rejectNewRequests();
+    },
+    () => {},
+  );
+
+  const lifetime: DesktopLifetime = {
+    rejectNewRequests: () => {
+      detached = true;
+      current?.rejectNewRequests();
+    },
+    close: async () => {
+      await current?.close();
+    },
+  };
+
+  return { lifetime, current: () => current };
+};
+
+const bindDesktopLifetime = (
+  { lifetime, current }: ReturnType<typeof followApplication>,
+  host: DesktopHost,
+) => {
+  const lifecycle = createDesktopLifecycle(lifetime, host.quit);
   let stoppingBackend = false;
 
   const requestQuit = () => {
@@ -74,7 +137,9 @@ const bindDesktopLifetime = (application: DesktopApplication, host: DesktopHost)
   });
   host.onQuit(requestQuit);
   host.onStopBackend?.(async (restart) => {
-    if (stoppingBackend || !application.stopBackend) {
+    const application = current();
+
+    if (stoppingBackend || !application?.stopBackend) {
       return;
     }
 
@@ -98,26 +163,37 @@ const bindDesktopLifetime = (application: DesktopApplication, host: DesktopHost)
   return lifecycle;
 };
 
-export const attachDesktopHost = (application: DesktopApplication, host: DesktopHost) => {
-  const origin = ownedOrigin(`${application.origin}/`);
-  const lifecycle = bindDesktopLifetime(application, host);
+export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
+  const { setup } = launch;
+  const origin = ownedOrigin(`${setup.origin}/`);
+  const lifecycle = bindDesktopLifetime(followApplication(launch.application), host);
 
   const window = host.createWindow({
     origin,
-    claimSession: createTrustedClaim(application.claimSession, lifecycle.assertRunning),
-    instances: desktopInstances(origin, application.instances ?? [], application),
-    look: application.windowLook ?? DEFAULT_WINDOW_LOOK,
-    editorPreferences: application.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
+    launchPage: LAUNCH_PAGE,
+    launchShown: Date.now(),
+    opened: launch.application,
+    claimSession: createTrustedClaim(
+      async () => (await launch.application).claimSession(),
+      lifecycle.assertRunning,
+    ),
+    instances: desktopInstances(origin, setup.instances ?? [], setup),
+    look: setup.windowLook ?? DEFAULT_WINDOW_LOOK,
+    editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
     saveEditorPreferences: async (preferences) => {
-      if (!application.saveEditorPreferences)
+      if (!setup.saveEditorPreferences)
         throw new Error('Update the desktop app to save editor preferences.');
 
-      await application.saveEditorPreferences(preferences);
+      await setup.saveEditorPreferences(preferences);
     },
     saveLook: (look) => {
-      void application.saveWindowLook?.(look).catch(() => {
+      void setup.saveWindowLook?.(look).catch(() => {
         console.error('Visor could not save the window look.');
       });
+    },
+    onLaunchShown: launch.shown,
+    onPageLoaded: () => {
+      void launch.application.then((application) => launch.loaded?.(application));
     },
   });
 

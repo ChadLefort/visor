@@ -26,7 +26,11 @@ import {
   menuInstance,
   type MenuKeys,
 } from '../src/desktop/menu';
-import { classifyNavigation, nativeNavigationRules } from '../src/desktop/navigation';
+import {
+  classifyNavigation,
+  launchNavigationRules,
+  nativeNavigationRules,
+} from '../src/desktop/navigation';
 import {
   createDesktopSessionDelivery,
   desktopSessionPreload,
@@ -194,7 +198,8 @@ const openVisorWindow = ({ origin, instances }: WindowOptions, preload: string) 
     sandbox: false,
     frame: { width: 1440, height: 960 },
     allowedProtocols: { views: false, appData: false },
-    navigationRules: nativeNavigationRules(
+    // The launch page's own until the app's page loads, when `showApp` narrows them.
+    navigationRules: launchNavigationRules(
       origin,
       instances.map((instance) => instance.url),
     ),
@@ -270,12 +275,33 @@ const interactionAdapter = (
   clearBrowser: (partition: string) => Session.fromPartition(partition).clearStorageData('all'),
 });
 
+const once = (callback: (() => void) | undefined) => {
+  let called = false;
+
+  return () => {
+    if (called) return;
+
+    called = true;
+    callback?.();
+  };
+};
+
+const isOwnPage = (url: unknown, origin: string) => {
+  try {
+    return typeof url === 'string' && new URL(url).origin === origin;
+  } catch {
+    return false;
+  }
+};
+
 const loadWithSession = (
   window: HostWindow,
   view: HostView,
-  { origin, claimSession }: WindowOptions,
+  options: WindowOptions,
   preload: string,
 ) => {
+  const { origin, claimSession } = options;
+
   const deliver = createDesktopSessionDelivery({
     origin,
     claimSession,
@@ -287,6 +313,18 @@ const loadWithSession = (
   });
 
   const current = () => window.webview === view && !view.isRemoved;
+  const pageLoaded = once(options.onPageLoaded);
+  const launchShown = once(options.onLaunchShown);
+
+  // The launch page draws first; only the app's page gets the session.
+  const loaded = (url: unknown) => {
+    if (!current()) return;
+
+    if (isOwnPage(url, origin)) {
+      pageLoaded();
+      void deliver(url);
+    } else launchShown();
+  };
 
   // WebKitGTK blocks the injected page scripts (see webkitgtk.ts), so on Linux they run as each
   // page commits and the session goes once the native side says it has loaded.
@@ -294,16 +332,29 @@ const loadWithSession = (
     view.on('did-commit-navigation', () => {
       if (current()) view.executeJavascript(webkitGtkPageScripts(view.id, preload));
     });
-    view.on('did-navigate', (event) => {
-      if (current()) void deliver(eventData(event)?.detail);
-    });
+    view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
-    view.on('dom-ready', (event) => {
-      if (current()) void deliver(eventData(event)?.detail);
-    });
+    view.on('dom-ready', (event) => loaded(eventData(event)?.detail));
   }
 
-  view.loadURL(`${origin}/`);
+  view.loadHTML(options.launchPage);
+  // The backend answers for the origin, so the window narrows its rules to the app's and loads it.
+  options.opened.then(
+    () => {
+      if (!current()) return;
+
+      view.setNavigationRules(
+        JSON.parse(
+          nativeNavigationRules(
+            origin,
+            options.instances.map((instance) => instance.url),
+          ),
+        ),
+      );
+      view.loadURL(`${origin}/`);
+    },
+    () => {},
+  );
 };
 
 // Closing the window keeps Visor running, like other Mac apps: notifications still arrive and the
@@ -387,7 +438,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   };
 
   const preload =
-    desktopSessionPreload(origin) +
+    desktopSessionPreload(origin, options.launchShown) +
     desktopInteractionPreload(origin, tokens, capabilities, options.instances) +
     desktopEditorPreload(
       origin,

@@ -28,6 +28,7 @@ import {
 import { configureLogging } from '@/server/logging/logging';
 import { openApplication } from '@/server/runtime/application';
 import type { Config } from '@/server/runtime/config';
+import { logLaunchTiming } from '@/server/runtime/launch-timing';
 import { type ApplicationOptions } from '@/server/runtime/options';
 import { logStartupTiming, markStartup } from '@/server/runtime/startup-timing';
 
@@ -525,6 +526,7 @@ const startControl = async (runtime: Runtime, root: string) => {
       read: () => readAppearance(runtime.app.context),
       choose: (theme) => chooseTheme(runtime.app.context, theme),
     },
+    launchTiming: logLaunchTiming,
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

@@ -1,10 +1,19 @@
 import { ownedOrigin } from './navigation';
 
-export const desktopSessionPreload = (origin: string) => {
+/**
+ * Holds the page's session read until the window has signed it in. `launchShown` is when the
+ * window began its launch intro, so the page's own intro carries on from there.
+ */
+export const desktopSessionPreload = (origin: string, launchShown?: number) => {
   const exact = ownedOrigin(`${origin}/`);
 
   return `(() => {
     if (window !== window.top || location.origin !== ${JSON.stringify(exact)}) return;
+    ${
+      launchShown === undefined
+        ? ''
+        : `Object.defineProperty(window, '__visorLaunchShown', { value: ${Math.trunc(launchShown)} });`
+    }
     let finish;
     const ready = new Promise(resolve => { finish = resolve; });
     const timer = setTimeout(() => finish(), 8000);

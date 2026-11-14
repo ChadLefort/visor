@@ -39,6 +39,11 @@ const fixtureDependencies = (
   application: DesktopApplication,
   host: DesktopHost,
 ) => ({
+  prepareWindow: async () => {
+    calls.push('setup');
+
+    return { origin: application.origin };
+  },
   startApplication: async () => {
     calls.push('start');
 
@@ -69,35 +74,16 @@ const fixture = () => {
   return { calls, reports, application, host, dependencies };
 };
 
-test('startup attaches the injected native host only after the owned application is ready', async () => {
+// The window opens on its launch page first, so the backend starts behind it.
+test('startup opens the window before it starts the application', async () => {
   const f = fixture();
 
   expect(await startDesktop(f.dependencies)).toBe(true);
-  expect(f.calls).toEqual(['start', 'window', 'ready']);
+  expect(f.calls).toEqual(['setup', 'window', 'start', 'ready']);
   expect(f.reports).toEqual([]);
 });
 
-test('the native host loads while the backend starts, not after it answers', async () => {
-  const f = fixture();
-  const loadNative = f.dependencies.loadNative;
-  let nativeLoading = false;
-
-  f.dependencies.loadNative = () => {
-    nativeLoading = true;
-
-    return loadNative();
-  };
-  f.dependencies.startApplication = async () => {
-    f.calls.push(nativeLoading ? 'start while native loads' : 'start alone');
-
-    return f.application;
-  };
-
-  expect(await startDesktop(f.dependencies)).toBe(true);
-  expect(f.calls).toEqual(['start while native loads', 'window', 'ready']);
-});
-
-test('a native host that failed to load early is loaded again to report a failed start', async () => {
+test('a native host that failed to load is loaded again to report a failed start', async () => {
   const f = fixture();
   const loadNative = f.dependencies.loadNative;
   let loads = 0;
@@ -111,12 +97,12 @@ test('a native host that failed to load early is loaded again to report a failed
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  expect(f.calls).toEqual(['start', 'gate', 'close']);
+  expect(f.calls).toEqual(['setup']);
   expect(f.reports).toHaveLength(1);
   expect(loads).toBe(2);
 });
 
-test('startup reports a static native error without leaking details or opening a window', async () => {
+test('startup reports a static native error without leaking details', async () => {
   const f = fixture();
 
   f.dependencies.startApplication = async () => {
@@ -124,12 +110,12 @@ test('startup reports a static native error without leaking details or opening a
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  expect(f.calls).toEqual([]);
+  expect(f.calls).toEqual(['setup', 'window']);
   expect(f.reports).toHaveLength(1);
   expect(JSON.stringify(f.reports)).not.toContain('fixture-secret');
 });
 
-test('window creation failure gates and drains the owned application before offering Quit', async () => {
+test('window creation failure reports the failed start before the application starts', async () => {
   const f = fixture();
 
   f.host.createWindow = () => {
@@ -137,6 +123,6 @@ test('window creation failure gates and drains the owned application before offe
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  expect(f.calls).toEqual(['start', 'gate', 'close']);
+  expect(f.calls).toEqual(['setup']);
   expect(f.reports).toHaveLength(1);
 });

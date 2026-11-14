@@ -16,7 +16,8 @@ export const startDesktopClient = async (
   console.log(JSON.stringify(options));
 
   return {
-    origin: 'http://127.0.0.1:4310',
+    // A new profile's address, which the window opens for.
+    origin: 'http://127.0.0.1:3141',
     claimSession: async () => {
       throw new Error('Fixture must not claim a session.');
     },

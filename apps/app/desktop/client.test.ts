@@ -23,6 +23,7 @@ const backend = () => async () => ({
   sharingStatus: async () => ({ state: 'off' as const }),
   appearance: async () => DEFAULT_APPEARANCE,
   chooseTheme: async () => DEFAULT_APPEARANCE,
+  reportLaunch: async () => {},
   shutdown: async () => {},
 });
 
@@ -100,6 +101,7 @@ const fixture = async () => {
       sharingStatus: async () => ({ state: 'off' as const }),
       appearance: async () => DEFAULT_APPEARANCE,
       chooseTheme: async () => DEFAULT_APPEARANCE,
+      reportLaunch: async () => {},
       shutdown: async () => {
         stops += 1;
 
@@ -156,8 +158,14 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
     },
   };
 
-  const { lifecycle } = attachDesktopHost(application, host);
+  const pending = Promise.resolve(application);
 
+  const { lifecycle } = attachDesktopHost(
+    { setup: { origin: application.origin }, application: pending },
+    host,
+  );
+
+  await pending;
   fail();
   await stop();
   expect(stops()).toBe(1);

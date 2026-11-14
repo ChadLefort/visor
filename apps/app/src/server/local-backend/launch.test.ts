@@ -30,6 +30,7 @@ const client: BackendClient = {
   sharingStatus: async () => ({ state: 'off' as const }),
   appearance: async () => DEFAULT_APPEARANCE,
   chooseTheme: async () => DEFAULT_APPEARANCE,
+  reportLaunch: async () => {},
 };
 
 const fixture = async () => {

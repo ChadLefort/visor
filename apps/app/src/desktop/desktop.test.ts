@@ -2,7 +2,12 @@ import { describe, expect, test } from 'bun:test';
 
 import { attachDesktopHost, type DesktopHost } from './host';
 import { createDesktopLifecycle } from './lifecycle';
-import { classifyNavigation, nativeNavigationRules, ownedOrigin } from './navigation';
+import {
+  classifyNavigation,
+  launchNavigationRules,
+  nativeNavigationRules,
+  ownedOrigin,
+} from './navigation';
 import { createTrustedClaim } from './protocol';
 
 const deferred = () => {
@@ -35,6 +40,8 @@ describe('desktop navigation', () => {
     expect(
       JSON.parse(nativeNavigationRules(origin, [origin, 'https://visor-tower.example.com'])),
     ).toEqual(['^*', `${origin}/*`, 'https://visor-tower.example.com/*']);
+    // Only the window's own launch page more, and only until the app's page loads.
+    expect(JSON.parse(launchNavigationRules(origin))).toEqual(['^*', `${origin}/*`, 'about:blank']);
   });
   test('distinguishes exact-origin navigation and vetted web links', () => {
     expect(classifyNavigation(`${origin}/tickets?q=one`, origin)).toBe('owned');
@@ -236,6 +243,8 @@ const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
   },
 });
 
+const fakeSetup = { origin: 'http://127.0.0.1:54231' };
+
 const fakeApplication = (calls: string[]) => ({
   origin: 'http://127.0.0.1:54231',
   claimSession: async () => ({ claim: 'fixture' }),
@@ -258,7 +267,10 @@ test('fake host supports native Escape, fullscreen menu and cancelled quit', asy
     fullscreen: false,
   };
 
-  const desktop = attachDesktopHost(fakeApplication(calls), fakeHost(calls, state));
+  const application = Promise.resolve(fakeApplication(calls));
+  const desktop = attachDesktopHost({ setup: fakeSetup, application }, fakeHost(calls, state));
+
+  await application;
 
   expect(state.fullscreen).toBe(false);
   expect(calls).toEqual([]);
@@ -290,15 +302,17 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
       fullscreen: false,
     };
 
-    attachDesktopHost(
-      {
-        ...fakeApplication(calls),
-        stopBackend: async () => {
-          calls.push('stop');
+    const application = Promise.resolve({
+      ...fakeApplication(calls),
+      stopBackend: async () => {
+        calls.push('stop');
 
-          if (failing) throw new Error('drain failed');
-        },
+        if (failing) throw new Error('drain failed');
       },
+    });
+
+    attachDesktopHost(
+      { setup: fakeSetup, application },
       {
         ...fakeHost(calls, state),
         onStopBackend: (callback) => {
@@ -309,6 +323,7 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
         },
       },
     );
+    await application;
     await stop(true);
 
     return calls;
@@ -316,4 +331,69 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
 
   expect(await run(false)).toEqual(['stop', 'relaunch', 'reject', 'close', 'release', 'quit']);
   expect(await run(true)).toEqual(['stop', 'failure']);
+});
+
+test('the window opens on its launch page at once and loads the app only once the backend answers', async () => {
+  const calls: string[] = [];
+  const opened: Promise<unknown>[] = [];
+  let pending: (application: ReturnType<typeof fakeApplication>) => void = () => {};
+
+  const state: FakeHostState = {
+    beforeQuit: () => {},
+    escape: () => {},
+    toggle: () => {},
+    fullscreen: false,
+  };
+
+  const application = new Promise<ReturnType<typeof fakeApplication>>((resolve) => {
+    pending = resolve;
+  });
+
+  attachDesktopHost(
+    { setup: fakeSetup, application },
+    {
+      ...fakeHost(calls, state),
+      createWindow: (options) => {
+        calls.push('window');
+        opened.push(options.opened.then(() => calls.push('app page')));
+        expect(options.launchPage).toContain("default-src 'none'");
+        expect(options.launchPage).not.toContain('<script');
+        expect(Math.abs(options.launchShown - Date.now())).toBeLessThan(1000);
+
+        return { setFullScreen: () => {}, isFullScreen: () => false };
+      },
+    },
+  );
+
+  await Promise.resolve();
+  expect(calls).toEqual(['window']);
+  pending(fakeApplication(calls));
+  await opened[0];
+  expect(calls).toEqual(['window', 'app page']);
+});
+
+// Closing only detaches the window, so a quit before the backend answers has nothing to wait for.
+test('a quit before the backend answers detaches the application once it does', async () => {
+  const calls: string[] = [];
+  let pending: (application: ReturnType<typeof fakeApplication>) => void = () => {};
+
+  const state: FakeHostState = {
+    beforeQuit: () => {},
+    escape: () => {},
+    toggle: () => {},
+    fullscreen: false,
+  };
+
+  const application = new Promise<ReturnType<typeof fakeApplication>>((resolve) => {
+    pending = resolve;
+  });
+
+  const desktop = attachDesktopHost({ setup: fakeSetup, application }, fakeHost(calls, state));
+
+  await desktop.lifecycle.shutdown();
+  expect(calls).toEqual(['quit']);
+  pending(fakeApplication(calls));
+  await application;
+  await Promise.resolve();
+  expect(calls).toEqual(['quit', 'reject']);
 });

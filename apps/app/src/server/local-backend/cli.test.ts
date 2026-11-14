@@ -124,6 +124,7 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
     sharingStatus: mock(async () => status),
     appearance: mock(async () => DEFAULT_APPEARANCE),
     chooseTheme: mock(async (theme: string) => ({ ...DEFAULT_APPEARANCE, theme })),
+    reportLaunch: async () => {},
   };
 
   const dependencies = {

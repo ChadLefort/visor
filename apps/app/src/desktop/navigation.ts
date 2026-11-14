@@ -41,3 +41,10 @@ export const nativeNavigationRules = (origin: string, instances: readonly string
     `${ownedOrigin(`${origin}/`)}/*`,
     ...instances.flatMap((url) => (url === origin ? [] : [`${url}/*`])),
   ]);
+
+/**
+ * While the window shows its own launch page, loaded as `about:blank`, before the app's page; the
+ * window swaps these for `nativeNavigationRules` before it loads the app.
+ */
+export const launchNavigationRules = (origin: string, instances: readonly string[] = []) =>
+  JSON.stringify([...JSON.parse(nativeNavigationRules(origin, instances)), 'about:blank']);
