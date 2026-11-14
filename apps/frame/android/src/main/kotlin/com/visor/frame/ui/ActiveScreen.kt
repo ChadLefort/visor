@@ -417,9 +417,8 @@ class ActiveScreen(
   private var camerasOn = false
   private var camerasDue = false
   private val camerasTurn = Runnable { placeCameras() }
-  // The detail screens' views, and the screen on screen when the last show ended.
-  private val detailViews = mutableListOf<View>()
-  private var viewOnScreen: View? = null
+  // The tab on screen when the last show ended, with no detail over it, to fade from.
+  private var tabOnScreen: TabScreen? = null
 
   var screen = Screen()
     private set
@@ -435,7 +434,6 @@ class ActiveScreen(
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
     for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
-      detailViews += detail.view
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
@@ -586,8 +584,7 @@ class ActiveScreen(
     header.shown(!full)
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
-    val before = viewOnScreen
-    for (detail in detailViews) settle(detail)
+    val before = tabOnScreen
     for ((id, tabScreen) in screens) {
       settle(tabScreen.view)
       tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
@@ -622,9 +619,9 @@ class ActiveScreen(
         DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.WEATHER, DetailKind.SERVER -> Unit
       }
     }
-    val after = if (full) detailViews.firstOrNull { it.visibility == View.VISIBLE } else shownTab?.view
-    if (before != null && after != null && before !== after && view.isShown && Fades.on(ui.context)) fadeIn(after)
-    viewOnScreen = after
+    // Only from one tab to another: a detail and the tab it goes back to show at once.
+    if (before != null && shownTab != null && before !== shownTab && view.isShown && Fades.on(ui.context)) fadeIn(shownTab.view)
+    tabOnScreen = shownTab
     times?.built()
     // A card opening over the tab draws alone; the tab drew as it showed and with each update.
     val card = cardOver(next.detail?.kind)
@@ -646,17 +643,11 @@ class ActiveScreen(
     screen.translationY = 0f
   }
 
-  /**
-   * The screen just shown fades in on a layer, a detail rising 12 px as it comes; the one before is
-   * already hidden. It takes taps from the start.
-   */
+  /** The tab just shown fades in on a layer; the one before is already hidden. It takes taps from the start. */
   private fun fadeIn(screen: View) {
-    val detail = screen in detailViews
-    val ms = if (detail) Fades.DETAIL_MS else Fades.TAB_MS
-    if (ms == 0L) return
+    if (Fades.TAB_MS == 0L) return
     screen.alpha = 0f
-    screen.translationY = if (detail) ui.pxf(Fades.RISE) else 0f
-    screen.animate().alpha(1f).translationY(0f).setDuration(ms).withLayer().start()
+    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).withLayer().start()
   }
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */

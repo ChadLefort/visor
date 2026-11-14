@@ -13,7 +13,7 @@ object Fades {
   /** Between tabs: the new one fades in. */
   const val TAB_MS = 150L
 
-  /** A detail screen, a card over the tab and the confirm dialog: a fade and a rise in. */
+  /** A card over the tab and the confirm dialog: a fade and a rise in. */
   const val DETAIL_MS = 180L
 
   /** How far a detail rises as it comes, in dp at the owner's scale. */
