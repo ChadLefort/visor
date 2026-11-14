@@ -47,10 +47,11 @@ const FLICKER = [
   [360, true],
 ] as const;
 
-const SWEEP = { from: 450, step: 60 };
+// A brisk look: the whole intro is under a second and a half, so it never holds the app back long.
+const SWEEP = { from: 450, step: 35 };
 
 /** When the intro has looked back to centre and held a moment. */
-export const INTRO_MS = SWEEP.from + LOOK.length * SWEEP.step + 200;
+export const INTRO_MS = SWEEP.from + LOOK.length * SWEEP.step + 100;
 
 export type IntroFrame = {
   lit: boolean;

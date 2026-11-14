@@ -643,7 +643,7 @@ it('plays only the launch intro eye scan, with Sentinel whole from the first fra
   ]);
 
   expect(launchIntroCss).toContain(`launch-intro-eye ${shown}ms step-end both`);
-  expect(launchIntroCss).toContain(`launch-intro-out 250ms ease-out ${shown}ms forwards`);
+  expect(launchIntroCss).toContain(`launch-intro-out 200ms ease-out ${shown}ms forwards`);
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
   // The eye starts dark and lights a tenth of a second in.
   expect(stops[0]).toEqual([0, '0']);
