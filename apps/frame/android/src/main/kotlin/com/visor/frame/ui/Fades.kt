@@ -23,6 +23,13 @@ object Fades {
   /** How far a detail rises as it comes, in dp at the owner's scale. */
   const val RISE = 12f
 
+  /**
+   * Whether a detail screen fades in rising as it opens, and the tab fades back in as it closes.
+   * Off until a lost tap after it is understood: on, it also logs each touch's way down the views
+   * and each to-do box's click under `VisorFrame`, for the device tests to show where taps go.
+   */
+  const val DETAIL_FADE = false
+
   /** From the photos to the dashboard. */
   const val WAKE_MS = 180L
 
