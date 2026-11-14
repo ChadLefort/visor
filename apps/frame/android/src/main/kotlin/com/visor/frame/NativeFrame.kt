@@ -44,7 +44,6 @@ import com.visor.frame.ui.Screen
 import com.visor.frame.ui.Slideshow
 import com.visor.frame.ui.CardDeps
 import com.visor.frame.ui.Fades
-import com.visor.frame.ui.InertLayer
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.VoiceScreen
 import com.visor.frame.ui.visorHostOf
@@ -560,7 +559,11 @@ class NativeFrame(
     actions?.leaveDashboard()
     active?.quick?.close()
     active?.visible(false)
-    active?.view?.let(::fadeOut)
+    active?.view?.let {
+      it.animate().cancel()
+      it.alpha = 1f
+      it.visibility = View.INVISIBLE
+    }
     idle.view.visibility = View.VISIBLE
     renderAll()
     // A tab the owner added, or one a swipe interrupted, is made ahead now.
@@ -569,35 +572,18 @@ class NativeFrame(
     renderVoice()
   }
 
-  /** The dashboard fades in over the photos, which go once it's whole; at once without animations. */
-  private fun fadeIn(view: InertLayer) {
+  /**
+   * The dashboard fades in as the photos go, at once without animations. The photos are hidden
+   * from the start, so nothing under the dashboard can be found or tapped while it comes.
+   */
+  private fun fadeIn(view: View) {
     view.animate().cancel()
-    view.inert = false
+    idle.view.visibility = View.INVISIBLE
     view.visibility = View.VISIBLE
-    if (Fades.WAKE_MS == 0L || !Fades.on(activity)) {
-      view.alpha = 1f
-      idle.view.visibility = View.INVISIBLE
-      return
-    }
+    view.alpha = 1f
+    if (Fades.WAKE_MS == 0L || !Fades.on(activity)) return
     view.alpha = 0f
-    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).withLayer().withEndAction { idle.view.visibility = View.INVISIBLE }.start()
-  }
-
-  /** The dashboard fades out over the photos, and a tap during it reaches them; at once without animations. */
-  private fun fadeOut(view: InertLayer) {
-    view.animate().cancel()
-    if (Fades.WAKE_MS == 0L || !Fades.on(activity) || !view.isShown) {
-      view.alpha = 1f
-      view.inert = false
-      view.visibility = View.INVISIBLE
-      return
-    }
-    view.inert = true
-    view.animate().alpha(0f).setDuration(Fades.WAKE_MS).withLayer().withEndAction {
-      view.visibility = View.INVISIBLE
-      view.alpha = 1f
-      view.inert = false
-    }.start()
+    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).withLayer().start()
   }
 
   private fun tick() {
