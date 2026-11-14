@@ -3,6 +3,7 @@ import { Empty } from '@visor/ui/ui';
 import { lazy, Suspense } from 'react';
 
 import { useChatProject } from '@/web/chats/hooks';
+import { ProjectEditSkeleton } from '@/web/chats/projects/ProjectEditSkeleton';
 import { ProjectsHome } from '@/web/chats/projects/ProjectsHome';
 import { RunSkeleton } from '@/web/conversation/ConversationSkeleton';
 import { BoardSkeleton } from '@/web/local-tasks/BoardSkeleton';
@@ -37,13 +38,13 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
     (projectPath && grouped ? { path: projectPath, name: repositoryName(projectPath) } : undefined);
 
   if (editing) {
-    if (!dashboard.data) return null;
+    if (!dashboard.data) return <ProjectEditSkeleton path={projectPath} />;
 
     if (!registered)
       return <Empty title="Project unavailable">Choose a project from the sidebar.</Empty>;
 
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<ProjectEditSkeleton path={projectPath} />}>
         <EditProject key={registered.path} project={registered} />
       </Suspense>
     );
@@ -53,6 +54,17 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 
   if (view === 'projects' && project)
     return <NewChat key={project.path} project={project} onCreated={select} />;
+
+  // A project's new chat needs only its folder, so it opens straight away under the folder's name,
+  // which is the project's own unless it was renamed.
+  if (view === 'projects' && projectPath && dashboard.isPending)
+    return (
+      <NewChat
+        key={projectPath}
+        project={{ path: projectPath, name: repositoryName(projectPath) }}
+        onCreated={select}
+      />
+    );
 
   if (view === 'projects')
     return (
@@ -70,6 +82,19 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   );
 };
 
+// The page on its way while the dashboard loads.
+const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
+  if (selected)
+    return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
+
+  if (view === 'board') return <BoardSkeleton />;
+
+  // Development opens the newest ticket, so it's that run on its way.
+  if (view === 'conversation') return <RunSkeleton label="Opening the newest ticket" zen={zen} />;
+
+  return null;
+};
+
 export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
   const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
   const projectPath = useChatProject();
@@ -78,12 +103,9 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
   if (view === 'chat' && !selected && !projectPath)
     return <NewChat key="chat" onCreated={select} />;
 
-  if (dashboard.isPending && selected)
-    return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
-
-  if (dashboard.isPending && view === 'board') return <BoardSkeleton />;
-
-  if (dashboard.isPending && view !== 'projects') return null;
+  // Projects draws its own while it loads.
+  if (dashboard.isPending && (selected || view !== 'projects'))
+    return <WorkspaceLoading workspace={workspace} />;
 
   if (dashboard.error && !dashboard.data) return null;
 

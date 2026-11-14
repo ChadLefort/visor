@@ -119,10 +119,11 @@ const useOtherReads = (gh: boolean, jira: boolean, upcoming: CalendarParts['upco
     // leaves Needs you as it was.
     pulls: pulls.data,
     board: board.data,
+    // A read that isn't asked for, like one a page turned off, isn't coming.
     loading:
-      linked.isPending ||
-      (gh && pulls.isPending) ||
-      (jira && board.isPending) ||
+      linked.isLoading ||
+      (gh && pulls.isLoading) ||
+      (jira && board.isLoading) ||
       upcoming?.reading === true,
   };
 };
