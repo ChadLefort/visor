@@ -24,6 +24,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '@/server/auth/key-hash';
+import { createAwayWatch } from '@/server/cache/away';
 import { createPromiseCache } from '@/server/cache/promises';
 
 import { createLinkedBackends } from './backends';
@@ -313,13 +314,10 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 const NOW_MS = 10_000;
 /** How long another instance has to say what it has on now: the sidebar polls, and waits on it. */
 const NOW_CALL_MS = 2500;
-/** How long one that didn't answer is taken to be away before it's asked again. */
-const AWAY_MS = 30_000;
+/** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
+export const AWAY_MS = 30_000;
 
 type Instance = LinkedNow[number]['instance'];
-
-/** Why each instance that didn't answer is away, since when, and whether it's being asked again. */
-type Away = Map<string, { at: number; error: string; asking?: boolean }>;
 
 const askNow = async (state: LinkState, instance: Instance) => {
   const now = LinkedItemsSchema.safeParse(
@@ -331,42 +329,40 @@ const askNow = async (state: LinkState, instance: Instance) => {
     : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
 };
 
-// One that doesn't answer is remembered as away, and one that does is forgotten.
-const ask = async (state: LinkState, away: Away, instance: Instance) => {
-  try {
-    const entry = await askNow(state, instance);
+const otherInstance = (state: LinkState, url: string) =>
+  state.config
+    ? others(state.config.group, state.config.self).find((item) => item.url === url)
+    : undefined;
 
-    away.delete(instance.url);
+// Its place in the group, which the log names it by.
+const position = (state: LinkState, url: string) =>
+  (state.config?.group.members.findIndex((member) => member.url === url) ?? -1) + 1;
 
-    return entry;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : `${instance.name} didn't answer.`;
-
-    away.set(instance.url, { at: state.now(), error: reason });
-
-    return { instance, items: [], error: reason };
-  }
-};
-
-// What the others have on now, each asked at once; one that doesn't answer says why. One known to
-// be away answers with why at once, and is asked again behind the answer once it's been a while.
-const gatherNow = async (state: LinkState, away: Away): Promise<LinkedNow> => {
+// What the others have on now, each asked at once; one that doesn't answer says why. One that's
+// away answers with why at once, and its watch asks it again until it's back.
+const gatherNow = async (
+  state: LinkState,
+  away: ReturnType<typeof createAwayWatch>,
+): Promise<LinkedNow> => {
   const current = state.config;
 
   if (!current) return [];
 
   return Promise.all(
     others(current.group, current.self).map(async (instance) => {
-      const known = away.get(instance.url);
+      const reason = away.reason(instance.url);
 
-      if (!known) return ask(state, away, instance);
+      if (reason) return { instance, items: [], error: reason };
 
-      if (!known.asking && state.now() - known.at >= AWAY_MS) {
-        known.asking = true;
-        void ask(state, away, instance);
+      try {
+        return await askNow(state, instance);
+      } catch (error) {
+        const missed = error instanceof Error ? error.message : `${instance.name} didn't answer.`;
+
+        away.missed(instance.url, missed);
+
+        return { instance, items: [], error: missed };
       }
-
-      return { instance, items: [], error: known.error };
     }),
   );
 };
@@ -378,16 +374,38 @@ const cachedNow = (state: LinkState) => {
     cacheErrors: true,
   });
 
-  const away: Away = new Map();
+  const away = createAwayWatch({
+    retryMs: AWAY_MS,
+    ask: async (url) => {
+      const instance = otherInstance(state, url);
 
-  return () =>
-    gathered
-      .read(JSON.stringify(state.config?.group), () => gatherNow(state, away))
-      .then((entries) =>
-        entries.filter((entry) =>
-          state.config?.group.members.some((member) => member.url === entry.instance.url),
+      if (!instance) return undefined;
+
+      await askNow(state, instance);
+      // The next poll asks one that's back, rather than showing it away for the rest of the cache.
+      gathered.clear();
+
+      return true;
+    },
+    changed: (url, gone) => {
+      logger.info('Linked instance {position} is {state}.', {
+        position: position(state, url),
+        state: gone ? 'away' : 'back',
+      });
+    },
+  });
+
+  return {
+    read: () =>
+      gathered
+        .read(JSON.stringify(state.config?.group), () => gatherNow(state, away))
+        .then((entries) =>
+          entries.filter((entry) =>
+            state.config?.group.members.some((member) => member.url === entry.instance.url),
+          ),
         ),
-      );
+    close: away.close,
+  };
 };
 
 /** Where linked instances hand each other chats and say how they're going. */
@@ -408,6 +426,7 @@ export const createLinkService = (options: LinkOptions) => {
   let timer: ReturnType<typeof setInterval> | undefined;
   const backends = createLinkedBackends(state);
   const records = createRecordSync(state, () => tick(state));
+  const onNow = cachedNow(state);
 
   return {
     start: async () => {
@@ -416,7 +435,10 @@ export const createLinkService = (options: LinkOptions) => {
       timer = setInterval(records.round, 30_000);
       timer.unref?.();
     },
-    close: () => clearInterval(timer),
+    close: () => {
+      clearInterval(timer);
+      onNow.close();
+    },
     view: () => view(state),
     backends: backends.all,
     extensionRequest: <O extends ExtensionLinkedOperation>(
@@ -450,7 +472,7 @@ export const createLinkService = (options: LinkOptions) => {
         : undefined,
     ...createLinkedFrameChats(state),
     /** The other linked instances' items on now, asked again every few seconds at most. */
-    linkedNow: cachedNow(state),
+    linkedNow: onNow.read,
     /** Where this instance's notices go: the leader, unless this is it. */
     forward: () => {
       const { config } = state;

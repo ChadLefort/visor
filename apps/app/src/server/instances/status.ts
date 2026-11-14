@@ -1,17 +1,18 @@
+import { getLogger } from '@logtape/logtape';
 import type { Instance } from '@visor/shared/instances';
 
-import { createPromiseCache, within } from '@/server/cache/promises';
+import { createAwayWatch } from '@/server/cache/away';
+import { createPromiseCache } from '@/server/cache/promises';
+
+const logger = getLogger(['visor', 'instances', 'status']);
 
 /** Whether each listed instance answers right now, by its URL. */
 type InstanceStatus = Record<string, boolean>;
 
 const TIMEOUT_MS = 2500;
 const FRESH_MS = 15_000;
-/** How long a poll waits on a fresh check before it answers with the last one. */
-const ANSWER_MS = 500;
-
-// One that was down takes the whole timeout to say so again, so it isn't waited on.
-const waitFor = (last: InstanceStatus) => (Object.values(last).every(Boolean) ? ANSWER_MS : 0);
+/** How long one that didn't answer waits before it's checked again, whether anyone polls or not. */
+export const AWAY_MS = 30_000;
 
 // Any answer below 500 is the instance itself; a proxy in front of one that's down says 502 or 504.
 const answers = async (url: string, fetcher: typeof fetch) => {
@@ -32,9 +33,9 @@ const answers = async (url: string, fetcher: typeof fetch) => {
 
 /**
  * Checks the other instances from the server, since a page may only reach its own. One check
- * serves every caller for a few seconds, so the switcher can ask often. One that's down takes the
- * whole timeout to say so, so a poll that finds the check still going answers with the last one
- * after a moment, or at once if that one found an instance down, and the next poll has the new one.
+ * serves every caller for a few seconds, so the switcher can ask often. One that didn't answer is
+ * offline without being waited on again, and is checked on its own every so often until it's back,
+ * whether anyone polls or not; the owner asking again, or switching to it, checks it at once.
  */
 export const createInstanceStatus = (
   instances: () => Promise<readonly Instance[]>,
@@ -43,39 +44,73 @@ export const createInstanceStatus = (
   const cache = createPromiseCache<undefined, InstanceStatus>({
     ttlMs: FRESH_MS,
     cacheErrors: true,
-    lastGood: true,
   });
 
-  const all = (refresh = false) => {
-    const current = cache.read(
+  // The list as last read, which the log names an instance by its place in.
+  let listed: readonly Instance[] = [];
+
+  const read = async () => {
+    listed = await instances();
+
+    return listed;
+  };
+
+  // Checked again on its own: one that's back is shown by the next poll, not after the cache.
+  const recheck = async (url: string) => {
+    if (!(await read()).some((instance) => instance.url === url)) return undefined;
+
+    const online = await answers(url, fetcher);
+
+    if (online) cache.clear();
+
+    return online;
+  };
+
+  const away = createAwayWatch({
+    retryMs: AWAY_MS,
+    ask: recheck,
+    changed: (url, gone) => {
+      logger.info('Instance {position} is {state}.', {
+        position: listed.findIndex((instance) => instance.url === url) + 1,
+        state: gone ? 'offline' : 'back',
+      });
+    },
+  });
+
+  const probe = async (url: string) => {
+    const online = await answers(url, fetcher);
+
+    if (online) away.answered(url);
+    else away.missed(url, 'offline');
+
+    return online;
+  };
+
+  // Every listed one is asked when the owner asks again; otherwise one that's away isn't.
+  const all = (refresh = false) =>
+    cache.read(
       undefined,
-      () =>
-        instances().then(async (list) =>
-          Object.fromEntries(
-            await Promise.all(
-              list.map(async ({ url }) => [url, await answers(url, fetcher)] as const),
+      async () =>
+        Object.fromEntries(
+          await Promise.all(
+            (await read()).map(
+              async ({ url }) =>
+                [url, !refresh && away.reason(url) ? false : await probe(url)] as const,
             ),
           ),
         ),
       refresh,
     );
 
-    const last = cache.last(undefined);
-
-    // Asking again on purpose waits for the answer.
-    return refresh || !last ? current : within(current, waitFor(last.value), last.value);
-  };
-
   // Right before switching, one listed instance is asked again, so one that just went down isn't
   // opened. Only listed ones, so the server never fetches an address a page made up.
   const check = async (url: string) => {
-    const listed = (await instances()).some((instance) => instance.url === url);
-    const online = listed && (await answers(url, fetcher));
+    const online = (await read()).some((instance) => instance.url === url) && (await probe(url));
 
     if (!online) cache.clear();
 
     return online;
   };
 
-  return { all, check };
+  return { all, check, close: away.close };
 };

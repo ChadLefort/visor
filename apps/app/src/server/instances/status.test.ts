@@ -1,9 +1,9 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, jest, test } from 'bun:test';
 
-import { createInstanceStatus } from './status';
+import { AWAY_MS, createInstanceStatus } from './status';
 
 afterEach(() => {
-  setSystemTime();
+  jest.useRealTimers();
 });
 
 test('an instance counts only when it answers, not when its proxy says it is down', async () => {
@@ -44,11 +44,15 @@ test('an instance counts only when it answers, not when its proxy says it is dow
   expect(await status.check('https://elsewhere.example')).toBe(false);
   expect(calls).toBe(5);
 
+  // One that's offline isn't asked by a poll, only when the owner asks again.
   replies['https://gone.example'] = 200;
-  await status.all();
+  expect((await status.all())['https://gone.example']).toBe(false);
+  expect(calls).toBe(6);
+  expect((await status.all(true))['https://gone.example']).toBe(true);
   replies['https://gone.example'] = 'offline';
   expect((await status.all())['https://gone.example']).toBe(true);
   expect((await status.all(true))['https://gone.example']).toBe(false);
+  status.close();
 });
 
 test('failed status reads stay cached until explicitly refreshed', async () => {
@@ -69,14 +73,44 @@ test('failed status reads stay cached until explicitly refreshed', async () => {
   expect(reads).toBe(2);
 });
 
-test('a poll answers with the last check while an instance that hangs is checked again', async () => {
-  let calls = 0;
+const TIMEOUT_MS = 2500;
+const FRESH_MS = 15_000;
+const STEP_MS = 250;
+/** How long one that's up takes to answer. */
+const LAN_MS = 100;
 
-  // The hanging one answers only when its probe gives up, as an unreachable address does.
-  const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
-    calls += 1;
+// Lets what the fake timers just started run to its next wait.
+const flush = async () => {
+  for (let tick = 0; tick < 100; tick += 1) await Promise.resolve();
+};
 
-    if (new URL(String(input)).origin === 'https://up.example') return new Response(null);
+const advance = async (ms: number) => {
+  for (let passed = 0; passed < ms; passed += STEP_MS) {
+    jest.advanceTimersByTime(Math.min(STEP_MS, ms - passed));
+    await flush();
+  }
+};
+
+type Poll = { at: number; online: boolean; waited: boolean };
+
+/**
+ * Polls at `polls` (milliseconds from the start) an instance that answers while `up` says so and
+ * otherwise never does, as one that's unreachable, and says what each poll found and whether it
+ * had to wait for the clock.
+ */
+const drive = async (up: (at: number) => boolean, polls: number[]) => {
+  jest.useFakeTimers();
+
+  const start = Date.now();
+  const url = 'https://flaky.example';
+
+  const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
+    // One that's up answers as fast as one on the same network does.
+    if (up(Date.now() - start)) {
+      await new Promise((resolve) => setTimeout(resolve, LAN_MS));
+
+      return new Response(null);
+    }
 
     return new Promise<Response>((_resolve, reject) =>
       init?.signal?.addEventListener('abort', () => reject(new TypeError('fetch failed')), {
@@ -85,34 +119,79 @@ test('a poll answers with the last check while an instance that hangs is checked
     );
   }) as typeof fetch;
 
-  const status = createInstanceStatus(
-    async () => ['https://up.example', 'https://hangs.example'].map((url) => ({ name: url, url })),
-    fetcher,
-  );
+  const status = createInstanceStatus(async () => [{ name: 'Flaky', url }], fetcher);
+  const found: Poll[] = [];
 
-  const timed = async (refresh?: boolean) => {
-    const started = performance.now();
-    const answer = await status.all(refresh);
+  for (const at of polls) {
+    await advance(at - (Date.now() - start));
 
-    return { answer, ms: performance.now() - started };
-  };
+    let answer: Record<string, boolean> | undefined;
 
-  const checked = { 'https://up.example': true, 'https://hangs.example': false };
-  const first = await timed();
+    const asked = Date.now();
 
-  expect(first.answer).toEqual(checked);
-  expect(first.ms).toBeGreaterThan(2000);
+    void status.all().then((value) => {
+      answer = value;
+    });
+    await flush();
 
-  // Past the cache, the next poll starts a check and answers with the last one at once, since that
-  // one found an instance down.
-  setSystemTime(new Date(Date.now() + 60_000));
+    while (answer === undefined) await advance(LAN_MS);
 
-  const polled = await timed();
+    found.push({ at, online: answer[url] === true, waited: Date.now() - asked >= TIMEOUT_MS });
+  }
 
-  expect(polled.answer).toEqual(checked);
-  expect(polled.ms).toBeLessThan(100);
-  expect(calls).toBe(4);
+  status.close();
 
-  // Asking again on purpose waits for the new check.
-  expect((await timed(true)).ms).toBeGreaterThan(2000);
-}, 15_000);
+  return found;
+};
+
+const every = (ms: number, until: number) =>
+  Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
+
+// Whether `up` held the whole time a poll may lag it: one recheck after it came back, or the cache
+// before it went.
+const settled = (up: (at: number) => boolean, at: number) => {
+  const lag = up(at) ? AWAY_MS + TIMEOUT_MS : FRESH_MS;
+
+  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
+    if (up(past) !== up(at)) return false;
+
+  return true;
+};
+
+const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
+  for (const poll of found)
+    if (settled(up, poll.at))
+      expect({ at: poll.at, online: poll.online }).toEqual({
+        at: poll.at,
+        online: up(poll.at),
+      });
+
+  // Only a poll that finds it newly down waits out the check, once each time it goes.
+  expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
+};
+
+const downFirst = (at: number) => at >= 40_000;
+
+test.each([
+  ['every 15 seconds', every(15_000, 180_000)],
+  ['every 30 seconds', every(30_000, 180_000)],
+  ['once, then after five minutes with no polls', [0, 300_000, 330_000]],
+])(
+  'an instance down at first shows online again within one recheck, polled %s',
+  async (_name, polls) => {
+    const found = await drive(downFirst, polls);
+
+    expectRecovery(downFirst, found, 1);
+    expect(found.at(-1)?.online).toBe(true);
+  },
+);
+
+test('an instance that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
+  // Down, up, down, then up for good.
+  const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
+  const found = await drive(flapping, every(15_000, 360_000));
+
+  expectRecovery(flapping, found, 2);
+  expect(found.map(({ online }) => online)).toContain(false);
+  expect(found.at(-1)?.online).toBe(true);
+});

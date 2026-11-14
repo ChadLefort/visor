@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, jest, test } from 'bun:test';
 
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { FrameChat } from '@visor/shared/frame';
@@ -19,7 +19,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
 import { newKey, parseGroup, parseShared } from './config';
-import { createLinkService, type LinkService } from './service';
+import { AWAY_MS, createLinkService, type LinkService } from './service';
 
 type Node = {
   failing?: Set<string>;
@@ -172,8 +172,8 @@ const network = () => {
 
   return {
     add,
-    advance: () => {
-      clock += 15_000;
+    advance: (ms = 15_000) => {
+      clock += ms;
     },
   };
 };
@@ -499,60 +499,120 @@ test('only linked peers read sessions, with shared reads and offline peers sayin
   ]);
 });
 
-test('a peer that hangs is waited on briefly, then answered for at once until it’s back', async () => {
-  const { tower, macbook, imac, advance } = await linkedTrio();
-  let release = () => {};
+const CALL_MS = 2500;
+const NOW_MS = 10_000;
+const STEP_MS = 250;
 
-  tower.items = [active];
-  imac.items = [{ ...active, summary: 'Other chat' }];
-  tower.hold = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+// Lets what the fake timers just started run to its next wait.
+const flush = async () => {
+  for (let tick = 0; tick < 200; tick += 1) await Promise.resolve();
+};
 
-  const timed = async () => {
-    const started = performance.now();
+type Poll = { at: number; summary?: string; waited: boolean };
 
-    const entries = (await macbook.service.linkedNow()).map(({ instance, items, error }) => [
-      instance.url,
-      items[0]?.summary,
-      error,
-    ]);
+/**
+ * Polls the tower's items on now at `polls` (milliseconds from the start) while it answers when
+ * `up` says so and otherwise never does, as one that's unreachable, and says what each poll found
+ * and whether it had to wait out the call.
+ */
+const drive = async (up: (at: number) => boolean, polls: number[]) => {
+  const { tower, macbook, advance } = await linkedTrio();
 
-    return { entries, ms: performance.now() - started };
+  jest.useFakeTimers();
+
+  const start = Date.now();
+  const never = new Promise<void>(() => {});
+  const found: Poll[] = [];
+
+  // The tower answers as it is when it's asked.
+  const step = async (ms: number) => {
+    tower.hold = up(Date.now() - start) ? undefined : never;
+    jest.advanceTimersByTime(ms);
+    advance(ms);
+    await flush();
   };
 
-  const away = [
-    [towerUrl, undefined, "visor-tower.example.com isn't answering."],
-    [imacUrl, 'Other chat', undefined],
-  ];
+  tower.items = [active];
 
-  // The first ask waits for the tower only as long as a poll can.
-  const first = await timed();
+  try {
+    for (const at of polls) {
+      while (Date.now() - start < at) await step(Math.min(STEP_MS, at - (Date.now() - start)));
 
-  expect(first.entries).toEqual(away);
-  expect(first.ms).toBeLessThan(4000);
+      tower.hold = up(at) ? undefined : never;
 
-  // Known to be away, it isn't waited on again, even once it's time to ask it again.
-  for (let poll = 0; poll < 3; poll += 1) {
-    advance();
+      let answer: Awaited<ReturnType<LinkService['linkedNow']>> | undefined;
 
-    const next = await timed();
+      void macbook.service.linkedNow().then((value) => {
+        answer = value;
+      });
+      await flush();
 
-    expect(next.entries).toEqual(away);
-    expect(next.ms).toBeLessThan(100);
+      const asked = Date.now();
+
+      while (answer === undefined) await step(STEP_MS);
+
+      const entry = answer.find(({ instance }) => instance.url === towerUrl);
+
+      found.push({ at, summary: entry?.items[0]?.summary, waited: Date.now() - asked >= CALL_MS });
+    }
+  } finally {
+    jest.useRealTimers();
   }
 
-  // Asked again behind that answer, it's back by the next poll.
-  release();
+  return found;
+};
 
-  while (tower.reads === 0) await Bun.sleep(1);
+const every = (ms: number, until: number) =>
+  Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
 
-  advance();
-  expect((await timed()).entries).toEqual([
-    [towerUrl, 'Running chat', undefined],
-    [imacUrl, 'Other chat', undefined],
-  ]);
-}, 10_000);
+// Whether `up` held the whole time a poll may lag it: one ask again after it came back, or the
+// cache before it went.
+const settled = (up: (at: number) => boolean, at: number) => {
+  const lag = up(at) ? AWAY_MS + CALL_MS : NOW_MS;
+
+  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
+    if (up(past) !== up(at)) return false;
+
+  return true;
+};
+
+const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
+  for (const poll of found)
+    if (settled(up, poll.at))
+      expect({ at: poll.at, back: poll.summary !== undefined }).toEqual({
+        at: poll.at,
+        back: up(poll.at),
+      });
+
+  // Only a poll that finds it newly away waits out the call, once each time it goes.
+  expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
+};
+
+const downFirst = (at: number) => at >= 40_000;
+
+test.each([
+  ['every 15 seconds', every(15_000, 180_000)],
+  ['every 30 seconds', every(30_000, 180_000)],
+  ['once, then after five minutes with no polls', [0, 300_000, 315_000]],
+])(
+  'a peer away at first shows what it has on within one ask again, polled %s',
+  async (_name, polls) => {
+    const found = await drive(downFirst, polls);
+
+    expectRecovery(downFirst, found, 1);
+    expect(found.at(-1)?.summary).toBe('Running chat');
+  },
+);
+
+test('a peer that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
+  // Away, back, away, then back for good.
+  const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
+  const found = await drive(flapping, every(15_000, 360_000));
+
+  expectRecovery(flapping, found, 2);
+  expect(found.some(({ summary }) => summary === undefined)).toBe(true);
+  expect(found.at(-1)?.summary).toBe('Running chat');
+});
 
 test('a linked peer reads a chat as its frame would show it, and nobody else does', async () => {
   const { tower, macbook } = await linkedTrio();
