@@ -14,12 +14,16 @@ data class Placement(val left: Float, val top: Float, val right: Float, val bott
  * How the frame fits photos so none is zoomed or cropped oddly. A photo fills its box only when
  * that crops at most a tenth of it either way (or the owner chose fill); otherwise it shows whole,
  * centred on the theme's ground. A filled photo is cropped to keep its focus (the faces in it) as
- * near the middle as the crop allows; one without a focus keeps its top, centred across. Two
- * portrait photos in a row share the screen, each in half of it with 16 px between, as one slide.
+ * near the middle as the crop allows; one without a focus puts the point 40% down it there, as the
+ * web frame does, centred across. Two portrait photos in a row share the screen, each in half of it
+ * with 16 px between, as one slide.
  */
 object PhotoFit {
   const val MOST_CROP = 0.10f
   const val PAIR_GAP = 16
+
+  /** How far down a photo with no focus is kept at the middle: 40%, as the web frame's default. */
+  const val NO_FOCUS_Y = 0.4f
 
   fun portrait(width: Int, height: Int) = height > width
 
@@ -39,7 +43,7 @@ object PhotoFit {
     val w = width * scale
     val h = height * scale
     val left = x + if (cover) crop(boxWidth, w, focus?.x ?: 0.5f) else (boxWidth - w) / 2
-    val top = y + if (cover) crop(boxHeight, h, focus?.y ?: 0f) else (boxHeight - h) / 2
+    val top = y + if (cover) crop(boxHeight, h, focus?.y ?: NO_FOCUS_Y) else (boxHeight - h) / 2
     return Placement(left, top, left + w, top + h)
   }
 
