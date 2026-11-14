@@ -8,6 +8,11 @@ import { viewStream, type ViewStreams } from '@/lib/http/view-stream.server';
 import { createPromiseCache } from '@/server/cache/promises';
 import type { Application } from '@/server/runtime/application.ts';
 import { conversationCommits } from '@/server/runtime/commits';
+import { liveText } from '@/server/runtime/snapshot/snapshot';
+
+import { followReplyPace } from './reply-pace';
+
+type ReplyPaces = ReturnType<typeof followReplyPace>;
 
 // Every message on every tick, so a plain look rather than a schema.
 const runningShell = (item: unknown) =>
@@ -29,12 +34,14 @@ type EventsContext = ViewStreams & {
   finish: (request: Request) => (() => void) | undefined;
 };
 
-const snapshotReader = (app: Application, key: string) => {
+const snapshotReader = (app: Application, key: string, pace: ReplyPaces) => {
   let agent: AgentStatus | undefined;
   let previous: string | undefined;
 
   return async () => {
     const value = await app.conversations.snapshot(key);
+
+    pace.read(value.partial.length);
 
     // Cache ages advance without an observation; the page dates readings from observedAt.
     const data = JSON.stringify(value.agent, (key, entry: unknown) =>
@@ -55,7 +62,7 @@ const snapshotReader = (app: Application, key: string) => {
  * reply's streaming text and tool output about once a second, so the stored commits alone would
  * show them in steps; the live state changes as each part streams.
  */
-const followLive = (app: Application, conversationId: ConversationId) => {
+const followLive = (app: Application, conversationId: ConversationId, pace: ReplyPaces) => {
   let changes = 0;
   let stopped = false;
   let observation: { detach: () => void } | undefined;
@@ -65,8 +72,10 @@ const followLive = (app: Application, conversationId: ConversationId) => {
       LiveDoc,
       conversationId,
       {
-        advance: () => {
+        advance: (call) => {
           changes++;
+
+          if (call.kind === 'value') pace.live(liveText(call.value).length);
         },
         end: () => {},
       },
@@ -85,6 +94,7 @@ const followLive = (app: Application, conversationId: ConversationId) => {
     stop: () => {
       stopped = true;
       observation?.detach();
+      pace.end();
     },
   };
 };
@@ -124,12 +134,13 @@ export const createEvents = (context: EventsContext) => {
   // A conversation's stream rereads after a commit to it or its subagents, or to the board that
   // finds it by key, not while another conversation streams its reply.
   const snapshot = (request: Request, key: string, conversationId: ConversationId) => {
-    const live = followLive(app, conversationId);
+    const pace = followReplyPace();
+    const live = followLive(app, conversationId, pace);
     const finished = finish(request);
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(app, key),
+      value: snapshotReader(app, key, pace),
       authorized: () => authenticated(request),
       intervalMs: 150,
       commits: () =>

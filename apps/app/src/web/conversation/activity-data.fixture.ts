@@ -4,7 +4,6 @@ import type { TicketStatus } from '@visor/shared/types';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
 
 export const activityScenarios = [
-  'waiting-model',
   'thinking',
   'retry',
   'partial',
@@ -71,7 +70,6 @@ export const activitySnapshot = (
         ? {
             id: 'turn',
             since,
-            thinking: scenario === 'thinking' ? true : undefined,
             retryAt: scenario === 'retry' ? '2099-01-01T00:00:00Z' : undefined,
           }
         : undefined,

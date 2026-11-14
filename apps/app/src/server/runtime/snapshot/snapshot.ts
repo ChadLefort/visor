@@ -66,6 +66,12 @@ export const readEarlier = async (tx: Tx, id: ConversationId, pages: number) => 
   return earlier;
 };
 
+/** The text of the reply streaming in, as far as it has come. */
+export const liveText = (live: Readonly<LiveState>) =>
+  live.generation?.message?.content
+    .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+    .join('') ?? '';
+
 // The latest visible messages and in-flight output of one conversation, primary or subagent.
 export const readTranscript = async (
   tx: Tx,
@@ -82,10 +88,7 @@ export const readTranscript = async (
 
   return {
     ...latest,
-    partial:
-      live.generation?.message?.content
-        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-        .join('') ?? '',
+    partial: liveText(live),
     tools:
       live.tools
         ?.filter((tool) => tool.status !== 'done')
@@ -98,7 +101,7 @@ export const readTranscript = async (
   };
 };
 
-// What the turn is doing while nothing shows yet: since when, thinking, or waiting to retry.
+// What the turn is doing while nothing shows yet: since when, or waiting to retry.
 const responseActivity = async (tx: Tx, live: LiveState) => {
   const run = live.run;
 
@@ -110,9 +113,6 @@ const responseActivity = async (tx: Tx, live: LiveState) => {
   return {
     id: String(run.taskId),
     ...(startedAt ? { since: new Date(startedAt).toISOString() } : {}),
-    ...(generation?.message?.content.some((block) => block.type === 'thinking')
-      ? { thinking: true as const }
-      : {}),
     ...(generation?.retry ? { retryAt: new Date(generation.retry.at).toISOString() } : {}),
   };
 };

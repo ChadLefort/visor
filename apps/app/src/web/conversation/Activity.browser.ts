@@ -128,17 +128,6 @@ const checkReducedMotion = async (page: Page) => {
     }),
   ).toBe(true);
   await capture(page, 'activity-reduced-mobile');
-  await selectScenario(page, 'waiting-model');
-  await expect
-    .poll(() =>
-      page.evaluate(() => document.querySelector('.working-label')?.firstChild?.textContent),
-    )
-    .toBe('waiting for the model');
-  expect(
-    await page
-      .locator('.working-label')
-      .evaluate((label) => label.getAnimations({ subtree: true }).length),
-  ).toBe(0);
 };
 
 test('animates only live model status text and running conversation icons, with static reduced motion', async ({
@@ -150,9 +139,6 @@ test('animates only live model status text and running conversation icons, with 
   await checkTextOnlyMotion(page);
   await checkRunningIcons(page);
   await capture(page, 'activity-thinking-desktop');
-  await selectScenario(page, 'waiting-model');
-  await expect(page.locator('.working-shimmer')).toBeAttached();
-  await capture(page, 'activity-waiting-model-desktop');
   await selectScenario(page, 'completed');
   await expect(page.locator('.sidebar .spin')).toHaveCount(0);
   await capture(page, 'activity-completed-desktop');

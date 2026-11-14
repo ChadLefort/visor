@@ -26,11 +26,9 @@ const useElapsed = (since?: string) => {
 const elapsedText = (seconds: number) =>
   seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 
-const workingLabel = (activity: Working) => {
-  if (activity.retryAt) return 'retrying';
-
-  return activity.thinking ? 'thinking' : 'waiting for the model';
-};
+// Waiting for the model and its thinking read the same here, so the label doesn't jump between
+// them; the backend's debug log tells them apart.
+const workingLabel = (activity: Working) => (activity.retryAt ? 'retrying' : 'thinking');
 
 // Before any answer shows, so a slow model, like one reading a long uncached history, still shows
 // the turn is under way.

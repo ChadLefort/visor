@@ -15,6 +15,10 @@ type TimelineItemsProps = {
   /** The ticket's stages, which name the stage a stage tool's call is about. */
   stages?: readonly TicketStage[];
   renderMessage: (item: TimelineMessage) => ReactNode;
+  /** A message's key, for one that keeps the key it had while it streamed. */
+  keyOf?: (message: Message) => string;
+  /** The reply streaming in, after the rest in the same list, so it keeps its place as it lands. */
+  trailing?: { key: string; node: ReactNode };
 };
 
 export const TimelineItems = ({
@@ -24,27 +28,34 @@ export const TimelineItems = ({
   streaming,
   stages,
   renderMessage,
+  keyOf,
+  trailing,
 }: TimelineItemsProps) => {
   const items = timelineItems(messages, tools);
 
   return (
     <>
-      {items.map((item, position) =>
-        item.type === 'batch' ? (
-          <ToolBatch
-            key={item.key}
-            calls={item.calls}
-            stages={stages}
-            {...batchState(item.calls, {
-              last: position === items.length - 1,
-              running,
-              streaming,
-            })}
-          />
-        ) : (
-          <Fragment key={item.message.id}>{renderMessage(item)}</Fragment>
+      {[
+        ...items.map((item, position) =>
+          item.type === 'batch' ? (
+            <ToolBatch
+              key={item.key}
+              calls={item.calls}
+              stages={stages}
+              {...batchState(item.calls, {
+                last: position === items.length - 1,
+                running,
+                streaming,
+              })}
+            />
+          ) : (
+            <Fragment key={keyOf?.(item.message) ?? item.message.id}>
+              {renderMessage(item)}
+            </Fragment>
+          ),
         ),
-      )}
+        trailing && <Fragment key={trailing.key}>{trailing.node}</Fragment>,
+      ]}
     </>
   );
 };

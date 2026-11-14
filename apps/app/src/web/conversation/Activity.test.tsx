@@ -42,15 +42,9 @@ it('shows live model status only while Visor works, and each settled state’s c
   await waitFor(() => expect(label()?.firstChild?.textContent).toBe('thinking'));
   expect(spinners()).toBe(2);
 
-  for (const scenario of ['waiting-model', 'retry', 'partial', 'tool']) {
+  for (const scenario of ['retry', 'partial', 'tool']) {
     await select(scenario);
-
-    if (scenario === 'waiting-model') {
-      await waitFor(() => expect(document.querySelector('.working-shimmer')).not.toBeNull());
-      expect(label()?.firstChild?.textContent).toBe('waiting for the model');
-    } else {
-      await waitFor(() => expect(document.querySelector('.working-shimmer')).toBeNull());
-    }
+    await waitFor(() => expect(document.querySelector('.working-shimmer')).toBeNull());
 
     if (scenario === 'retry') expect(label()?.textContent).toBe('retrying');
 

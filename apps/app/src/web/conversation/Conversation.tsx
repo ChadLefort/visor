@@ -20,7 +20,6 @@ import { runHeaderProps } from '@/web/runs/header-pane';
 import { StageActivity } from '@/web/runs/StageActivity';
 import { RunStatusline } from '@/web/runs/statusline/RunStatusline';
 import { useTicketAction, useWithdrawMessage } from '@/web/runs/ticket-actions';
-import { MarkdownBlocks } from '@/web/shared/markdown/Markdown';
 import { ToolFolder } from '@/web/shared/markdown/tool-folder';
 import { useConversationVoice } from '@/web/speech/voice-preference';
 import { voiceRoles } from '@/web/speech/voice-roles';
@@ -30,10 +29,10 @@ import { useComposerDraft } from './composer/useComposerDraft';
 import { ConversationOutline } from './ConversationOutline';
 import { ConversationProgress } from './ConversationProgress';
 import { MessageSkeleton } from './ConversationSkeleton';
+import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';
-import { splitStreaming } from './messages/streaming-markdown';
-import { useSmoothText } from './messages/useSmoothText';
+import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import {
   conversationMessages,
@@ -383,6 +382,7 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
   const { messages, partial, tools } = snapshot;
   const voiceOn = useConversationVoice(snapshot.ticket)?.on;
   const isNew = useNewMessages(activity);
+  const replies = useLiveReplies(activity, partial);
 
   const voice = voiceOn
     ? voiceRoles(activity, snapshot.ticket.status !== 'running' && !partial)
@@ -406,60 +406,42 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
         running={running}
         streaming={Boolean(partial)}
         stages={snapshot.ticket.stages}
+        keyOf={(message) => replies.stored.get(message.id)?.key ?? message.id}
         renderMessage={(item) => (
           <div
             id={`${anchorPrefix}-${item.index}`}
             {...{ [OUTLINE_ANCHOR]: anchors.has(item.index) ? '' : undefined }}
             data-new={isNew(item.message, item.index) ? '' : undefined}
           >
-            <MessageItem
-              ticketKey={snapshot.ticket.key}
-              stages={snapshot.ticket.stages}
-              message={item.message}
-              voice={voice?.get(item.message.id)}
-              liveTool={item.liveTool}
-            />
+            <LiveReplyMessage text={item.message.text} live={replies.stored.get(item.message.id)}>
+              <MessageItem
+                ticketKey={snapshot.ticket.key}
+                stages={snapshot.ticket.stages}
+                message={item.message}
+                voice={voice?.get(item.message.id)}
+                liveTool={item.liveTool}
+              />
+            </LiveReplyMessage>
           </div>
         )}
+        trailing={
+          replies.partial && {
+            key: replies.partial.key,
+            // The same elements as the message it becomes, so the reveal carries on through it.
+            node: (
+              <div>
+                <LiveReplyMessage text={partial} live={replies.partial} />
+              </div>
+            ),
+          }
+        }
       />
-      {partial && <PartialMessage text={partial} />}
       {snapshot.responseActivity && !partial && tools.length === 0 && (
         <WorkingMessage
           activity={snapshot.responseActivity}
           provider={snapshot.agent.model.provider}
         />
       )}
-    </div>
-  );
-};
-
-type PartialMessageProps = { text: string };
-
-// The settled head keeps the same text as the reply grows, so only the tail renders again. Both
-// share one body, so the gap between them is the one the whole reply has once it's done. The text
-// arrives in bursts and shows a few words at a time, each fading in.
-const PartialMessage = ({ text }: PartialMessageProps) => {
-  const { head, tail } = splitStreaming(useSmoothText(text));
-
-  return (
-    <div className="message message-assistant message-partial">
-      <span className="message-avatar agent-avatar">
-        <SentinelMark />
-      </span>
-      <div className="message-body">
-        <div className="message-heading">
-          <strong>Visor</strong>
-          <span>streaming</span>
-          <span className="streaming-dot" />
-        </div>
-        <div className="message-text">
-          <div className="markdown-body">
-            {head && <MarkdownBlocks text={head} />}
-            {tail && <MarkdownBlocks text={tail} streaming />}
-          </div>
-          <span className="cursor" aria-hidden="true" />
-        </div>
-      </div>
     </div>
   );
 };

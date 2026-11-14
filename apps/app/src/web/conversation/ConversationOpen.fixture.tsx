@@ -111,7 +111,7 @@ Object.assign(window, {
         current && {
           ...current,
           ticket: { ...current.ticket, status: 'running' },
-          responseActivity: { id: 'thinking', thinking: true },
+          responseActivity: { id: 'thinking' },
           agent: { ...current.agent, model: { ...current.agent.model, provider } },
         },
     ),
@@ -121,6 +121,18 @@ Object.assign(window, {
       snapshotKey('a'),
       (current) =>
         current && { ...current, ticket: { ...current.ticket, status: 'running' }, partial },
+    ),
+  // Chat A's reply as it's stored once the turn ends, in place of what streamed.
+  replyLands: (text: string) =>
+    void client.setQueryData<ConversationSnapshot>(
+      snapshotKey('a'),
+      (current) =>
+        current && {
+          ...current,
+          ticket: { ...current.ticket, status: 'waiting' },
+          messages: [...current.messages, { id: 'a-reply', role: 'assistant', text }],
+          partial: '',
+        },
     ),
   changeSearch: () => void router.navigate({ to: '.', search: { zen: true } }),
   holdNavigation: () => {
