@@ -44,6 +44,21 @@ it("ships no CSS or JS the frame can't use", async () => {
     });
 });
 
+// The runner's NODE_ENV is `test`; the page is still the one a release ships.
+it('builds for production under a test runner, with no development JSX or paths from this machine', async () => {
+  for (const path of measured.scripts) {
+    const script = await Bun.file(join(outDir, path)).text();
+
+    expect({ path, development: script.includes('jsxDEV') }).toEqual({ path, development: false });
+    expect({ path, local: script.includes(import.meta.dir.split('/apps/')[0] ?? '') }).toEqual({
+      path,
+      local: false,
+    });
+  }
+
+  expect(process.env.NODE_ENV).toBe('test');
+});
+
 it("keeps the initial JS and the CSS within the frame's budgets", () => {
   expect(measured.initialJs).toBeLessThanOrEqual(BUDGETS.initialJs);
   expect(measured.css).toBeLessThanOrEqual(BUDGETS.css);

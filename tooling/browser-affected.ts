@@ -2,20 +2,14 @@
 // A browser test opens fixture pages by URL rather than importing them, so Playwright's own
 // `--only-changed` never sees a changed component. This follows both: what the test imports, the
 // pages it or its helpers name, and what those pages import.
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
+import { createGraph } from './import-graph';
 import { changedFiles } from './test-lanes';
 
 const ROOT = join(import.meta.dir, '..');
 const BASE = 'main';
-
-const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
-
-// A file named as a URL beside the one naming it: a fixture page a test opens, as the browser
-// tests' setup finds the pages to build, or a worker.
-const BESIDE = /new URL\(\s*['"](\.{1,2}\/[^'"]+)['"],\s*import\.meta\.url\s*\)/g;
-const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
 
 /**
  * Tests of an app the run builds whole before any test, the site and the frame, open that build
@@ -33,90 +27,13 @@ const RUNS_EVERYTHING = [
   /(^|\/)bunfig\.toml$/,
   /(^|\/)tsconfig[^/]*\.json$/,
   /^playwright\.config\.ts$/,
-  /^tooling\/(browser-affected|playwright-shared)\.ts$/,
+  /^tooling\/(browser-affected|import-graph|playwright-shared)\.ts$/,
   /^packages\/testing\/src\/(browser-setup\.fixture|browser-builds\.fixture|isolation|isolation-preload)\.ts$/,
 ];
 
 /** The changed files that every browser test depends on, which no import says. */
 export const runsEveryBrowserTest = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
-
-// A page's stand-ins for what only Vite knows sit beside it, and are built into it.
-const standIns = (file: string) =>
-  /\.fixture\.tsx?$/.test(file)
-    ? file.replace(/\.fixture\.tsx?$/, '.plugins.fixture.ts')
-    : undefined;
-
-const loaderOf = (file: string) => (/\.[cm]?[jt]sx$/.test(file) ? 'tsx' : 'ts');
-
-const named = (file: string, source: string) => {
-  if (file.endsWith('.css')) return Array.from(source.matchAll(CSS_IMPORT), (match) => match[1]);
-
-  if (!CODE.test(file)) return [];
-
-  try {
-    return [
-      ...new Bun.Transpiler({ loader: loaderOf(file) }).scanImports(source).map(({ path }) => path),
-      ...Array.from(source.matchAll(BESIDE), (match) => match[1]),
-    ];
-  } catch {
-    // A file Bun can't read as code names nothing this can follow.
-    return [];
-  }
-};
-
-// The repository's own file a name leads to; a package from node_modules isn't one.
-const resolve = (root: string, name: string, folder: string) => {
-  try {
-    const found = Bun.resolveSync(name.replace(/\?.*$/, ''), folder);
-
-    return found.startsWith(`${root}/`) && !found.includes('/node_modules/') ? found : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/** Reads which of the repository's files each file imports or opens as a page, once per file. */
-export const createGraph = (root: string) => {
-  const known = new Map<string, string[]>();
-
-  const references = (file: string) => {
-    const seen = known.get(file);
-
-    if (seen) return seen;
-
-    const found = existsSync(file)
-      ? [...named(file, readFileSync(file, 'utf8')), standIns(file)].flatMap((name) => {
-          const target = name ? resolve(root, name, dirname(file)) : undefined;
-
-          return target ? [target] : [];
-        })
-      : [];
-
-    known.set(file, found);
-
-    return found;
-  };
-
-  /** Whether `entry`, or anything it reaches, is one of `changed`. */
-  const reaches = (entry: string, changed: ReadonlySet<string>) => {
-    const visited = new Set<string>();
-    const queue = [entry];
-
-    for (let file = queue.pop(); file; file = queue.pop()) {
-      if (changed.has(file)) return true;
-
-      if (visited.has(file)) continue;
-
-      visited.add(file);
-      queue.push(...references(file));
-    }
-
-    return false;
-  };
-
-  return { reaches };
-};
 
 /** The tests among `tests` that `changed` reaches, all paths relative to `root`. */
 export const affectedBrowserTests = (

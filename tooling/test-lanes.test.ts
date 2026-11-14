@@ -1,6 +1,8 @@
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -12,7 +14,9 @@ import {
   laneOptions,
   runsEverything,
   shardLanes,
+  startedTests,
   testLanes,
+  testsNamingPaths,
 } from './test-lanes';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -190,4 +194,111 @@ it('gives every lane Bun runs its share, and leaves the Kotlin tests to their ow
   expect(lanes.map(({ name }) => name)).toEqual(['main', 'components', 'heavy']);
 
   for (const lane of lanes) expect(lane.args.at(-1)).toBe('--shard=2/3');
+});
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+});
+
+// A small repository: tests that start a module they name by path, one that imports its module,
+// and a component test.
+const repository = async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-test-lanes-')));
+
+  folders.push(folder);
+
+  const files = {
+    'apps/cli/src/daemon.test.ts':
+      "Bun.spawn(['bun', new URL('./daemon.ts', import.meta.url).pathname]);\n",
+    'apps/cli/src/daemon.ts': "import { store } from './store';\nstore();\n",
+    'apps/cli/src/store.ts': 'export const store = () => 1;\n',
+    'apps/cli/src/cli.test.ts': "Bun.spawn(['bun', join(import.meta.dir, 'cli.ts')]);\n",
+    'apps/cli/src/cli.ts': "import { store } from './store';\nstore();\n",
+    'apps/cli/src/bench.test.ts': "Bun.spawn(['bun', import.meta.dir + '/bench.ts']);\n",
+    'apps/cli/src/bench.ts': 'export const bench = 1;\n',
+    'apps/cli/src/plain.test.ts': "import { store } from './store';\nstore();\n",
+    'apps/cli/src/Page.test.tsx':
+      "/** @jest-environment happy-dom */\nnew URL('./store.ts', import.meta.url);\n",
+    'tooling/boundaries.test.ts': "new URL('../apps/cli/src/store.ts', import.meta.url);\n",
+  };
+
+  for (const [file, source] of Object.entries(files)) {
+    await mkdir(dirname(join(folder, file)), { recursive: true });
+    await writeFile(join(folder, file), source);
+  }
+
+  return folder;
+};
+
+const NAMING = [
+  'apps/cli/src/bench.test.ts',
+  'apps/cli/src/cli.test.ts',
+  'apps/cli/src/daemon.test.ts',
+];
+
+it('finds the tests that name a file by its path, leaving the component and repository tests to their lanes', async () => {
+  const folder = await repository();
+
+  expect(await testsNamingPaths(folder, ['apps/cli/src/Page.test.tsx'])).toEqual(NAMING);
+});
+
+it('runs a test that starts code by path when that code, or what it imports, changed', async () => {
+  const folder = await repository();
+  const started = (changed: string[]) => startedTests(folder, NAMING, changed);
+
+  expect(started(['apps/cli/src/daemon.ts'])).toEqual(['apps/cli/src/daemon.test.ts']);
+  expect(started(['apps/cli/src/cli.ts'])).toEqual(['apps/cli/src/cli.test.ts']);
+  expect(started(['apps/cli/src/bench.ts'])).toEqual(['apps/cli/src/bench.test.ts']);
+  // What the started modules import; the bench imports nothing.
+  expect(started(['apps/cli/src/store.ts'])).toEqual(NAMING.slice(1));
+  expect(started(['README.md', 'apps/cli/src/index.ts'])).toEqual([]);
+  // The script's own folder ends in a slash.
+  expect(startedTests(`${folder}/`, NAMING, ['apps/cli/src/daemon.ts'])).toEqual([
+    'apps/cli/src/daemon.test.ts',
+  ]);
+});
+
+it("runs a whole app's tests when the app or any package changed", async () => {
+  const folder = await repository();
+  const started = (changed: string[]) => startedTests(folder, [], changed);
+
+  expect(started(['apps/frame/src/frame.ts'])).toEqual(['apps/frame/build/bundle.test.ts']);
+  expect(started(['apps/app/src/web/Thing.tsx'])).toEqual([
+    'apps/app/src/build/auth-startup.test.ts',
+  ]);
+  expect(started(['packages/shared/src/frame.ts'])).toEqual([
+    'apps/app/src/build/auth-startup.test.ts',
+    'apps/frame/build/bundle.test.ts',
+  ]);
+  // The frame's Android project builds no page, and the CLI is neither app.
+  expect(started(['apps/frame/android/src/main/kotlin/Frame.kt'])).toEqual([]);
+  expect(started(['apps/cli/src/index.ts'])).toEqual([]);
+});
+
+it('runs the started tests whole, once, in a lane of their own', () => {
+  const started = ['apps/app/src/server/local-backend/daemon.test.ts', ...HEAVY_TESTS.slice(0, 1)];
+  const lanes = affectedLanes(4, 'main', [], ['tooling/package-boundaries.test.ts'], started);
+
+  expect(lanes.map(({ name }) => name)).toEqual(['main', 'heavy', 'started', 'repository']);
+
+  const [main, heavy, lane] = lanes;
+
+  expect(lane?.args).not.toContain('--changed=main');
+  expect(lane?.args).toContain('--parallel=2');
+  expect(lane?.args.filter((arg) => arg.startsWith('./'))).toEqual(
+    started.map((file) => `./${file}`),
+  );
+
+  for (const file of started) {
+    expect(main?.args).toContain(`--path-ignore-patterns=${file}`);
+    expect(heavy?.args).not.toContain(`./${file}`);
+  }
+
+  // A heavy lane left with no files would run every test.
+  expect(affectedLanes(4, 'main', [], [], HEAVY_TESTS).map(({ name }) => name)).toEqual([
+    'main',
+    'started',
+  ]);
 });
