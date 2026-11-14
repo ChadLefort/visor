@@ -40,7 +40,7 @@ Locally the bun lanes and the browser tests both run four at a time. Six once fa
 
 Imports are all it follows, so [`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) covers what they don't say:
 
-- The tests in `tooling/` read the checkout rather than import it, like the package boundaries and the private terms. All of them run every time, in a lane of their own; they take about two seconds.
+- The tests in `tooling/` read the checkout rather than import it, like the package boundaries and the rule that no bun test reaches Playwright. All of them run every time, in a lane of their own; they take about two seconds.
 - A change to `bun.lock`, a `bunfig.toml`, a `tsconfig`, the test preload (`apps/app/src/test-setup.ts` and the isolation it installs) or `test-lanes.ts` itself runs everything, and the run says which file asked for it.
 - The frame app's Kotlin unit tests run only when its Android project, `apps/frame/android/`, changed.
 - A test that reads a file from disk, like a fixture folder or a document, isn't found by a change to that file. Run that test by name with the change.
