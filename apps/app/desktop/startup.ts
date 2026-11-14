@@ -24,8 +24,11 @@ type StartupDependencies = {
   startApplication: (setup: DesktopWindowSetup) => Promise<DesktopApplication>;
   loadNative: () => Promise<NativeStartup>;
   onStarted: (lifecycle: ReturnType<typeof createDesktopLifecycle>) => void;
-  /** When the window is up, has drawn its launch page, and has loaded the app's page. */
+  /** When the window's setup is read, its native code loaded, and the window is up. */
+  onWindowSetup?: () => void;
+  onNativeLoaded?: () => void;
   onWindow?: () => void;
+  /** When the window has drawn its launch page, and has loaded the app's page. */
   onLaunchShown?: () => void;
   onPageLoaded?: (application: DesktopApplication) => void;
 };
@@ -39,6 +42,9 @@ const FAILURE: StartupFailure = {
 /** The window opens on its launch page first, and the backend starts behind it. */
 const openWindow = async (dependencies: StartupDependencies, native: Promise<NativeStartup>) => {
   const setup = await dependencies.prepareWindow();
+
+  dependencies.onWindowSetup?.();
+
   const host = (await native).createElectrobunHost();
 
   const {
@@ -72,7 +78,7 @@ export const startDesktop = async (dependencies: StartupDependencies) => {
   const loadingNative = dependencies.loadNative();
 
   // A failed load is retried below, for the dialog; this only keeps it from going unhandled.
-  void loadingNative.catch(() => {});
+  void loadingNative.then(() => dependencies.onNativeLoaded?.()).catch(() => {});
 
   try {
     const { setup, lifecycle, started, failed } = await openWindow(dependencies, loadingNative);

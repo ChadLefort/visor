@@ -25,7 +25,7 @@ type ConversationViewDependencies = {
   harness: Harness;
   root: Conversation;
   engine: Engine;
-  modelState: Pick<ApplicationModelState, 'models'>;
+  modelState: Pick<ApplicationModelState, 'models' | 'whenLoaded'>;
   readSettings: ReadSettings;
 };
 
@@ -69,6 +69,8 @@ export const createConversationViews = (
       const conversation = await engine.conversationFor(key);
       const contextTokens = await estimate(conversation);
       const { workflow } = await readSettings();
+
+      await modelState.whenLoaded();
 
       return harness.commit(
         (tx) =>

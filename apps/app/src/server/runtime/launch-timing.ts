@@ -1,6 +1,8 @@
 import { getLogger } from '@logtape/logtape';
 import * as z from 'zod';
 
+import { controlSocketReadyAt } from './startup-timing';
+
 const logger = getLogger(['visor', 'runtime']);
 
 /**
@@ -9,6 +11,8 @@ const logger = getLogger(['visor', 'runtime']);
  */
 export const LAUNCH_STEPS = [
   'app code',
+  'window setup',
+  'native code',
   'window',
   'first frame',
   'runtime check',
@@ -30,11 +34,30 @@ export const LaunchTimingSchema = z.strictObject({
   steps: z.array(z.tuple([z.enum(LAUNCH_STEPS), Milliseconds])).max(LAUNCH_STEPS.length),
   /** How long the owner's login shell took, which runs beside the window opening. */
   loginShell: Milliseconds.optional(),
+  /** When the launcher started, in milliseconds since the epoch, to line its times up with the backend's. */
+  launchedAt: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
 export type LaunchTiming = z.infer<typeof LaunchTimingSchema>;
 
-export const launchSummary = ({ steps, loginShell }: LaunchTiming) => {
+/**
+ * How long after the backend's control socket answered the launcher saw it, where both are known:
+ * the poll's delay, and whatever kept the launcher busy meanwhile.
+ */
+const seenAfter = ({ steps, launchedAt }: LaunchTiming, readyAt: number | undefined) => {
+  const seen = steps.find(([name]) => name === 'backend seen')?.[1];
+
+  return launchedAt === undefined || seen === undefined || readyAt === undefined
+    ? []
+    : [
+        `seen ${Math.round(launchedAt + seen - readyAt)} ms after the backend's control socket answered`,
+      ];
+};
+
+export const launchSummary = (
+  { steps, loginShell, launchedAt }: LaunchTiming,
+  readyAt?: number,
+) => {
   const ordered = steps.toSorted(([, a], [, b]) => a - b);
 
   const phases = ordered.map(([name, at]) =>
@@ -43,9 +66,15 @@ export const launchSummary = ({ steps, loginShell }: LaunchTiming) => {
       : `${name} at ${Math.round(at)} ms`,
   );
 
-  return { total: Math.round(ordered.at(-1)?.[1] ?? 0), phases: phases.join(', ') };
+  return {
+    total: Math.round(ordered.at(-1)?.[1] ?? 0),
+    phases: [...phases, ...seenAfter({ steps, launchedAt }, readyAt)].join(', '),
+  };
 };
 
 /** The launcher's line, in the backend's log beside the backend's own start. */
 export const logLaunchTiming = (timing: LaunchTiming) =>
-  logger.info('Visor launched in {total} ms: {phases}', launchSummary(timing));
+  logger.info(
+    'Visor launched in {total} ms: {phases}',
+    launchSummary(timing, controlSocketReadyAt()),
+  );

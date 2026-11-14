@@ -31,3 +31,13 @@ test('launch times carry only known steps and plain numbers', () => {
   expect(LaunchTimingSchema.safeParse({ steps: [['window', -1]] }).success).toBe(false);
   expect(LaunchTimingSchema.safeParse({ steps: [], path: '/Users/owner' }).success).toBe(false);
 });
+
+// Lined up with the backend's own clock, the launcher's poll and its busy spells show.
+test("the line says how long after the backend's control socket answered the launcher saw it", () => {
+  expect(
+    launchSummary(
+      { steps: [['backend seen', 2100]], launchedAt: 1_700_000_000_000 },
+      1_700_000_002_040,
+    ).phases,
+  ).toBe("backend seen at 2100 ms, seen 60 ms after the backend's control socket answered");
+});

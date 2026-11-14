@@ -409,8 +409,9 @@ test('a backend started with the environment the launcher read skips its login s
 
   const result = await Bun.file(ready).json();
 
-  expect(result.args).toEqual([
-    '--owner-environment-ready',
+  // When the launcher spawned it, so the backend's log can say how long it took to start.
+  expect(result.args[0]).toMatch(/^--owner-environment-ready=at\d{13}$/);
+  expect(result.args.slice(1)).toEqual([
     '--root',
     options.root,
     '--resources',

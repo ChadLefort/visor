@@ -7,10 +7,12 @@ import { type ReadSettings, type SettingsRepository } from '@/server/settings/re
 export const openSettings = async ({
   config,
   modelOptions,
+  modelsAfter,
   settings,
-}: Pick<ApplicationOptions, 'config' | 'modelOptions' | 'settings'>) => {
+}: Pick<ApplicationOptions, 'config' | 'modelOptions' | 'modelsAfter' | 'settings'>) => {
   const readSettings = async () => (await settings.read()).settings;
-  const modelState = await createApplicationModelState(config, modelOptions, readSettings);
+  // Pi's models load behind it, after the backend listens.
+  const modelState = createApplicationModelState(config, modelOptions, readSettings, modelsAfter);
 
   return { settings, readSettings, modelState };
 };

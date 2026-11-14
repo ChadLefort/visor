@@ -10,6 +10,7 @@ import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime
 import { privateStat } from '@/server/files/private-files';
 import { type AppBundle, appBundle, bundleEnvironment } from '@/server/runtime/app-bundle';
 
+import { readyFlagSpawnedAt } from '../runtime/startup-timing';
 import { installFolders } from '../setup/search-path';
 import { type BackendClient, connectBackend, daemonFile } from './control';
 import { loadOwnerEnvironment, type OwnerAccount, resolveOwnerAccount } from './owner-environment';
@@ -150,7 +151,7 @@ const spawnDaemon = async (
         [
           '--no-env-file',
           options.daemonPath,
-          ...(owner ? [DESKTOP_RUNTIME.ownerEnvironmentReady] : []),
+          ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
           '--root',
           options.root,
           '--resources',

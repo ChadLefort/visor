@@ -1,3 +1,5 @@
+import { createModels } from '@earendil-works/pi-ai/models';
+import { getLogger } from '@logtape/logtape';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -10,10 +12,15 @@ import {
   type ApplicationModels,
   type ApplicationModelsOptions,
   createApplicationModels,
+  type ModelLoadPhase,
 } from '@/server/models/model-runtime';
 import { logResponsePhases } from '@/server/models/response-phases';
 import { guardStalls } from '@/server/models/stall-guard';
 import type { Config } from '@/server/runtime/config';
+
+const logger = getLogger(['visor', 'models']);
+// Beside the backend's startup line, which has the same category.
+const timingLogger = getLogger(['visor', 'runtime']);
 
 // The owner's default model: the one saved in Settings, else Pi's own.
 const defaultModel = ({ globalDefaults }: ApplicationModels, saved: SettingsValues) => {
@@ -104,17 +111,86 @@ const checkAvailableModels = async (models: LoadedModels['models'], provider?: s
   }
 };
 
-export const createApplicationModelState = async (
+// Before Pi's models have loaded: no models, and not loaded.
+const unloaded = (): LoadedModels => ({ models: createModels() });
+
+const phaseList = (phases: Map<ModelLoadPhase, number>) =>
+  [...phases].map(([phase, ms]) => `${phase} ${Math.round(ms)} ms`).join(', ');
+
+/**
+ * Pi's models as the backend starts, and how long each part took, in the backend's log beside its
+ * startup line: they load after the backend listens, so the line says when they were ready too.
+ */
+const loadModels = async (
+  config: Config,
+  modelOptions: ApplicationModelsOptions | undefined,
+): Promise<LoadedModels> => {
+  const phases = new Map<ModelLoadPhase, number>();
+  const started = performance.now();
+
+  const time = async <T>(phase: ModelLoadPhase, run: () => Promise<T> | T) => {
+    const at = performance.now();
+
+    try {
+      return await run();
+    } finally {
+      phases.set(phase, (phases.get(phase) ?? 0) + performance.now() - at);
+    }
+  };
+
+  try {
+    return await createApplicationModels(config, modelOptions, time);
+  } catch (error) {
+    logger.warn("Pi's models couldn't load: {error}", { error });
+
+    return {
+      ...unloaded(),
+      configurationError:
+        'Unable to initialize the Pi model runtime. Check your local Pi provider configuration.',
+    };
+  } finally {
+    timingLogger.info(
+      "Visor loaded Pi's models in {total} ms, ready {at} ms after it started: {phases}",
+      {
+        total: Math.round(performance.now() - started),
+        at: Math.round(performance.now()),
+        phases: phaseList(phases),
+      },
+    );
+  }
+};
+
+/**
+ * Pi's models, which can take a second or more to load where Pi's packages add providers. They load
+ * once `after` settles, the backend's control socket answering, so they never hold up the window,
+ * or sooner if something asks for them first. Everything that reads them waits for `whenLoaded`,
+ * and the synchronous getters are for code that already has.
+ */
+export const createApplicationModelState = (
   config: Config,
   modelOptions: ApplicationModelsOptions | undefined,
   readSettings: () => Promise<SettingsValues>,
+  after: Promise<unknown> = Promise.resolve(),
 ) => {
-  const initialModels = await createApplicationModels(config, modelOptions);
-
   // Replaced whole as Pi's models reload, so nothing from the last load lingers.
-  const current = { loaded: initialModels, initialized: runtimeLoaded(initialModels) };
+  const current = { loaded: unloaded(), initialized: false };
+  const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
 
-  const runtimeModels = new Proxy(initialModels.models, {
+  const ready = Promise.race([after.catch(() => {}), asked])
+    .then(() => loadModels(config, modelOptions))
+    .then((loaded) => {
+      current.loaded = loaded;
+      current.initialized = runtimeLoaded(loaded);
+    });
+
+  // Asks for them now, for a reader that can't wait for the window.
+  const whenLoaded = () => {
+    ask();
+
+    return ready;
+  };
+
+  const runtimeModels = new Proxy(current.loaded.models, {
     get: (_target, property) => {
       const { models } = current.loaded;
       const value: unknown = Reflect.get(models, property);
@@ -124,31 +200,45 @@ export const createApplicationModelState = async (
   });
 
   const initialize = async () => {
+    await whenLoaded();
+
     if (current.initialized) return;
 
     current.loaded = await reloadModels(config, modelOptions, await readSettings());
     current.initialized = true;
   };
 
-  const availableModels = async (provider?: string) =>
-    checkAvailableModels(current.loaded.models, provider);
+  const availableModels = async (provider?: string) => {
+    await whenLoaded();
+
+    return checkAvailableModels(current.loaded.models, provider);
+  };
 
   return {
+    /** Settles once Pi's models have loaded, whether or not they could, without asking for them. */
+    ready,
+    /** Asks for Pi's models now and settles once they have loaded. */
+    whenLoaded,
     runtimeModels,
     initialize,
     availableModels,
     /** The default model's provider and id, whether or not it can run. */
     defaultModel: async () => {
+      await whenLoaded();
+
       const { provider, modelId } = defaultModel(current.loaded, await readSettings());
 
       return provider && modelId ? { provider, modelId } : undefined;
     },
-    initialAgentSettings: async (captured?: SettingsValues) =>
-      resolveInitialAgentSettings(
+    initialAgentSettings: async (captured?: SettingsValues) => {
+      await whenLoaded();
+
+      return resolveInitialAgentSettings(
         current.loaded,
         captured ?? (await readSettings()),
         availableModels,
-      ),
+      );
+    },
     get models() {
       return current.loaded.models;
     },

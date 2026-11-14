@@ -44,6 +44,8 @@ const check = async (
   marks: readonly ModelMark[],
   model: AgentSettings,
 ): Promise<Checked> => {
+  await state.whenLoaded();
+
   const listed = state.models.getProvider(model.provider)
     ? (await state.availableModels(model.provider)).find((item) => item.id === model.modelId)
     : undefined;
