@@ -304,24 +304,18 @@ const first = (list: number[][]) => list[0] ?? [];
 const expectNoShift = (loading: Boxes, loaded: Boxes, phone: boolean) => {
   expect(loaded['.home-card'].length).toBe(loading['.home-card'].length);
   expect(vertical(loaded['.home-weather'][0])).toEqual(vertical(loading['.home-weather'][0]));
+  // On a phone the summary holds two lines, which its words wrap to, so it never grows either.
+  expect(vertical(loaded['.home-summary'][0])).toEqual(vertical(loading['.home-summary'][0]));
 
   if (!phone) {
-    expect(vertical(loaded['.home-summary'][0])).toEqual(vertical(loading['.home-summary'][0]));
     expect(loaded['.home-card']).toEqual(loading['.home-card']);
 
     return;
   }
 
-  // Stacked, each card is as tall as its rows, and the summary may wrap where its bone can't know
-  // to, so the first card keeps its column and moves down by no more than the summary grew.
-  const [summaryBefore, summaryAfter] = [loading, loaded].map(
-    (box) => first(box['.home-summary'])[3] ?? 0,
-  );
-
-  const [before, after] = [loading, loaded].map((box) => first(box['.home-card']));
-
-  expect([after?.[0], after?.[2]]).toEqual([before?.[0], before?.[2]]);
-  expect((after?.[1] ?? 0) - (before?.[1] ?? 0)).toBe((summaryAfter ?? 0) - (summaryBefore ?? 0));
+  // Stacked, each card is as tall as its rows, so the first card starts where it stood, and only
+  // the cards under it follow its rows.
+  expect(first(loaded['.home-card']).slice(0, 3)).toEqual(first(loading['.home-card']).slice(0, 3));
 };
 
 for (const width of [1440, 390])

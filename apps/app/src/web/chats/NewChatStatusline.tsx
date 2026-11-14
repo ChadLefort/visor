@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AgentSettings, ModelOption } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Brain } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useEffect } from 'react';
 
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { FastToggle } from '@/web/runs/model/FastToggle';
@@ -15,6 +15,7 @@ import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { thinkingColor } from '@/web/runs/statusline/color';
 import { RuntimeError } from '@/web/runs/statusline/RuntimeError';
 import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
+import { rememberUsageWarning, warnsOf } from '@/web/runs/statusline/usage-warning';
 import '@/web/runs/assets/statusline.css';
 
 type NewChatStatuslineProps = {
@@ -69,6 +70,13 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
   const noDefault = !settings && Boolean(defaults.error);
   const marks = useModelMarks();
   const unavailable = unavailableModel(settings, marks, catalog.data?.runnable);
+  const usage = defaults.data?.usage;
+  const warns = usage ? warnsOf(usage) : undefined;
+
+  // Kept for the next first paint, when the composer's skeleton opens for a warning it expects.
+  useEffect(() => {
+    if (warns !== undefined) rememberUsageWarning(warns);
+  }, [warns]);
 
   // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
   if (catalog.isPending || (!settings && defaults.isPending)) return <StatuslineSkeleton />;
@@ -102,7 +110,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
                   onChange={(fast) => onChange({ ...settings, fast })}
                 />
               )}
-              <AccountLimits usage={defaults.data?.usage} unavailableReason="" />
+              <AccountLimits usage={usage} unavailableReason="" />
             </>
           )}
         </div>
