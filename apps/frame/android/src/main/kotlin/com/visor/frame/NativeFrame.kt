@@ -127,11 +127,12 @@ class NativeFrame(
     override fun cancel(run: Runnable) = main.removeCallbacks(run)
   }
 
-  private val stream: FrameStream? = api?.let { client ->
+  private val stream: FrameStream<Any?>? = api?.let { client ->
     FrameStream(
       open = client::stream,
       scheduler = scheduler,
       now = System::currentTimeMillis,
+      parse = Sections::parse,
       onSection = ::receive,
       onConnection = {
         store.set(Key.CONNECTION, it)
@@ -287,8 +288,8 @@ class NativeFrame(
     store.subscribe(Key.CONFIRM) { active?.renderConfirm(showingActive) ?: actions?.confirm(false) }
   }
 
-  private fun receive(section: Section, data: String) {
-    val parsed = Sections.parse(section, data)
+  /** A section as the stream read it, off the main thread: null when it doesn't match the contract. */
+  private fun receive(section: Section, parsed: Any?) {
     if (parsed == null) {
       Log.w(MainActivity.TAG, "Dropped a ${section.wire} section that doesn't match the contract")
       // Read the next copy even if it's the same, in case this app is the one that's behind.

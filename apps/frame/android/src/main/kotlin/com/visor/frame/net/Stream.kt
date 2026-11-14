@@ -2,6 +2,7 @@ package com.visor.frame.net
 
 import com.visor.frame.data.Connection
 import com.visor.frame.data.Section
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -40,22 +41,25 @@ const val OPEN_MS = 20_000L
 /**
  * The frame's one connection to Visor, `GET /api/frame/stream`. Each event carries a whole section:
  * one whose data is the same as last time, as after a reconnect, is skipped before it's parsed.
- * When the stream fails it waits, doubling up to a minute, and opens it again. A 401 means the
- * frame isn't paired (it keeps trying, so a re-pair from Visor's side brings it back); a refused
- * pin stops until [restart], since retrying won't change Visor's certificate. Every callback lands
- * on [scheduler]'s thread.
+ * The rest are read with [parse] on the stream's own thread, in the order they came, and handed
+ * over read. When the stream fails it waits, doubling up to a minute, and opens it again. A 401
+ * means the frame isn't paired (it keeps trying, so a re-pair from Visor's side brings it back); a
+ * refused pin stops until [restart], since retrying won't change Visor's certificate. Every
+ * callback lands on [scheduler]'s thread.
  */
-class FrameStream(
+class FrameStream<T>(
   private val open: (EventSourceListener) -> EventSource,
   private val scheduler: Scheduler,
   private val now: () -> Long,
-  private val onSection: (Section, String) -> Unit,
+  private val parse: (Section, String) -> T,
+  private val onSection: (Section, T) -> Unit,
   private val onConnection: (Connection) -> Unit,
   private val random: () -> Double = Math::random,
   /** A doorbell press, `ring`: an event rather than a section, so it's never skipped as a repeat. */
   private val onRing: (String) -> Unit = {},
 ) {
-  private val last = HashMap<Section, String>()
+  // Written on the scheduler's thread; the stream's thread reads it to skip parsing a repeat.
+  private val last = ConcurrentHashMap<Section, String>()
   private var source: EventSource? = null
   private var attempt = 0
   private var since: Long? = null
@@ -117,7 +121,7 @@ class FrameStream(
     onConnection(Connection.Live(since))
   }
 
-  private fun received(current: EventSource, type: String?, data: String) {
+  private fun received(current: EventSource, type: String?, data: String, read: Read<T>?) {
     if (current !== source) return
     if (type == "ping") {
       pinged = true
@@ -134,8 +138,12 @@ class FrameStream(
     heard()
     if (last[section] == data) return
     last[section] = data
-    onSection(section, data)
+    // Read here only when the stream's thread took it for a repeat that no longer is.
+    onSection(section, if (read != null) read.value else parse(section, data))
   }
+
+  /** A section read on the stream's thread: its value may be null, for data that didn't parse. */
+  private class Read<V>(val value: V)
 
   /** Forgets a section's last data, so the next copy is read again even if it's the same. */
   fun forget(section: Section) {
@@ -170,7 +178,12 @@ class FrameStream(
 
     override fun onOpen(eventSource: EventSource, response: Response) = on { opened(it) }
 
-    override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) = on { received(it, type, data) }
+    override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+      // On the stream's thread, one event after another, so they keep their order.
+      val section = type?.let(Section::of)
+      val read = if (section != null && last[section] != data) Read(parse(section, data)) else null
+      on { received(it, type, data, read) }
+    }
 
     override fun onClosed(eventSource: EventSource) = on { failed(it, null, null) }
 
