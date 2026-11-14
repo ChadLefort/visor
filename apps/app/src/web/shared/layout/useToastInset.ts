@@ -1,3 +1,4 @@
+import { toastQueue } from '@visor/ui/toast';
 import { useEffect } from 'react';
 
 /** The phone layout, where toasts run along the foot of the screen. */
@@ -84,7 +85,8 @@ const followBars = (root: HTMLElement) => {
  * Shares how far the pinned bar at the foot of a phone reaches up, like the composer or a save bar,
  * as `--toast-inset-bottom`, so toasts sit above it rather than over its buttons. It follows the
  * bar as it grows and goes back to nothing when no bar is showing there. A bar in a dialog counts
- * too, since toasts show over dialogs. Wide screens show toasts at the top and skip this.
+ * too, since toasts show over dialogs. It measures only while a toast is showing, so a page with
+ * none, like a reply streaming in, pays nothing. Wide screens show toasts at the top and skip this.
  */
 export const useToastInset = () => {
   useEffect(() => {
@@ -92,15 +94,22 @@ export const useToastInset = () => {
     let stop: (() => void) | undefined;
 
     const toggle = () => {
+      const showing = phone.matches && toastQueue.visibleToasts.length > 0;
+
+      if (showing === Boolean(stop)) return;
+
       stop?.();
-      stop = phone.matches ? followBars(document.documentElement) : undefined;
+      stop = showing ? followBars(document.documentElement) : undefined;
     };
 
     toggle();
     phone.addEventListener('change', toggle);
 
+    const unsubscribe = toastQueue.subscribe(toggle);
+
     return () => {
       phone.removeEventListener('change', toggle);
+      unsubscribe();
       stop?.();
     };
   }, []);
