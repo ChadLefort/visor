@@ -1,7 +1,7 @@
 import { use } from 'react';
 
 import { UiPreferencesContext } from '../preferences/context';
-import { type Pet, petFor } from './pick';
+import { pacingPet, type Pet, petFor } from './pick';
 
 /**
  * The pet a running conversation shows in place of the spinner, unless the owner turned pets off on
@@ -16,3 +16,7 @@ export const useWorkingPet = (
 
   return on && status === 'running' ? petFor(provider, key) : undefined;
 };
+
+/** The pet that paces over a conversation's heading while its model thinks, unless pets are off here. */
+export const usePacingPet = (provider: string | undefined): Pet | undefined =>
+  use(UiPreferencesContext).pets ? pacingPet(provider) : undefined;

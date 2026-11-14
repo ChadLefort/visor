@@ -104,6 +104,39 @@ const PetsSwitch: FC = () => {
   );
 };
 
+/** The owner's messages on the right and replies on the left, on every device and linked instance. */
+const SidesSwitch: FC = () => {
+  const appearance = useAppearance();
+  const save = useSaveAppearance();
+
+  return (
+    <Switch
+      className="switch"
+      isSelected={appearance?.messageSides ?? false}
+      isDisabled={!appearance || save.isPending}
+      onChange={(on) =>
+        mutateWithRetry(
+          save.mutate,
+          ({ messageSides: _was, ...saved }: Appearance): Appearance =>
+            on ? { ...saved, messageSides: true } : saved,
+          "Couldn't change where messages sit",
+        )
+      }
+      data-setting-id="appearance.sides"
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Messages on opposite sides</strong>
+        <span>
+          Your messages sit on the right and replies on the left, like a messaging app. On every
+          device and linked instance.
+        </span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
+};
+
 const CardSize: FC = () => {
   const appearance = useAppearance();
   const save = useSaveAppearance();
@@ -313,6 +346,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       </ConfirmDialog>
       <CardSize />
       <PetsSwitch />
+      <SidesSwitch />
     </fieldset>
   );
 };

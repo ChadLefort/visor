@@ -11,6 +11,7 @@ import {
   useParams,
   useRouterState,
 } from '@tanstack/react-router';
+import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
@@ -96,6 +97,24 @@ Object.assign(window, {
   EventSource: QuietSource,
   openSideChat,
   messagesArrive: () => void client.setQueryData(snapshotKey('late'), late.after),
+  // The owner's choice in Appearance, as the dashboard carries it to every device.
+  messagesTakeSides: () =>
+    void client.setQueryData(DASHBOARD_KEY, {
+      ...dashboard,
+      appearance: { ...DEFAULT_APPEARANCE, messageSides: true },
+    }),
+  // Chat A's model thinking before any answer shows, on a provider's model.
+  modelThinks: (provider: string) =>
+    void client.setQueryData<ConversationSnapshot>(
+      snapshotKey('a'),
+      (current) =>
+        current && {
+          ...current,
+          ticket: { ...current.ticket, status: 'running' },
+          responseActivity: { id: 'thinking', thinking: true },
+          agent: { ...current.agent, model: { ...current.agent.model, provider } },
+        },
+    ),
   // Chat A's reply so far, as the stream leaves it between two bursts.
   replyStreams: (partial: string) =>
     void client.setQueryData<ConversationSnapshot>(

@@ -3,6 +3,8 @@ import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronRight, ClipboardList, Cpu, MessageSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { useDashboardPart } from '@/web/data/dashboard';
+
 import './assets/composer.css';
 import './assets/messages.css';
 import './assets/layout.css';
@@ -46,14 +48,24 @@ export const MessageSkeleton = ({
   </div>
 );
 
-export const MessagesSkeleton = ({ label }: { label: string }) => (
-  <div className="timeline-content" {...skeleton(label)} data-timeline-content>
-    {MESSAGES.map((message, index) => (
-      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
-      <MessageSkeleton key={index} {...message} index={index} />
-    ))}
-  </div>
-);
+export const MessagesSkeleton = ({ label }: { label: string }) => {
+  // The owner's messages land where they will once they've loaded.
+  const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
+
+  return (
+    <div
+      className="timeline-content"
+      {...skeleton(label)}
+      data-timeline-content
+      data-message-sides={sides ? '' : undefined}
+    >
+      {MESSAGES.map((message, index) => (
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
+        <MessageSkeleton key={index} {...message} index={index} />
+      ))}
+    </div>
+  );
+};
 
 const ComposerSkeleton = () => (
   <div className="composer-wrap" style={wave(MESSAGES.length)}>

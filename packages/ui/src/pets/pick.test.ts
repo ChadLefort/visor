@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { petFor } from './pick';
+import { pacingPet, petFor } from './pick';
 
 test('Claude gets Clawd, OpenAI and Codex the Codex buddy, Copilot its pilot, others none', () => {
   expect(petFor('anthropic', 'chat-1')?.family).toBe('claude');
@@ -21,4 +21,13 @@ test('a conversation keeps its pet, and different ones get a mix', () => {
 
   // More than half of Clawd's eight poses.
   expect(picked.size).toBeGreaterThan(4);
+});
+
+test("the pet that paces while a model thinks is its family's walker", () => {
+  expect(pacingPet('anthropic')).toEqual({ family: 'claude', variant: 'walking' });
+  expect(pacingPet('openai-codex')).toEqual({ family: 'codex', variant: 'walking' });
+  // Copilot has the one pose, so it flies the same line.
+  expect(pacingPet('github-copilot')).toEqual({ family: 'copilot', variant: 'flying' });
+  expect(pacingPet('google')).toBeUndefined();
+  expect(pacingPet(undefined)).toBeUndefined();
 });

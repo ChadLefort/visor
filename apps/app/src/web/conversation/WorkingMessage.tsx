@@ -1,4 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
+import { usePacingPet } from '@visor/ui/pets/useWorkingPet';
+import { WorkingPet } from '@visor/ui/pets/WorkingPet';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { useEffect, useState } from 'react';
 
@@ -32,9 +34,16 @@ const workingLabel = (activity: Working) => {
 
 // Before any answer shows, so a slow model, like one reading a long uncached history, still shows
 // the turn is under way.
-export const WorkingMessage = ({ activity }: { activity: Working }) => {
+type WorkingMessageProps = {
+  activity: Working;
+  /** The model's provider, whose pet paces over the heading when the owner has pets on. */
+  provider?: string;
+};
+
+export const WorkingMessage = ({ activity, provider }: WorkingMessageProps) => {
   const elapsed = useElapsed(activity.since);
   const label = workingLabel(activity);
+  const pet = usePacingPet(provider);
 
   return (
     <div className="message message-assistant message-partial" role="status">
@@ -42,8 +51,14 @@ export const WorkingMessage = ({ activity }: { activity: Working }) => {
         <SentinelMark />
       </span>
       <div className="message-body">
-        <div className="message-heading">
+        <div className="message-heading working-heading">
           <strong>Visor</strong>
+          {/* The label under it already says what's happening, so the pet is only to look at. */}
+          {pet && (
+            <span className="working-pacer">
+              <WorkingPet pet={pet} label="" />
+            </span>
+          )}
           <span className="working-label">
             {label}
             {!activity.retryAt && (
