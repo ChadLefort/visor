@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod';
+
+import { createGraph, namedBeside } from './import-graph';
 
 /**
  * Tests that start a whole backend, Vite, a model runtime or app in a process of their own. Each needs seconds of CPU
@@ -62,12 +65,13 @@ type Lane = { name: string; args: string[]; script?: string };
 
 /**
  * The main lane at `parallel` without the heavy or component tests, then the component tests
- * compiled, then the heavy lane, each with `flags`.
+ * compiled, then the heavy lane with `heavy`, every heavy test unless told, each with `flags`.
  */
 export const testLanes = (
   parallel: number,
   flags: readonly string[],
   components: readonly string[] = [],
+  heavy: readonly string[] = HEAVY_TESTS,
 ): Lane[] => [
   {
     name: 'main',
@@ -95,15 +99,19 @@ export const testLanes = (
         },
       ]
     : []),
-  {
-    name: 'heavy',
-    args: [
-      `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
-      TIMINGS,
-      ...flags,
-      ...HEAVY_TESTS.map((file) => `./${file}`),
-    ],
-  },
+  ...(heavy.length
+    ? [
+        {
+          name: 'heavy',
+          args: [
+            `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
+            TIMINGS,
+            ...flags,
+            ...heavy.map((file) => `./${file}`),
+          ],
+        },
+      ]
+    : []),
 ];
 
 /**
@@ -115,7 +123,7 @@ const RUNS_EVERYTHING = [
   /^bun\.lock$/,
   /(^|\/)bunfig\.toml$/,
   /(^|\/)tsconfig[^/]*\.json$/,
-  /^tooling\/test-lanes\.ts$/,
+  /^tooling\/(test-lanes|import-graph)\.ts$/,
   /^apps\/app\/src\/test-setup\.ts$/,
   /^packages\/testing\/src\/isolation(-preload)?\.ts$/,
 ];
@@ -136,28 +144,85 @@ export const runsEverything = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
 
 /**
+ * Tests that build or start a whole app from its folder, which nothing in the test names. Anything
+ * in the app, or in a package it's built from, reaches them.
+ */
+const WHOLE_APPS = [
+  { test: 'apps/app/src/build/auth-startup.test.ts', app: /^apps\/app\// },
+  // The frame's page; its Android project has the Kotlin lane.
+  { test: 'apps/frame/build/bundle.test.ts', app: /^apps\/frame\/(?!android\/)/ },
+];
+
+/**
+ * The tests a change reaches in a way `--changed` can't follow, all paths relative to `root`. Of
+ * `naming`, the tests that name a file by path to start it in a process of their own: the ones
+ * that reach a changed file through what they import or name. And the tests of a whole app, when
+ * the app or a package changed.
+ */
+export const startedTests = (
+  root: string,
+  naming: readonly string[],
+  changed: readonly string[],
+): string[] => {
+  const { reaches } = createGraph(root);
+  const absolute = new Set(changed.map((file) => join(root, file)));
+  const packages = changed.some((file) => file.startsWith('packages/'));
+
+  const whole = WHOLE_APPS.flatMap(({ test, app }) =>
+    packages || changed.some((file) => app.test(file)) ? [test] : [],
+  );
+
+  return [
+    ...new Set([...whole, ...naming.filter((test) => reaches(join(root, test), absolute))]),
+  ].sort();
+};
+
+/**
  * The lanes for only the test files a change since `base` reaches through their imports, as
  * `bun test --changed` finds them. The repository's own tests in `tooling/` read the checkout
- * rather than import it, so no import leads to them: they all run, in a lane of their own.
+ * rather than import it, so no import leads to them: they all run, in a lane of their own. So do
+ * `started`, the tests the change reaches by a path rather than an import, a few at a time like
+ * the heavy lane, since they start processes.
  */
 export const affectedLanes = (
   parallel: number,
   base: string,
   components: readonly string[],
   repository: readonly string[],
+  started: readonly string[] = [],
 ): Lane[] => {
-  const [main, ...rest] = testLanes(parallel, [`--changed=${base}`], components);
+  const [main, ...rest] = testLanes(
+    parallel,
+    [`--changed=${base}`],
+    components,
+    HEAVY_TESTS.filter((file) => !started.includes(file)),
+  );
 
   return [
     ...(main
       ? [
           {
             name: main.name,
-            args: [...main.args, ...repository.map((file) => `--path-ignore-patterns=${file}`)],
+            args: [
+              ...main.args,
+              ...[...repository, ...started].map((file) => `--path-ignore-patterns=${file}`),
+            ],
           },
         ]
       : []),
     ...rest,
+    ...(started.length
+      ? [
+          {
+            name: 'started',
+            args: [
+              `--parallel=${Math.min(parallel, HEAVY_PARALLEL)}`,
+              TIMINGS,
+              ...started.map((file) => `./${file}`),
+            ],
+          },
+        ]
+      : []),
     ...(repository.length
       ? [
           {
@@ -235,6 +300,24 @@ export const changedFiles = (cwd: string, base: string) => {
 const repositoryTests = async (cwd: string) =>
   (await Array.fromAsync(new Bun.Glob('tooling/*.test.ts').scan({ cwd }))).sort();
 
+/**
+ * Test files outside `tooling/` and `components` that name a file by its path from their folder,
+ * as `new URL('./x.ts', import.meta.url)`: what a test does to start code in a process of its own.
+ */
+export const testsNamingPaths = async (root: string, components: readonly string[]) => {
+  const files: string[] = [];
+  const glob = new Bun.Glob('{apps,packages}/**/*.test.{ts,tsx}');
+
+  for await (const file of glob.scan({ cwd: root })) {
+    if (file.includes('node_modules/') || file.includes('/dist/') || components.includes(file))
+      continue;
+
+    if (namedBeside(await Bun.file(`${root}/${file}`).text()).length) files.push(file);
+  }
+
+  return files.sort();
+};
+
 /** Every lane, or only what a change since `base` reaches, unless it touched what every test reads. */
 const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOptions) => {
   const components = await componentTests(cwd);
@@ -256,8 +339,10 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
     return [...testLanes(parallel, flags, components), ...kotlinLane(files)];
   }
 
+  const started = startedTests(cwd, await testsNamingPaths(cwd, components), files);
+
   return [
-    ...affectedLanes(parallel, changed, components, await repositoryTests(cwd)),
+    ...affectedLanes(parallel, changed, components, await repositoryTests(cwd), started),
     ...kotlinLane(files),
   ];
 };

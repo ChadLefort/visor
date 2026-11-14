@@ -9,17 +9,31 @@ export const BUDGETS = { initialJs: 100 * 1024, css: 15 * 1024 } as const;
 const gzipSize = async (path: string) =>
   Bun.gzipSync(new Uint8Array(await Bun.file(path).arrayBuffer()), { level: 9 }).length;
 
-/** Builds the page into `outDir`, as `bun run frame:build` does. */
-export const buildFrame = (outDir: string) =>
-  build({
-    root: join(import.meta.dir, '..'),
-    configFile: join(import.meta.dir, '../vite.config.ts'),
-    configLoader: 'native',
-    // A test runner sets NODE_ENV to `test`, which would ship React's development build.
-    mode: 'production',
-    logLevel: 'warn',
-    build: { outDir, emptyOutDir: true },
-  });
+/**
+ * Builds the page into `outDir`, as `bun run frame:build` does. A test runner sets NODE_ENV to
+ * `test`, which Vite's mode doesn't override for the React plugin: it would write development JSX
+ * calls carrying each file's path on this machine, so the page would weigh more the longer the
+ * checkout's path. The build runs as production whatever started it, then puts NODE_ENV back.
+ */
+export const buildFrame = async (outDir: string) => {
+  const runner = process.env.NODE_ENV;
+
+  process.env.NODE_ENV = 'production';
+
+  try {
+    return await build({
+      root: join(import.meta.dir, '..'),
+      configFile: join(import.meta.dir, '../vite.config.ts'),
+      configLoader: 'native',
+      mode: 'production',
+      logLevel: 'warn',
+      build: { outDir, emptyOutDir: true },
+    });
+  } finally {
+    if (runner === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = runner;
+  }
+};
 
 /**
  * What a build weighs: the scripts and stylesheets `index.html` loads before anything else, the
