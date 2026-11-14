@@ -172,6 +172,12 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
   private val rect = RectF()
   private val track = Path()
   private var line: Agenda.DayLine? = null
+  // The moon in the color it was made in, and the blocks' titles cut for the line and width they fit.
+  private var moon: android.graphics.drawable.Drawable? = null
+  private var moonColor = 0
+  private var titles: Array<CharSequence?> = emptyArray()
+  private var titlesLine: Agenda.DayLine? = null
+  private var titlesWidth = 0f
 
   fun set(value: Agenda.DayLine) {
     if (value == line) return
@@ -188,9 +194,11 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
     drawBlocks(canvas, line, w)
     line.dusk?.let { at ->
       val size = ui.pxf(16f)
-      val moon = IconView.drawable("moon", size, t["dim"])
-      moon.setBounds((at * w - size / 2).toInt(), ui.px(8), (at * w + size / 2).toInt(), ui.px(8) + size.toInt())
-      moon.draw(canvas)
+      val icon = moon?.takeIf { moonColor == t["dim"] } ?: IconView.drawable("moon", size, t["dim"])
+      moon = icon
+      moonColor = t["dim"]
+      icon.setBounds((at * w - size / 2).toInt(), ui.px(8), (at * w + size / 2).toInt(), ui.px(8) + size.toInt())
+      icon.draw(canvas)
     }
     // Now: a 2 px line through the track and a dot on it, ringed in the panel.
     val x = line.now * w
@@ -232,7 +240,12 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
     label.typeface = ui.font(500)
     label.color = t["text"]
     label.textAlign = Paint.Align.LEFT
-    for (block in line.blocks) {
+    if (titlesLine !== line || titlesWidth != w) {
+      titles = arrayOfNulls(line.blocks.size)
+      titlesLine = line
+      titlesWidth = w
+    }
+    for ((index, block) in line.blocks.withIndex()) {
       rect.set(block.from * w, 0f, block.to * w, ui.pxf(30f))
       paint.style = Paint.Style.FILL
       paint.color = t["info-soft"]
@@ -244,7 +257,7 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
       canvas.drawRoundRect(rect, radius, radius, paint)
       if (block.to - block.from < 0.04f) continue
       val room = rect.width() - ui.pxf(14f)
-      val title = TextUtils.ellipsize(block.title, label, room, TextUtils.TruncateAt.END)
+      val title = titles[index] ?: TextUtils.ellipsize(block.title, label, room, TextUtils.TruncateAt.END).also { titles[index] = it }
       canvas.drawText(title, 0, title.length, rect.left + ui.pxf(7f), ui.pxf(15f) - (label.ascent() + label.descent()) / 2, label)
     }
   }

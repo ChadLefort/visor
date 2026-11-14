@@ -100,22 +100,26 @@ class Segments(private val ui: Ui, private val labels: List<Pair<String, String>
     ui.bind(view) { paint(it) }
   }
 
+  /** Chooses one: only it and the one chosen before are painted again. */
   fun choose(id: String?) {
     if (chosen == id) return
+    val before = chosen
     chosen = id
-    paint(ui.tokens)
+    for ((key, item) in items) if (key == before || key == id) paint(key, item, ui.tokens)
   }
 
   private fun paint(t: Tokens) {
-    for ((id, item) in items) {
-      val on = id == chosen
-      item.isSelected = on
-      item.setTextColor(if (on) t["accent"] else t["muted"])
-      // A tab's icon beside its name, in the name's color.
-      icons[id]?.let { item.setCompoundDrawablesWithIntrinsicBounds(IconView.drawable(it, ui.pxf(20f), if (on) t["accent"] else t["muted"]), null, null, null) }
-      item.compoundDrawablePadding = ui.px(8)
-      item.background = if (on) ui.shape(t["panel-light"], 8f, t["accent-border"]) else null
-    }
+    for ((id, item) in items) paint(id, item, t)
+  }
+
+  private fun paint(id: String, item: TextView, t: Tokens) {
+    val on = id == chosen
+    item.isSelected = on
+    item.setTextColor(if (on) t["accent"] else t["muted"])
+    // A tab's icon beside its name, in the name's color.
+    icons[id]?.let { item.setCompoundDrawablesWithIntrinsicBounds(IconView.drawable(it, ui.pxf(20f), if (on) t["accent"] else t["muted"]), null, null, null) }
+    item.compoundDrawablePadding = ui.px(8)
+    item.background = if (on) ui.shape(t["panel-light"], 8f, t["accent-border"]) else null
   }
 }
 

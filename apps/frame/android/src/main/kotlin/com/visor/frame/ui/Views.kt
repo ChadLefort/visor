@@ -63,6 +63,11 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
       invalidate()
     }
 
+  // The paths it drew last and their name and size: the shared cache is asked only when one changes.
+  private var shapes: List<Path> = emptyList()
+  private var shapesName: String? = null
+  private var shapesSize = 0f
+
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
     setMeasuredDimension(resolveSize(size.toInt(), widthMeasureSpec), resolveSize(size.toInt(), heightMeasureSpec))
 
@@ -74,9 +79,14 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
     canvas.save()
     canvas.translate((width - size) / 2f, (height - size) / 2f)
     val split = FrameGlyphs.PARTS[name]?.at
-    for ((index, path) in paths(name, size).withIndex()) {
+    if (shapesName != name || shapesSize != size) {
+      shapes = paths(name, size)
+      shapesName = name
+      shapesSize = size
+    }
+    for (index in shapes.indices) {
       paint.color = if (split != null && index >= split) secondColor ?: color else color
-      canvas.drawPath(path, paint)
+      canvas.drawPath(shapes[index], paint)
     }
     canvas.restore()
   }
@@ -93,11 +103,12 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
         strokeWidth = 2f * size / 24f
         this.color = color
       }
+      private val shapes = paths(name, size)
 
       override fun draw(canvas: Canvas) {
         canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
-        for (path in paths(name, size)) canvas.drawPath(path, paint)
+        for (path in shapes) canvas.drawPath(path, paint)
         canvas.restore()
       }
 

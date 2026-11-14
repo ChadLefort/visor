@@ -2,6 +2,7 @@ package com.visor.frame.ui
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.TextUtils
@@ -24,7 +25,13 @@ typealias ThemeBinding = (Tokens) -> Unit
  * dpi), and views whose colors come from the theme's tokens. Each themed view keeps its binding in
  * a tag, so [applyTheme] repaints a whole tree in one walk when the theme changes.
  */
-class Ui(val context: Context, val scale: Float = 1f, private val palette: Palette = Palette()) {
+class Ui(
+  val context: Context,
+  val scale: Float = 1f,
+  private val palette: Palette = Palette(),
+  // The fonts, loaded once for every scaled copy.
+  private val faces: HashMap<String, Typeface> = HashMap(),
+) {
   /** The theme's colors, shared by every scaled copy of the toolkit. */
   class Palette {
     var tokens: Tokens = Tokens.DEFAULT
@@ -33,13 +40,12 @@ class Ui(val context: Context, val scale: Float = 1f, private val palette: Palet
   val tokens: Tokens get() = palette.tokens
 
   private val density = context.resources.displayMetrics.density
-  private val faces = HashMap<String, Typeface>()
 
   /**
    * The same toolkit at another scale, for the owner's layout: sizes are multiplied as views are
    * made, never a bitmap scaled, so text stays crisp.
    */
-  fun scaled(scale: Float) = if (scale == this.scale) this else Ui(context, scale, palette)
+  fun scaled(scale: Float) = if (scale == this.scale) this else Ui(context, scale, palette, faces)
 
   fun px(dp: Float): Int = (dp * density * scale + 0.5f).toInt()
   fun px(dp: Int): Int = px(dp.toFloat())
@@ -111,6 +117,16 @@ class Ui(val context: Context, val scale: Float = 1f, private val palette: Palet
     setColor(fill)
     cornerRadius = pxf(radius)
     if (stroke != null) setStroke(px(strokeWidth), stroke)
+  }
+
+  /**
+   * Gives a view the background `make` draws, made again only when `colors`, what it's made from,
+   * changed: a card bound every minute keeps its drawable, and a new theme's colors make a new one.
+   */
+  inline fun ground(view: View, colors: Any, make: () -> Drawable) {
+    if (view.getTag(R.id.ground) == colors) return
+    view.setTag(R.id.ground, colors)
+    view.background = make()
   }
 
   /**
