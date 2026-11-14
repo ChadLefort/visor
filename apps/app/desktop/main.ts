@@ -5,7 +5,7 @@ import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { demoHome } from '../src/demo/desktop-home';
 import type { DesktopWindowSetup } from '../src/desktop/host';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
-import { ensureBackend } from '../src/server/local-backend/launch';
+import { ensureBackend, readBackendEnvironment } from '../src/server/local-backend/launch';
 import { resolveOwnerHome } from '../src/server/local-backend/owner-environment';
 import { startDesktopClient } from './client';
 import { createLaunchClock } from './launch-clock';
@@ -23,13 +23,32 @@ const root = (async () =>
 // Awaited by both steps; a failure is reported through them.
 void root.catch(() => {});
 
+const resourcesPath = desktopResourcesPath(import.meta.dir);
+// Awaited when the backend starts; one that fails leaves the login shell to its first process.
+let environment: Promise<NodeJS.ProcessEnv | undefined> | undefined;
+
+/**
+ * The owner's login shell, which can take most of a second, runs while the window opens rather
+ * than in the backend's first process, and is only read when no backend is running already.
+ */
+const readEnvironment = async (running: boolean) => {
+  // Without --no-env-file the start is refused below, so there's nothing to read it for.
+  if (running || !process.execArgv.includes('--no-env-file')) return undefined;
+
+  const started = performance.now();
+  const read = await readBackendEnvironment({ resourcesPath });
+
+  clock.loginShell(performance.now() - started);
+  clock.mark('login shell');
+
+  return read;
+};
+
 // The window opens first; the runtime check and the backend run behind its launch page.
 const startApplication = async (setup: DesktopWindowSetup) => {
   if (!process.execArgv.includes('--no-env-file')) {
     throw new Error('Native entry requires --no-env-file.');
   }
-
-  const resourcesPath = desktopResourcesPath(import.meta.dir);
 
   await verifyBundledRuntime(resourcesPath);
   clock.mark('runtime check');
@@ -40,7 +59,8 @@ const startApplication = async (setup: DesktopWindowSetup) => {
       root: await root,
       daemonPath: resolve(resourcesPath, DESKTOP_RUNTIME.daemon),
     },
-    (options) => ensureBackend(options, { onSpawned: () => clock.mark('backend spawned') }),
+    (options) =>
+      ensureBackend(options, { environment, onSpawned: () => clock.mark('backend spawned') }),
   );
 
   clock.mark('backend seen');
@@ -55,7 +75,15 @@ const startApplication = async (setup: DesktopWindowSetup) => {
 };
 
 const started = await startDesktop({
-  prepareWindow: async () => prepareDesktopWindow(await root),
+  prepareWindow: async () => {
+    const setup = await prepareDesktopWindow(await root);
+
+    // Read beside the window opening, once it's known that no backend is running.
+    environment = readEnvironment(setup.running);
+    void environment.catch(() => {});
+
+    return setup;
+  },
   startApplication,
   loadNative: () => import('./electrobun-host'),
   onWindow: () => clock.mark('window'),

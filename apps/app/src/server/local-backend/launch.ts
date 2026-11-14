@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import { privateStat } from '@/server/files/private-files';
 import { type AppBundle, appBundle, bundleEnvironment } from '@/server/runtime/app-bundle';
 
 import { installFolders } from '../setup/search-path';
 import { type BackendClient, connectBackend, daemonFile } from './control';
-import { type OwnerAccount, resolveOwnerAccount } from './owner-environment';
+import { loadOwnerEnvironment, type OwnerAccount, resolveOwnerAccount } from './owner-environment';
 
 const logger = getLogger(['visor', 'backend', 'launch']);
 
@@ -31,6 +31,8 @@ type LaunchDependencies = {
   timeoutMs?: number;
   /** When the backend process has started, for the launcher's times. */
   onSpawned?: () => void;
+  /** The owner's environment, read while the window opened; the backend then skips its login shell. */
+  environment?: Promise<NodeJS.ProcessEnv | undefined>;
 };
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
@@ -91,21 +93,64 @@ export const backendEnvironment = (
   };
 };
 
+/**
+ * The owner's environment as the backend's first process would read it through the login shell,
+ * so the launcher can read it while its window opens and start the backend with it. It stays in
+ * memory and goes only to the backend's process.
+ */
+export const readBackendEnvironment = async (
+  options: Pick<BackendLaunchOptions, 'resourcesPath' | 'executable'>,
+  account: () => Promise<OwnerAccount> = resolveOwnerAccount,
+) => {
+  const owner = await account();
+  const executable = options.executable ?? process.execPath;
+
+  return loadOwnerEnvironment({
+    environment: backendEnvironment(
+      owner,
+      executable,
+      process.env,
+      appBundle(options.resourcesPath),
+    ),
+    resolveHome: async () => owner.home,
+  });
+};
+
+// The environment the launcher read for it, or none when it couldn't: then the backend's first
+// process reads it, and says in the backend's log if the login shell fails.
+const ownerEnvironment = async (environment: LaunchDependencies['environment']) => {
+  try {
+    return await environment;
+  } catch {
+    return undefined;
+  }
+};
+
 const spawnDaemon = async (
   options: BackendLaunchOptions & { log: number },
   resolveAccount: () => Promise<OwnerAccount>,
+  read?: LaunchDependencies['environment'],
 ) => {
   try {
-    const account = await resolveAccount();
+    const executable = options.executable ?? process.execPath;
+    const owner = await ownerEnvironment(read);
+
+    const env =
+      owner ??
+      backendEnvironment(
+        await resolveAccount(),
+        executable,
+        process.env,
+        appBundle(options.resourcesPath),
+      );
 
     await new Promise<void>((resolve, reject) => {
-      const executable = options.executable ?? process.execPath;
-
       const child = spawn(
         executable,
         [
           '--no-env-file',
           options.daemonPath,
+          ...(owner ? [DESKTOP_RUNTIME.ownerEnvironmentReady] : []),
           '--root',
           options.root,
           '--resources',
@@ -113,12 +158,7 @@ const spawnDaemon = async (
         ],
         {
           cwd: options.resourcesPath,
-          env: backendEnvironment(
-            account,
-            executable,
-            process.env,
-            appBundle(options.resourcesPath),
-          ),
+          env,
           detached: true,
           stdio: ['ignore', options.log, options.log],
         },
@@ -162,7 +202,7 @@ const launchWithPrivateLog = async (
 
     await (dependencies.spawn
       ? dependencies.spawn(daemon)
-      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount));
+      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount, dependencies.environment));
   } finally {
     await log.close();
   }

@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
 import { type BackendClient, daemonFile } from './control';
-import { backendEnvironment, ensureBackend } from './launch';
+import { backendEnvironment, ensureBackend, readBackendEnvironment } from './launch';
 
 const roots: string[] = [];
 
@@ -388,5 +388,85 @@ test('launch environment carries the account and language a login would, and not
     LOGNAME: 'owner',
     SHELL: '/bin/zsh',
     LANG: 'en_US.UTF-8',
+  });
+});
+
+// The launcher reads the owner's login shell while its window opens, so the backend skips its own.
+test('a backend started with the environment the launcher read skips its login shell', async () => {
+  const options = await fixture();
+  const ready = join(options.root, 'ready.json');
+
+  await writeReadyDaemon(options, ready);
+
+  const owner = { username: 'owner', home: options.root };
+  const environment = { HOME: owner.home, PATH: '/owner/bin:/usr/bin:/bin', OWNER_FIXTURE: 'kept' };
+
+  await ensureBackend(options, {
+    connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+    account: async () => owner,
+    environment: Promise.resolve(environment),
+  });
+
+  const result = await Bun.file(ready).json();
+
+  expect(result.args).toEqual([
+    '--owner-environment-ready',
+    '--root',
+    options.root,
+    '--resources',
+    options.resourcesPath,
+  ]);
+  expect(result.env.OWNER_FIXTURE).toBe('kept');
+  expect(result.env.PATH).toStartWith('/owner/bin:/usr/bin:/bin');
+});
+
+test("a login shell the launcher couldn't read is left to the backend's first process", async () => {
+  const options = await fixture();
+  const ready = join(options.root, 'ready.json');
+
+  await writeReadyDaemon(options, ready);
+
+  const environment = Promise.reject(new Error('fixture login shell failed'));
+
+  // As the launcher does, so the failure waits for the backend's start.
+  environment.catch(() => {});
+
+  await ensureBackend(options, {
+    connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+    account: async () => ({ username: 'owner', home: options.root }),
+    environment,
+  });
+
+  const result = await Bun.file(ready).json();
+
+  expect(result.args).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
+  expect(result.env.HOME).toBe(options.root);
+});
+
+// The same login shell the backend's first process runs, with the same environment going in.
+test("the launcher reads the owner's environment as the backend's first process would", async () => {
+  const options = await fixture();
+  const shell = join(options.root, 'shell');
+
+  await writeFile(
+    shell,
+    `#!${process.execPath} --no-env-file
+const given = { home: process.env.HOME, user: process.env.USER, shell: process.env.SHELL, args: process.argv.slice(2) };
+require('node:fs').writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/owner/bin\\0GIVEN=' + JSON.stringify(given) + '\\0'));`,
+    { mode: 0o700 },
+  );
+
+  const environment = await readBackendEnvironment(options, async () => ({
+    username: 'owner',
+    home: options.root,
+    shell,
+  }));
+
+  expect(environment.PATH).toBe('/owner/bin');
+  expect(JSON.parse(environment.GIVEN ?? '')).toEqual({
+    home: options.root,
+    user: 'owner',
+    shell,
+    args: ['-lic', '/usr/bin/env -0 >&3'],
   });
 });
