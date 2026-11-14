@@ -30,7 +30,12 @@ import { openApplication } from '@/server/runtime/application';
 import type { Config } from '@/server/runtime/config';
 import { logLaunchTiming } from '@/server/runtime/launch-timing';
 import { type ApplicationOptions } from '@/server/runtime/options';
-import { logStartupTiming, markStartup } from '@/server/runtime/startup-timing';
+import {
+  logStartupTiming,
+  markStartup,
+  timeStartup,
+  timeStartupAsync,
+} from '@/server/runtime/startup-timing';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);
@@ -363,9 +368,12 @@ const startRuntime = async (
     signal.throwIfAborted();
     assertPasswordForBinding(config, await auth.metadata());
     signal.throwIfAborted();
-    app = await openRuntimeApplication(profile, options, signal);
+
+    const opened = await openRuntimeApplication(profile, options, signal);
+
+    app = opened;
     signal.throwIfAborted();
-    api = createApiHandler(app, config, auth);
+    api = timeStartup('api', () => createApiHandler(opened, config, auth));
     app.harness.closed.then((result) => {
       if (result.kind === 'failed') {
         logger.fatal('Visor storage failed. Stopping the server; restart to recover.');
@@ -493,12 +501,14 @@ export const openRuntimeBrowserAfterListen = (options?: {
 };
 
 const startControl = async (runtime: Runtime, root: string) => {
-  state.sharing ??= createSharingRuntime({
-    root,
-    privateOrigin: getRuntimeConfig().origin,
-    assertOwner: runtime.store.assertOwner,
-    metadata: () => runtime.auth.metadata(),
-  });
+  state.sharing ??= timeStartup('sharing', () =>
+    createSharingRuntime({
+      root,
+      privateOrigin: getRuntimeConfig().origin,
+      assertOwner: runtime.store.assertOwner,
+      metadata: () => runtime.auth.metadata(),
+    }),
+  );
   state.controlOpening = startBackendControl({
     root,
     database: runtime.store.path,
@@ -531,7 +541,10 @@ const startControl = async (runtime: Runtime, root: string) => {
     shutdown: drainRuntime,
     closed: endIfNotRestarting,
   });
-  state.control = await state.controlOpening;
+
+  const opening = state.controlOpening;
+
+  state.control = await timeStartupAsync('control files', () => opening);
 
   const sharing = process.env[RESTART_SHARING];
 

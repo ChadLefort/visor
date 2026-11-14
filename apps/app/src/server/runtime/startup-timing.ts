@@ -6,12 +6,40 @@ const logger = getLogger(['visor', 'runtime']);
 type Step = 'daemon code' | 'server bundle' | 'profile' | 'app' | 'listening' | 'control socket';
 
 /** Parts timed inside a step, or before the exec, shown beside the step they belong to. */
-type Part = 'login shell' | 'migrations' | 'sandbox rules' | 'Pi Durable';
+type Part =
+  | 'login shell'
+  | 'migrations'
+  | 'settings'
+  | 'services'
+  | 'sandbox rules'
+  | 'tools'
+  | 'Pi Durable'
+  | 'chat setup'
+  | 'projects'
+  | 'link'
+  | 'revive'
+  | 'api'
+  | 'sharing'
+  | 'control files';
 
+// The app's parts run one after another, so what they leave out of the step is the rest of its work,
+// or other work the event loop ran meanwhile.
 const PARTS_OF: Partial<Record<Step | 'before exec', Part[]>> = {
   'before exec': ['login shell'],
   profile: ['migrations'],
-  app: ['sandbox rules', 'Pi Durable'],
+  app: [
+    'settings',
+    'services',
+    'sandbox rules',
+    'tools',
+    'Pi Durable',
+    'chat setup',
+    'projects',
+    'link',
+    'revive',
+    'api',
+  ],
+  'control socket': ['sharing', 'control files'],
 };
 
 export type StartupTiming = {
