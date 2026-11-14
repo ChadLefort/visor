@@ -1,3 +1,5 @@
+import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
+
 import { createSequence, type PhotoOrder, type Sequence } from './sequence';
 
 /** How long a crossfade takes; `idle.css` uses the same. */
@@ -13,7 +15,7 @@ const CROP_LIMIT = 0.1;
 
 type Size = { width: number; height: number };
 
-/** Where a photo's faces are, as `[x, y]` shares of its width and height. */
+/** Where to keep a photo when it's cropped, as `[x, y]` shares of its width and height. */
 export type Focus = readonly [number, number];
 
 type Classes = Pick<DOMTokenList, 'add' | 'remove' | 'contains'>;
@@ -54,14 +56,11 @@ export const fitFor = (photo: Size, box: Size, mode: 'fit' | 'fill') => {
 };
 
 // Along one side: how far to move the photo so `focus` sits at the box's middle, kept from showing
-// past the photo's edge, as an `object-position` share of the overflow. Without a focus, the top
-// and the middle across.
-const sidePosition = (scaled: number, box: number, focus: number | undefined, fallback: number) => {
+// past the photo's edge, as an `object-position` share of the overflow.
+const sidePosition = (scaled: number, box: number, focus: number) => {
   const overflow = scaled - box;
 
   if (overflow < 0.5) return 50;
-
-  if (focus === undefined) return fallback;
 
   const shift = Math.min(Math.max(focus * scaled - box / 2, 0), overflow);
 
@@ -70,14 +69,14 @@ const sidePosition = (scaled: number, box: number, focus: number | undefined, fa
 
 /**
  * Where a covering photo sits in `box`, as `object-position` percentages: its focus as near the
- * middle as the crop allows, or without one the top kept and the bottom cropped.
+ * middle as the crop allows, or without one a point centered across and a little above the middle.
  */
-export const coverPosition = (photo: Size, box: Size, focus?: Focus) => {
+export const coverPosition = (photo: Size, box: Size, focus: Focus = FRAME_PHOTO_FOCUS) => {
   const scale = Math.max(box.width / photo.width, box.height / photo.height) || 1;
 
   return {
-    x: sidePosition(photo.width * scale, box.width, focus?.[0], 50),
-    y: sidePosition(photo.height * scale, box.height, focus?.[1], 0),
+    x: sidePosition(photo.width * scale, box.width, focus[0]),
+    y: sidePosition(photo.height * scale, box.height, focus[1]),
   };
 };
 

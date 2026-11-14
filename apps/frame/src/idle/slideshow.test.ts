@@ -119,8 +119,10 @@ it('crops a covering photo to put its focus in the middle, as far as the photo r
   // 1600 by 1200 covers at 1280 by 960: 160 px to crop top and bottom together.
   const tall = { width: 1600, height: 1200 };
 
-  // Without a focus, the top stays and the bottom goes.
+  // Without a focus, a point 0.4 down comes to the middle: 384 px down, so here the top stays.
   expect(coverPosition(tall, screen)).toEqual({ x: 50, y: 0 });
+  // A portrait covers at 1280 by 1920: 768 px down, up 368 of the 1120 to crop.
+  expect(coverPosition({ width: 800, height: 1200 }, screen)).toEqual({ x: 50, y: 32.9 });
   expect(coverPosition(tall, screen, [0.5, 0.5])).toEqual({ x: 50, y: 50 });
   // 0.55 of 960 is 528 px down; up 128 of the 160 puts it at the middle.
   expect(coverPosition(tall, screen, [0.5, 0.55])).toEqual({ x: 50, y: 80 });
@@ -136,7 +138,7 @@ it('crops a covering photo to put its focus in the middle, as far as the photo r
   expect(coverPosition(wide, screen, [0.1, 0.2])).toEqual({ x: 0, y: 50 });
 });
 
-it('crops each photo of a portrait pair by its own focus, and the rest from the top', async () => {
+it('crops each photo of a portrait pair by its own focus, and the rest by the default', async () => {
   const urls = ['/a1w600h900', '/a2w600h900', '/a3w600h900', '/w1600h1200'];
 
   // Each half is 632 by 800, so a 600 by 900 portrait covers at 632 by 948.
