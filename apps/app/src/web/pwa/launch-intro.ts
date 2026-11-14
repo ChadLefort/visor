@@ -4,8 +4,9 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 // The intro is CSS, so it plays from the first paint, before the app's scripts run. Its keyframes come
 // from the timeline the CLI plays: a step wherever a frame differs from the one before. Sentinel
 // shows whole from the first frame, and the eye lights and scans.
-const SAMPLE_MS = 10;
-const FADE_MS = 250;
+// Fine enough to land on every step of the eye's look.
+const SAMPLE_MS = 5;
+const FADE_MS = 200;
 
 const frames = Array.from({ length: Math.floor(INTRO_MS / SAMPLE_MS) + 1 }, (_, step) => ({
   at: ((step * SAMPLE_MS) / INTRO_MS) * 100,
