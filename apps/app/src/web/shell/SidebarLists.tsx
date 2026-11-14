@@ -1,5 +1,5 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import { viewById, type ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
@@ -105,17 +105,21 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
-        <PriorityList
-          items={priority}
-          remote={remote}
-          handoffs={handoffs}
-          dismissed={dismissed}
-          onDismiss={dismiss}
-          selected={props.selected}
-          onSelect={props.onSelect}
-          onNavigate={props.onNavigate}
-          working={false}
-        />
+        {props.dashboard ? (
+          <PriorityList
+            items={priority}
+            remote={remote}
+            handoffs={handoffs}
+            dismissed={dismissed}
+            onDismiss={dismiss}
+            selected={props.selected}
+            onSelect={props.onSelect}
+            onNavigate={props.onNavigate}
+            working={false}
+          />
+        ) : (
+          <NeedsYouSkeleton />
+        )}
       </div>
       <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
         <SidebarSearchSlot value={searchSlot}>
@@ -131,6 +135,45 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   );
 };
 
+/**
+ * Needs you before the dashboard lands: its heading and as many rows as it shows before Show more,
+ * so a full list, the usual case, lands without moving what's below. A shorter one can only take
+ * its room back once its length is known.
+ */
+const NeedsYouSkeleton = () => {
+  const { collapsed } = useSectionFold('priorityCollapsed');
+
+  return (
+    <SidebarListSkeleton
+      label="Loading Needs you"
+      heading="Needs you"
+      search={false}
+      rows={collapsed ? 0 : NEEDS_YOU_SHOWN}
+      more={!collapsed}
+    />
+  );
+};
+
+// The lists before the dashboard lands: Working with a row, then the view's own list, so each
+// heading sits where it will. Pinned, Snoozed and Archived arrive below them.
+const ListsSkeleton = ({ heading }: { heading?: string }) => {
+  const working = useSectionFold('workingCollapsed');
+
+  return (
+    <>
+      <SidebarListSkeleton
+        label="Loading Working"
+        heading="Working"
+        search={false}
+        rows={working.collapsed ? 0 : 1}
+      />
+      {heading && (
+        <SidebarListSkeleton label="Loading your lists" heading={heading} search={false} action />
+      )}
+    </>
+  );
+};
+
 const SidebarLists = ({
   dashboard,
   view,
@@ -143,10 +186,7 @@ const SidebarLists = ({
   const heading = LIST_HEADINGS[view];
   const archivedFold = useSectionFold('archivedCollapsed');
 
-  if (!dashboard)
-    return heading ? (
-      <SidebarListSkeleton label="Loading your lists" heading={heading} search={false} />
-    ) : null;
+  if (!dashboard) return <ListsSkeleton heading={heading} />;
 
   const { priority, pins, excluded } = sidebarItems(dashboard);
 

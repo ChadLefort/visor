@@ -104,11 +104,13 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
 type SummaryBadgeProps = {
   icon: LucideIcon;
   label: string;
+  /** The label's plural ending, kept in place but unseen for one, so the chip never changes width. */
+  plural?: string;
   loaded: boolean;
 } & ({ title: string; items: AttentionItem[] } | { needs: Need[] });
 
 // With items to go to, it opens them; with none, it's only a count.
-const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, loaded, ...list }) => {
+const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded, ...list }) => {
   const count = 'needs' in list ? list.needs.length : list.items.length;
 
   const content = (
@@ -116,7 +118,14 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, loaded, ...lis
       <Icon size={17} />
       {/* Until the first load, a count would read as a real zero, so it holds its place. */}
       <strong>{loaded ? count : <Bone width="1ch" />}</strong>
-      <span>{label}</span>
+      <span>
+        {label}
+        {plural && (
+          <span className="summary-badge-plural" data-hidden={count === 1 || undefined}>
+            {plural}
+          </span>
+        )}
+      </span>
     </>
   );
 
@@ -148,7 +157,8 @@ export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) =>
     <section className="workspace-summary" aria-label="Development overview">
       <SummaryBadge
         icon={Activity}
-        label={`active ${working.length === 1 ? 'run' : 'runs'}`}
+        label="active run"
+        plural="s"
         loaded={Boolean(dashboard)}
         title="Active runs"
         items={working}

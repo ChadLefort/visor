@@ -2,13 +2,18 @@
   position: relative;
 }
 
+/* Over the bell's corner rather than beside it, so a count arriving never widens the top bar. */
 .notification-count {
-  min-width: 18px;
-  padding: 1px 5px;
+  position: absolute;
+  top: 0;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent);
   font: var(--text-xs) / 1.4 var(--mono);
+  text-align: center;
 }
 
 .notifications-popover {
