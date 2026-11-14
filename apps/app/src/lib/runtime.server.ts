@@ -70,6 +70,8 @@ type RuntimeState = {
   // A startup whose cleanup failed, so it still owns the profile.
   startupRetained?: unknown;
   restart: RestartState;
+  /** Settles once the listener and control socket are up. */
+  listening?: ReturnType<typeof Promise.withResolvers<void>>;
 };
 
 type RestartState = {
@@ -103,6 +105,9 @@ const state = (globalThis.__visorRuntime ??= {
   signals: false,
   restart: { enabled: false, replacing: false, ended: untilEnded() },
 });
+
+// A state kept across Vite's reloads may predate it.
+const listening = () => (state.listening ??= Promise.withResolvers<void>());
 
 /** How a restart hands LAN sharing to the process that replaces this one. */
 const RESTART_SHARING = 'VISOR_RESTART_SHARING';
@@ -316,6 +321,9 @@ const openRuntimeApplication = async (
     owner: auth.owner,
     linkedProfile: { fields: auth.linkedFields(), issueClaim: auth.issueLinkedClaim },
     backendRestart,
+    // Pi's models load once the listener and control socket are up, so they never hold up the
+    // window; anything that asks for them sooner gets them sooner.
+    modelsAfter: listening().promise,
     lanAddress: () => state.sharing?.address(),
     frameLan: () => state.sharing?.address(),
     ...options?.overrides,
@@ -572,7 +580,7 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
     markStartup('listening');
 
     state.abort?.signal.throwIfAborted();
-    await runtime.store.assertOwner();
+    await timeStartupAsync('owner check', () => runtime.store.assertOwner());
     state.listenerBound = true;
 
     if (state.backendRoot && !state.control) {
@@ -581,6 +589,7 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
     }
 
     logStartupTiming();
+    listening().resolve();
 
     return listener;
   } catch (error) {

@@ -38,6 +38,8 @@ export type ApplicationOptions = {
   /** The Harness's storage; without it, the profile's own. */
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;
+  /** Pi's models load once this settles, or when first asked for; without it, at once. */
+  modelsAfter?: Promise<unknown>;
   /** Managed worktrees' CLI; the demo swaps in git-only worktrees. */
   managedCli?: (sourceRepo: string) => ManagedCli;
   /** Abandons startup before it opens anything. */

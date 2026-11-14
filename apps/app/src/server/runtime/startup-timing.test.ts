@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { parseReadyFlag, readyFlagWithTiming, startupSummary } from './startup-timing';
+import {
+  parseReadyFlag,
+  readyFlagSpawnedAt,
+  readyFlagWithTiming,
+  startupSummary,
+} from './startup-timing';
 
 const FLAG = '--owner-environment-ready';
 
@@ -46,4 +51,16 @@ test('a start without an exec or a control socket lists only what it did', () =>
     total: 300,
     phases: 'listening 300 ms',
   });
+});
+
+// The launcher reads the login shell itself and says when it spawned the backend.
+test('a backend the launcher spawned says how long its process took to start', () => {
+  const flag = readyFlagSpawnedAt(FLAG, 1_700_000_000_123.9);
+
+  expect(flag).toBe(`${FLAG}=at1700000000123`);
+  expect(parseReadyFlag(FLAG, flag)).toEqual({ ready: true, spawnedAt: 1_700_000_000_123 });
+  expect(parseReadyFlag(FLAG, `${FLAG}=at12`)).toEqual({ ready: true });
+  expect(
+    startupSummary({ steps: [['daemon code', 200.2]], parts: {}, spawned: 180, logged: false }),
+  ).toEqual({ total: 380, phases: 'process start 180 ms, daemon code 200 ms' });
 });

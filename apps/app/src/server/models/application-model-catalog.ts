@@ -89,17 +89,19 @@ const saveFavorite = async (
 const listedIn = (models: readonly { provider: string; id: string }[], input: ModelFavorite) =>
   models.some((model) => model.provider === input.provider && model.id === input.modelId);
 
-const settingsModelMetadata = (
+const settingsModelMetadata = async (
   { state, modelOptions }: ModelCatalogOptions,
   cache: SettingsMetadataCache,
 ) => {
+  await state.whenLoaded();
+
   if (state.initialized) {
     const preferences = requirePreferences(state);
 
-    return Promise.resolve({
+    return {
       models: state.models.getModels().filter(listedProvider).map(modelOption),
       preferences,
-    });
+    };
   }
 
   cache.settings ??= (modelOptions?.readSettingsCatalog ?? readSettingsModelCatalog)().catch(
@@ -160,6 +162,8 @@ const availableCatalog = async ({
   state,
   favoriteRepository,
 }: ModelCatalogOptions): Promise<Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'>> => {
+  await state.whenLoaded();
+
   const runnable = state.initialized ? await state.availableModels() : [];
 
   let catalog: Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'> = {

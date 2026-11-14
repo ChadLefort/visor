@@ -11,7 +11,7 @@ it('does not replace the Harness model view on failed initialization and allows 
 
   const config = loadConfig();
 
-  const state = await createApplicationModelState(
+  const state = createApplicationModelState(
     config,
     {
       ...fixture.options,
@@ -25,6 +25,8 @@ it('does not replace the Harness model view on failed initialization and allows 
     },
     async () => config,
   );
+
+  await state.ready;
 
   const initialModels = state.models;
 
@@ -47,7 +49,7 @@ it('still offers the other models when the default model is missing', async () =
 
   const config = loadConfig();
 
-  const state = await createApplicationModelState(
+  const state = createApplicationModelState(
     config,
     {
       ...fixture.options,
@@ -63,4 +65,47 @@ it('still offers the other models when the default model is missing', async () =
   await expect(state.initialAgentSettings()).rejects.toThrow(
     'The configured model is not registered.',
   );
+});
+
+// Pi's models load after the backend listens, so everything that reads them waits until they have.
+it("loads Pi's models behind ready, and readers wait for them", async () => {
+  const fixture = createFixtureModels();
+  const config = loadConfig();
+  let release = () => {};
+
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const state = createApplicationModelState(
+    config,
+    {
+      ...fixture.options,
+      createRuntime: async (options) => {
+        await gate;
+
+        if (!fixture.options.createRuntime) throw new Error('Missing fixture runtime');
+
+        return fixture.options.createRuntime(options);
+      },
+    },
+    async () => config,
+  );
+
+  let answered = false;
+
+  const available = state.availableModels('fixture').then((models) => {
+    answered = true;
+
+    return models;
+  });
+
+  await Bun.sleep(10);
+  expect(state.initialized).toBe(false);
+  expect(answered).toBe(false);
+
+  release();
+
+  expect((await available).map((model) => model.id)).toContain('fixture');
+  expect(state.initialized).toBe(true);
 });

@@ -956,7 +956,9 @@ export const openApplication = async (options: ApplicationOptions) => {
 
     // Before Home Assistant can ask again, as no wait survives a restart.
     await abandonVoiceWaits(core.late);
-    core.harness.resume();
+    // A run reads its model as it starts, so recovered runs resume once Pi's models have loaded.
+    // Closed before then, the harness refuses, and there is nothing left to resume.
+    void core.modelState.ready.then(() => core.harness.resume()).catch(() => {});
     void core.discord.start().catch((error) => {
       logger.warning('Discord could not start: {error}', { error });
     });

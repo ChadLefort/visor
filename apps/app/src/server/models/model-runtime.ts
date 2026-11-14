@@ -94,18 +94,29 @@ export const readGlobalSettings = (): GlobalModelSettings => {
 
 type ModelConfig = Pick<Config, 'provider' | 'model' | 'thinkingLevel'>;
 
-const loadRuntime = async (options: ApplicationModelsOptions) => {
+/** How long each part of loading Pi's models took, for the startup log. */
+export type ModelLoadPhase =
+  'Pi runtime' | 'Pi packages' | 'Pi catalog' | 'Pi settings' | 'model check';
+
+type TimePhase = <T>(phase: ModelLoadPhase, run: () => Promise<T> | T) => Promise<T>;
+
+const untimed: TimePhase = async (_phase, run) => run();
+
+const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) => {
   try {
-    const models = options.createRuntime
-      ? await options.createRuntime({ allowModelNetwork: false, refreshOnCreate: false })
-      : await createDiscoveryRuntime();
+    const models = await time('Pi runtime', () =>
+      options.createRuntime
+        ? options.createRuntime({ allowModelNetwork: false, refreshOnCreate: false })
+        : createDiscoveryRuntime(),
+    );
 
     // Before the catalog loads, so a package's provider can be Pi's default model too.
     if (!options.createRuntime)
-      for (const provider of await loadPackageProviders()) models.registerNativeProvider(provider);
+      for (const provider of await time('Pi packages', () => loadPackageProviders()))
+        models.registerNativeProvider(provider);
 
     // Restore cached dynamic catalogs without refreshing OAuth or contacting providers.
-    await models.refresh({ allowNetwork: false });
+    await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 
     return models;
   } catch (error) {
@@ -234,8 +245,9 @@ const selectModel = async (
 export const createApplicationModels = async (
   config: ModelConfig,
   options: ApplicationModelsOptions = {},
+  time: TimePhase = untimed,
 ): Promise<ApplicationModels> => {
-  const models = await loadRuntime(options);
+  const models = await loadRuntime(options, time);
 
   if (!models)
     return {
@@ -245,7 +257,7 @@ export const createApplicationModels = async (
     };
 
   // Pi's settings are read once for its defaults and picker alike.
-  const defaults = readDefaults(config, options);
+  const defaults = await time('Pi settings', () => readDefaults(config, options));
 
   if (!defaults)
     return {
@@ -253,7 +265,11 @@ export const createApplicationModels = async (
       configurationError: 'Unable to read global Pi model defaults. Pick a model in Settings.',
     };
 
-  const picker = readPicker(options, defaults);
+  const picker = await time('Pi settings', () => readPicker(options, defaults));
 
-  return { models, ...picker, ...(await selectModel(config, models, defaults)) };
+  return {
+    models,
+    ...picker,
+    ...(await time('model check', () => selectModel(config, models, defaults))),
+  };
 };

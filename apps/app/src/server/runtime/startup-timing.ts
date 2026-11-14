@@ -19,12 +19,13 @@ type Part =
   | 'link'
   | 'revive'
   | 'api'
+  | 'owner check'
   | 'sharing'
   | 'control files';
 
 // The app's parts run one after another, so what they leave out of the step is the rest of its work,
 // or other work the event loop ran meanwhile.
-const PARTS_OF: Partial<Record<Step | 'before exec', Part[]>> = {
+const PARTS_OF: Partial<Record<Step | 'before exec' | 'process start', Part[]>> = {
   'before exec': ['login shell'],
   profile: ['migrations'],
   app: [
@@ -39,7 +40,8 @@ const PARTS_OF: Partial<Record<Step | 'before exec', Part[]>> = {
     'revive',
     'api',
   ],
-  'control socket': ['sharing', 'control files'],
+  // What's left of the step once these are counted is other work the event loop ran meanwhile.
+  'control socket': ['owner check', 'sharing', 'control files'],
 };
 
 export type StartupTiming = {
@@ -47,6 +49,8 @@ export type StartupTiming = {
   parts: Partial<Record<Part, number>>;
   /** How long the process that read the owner's environment ran before it replaced itself. */
   beforeExec?: number;
+  /** Or, started by the launcher with its environment, from its spawn to this process's start. */
+  spawned?: number;
   logged: boolean;
 };
 
@@ -97,32 +101,47 @@ export const timeStartupAsync = async <T>(part: Part, run: () => Promise<T>): Pr
 export const readyFlagWithTiming = (flag: string, shellMs: number) =>
   `${flag}=${Math.round(performance.now())}:${Math.round(shellMs)}`;
 
+/**
+ * The ready flag as the launcher passes it, with when it spawned the backend, as `<flag>=at<epoch
+ * ms>`, so the log can say how long the process took to start.
+ */
+export const readyFlagSpawnedAt = (flag: string, at = Date.now()) => `${flag}=at${Math.trunc(at)}`;
+
 /** Whether `argument` is the ready flag, with the times it carries when they're well formed. */
 export const parseReadyFlag = (flag: string, argument: string | undefined) => {
   if (argument === flag) return { ready: true };
 
   if (!argument?.startsWith(`${flag}=`)) return { ready: false };
 
-  const carried = /^(\d{1,7}):(\d{1,7})$/.exec(argument.slice(flag.length + 1));
+  const value = argument.slice(flag.length + 1);
+  const carried = /^(\d{1,7}):(\d{1,7})$/.exec(value);
+  const spawnedAt = /^at(\d{13})$/.exec(value);
 
-  return carried
-    ? { ready: true, beforeExec: Number(carried[1]), shellMs: Number(carried[2]) }
-    : { ready: true };
+  if (carried) return { ready: true, beforeExec: Number(carried[1]), shellMs: Number(carried[2]) };
+
+  return spawnedAt ? { ready: true, spawnedAt: Number(spawnedAt[1]) } : { ready: true };
 };
 
 /** Whether `argument` is the ready flag, keeping the times it carries for the start's log. */
 export const takeReadyFlag = (flag: string, argument: string | undefined) => {
-  const { ready, beforeExec, shellMs } = parseReadyFlag(flag, argument);
+  const { ready, beforeExec, shellMs, spawnedAt } = parseReadyFlag(flag, argument);
 
   if (beforeExec !== undefined && shellMs !== undefined) {
     timing.beforeExec = beforeExec;
     timing.parts['login shell'] = shellMs;
   }
 
+  // A clock that moved backwards between the two reads counts as no time at all.
+  if (spawnedAt !== undefined) timing.spawned = Math.max(0, performance.timeOrigin - spawnedAt);
+
   return ready;
 };
 
-const describe = ({ parts: timed }: StartupTiming, name: Step | 'before exec', ms: number) => {
+const describe = (
+  { parts: timed }: StartupTiming,
+  name: Step | 'before exec' | 'process start',
+  ms: number,
+) => {
   const parts = (PARTS_OF[name] ?? []).flatMap((part) => {
     const value = timed[part];
 
@@ -134,7 +153,7 @@ const describe = ({ parts: timed }: StartupTiming, name: Step | 'before exec', m
 
 /** The start's total and each step's time, in milliseconds from process start. */
 export const startupSummary = (recorded: StartupTiming) => {
-  const before = recorded.beforeExec ?? 0;
+  const before = recorded.beforeExec ?? recorded.spawned ?? 0;
   let previous = 0;
 
   const steps = recorded.steps.map(([name, at]) => {
@@ -147,6 +166,7 @@ export const startupSummary = (recorded: StartupTiming) => {
 
   const phases = [
     ...(recorded.beforeExec === undefined ? [] : [describe(recorded, 'before exec', before)]),
+    ...(recorded.spawned === undefined ? [] : [describe(recorded, 'process start', before)]),
     ...steps,
   ];
 
