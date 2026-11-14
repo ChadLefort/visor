@@ -1,5 +1,6 @@
 package com.visor.frame.ui
 
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -412,6 +413,10 @@ class ActiveScreen(
   private val quickButton = ui.iconButton("settings", "Quick controls")
   // The screens shown so far, by name, for the log to tell a first show from another.
   private val seen = HashSet<String>()
+  // Whether the screen's cameras may stream, as last asked, and whether placing them waits.
+  private var camerasOn = false
+  private var camerasDue = false
+  private val camerasTurn = Runnable { placeCameras() }
 
   var screen = Screen()
     private set
@@ -583,11 +588,9 @@ class ActiveScreen(
     header.shown(!full)
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
-    for ((id, tabScreen) in screens) {
-      val visible = shownTab != null && id == tab && view.isShown
-      tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
-      tabScreen.shown(visible)
-    }
+    for ((id, tabScreen) in screens) tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
+    camerasOn = view.isShown
+    camerasSoon()
     light.view.shown(next.detail?.kind == DetailKind.LIGHT)
     climate.view.shown(next.detail?.kind == DetailKind.CLIMATE)
     vacuum.view.shown(next.detail?.kind == DetailKind.VACUUM)
@@ -616,7 +619,6 @@ class ActiveScreen(
         DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.WEATHER, DetailKind.SERVER -> Unit
       }
     }
-    camera.visible(next.detail?.kind == DetailKind.CAMERA && view.isShown)
     times?.built()
     // A card opening over the tab draws alone; the tab drew as it showed and with each update.
     val card = cardOver(next.detail?.kind)
@@ -633,9 +635,26 @@ class ActiveScreen(
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
   fun visible(shown: Boolean) {
+    camerasOn = shown
+    camerasSoon()
+  }
+
+  /**
+   * Starts and stops the cameras once the screen they follow is drawn, and the log has looked at
+   * it: making or dropping the camera's WebView takes the main thread for up to a second on the
+   * frame, which would otherwise hold the tab off the screen. Two frames on, then the next turn.
+   */
+  private fun camerasSoon() {
+    if (camerasDue) return
+    camerasDue = true
+    Choreographer.getInstance().postFrameCallback { Choreographer.getInstance().postFrameCallback { view.post(camerasTurn) } }
+  }
+
+  private fun placeCameras() {
+    camerasDue = false
     val tab = screen.tab
-    for ((id, tabScreen) in screens) tabScreen.shown(shown && id == tab && !fullDetail())
-    camera.visible(shown && screen.detail?.kind == DetailKind.CAMERA)
+    for ((id, tabScreen) in screens) tabScreen.shown(camerasOn && id == tab && !fullDetail())
+    camera.visible(camerasOn && screen.detail?.kind == DetailKind.CAMERA)
   }
 
   /** The tab or detail on screen now. */
