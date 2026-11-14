@@ -33,6 +33,7 @@ import { splashLinks, splashStyle } from '@/web/pwa/splash';
 import { DesktopHistory } from '@/web/router/DesktopHistory';
 import { useDesktopBridge } from '@/web/shared/desktop-bridge';
 import { useScrollActivity } from '@/web/shared/layout/useScrollActivity';
+import { useToastInset } from '@/web/shared/layout/useToastInset';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
 import { AppKeys } from '@/web/vim/LeaderKeys';
 import { useWindowLookSync } from '@/web/window-look/useWindowLook';
@@ -59,6 +60,7 @@ const RootPage = () => {
   useScrollActivity();
   useTabFocus();
   useVisualViewport();
+  useToastInset();
   useFrameInsets();
   useResume();
   useEffect(registerPwa, []);

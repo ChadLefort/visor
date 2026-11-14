@@ -10,7 +10,7 @@ Brief news about something the owner just did, or that happened in the backgroun
 - Icon at 18px: none for neutral, circle check in `green`, spinner in `teal`, info in `info`, triangle alert in `warning`, circle alert in `danger`.
 - Title `text-sm` at weight 500 in `text`; detail `text-sm` in `muted`. Text wraps and never truncates. With a detail line the icon, action and close line up with the title.
 - One action at most, as the teal text button, and a close icon button (`dim`) that is always there.
-- Top right on a wide screen, 16px under the top bar and 24px from the edge; across the foot of a phone with a 12px inset above the home indicator, 16px text and 44px targets, the action on its own row under a detail line. Newest nearest the edge, `space-2` apart, three at once.
+- Top right on a wide screen, 16px under the top bar and 24px from the edge; across the foot of a phone 12px above the home indicator, or above the bar pinned there (the composer or a save bar, which the app measures as `--toast-inset-bottom`), with 16px text and 44px targets, the action on its own row under a detail line. Newest nearest the edge, `space-2` apart, three at once.
 - Neutral and success stay 5 seconds, info 8; warning and error stay until closed or their action is used. Timers wait while the pointer or focus is on any toast.
 - A 150ms rise and fade in, none with reduced motion. Closing removes it at once.
 

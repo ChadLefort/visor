@@ -273,3 +273,75 @@ test('a conversation rests as one row and opens on a tap', async ({ page, openFi
   await tapAway(page);
   await expect(page.locator('.composer-wrap .composer-attach')).toBeHidden();
 });
+
+// How far the toast's bottom edge stays above the composer's top edge.
+const toastGap = async (page: Page) => {
+  const [raised, box] = await Promise.all([
+    page.locator('.toast').boundingBox(),
+    composer(page).boundingBox(),
+  ]);
+
+  return Math.round((box?.y ?? 0) - (raised?.y ?? 0) - (raised?.height ?? 0));
+};
+
+// Nothing covers the send button: a tap in its middle lands on it.
+const sendFree = (page: Page) =>
+  page.locator('.composer-wrap .send-button').evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+    return !!hit && button.contains(hit);
+  });
+
+test('a toast sits above the composer as it grows and the keyboard comes up', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
+  await expect(field(page)).toBeAttached();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await field(page).tap();
+  await page.keyboard.insertText('Ship the release');
+  await page.evaluate(() =>
+    Reflect.get(window, 'toast').error("Couldn't send your message", {
+      detail: 'The fixture refused it.',
+    }),
+  );
+  await expect(page.getByRole('alertdialog', { name: "Couldn't send your message" })).toBeVisible();
+  await expect.poll(() => toastGap(page)).toBe(12);
+  expect(await sendFree(page)).toBe(true);
+  await screenshot(page, 'toast-above-composer');
+
+  // A few more lines grow the composer upward, and the toast goes with it.
+  const before = (await composer(page).boundingBox())?.height ?? 0;
+
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.insertText('Then tell the team');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.insertText('And close the ticket');
+  await expect
+    .poll(async () => (await composer(page).boundingBox())?.height)
+    .toBeGreaterThan(before);
+  await expect.poll(() => toastGap(page)).toBe(12);
+  expect(await sendFree(page)).toBe(true);
+
+  // With the keyboard up, as the installed app sees it, both sit above it.
+  await page.setViewportSize({ width: 390, height: 420 });
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard');
+  await expect.poll(() => toastGap(page)).toBe(12);
+  expect(((await composer(page).boundingBox())?.y ?? 0) <= 420).toBe(true);
+  expect(await sendFree(page)).toBe(true);
+
+  // With no bar showing at the foot, the toast drops back to it.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await composer(page).evaluate((bar) => {
+    if (bar instanceof HTMLElement) bar.style.display = 'none';
+  });
+  await expect
+    .poll(async () => {
+      const box = await page.locator('.toast').boundingBox();
+
+      return Math.round(844 - (box?.y ?? 0) - (box?.height ?? 0));
+    })
+    .toBe(12);
+});
