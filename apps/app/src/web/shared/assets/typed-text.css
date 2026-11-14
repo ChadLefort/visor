@@ -18,7 +18,9 @@
   vertical-align: bottom;
   animation: typed-letters var(--typing) steps(var(--letters)) both;
 }
-.typed-text::after {
+/* The greeting's block caret, which a streaming reply's cursor shares (markdown.css). */
+.typed-text::after,
+.stream-cursor {
   content: '';
   display: inline-block;
   width: 0.55em;
@@ -26,6 +28,8 @@
   margin-left: 0.08em;
   vertical-align: -0.1em;
   background: var(--accent);
+}
+.typed-text::after {
   /* It follows the letters, then blinks twice after the last and goes, so a finished line keeps
      no caret. */
   animation:

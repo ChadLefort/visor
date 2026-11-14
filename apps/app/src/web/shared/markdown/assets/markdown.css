@@ -220,9 +220,10 @@
   font: 14px/1.6 var(--mono);
 }
 
-/* A streaming reply's words fade in as they arrive; only opacity moves, so it stays on the compositor. */
+/* A streaming reply's words fade in one after another as they arrive (each step staggers its own);
+   only opacity moves, so it stays on the compositor. */
 .stream-word {
-  animation: stream-word-in 360ms var(--ease-out) both;
+  animation: stream-word-in 550ms ease-out both;
 }
 
 @keyframes stream-word-in {
@@ -231,8 +232,42 @@
   }
 }
 
+/*
+ * The cursor after the newest word, in the greeting caret's shape and color (typed-text.css). It
+ * moves to a new element as the text grows, so the blink runs on the reply and the cursor reads
+ * it, keeping one steady beat however often it moves. It fades once the whole reply shows.
+ */
+@property --stream-cursor-on {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.stream-reply {
+  animation: stream-cursor-blink 1s steps(1, end) infinite;
+}
+
+.stream-cursor {
+  opacity: var(--stream-cursor-on);
+}
+
+[data-cursor-out] .stream-cursor {
+  opacity: 0;
+  transition: opacity 350ms ease-out;
+}
+
+@keyframes stream-cursor-blink {
+  50% {
+    --stream-cursor-on: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stream-word {
     animation: none;
+  }
+
+  .stream-cursor {
+    display: none;
   }
 }

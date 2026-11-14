@@ -15,8 +15,10 @@ import {
 import { CodeOutput } from './CodeOutput';
 import { InlineCode } from './FileReference';
 import { sanitizedHtml } from './html';
+import { CURSOR_MARK, withoutCursor } from './stream-cursor';
 import { parseOptions } from './syntax';
 
+import '@/web/shared/assets/typed-text.css';
 import './assets/markdown.css';
 
 /** What the mention syntax hands a chip: the `@` token or attached file, and the text as written. */
@@ -100,6 +102,15 @@ const COMPONENTS = {
 
 const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 
+/** The streaming reply's cursor, where its mark is: after the newest word, in that word's block. */
+export const StreamCursor = () => <span className="stream-cursor" aria-hidden="true" />;
+
+const word = (part: string, key: string) => (
+  <span key={key} className="stream-word">
+    {part}
+  </span>
+);
+
 /**
  * A streaming reply's text with each word in a span of its own. React keeps the spans already
  * there as the reply grows, so only the words that just arrived are new elements, and those fade
@@ -108,16 +119,14 @@ const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 const words = (children: React.ReactNode) =>
   Children.map(children, (child, index) =>
     typeof child === 'string'
-      ? child.split(/(\s+)/).map((part, at) =>
-          part.trim() ? (
-            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Words only ever append.
-            <span key={`${index}:${at}`} className="stream-word">
-              {part}
-            </span>
-          ) : (
-            part
-          ),
-        )
+      ? child.split(/(\s+)/).flatMap((part, at): React.ReactNode[] => {
+          if (!part.includes(CURSOR_MARK))
+            return part.trim() ? [word(part, `${index}:${at}`)] : [part];
+
+          const rest = withoutCursor(part);
+
+          return [...(rest ? [word(rest, `${index}:${at}`)] : []), <StreamCursor key="cursor" />];
+        })
       : child,
   );
 
@@ -148,8 +157,24 @@ const STREAMING_WORDS = {
     ]),
   ),
   a: ({ href, children }: React.ComponentProps<'a'>) => (
-    <MarkdownLink href={href}>{words(children)}</MarkdownLink>
+    <MarkdownLink href={href && withoutCursor(href)}>{words(children)}</MarkdownLink>
   ),
+  // The cursor goes after the code, so what's in it stays as written.
+  code: ({ className, children }: CodeProps) => {
+    const text = String(children);
+
+    if (!text.includes(CURSOR_MARK))
+      return <InlineCode className={className}>{children}</InlineCode>;
+
+    return (
+      <>
+        <InlineCode className={className && withoutCursor(className)}>
+          {withoutCursor(text)}
+        </InlineCode>
+        <StreamCursor />
+      </>
+    );
+  },
 };
 
 /** The blocks alone, so parts of one text can share a `markdown-body` and its spacing. */

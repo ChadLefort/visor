@@ -39,16 +39,6 @@
   background: var(--teal);
 }
 
-.cursor {
-  display: inline-block;
-  width: 5px;
-  height: 12px;
-  background: var(--teal);
-  margin-left: 4px;
-  vertical-align: middle;
-  animation: blink 1s step-end infinite;
-}
-
 .system-message {
   display: flex;
   gap: 8px;
@@ -91,12 +81,6 @@
   color: var(--dim);
   max-width: 300px;
   margin: auto;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
 }
 
 @media (max-width: 760px) {
