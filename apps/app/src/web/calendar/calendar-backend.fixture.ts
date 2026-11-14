@@ -24,6 +24,8 @@ export type CalendarBackendOptions = {
   google?: boolean;
   /** A reminder of each Visor event's own, which the month marks beside its title. */
   reminder?: Reminder;
+  /** Holds the events' read until it settles, to see the calendar while they load. */
+  held?: Promise<void>;
 };
 
 const BIRTHDAYS_CALENDAR = {
@@ -128,6 +130,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
 
     if (path === '/api/calendar/sources' && request.method === 'GET') {
       reads += 1;
+      await options.held;
 
       return options.failRead && reads === 1
         ? Response.json({ error: 'Fixture calendar unavailable' }, { status: 503 })

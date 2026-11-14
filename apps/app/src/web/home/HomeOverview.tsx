@@ -18,7 +18,10 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
 
   if (connected && isPending) return <WeatherBone />;
 
-  if (!connected || !data) return null;
+  if (!connected) return null;
+
+  // A home without a weather entity keeps the line its bone held, so nothing below moves up.
+  if (!data) return <p className="home-weather" aria-hidden="true" />;
 
   const { icon: Icon, words } = weatherCondition(data.condition);
 
@@ -38,7 +41,8 @@ const Summary: FC<SummaryProps> = ({ needs, next }) => {
     next && `Your next meeting is at ${next}.`,
   ].filter(Boolean);
 
-  if (!parts.length) return null;
+  // With nothing to say, it keeps the line its bone held, so the cards don't move up.
+  if (!parts.length) return <p className="home-summary" aria-hidden="true" />;
 
   return (
     <p className="home-summary">

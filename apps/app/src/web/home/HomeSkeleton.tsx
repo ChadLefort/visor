@@ -5,9 +5,11 @@ import type { FC, ReactNode } from 'react';
 import { QuickCaptureBone } from '@/web/todos/QuickCapture';
 import { VIEW_ICONS } from '@/web/views/view-icons';
 
+import { HOME_ROWS } from './home-rows';
 import { HomeCard } from './HomeCard';
 
-const ROWS = 3;
+// A card that's loaded holds a few bones while one source catches up.
+const ALONE_ROWS = 3;
 
 export const WeatherBone: FC = () => (
   <p className="home-weather" aria-hidden="true" data-skeleton="">
@@ -23,13 +25,16 @@ type CardBonesProps = {
   alone?: boolean;
 };
 
+// Home's skeleton fills each card with as many rows as it lists, so on a phone, where the cards
+// stack, the next card starts about where it will once they're filled. Side by side, home.css
+// shows three.
 const CardBones: FC<CardBonesProps> = ({ card, lead, alone }) => (
   <ul className="home-rows" aria-hidden="true" data-skeleton={alone ? '' : undefined}>
-    {range(ROWS).map((row) => (
+    {range(alone ? ALONE_ROWS : HOME_ROWS).map((row) => (
       <li key={row} className="home-row-bone" style={wave(card + row)}>
         {lead}
         <span className="home-row-text">
-          <Bone width={lineWidth(card * ROWS + row)} />
+          <Bone width={lineWidth(card * HOME_ROWS + row)} />
         </span>
       </li>
     ))}

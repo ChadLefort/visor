@@ -3,6 +3,7 @@ import { type Reminder, REMINDER_LABELS } from '@visor/shared/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import type { Cron } from '@visor/shared/crons';
 import { Button } from '@visor/ui/controls';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Bell, BellOff } from 'lucide-react';
@@ -72,6 +73,8 @@ type CalendarAgendaProps = {
   items: CalendarItem[];
   timeZone: string;
   onOpen: (item: CalendarItem) => void;
+  /** Still waiting on the events, so days hold bones rather than saying they're empty. */
+  loading?: boolean;
 };
 
 type CalendarAgendaItemProps = Pick<CalendarAgendaProps, 'timeZone' | 'onOpen'> & {
@@ -119,9 +122,37 @@ const longDay = (day: CalendarDate, timeZone: string) =>
     .toDate(timeZone)
     .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone });
 
+const AGENDA_BONES = 3;
+
+// A day's events before they've come in, in the agenda items' own shape.
+const CalendarAgendaBones: FC = () => (
+  <ul {...skeleton('Loading events')}>
+    {range(AGENDA_BONES).map((row) => (
+      <li key={row} style={wave(row)}>
+        <span className="calendar-agenda-item">
+          <span className="calendar-item-symbol">
+            <Bone width={18} height={18} className="bone-round" />
+          </span>
+          <span className="calendar-item-copy">
+            <Bone width={lineWidth(row)} />
+            <Bone width="40%" />
+          </span>
+          <Bone width="4em" />
+        </span>
+      </li>
+    ))}
+  </ul>
+);
+
 type CalendarAgendaDayProps = Omit<CalendarAgendaProps, 'days'> & { day: CalendarDate };
 
-const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({ day, items, timeZone, onOpen }) => {
+const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({
+  day,
+  items,
+  timeZone,
+  onOpen,
+  loading,
+}) => {
   const entries = items.filter((item) => item.day === day.toString());
   const label = longDay(day, timeZone);
   const isToday = day.compare(today(timeZone)) === 0;
@@ -130,14 +161,16 @@ const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({ day, items, timeZone, o
     <section
       className="calendar-agenda-day"
       aria-label={label}
-      data-empty={entries.length === 0 || undefined}
+      data-empty={(!loading && entries.length === 0) || undefined}
       data-today={isToday || undefined}
     >
       <h2>
         {isToday && <span>Today</span>}
         <time dateTime={day.toString()}>{label}</time>
       </h2>
-      {entries.length ? (
+      {loading ? (
+        <CalendarAgendaBones />
+      ) : entries.length ? (
         <ul>
           {entries.map((item) => (
             <CalendarAgendaItem key={item.id} item={item} timeZone={timeZone} onOpen={onOpen} />
@@ -154,6 +187,7 @@ const CalendarAgenda: FC<CalendarAgendaProps> = ({ days, ...agenda }) => (
   // The day panel beside the grid, or the agenda's days: a pane whose events j and k step through.
   <div className="calendar-agenda" {...{ [VIM.pane]: true, [VIM.list]: true }}>
     {days.length > 1 &&
+      !agenda.loading &&
       !agenda.items.some((item) => days.some((day) => item.day === day.toString())) && (
         <p className="calendar-empty">Nothing planned for these {days.length} days.</p>
       )}
@@ -176,6 +210,8 @@ type CalendarViewProps = {
   calendars: CalendarInfo[];
   /** The crons the filter offers. */
   schedules: Cron[];
+  /** Still waiting on the events. */
+  loading?: boolean;
 };
 
 type CalendarDayChipProps = { item: CalendarItem; timeZone: string; overflow: boolean };
@@ -337,9 +373,9 @@ const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone
   );
 };
 
-type CalendarWeekProps = CalendarDayGridProps & Pick<CalendarAgendaProps, 'onOpen'>;
+type CalendarWeekProps = CalendarDayGridProps & Pick<CalendarAgendaProps, 'onOpen' | 'loading'>;
 
-const CalendarWeek: FC<CalendarWeekProps> = ({ onOpen, ...grid }) => {
+const CalendarWeek: FC<CalendarWeekProps> = ({ onOpen, loading, ...grid }) => {
   const range = calendarRange(grid.date, 'week');
 
   return (
@@ -354,6 +390,7 @@ const CalendarWeek: FC<CalendarWeekProps> = ({ onOpen, ...grid }) => {
           items={grid.items}
           timeZone={grid.timeZone}
           onOpen={onOpen}
+          loading={loading}
         />
       </div>
     </div>
@@ -366,14 +403,21 @@ export const CalendarView: FC<CalendarViewProps> = ({
   onCreate,
   calendars,
   schedules,
+  loading,
   ...props
 }) => {
   const mobile = useIsMobile();
   const hidden = useStore(layout, (state) => state.calendarDayHidden);
   const { date, view } = props;
   const range = calendarRange(date, view);
-  // The month and week sit beside, or on phones above, the chosen day's list.
-  const days = view === 'agenda' ? daysInRange(range.start, range.end) : [date];
+
+  // The month and week sit beside, or on phones above, the chosen day's list. A loading agenda
+  // holds only its first day, so the days after it arrive below rather than push in.
+  const days =
+    view === 'agenda'
+      ? daysInRange(range.start, range.end).slice(0, loading ? 1 : undefined)
+      : [date];
+
   // Only the panel beside them folds away; phones keep it below and the agenda is all days.
   const dayHidden = hidden && !mobile && view !== 'agenda';
 
@@ -393,7 +437,7 @@ export const CalendarView: FC<CalendarViewProps> = ({
         onDayHidden={(next) => setFold('calendarDayHidden', next)}
       />
       <div className="calendar-content" data-view={view} data-day-hidden={dayHidden || undefined}>
-        {view === 'week' && <CalendarWeek {...props} onOpen={onOpen} />}
+        {view === 'week' && <CalendarWeek {...props} onOpen={onOpen} loading={loading} />}
         {view === 'month' && <CalendarDayGrid {...props} />}
         {!dayHidden && (
           <CalendarAgenda
@@ -401,6 +445,7 @@ export const CalendarView: FC<CalendarViewProps> = ({
             items={props.items}
             timeZone={props.timeZone}
             onOpen={onOpen}
+            loading={loading}
           />
         )}
       </div>

@@ -4,6 +4,7 @@ import { ChevronRight, ClipboardList, Cpu, MessageSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
+import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
 
 import './assets/composer.css';
 import './assets/messages.css';
@@ -75,11 +76,7 @@ const ComposerSkeleton = () => (
       </div>
       <div className="composer-toolbar">
         <Bone width={36} height={36} className="bone-box" />
-        <div className="runtime-statusline-container composer-skeleton-status">
-          <Bone width={120} />
-          <Bone width={56} />
-          <Bone width={150} />
-        </div>
+        <StatuslineSkeleton />
         <Bone width={36} height={36} className="bone-box" />
       </div>
     </div>

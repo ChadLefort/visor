@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { preloadable } from '@visor/ui/preloadable';
 
 import { snapshotOptions } from '@/web/data/snapshots';
+import { availableModelCatalogOptions, chatAgentOptions } from '@/web/runs/model/queries';
 
 // A conversation, its details and a new chat bring the composer's editor and the Markdown
 // renderer, which the board, Code and the other panels never show. Each view's route brings what it
@@ -26,7 +27,21 @@ export const preloadNewChat = async () => {
   await NewChat.preload();
 };
 
-type ItemLoad = { context: { queryClient: QueryClient }; params: { key: string } };
+type RouteLoad = { context: { queryClient: QueryClient } };
+
+/**
+ * The new chat's route: its code, and the reads its status line shows, start with the route. A
+ * phone's resting composer opens for a limit warning, so it knows from its first paint rather than
+ * growing up the page when the warning lands.
+ */
+export const preloadNewChatRoute = ({ context }: RouteLoad) => {
+  void context.queryClient.prefetchQuery(availableModelCatalogOptions);
+  void context.queryClient.prefetchQuery(chatAgentOptions());
+
+  return preloadNewChat();
+};
+
+type ItemLoad = RouteLoad & { params: { key: string } };
 
 /**
  * A chat's or ticket's route: its conversation's code, and its read, start with the route, before
