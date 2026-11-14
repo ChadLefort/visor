@@ -127,7 +127,7 @@ it('shows the first message and the turn starting as soon as it is sent, until t
 
   // The splash gives way to the message as the chat will show it, with the usual status.
   expect(screen.getByText('Force push now')).toBeTruthy();
-  expect(working()?.textContent).toContain('waiting for the model');
+  expect(working()?.textContent).toContain('thinking');
   expect(page.text()).not.toContain('Force push now');
 
   page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));

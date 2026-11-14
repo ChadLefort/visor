@@ -89,12 +89,11 @@ export const ModelCatalogSchema = z
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 
 export const ConversationSnapshotSchema = z.object({
-  /** The turn in progress: since when, whether the model is thinking, and when it retries next. */
+  /** The turn in progress: since when, and when it retries next. */
   responseActivity: z.optional(
     z.object({
       id: z.string().check(z.minLength(1)),
       since: z.optional(z.string()),
-      thinking: z.optional(z.literal(true)),
       retryAt: z.optional(z.string()),
     }),
   ),

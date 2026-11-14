@@ -34,7 +34,7 @@ Closing the browser or desktop app doesn't stop backend work. Use `backend:stop`
 
 Development logs go to the terminal. A backend running in the background writes to `backend.log` in the profile folder, whether the desktop app, `backend:start`, a login agent or `setup --service` started it. The service journal holds only the start command's output.
 
-After the log passes 10 MB, Visor keeps one older copy as `backend.log.1`. The default level is `info`. Set `VISOR_LOG_LEVEL` in your shell profile to `debug`, `info`, `warning` or `error`. Debug logging includes each API request's method, path, status and time.
+After the log passes 10 MB, Visor keeps one older copy as `backend.log.1`. The default level is `info`. Set `VISOR_LOG_LEVEL` in your shell profile to `debug`, `info`, `warning` or `error`. Debug logging includes each API request's method, path, status and time, and for each model response how long it waited for the model, thought and took to write its text, and how that text reached each open conversation: how many times it grew, the largest step and how many updates carried it. These are numbers only, never what the model wrote.
 
 ## Change or recover the password
 

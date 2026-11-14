@@ -11,6 +11,7 @@ import {
   type ApplicationModelsOptions,
   createApplicationModels,
 } from '@/server/models/model-runtime';
+import { logResponsePhases } from '@/server/models/response-phases';
 import { guardStalls } from '@/server/models/stall-guard';
 import type { Config } from '@/server/runtime/config';
 
@@ -169,10 +170,11 @@ export type ApplicationModelState = Awaited<ReturnType<typeof createApplicationM
  * The models the Harness streams from. Each layer changes only `streamSimple` and passes the rest
  * through, from the outside in:
  *
- * 1. The stall guard ends a stream whose fetch goes quiet, around everything else the stream does.
- * 2. The image gate drops `generate_image` from a request while no image login exists.
- * 3. Fast mode asks for the fast tier on the payload of a fast conversation's request.
- * 4. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
+ * 1. The phase log times each response from its request, around everything else.
+ * 2. The stall guard ends a stream whose fetch goes quiet, around everything else the stream does.
+ * 3. The image gate drops `generate_image` from a request while no image login exists.
+ * 4. Fast mode asks for the fast tier on the payload of a fast conversation's request.
+ * 5. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
  */
 export const harnessModels = (state: ApplicationModelState, fast: Pick<FastMode, 'models'>) =>
-  guardStalls(gateImageTool(fast.models(state.runtimeModels)));
+  logResponsePhases(guardStalls(gateImageTool(fast.models(state.runtimeModels))));
