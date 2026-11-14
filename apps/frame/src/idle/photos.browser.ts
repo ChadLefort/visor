@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
 import { moveTouches } from '@visor/testing/browser-touch.fixture';
 
-import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
+import { expect, FRAME_SCREEN, pauseClock, photoShown, test } from '../testing/frame.fixture';
 import { fixturePhotos, fixtureVoice } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
@@ -77,6 +77,25 @@ test('changes photo on a sideways swipe and opens the dashboard on a tap', async
 
   await page.getByRole('button', { name: 'Show today' }).tap();
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+});
+
+test('keeps a photo up as the minute turns, and changes it when its time is up', async ({
+  page,
+  frame,
+  openFrame,
+}) => {
+  // Noon where the tests run, so the night clock stays away; the minute turns 55 s in.
+  await page.clock.install({ time: new Date('2026-11-11T12:00:05') });
+  frame.push('photos', fixturePhotos(90));
+  await openFrame();
+  await photoShown(page);
+  await expect.poll(() => front(page)).toEqual([{ id: 'one', fit: 'cover' }]);
+  await pauseClock(page);
+
+  // In steps, so the page renders the new minute before the photo's time is up.
+  for (let step = 0; step < 9; step++) await page.clock.runFor(10_000);
+
+  await expect.poll(() => front(page)).toEqual([{ id: 'two', fit: 'cover' }]);
 });
 
 /** Where each photo on the front slide sits in its box, as `object-position`. */

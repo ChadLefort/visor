@@ -110,12 +110,7 @@ export const Idle = ({ onWake }: { onWake: () => void }) => {
         <NightClock minute={minute} />
       ) : (
         <>
-          <Photos
-            fit={photoFit}
-            onSlideshow={(current) => {
-              slideshow.current = current;
-            }}
-          />
+          <Photos fit={photoFit} slideshowRef={slideshow} />
           {widgets && <widgets.Widgets />}
         </>
       )}
