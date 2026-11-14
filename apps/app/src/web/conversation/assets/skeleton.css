@@ -1,0 +1,30 @@
+/* What the conversation's skeleton adds to the real classes it's built from. */
+
+/* The stage banner's button, at the size of the button that starts a stage. */
+.bone.stage-skeleton-button {
+  width: 135px;
+  height: var(--control-height);
+  margin-block: 0;
+}
+
+/* The title's bone has no words to sit on the row's baseline, so the row centres it on the links
+   instead, which is where the words' line lands. */
+.run-header-skeleton .run-heading-row {
+  align-items: center;
+}
+
+/* Holds the row a stage's badge takes, without saying which stage has one or widening its stage. */
+.stage-state-reserved {
+  width: 0;
+  padding-inline: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Phones keep the details and the menu at the heading's end, as the real toolbar does. */
+@media (max-width: 760px) {
+  .conversation-skeleton-toolbar .run-toolbar-tools,
+  .conversation-skeleton-toolbar .conversation-skeleton-focus {
+    display: none;
+  }
+}
