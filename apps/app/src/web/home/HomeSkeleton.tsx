@@ -26,8 +26,8 @@ type CardBonesProps = {
 };
 
 // Home's skeleton fills each card with as many rows as it lists, so on a phone, where the cards
-// stack, the next card starts about where it will once they're filled. Side by side, home.css
-// shows three.
+// stack, the next card starts about where it will once they're filled. Side by side, home.css gives
+// every card the same height, loading or not.
 const CardBones: FC<CardBonesProps> = ({ card, lead, alone }) => (
   <ul className="home-rows" aria-hidden="true" data-skeleton={alone ? '' : undefined}>
     {range(alone ? ALONE_ROWS : HOME_ROWS).map((row) => (

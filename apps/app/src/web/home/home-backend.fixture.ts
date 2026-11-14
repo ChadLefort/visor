@@ -79,7 +79,7 @@ const seed = (
         { ...todo, id: 'todo-someday', title: 'Sort the garage' },
         ...extra,
       ]
-    : [],
+    : extra,
   ...(homeAssistant ? { homeAssistant: { connected: true } } : {}),
 });
 
@@ -140,7 +140,7 @@ export const homeBackend = ({
   /** Holds the linked instances' answer, which is then GLaDOS's items, or none without `linked`. */
   linkedHeld?: Promise<void>;
   extra?: Todo[];
-  /** No tickets, events or to-dos, so nothing needs the owner. */
+  /** No tickets, events or to-dos but `extra`, so nothing else needs the owner. */
   quiet?: boolean;
   /** GLaDOS's items waiting on the owner beside this instance's. */
   linked?: boolean;

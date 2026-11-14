@@ -348,19 +348,21 @@ for (const width of [1440, 390])
     }
   });
 
-// On a desktop an empty To-dos card is a few pixels past the cards' room, so the quiet case is a phone's.
-for (const [width, quiet] of [
-  [1440, false],
-  [390, true],
-] as const)
-  test(`keeps the weather line's place without a weather entity${quiet ? ", and the summary's with nothing to say" : ''}, so nothing moves up, at ${width}px`, async ({
+for (const width of [1440, 390])
+  test(`keeps the weather line's place without a weather entity, and the summary's with nothing to say, so nothing moves up, at ${width}px`, async ({
     page,
     openFixture,
   }) => {
     const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
     try {
-      await open(page, openFixture, { homeAssistant: true, weather: false, quiet, width, held });
+      await open(page, openFixture, {
+        homeAssistant: true,
+        weather: false,
+        quiet: true,
+        width,
+        held,
+      });
       await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
 
       const loading = await boxes(page);
@@ -373,6 +375,69 @@ for (const [width, quiet] of [
       release();
     }
   });
+
+// Five overdue to-dos whose titles leave no room for their detail beside them, so Needs you is full
+// of its tallest rows: a title over a detail.
+const fullNeeds = Array.from({ length: 5 }, (_, index) => ({
+  ...todo,
+  id: `todo-long-${index}`,
+  title: `Renew the passport before the summer trip, reminder ${index + 1}`,
+  dueAt: new Date(Date.now() - (10 + index) * MINUTE).toISOString(),
+}));
+
+// The greeting, and each card's place and size, to the pixel.
+const block = (page: Page) =>
+  page.evaluate(() =>
+    ['.new-chat-splash h1', '.home-card'].flatMap((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round);
+      }),
+    ),
+  );
+
+for (const width of [1440, 1024])
+  for (const full of [true, false])
+    test(`side by side, the cards keep one height from loading to ${full ? 'five two-line rows' : 'no rows'}, so the block never moves, at ${width}px`, async ({
+      page,
+      openFixture,
+    }) => {
+      const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+      try {
+        await open(page, openFixture, {
+          width,
+          held,
+          quiet: true,
+          extra: full ? fullNeeds : [],
+        });
+        await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+        const loading = await block(page);
+
+        release();
+        await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+
+        const rows = page.locator('.home-card:first-child .home-rows > li');
+
+        if (full) {
+          await expect(rows).toHaveCount(5);
+          expect((await needsYouRows(page)).every((row) => row.wrapped)).toBe(true);
+        } else await expect(page.getByText('All clear')).toBeVisible();
+
+        expect(await block(page)).toEqual(loading);
+        // Whatever they hold fits inside them.
+        expect(
+          await page
+            .locator('.home-card')
+            .evaluateAll((cards) => cards.every((card) => card.scrollHeight <= card.clientHeight)),
+        ).toBe(true);
+      } finally {
+        release();
+      }
+    });
 
 const EMPTY = ['All clear', 'Free for the rest of today', 'Nothing to do'];
 

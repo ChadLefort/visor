@@ -1,7 +1,9 @@
 .home-weather,
 .home-summary {
-  max-width: 52ch;
+  /* A fixed width rather than the words', so a line's box is the same loading or loaded. */
+  width: min(100%, 52ch);
   margin: 0;
+  text-align: center;
   color: var(--muted);
   /* Whole pixels, so a line's skeleton and its words are the same height and nothing below moves. */
   line-height: round(up, 1.6em, 1px);
@@ -13,13 +15,18 @@
   min-height: round(up, 1.6em, 1px);
 }
 .home-weather {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
 }
 .home-weather > svg {
   flex-shrink: 0;
   color: var(--yellow);
+}
+/* The summary's bone sits centred, where its words will. */
+.home-summary > .bone {
+  margin-inline: auto;
 }
 /* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
 .home-summary > svg {
@@ -250,14 +257,24 @@
 .home-card .todo-capture {
   margin-top: auto;
 }
-/* Side by side, each card has room for HOME_ROWS rows, so a row of them lines up whatever they hold. */
+/*
+ * Side by side, every card is the height of a full Needs you: its header, then HOME_ROWS rows of a
+ * title over a detail, the tallest a row gets. Loading, full or empty, the cards and everything
+ * centred above them stay put. The rows are 6px padding around the title's line (1lh) and the
+ * detail's (text-xs at the body's 1.55), with the list's gaps between.
+ */
 @media (min-width: 761px) {
   .home-card {
-    min-height: 18rem;
+    height: calc(
+      2 * (var(--space-5) + 1px) + 1lh + var(--space-3) + 5 * (12px + 1lh + var(--text-xs) * 1.55) +
+        4 * var(--space-1)
+    );
   }
-  /* That room holds the skeleton too, so three bones a card say it's loading without outgrowing it. */
-  .home-rows .home-row-bone:nth-child(n + 4) {
-    display: none;
+  /* So a detail takes one line under its title at most, and five rows always fit. */
+  .home-row-meta.needs-you-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 /* A loading row is as tall as a real one. */

@@ -18,10 +18,9 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
 
   if (connected && isPending) return <WeatherBone />;
 
-  if (!connected) return null;
-
-  // A home without a weather entity keeps the line its bone held, so nothing below moves up.
-  if (!data) return <p className="home-weather" aria-hidden="true" />;
+  // Without Home Assistant, or a weather entity, it keeps the line its bone held: the skeleton
+  // can't know which homes have weather, and nothing below should move up when it finds out.
+  if (!connected || !data) return <p className="home-weather" aria-hidden="true" />;
 
   const { icon: Icon, words } = weatherCondition(data.condition);
 

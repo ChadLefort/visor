@@ -127,8 +127,13 @@
 .sidebar-priority:empty {
   display: none;
 }
-.sidebar-priority > .ticket-heading:first-child {
+.sidebar-priority > .ticket-heading:first-child,
+.sidebar-priority > .sidebar-list-skeleton:first-child > .ticket-heading:first-child {
   margin-top: 0;
+}
+/* Laid out as the real Needs you is, straight in the block, so its margins add up the same. */
+.sidebar-priority > .sidebar-list-skeleton {
+  display: block;
 }
 .sidebar-route-content {
   display: flex;

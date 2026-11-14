@@ -276,7 +276,10 @@
 .connection-state {
   display: inline-flex;
   align-items: center;
+  /* As wide as "Connecting..." whichever it says, so the actions beside it hold still as it connects. */
+  justify-content: flex-end;
   gap: 6px;
+  min-width: 14ch;
   font-size: 10px;
   color: var(--yellow);
 }
@@ -343,8 +346,15 @@ button.summary-badge[data-pressed] {
 }
 
 .workspace-summary strong {
+  /* Room for two digits from the first paint, so the count landing never widens the chip. */
+  min-width: 2ch;
   color: var(--text);
   font: 500 var(--text-sm) var(--mono);
+  text-align: center;
+}
+
+.summary-badge-plural[data-hidden] {
+  visibility: hidden;
 }
 
 .workspace-summary time {
@@ -785,7 +795,7 @@ button.summary-badge[data-pressed] {
   transition: transform 120ms ease;
 }
 
-.ticket-heading-toggle[aria-expanded='true'] .ticket-heading-chevron {
+.ticket-heading-toggle:is([aria-expanded='true'], [data-expanded]) .ticket-heading-chevron {
   transform: rotate(90deg);
 }
 
