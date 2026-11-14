@@ -630,6 +630,12 @@ export const FRAME_PHOTO_ORDERS = [
   { id: 'random', label: 'Random' },
 ] as const satisfies readonly { id: FramePhotoOrder; label: string }[];
 
+/**
+ * Where to keep a photo when it's cropped and nothing better is known: centered across and a little
+ * above the middle, where a subject usually sits.
+ */
+export const FRAME_PHOTO_FOCUS = [0.5, 0.4] as const satisfies readonly [number, number];
+
 export const FramePhotosSchema = z.object({
   /** The source's name: the album's, or "Recent photos". */
   album: z.optional(text),
@@ -640,7 +646,10 @@ export const FramePhotosSchema = z.object({
     .array(
       z.object({
         id,
-        /** Where the photo's faces are, as `[x, y]` shares of its width and height, for a crop. */
+        /**
+         * Where to keep the photo when it's cropped, as `[x, y]` shares of its width and height: its
+         * faces, its subject, or `FRAME_PHOTO_FOCUS`. Absent while Visor is still looking.
+         */
         focus: z.optional(z.tuple([share, share])),
       }),
     )

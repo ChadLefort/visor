@@ -10,6 +10,7 @@ import { createImmichClient, type ImmichPhoto, ImmichSearchRefusedError } from '
 import { applyImmichUpdate, createImmichConfigStore } from './config';
 import { createFaceCache } from './faces';
 import { createPhotoCache } from './photos';
+import { subjectFocus } from './subject';
 
 export type ImmichOptions = {
   row: SecretRow;
@@ -26,12 +27,17 @@ export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
   const config = createImmichConfigStore(row);
   const client = createImmichClient(config.read, fetch);
   const photos = createPhotoCache({ folder, preview: client.preview });
-  const faces = createFaceCache({ folder, client });
+
+  const faces = createFaceCache({
+    folder,
+    client,
+    subject: async (assetId, signal) => subjectFocus(await client.thumbnail(assetId, signal)),
+  });
 
   let searchRefused = false;
 
-  // The photos, each with the focus of its faces when Immich found any, so a cropped photo keeps
-  // the people in it. A key that can't search is remembered, to say so in Settings.
+  // The photos, each with where to keep it when it's cropped: its faces when Immich found any, else
+  // its subject. A key that can't search is remembered, to say so in Settings.
   const withFocus = async (listing: Promise<ImmichPhoto[]>) => {
     const listed = await listing.catch((error: unknown) => {
       searchRefused = error instanceof ImmichSearchRefusedError;
@@ -49,11 +55,20 @@ export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
     });
   };
 
+  // Whether the key may say where faces are, tried on one photo so Settings can say so at once.
+  const probeFaces = async () => {
+    const photo = await client.sample().catch(() => undefined);
+
+    if (photo) await faces.probe(photo.id);
+  };
+
   const check = async (): Promise<ImmichStatus | undefined> => {
     if (!(await client.configured())) return undefined;
 
     try {
-      return { connected: true, albums: (await client.albums()).length };
+      const [albums] = await Promise.all([client.albums(), probeFaces()]);
+
+      return { connected: true, albums: albums.length };
     } catch (error) {
       return {
         connected: false,
@@ -88,11 +103,13 @@ export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
     },
     albums: client.albums,
     facesRefused: faces.refused,
+    /** Once the focus being worked out behind the photo lists is done. */
+    settled: faces.settled,
     /** Whether Immich last refused to search the library, for want of `asset.read`. */
     searchRefused: () => searchRefused,
-    /** An album's photos in order, each with its faces' focus. */
+    /** An album's photos in order, each with its focus. */
     assets: (albumId: string, signal?: AbortSignal) => withFocus(client.assets(albumId, signal)),
-    /** The library's newest photos, newest first, each with its faces' focus. */
+    /** The library's newest photos, newest first, each with its focus. */
     recent: (signal?: AbortSignal) => withFocus(client.recent(signal)),
     /**
      * A JPEG at most 1280 wide with a strong ETag and immutable caching, read from disk after the

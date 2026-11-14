@@ -18,6 +18,8 @@ const SEARCH_PAGE = 250;
 // The frame's cap fits in two pages; a few more allow for pages Immich fills short.
 const SEARCH_PAGES = 6;
 const PREVIEW_BYTES = 12 * 1024 * 1024;
+// Immich's thumbnails are about 250 pixels on their long side.
+const THUMBNAIL_BYTES = 2 * 1024 * 1024;
 
 const AlbumsSchema = z.array(
   z.object({ id: z.string(), albumName: z.string(), assetCount: z.number().optional() }),
@@ -38,6 +40,8 @@ const SearchSchema = z.object({
         // As shown, after its EXIF orientation.
         width: z.number().nullable().optional(),
         height: z.number().nullable().optional(),
+        // Changes when the photo's thumbnail does, as when the photo is edited.
+        thumbhash: z.string().max(200).nullable().optional(),
       }),
     ),
     nextPage: z.string().nullable().optional(),
@@ -64,8 +68,11 @@ const AssetSchema = z.object({
   exifInfo: z.object({ orientation: z.string().nullable().optional() }).nullable().optional(),
 });
 
-/** An album photo, and its size as shown when Immich knows it. */
-export type ImmichPhoto = { id: string; width?: number; height?: number };
+/**
+ * An album photo, its size as shown when Immich knows it, and a hash of its thumbnail that changes
+ * when the photo does.
+ */
+export type ImmichPhoto = { id: string; width?: number; height?: number; thumbhash?: string };
 
 /** Immich refused the key a permission it needs. */
 export class ImmichForbiddenError extends RequestError {
@@ -80,6 +87,13 @@ export class ImmichForbiddenError extends RequestError {
 export class ImmichSearchRefusedError extends ImmichForbiddenError {
   constructor() {
     super('The Immich API key needs the asset.read permission to list photos.');
+  }
+}
+
+/** Immich refused to say where a photo's faces are: the key lacks `face.read`. */
+export class ImmichFacesRefusedError extends ImmichForbiddenError {
+  constructor() {
+    super('The Immich API key needs the face.read permission to find faces.');
   }
 }
 
@@ -138,7 +152,12 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
   // Search's photos a page at a time, without videos or what's trashed, archived or hidden, up to
   // `limit`. `type`, `page` and `order` work from Immich 1 to 3; Immich 3.2 deprecated them for
   // `filter`.
-  const search = async (filter: object, limit: number, signal?: AbortSignal) => {
+  const search = async (
+    filter: object,
+    limit: number,
+    signal?: AbortSignal,
+    size = SEARCH_PAGE,
+  ) => {
     const photos: ImmichPhoto[] = [];
     let page = 1;
 
@@ -146,7 +165,7 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
       const { assets } = await json('/api/search/metadata', SearchSchema, SEARCH_BYTES, signal, {
         ...filter,
         type: 'IMAGE',
-        size: SEARCH_PAGE,
+        size,
         page,
       }).catch((error: unknown) => {
         throw error instanceof ImmichForbiddenError ? new ImmichSearchRefusedError() : error;
@@ -164,6 +183,7 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
             id: asset.id,
             ...(asset.width ? { width: asset.width } : {}),
             ...(asset.height ? { height: asset.height } : {}),
+            ...(asset.thumbhash ? { thumbhash: asset.thumbhash } : {}),
           });
 
       page = Number(assets.nextPage ?? 0);
@@ -172,7 +192,18 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
     return photos.slice(0, limit);
   };
 
-  return { request, json, search };
+  // One of a photo's sizes as Immich made it, at most `limit` bytes.
+  const image = async (assetId: string, size: string, limit: number, signal?: AbortSignal) => {
+    const path = `/api/assets/${requireImmichId(assetId)}/thumbnail?size=${size}`;
+    const answer = await request(path, signal);
+
+    return answer.bytes(
+      limit,
+      () => new RequestError('unavailable', 'Immich sent a photo that was too big or too slow.'),
+    );
+  };
+
+  return { json, search, image };
 };
 
 /** Immich's API, read with the saved key, never reading or waiting longer than each call allows. */
@@ -180,7 +211,7 @@ export const createImmichClient = (
   config: () => Promise<ImmichConfig>,
   fetchImpl: typeof fetch = fetch,
 ) => {
-  const { request, json, search } = createImmichTransport(config, fetchImpl);
+  const { json, search, image } = createImmichTransport(config, fetchImpl);
 
   return {
     configured: async () => {
@@ -216,9 +247,18 @@ export const createImmichClient = (
         FRAME_RECENT_PHOTOS,
         signal,
       ),
+    /** The newest photo on the timeline, if any, to try a permission on. */
+    sample: async (signal?: AbortSignal) =>
+      (
+        await search({ visibility: 'timeline', withDeleted: false, order: 'desc' }, 1, signal, 5)
+      )[0],
     /** The faces Immich found in a photo, which needs the key's `face.read` permission. */
     faces: (assetId: string, signal?: AbortSignal) =>
-      json(`/api/faces?id=${requireImmichId(assetId)}`, FacesSchema, FACES_BYTES, signal),
+      json(`/api/faces?id=${requireImmichId(assetId)}`, FacesSchema, FACES_BYTES, signal).catch(
+        (error: unknown) => {
+          throw error instanceof ImmichForbiddenError ? new ImmichFacesRefusedError() : error;
+        },
+      ),
     /** A photo's EXIF orientation, 1 to 8, when it has one. */
     orientation: async (assetId: string, signal?: AbortSignal) => {
       const path = `/api/assets/${requireImmichId(assetId)}`;
@@ -230,15 +270,11 @@ export const createImmichClient = (
         : undefined;
     },
     /** A photo's `preview` size, about 1440 pixels on its long side. */
-    preview: async (assetId: string, signal?: AbortSignal) => {
-      const path = `/api/assets/${requireImmichId(assetId)}/thumbnail?size=preview`;
-      const answer = await request(path, signal);
-
-      return answer.bytes(
-        PREVIEW_BYTES,
-        () => new RequestError('unavailable', 'Immich sent a photo that was too big or too slow.'),
-      );
-    },
+    preview: (assetId: string, signal?: AbortSignal) =>
+      image(assetId, 'preview', PREVIEW_BYTES, signal),
+    /** A photo's `thumbnail` size, about 250 pixels on its long side. */
+    thumbnail: (assetId: string, signal?: AbortSignal) =>
+      image(assetId, 'thumbnail', THUMBNAIL_BYTES, signal),
   };
 };
 
