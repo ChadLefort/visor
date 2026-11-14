@@ -17,6 +17,7 @@
     "bench:micro": "bun src/build/bench/cli.ts micro",
     "bench:nightly": "bun src/build/bench/nightly.ts",
     "bench:report": "bun src/build/bench/cli.ts report",
+    "bench:shift": "bun src/build/bench/shift-audit.ts",
     "build": "bun --bun vite build --configLoader native && bun src/build/frame-page.ts",
     "start": "bun serve.ts",
     "setup": "bun src/build/setup.ts",

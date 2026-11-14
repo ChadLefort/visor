@@ -38,6 +38,7 @@ mock.module('./browser', () => ({
   measureGrowth: async () => [],
   measureStreaming: async () => [],
 }));
+mock.module('./shift', () => ({ measureShift: async () => [] }));
 mock.module('./server', () => ({
   seeded: async () => {},
   settle: async () => {},

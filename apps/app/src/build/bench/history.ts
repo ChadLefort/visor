@@ -34,7 +34,7 @@ export const historyValue = (value: number, unit: string) => {
 
   if (unit === 'KB/min' || unit === 'MB') return `${value.toFixed(1)} ${unit}`;
 
-  if (unit === 'ms' || unit === 'µs' || unit === '/s' || unit === 'count')
+  if (unit === 'ms' || unit === 'µs' || unit === '/s' || unit === 'count' || unit === 'score')
     return formatValue(value, unit);
 
   return String(value);

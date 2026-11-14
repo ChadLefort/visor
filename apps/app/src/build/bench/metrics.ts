@@ -12,13 +12,14 @@ export const GROUPS = {
   backend: ['backend: '],
   server: ['server: ', 'render: '],
   loads: ['load: '],
+  shift: ['shift: '],
   stream: ['stream: '],
   idle: ['idle: '],
 } as const;
 
 export type Group = keyof typeof GROUPS;
 
-type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s';
+type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score';
 
 /**
  * Each kind of measurement, its unit, and how much worse it may get before a comparison calls it
@@ -52,6 +53,10 @@ const KINDS = {
   // React batches a stream's updates a little differently each run, about 5% apart.
   commits: { unit: 'count', relative: 0.15, absolute: 4 },
   'commit rate': { unit: '/s', relative: 0.15, absolute: 1 },
+  // Chrome's layout shift score, summed over a page's load with its data held back and let through.
+  shift: { unit: 'score', relative: 0.25, absolute: 0.01 },
+  // Named parts of a page that moved or resized between its skeleton and its content.
+  'parts moved': { unit: 'count', relative: 0, absolute: 0 },
   // The frame's page on a CPU slowed six times, as on its board, where every timing is six times longer.
   'frame paint': { unit: 'ms', relative: 0.2, absolute: 100 },
   'frame tap': { unit: 'ms', relative: 0.2, absolute: 10 },
@@ -71,7 +76,7 @@ const MetricSchema = z
     name: z.string().check(z.minLength(1)),
     kind: z.custom<Kind>(isKind),
     value: z.number(),
-    unit: z.enum(['B', 'ms', 'µs', 'count', '/s']),
+    unit: z.enum(['B', 'ms', 'µs', 'count', '/s', 'score']),
     optional: z.optional(z.boolean()),
     /** The most the metric may be, whatever it was before; past it, a comparison fails. */
     budget: z.optional(z.number()),
@@ -160,6 +165,8 @@ export const formatValue = (value: number, unit: Unit) => {
   }
 
   if (unit === 'count') return String(Math.round(value));
+
+  if (unit === 'score') return value.toFixed(3);
 
   return `${value.toFixed(value < 10 ? 2 : 1)} ${unit}`;
 };

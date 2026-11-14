@@ -131,6 +131,9 @@ const benchBrowser = () => {
   return chromium.launch({ executablePath: chromeExecutable() });
 };
 
+/** The bench's one headless Chrome, launched on first use and closed by `closeBrowser`. */
+export const benchChrome = () => (launched ??= benchBrowser());
+
 type OpenOptions = { loadTimeout?: number; settleTimeout?: number; browser?: Browser };
 
 /**
@@ -141,7 +144,7 @@ export const openSettled = async (
   url: string,
   { loadTimeout = 60_000, settleTimeout = 30_000, browser }: OpenOptions = {},
 ): Promise<Settled> => {
-  const owner = browser ?? (await (launched ??= benchBrowser()));
+  const owner = browser ?? (await benchChrome());
 
   const context = await owner.newContext({ viewport: { width: 1440, height: 900 } });
 

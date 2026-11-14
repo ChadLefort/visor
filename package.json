@@ -19,6 +19,7 @@
     "bench:micro": "bun run --cwd apps/app bench:micro",
     "bench:nightly": "bun run --cwd apps/app bench:nightly",
     "bench:report": "bun run --cwd apps/app bench:report",
+    "bench:shift": "bun run --cwd apps/app bench:shift",
     "build": "bun run frame:build && bun run --cwd apps/app build && bun run typecheck && bun run cli:build && bun run extension:build",
     "start": "bun run --cwd apps/app start",
     "setup": "bun run --cwd apps/app setup",
