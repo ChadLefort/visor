@@ -17,7 +17,7 @@ import {
 } from '@visor/shared/calendar-sources';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { createPromiseCache } from '@/server/cache/promises';
+import { createPromiseCache, within } from '@/server/cache/promises';
 import type { GoogleCalendar } from '@/server/google/calendar';
 
 import { googleListError, type GoogleRead, type GoogleSource, readGoogle } from './google-source';
@@ -68,17 +68,6 @@ type CalendarSourcesOptions = {
   now?: () => number;
   /** How long a glance waits on a first read of the other calendars. */
   firstReadMs?: number;
-};
-
-const within = <T>(read: Promise<T>, ms: number, missing: T) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) => {
-      timer = setTimeout(() => resolve(missing), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
 };
 
 /**

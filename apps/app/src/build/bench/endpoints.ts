@@ -33,6 +33,7 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   'to-do list (300)': 8,
   'code folders': 5,
   'model list': 3,
+  'instances (one away)': 5,
   settings: 3,
 };
 

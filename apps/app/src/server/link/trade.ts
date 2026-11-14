@@ -129,17 +129,24 @@ export const save = async (state: LinkState) => {
   state.saved = value;
 };
 
+type CallOptions = {
+  /** Signed with this instance's link key, as every call is but joining. */
+  signed?: boolean;
+  limit?: number;
+  /** How long the other instance has to answer; a poll waits less than a trade. */
+  timeoutMs?: number;
+};
+
 /** Calls another instance, signed with this one's link key unless it's joining. */
 export const call = async (
   state: LinkState,
   url: string,
   path: string,
   body: unknown,
-  signed = true,
-  limit = LINK_BODY_BYTES,
+  { signed = true, limit = LINK_BODY_BYTES, timeoutMs = CALL_MS }: CallOptions = {},
 ) => {
   const { config } = state;
-  const signal = AbortSignal.timeout(CALL_MS);
+  const signal = AbortSignal.timeout(timeoutMs);
 
   const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
     method: 'POST',

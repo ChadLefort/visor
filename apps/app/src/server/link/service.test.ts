@@ -61,7 +61,16 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     const url = new URL(String(input));
     const node = nodes.get(url.origin);
 
-    await node?.hold;
+    // A peer that hangs is let go when the caller stops waiting, as a real request is.
+    if (node?.hold)
+      await Promise.race([
+        node.hold,
+        new Promise((_resolve, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
+            once: true,
+          }),
+        ),
+      ]);
 
     if (!node?.online) throw new TypeError('fetch failed');
 
@@ -489,6 +498,61 @@ test('only linked peers read sessions, with shared reads and offline peers sayin
     [imacUrl, 0, "pi-imac.example.com isn't answering."],
   ]);
 });
+
+test('a peer that hangs is waited on briefly, then answered for at once until it’s back', async () => {
+  const { tower, macbook, imac, advance } = await linkedTrio();
+  let release = () => {};
+
+  tower.items = [active];
+  imac.items = [{ ...active, summary: 'Other chat' }];
+  tower.hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const timed = async () => {
+    const started = performance.now();
+
+    const entries = (await macbook.service.linkedNow()).map(({ instance, items, error }) => [
+      instance.url,
+      items[0]?.summary,
+      error,
+    ]);
+
+    return { entries, ms: performance.now() - started };
+  };
+
+  const away = [
+    [towerUrl, undefined, "visor-tower.example.com isn't answering."],
+    [imacUrl, 'Other chat', undefined],
+  ];
+
+  // The first ask waits for the tower only as long as a poll can.
+  const first = await timed();
+
+  expect(first.entries).toEqual(away);
+  expect(first.ms).toBeLessThan(4000);
+
+  // Known to be away, it isn't waited on again, even once it's time to ask it again.
+  for (let poll = 0; poll < 3; poll += 1) {
+    advance();
+
+    const next = await timed();
+
+    expect(next.entries).toEqual(away);
+    expect(next.ms).toBeLessThan(100);
+  }
+
+  // Asked again behind that answer, it's back by the next poll.
+  release();
+
+  while (tower.reads === 0) await Bun.sleep(1);
+
+  advance();
+  expect((await timed()).entries).toEqual([
+    [towerUrl, 'Running chat', undefined],
+    [imacUrl, 'Other chat', undefined],
+  ]);
+}, 10_000);
 
 test('a linked peer reads a chat as its frame would show it, and nobody else does', async () => {
   const { tower, macbook } = await linkedTrio();
