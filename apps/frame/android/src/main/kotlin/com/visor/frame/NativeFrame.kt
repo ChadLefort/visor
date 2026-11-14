@@ -44,6 +44,7 @@ import com.visor.frame.ui.Screen
 import com.visor.frame.ui.Slideshow
 import com.visor.frame.ui.CardDeps
 import com.visor.frame.ui.Fades
+import com.visor.frame.ui.onLayer
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.VoiceScreen
 import com.visor.frame.ui.visorHostOf
@@ -583,7 +584,7 @@ class NativeFrame(
     view.alpha = 1f
     if (Fades.WAKE_MS == 0L || !Fades.on(activity)) return
     view.alpha = 0f
-    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).withLayer().start()
+    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).onLayer(view).start()
   }
 
   private fun tick() {

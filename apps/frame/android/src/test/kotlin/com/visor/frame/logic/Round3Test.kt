@@ -36,10 +36,14 @@ class Round3Test {
   @Test
   fun cropsFilledPhotosAroundTheirFocus() {
     // A 4:3 photo filling 1280 by 800 is 1280 by 960: 160 px to crop down, none across.
-    // Without a focus it keeps its top.
+    // Without a focus the point 40% down goes to the middle, as far as the crop allows: for a 4:3
+    // photo that's its top.
     val top = PhotoFit.place(1200, 900, 0, 0, 1280, 800, true)
     assertEquals(0f, top.top, 0.01f)
     assertEquals(0f, top.left, 0.01f)
+    // A tall photo, 1280 by 1707 filled, crops so its point 40% down sits at the middle.
+    val tallFilled = PhotoFit.place(1200, 1600, 0, 0, 1280, 800, true)
+    assertEquals(400f, tallFilled.top + 0.4f * tallFilled.height, 0.01f)
     // A face at the middle: the crop is shared above and below.
     assertEquals(-80f, PhotoFit.place(1200, 900, 0, 0, 1280, 800, true, Focus(0.5f, 0.5f)).top, 0.01f)
     // A face near the bottom: as far down as the photo still covers the screen, no further.

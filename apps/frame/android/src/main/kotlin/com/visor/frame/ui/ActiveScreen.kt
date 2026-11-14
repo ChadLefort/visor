@@ -419,6 +419,9 @@ class ActiveScreen(
   private val camerasTurn = Runnable { placeCameras() }
   // The tab on screen when the last show ended, with no detail over it, to fade from.
   private var tabOnScreen: TabScreen? = null
+  // The detail screens' views, and the one in the tab's place when the last show ended.
+  private val detailViews = mutableListOf<View>()
+  private var detailOnScreen: View? = null
 
   var screen = Screen()
     private set
@@ -434,6 +437,7 @@ class ActiveScreen(
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
     for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
+      detailViews += detail.view
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
@@ -585,6 +589,7 @@ class ActiveScreen(
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
     val before = tabOnScreen
+    if (Fades.DETAIL_FADE) for (detail in detailViews) settle(detail)
     for ((id, tabScreen) in screens) {
       settle(tabScreen.view)
       tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
@@ -619,9 +624,10 @@ class ActiveScreen(
         DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.WEATHER, DetailKind.SERVER -> Unit
       }
     }
-    // Only from one tab to another: a detail and the tab it goes back to show at once.
-    if (before != null && shownTab != null && before !== shownTab && view.isShown && Fades.on(ui.context)) fadeIn(shownTab.view)
+    val fades = view.isShown && Fades.on(ui.context)
+    if (before != null && shownTab != null && before !== shownTab && fades) fadeIn(shownTab.view, Fades.TAB_MS)
     tabOnScreen = shownTab
+    fadeDetail(if (full) detailViews.firstOrNull { it.visibility == View.VISIBLE } else null, shownTab, fades)
     times?.built()
     // A card opening over the tab draws alone; the tab drew as it showed and with each update.
     val card = cardOver(next.detail?.kind)
@@ -643,11 +649,25 @@ class ActiveScreen(
     screen.translationY = 0f
   }
 
-  /** The tab just shown fades in on a layer; the one before is already hidden. It takes taps from the start. */
-  private fun fadeIn(screen: View) {
-    if (Fades.TAB_MS == 0L) return
+  /**
+   * The screen just shown fades in on a layer, a detail rising as it comes; the one before is
+   * already hidden. It takes taps from the start.
+   */
+  private fun fadeIn(screen: View, ms: Long, rise: Boolean = false) {
+    if (ms == 0L) return
+    if (Fades.DETAIL_FADE) android.util.Log.d(com.visor.frame.MainActivity.TAG, "Fade in ${screen.javaClass.simpleName}")
     screen.alpha = 0f
-    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).withLayer().start()
+    screen.translationY = if (rise) ui.pxf(Fades.RISE) else 0f
+    screen.animate().alpha(1f).translationY(0f).setDuration(ms).onLayer(screen).start()
+  }
+
+  /** With [Fades.DETAIL_FADE] on: a detail opening fades in rising, and the tab it closes to fades back in. */
+  private fun fadeDetail(detail: View?, tab: TabScreen?, fades: Boolean) {
+    if (!Fades.DETAIL_FADE) return
+    val before = detailOnScreen
+    detailOnScreen = detail
+    if (!fades || detail === before) return
+    if (detail != null) fadeIn(detail, Fades.DETAIL_MS, rise = true) else if (tab != null) fadeIn(tab.view, Fades.DETAIL_MS)
   }
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
@@ -785,7 +805,7 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
       // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
       dialog.translationY = ui.pxf(Fades.RISE)
-      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).withLayer().start()
+      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(dialog).start()
     }
     title.say(question.title)
     body.say(question.body)
