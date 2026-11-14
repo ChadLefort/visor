@@ -22,7 +22,9 @@
   background: var(--green);
 }
 
-.instance-status[data-state='offline'] {
+/* One that answers but has a problem is as red as one that doesn't. */
+.instance-status[data-state='offline'],
+.instance-status[data-state='problem'] {
   background: var(--danger);
 }
 
