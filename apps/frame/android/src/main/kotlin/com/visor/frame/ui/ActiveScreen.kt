@@ -647,7 +647,7 @@ class ActiveScreen(
   private fun fadeIn(screen: View) {
     if (Fades.TAB_MS == 0L) return
     screen.alpha = 0f
-    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).withLayer().start()
+    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).onLayer(screen).start()
   }
 
   /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
@@ -785,7 +785,7 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
       // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
       dialog.translationY = ui.pxf(Fades.RISE)
-      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).withLayer().start()
+      dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(dialog).start()
     }
     title.say(question.title)
     body.say(question.body)

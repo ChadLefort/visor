@@ -1,7 +1,11 @@
 package com.visor.frame.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.content.Context
 import android.provider.Settings
+import android.view.View
+import android.view.ViewPropertyAnimator
 
 /**
  * The dashboard's few transitions, in one place: short, each drawn on a hardware layer only while
@@ -25,4 +29,20 @@ object Fades {
   /** Whether transitions run: not with the system's animator scale at 0. */
   fun on(context: Context) =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+}
+
+/**
+ * Runs this animation of `view` on a hardware layer that the next frame draws, and drops the layer
+ * when it ends or is cancelled. `withLayer()` builds the layer as the animation starts instead: it
+ * records and renders the whole view while the tap that started it waits, which the frame's log
+ * showed as a tab's build and the wake's bind. Called after the properties are set, so a fade it
+ * replaces has already let its layer go.
+ */
+fun ViewPropertyAnimator.onLayer(view: View): ViewPropertyAnimator {
+  view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+  return setListener(object : AnimatorListenerAdapter() {
+    override fun onAnimationEnd(animation: Animator) {
+      view.setLayerType(View.LAYER_TYPE_NONE, null)
+    }
+  })
 }

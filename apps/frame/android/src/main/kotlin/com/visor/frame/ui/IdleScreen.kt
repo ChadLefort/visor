@@ -153,7 +153,7 @@ class IdleScreen(
       over?.addOnLayoutChangeListener(dockedMoved)
       docked = over
     } else if (aside == value) return
-    if (aside != value) widgets.animate().alpha(if (value) 0f else 1f).setDuration(200).withLayer().start()
+    if (aside != value) widgets.animate().alpha(if (value) 0f else 1f).setDuration(200).onLayer(widgets).start()
     aside = value
     placePanels()
   }
