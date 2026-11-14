@@ -734,7 +734,7 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
       // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
       dialog.translationY = ui.pxf(12f)
-      dialog.animate().alpha(1f).translationY(0f).setDuration(180).start()
+      dialog.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
     }
     title.say(question.title)
     body.say(question.body)

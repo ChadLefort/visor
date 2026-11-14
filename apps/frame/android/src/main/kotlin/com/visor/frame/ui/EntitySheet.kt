@@ -73,7 +73,7 @@ class EntitySheet(
       // It rises 12 px as it fades in, as Today's card does.
       card.alpha = 0f
       card.translationY = ui.pxf(12f)
-      card.animate().alpha(1f).translationY(0f).setDuration(180).start()
+      card.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
     }
     this.id = id
   }
