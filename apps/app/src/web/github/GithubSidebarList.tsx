@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import type { GithubPull } from '@visor/shared/github';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
 import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
-import { SidebarListSkeleton } from '@/web/shell/SidebarListSkeleton';
+import { readHeadedSections, useListsShape, useRememberLists } from '@/web/shell/sidebar-shape';
+import { SidebarListSkeleton, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
 import { needsAttention } from './filters';
 import { PullStateIcon } from './parts';
@@ -129,6 +131,35 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
   </section>
 );
 
+/**
+ * The repositories as this list last showed them, each heading over the room and rows its pull
+ * requests took; never seen here, a few rows.
+ */
+const GithubListSkeleton: FC = () => {
+  const sections = useListsShape('github');
+
+  if (!sections) return <SidebarListSkeleton label="Reading GitHub" search={false} />;
+
+  return (
+    // Laid out as the real sections are, straight in the list, so their margins fold the same.
+    <div {...skeleton('Reading GitHub')}>
+      {sections.map(({ rows, height }, index) => (
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- The remembered order is fixed.
+        <section key={index} style={wave(index)}>
+          <div className="ticket-heading">
+            <span className="nav-heading">
+              <Bone width={index % 2 ? 120 : 150} />
+            </span>
+          </div>
+          <div className="sidebar-skeleton-room" style={{ height }}>
+            {rows > 0 && <SkeletonRows rows={rows} />}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+};
+
 type GithubSidebarListProps = {
   /** Needs you's rows, whose PRs this list leaves to them until a search or filter. */
   handoffs: NeedsYouItem[];
@@ -138,6 +169,15 @@ type GithubSidebarListProps = {
 export const GithubSidebarList: FC<GithubSidebarListProps> = ({ handoffs, onNavigate }) => {
   const { pulls, lists, query, setQuery, setFilter, repository, number } =
     useGithubSidebar(handoffs);
+
+  const [list, setList] = useState<HTMLElement | null>(null);
+
+  // The repositories as they land, unfiltered, for the skeleton the next load shows.
+  useRememberLists(
+    pulls.isSuccess && !query && !lists.chosen.length ? list : null,
+    'github',
+    readHeadedSections,
+  );
 
   return (
     <>
@@ -156,7 +196,12 @@ export const GithubSidebarList: FC<GithubSidebarListProps> = ({ handoffs, onNavi
         />
       </SidebarSearch>
       <div className="sidebar-content">
-        <nav className="ticket-list" aria-label="GitHub pull requests" {...{ [VIM.list]: true }}>
+        <nav
+          ref={setList}
+          className="ticket-list"
+          aria-label="GitHub pull requests"
+          {...{ [VIM.list]: true }}
+        >
           {lists.groups.map((group) => (
             <RepositoryPulls
               key={group.repository}
@@ -166,7 +211,7 @@ export const GithubSidebarList: FC<GithubSidebarListProps> = ({ handoffs, onNavi
               onNavigate={onNavigate}
             />
           ))}
-          {pulls.isPending && <SidebarListSkeleton label="Reading GitHub" search={false} />}
+          {pulls.isPending && <GithubListSkeleton />}
           {pulls.isError && <p className="sidebar-empty">GitHub is unavailable.</p>}
           {pulls.isSuccess && lists.groups.length === 0 && (
             <p className="sidebar-empty">

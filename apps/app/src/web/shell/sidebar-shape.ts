@@ -150,6 +150,29 @@ export const readSections = (content: Element) => {
   return sections;
 };
 
+/**
+ * A list of `section`s that each open on their own heading, like GitHub's repositories: the room and
+ * rows under each heading, whose words are the list's data rather than fixed, so they aren't kept.
+ * The room runs from under the heading's margin to the section's end, where the last row's margin
+ * folds into the next heading's.
+ */
+export const readHeadedSections = (list: Element) =>
+  [...list.querySelectorAll(':scope > section')].map((section): SectionShape => {
+    const heading = section.querySelector(':scope > .ticket-heading');
+
+    const below = heading
+      ? heading.getBoundingClientRect().bottom + parseFloat(getComputedStyle(heading).marginBottom)
+      : section.getBoundingClientRect().top;
+
+    return {
+      heading: '',
+      action: false,
+      open: true,
+      rows: [...section.querySelectorAll('.ticket-item')].filter(shown).length,
+      height: Math.round((section.getBoundingClientRect().bottom - below) * 100) / 100,
+    };
+  });
+
 const sameSections = (a: SectionShape[] | undefined, b: SectionShape[]) =>
   a?.length === b.length &&
   a.every((section, index) =>
@@ -162,7 +185,11 @@ const sameSections = (a: SectionShape[] | undefined, b: SectionShape[]) =>
  * Remembers the view's lists from `content`, the lists' scrolling box, whenever they change while
  * it's given: only once the dashboard has landed, and only while it's in sight.
  */
-export const useRememberLists = (content: HTMLElement | null, view: string) => {
+export const useRememberLists = (
+  content: HTMLElement | null,
+  view: string,
+  read: (content: Element) => SectionShape[] = readSections,
+) => {
   useEffect(() => {
     if (!content) return;
 
@@ -173,7 +200,7 @@ export const useRememberLists = (content: HTMLElement | null, view: string) => {
       frame = requestAnimationFrame(() => {
         if (!shown(content)) return;
 
-        const sections = readSections(content);
+        const sections = read(content);
 
         if (!sameSections(shape.getState().lists[view], sections))
           shape.setState(({ lists }) => ({ lists: { ...lists, [view]: sections } }));
@@ -194,5 +221,5 @@ export const useRememberLists = (content: HTMLElement | null, view: string) => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [content, view]);
+  }, [content, view, read]);
 };
