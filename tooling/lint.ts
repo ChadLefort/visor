@@ -3,10 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
-const flags = process.argv.slice(2);
 
-if (flags.some((flag) => flag !== '--staged')) {
-  console.error('Usage: bun run lint [--staged]');
+if (process.argv.length > 2) {
+  console.error('Usage: bun run lint');
   process.exit(2);
 }
 
@@ -40,16 +39,7 @@ for (const args of [
   [...cliArgs, 'apps/cli', 'packages/cli-shared'],
 ]) {
   const child = Bun.spawn(
-    [
-      process.execPath,
-      '--no-env-file',
-      '--no-script',
-      'lint',
-      ...flags,
-      '--max-warnings',
-      '0',
-      ...args,
-    ],
+    [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...args],
     {
       cwd,
       // The canary needs lint's lifecycle set to bypass package-script dispatch.

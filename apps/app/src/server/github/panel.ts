@@ -45,7 +45,7 @@ import { githubImageSources } from './image-sources';
 import { fetchGithubImage } from './images';
 import { createGithubFetch, type GithubFetch, readJobLog as readRestJobLog } from './rest';
 
-export const READ_FAILED = 'GitHub read failed. Check `gh auth status` on this Mac.';
+export const GITHUB_READ_FAILED = 'GitHub read failed. Check `gh auth status` on this Mac.';
 
 // gh errors can echo request details, so callers only learn which kind of call failed.
 export class GithubError extends Error {}
@@ -176,7 +176,7 @@ const read = async (command: GhCommand, args: string[], signal?: AbortSignal) =>
     return JSON.parse(await command(args, { signal })) as unknown;
   } catch (error) {
     // The view only needs to know the read failed; the cause is for the log.
-    throw new GithubError(READ_FAILED, { cause: error });
+    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
   }
 };
 
@@ -524,7 +524,7 @@ const readPull = async (
     pull.number !== number ||
     pull.repository.toLowerCase() !== repository.toLowerCase()
   ) {
-    throw new GithubError(READ_FAILED);
+    throw new GithubError(GITHUB_READ_FAILED);
   }
 
   const rollup = record(
@@ -586,7 +586,7 @@ const readRun = async (
 
   const run = githubRun(repository, observed);
 
-  if (!run) throw new GithubError(READ_FAILED);
+  if (!run) throw new GithubError(GITHUB_READ_FAILED);
 
   return {
     run,
@@ -605,7 +605,7 @@ const readPullDiff = async (
       patch: await command(['pr', 'diff', String(number), '--repo', repository], { signal }),
     };
   } catch (error) {
-    throw new GithubError(READ_FAILED, { cause: error });
+    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
   }
 };
 
@@ -864,7 +864,7 @@ const readJobLog = async (
   try {
     return cleanJobLog(await readRestJobLog(github, repository, job, signal));
   } catch (error) {
-    throw new GithubError(READ_FAILED, { cause: error });
+    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
   }
 };
 

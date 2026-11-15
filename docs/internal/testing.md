@@ -55,12 +55,12 @@ The whole suite, `bun run test` and `bun run test:browser`, runs before a releas
 
 The [Checks workflow](../../.github/workflows/checks.yml) runs these checks split across runners, so they finish together rather than one after another:
 
-| Job       | Runs                                                          | On                 |
-| --------- | ------------------------------------------------------------- | ------------------ |
-| `check`   | The build, the desktop typecheck, formatting, lint and health | macOS              |
-| `test`    | The bun lanes, in two shares (`--shard=1/2` and `2/2`)        | macOS, two runners |
-| `browser` | The browser tests, in two shares                              | macOS, two runners |
-| `kotlin`  | The frame's Kotlin tests, when `apps/frame/android/` changed  | Linux              |
+| Job       | Runs                                                         | On                 |
+| --------- | ------------------------------------------------------------ | ------------------ |
+| `check`   | The build, then each part of `bun run check` as a step       | macOS              |
+| `test`    | The bun lanes, in two shares (`--shard=1/2` and `2/2`)       | macOS, two runners |
+| `browser` | The browser tests, in two shares                             | macOS, two runners |
+| `kotlin`  | The frame's Kotlin tests, when `apps/frame/android/` changed | Linux              |
 
 A pull request runs only what its change reaches: `test-lanes.ts --changed` and `test:browser:affected`, against the pull request's base. A push to `main`, or a run started by hand, runs everything. A share that fails doesn't stop the others, so one run reports everything that broke. `bun test --shard` balances the shares by `tooling/test-timings.json`.
 
@@ -77,6 +77,46 @@ A test is heavy when it spawns a process that loads the whole server, Vite, a mo
 - Unit and route tests fake third-party libraries and native tools (FFF, Chrome where it isn't what's under test, gh, jira-cli, provider SDKs) through injectable seams, and test only Visor's own logic. Code tests open FFF's index with its watcher off and a stand-in watcher from [`code-index.fixture.ts`](../../apps/app/src/server/code/search/code-index.fixture.ts), passed as `createCodeFinders({ open })` or the app's `codeFinders` option; `openFixtureApplication` does this by default.
 - Real library behaviour belongs in end-to-end tests that run the real stack in their own process: the heavy lane, or the staged-backend smoke check. [`fff-watch.test.ts`](../../apps/app/src/server/code/search/fff-watch.test.ts) is the example: a real folder, FFF's own watcher and a real change heard, in the heavy lane.
 - Component and interaction tests run in process, with `@testing-library/react`, `@testing-library/user-event` and `@react-aria/test-utils` on happy-dom (see [Component tests](#component-tests)). A real browser is kept for layout and geometry, CodeMirror, native focus and scrolling, and the desktop and browser-pane code, as [browser tests](#browser-tests).
+
+## Gates
+
+Nothing that `bun run check` rejects should reach a commit. `bun install` installs the hooks (`tooling/git-hooks.ts`), and [`checks-workflow.test.ts`](../../tooling/checks-workflow.test.ts) fails when a part of `check` has no step of its own in CI's `check` job.
+
+| What                                | Runs                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| A commit (`pre-commit`)             | Spacing and Bun's formatter on the staged files, then the whole of `bun run check`           |
+| A merge commit (`pre-merge-commit`) | The whole of `bun run check` on the merged result                                            |
+| A pull request, or a push to `main` | CI: `check`, the tests a change reaches, the browser tests and, when Android changed, Kotlin |
+
+The hooks are quiet when the check passes, bar what it skipped on this machine (the desktop typecheck without Electrobun's SDK) and a health score close to its floor, and print everything when it fails. `bun run check` takes about 20 seconds. Its limits:
+
+- It checks the working tree, not the index, so a partly staged commit is checked with its unstaged changes.
+- Git runs no commit hook for `git cherry-pick`, `git revert` or `git rebase`, and a fast-forward makes no commit. A merge stopped on conflicts ends with `git commit`, which runs `pre-commit`. `--no-verify` skips either hook.
+- It runs no tests. A commit that changes `apps/frame/android/` gets a line saying to run `bun run frame:test:kotlin`, which needs a JDK and the Android SDK.
+
+Every check and where it runs:
+
+| Check                                                                                     | Commit and merge hooks, `check` | Affected tests | CI                   | Otherwise by hand, because                                              |
+| ----------------------------------------------------------------------------------------- | ------------------------------- | -------------- | -------------------- | ----------------------------------------------------------------------- |
+| Types: app, CLI, extension, frame, Home Assistant, site; desktop when its SDK is prepared | Yes                             |                | Yes                  |                                                                         |
+| Format and statement spacing                                                              | Yes                             |                | Yes                  |                                                                         |
+| Generated files: brand, notices, frame sections, design tokens, frame icons, migrations   | Yes                             | Yes            | Yes                  |                                                                         |
+| Lint, with React Doctor's enforced rules                                                  | Yes                             |                | Yes                  |                                                                         |
+| Fallow: health, score floor, dead code, entry-point share                                 | Yes                             |                | Yes                  |                                                                         |
+| React Compiler: app and CLI                                                               | Yes                             |                | Yes                  |                                                                         |
+| Budgets: the desktop app's first load, the frame page's bundle                            | Yes                             | Yes            | Yes                  |                                                                         |
+| Docs name only `bun run` scripts that exist                                               | Yes                             | Yes            | Yes                  |                                                                         |
+| Bun tests                                                                                 |                                 | Yes            | Yes                  | the whole suite takes minutes                                           |
+| Browser tests                                                                             |                                 | Yes            | Yes                  | Chrome and minutes                                                      |
+| Kotlin tests                                                                              |                                 |                | When Android changed | a JDK and the Android SDK                                               |
+| End-to-end and visual tests                                                               |                                 |                |                      | a production build and minutes                                          |
+| Storybook's play functions and axe audit                                                  |                                 |                |                      | a Storybook build and Chrome                                            |
+| `bun run build`                                                                           |                                 |                | Yes                  | minutes                                                                 |
+| Benchmarks                                                                                |                                 |                |                      | timings need a quiet machine                                            |
+| Fallow with measured coverage (`health:coverage`)                                         |                                 |                |                      | runs the whole suite                                                    |
+| The standalone `react-doctor` scan                                                        |                                 |                |                      | its rules are a different version from lint's, which gates              |
+| Fonts and the Android launcher icons                                                      |                                 |                |                      | made with tools most machines lack, and rarely                          |
+| File paths and links in the docs                                                          |                                 |                |                      | no reliable check yet: paths in prose include examples and build output |
 
 ## Component stories
 
@@ -99,11 +139,13 @@ The finite exception list is [`apps/app/.storybook/contrast.ts`](../../apps/app/
 
 ## Health checks
 
-`bun run health` fails any application or tooling function past the cyclomatic and cognitive limits in `.fallowrc.jsonc`, and a health score under 92. Function size is a lint rule instead: `max-lines-per-function` in `bunfig.toml` allows 80 lines of code, not counting blank lines and comments. Fallow's score still drops for functions over 60 lines including blanks, so a few long components and routes are fine but a broad slide is not. Don't split a function only to shorten it. Test suites and fixtures stay in Fallow's coverage and unused-code analysis, but not its health metrics. Suite wrappers aren't runtime functions. Tests still pass the same lint, format and type checks.
+`bun run health` fails any application or tooling function past the cyclomatic and cognitive limits in `.fallowrc.jsonc`, and a health score under 92; a score less than a point above that prints it and its margin. Fallow has no findings that pass with a warning: anything over a limit fails. `bun run fallow:gate` is health and dead code together, and is what `check` and CI run. Function size is a lint rule instead: `max-lines-per-function` in `bunfig.toml` allows 80 lines of code, not counting blank lines and comments. Fallow's score still drops for functions over 60 lines including blanks, so a few long components and routes are fine but a broad slide is not. Don't split a function only to shorten it. Test suites and fixtures stay in Fallow's coverage and unused-code analysis, but not its health metrics. Suite wrappers aren't runtime functions. Tests still pass the same lint, format and type checks.
 
-`bun run lint` runs Bun's lint with the rules and per-folder overrides in `bunfig.toml`, then React Doctor's recommended rules for the app and for the CLI (`tooling/doctor-rules.ts`). Any warning fails it. When a rule doesn't fit a whole kind of code, like ordered awaits in servers and build scripts, turn it off for those folders in `bunfig.toml` with the reason, rather than suppressing it line by line; a rule set there is left out of the Doctor pass so the override holds.
+`bun run lint` runs Bun's lint with the rules and per-folder overrides in `bunfig.toml`, then React Doctor's recommended rules for the app and for the CLI (`tooling/doctor-rules.ts`). Any warning fails it, so a React Doctor rule is either enforced or set `off` in `bunfig.toml` with its reason; rules that only apply without the React Compiler stay out through the compiler capability in `doctor-rules.ts`. The standalone `react-doctor` command scans with its own copy of the rules and is not a gate. When a rule doesn't fit a whole kind of code, like ordered awaits in servers and build scripts, turn it off for those folders in `bunfig.toml` with the reason, rather than suppressing it line by line; a rule set there is left out of the Doctor pass so the override holds.
 
 The app's build fails on anything the React Compiler reports, a component it skipped included (the `onLog` in `apps/app/vite.config.ts`), and the compiler rules Bun's lint runs on the app leave some of that out, like its `Todo` bail-outs for syntax it doesn't support yet. `bun run app:compiler`, part of `check`, runs the build's own compiler (`oxc-transform-react`, through [`apps/app/src/build/react-compiler.ts`](../../apps/app/src/build/react-compiler.ts), with the options the Vite config takes from it) over every module in `apps/app/src` and the brand, editor, shared and UI packages, bar tests, fixtures, stories and benches, and prints each diagnostic as the build would, with the file, line and message. It takes well under a second. `bun run cli:compiler` does the same job for visor, which Bun's own compiler builds, by linting it with Bun's compiler rules.
+
+`bun run dead-code`, part of `check`, runs Fallow's dead-code analysis through [`tooling/dead-code.ts`](../../tooling/dead-code.ts) and fails on any finding: unused files, exports, types, class members and dependencies, duplicate exports, import cycles and stale suppressions. A finding Fallow gets wrong takes the narrowest setting in `.fallowrc.jsonc`, or a `fallow-ignore-next-line` with the reason beside it. An entry point is never unused, so the script first fails if Fallow takes more than 55% of the files for entry points (about 44% are tests, fixtures, stories, package exports and scripts): a plugin reading too much, as Playwright's `testDir: '.'` once did, would otherwise hide every unused file without a finding.
 
 By default, Fallow estimates coverage from imports. `bun run health:coverage` runs the suite with coverage and converts Bun's lcov into Fallow's Istanbul format through `tooling/lcov-istanbul.ts`.
 

@@ -10,7 +10,7 @@ import * as z from 'zod';
 import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
-import { READ_FAILED } from './panel';
+import { JIRA_READ_FAILED } from './panel';
 
 const ISSUE = '/jira/issues/:key';
 const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -55,7 +55,7 @@ export const createJiraRoutes = (panels: Panels) => {
   const { jira, jiraBoards: boards } = panels;
 
   return new Hono<ApiEnv>()
-    .onError(panelFailure(READ_FAILED))
+    .onError(panelFailure(JIRA_READ_FAILED))
     .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
     .get('/jira/boards', async (c) => c.json(await boards.list(c.req.raw.signal)))
     .get('/jira/boards/search', search, async (c) => {

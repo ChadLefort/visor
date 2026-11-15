@@ -286,6 +286,16 @@
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
     { "file": "packages/shared/src/shell-quote.ts", "exports": ["shellWord", "singleQuote"] },
     { "file": "packages/testing/src/eventually.fixture.ts", "exports": ["eventually"] },
+    // Names two modules export on purpose, kept out of Fallow's duplicate-export check (which only
+    // this setting reaches) on one side of each pair. The extension's two Playwright fixtures each
+    // export their own `test` and the same `expect`, as Playwright's fixtures do, and the two
+    // `within`s, a path inside a folder and a promise inside a time, have signatures no import could
+    // mix up.
+    {
+      "file": "apps/app/src/web/browser/extension/loaded-extension.fixture.ts",
+      "exports": ["test", "expect"],
+    },
+    { "file": "apps/app/src/server/files/paths.ts", "exports": ["within"] },
   ],
   "minimumVersion": "3.31.0",
   // apps/app/src/build and apps/frame/build are hand-written tooling, not output, so lift them out of
@@ -368,6 +378,14 @@
       },
     ],
   },
+  // Stand-ins for EventSource that tests put on window: the app reads these members through
+  // EventSource, never through the stand-in's own class.
+  "usedClassMembers": [
+    {
+      "extends": "EventTarget",
+      "members": ["readyState", "close", "CONNECTING", "OPEN", "CLOSED"],
+    },
+  ],
   "framework": [
     {
       "name": "visor-electrobun",
