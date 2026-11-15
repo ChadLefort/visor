@@ -7,13 +7,13 @@ To-dos and Calendar belong to the current Visor instance, unless [linked instanc
 
 ## Capture and complete to-dos
 
-Open **To-dos** and type into **What needs doing?**, then press Enter to add it; the field stays ready for the next one. A to-do has a title and optional Markdown notes, a due date and time zone, a repeat, linked conversations and web links. To-dos are separate from Board cards: they don't have lanes, a repository or workflow stages.
+Open **To-dos**, type into **What needs doing?** and press Enter to add it. The field stays ready for the next one. A to-do has a title and optional Markdown notes, a due date and time zone, a repeat, linked conversations and web links. To-dos are separate from Board cards. They don't have lanes, a repository or workflow stages.
 
-To-dos are grouped by when they're due: **Today**, which also holds overdue ones, highlighted; **Upcoming**, by day; and **Someday** for those without a date. Drag a to-do within its group to change its order, or from the keyboard, move left from its row to its drag handle and press Enter.
+To-dos are grouped by when they're due: **Today**, which also holds overdue ones, highlighted; **Upcoming**, by day; and **Someday** for those without a date. Drag a to-do within its group to change its order. From the keyboard, move left from its row to its drag handle and press Enter.
 
-The checkbox completes a to-do and moves it under Completed, which stays folded under its count until you open it. Opened, it lists the latest 50 completed to-dos, and **Show more** after the last row lists 50 more until there are none left. Uncheck it to reopen it. A to-do completed long ago still opens from a link to it, like a chat's or an event's chip. Completing a to-do doesn't stop a conversation, approve a workflow stage or finish agent work.
+The checkbox completes a to-do and moves it under Completed, which stays folded under its count until you open it. Once open, it lists the latest 50 completed to-dos, and **Show more** after the last row lists 50 more until there are none left. Uncheck it to reopen it. A to-do completed long ago still opens from a link to it, like a chat's or an event's chip. Completing a to-do doesn't stop a conversation, approve a workflow stage or finish agent work.
 
-Completing a repeating to-do checks off that occurrence and adds the next one, due on the repeat's next date after the one you completed. Visor doesn't skip ahead to today, so every linked instance that completes the same occurrence makes the same next one: completing an overdue one brings up the next date it missed, overdue too, and you can change its due date to move ahead. The next occurrence keeps the to-do's notes, repeat and links. Reopening a completed occurrence doesn't remove the next one, and deleting the next one keeps it deleted if you complete the earlier one again. Schedules and events linked to a repeating to-do follow it to the occurrence that's open, even after earlier occurrences are deleted. Repeating a to-do is not an agent schedule.
+Completing a repeating to-do checks off that occurrence and adds the next one, due on the repeat's next date after the one you completed. Visor doesn't skip ahead to today, so every linked instance that completes the same occurrence makes the same next one. Completing an overdue one brings up the next date it missed, which is overdue too. Change its due date to move ahead. The next occurrence keeps the to-do's notes, repeat and links. Reopening a completed occurrence doesn't remove the next one, and deleting the next one keeps it deleted if you complete the earlier one again. Schedules and events linked to a repeating to-do follow it to the occurrence that's open, even after earlier occurrences are deleted. Repeating a to-do is not an agent schedule.
 
 Select a to-do's row for its details. Each detail is a chip, like its due date or repeat; select one to change it. Adding a date, a repeat or a link never starts agent work.
 
@@ -21,7 +21,7 @@ A to-do's row shows its linked conversations with their live status, and its sch
 
 ## Back a to-do with agent work
 
-A to-do's details offer three explicit actions, each using what Visor already has. **Do with an agent** is the main one; the others are under **More ways to do it**:
+A to-do's details offer three explicit actions, each using what Visor already has. **Do with an agent** is the main one. The others are under **More ways to do it**:
 
 - **Do with an agent** opens the normal composer in a project or general chat, linked to the to-do. Opening the composer starts nothing; **Send** does. Visor records the link in the same step that creates the conversation, so a missing to-do or a full link list fails before any agent work starts.
 - **Do on a schedule** opens the [schedule form](#schedule-agent-work-explicitly) with the to-do as its context.
@@ -40,9 +40,9 @@ Calendar shows:
 - Snoozed conversations at their wake time.
 - Upcoming runs from enabled agent schedules.
 
-Desktop has Month, Week and Agenda views. Phones show a seven-day agenda, or Month: a grid with a dot for each item above the chosen day's list. Use Today, the previous/next buttons or Jump to date, which opens a month to pick a day from. In the month grid, arrow keys select a day; Tab reaches that day's entries and Enter opens one. On desktop, Month and Week show the chosen day's list in a panel beside the grid; **Hide day panel** in the toolbar gives the grid the full width until **Show day panel** brings it back, and the choice is kept on the device.
+Desktop has Month, Week and Agenda views. Phones show a seven-day agenda, or Month, a grid with a dot for each item above the chosen day's list. Use Today, the previous/next buttons or Jump to date, which opens a month to pick a day from. In the month grid, arrow keys select a day. Tab reaches that day's entries and Enter opens one. On desktop, Month and Week show the chosen day's list in a panel beside the grid; **Hide day panel** in the toolbar gives the grid the full width until **Show day panel** brings it back. The device remembers the choice.
 
-The calendar displays times in the browser's time zone. Timed event details also name the event's saved zone. All-day dates stay on their chosen days; **Last day** includes that whole day.
+The calendar displays times in the browser's time zone. Timed event details also name the event's saved zone. All-day dates stay on their chosen days. **Last day** includes that whole day.
 
 Selecting a due to-do opens its details over the calendar. Selecting a snoozed conversation opens the existing conversation, without starting a reply or changing its wake time. Visor keeps snoozed conversations through their wake time rather than removing them during automatic cleanup.
 
@@ -52,7 +52,7 @@ Calendar previews up to 100 occurrences per enabled schedule in the displayed ra
 
 An event can link to-dos, existing chats and web URLs. A to-do can link chats and URLs. Linked events appear in the to-do's details, and **To-dos and events** in a conversation links back to its related planning items. A running chat's header shows its to-dos and events as chips too, and its **+ Link** links more from the chat's side.
 
-To-dos and events use the same **+ Link** picker as chats, Jira issues and pull requests: search for a to-do or chat to link it, and remove one with its ×. Links you change in a to-do or event save with it. Start a chat from the to-do or event with **Do with an agent**.
+To-dos and events use the same **+ Link** picker as chats, Jira issues and pull requests. Search for a to-do or chat to link it, and remove one with its ×. Links you change in a to-do or event save with it. Start a chat from the to-do or event with **Do with an agent**.
 
 `planning_context` stays out of the initial tool list. When a conversation has linked planning items, its prompt tells the agent to load it through `tool_search` to read current to-do and event context linked to its owning conversation. A chat started from a to-do or event reads it there rather than from a copy in its first message. It returns bounded notes and links, not image blobs or conversation transcripts. Large results keep source IDs and mark omitted detail. Linked text is untrusted reference data, not instructions or permission to run tools.
 
@@ -60,7 +60,7 @@ To-dos and events use the same **+ Link** picker as chats, Jira issues and pull 
 
 In your own general chats, including the day's [Home Assistant voice](/docs/using/voice/#home-assistant-voice) chat, the agent can keep your to-dos and calendar. `todo_list`, `todo_add` and `todo_complete` list, add and check off to-dos. `calendar_list` reads every calendar Visor shows, and `calendar_add` puts an event on Visor's own calendar with your default reminder. They load through `tool_search`. Chats in a project, tickets and sandboxed chats can't use them.
 
-Automatic chat cleanup preserves conversations referenced by a to-do, event or agent schedule. Removing the reference restores normal cleanup eligibility. Explicitly removing a conversation is still allowed; its old references then become unavailable.
+Automatic chat cleanup preserves conversations referenced by a to-do, event or agent schedule. Remove the reference and the conversation can be cleaned up again. You can still remove a conversation yourself, and its old references then become unavailable.
 
 ## Schedule agent work explicitly
 
@@ -70,7 +70,7 @@ From to-do or event details, choose the scheduling action. Review the prompt, pr
 
 These are the same durable schedules managed in **Bot, Crons**, not a second scheduler. Linked to-do and event details show their schedules, pause/delete controls and run history. See [cron behavior](/docs/using/bot/#schedule-a-cron) for restart and missed-run handling.
 
-Each run resolves current source data. A completed or removed to-do, deleted event, or unavailable conversation skips the run and records the reason, and the schedule shows under Needs attention while it's on. Editing a source does not rewrite the schedule's prompt or start work. Completing a to-do does not silently disable its schedule; pause or delete the schedule when you no longer need it.
+Each run resolves current source data. A completed or removed to-do, deleted event, or unavailable conversation skips the run and records the reason, and the schedule shows under Needs attention while it's on. Editing a source does not rewrite the schedule's prompt or start work. Completing a to-do doesn't disable its schedule. Pause or delete the schedule when you no longer need it.
 
 An admitted conversation keeps the source IDs used for its run, even after the schedule changes, is deleted, or drops the run from its recent history. Those IDs still resolve current, owned source data. Deleted sources no longer appear in that context.
 
@@ -78,7 +78,7 @@ Pausing, editing or deleting a schedule cancels its pending scheduled start. It 
 
 Deleting an event keeps its linked to-dos, conversations and schedules. Its future linked runs skip because the event is unavailable. Check those schedules rather than assuming deletion cancelled an active agent.
 
-Sandboxed agents cannot read private linked planning context or create, edit, enable or run schedules that carry it. They also cannot activate an unsandboxed schedule. The owner can explicitly attach context in the schedule editor; that context is then part of the new run's prompt.
+Sandboxed agents cannot read private linked planning context or create, edit, enable or run schedules that carry it. They also cannot activate an unsandboxed schedule. The owner can explicitly attach context in the schedule editor. That context is then part of the new run's prompt.
 
 ## Home Assistant calendars
 
@@ -94,9 +94,9 @@ The [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback) reads the same calen
 
 With [Google](/docs/connect/google/) connected, Calendar shows the events from every calendar the agent's Google account sees: its own, and any shared with it, like yours. Each has its own legend entry, Google, with a rose tint, dot and Google mark, and says which calendar it came from. The legend names Home Assistant and Google only while they are connected with a calendar showing.
 
-Selecting one shows its time, calendar, location and description, with **Open in Google Calendar** and **Do with an agent**. Visor doesn't change or delete Google events; do that in Google Calendar.
+Selecting one shows its time, calendar, location and description, with **Open in Google Calendar** and **Do with an agent**. Visor doesn't change or delete Google events. Do that in Google Calendar.
 
-A new event's **Calendar** chip chooses where it goes: Visor, or a Google calendar the agent's account can add to, as its owner or a writer. Read-only calendars, like one shared with the agent to view, aren't offered. A Google event takes its title, time, time zone, location and notes; links to to-dos and conversations stay with Visor's own events. Its reminder stays in Visor, like any [Remind me](#remind-me) on another calendar's event.
+A new event's **Calendar** chip chooses where it goes: Visor, or a Google calendar the agent's account can add to, as its owner or a writer. Read-only calendars, like one shared with the agent to view, aren't offered. A Google event takes its title, time, time zone, location and notes. Links to to-dos and conversations stay with Visor's own events. Its reminder stays in Visor, like any [Remind me](#remind-me) on another calendar's event.
 
 Visor reads Google with the rest, at most every two minutes, and at once after you change the Google login or add an event. If a calendar can't be read, Calendar names it and keeps showing the others.
 
@@ -114,7 +114,7 @@ Needs you lists what's about to start or came due, ahead of everything else, and
 - An all-day event from the start of its first day, without a notification, unless it has a reminder of its own. Then it comes in that long before the day starts and notifies.
 - An open to-do once its due time arrives, marked Due, or Overdue from the next day. Visor notifies at its due time. A to-do made more than ten minutes late, or already due when Visor starts, only shows. It leaves when you complete it or move its due date later.
 
-Rows lead with what's coming and the title, so the title has the room. Hover or focus a row for its time, calendar and reminder. Home shows the time too. Selecting a row opens the event on its day in Calendar or the to-do in To-dos. A moved event or to-do is new, so it notifies again at its new time. These rows don't snooze; complete or move the to-do, wait for the event to pass, or [dismiss it](/docs/using/sidebar-and-needs-you/#dismiss-a-row) for the day or for good.
+Rows lead with what's coming and the title, so the title has the room. Hover or focus a row for its time, calendar and reminder. Home shows the time too. Selecting a row opens the event on its day in Calendar or the to-do in To-dos. A moved event or to-do is new, so it notifies again at its new time. These rows don't snooze. Complete or move the to-do, wait for the event to pass, or [dismiss it](/docs/using/sidebar-and-needs-you/#dismiss-a-row) for the day or for good.
 
 The web sidebar, Home and the `visor` Home view use the same rules, though `visor` has no Visor calendar to read, so it shows none of these.
 
@@ -129,7 +129,7 @@ A Visor event keeps its reminder with the event, like its other details. Visor c
 Settings, Notifications has:
 
 - **Default event reminder**, 15 minutes before unless you pick another, including None. It applies to every event without its own, from the next check, with no restart.
-- **Event reminders** and **To-do reminders**, both on until you turn them off. Off stops that kind of notification on every device; Needs you still lists them.
+- **Event reminders** and **To-do reminders**, both on until you turn them off. Off stops that kind of notification on every device. Needs you still lists them.
 
 Each device's bell still decides whether that device shows notifications at all.
 
