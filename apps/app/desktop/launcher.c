@@ -202,8 +202,20 @@ static int exit_code(int status) {
 }
 
 #ifdef __APPLE__
-// Ends as the backend did: with its exit code, or by the signal that ended it, so the login agent's
-// launchd sees a crash as one.
+// launchd names the job it started in XPC_SERVICE_NAME; login-agent.ts gives the agent this label.
+#define LOGIN_AGENT BUNDLE_ID ".backend"
+
+// Asked before the backend starts: the app's keeper is the app's child until the app quits, and
+// launchd's from then on.
+static int started_by_login_agent(void) {
+    const char *service = getenv("XPC_SERVICE_NAME");
+
+    return getppid() == 1 || (service != NULL && strcmp(service, LOGIN_AGENT) == 0);
+}
+
+// Ends as the backend did, with its exit code. For the login agent a backend ended by a signal ends
+// this by the same one, since launchd brings the agent back only after a crash signal. The app reads
+// no status, and a crash raised here would only add a crash report under Visor's own name.
 static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *signals,
                         sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
     char *bun = NULL;
@@ -219,9 +231,10 @@ static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *
         arguments[index - 1] = argv[index];
     }
 
+    int agent = started_by_login_agent();
     int status = run_child(bun, arguments, environ, signals, child_mask, forwarded, forwarded_count);
 
-    if (WIFSIGNALED(status)) {
+    if (WIFSIGNALED(status) && agent) {
         signal(WTERMSIG(status), SIG_DFL);
         sigprocmask(SIG_SETMASK, &child_mask, NULL);
         raise(WTERMSIG(status));

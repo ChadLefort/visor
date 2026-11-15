@@ -9,7 +9,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -461,7 +461,11 @@ const backendProbe = `import { dlopen, FFIType } from 'bun:ffi';
     if (process.argv[2] === 'signal') process.kill(process.pid, 'SIGUSR2');
     process.exit(Number(process.argv[2]) || 0);`;
 
-const keptBackend = async (command: (bin: string) => string[], code: string) => {
+const keptBackend = async (
+  command: (bin: string) => string[],
+  code: string,
+  launchd: Record<string, string> = {},
+) => {
   const { root, bin, resources } = await nativeFixture();
 
   await symlink(process.execPath, join(bin, 'bun'));
@@ -470,7 +474,11 @@ const keptBackend = async (command: (bin: string) => string[], code: string) => 
 
   const child = Bun.spawn(
     [...command(bin), '--no-env-file', join(resources, 'backend.js'), code, 'second'],
-    { cwd: resources, env: { HOME: root, PATH: '/owner/bin', OWNER: 'kept' }, stdout: 'pipe' },
+    {
+      cwd: resources,
+      env: { HOME: root, PATH: '/owner/bin', OWNER: 'kept', ...launchd },
+      stdout: 'pipe',
+    },
   );
 
   const output = await new Response(child.stdout).text();
@@ -508,7 +516,10 @@ test.skipIf(!mac)(
 test.skipIf(!mac)(
   'the login agent’s program has the launcher keep the backend, which ends as the backend did',
   async () => {
-    const { child, result } = await keptBackend((bin) => [join(bin, 'Visor')], 'signal');
+    // launchd names the job it starts, as the agent's label.
+    const { child, result } = await keptBackend((bin) => [join(bin, 'Visor')], 'signal', {
+      XPC_SERVICE_NAME: 'dev.visor.desktop.backend',
+    });
 
     expect(result.parent).toBe(child.pid);
     expect(result.responsible).toBe(child.pid);
@@ -517,6 +528,44 @@ test.skipIf(!mac)(
     expect(child.signalCode).toBe('SIGUSR2');
   },
 );
+
+test.skipIf(!mac)(
+  'a backend the app started that ends by a signal ends its keeper with a code, not a crash',
+  async () => {
+    const { child } = await keptBackend((bin) => [join(bin, 'launcher'), '--backend'], 'signal');
+
+    expect(child.signalCode).toBeNull();
+    expect(child.exitCode).toBe(128 + constants.signals.SIGUSR2);
+  },
+);
+
+// What logout and launchd send the keeper: the backend drains and the keeper ends with it.
+test.skipIf(!mac)('a keeper passes SIGTERM to its backend and ends as it does', async () => {
+  const { root, bin, resources } = await nativeFixture();
+  const drained = join(root, 'drained');
+
+  await symlink(process.execPath, join(bin, 'bun'));
+  await writeFile(
+    join(resources, 'backend.js'),
+    `process.on('SIGTERM', () => { require('fs').writeFileSync(${JSON.stringify(drained)}, 'yes'); process.exit(0); });
+    console.log('ready');
+    setInterval(() => {}, 1000);`,
+  );
+
+  const child = Bun.spawn(
+    [join(bin, 'launcher'), '--backend', '--no-env-file', join(resources, 'backend.js')],
+    { cwd: resources, env: { HOME: root }, stdout: 'pipe' },
+  );
+
+  const reader = child.stdout.getReader();
+
+  expect(new TextDecoder().decode((await reader.read()).value)).toBe('ready\n');
+  reader.releaseLock();
+  child.kill('SIGTERM');
+
+  expect(await child.exited).toBe(0);
+  expect(await readFile(drained, 'utf8')).toBe('yes');
+});
 
 test('native launcher returns exec failures and rejects a missing HOME before spawning', async () => {
   const { root, bin } = await nativeFixture();
