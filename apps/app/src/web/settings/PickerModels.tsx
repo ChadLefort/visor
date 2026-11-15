@@ -2,6 +2,7 @@ import { modelMatches } from '@visor/shared/models/model-search';
 import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, useId, useState } from 'react';
 import { Radio, RadioGroup, Switch } from 'react-aria-components';
 
@@ -14,6 +15,13 @@ import { PanelFilter, SettingsPanel } from './SettingsPanel';
 
 type Choose = ReturnType<typeof usePickerModels>['choose'];
 
+// The settings page is one Vim pane, so the providers under the filter are a pane of their own, as
+// Keyboard's list is, and Ctrl+J reaches them from it. A switch or radio isn't a row by its
+// structure, so each choice and switch is marked one: j and k step through them, Space works them,
+// and { and } jump between providers. React Aria puts the input under its label, so the mark goes
+// on through its ref.
+const markRow = (input: HTMLInputElement | null) => input?.setAttribute(VIM.item, '');
+
 type ProviderProps = { group: ProviderGroup; query: string; choose: Choose };
 
 const ModelSwitches: FC<ProviderProps> = ({ group, query, choose }) => {
@@ -25,6 +33,7 @@ const ModelSwitches: FC<ProviderProps> = ({ group, query, choose }) => {
         <li key={model.id}>
           <Switch
             className="switch capability-switch"
+            inputRef={markRow}
             aria-label={`Show ${model.name} (${group.provider}) in the picker`}
             isSelected={group.chosen?.includes(model.id) === true}
             onChange={(on) => choose(group.provider, toggled(group, model.id, on))}
@@ -65,10 +74,10 @@ const ProviderModels: FC<ProviderProps> = ({ group, query, choose }) => {
             choose(group.provider, mode === 'all' ? null : group.models.map((model) => model.id))
           }
         >
-          <Radio className="segment" value="all">
+          <Radio className="segment" value="all" inputRef={markRow}>
             All models
           </Radio>
-          <Radio className="segment" value="chosen">
+          <Radio className="segment" value="chosen" inputRef={markRow}>
             Only chosen
           </Radio>
         </RadioGroup>
@@ -123,7 +132,7 @@ export const PickerModels: FC = () => {
             />
           }
         >
-          <div ref={setList} className="picker-providers">
+          <div ref={setList} className="picker-providers" {...{ [VIM.pane]: true }}>
             {matching.map((group) => (
               <ProviderModels key={group.provider} group={group} query={query} choose={choose} />
             ))}
