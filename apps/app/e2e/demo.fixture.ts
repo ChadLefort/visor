@@ -6,7 +6,7 @@ import { failIfTouched } from '@visor/testing/isolation';
 import { freezeClock } from './visual/capture.fixture';
 
 /** The demo Playwright started for this run, at the origin it printed as it started serving. */
-const demoOrigin = () => {
+export const demoOrigin = () => {
   const origin = process.env.VISOR_E2E_ORIGIN;
 
   if (!origin) throw new Error('No demo origin: run the tests with playwright.e2e.config.ts.');

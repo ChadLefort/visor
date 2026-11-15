@@ -290,11 +290,12 @@
     // this setting reaches) on one side of each pair. The extension's two Playwright fixtures each
     // export their own `test` and the same `expect`, as Playwright's fixtures do, and the two
     // `within`s, a path inside a folder and a promise inside a time, have signatures no import could
-    // mix up.
+    // mix up. The visual suite's fixture extends the demo's `test` the same way.
     {
       "file": "apps/app/src/web/browser/extension/loaded-extension.fixture.ts",
       "exports": ["test", "expect"],
     },
+    { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
     { "file": "apps/app/src/server/files/paths.ts", "exports": ["within"] },
   ],
   "minimumVersion": "3.31.0",
