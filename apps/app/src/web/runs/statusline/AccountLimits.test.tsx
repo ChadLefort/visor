@@ -360,3 +360,39 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
   expect(html).toContain('<span>49%</span>');
   expect(html).toContain('Extra usage: 49.4% used');
 });
+
+const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageSnapshot => ({
+  ...usage,
+  providerId: 'claude-code',
+  family: 'claude-code',
+  stale: false,
+  account: { ...account, label: 'Claude Code', stale: false, limits },
+});
+
+const usageWindow = (label: string, percentage: number, resetLabel: string) => ({
+  label,
+  percentage,
+  percentageMeaning: 'used' as const,
+  resetLabel,
+  resetAt: null,
+});
+
+it("shows a Claude Code account's Fable window beside its weekly one, and no resets it lacks", () => {
+  const weekly = usageWindow('Weekly limit', 40, '10-27 12:00 AM');
+
+  const html = content(
+    claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM')]),
+  );
+
+  for (const text of ['Fable Weekly', 'aria-valuetext="63% used"', '↻ Oct 28, 9:00 AM'])
+    expect(html).toContain(text);
+
+  expect(html.match(/role="meter"/g)).toHaveLength(2);
+  expect(html).not.toContain('limits-banked');
+  expect(html).not.toMatch(/banked|0 resets/i);
+
+  const without = content(claudeCode([weekly]));
+
+  expect(without).not.toContain('Fable');
+  expect(without).not.toContain('limits-banked');
+});
