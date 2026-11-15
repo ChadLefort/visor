@@ -20,12 +20,13 @@ export const createFramePresence = () => {
   return {
     /**
      * A stream opened, with what the frame said of its app; the returned function closes it. A
-     * stream that says nothing of its app (the web version, or an older app) keeps what's known.
+     * stream that doesn't say its version (the web version, or an older app) keeps the one known,
+     * but its build and signer are only ever this stream's: only the native app can take an update.
      */
     open: (id: string, report: FrameAppReport = {}) => {
       const current = frames.get(id);
-      const app = appOf(report);
-      const known = app.app ? app : appOf(current ?? {});
+      const app = report.app ?? current?.app;
+      const known = appOf({ ...report, ...(app ? { app } : {}) });
 
       frames.set(id, {
         ...(current?.showing ? { showing: current.showing } : {}),

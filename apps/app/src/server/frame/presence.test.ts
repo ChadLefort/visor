@@ -31,11 +31,13 @@ describe('frame presence', () => {
     presence.open('a', { app: '2.0.2', build: 20002, signer })();
     expect(presence.of('a')).toEqual({ online: false, app: '2.0.2', build: 20002, signer });
 
-    // The web version says nothing of its app: what the native one said stays.
-    presence.open('a');
-    expect(presence.of('a')).toEqual({ online: true, app: '2.0.2', build: 20002, signer });
+    // The web version says nothing of its app: its version stays, but it can't take an update.
+    const web = presence.open('a');
 
-    // An app that says its version but not its build no longer claims the old build.
+    expect(presence.of('a')).toEqual({ online: true, app: '2.0.2' });
+    web();
+
+    // An app that says its version but not its build doesn't claim one either.
     presence.open('a', { app: '2.1.0' });
     expect(presence.of('a')).toEqual({ online: true, app: '2.1.0' });
   });
