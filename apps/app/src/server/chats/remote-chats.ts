@@ -13,14 +13,23 @@ import type { LinkedWaiting } from '@visor/shared/types';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { requireItem, type StoredItem } from '@/server/workflow/documents';
 
-/** A chat this conversation started on another linked instance, and what it last waited on there. */
+/**
+ * A chat this conversation started on another linked instance, and what it last waited on there.
+ * `pending` is when it was last started or carried on, until it reports; `reported` marks a report
+ * that came in while others were pending, until the last of them is in.
+ */
 type RemoteChatRecord = {
   url: string;
   name: string;
   key: string;
   summary: string;
   waiting?: LinkedWaiting;
+  pending?: number;
+  reported?: true;
 };
+
+/** How long a chat that hasn't reported holds back the reports of the others it was started with. */
+const ROUND_MS = 60 * 60_000;
 
 /** The chats a conversation started on other instances, in the order they started. */
 export const RemoteChatsDoc = defineDoc<{ chats: RemoteChatRecord[] }>({
@@ -37,6 +46,7 @@ type RemoteChatsOptions = {
   other: (url: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHATS_PATH, body: unknown) => Promise<unknown>;
   context: Context;
+  now?: () => number;
 };
 
 const sameChat = (url: string, key: string) => (chat: RemoteChatRecord) =>
@@ -82,6 +92,49 @@ const showLatestWait = (item: StoredItem, chats: readonly RemoteChatRecord[]) =>
   else delete item.remoteWaiting;
 };
 
+// The instances whose reports are in once no chat is still pending, and the round they made closed;
+// undefined while one is. A chat silent for longer than a round no longer holds the others back.
+const closeRound = (chats: RemoteChatRecord[], now: number) => {
+  for (const chat of chats) if (chat.pending && now - chat.pending >= ROUND_MS) delete chat.pending;
+
+  if (chats.some((chat) => chat.pending)) return undefined;
+
+  const reported = chats.filter((chat) => chat.reported);
+
+  for (const chat of reported) delete chat.reported;
+
+  return [...new Set(reported.map((chat) => chat.name))];
+};
+
+// What a chat's report changes among the conversation's chats: what it waits on, and the round it
+// may close. One started before chats were kept is kept from its first report; the document's own
+// copy is what changes, not the object pushed into it.
+const noteReport = (
+  chats: RemoteChatRecord[],
+  caller: LinkMember,
+  { chat, waiting, removed }: LinkedReport,
+  now: number,
+) => {
+  const found = chats.find(sameChat(caller.url, chat.key));
+
+  if (!found && !removed)
+    chats.push({ url: caller.url, name: caller.name, key: chat.key, summary: chat.summary });
+
+  const kept = found ?? (removed ? undefined : chats.at(-1));
+
+  if (kept && waiting) kept.waiting = waiting;
+  else if (kept) delete kept.waiting;
+
+  if (kept) delete kept.pending;
+
+  // A chat that's gone has nothing to read, so the round closes with the next report.
+  if (removed || !kept) return undefined;
+
+  kept.reported = true;
+
+  return closeRound(chats, now);
+};
+
 type States = Map<string, LinkedChatState[] | undefined>;
 
 // A chat whose wait can't be answered any more: its instance left the link, or answered without it.
@@ -95,7 +148,7 @@ const goneWith =
  * what its reports say it waits on the owner for there, and listed with how each is getting on.
  */
 export const createRemoteChats = (options: RemoteChatsOptions) => {
-  const { conversationFor, context } = options;
+  const { conversationFor, context, now = Date.now } = options;
 
   const read = async (key: string) => {
     const conversation = await conversationFor(key);
@@ -106,14 +159,17 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   };
 
   // Changes what the conversation's chats wait on, and shows the latest wait left.
-  const changeWaits = async (key: string, change: (chats: RemoteChatRecord[]) => void) => {
+  const changeWaits = async <T>(key: string, change: (chats: RemoteChatRecord[]) => T) => {
     const conversation = await conversationFor(key);
 
-    await conversation.commit(async (tx) => {
+    return conversation.commit(async (tx) => {
       const { chats } = await tx.doc(RemoteChatsDoc, conversation.id);
 
-      change(chats);
+      const changed = change(chats);
+
       showLatestWait(await requireItem(tx, conversation.id), chats);
+
+      return changed;
     }, context);
   };
 
@@ -140,36 +196,34 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   };
 
   return {
-    /** Keeps a chat the conversation started on another instance; one carried on is kept once. */
-    record: async (key: string, chat: Omit<RemoteChatRecord, 'waiting'>) => {
+    /**
+     * Keeps a chat the conversation started on another instance, pending until it reports; one
+     * carried on is kept once.
+     */
+    record: async (
+      key: string,
+      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
+    ) => {
       const conversation = await conversationFor(key);
 
       await conversation.commit(async (tx) => {
         const { chats } = await tx.doc(RemoteChatsDoc, conversation.id);
         const kept = chats.find(sameChat(chat.url, chat.key));
 
-        if (kept) kept.summary = chat.summary;
-        else chats.push({ ...chat });
+        if (kept) {
+          kept.summary = chat.summary;
+          kept.pending = now();
+        } else chats.push({ ...chat, pending: now() });
       }, context);
     },
     /**
      * Notes what a chat's report says it waits on the owner for there, and puts the latest such wait
      * on the conversation, which Needs you shows as its own row. A chat that's gone waits on nothing.
+     * Answers the names of the instances whose reports are in once none of the chats started with
+     * this one is still pending, or undefined while one is, or for a chat that's gone.
      */
-    note: (caller: LinkMember, { origin, chat, waiting, removed }: LinkedReport) =>
-      changeWaits(origin, (chats) => {
-        const found = chats.find(sameChat(caller.url, chat.key));
-
-        // One started before chats were kept, so it's kept from its first report. The document's
-        // own copy is what changes, not the object pushed into it.
-        if (!found && !removed)
-          chats.push({ url: caller.url, name: caller.name, key: chat.key, summary: chat.summary });
-
-        const kept = found ?? (removed ? undefined : chats.at(-1));
-
-        if (kept && waiting) kept.waiting = waiting;
-        else if (kept) delete kept.waiting;
-      }),
+    note: (caller: LinkMember, report: LinkedReport) =>
+      changeWaits(report.origin, (chats) => noteReport(chats, caller, report, now())),
     /** A chat the conversation started on another instance, by its key there. */
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
     /**

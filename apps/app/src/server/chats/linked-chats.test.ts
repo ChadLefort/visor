@@ -13,6 +13,7 @@ import {
   MemoryStorage,
   type TaskId,
 } from '@earendil-works/pi-durable';
+import type { ConversationSnapshot } from '@visor/shared/conversation';
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
@@ -54,7 +55,10 @@ afterEach(async () => {
 
 const TOWER = 'https://visor-tower.example.test';
 const MAC = 'https://pi-mac.example.test';
+const STUDIO = 'https://visor-studio.example.test';
 const BRIEF = 'Run the migration audit.';
+// What the owner asks the agent here to do with an answer once it's back.
+const THEN = 'then add a to-do for each table';
 
 type Transcript = { messages: { role: string; content: unknown }[] };
 
@@ -72,10 +76,11 @@ const said = (message: Transcript['messages'][number] | undefined) => {
     : '';
 };
 
-// Tower is this instance; Mac is a linked one, answered by `answer` as a fake.
+// Tower is this instance; Mac and Studio are linked ones, answered by `answer` as fakes.
 const linkedGroup = () => {
   const key = newKey();
   const macKey = newKey();
+  const studioKey = newKey();
 
   const saved: LinkConfig = {
     self: TOWER,
@@ -85,6 +90,7 @@ const linkedGroup = () => {
       members: [
         { url: TOWER, name: 'Tower', keyHash: hashKey(key) },
         { url: MAC, name: 'Mac', keyHash: hashKey(macKey) },
+        { url: STUDIO, name: 'Studio', keyHash: hashKey(studioKey) },
       ],
       at: 1,
     },
@@ -92,14 +98,22 @@ const linkedGroup = () => {
     invites: [],
   };
 
-  return { saved, signed: { authorization: `Bearer ${macKey}`, [LINK_INSTANCE_HEADER]: MAC } };
+  return {
+    saved,
+    signed: { authorization: `Bearer ${macKey}`, [LINK_INSTANCE_HEADER]: MAC },
+    studio: { authorization: `Bearer ${studioKey}`, [LINK_INSTANCE_HEADER]: STUDIO },
+  };
 };
 
 type Sent = { url: string; headers: Headers; body: unknown };
 
+// A report that wakes the agent, as the model reads it.
+const WAKE = /^The chat you handed \S+, ".*" \(\S+\), reports below\. (.+)$/m;
+
 // The agent hands work to an instance when told to, answers a brief it was handed, and notes the
-// rest. Each tool result it sees is kept in `results`.
-const scriptModel = (results: string[]) => {
+// rest. A report that wakes it gets nothing more unless the owner asked for something done with
+// it. Each tool result it sees is kept in `results`, and each wake in `woken`.
+const scriptModel = (results: string[], woken: string[]) => {
   const { options, faux } = createFixtureModels();
 
   faux.setResponses(
@@ -108,11 +122,24 @@ const scriptModel = (results: string[]) => {
       const last = transcript.messages.at(-1);
       const handTo = /^Hand it to (\S+)$/.exec(said(last))?.[1];
       const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
+      const wake = WAKE.exec(said(last))?.[1];
 
       if (last?.role === 'toolResult') {
         results.push(said(last));
 
         return fauxAssistantMessage('Handed off.');
+      }
+
+      if (wake) {
+        woken.push(wake);
+
+        return transcript.messages.some(
+          (message) => message.role === 'user' && said(message).includes(THEN),
+        )
+          ? fauxAssistantMessage('Added a to-do for each of the 3 tables.')
+          : fauxAssistantMessage(fauxToolCall(TOOL_NAMES.nothing_to_add, {}), {
+              stopReason: 'toolUse',
+            });
       }
 
       if (handTo)
@@ -147,6 +174,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const sent: Sent[] = [];
   const clock = createTaskClock();
   const results: string[] = [];
+  const woken: string[] = [];
 
   const peers = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -170,7 +198,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
 
   cleanups.push(local.close);
 
-  const { saved, signed } = linkedGroup();
+  const { saved, signed, studio } = linkedGroup();
   const settings = await createSettingsRepository(local.store);
 
   // A checkout of `remote`, which the app can add as a project.
@@ -196,7 +224,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const app = await openFixtureApplication({
     config,
     storage: new MemoryStorage(),
-    modelOptions: scriptModel(results),
+    modelOptions: scriptModel(results, woken),
     owner: local.owner,
     settings,
     secrets: createMemorySecretRows({ link: saved }),
@@ -232,7 +260,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const owned = async (path: string, body: unknown) =>
     request(path, body, Object.fromEntries((await local.login()).headers));
 
-  return { app, owner: local.owner, request, owned, sent, results, workspace };
+  return { app, owner: local.owner, request, owned, sent, results, woken, studio, workspace };
 };
 
 test("a linked instance's agent hands work here, and the chat's answer goes back to it", async () => {
@@ -258,9 +286,14 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   expect(chat.summary).toBe(BRIEF);
   expect(snapshot.ticket.origin).toBe('agent');
   expect(snapshot.agent.thinkingLevel).toBe('high');
-  expect(snapshot.messages.find((message) => message.role === 'user')?.text).toContain(
-    `Mac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`,
-  );
+
+  const brief = snapshot.messages.find((message) => message.role === 'user')?.text;
+
+  expect(brief).toContain(`Mac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`);
+  // Its answer is the report, shown there as it is, so it isn't asked to sum it up for there too.
+  expect(brief).toContain('Your last answer is shown there to the owner as it is');
+  expect(brief).toContain("Don't add a summary of it or a note to that conversation.");
+  expect(brief).not.toContain('end with what that conversation needs to know');
 
   await eventually(() => sent.some((item) => item.url === `${MAC}${LINK_REPORT_PATH}`), {
     message: 'Timed out waiting for the report to go back.',
@@ -378,10 +411,24 @@ test("a hand-off names the asking conversation's repository by its remote, not i
   });
 });
 
-test('a report from a linked instance lands once in the conversation that asked for it', async () => {
-  const { app, owner, request } = await fixture(() => undefined);
+// What the agent here wrote after the first report came in, which should add to it, not repeat it.
+const afterReports = ({ messages }: Pick<ConversationSnapshot, 'messages'>) =>
+  messages
+    .slice(messages.findIndex((message) => message.source === 'agent'))
+    .filter((message) => message.role === 'assistant' && message.text.trim());
+
+test('a report from a linked instance lands once in the conversation that asked, with no echo', async () => {
+  const { app, owner, request, woken } = await fixture(() => undefined);
   const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
 
+  await settleChat(app, chat.key);
+
+  const completion = async () =>
+    (await app.dashboard()).chats?.find((item) => item.key === chat.key)?.completion?.id;
+
+  const before = await completion();
+
+  // As an older Mac sends it, and with a field a newer one might add, which is left out.
   const report = {
     origin: chat.key,
     chat: { key: 'chat-remote', summary: BRIEF },
@@ -390,21 +437,112 @@ test('a report from a linked instance lands once in the conversation that asked 
   };
 
   expect((await request(LINK_REPORT_PATH, report)).status).toBe(200);
-  expect((await request(LINK_REPORT_PATH, report)).status).toBe(200);
+  expect((await request(LINK_REPORT_PATH, { ...report, later: 'field' })).status).toBe(200);
   expect((await request(LINK_REPORT_PATH, { ...report, origin: 'chat-missing' })).status).toBe(404);
 
+  await eventually(() => woken.length > 0, { message: 'Timed out waiting for the wake.' });
   await settleChat(app, chat.key);
-  expect((await app.conversations.snapshot(chat.key)).messages.at(-1)?.text).toBe('Noted.');
 
-  const reports = (await app.conversations.snapshot(chat.key)).messages.filter(
-    (message) => message.source === 'agent',
-  );
+  const snapshot = await app.conversations.snapshot(chat.key);
+  const reports = snapshot.messages.filter((message) => message.source === 'agent');
 
   expect(reports).toHaveLength(1);
-  expect(reports[0]).toMatchObject({ agent: 'Mac' });
+  expect(reports[0]).toMatchObject({ agent: 'Mac', instance: MAC });
   expect(reports[0]?.text).toBe(
     `Audit done: 3 tables need indexes.\n\n[Open it on Mac](${MAC}/chat/chat-remote)`,
   );
+  // Woken once, told the owner reads it already, it ends its turn with nothing to show.
+  expect(woken).toHaveLength(1);
+  expect(woken[0]).toContain('No other chat this conversation handed off is still working.');
+  expect(woken[0]).toContain("so don't restate, summarize, introduce or link to one");
+  expect(woken[0]).toContain(`Otherwise call ${TOOL_NAMES.nothing_to_add} and write nothing.`);
+  expect(afterReports(snapshot)).toEqual([]);
+  // The turn it woke for still finishes, so the owner hears the chat replied.
+  expect(await completion()).not.toBe(before);
+});
+
+test('a message to two instances shows each report once, and wakes the agent once, after both', async () => {
+  const { app, owner, owned, request, studio, woken } = await fixture((url) => {
+    if (url === `${MAC}${LINK_CHAT_PATH}`) return { key: 'chat-mac', summary: BRIEF };
+
+    return url === `${STUDIO}${LINK_CHAT_PATH}`
+      ? { key: 'chat-studio', summary: BRIEF }
+      : undefined;
+  });
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+  await owned(`/api/tickets/${chat.key}/messages`, {
+    content: '@mac @studio run the migration audit.',
+    requestId: 'request-both',
+    handOff: { instances: [MAC, STUDIO], prompt: 'run the migration audit.' },
+  });
+  await settleChat(app, chat.key);
+
+  const report = (key: string, text: string) => ({
+    origin: chat.key,
+    chat: { key, summary: BRIEF },
+    state: 'waiting:1',
+    report: text,
+  });
+
+  // The first is in context and on screen, while the agent waits for the other.
+  await request(LINK_REPORT_PATH, report('chat-mac', 'Audit done: 3 tables need indexes.'));
+  await settleChat(app, chat.key);
+  expect(woken).toEqual([]);
+
+  await request(
+    LINK_REPORT_PATH,
+    report('chat-studio', 'Audit done: 2 tables need indexes.'),
+    studio,
+  );
+  await eventually(() => woken.length > 0, { message: 'Timed out waiting for the wake.' });
+  await settleChat(app, chat.key);
+
+  const snapshot = await app.conversations.snapshot(chat.key);
+
+  expect(
+    snapshot.messages
+      .filter((message) => message.source === 'agent')
+      .map(({ agent, instance, text }) => ({ agent, instance, text: text.split('\n\n')[0] })),
+  ).toEqual([
+    { agent: 'Mac', instance: MAC, text: 'Audit done: 3 tables need indexes.' },
+    { agent: 'Studio', instance: STUDIO, text: 'Audit done: 2 tables need indexes.' },
+  ]);
+  expect(woken).toHaveLength(1);
+  expect(woken[0]).toContain('The reports from Mac and Studio are all in.');
+  expect(woken[0]).toContain('add something across them, like where they disagree');
+  expect(afterReports(snapshot)).toEqual([]);
+});
+
+test('the agent speaks once a report is in when the owner asked it to act on the answer', async () => {
+  const { app, owner, owned, request, woken } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+  await owned(`/api/tickets/${chat.key}/messages`, {
+    content: `@mac run the migration audit, ${THEN}.`,
+    requestId: 'request-act',
+    handOff: { instances: [MAC], prompt: `run the migration audit, ${THEN}.` },
+  });
+  await settleChat(app, chat.key);
+  await request(LINK_REPORT_PATH, {
+    origin: chat.key,
+    chat: { key: 'chat-remote', summary: BRIEF },
+    state: 'waiting:1',
+    report: 'Audit done: 3 tables need indexes.',
+  });
+  await eventually(() => woken.length > 0, { message: 'Timed out waiting for the wake.' });
+  await settleChat(app, chat.key);
+
+  expect(woken).toHaveLength(1);
+  expect(afterReports(await app.conversations.snapshot(chat.key)).map(({ text }) => text)).toEqual([
+    'Added a to-do for each of the 3 tables.',
+  ]);
 });
 
 test('start_chat hands work to a linked instance by name, with the mentioned model', async () => {

@@ -13,6 +13,7 @@ import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/de
 import { resolveBrowserScope } from '@/server/browser/scope';
 import { browserSection, createBrowserTools, vaultSection } from '@/server/browser/tools';
 import { type LinkedReportTask } from '@/server/chats/linked-chats';
+import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
 import { type ChatPruner } from '@/server/chats/prune';
 import {
   createStartChatTool,
@@ -157,6 +158,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies) =>
       askQuestionTool,
       checklistTool,
       suggestRepliesTool,
+      nothingToAddTool,
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,

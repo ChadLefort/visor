@@ -79,10 +79,20 @@ export const createLinkedChatServices = (
 
         if (started) tracked[input.chat] = started;
       }, context),
-    deliver: async (key, message) => {
+    // Only a report that wakes the agent starts a turn; the rest join its context for later.
+    deliver: async (key, { content, requestId, entry, wake }) => {
       const conversation = await late.engine().conversationFor(key);
 
-      await conversation.submit({ type: 'input', whenBusy: 'followUp', ...message }, context);
+      await conversation.submit(
+        wake
+          ? { type: 'input', whenBusy: 'followUp', content, requestId, entry }
+          : {
+              type: 'write',
+              requestId,
+              entry: { ...entry, model: [{ role: 'user', content, timestamp: Date.now() }] },
+            },
+        context,
+      );
     },
     from: linkedFrom,
     remote: remoteChats,
