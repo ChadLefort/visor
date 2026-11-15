@@ -5,7 +5,7 @@ description: Turn an Android photo frame into a wall dashboard for Visor, and se
 
 The wall frame started with Wes Bos's [photo frame dashboard](https://github.com/wesbos/photo-frame-dashboard), his guide to getting adb, root and your own apps onto locked-down Android photo frames. His [video](https://youtu.be/ZLycoUMltNI) shows the whole hack. Visor's frame app runs on a frame opened up that way.
 
-**The frame we use** is the AiMOR PF1007L, a 10.1-inch frame with Android 6.0.1 on an Allwinner A33. [This Amazon listing](https://www.amazon.com/dp/B0GHR65YYX) ships it, though it has shipped other boards too, so check for `PF1007L` in the frame's Settings, About before you start. To get adb and root on it and set it up as a kiosk, follow Wes Bos's [PF1007L start-here guide](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/pf1007l-start-here.md), reading its warning about the stock app before the frame goes online. Then Visor's own steps take over: [install the app](#install-the-app) and [pair it](#pair-a-frame).
+**The frame we use** is the AiMOR PF1007L, a 10.1-inch frame with Android 6.0.1 on an Allwinner A33. [This Amazon listing](https://www.amazon.com/dp/B0GHR65YYX) ships it, but it has shipped other boards too, so check for `PF1007L` in the frame's Settings, About before you start. To get adb and root on it and set it up as a kiosk, follow Wes Bos's [PF1007L start-here guide](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/pf1007l-start-here.md). Read its warning about the stock app before the frame goes online. Then [install the app](#install-the-app) and [pair it](#pair-a-frame) with the steps below.
 
 ![The wall frame idle: a black forest cake with cherries, cream swirls and one lit candle, the clock at the bottom left, the weather now at the top right and the day's events under it, with Cake, as promised at 11:00](../../../../assets/screenshots/frame-photos.webp)
 
@@ -27,7 +27,7 @@ The frame follows the theme you chose in Settings, Appearance, and changes with 
 
 ## Open it in a browser
 
-In any browser where you're signed in to Visor, open `/frame/` on Visor's address, or choose **Open the dashboard** in Settings, Frame. It works directly, with no pairing, for as long as you stay signed in. Pairing is only for kiosk devices like a wall frame, which never sign in.
+In any browser where you're signed in to Visor, open `/frame/` on Visor's address, or choose **Open the dashboard** in Settings, Frame. It works without pairing for as long as you stay signed in. Pairing is only for kiosk devices like a wall frame, which never sign in.
 
 ## Before you start
 
@@ -44,9 +44,9 @@ sha256sum -c Visor-Frame-<version>.apk.sha256
 adb install -r Visor-Frame-<version>.apk
 ```
 
-`-r` installs over an older version and keeps its pairing. Android installs an update only over an app signed with the same key: every release is signed with the frame's release key, so a release updates a release. An APK you built yourself is signed with your own key; to switch between the two, uninstall the app first with `adb uninstall com.visor.frame` and pair again.
+`-r` installs over an older version and keeps its pairing. Android installs an update only over an app signed with the same key. Every release is signed with the frame's release key, so one release updates another. An APK you build yourself is signed with your own key. To switch between the two, uninstall the app first with `adb uninstall com.visor.frame` and pair again.
 
-From a checkout, `bun run --cwd apps/frame build:apk` builds it instead, with a JDK 17 and the Android SDK, as `apps/frame/android/build/visor-frame.apk`; install that the same way. `apps/frame/android/README.md` has the details.
+From a checkout, `bun run --cwd apps/frame build:apk` builds it instead as `apps/frame/android/build/visor-frame.apk`. It needs JDK 17 and the Android SDK. Install that APK the same way. `apps/frame/android/README.md` has the details.
 
 ## Pair a frame
 
@@ -59,15 +59,15 @@ From a checkout, `bun run --cwd apps/frame build:apk` builds it instead, with a 
 
 3. The app opens Visor's frame and pairs. The frame shows up under **Where it shows** as **Wall frame**, or **Wall frame 2** and on when that's taken, with its maker and model beside the date it paired.
 
-The setup code works once and expires after ten minutes; make another if it lapses. It holds Visor's address and its certificate's fingerprint, and the one-time code the frame trades for its own key. The frame keeps that key in a cookie that only reaches the frame's part of Visor: it can't open the app, change settings or read anything else. Visor keeps only a hash of it. Visor pairs up to eight frames.
+The setup code works once and expires after ten minutes. Make another if it lapses. It holds Visor's address and its certificate's fingerprint, and the one-time code the frame trades for its own key. The frame keeps that key in a cookie that only reaches the frame's part of Visor. The key can't open the app, change settings or read anything else. Visor keeps only a hash of it. Visor pairs up to eight frames.
 
 ## Settings, Frame
 
 ![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
 
-Settings, Frame starts with **On the wall now**, a preview of what a paired frame shows this moment, drawn the way the frame draws it. Beside it, **Where it shows** lists each paired frame with whether it's online and what it shows, its model, app version and the date it paired, then any signed-in browser with **Copy link**, and each Home Assistant voice satellite. Choose the pencil beside a frame's name to rename it; its **More** menu holds **Revoke**. Under the list, **Brightness** sets the frames' [backlight](/docs/frame/quick-controls/#brightness-in-settings) by day and at night. Under them are [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
+Settings, Frame starts with **On the wall now**, a preview of what a paired frame shows right now, drawn the way the frame draws it. Beside it, **Where it shows** lists each paired frame with whether it's online, what it shows, its model, its app version and the date it paired. Under the frames it lists any signed-in browser, with **Copy link**, and each Home Assistant voice satellite. Choose the pencil beside a frame's name to rename it. Its **More** menu holds **Revoke**. Under the list, **Brightness** sets the frames' [backlight](/docs/frame/quick-controls/#brightness-in-settings) by day and at night. Under them are [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
 
-Every choice saves as you make it and the frame follows at once. The latest change offers **Undo** for a few seconds, and the header says whether it saved. A typed time saves when you leave the field, never half typed.
+Every choice saves as you make it, and the frame changes at once. The latest change offers **Undo** for a few seconds, and the header says whether it saved. A typed time saves when you leave the field, never half typed.
 
 ## Revoke a frame
 
@@ -82,7 +82,7 @@ Once a frame runs a version of the app that can take updates, Visor can send it 
 1. In **Settings, Frame**, under **Frame app**, choose **Add the APK** and pick the frame's APK, such as a release's `Visor-Frame-<version>.apk`. Visor reads its version and the key it's signed with from the file, and refuses anything that isn't the frame's app. The next APK replaces it.
 2. Each paired frame is listed with the version it runs and its own **Update** button, named for the frame. Choose it.
 3. The frame downloads the APK from Visor, checks it's the exact file Visor announced and that it's the frame's app signed with the same key as the one installed, then hands it to Android. A card on the frame says what's happening.
-4. Android asks before it installs: tap **Install** on the frame. The app closes for a moment and comes back by itself.
+4. Android asks before it installs, so tap **Install** on the frame. The app closes for a moment and comes back by itself.
 
 **Update** stays off, with the reason beside it, whenever Android would refuse the APK: when it's signed with another key, when it's older than the app on the frame, while the frame is offline, or when the frame runs a version that doesn't say which build it is. To send the version a frame already runs, tick **Reinstall this version**. Android doesn't install an older version over a newer one from an app, so going back needs `adb install -r -d` over USB.
 
@@ -90,7 +90,7 @@ Settings, Frame shows how it goes: sent, downloading, waiting for the tap, updat
 
 ### Allow installs on the frame
 
-Android 6 installs an app from outside its store only while **Unknown sources** is on, under Settings, Security. If it's off, the frame's card says so and its **Open Android settings** button opens Settings; turn it on, then choose **Update** again.
+Android 6 installs an app from outside its store only while **Unknown sources** is on, under Settings, Security. If it's off, the frame's card says so and its **Open Android settings** button opens Settings. Turn it on, then choose **Update** again.
 
 ### Update without a tap
 
@@ -100,7 +100,7 @@ Android installs updates with no tap when the frame's app is the frame's _device
 adb shell dpm set-device-owner com.visor.frame/.FrameAdmin
 ```
 
-Android allows it only on a frame with no accounts and one user, and only one app can be a device owner, so it fails if another kiosk app already is. While the app is the device owner, Android won't uninstall it, and Android 6 turns off its backup service, which the frame's app doesn't use. To undo it, run `adb shell am start -n com.visor.frame/.Setup --ez owner false`. The app asks Android for nothing else as device owner.
+Android allows it only on a frame with no accounts and one user. Only one app can be a device owner, so the command fails if another kiosk app already is one. While the app is the device owner, Android won't uninstall it, and Android 6 turns off its backup service, which the frame's app doesn't use. To undo it, run `adb shell am start -n com.visor.frame/.Setup --ez owner false`. The app asks Android for nothing else as device owner.
 
 ## When it fails
 

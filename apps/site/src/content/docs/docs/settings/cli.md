@@ -3,13 +3,13 @@ title: The visor CLI
 description: Use Visor's own command-line tool in your terminal for worktrees, GitHub, AI usage and dev servers.
 ---
 
-`visor` is Visor's command-line tool. The app uses it to prepare worktrees and run dev servers for each task, through `visor managed`, and you can use the same binary in your own terminal for worktrees, pull requests, AI usage and the dev servers on your machine.
+`visor` is Visor's command-line tool. The app uses it to prepare worktrees and run dev servers for each task, through `visor managed`. You can use the same binary in your own terminal for worktrees, pull requests, AI usage and the dev servers on your machine.
 
 The desktop app carries its own `visor`, and a checkout builds one. Visor always runs that copy, or [your own](#using-your-own-visor) when you name it, never another `visor` it finds on your PATH.
 
 ## Put it on your PATH
 
-From the desktop app, choose **Use in Terminal too** beside `visor` in setup's Tools step. After setup, Settings, Account, **Run setup again** gets back to it. It links `~/.local/bin/visor` to the copy inside the app, so it follows app updates, and it never replaces an existing `~/.local/bin/visor`. If your terminal doesn't search `~/.local/bin` yet, setup shows the line to add to your shell profile:
+From the desktop app, choose **Use in Terminal too** beside `visor` in setup's Tools step. After setup, Settings, Account, **Run setup again** gets back to it. It links `~/.local/bin/visor` to the copy inside the app, so it follows app updates. It never replaces an existing `~/.local/bin/visor`. If your terminal doesn't search `~/.local/bin` yet, setup shows the line to add to your shell profile:
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -25,7 +25,7 @@ bun run cli:uninstall    # removes only this checkout's link
 
 Set `BIN_DIR` to link it somewhere else. Open a new terminal window, then run `visor` for the terminal UI or `visor --help` for its commands. To remove the app's link, delete `~/.local/bin/visor`.
 
-So that `visor wt create` can move your shell into the new worktree when you're not in Herdr or tmux, source the wrapper from your checkout in your shell profile:
+`visor wt create` can move your shell into the new worktree when you're not in Herdr or tmux. For that, source the wrapper from your checkout in your shell profile:
 
 ```sh
 source ~/development/visor/apps/cli/bin/visor-wrapper.sh
@@ -41,7 +41,7 @@ source ~/development/visor/apps/cli/bin/visor-wrapper.sh
 - Under 80 columns or 20 rows, the rail becomes a menu and the views take the whole width.
 - A command that opens a view, such as `visor usage`, shows it on its own, without the rail.
 
-The terminal UI wears the theme you chose in Visor, custom themes included, and One Dark while Visor isn't running. Tools, Theme (`Space t t`) picks a theme and saves it to Visor, so the app changes too. Icons need a Nerd Font; the provider marks need Nerd Fonts 3.5.1 or later.
+The terminal UI wears the theme you chose in Visor, custom themes included, and One Dark while Visor isn't running. Tools, Theme (`Space t t`) picks a theme and saves it to Visor, so the app changes too. Icons need a Nerd Font. The provider marks need Nerd Fonts 3.5.1 or later.
 
 ## Commands
 
@@ -68,7 +68,7 @@ visor wt create origin PROJ-123       # from origin
 visor wt remove PROJ-123-fix
 ```
 
-Without arguments, both open the terminal UI. The list to remove from shows each branch's newest pull request beside it, with a `Merge:` status like the pull request's own card: merged or closed once it's finished, mergeable or conflicting while it's open, or that the branch has no pull request. So you can tell which worktrees are finished. Filter by the word, such as `/merged`. It needs `gh` signed in and a GitHub checkout; without them the list shows no states.
+Without arguments, both open the terminal UI. The list to remove from shows each branch's newest pull request beside it, with a `Merge:` status like the pull request's own card. It says merged or closed once the pull request is finished, mergeable or conflicting while it's open, or that the branch has no pull request, so you can tell which worktrees are finished. Filter by the word, such as `/merged`. It needs `gh` signed in and a GitHub checkout. Without them the list shows no states.
 
 Install zsh completions with:
 
@@ -78,9 +78,9 @@ visor completions > "$ZSH_CACHE_DIR/completions/_visor"
 
 ## AI usage
 
-`visor usage` shows provider limits laid out like the app's Usage page: the window closest to its limit, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default. Anthropic's rate limits apply across every client on the account, so the CLI caches its last good result for a minute and backs off after a rate limit while showing the cached numbers.
+`visor usage` shows provider limits laid out like the app's Usage page: the window closest to its limit, then each provider's windows, most used first, with when each resets. `m` shows the windows hidden by default. Anthropic's rate limits apply across every client on the account, so the CLI caches its last good result for a minute. After a rate limit it backs off and shows the cached numbers.
 
-A Codex CLI login and Claude Code's credentials file are refreshed when they're about to expire, so you don't have to open either app first.
+The CLI refreshes a Codex CLI login and Claude Code's credentials file when they're about to expire, so you don't have to open either app first.
 
 ## What it offers Visor
 
@@ -94,7 +94,7 @@ A Codex CLI login and Claude Code's credentials file are refreshed when they're 
 }
 ```
 
-Every `visor` offers `workspaces`, the worktrees and dev servers Visor prepares through `visor managed`, and `environment-check`, the env file check in `visor status`. Visor shows a feature only when its CLI offers it: GitHub's Deploy tab appears only beside a `visor` that offers `deploy`, and lists the apps and environments that `visor` names. A CLI from before the probe, or one that speaks a newer version, offers nothing extra until it's rebuilt. `name` is optional: Settings, Projects shows it as the CLI's name, like Visor or Acme, and reads one from the id when a CLI gives none.
+Every `visor` offers `workspaces`, the worktrees and dev servers Visor prepares through `visor managed`, and `environment-check`, the env file check in `visor status`. Visor shows a feature only when its CLI offers it. For example, GitHub's Deploy tab appears only beside a `visor` that offers `deploy`, and lists the apps and environments that `visor` names. A CLI from before the probe, or one that speaks a newer version, offers nothing extra until it's rebuilt. `name` is optional. Settings, Projects shows it as the CLI's name, like Visor or Acme, and reads one from the id when a CLI gives none.
 
 For each repository, `visor` also picks how it manages worktrees, and Settings, Projects shows that choice beside each project.
 
@@ -108,14 +108,14 @@ export VISOR_CLI_PATH="$HOME/bin/visor"
 
 - It has to be an absolute path to an executable file. Visor doesn't expand `~`, so write `$HOME` and let your shell expand it.
 - A relative path, a missing file or a folder is an error. Visor doesn't fall back to its own copy, and never looks on your PATH.
-- Every part of Visor that runs `visor` uses yours: worktrees and dev servers through `visor managed`, the provider beside each project, deploys and AI usage. Rebuilding it is enough; Visor asks again when the file changes.
+- Every part of Visor that runs `visor` uses yours: worktrees and dev servers through `visor managed`, the provider beside each project, deploys and AI usage. Rebuilding it is enough. Visor asks again when the file changes.
 - Chats' shells don't get `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` or `VISOR_CLI_OUT`. A Visor dev server an agent starts from its shell in a checkout of Visor uses that checkout's own `visor`, and a build it runs there never builds yours.
 - A sandboxed chat can read the file `VISOR_CLI_PATH` names but not change it, since Visor runs it outside the sandbox.
 - Agents working on tickets never deploy. Visor refuses `deploy` and `deploy-json` through your `visor` by its path or name, through a link to it, on your PATH, and when an agent runs a visor from its source with `bun`, `node` or `tsx`. A copy of it under another name isn't recognised, so don't put one where agents can run it. You deploy from the Deploy tab.
 
-Visor asks your `visor` two things: `visor capabilities`, for what it offers, and `visor managed provider`, for which provider manages each repository. When it offers `deploy`, GitHub's Deploy tab appears and runs `visor deploy-json`; whatever else it offers appears the same way, and its own commands are yours to run in the terminal.
+Visor asks your `visor` two things: `visor capabilities`, for what it offers, and `visor managed provider`, for which provider manages each repository. When it offers `deploy`, GitHub's Deploy tab appears and runs `visor deploy-json`. Anything else it offers appears the same way. Its own commands are yours to run in the terminal.
 
-Settings, Projects shows which Visor CLI is in use, by its name and version: the bundled one, this checkout's, or yours with its path, and what it offers. It also says when `VISOR_CLI_PATH` can't be used, or when your `visor` speaks a capabilities version this Visor doesn't read or doesn't answer at all; then none of its extras appear.
+Settings, Projects shows which Visor CLI is in use, by its name and version: the bundled one, this checkout's, or yours with its path, and what it offers. It also says when `VISOR_CLI_PATH` can't be used, or when your `visor` speaks a capabilities version this Visor doesn't read or doesn't answer at all. In those cases none of its extras appear.
 
 ## Where it keeps its files
 

@@ -7,6 +7,6 @@ Between the night hours, the [wall frame](/docs/frame/overview/) stops its photo
 
 ![The night clock: Sentinel over 11:12 in dim gray, Monday, 48 degrees and partly cloudy, and Tomorrow 9:54 AM Enrichment standup](../../../../assets/screenshots/frame-night.webp)
 
-In Settings, Frame, **Night** sets the hours: drag an end of the band, or type the times. The band marks the time now. The same time twice means no night. A new frame's night runs from 10 PM to 7 AM.
+In Settings, Frame, **Night** sets the hours. Drag an end of the band, or type the times. The band marks the time now. The same time twice means no night. A new frame's night runs from 10 PM to 7 AM.
 
 A tap at night opens the tabs as it does by day, and the frame goes back to the night clock after the time you chose under **Back to photos after**, or a minute when that's **Never**. Night takes over from the tabs when its hours begin. A ringing [doorbell](/docs/frame/cameras/#the-doorbell) fills the frame at night too.

@@ -13,7 +13,7 @@ This walkthrough assumes you've finished the [setup page](/docs/install/first-la
 2. Type your message in the composer, the box with a question like "What are you working on today?", and press Enter. Shift+Enter adds a line.
 3. The status line under the composer shows the model the chat runs on. Select it to pick another model or a thinking level before you send. The choice applies to the next request.
 
-While Visor works, you can keep typing. A message you send then steers it after the current step, and its card offers **Send now** to interrupt, or **Cancel** to take it back. The stop button ends the response; your next message continues the same conversation.
+While Visor works, you can keep typing. A message you send then steers it after the current step. Its card offers **Send now** to interrupt, or **Cancel** to take it back. The stop button ends the response, and your next message continues the same conversation.
 
 ## Work in a repository
 
@@ -33,7 +33,7 @@ Tickets and Board tasks go through [the stages](/docs/getting-started/how-visor-
 
 1. Choose **Board** (⌘4) and **New local task**. Give it a title, a description and a repository, then save. With [Jira connected](/docs/connect/jira/), **Development** (⌘3) lists your tickets too.
 2. Choose **Start** on the item. Beside it you can pick **Host** or **Dev container** for its worktree.
-3. Research starts. In Manual mode Visor pauses after each stage; approve to continue. In Auto it keeps going until it needs you.
+3. Research starts. In Manual mode Visor pauses after each stage, and you approve to continue. In Auto it keeps going until it needs you.
 4. When a stage blocks, it asks you in the conversation. Reply there and the stage continues.
 5. At Publish, the agent opens a pull request. Babysit then watches CI and review feedback until it's green. You merge it yourself from the pull request's page, or on GitHub.
 

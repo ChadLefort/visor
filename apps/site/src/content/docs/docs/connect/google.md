@@ -29,11 +29,11 @@ Configure it under **Bot**, **Connectors**, **Google**. Like every connector, it
 3. In Visor, open Bot, Connectors, Google and paste the output into **Login**. It looks like `{"type": "authorized_user", …}`, with a client ID, client secret and refresh token.
 4. Choose **Save changes**.
 
-On a headless machine, open the sign-in link on another device. Its final `localhost` address won't load there; run `curl` with that address on the machine to finish signing in.
+On a headless machine, open the sign-in link on another device. Its final `localhost` address won't load there. Run `curl` with that address on the machine to finish signing in.
 
-The card then says "Signed in as" the agent's account and lists the services it granted, like gmail, calendar, drive. Visor never shows the saved login again: the field says "Saved. Paste a new one to replace it."
+The card then says "Signed in as" the agent's account and lists the services it granted, like gmail, calendar, drive. Visor never shows the saved login again. The field says "Saved. Paste a new one to replace it."
 
-Visor turns the saved login into short-lived access tokens and passes only those to `gws`. The `google_workspace` tool refuses `gws auth` and `gws config`, and a sandboxed chat can use it for mail, calendar, tasks and contacts, without files. An ordinary chat isn't sandboxed and has a shell, so if you also signed `gws` in on this machine yourself, an agent can run it there like any other program.
+Visor turns the saved login into short-lived access tokens and passes only those to `gws`. The `google_workspace` tool refuses `gws auth` and `gws config`. A sandboxed chat can use it for mail, calendar, tasks and contacts, without files. An ordinary chat isn't sandboxed and has a shell, so if you also signed `gws` in on this machine yourself, an agent can run it there like any other program.
 
 ## Calendar
 

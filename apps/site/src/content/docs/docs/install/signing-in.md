@@ -30,7 +30,7 @@ Changing the password signs out other password sessions but keeps device sign-in
 
 ## Settings, Account
 
-**Sign-in** shows whether a password is configured, whether device sign-in is on for this app, and how you're signed in now. **Device sign-in** has **Turn off device sign-in**. Don't turn it off without a password: Visor warns that you may lose access, and you'd need `bun run owner:reset-password` on the machine to get back in.
+**Sign-in** shows whether a password is configured, whether device sign-in is on for this app, and how you're signed in now. **Device sign-in** has **Turn off device sign-in**. Don't turn it off without a password. Visor warns that you may lose access, and you'd need `bun run owner:reset-password` on the machine to get back in.
 
 ## Signing out
 
@@ -46,7 +46,7 @@ Signing out also removes what Visor kept in that one browser, so the next person
 
 It turns notifications off for that device and removes its push subscription, so a phone you signed out of stops getting chat summaries and reminders.
 
-It keeps your comment snippets, and how the app looks and is laid out: theme, layout, keys and editor settings. Nothing on the backend changes: chats, tickets, settings and memory are all there when you sign in again, on this device or any other.
+It keeps your comment snippets, and how the app looks and is laid out: theme, layout, keys and editor settings. Nothing on the backend changes. Chats, tickets, settings and memory are all there when you sign in again, on this device or any other.
 
 ## Reach Visor from your phone
 
@@ -59,4 +59,4 @@ Visor listens only on 127.0.0.1 until you share it. Sharing needs a password and
 
 On iPhone, add Visor to the Home Screen from Safari to get notifications. See [phone notifications](/docs/settings/instances/#phone-notifications).
 
-Other devices always sign in with the password; device sign-in never crosses the network. Without a password, sharing refuses with "Configure an owner password before enabling network access."
+Other devices always sign in with the password. Device sign-in never crosses the network. Without a password, sharing refuses with "Configure an owner password before enabling network access."

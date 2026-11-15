@@ -59,10 +59,10 @@ export const Machines = () => {
       aria-labelledby="machines-title"
     >
       <h2 id="machines-title" className="display">
-        Many machines, one Visor
+        Run it on another machine
       </h2>
       <p className="lede">
-        Mention a machine, and a model, and the chat starts there. Its report comes back to you.
+        Mention a machine and a model, and the chat runs there. Its report comes back to you.
       </p>
       <div className="network">
         <svg className="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
