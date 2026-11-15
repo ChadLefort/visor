@@ -13,6 +13,7 @@ import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { InstructionsApp } from '@/server/instructions/route';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import { useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
@@ -96,25 +97,32 @@ const InstructionsEditor: FC<EditorProps> = ({ name, initialText, locked, onEdit
   );
 };
 
-const Location: FC<{ file: InstructionsFile }> = ({ file }) => (
-  <p className="settings-section-description">
-    {ABOUT[file.name].description}
-    <br />
-    <code>{file.path}</code>
-    {file.target && (
-      <>
-        {' → '}
-        <code>{file.target}</code>
-      </>
-    )}
-    {file.state === 'missing' && (
-      <>
-        <br />
-        No file yet; saving creates it.
-      </>
-    )}
-  </p>
-);
+const Location: FC<{ file: InstructionsFile }> = ({ file }) => {
+  const [location, setLocation] = useState<HTMLParagraphElement | null>(null);
+
+  // Its path can wrap, on a phone, over several lines, which the next visit's bones keep.
+  useRememberHeights(`settings:instructions:${file.name}`, location, { whole: true });
+
+  return (
+    <p ref={setLocation} className="settings-section-description">
+      {ABOUT[file.name].description}
+      <br />
+      <code>{file.path}</code>
+      {file.target && (
+        <>
+          {' → '}
+          <code>{file.target}</code>
+        </>
+      )}
+      {file.state === 'missing' && (
+        <>
+          <br />
+          No file yet; saving creates it.
+        </>
+      )}
+    </p>
+  );
+};
 
 const Problem: FC<{ file: InstructionsFile }> = ({ file }) => {
   if (file.state === 'unreadable')

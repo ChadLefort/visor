@@ -24,6 +24,7 @@ import { AddProject } from '@/web/chats/projects/AddProject';
 import { RemoveProject } from '@/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
+import { useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { optionalText, type SettingsGroupProps } from './draft';
 import { useJiraSet } from './jira-set';
@@ -115,7 +116,10 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
   const edit = useEditProject();
   const providerOf = useProjectProviders(list);
 
+  const [rows, setRows] = useState<HTMLUListElement | null>(null);
+
   useRememberCounts(projects && { projects: projects.length });
+  useRememberHeights('settings:projects', rows);
 
   return (
     <SettingsPanel
@@ -134,7 +138,7 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
     >
       {!projects && <ProjectRowBones editable={editable} />}
       {projects && list.length > 0 && (
-        <ul className="repository-list">
+        <ul ref={setRows} className="repository-list">
           {list.map((project) => (
             <li key={project.path} title={project.path}>
               <FolderGit2 size={16} aria-hidden="true" />

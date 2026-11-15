@@ -2,6 +2,8 @@ import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { Search } from 'lucide-react';
 import type { FC } from 'react';
 
+import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+
 import { useRememberedCount } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
 
@@ -23,11 +25,12 @@ const detailChars = (index: number) => 18 + ((index * 11) % 26);
 
 /**
  * A capability list while it loads: its filter, views and count in the bar, and a row for each
- * one it had last time. With none, the line its empty list says, as a bone.
+ * one it had last time, each as tall. With none, the line its empty list says, as a bone.
  */
 export const CapabilityListBones: FC<CapabilityListBonesProps> = ({ label, list, views = [] }) => {
   const count = useRememberedCount(list, USUAL[list]);
   const onDemand = useRememberedCount(`${list}:onDemand`, USUAL_ON_DEMAND[list]);
+  const heights = useRememberedHeights(`settings:${label}`);
 
   if (!count)
     return (
@@ -62,7 +65,7 @@ export const CapabilityListBones: FC<CapabilityListBonesProps> = ({ label, list,
       </div>
       <ul className="capability-list">
         {range(count).map((index) => (
-          <li key={index} style={wave(index % 12)}>
+          <li key={index} style={{ ...wave(index % 12), ...heightOf(heights, index) }}>
             <div className="switch capability-switch">
               <span className="settings-switch-label">
                 <strong className="mono">
