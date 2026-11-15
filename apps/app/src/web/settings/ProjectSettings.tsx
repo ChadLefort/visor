@@ -94,8 +94,20 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({
 
 const repositories = hc<RepositoriesApp>('/api');
 
-const ProviderBadge: FC<{ provider?: { id: string } }> = ({ provider }) =>
-  provider ? <span className="badge">{provider.id}</span> : null;
+// While visor is asked, a bone holds the badge's room, so a row whose path wraps around it doesn't
+// shrink and grow back as it lands.
+const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
+  provider,
+  pending,
+}) => {
+  if (provider) return <span className="badge">{provider.id}</span>;
+
+  return pending ? (
+    <span className="badge" aria-hidden="true">
+      <InlineBone chars={8} />
+    </span>
+  ) : null;
+};
 
 /** The provider visor picks for each project; asking visor costs a run each, so only Settings does. */
 const useProjectProviders = (projects: readonly Project[]) => {
@@ -107,7 +119,10 @@ const useProjectProviders = (projects: readonly Project[]) => {
     staleTime: 60_000,
   });
 
-  return new Map(providers.data?.map(({ path, provider }) => [path, provider]));
+  return {
+    of: new Map(providers.data?.map(({ path, provider }) => [path, provider])),
+    pending: providers.isPending && projects.length > 0,
+  };
 };
 
 /** The projects, with where each one's worktrees go and a way to add more. */
@@ -152,7 +167,10 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
                       : project.path}
                 </span>
               </span>
-              <ProviderBadge provider={providerOf.get(project.path)} />
+              <ProviderBadge
+                provider={providerOf.of.get(project.path)}
+                pending={providerOf.pending}
+              />
               {editable && (
                 <Button
                   className="button button-quiet"
