@@ -8,7 +8,7 @@ export const FADE_MS = 1200;
 const RETRY_MS = 10_000;
 
 /** The gap between two portrait photos shown side by side; `idle.css` uses the same. */
-export const PAIR_GAP = 16;
+const PAIR_GAP = 16;
 
 /** Cover the screen only when that crops at most this share of the photo in either direction. */
 const CROP_LIMIT = 0.1;

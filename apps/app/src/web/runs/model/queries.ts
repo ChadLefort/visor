@@ -48,7 +48,7 @@ type AgentPick = z.infer<typeof AgentPickSchema>;
  * What the chat runs on with a choice laid over it; leaving fast out keeps what it was. The context
  * window is the model's, and another provider's usage limits go until the chat reports its own.
  */
-export const withChoice = (
+const withChoice = (
   { providerUsage, ...agent }: AgentStatus,
   { model, thinkingLevel, fast }: Pick<AgentPick, 'model' | 'thinkingLevel' | 'fast'>,
 ): AgentStatus => ({
@@ -154,7 +154,7 @@ type FavoriteChange = z.infer<typeof FavoriteChangeSchema>;
 const FAVORITE_CHANGES = ['model-favorites'] as const;
 
 /** Favorites with these stars laid over them, as `provider/modelId`. */
-export const applyFavorites = (favorites: readonly string[], changes: readonly FavoriteChange[]) =>
+const applyFavorites = (favorites: readonly string[], changes: readonly FavoriteChange[]) =>
   changes.reduce<string[]>(
     (list, { provider, modelId, favorite }) => {
       const reference = `${provider}/${modelId}`;

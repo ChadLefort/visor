@@ -24,7 +24,7 @@ import '@visor/ui/assets/styles/components.css';
 import { IssuePage } from './IssuePage';
 
 /** The demo's issue the page opens: one line of description and a comment. */
-export const ISSUE_KEY = 'TEST-436';
+const ISSUE_KEY = 'TEST-436';
 
 const container = document.getElementById('root');
 

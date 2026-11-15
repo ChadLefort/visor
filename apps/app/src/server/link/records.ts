@@ -207,7 +207,7 @@ const manifest = (records: SyncRecord[]) =>
  * Another linked instance offers what it has and gives what was asked for. This one keeps what's
  * newer and answers with what the other is missing. Only kinds both have switched on are traded.
  */
-export const receiveRecords = async (
+const receiveRecords = async (
   state: LinkState,
   refused: Refused,
   headers: Headers,
@@ -278,7 +278,7 @@ const ask = async (state: LinkState, leader: string, body: object) => {
  * One round with the leader: offer every record's version, keep what it sends back as newer, then
  * give it the ones it asked for. A member that leads waits for the others to come to it.
  */
-export const syncRecords = async (state: LinkState, refused: Refused, current: LinkConfig) => {
+const syncRecords = async (state: LinkState, refused: Refused, current: LinkConfig) => {
   const leader = current.group.master;
 
   if (leader === current.self) return;

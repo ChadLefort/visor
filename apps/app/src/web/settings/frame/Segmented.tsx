@@ -1,6 +1,6 @@
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
-export type Option<T extends string> = { id: T; label: string };
+type Option<T extends string> = { id: T; label: string };
 
 type SegmentedProps<T extends string> = {
   label: string;

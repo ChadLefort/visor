@@ -163,7 +163,7 @@ const unitOf = (live: FrameHistoryOptions['live'], id: string) => {
 };
 
 /** Each graphed entity's last day: statistics where the recorder keeps them, else its history. */
-export const readFrameHistory = async (
+const readFrameHistory = async (
   live: FrameHistoryOptions['live'],
   ids: string[],
   now: number,
@@ -336,5 +336,3 @@ export const createFrameHistory = ({
     close: watch.close,
   };
 };
-
-export type FrameHistoryService = ReturnType<typeof createFrameHistory>;

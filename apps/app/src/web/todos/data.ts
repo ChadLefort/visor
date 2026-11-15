@@ -18,10 +18,10 @@ import { updateDashboard } from '@/web/data/update-dashboard';
 const todos = hc<TodosApp>('/api').todos;
 
 /** Every to-do read beside the dashboard, its completed pages and look-ups, sits under this. */
-export const TODOS_KEY = ['todos'] as const;
+const TODOS_KEY = ['todos'] as const;
 
 /** Completed to-dos, the latest first, a page at a time. */
-export const TODOS_DONE_KEY = ['todos', 'done'] as const;
+const TODOS_DONE_KEY = ['todos', 'done'] as const;
 
 type DonePages = InfiniteData<TodoPage, string>;
 

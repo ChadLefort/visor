@@ -27,7 +27,7 @@ const FULL = { difference: 120, sharp: 0.25, vivid: 0.4 };
  * At most this spread counts as one subject. Spread is the weight's standard deviation along the
  * wider of the two sides, against that of weight spread evenly over the whole picture.
  */
-export const SUBJECT_SPREAD = 0.75;
+const SUBJECT_SPREAD = 0.75;
 
 // A uniform spread over 0 to 1 has this standard deviation.
 const EVEN = Math.sqrt(1 / 12);

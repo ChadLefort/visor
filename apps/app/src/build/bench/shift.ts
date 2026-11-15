@@ -334,7 +334,7 @@ const DashboardSchema = z.object({
 export type DemoDashboard = z.infer<typeof DashboardSchema>;
 
 /** The demo's dashboard, for the pages whose paths hold a key it makes up as it seeds. */
-export const demoDashboard = async (origin: string) => {
+const demoDashboard = async (origin: string) => {
   const response = await fetch(`${origin}/api/dashboard`, {
     headers: { origin, 'sec-fetch-site': 'same-origin' },
   });

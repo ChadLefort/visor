@@ -14,7 +14,7 @@ const models = hc<ModelsApp>('/api');
 const VISIBILITY_KEY = ['model-visibility'] as const;
 
 /** Every model with a working login here and which of them the pickers offer. */
-export const modelVisibilityOptions = queryOptions({
+const modelVisibilityOptions = queryOptions({
   queryKey: VISIBILITY_KEY,
   queryFn: ({ signal }) => call(models['model-visibility'].$get(undefined, { init: { signal } })),
   staleTime: 60_000,
@@ -26,7 +26,7 @@ const ChoiceSchema = z.object({ provider: z.string(), chosen: z.nullable(z.array
 type Choice = z.infer<typeof ChoiceSchema>;
 
 /** The choice with these changes laid over it, each one provider's whole choice. */
-export const applyChoices = (chosen: ChosenModels, changes: readonly Choice[]) =>
+const applyChoices = (chosen: ChosenModels, changes: readonly Choice[]) =>
   changes.reduce<ChosenModels>((next, change) => {
     const { [change.provider]: _replaced, ...rest } = next;
 

@@ -68,7 +68,7 @@ const MAX_IN_FLIGHT = 32;
  * A comment keeps the connection open each heartbeat without waking the page; every sixth, about
  * 30 seconds, a named ping lets it tell a dead link from a quiet one.
  */
-export const NAMED_PING = { text: 'event: ping\ndata: {}\n\n', every: 6 };
+const NAMED_PING = { text: 'event: ping\ndata: {}\n\n', every: 6 };
 const PHOTO_ID = /^[A-Za-z0-9-]{1,64}$/;
 const VACUUM_ID = /^vacuum\.[a-z0-9_]{1,200}$/;
 const SENSOR_ID = /^sensor\.[a-z0-9_]{1,200}$/;

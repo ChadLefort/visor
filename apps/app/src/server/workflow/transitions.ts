@@ -337,7 +337,7 @@ export const recordStageReport = (
 type ReturnArgs = { stage: Stage; reason: string; nextBranch?: string };
 
 /** Where the work can go back to from its current stage: the ones it allows, earlier in the plan. */
-export const returnTargets = (item: StoredItem, workflow: WorkflowConfig) => {
+const returnTargets = (item: StoredItem, workflow: WorkflowConfig) => {
   const plan = planOf(item, workflow);
   const allowed = findStage(workflow, item.stage)?.returnsTo ?? [];
 

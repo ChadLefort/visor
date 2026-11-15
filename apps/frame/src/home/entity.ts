@@ -10,7 +10,7 @@ import { vacuumStatus } from './vacuum';
 /** Entities a tap turns on and off. */
 export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
 
-export const isOn = (entity: FrameEntity) => entity.state === 'on';
+const isOn = (entity: FrameEntity) => entity.state === 'on';
 
 export const unavailable = (entity: FrameEntity) =>
   entity.state === 'unavailable' || entity.state === 'unknown';

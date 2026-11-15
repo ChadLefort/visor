@@ -5,7 +5,7 @@ import { useFrame } from '../data/store';
 let checked: { text: string; servers: FrameServers | undefined } | undefined;
 
 /** The servers event's text, checked once for every card that reads the same text. */
-export const parseServers = (text: string | undefined) => {
+const parseServers = (text: string | undefined) => {
   if (text === undefined) return undefined;
 
   if (checked?.text !== text) {

@@ -9,7 +9,7 @@ import type { ImmichConfig } from './config';
 const NOT_CONNECTED = 'Immich is not connected. Set it up under Bot, Connectors.';
 
 /** Immich's ids are UUIDs; anything else never reaches a path or a file name. */
-export const IMMICH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const IMMICH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const LIST_BYTES = 2 * 1024 * 1024;
 // A page of search results carries each photo's details, so it runs to megabytes.
@@ -91,7 +91,7 @@ export class ImmichSearchRefusedError extends ImmichForbiddenError {
 }
 
 /** Immich refused to say where a photo's faces are: the key lacks `face.read`. */
-export class ImmichFacesRefusedError extends ImmichForbiddenError {
+class ImmichFacesRefusedError extends ImmichForbiddenError {
   constructor() {
     super('The Immich API key needs the face.read permission to find faces.');
   }

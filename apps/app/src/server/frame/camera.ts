@@ -62,7 +62,7 @@ export const cameraCards = (layout: FrameLayout): CameraCard[] => {
 };
 
 /** Where a session's events go: the frame's event stream while it follows. */
-export type FrameCameraSink = { send: (event: FrameCameraEvent) => void; end: () => void };
+type FrameCameraSink = { send: (event: FrameCameraEvent) => void; end: () => void };
 
 type Limits = { sessionMs: number; followMs: number; perFrame: number };
 

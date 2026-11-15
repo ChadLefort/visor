@@ -342,5 +342,3 @@ export const createFrameHome = (options: FrameHomeOptions) => {
     close: watch.close,
   };
 };
-
-export type FrameHomeService = ReturnType<typeof createFrameHome>;

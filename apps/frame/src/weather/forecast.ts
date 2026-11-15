@@ -141,7 +141,7 @@ const windText = (now: Now) =>
         .join(' ');
 
 /** A reading with its unit, to at most two decimals: "30.12 inHg", "10 mi". */
-export const measureText = (value: number, unit: string | undefined) =>
+const measureText = (value: number, unit: string | undefined) =>
   [String(Math.round(value * 100) / 100), unit].filter(Boolean).join(' ');
 
 /**

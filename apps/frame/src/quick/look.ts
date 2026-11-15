@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 // loads on its own, after the dashboard's.
 
 /** A length at the owner's scale, as the build writes the stylesheets' own. */
-export const scaled = (px: number) => `calc(${px}px * var(--scale))`;
+const scaled = (px: number) => `calc(${px}px * var(--scale))`;
 
 /** A text size at the owner's scale, never under 16 px, or its own size when smaller. */
 const textSize = (px: number) => `max(${Math.min(px, 16)}px, ${scaled(px)})`;

@@ -39,7 +39,7 @@ const isPage = (value: unknown): value is { items: unknown[] } =>
   Array.isArray((value as { items?: unknown }).items);
 
 /** Storage that counts every call it passes on, for a test to read with `counter.take()`. */
-export const countStorage = (storage: Storage = new MemoryStorage()) => {
+const countStorage = (storage: Storage = new MemoryStorage()) => {
   let calls: Record<string, number> = {};
   let rows = 0;
 

@@ -98,5 +98,3 @@ export const createFrameUpdates = (now: () => number) => {
     },
   };
 };
-
-export type FrameUpdates = ReturnType<typeof createFrameUpdates>;

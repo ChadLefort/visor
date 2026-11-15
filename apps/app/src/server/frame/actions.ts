@@ -122,5 +122,3 @@ export const createFrameActions = (context: ActionContext) => ({
     await runAction(context, dashboard, found.source, action);
   },
 });
-
-export type FrameActions = ReturnType<typeof createFrameActions>;

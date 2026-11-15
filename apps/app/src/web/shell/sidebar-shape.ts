@@ -128,7 +128,7 @@ const headed = (element: Element): SectionShape => {
 const ROW = '[role="row"], .project-row';
 
 /** The lists' sections as they lie in `content`, each heading with the room and rows under it. */
-export const readSections = (content: Element) => {
+const readSections = (content: Element) => {
   const sections: SectionShape[] = [];
 
   for (const child of content.children) {

@@ -64,7 +64,7 @@ const turned = (face: ImmichFace, photo: ImmichPhoto) => {
   return found !== 0 && shown !== 0 && found !== shown;
 };
 
-export const needsOrientation = (faces: ImmichFace[], photo: ImmichPhoto) =>
+const needsOrientation = (faces: ImmichFace[], photo: ImmichPhoto) =>
   faces.some((face) => turned(face, photo));
 
 /**
@@ -201,7 +201,7 @@ const shownFocus = (entry: Entry | undefined, photo: ImmichPhoto) => {
 const reason = (error: unknown) => (error instanceof Error ? error.message : 'unknown');
 
 /** The center of a photo's subject from its pixels, or undefined when none stands out. */
-export type SubjectFinder = (assetId: string, signal: AbortSignal) => Promise<Focus | undefined>;
+type SubjectFinder = (assetId: string, signal: AbortSignal) => Promise<Focus | undefined>;
 
 type FaceCacheOptions = {
   folder: string;

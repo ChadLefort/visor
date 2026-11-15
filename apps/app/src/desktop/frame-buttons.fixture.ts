@@ -8,7 +8,7 @@ const PITCH = 20;
 const COLORS = ['#ff5f57', '#febc2e', '#28c840'];
 
 /** The box the Mac window's three buttons fill at `spot`. */
-export const frameButtonsBox = (spot: DesktopFrameButtons) => ({
+const frameButtonsBox = (spot: DesktopFrameButtons) => ({
   ...FRAME_BUTTONS[spot],
   width: PITCH * 2 + SIZE,
   height: SIZE,

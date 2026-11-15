@@ -182,5 +182,3 @@ export const createFrameHub = (
     },
   };
 };
-
-export type FrameHub = ReturnType<typeof createFrameHub>;
