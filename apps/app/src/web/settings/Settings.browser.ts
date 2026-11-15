@@ -733,7 +733,7 @@ const BUNDLED_CLI = {
   inUse: { source: 'bundled' },
   capabilities: {
     status: 'ready',
-    cli: { id: 'personal', name: 'Visor', version: '1.0.0' },
+    cli: { id: 'default', name: 'Visor', version: '1.0.0' },
     capabilities: ['workspaces', 'environment-check'],
     others: [],
   },

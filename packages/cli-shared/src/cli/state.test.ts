@@ -31,7 +31,7 @@ it('keeps each CLI configuration under Visor without overwriting the app config'
   await mkdir(root, { recursive: true });
   await writeFile(join(root, 'config.json'), 'app-settings');
 
-  for (const cli of ['outside', 'personal'] as const) {
+  for (const cli of ['outside', 'default'] as const) {
     expect(statePath(cli, 'config.json')).toBe(join(root, cli, 'config.json'));
     writeState(cli, 'config.json', cli);
     expect(readState(cli, 'config.json')).toBe(cli);
@@ -41,16 +41,14 @@ it('keeps each CLI configuration under Visor without overwriting the app config'
 
   expect(await readFile(join(root, 'config.json'), 'utf8')).toBe('app-settings');
   expect(await readFile(join(root, 'outside/config.json'), 'utf8')).toBe('outside');
-  expect(await readFile(join(root, 'personal/config.json'), 'utf8')).toBe('personal');
+  expect(await readFile(join(root, 'default/config.json'), 'utf8')).toBe('default');
 });
 
 it('defaults to the standard Visor config and cache directories without XDG overrides', async () => {
   process.env.HOME = home;
   delete process.env.XDG_CONFIG_HOME;
   delete process.env.XDG_CACHE_HOME;
-  expect(statePath('personal', 'config.json')).toBe(
-    join(home, '.config/visor/personal/config.json'),
-  );
+  expect(statePath('default', 'config.json')).toBe(join(home, '.config/visor/default/config.json'));
   expect(sharedStatePath('managed-proxy')).toBe(join(home, '.config/visor/managed-proxy'));
   recordAnthropicRateLimit(120);
 

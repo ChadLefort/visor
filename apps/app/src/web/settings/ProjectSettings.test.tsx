@@ -194,7 +194,7 @@ it.each([
 ] as const)('says the %s CLI comes from Visor, by name', async (source, from) => {
   const panel = await renderVisor({
     inUse: { source },
-    capabilities: ready({ id: 'personal', version: '1.0.0', name: 'Visor' }),
+    capabilities: ready({ id: 'default', version: '1.0.0', name: 'Visor' }),
   });
 
   expect(text(panel, '.cli-name')).toBe('Visor');

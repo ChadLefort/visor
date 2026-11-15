@@ -12,4 +12,4 @@ const configSchema = z.object(sharedConfigShape(defaultConfig));
 
 export type ClConfig = z.output<typeof configSchema>;
 
-export const loadConfig = (): ClConfig => loadConfigFile('personal', configSchema, defaultConfig);
+export const loadConfig = (): ClConfig => loadConfigFile('default', configSchema, defaultConfig);

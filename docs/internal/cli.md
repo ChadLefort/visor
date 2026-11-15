@@ -4,14 +4,14 @@ How the `visor` CLI is built, what it offers Visor, how a visor of your own exte
 
 ## Capabilities
 
-This repository builds one `visor`, from `apps/cli/src/index.ts`, with the shared commands and managed workspaces for any repository through the generic provider. It reports the id `personal` and keeps its config and history in `~/.config/visor/personal/`. A visor built outside this repository on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers that claim repositories, deploys and other capabilities, and Visor runs it through [`VISOR_CLI_PATH`](#the-owners-own-visor).
+This repository builds one `visor`, from `apps/cli/src/index.ts`, with the shared commands and managed workspaces for any repository through the generic provider. It reports the id `default` and keeps its config and history in `~/.config/visor/default/`. A visor built outside this repository on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers that claim repositories, deploys and other capabilities, and Visor runs it through [`VISOR_CLI_PATH`](#the-owners-own-visor).
 
 The app never asks which visor it has. It asks what that visor offers, through `visor capabilities`, and shows a feature only when it's offered. The contract is `packages/shared/src/cli-capabilities.ts`, beside the managed protocol:
 
 ```json
 {
   "version": 1,
-  "cli": { "id": "personal", "name": "Visor", "version": "0.1.0" },
+  "cli": { "id": "default", "name": "Visor", "version": "0.1.0" },
   "capabilities": ["workspaces", "environment-check"]
 }
 ```
@@ -134,7 +134,7 @@ These links are for terminal use. Visor executes its own checkout-built or bundl
 
 ### Shared state and caches
 
-CLI state lives under `$XDG_CONFIG_HOME/visor`, defaulting to `~/.config/visor`. Each visor keeps its config, history and saved commands in a subdirectory named for its id, `personal/` for this repository's. These do not overwrite the app's root `config.json`.
+CLI state lives under `$XDG_CONFIG_HOME/visor`, defaulting to `~/.config/visor`. Each visor keeps its config, history and saved commands in a subdirectory named for its id, `default/` for this repository's. These do not overwrite the app's root `config.json`.
 
 Every visor uses `managed-ports.json` and `managed-proxy/` directly under that Visor directory. Shared usage caches live under `$XDG_CACHE_HOME/visor`, defaulting to `~/.cache/visor`.
 

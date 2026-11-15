@@ -73,14 +73,14 @@ test('asks visor about each repository once per build of it, and gives up on a s
   await writeFile(cli, 'visor');
 
   const ask = mock(async (path: string, _executable: string, _signal: AbortSignal) =>
-    path === '/monorepo' ? { id: 'monorepo', generic: false } : { id: 'personal', generic: true },
+    path === '/monorepo' ? { id: 'monorepo', generic: false } : { id: 'generic', generic: true },
   );
 
   const providerOf = createRepositoryProvider({ find: () => cli, ask, timeout: 100 });
 
   expect(await providerOf('/monorepo')).toEqual({ id: 'monorepo', generic: false });
   expect(await providerOf('/monorepo')).toEqual({ id: 'monorepo', generic: false });
-  expect(await providerOf('/site')).toEqual({ id: 'personal', generic: true });
+  expect(await providerOf('/site')).toEqual({ id: 'generic', generic: true });
   expect(ask).toHaveBeenCalledTimes(2);
 
   // A rebuilt visor is asked again.

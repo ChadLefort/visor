@@ -7,7 +7,7 @@ import type { ManagedProvider } from './provider';
  * `providers.generic`: an Astro dev server, run from the worktree's own install.
  */
 export const genericProvider: ManagedProvider = {
-  name: 'personal',
+  name: 'generic',
   container: 'devcontainer',
   services: [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
   launches: (workspace, endpoints) =>

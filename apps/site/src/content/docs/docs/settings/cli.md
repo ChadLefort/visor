@@ -88,7 +88,7 @@ A Codex CLI login and Claude Code's credentials file are refreshed when they're 
 ```json
 {
   "version": 1,
-  "cli": { "id": "personal", "name": "Visor", "version": "0.3.0" },
+  "cli": { "id": "default", "name": "Visor", "version": "0.3.0" },
   "capabilities": ["workspaces", "environment-check"]
 }
 ```
@@ -118,4 +118,4 @@ Settings, Projects shows which Visor CLI is in use, by its name and version: the
 
 ## Where it keeps its files
 
-The CLI keeps its config and history in `~/.config/visor/personal/`. It's separate from the app's profile in `~/.config/visor/`.
+The CLI keeps its config and history in `~/.config/visor/default/`. It's separate from the app's profile in `~/.config/visor/`.

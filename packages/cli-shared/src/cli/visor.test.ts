@@ -68,7 +68,7 @@ it('picks its claimed provider for a repository it claims, and the generic one o
     ok: true,
     result: { id: 'outside', generic: false },
   });
-  expect(await provider(other)).toEqual({ ok: true, result: { id: 'personal', generic: true } });
+  expect(await provider(other)).toEqual({ ok: true, result: { id: 'generic', generic: true } });
 });
 
 it('runs its own command and its deploy hook', async () => {

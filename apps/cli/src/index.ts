@@ -5,7 +5,7 @@ import { version } from '../package.json';
 import { loadConfig } from './config';
 
 await runVisor({
-  id: 'personal',
+  id: 'default',
   name: 'Visor',
   version,
   definition: async () => (await import('./definition')).definition,

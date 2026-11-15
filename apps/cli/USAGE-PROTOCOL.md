@@ -17,7 +17,7 @@ printf '%s\n' '{"protocolVersion":2,"family":"codex"}' | visor --ai-usage-json
 | `protocolVersion` | `2`                                                   |
 | `family`          | `anthropic`, `claude-code`, `codex`, `github-copilot` |
 
-A request selects one family, not all configured providers. Families disabled in visor's config, `~/.config/visor/personal/config.json`, return no account; a visor of your own reads the config under its own id. A selector does not guarantee credentials or quota data are available.
+A request selects one family, not all configured providers. Families disabled in visor's config, `~/.config/visor/default/config.json`, return no account; a visor of your own reads the config under its own id. A selector does not guarantee credentials or quota data are available.
 
 The API rejects unknown fields, credentials, unsupported families/versions, extra arguments, multiple JSON values, input over 4096 bytes and stdin left open for more than two seconds.
 

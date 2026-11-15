@@ -72,7 +72,7 @@ test.each([
     true,
   ],
   [
-    { status: 'ready', cli: { id: 'personal', version: '0.3.0' }, capabilities: ['workspaces'] },
+    { status: 'ready', cli: { id: 'default', version: '0.3.0' }, capabilities: ['workspaces'] },
     false,
   ],
   [{ status: 'unsupported', version: 2 }, false],
