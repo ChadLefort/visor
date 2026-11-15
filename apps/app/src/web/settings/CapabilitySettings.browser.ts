@@ -29,7 +29,14 @@ const capabilities: Capabilities = {
     tool('stage_report', { required: true }),
   ],
   skills: [
-    { name: 'pr-babysit', description: 'Drive a PR.', path: '/s/a', manualOnly: false, tokens: 30 },
+    {
+      name: 'pr-babysit',
+      description: 'Drive a PR.',
+      path: '/s/a',
+      manualOnly: false,
+      bundled: false,
+      tokens: 30,
+    },
   ],
   mcpServers: [],
   webKeys: { brave: false, firecrawl: false },

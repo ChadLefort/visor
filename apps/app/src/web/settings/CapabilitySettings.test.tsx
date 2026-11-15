@@ -43,9 +43,17 @@ const capabilities: Capabilities = {
       description: 'Drive a PR to green.',
       path: '/s/a',
       manualOnly: false,
+      bundled: false,
       tokens: 30,
     },
-    { name: 'bug-hunter', description: 'Find bugs.', path: '/s/b', manualOnly: true, tokens: 0 },
+    {
+      name: 'bug-hunter',
+      description: 'Find bugs.',
+      path: '/s/b',
+      manualOnly: true,
+      bundled: false,
+      tokens: 0,
+    },
   ],
   mcpServers: [
     {
@@ -114,7 +122,14 @@ const toolChoices: Capabilities = {
     tool('memory'),
   ],
   skills: [
-    { name: 'pr-babysit', description: 'Drive a PR.', path: '/s/a', manualOnly: false, tokens: 30 },
+    {
+      name: 'pr-babysit',
+      description: 'Drive a PR.',
+      path: '/s/a',
+      manualOnly: false,
+      bundled: false,
+      tokens: 30,
+    },
   ],
   mcpServers: [],
   webKeys: { brave: false, firecrawl: false },
