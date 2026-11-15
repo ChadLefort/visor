@@ -209,14 +209,13 @@ it('fails a build Bun returned no metafile for', () => {
 const root = resolve(import.meta.dir, '../../..');
 const dist = resolve(root, 'apps/cli/dist/visor');
 
-// A shell can still export the variables that once picked a build; the build doesn't read them.
 it("builds this repository's visor into this checkout", () => {
   expect(cliTarget({})).toEqual({
     entrypoint: resolve(root, 'apps/cli/src/index.ts'),
     outfile: dist,
     preflight: [{ folders: ['packages/cli-shared/src', 'apps/cli/src'], cwd: root }],
   });
-  expect(cliTarget({ VISOR_CLI: 'team', VISOR_EDITION: 'personal' }, 'stage/visor')).toEqual({
+  expect(cliTarget({}, 'stage/visor')).toEqual({
     entrypoint: resolve(root, 'apps/cli/src/index.ts'),
     outfile: resolve('stage/visor'),
     preflight: [{ folders: ['packages/cli-shared/src', 'apps/cli/src'], cwd: root }],

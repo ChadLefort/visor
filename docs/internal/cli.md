@@ -96,7 +96,7 @@ A Codex CLI login and Claude Code's credentials file are refreshed when they're 
 
 ## Development
 
-`bun bin/visor.ts` runs visor from source. Its entry, `src/index.ts`, hands one value, with its id, config, sections, managed providers and capabilities, to `runVisor`, which answers `capabilities`, dispatches Visor's machine interfaces and runs the commands. The id also names its state folder. The generic managed provider is `genericProvider` in `packages/cli-shared/src/managed/generic-provider.ts`. A shell may still export `VISOR_CLI` or `VISOR_EDITION` from when this repository had two builds; nothing reads them now.
+`bun bin/visor.ts` runs visor from source. Its entry, `src/index.ts`, hands one value, with its id, config, sections, managed providers and capabilities, to `runVisor`, which answers `capabilities`, dispatches Visor's machine interfaces and runs the commands. The id also names its state folder. The generic managed provider is `genericProvider` in `packages/cli-shared/src/managed/generic-provider.ts`.
 
 See [shared CLI checks](#shared-implementation), [build and binary selection](managed-protocol.md#source-and-builds), and the [monorepo guide](monorepo.md). Shell wrappers and terminal links do not select the binary Visor runs.
 
