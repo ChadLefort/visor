@@ -1,5 +1,5 @@
 /** @jest-environment happy-dom */
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
@@ -11,9 +11,27 @@ import { openFixtureStream, StreamFixture } from './ConversationStream.fixture';
 
 let stream: ReturnType<typeof openFixtureStream> | undefined;
 
+// The reply shows as it arrives, as with motion reduced, so this follows the stream rather than its
+// typing, which useRevealedText.test.ts covers.
+const device = () =>
+  (window as { happyDOM?: { settings: { device: { prefersReducedMotion: string } } } }).happyDOM
+    ?.settings.device;
+
+beforeEach(() => {
+  const settings = device();
+
+  if (!settings) throw new Error('No happy-dom settings to reduce motion with.');
+
+  settings.prefersReducedMotion = 'reduce';
+});
+
 afterEach(() => {
   stream?.close();
   stream = undefined;
+
+  const settings = device();
+
+  if (settings) settings.prefersReducedMotion = 'no-preference';
 });
 
 const count = (selector: string) => document.querySelectorAll(selector).length;
@@ -48,7 +66,7 @@ test('a long reply renders fully once through reconnect, resume and settlement',
   act(() => streamReply(reply, true));
   await waitFor(() => expect(text('.message-assistant')).toBe(reply.trim()));
   expect(count('.message-assistant')).toBe(1);
-  // The stored message takes over once the cursor has faded.
+  // The stored message takes over.
   await waitFor(() => expect(count('.message-partial')).toBe(0));
   expect(count('.message-assistant')).toBe(1);
 });

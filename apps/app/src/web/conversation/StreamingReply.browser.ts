@@ -5,14 +5,13 @@ import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { expect, test } from '@visor/testing/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
-// A reply shows its words one after another, each fading in, however its text arrives: in small steps,
-// in a few big ones, or whole as the stored message. Only text that arrives while the page is open
-// reveals; a reply already there shows at once.
+// A reply types out a letter at a time behind a solid block cursor, however its text arrives: in
+// small steps, in a few big ones, or whole as the stored message. Only text that arrives while the
+// page is open types; a reply already there shows at once.
 
 const FIRST = 'The Enrichment Center reminds you';
 const REST = ` that the Weighted Companion Cube will never threaten to stab you. ${'It cannot speak, and if it does, disregard its advice. '.repeat(6)}`;
 const WHOLE = FIRST + REST;
-
 const partial = (page: Page) => page.locator('main .message-partial .markdown-body');
 const lastReply = (page: Page) => page.locator('main .message-assistant .markdown-body').last();
 
@@ -56,20 +55,12 @@ const expectRevealed = async (page: Page, from: number) => {
   expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
 };
 
-const fading = (page: Page) =>
-  page.evaluate(() =>
-    document
-      .getAnimations()
-      .some(
-        (animation) => 'animationName' in animation && animation.animationName === 'stream-word-in',
-      ),
-  );
-
-const markFirstWord = (page: Page) =>
+// The reply's first paragraph, marked to tell whether it's drawn again.
+const markFirstParagraph = (page: Page) =>
   partial(page)
-    .locator('.stream-word')
+    .locator('p')
     .first()
-    .evaluate((word) => word.setAttribute('data-kept', ''));
+    .evaluate((paragraph) => paragraph.setAttribute('data-kept', ''));
 
 test.beforeEach(async ({ page, openFixture }) => {
   await openFixture(new URL('./ConversationOpen.fixture.tsx', import.meta.url));
@@ -77,12 +68,12 @@ test.beforeEach(async ({ page, openFixture }) => {
   await watchLengths(page);
 });
 
-test('a reply arriving in small steps shows a few words at a time, the words there staying put', async ({
+test('a reply arriving in small steps types on from where it was, what shows staying put', async ({
   page,
 }) => {
   await streams(page, FIRST);
   await expect(partial(page)).toHaveText(FIRST);
-  await markFirstWord(page);
+  await markFirstParagraph(page);
 
   const words = REST.split(' ');
 
@@ -90,9 +81,8 @@ test('a reply arriving in small steps shows a few words at a time, the words the
     await streams(page, FIRST + words.slice(0, count).join(' '));
 
   await streams(page, WHOLE);
-  await expect.poll(() => fading(page)).toBe(true);
   await expect(partial(page)).toHaveText(WHOLE.trimEnd());
-  await expect(partial(page).locator('.stream-word').first()).toHaveAttribute('data-kept', '');
+  await expect(partial(page).locator('p').first()).toHaveAttribute('data-kept', '');
   await expectRevealed(page, 1);
 });
 
@@ -118,8 +108,8 @@ test('a reply that lands whole as the stored message, with nothing streamed, sti
 /**
  * Streams `text` and, the moment more than `at` characters of it show, lands it as the stored
  * message, both in the page, so the turn ends partway through the reveal however slowly the test
- * runs. Until the reply gives way to the stored message, it watches the word marked as kept: drawn
- * again meanwhile, the reply would jump.
+ * runs. Until the reply gives way to the stored message, it watches the paragraph marked as kept:
+ * drawn again meanwhile, the reply would jump.
  */
 const landsPartway = (page: Page, at: number, text: string) =>
   page.evaluate(
@@ -127,10 +117,10 @@ const landsPartway = (page: Page, at: number, text: string) =>
       new Promise<void>((resolve) => {
         const timeline = document.querySelector('main [data-timeline-content]');
         const body = () => timeline?.querySelector('.message-partial .markdown-body');
-        const kept = body()?.querySelector('.stream-word[data-kept]');
+        const kept = body()?.querySelector('p[data-kept]');
         const watch = { landed: false, redrawn: false };
 
-        if (!timeline || !kept) throw new Error('No reply is revealing a kept word.');
+        if (!timeline || !kept) throw new Error('No reply is typing a kept paragraph.');
 
         Object.assign(window, { keptWord: watch });
 
@@ -157,10 +147,10 @@ const landsPartway = (page: Page, at: number, text: string) =>
 test('the stored message takes over a reply still revealing without a jump', async ({ page }) => {
   await streams(page, FIRST);
   await expect(partial(page)).toHaveText(FIRST);
-  await markFirstWord(page);
+  await markFirstParagraph(page);
   await landsPartway(page, 40, WHOLE);
 
-  // The same words carry on, without drawing again, until it all shows as the stored message.
+  // The same text carries on, without drawing again, until it all shows as the stored message.
   await expect(page.locator('main .message-partial')).toHaveCount(0);
   expect(await page.evaluate('window.keptWord')).toEqual({ landed: true, redrawn: false });
   await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
@@ -173,14 +163,13 @@ test('a reply that finished before the conversation opened shows whole at once',
   await page.getByRole('button', { name: 'Long reply chat' }).click();
   await expect(page.locator('main').getByText('long message 19', { exact: true })).toBeAttached();
   await expect(page.locator('main .message-partial')).toHaveCount(0);
-  await expect(page.locator('main .stream-word')).toHaveCount(0);
-  expect(await fading(page)).toBe(false);
+  await expect(page.locator('main .stream-cursor')).toHaveCount(0);
 });
 
 test.describe('with motion reduced', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('a reply shows whole as it arrives, with nothing fading', async ({ page }) => {
+  test('a reply shows whole as it arrives, with no cursor', async ({ page }) => {
     await streams(page, FIRST);
     await expect(partial(page)).toHaveText(FIRST);
     await streams(page, WHOLE);
@@ -189,11 +178,12 @@ test.describe('with motion reduced', () => {
     await lands(page, WHOLE);
     await expect(page.locator('main .message-partial')).toHaveCount(0);
     await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
-    expect(await fading(page)).toBe(false);
+    await expect(page.locator('main .stream-cursor')).toHaveCount(0);
   });
 });
 
-// The cursor and the word it follows, read in the page: the cursor's block and the word before it.
+// The cursor and what it follows, read in the page: the end of the text before it, or the element
+// before it, and its block.
 const cursorPlace = (page: Page) =>
   page.evaluate(() => {
     const cursors = document.querySelectorAll('main .stream-cursor');
@@ -201,30 +191,47 @@ const cursorPlace = (page: Page) =>
 
     if (cursors.length !== 1 || !cursor) return undefined;
 
-    const before = cursor.previousElementSibling;
+    const before = cursor.previousSibling;
 
     return {
-      after: before?.matches('.stream-word') ? before.textContent : before?.tagName.toLowerCase(),
+      after:
+        before instanceof Element
+          ? before.tagName.toLowerCase()
+          : before?.textContent?.trimEnd().split(/\s+/).at(-1),
       block: cursor.parentElement?.tagName.toLowerCase(),
       hidden: cursor.getAttribute('aria-hidden'),
       last: !cursor.nextSibling?.textContent?.trim(),
     };
   });
 
-// The fade's delays of the newest words, in reading order.
-const newestDelays = (page: Page, count: number) =>
-  partial(page)
-    .locator('.stream-word')
-    .evaluateAll(
-      (words, last) =>
-        words.slice(-last).map((word) => Number.parseFloat(getComputedStyle(word).animationDelay)),
-      count,
-    );
+// The cursor's running animations and opacity.
+const cursorLook = (page: Page) =>
+  page.locator('main .stream-cursor').evaluate((cursor) => ({
+    animations: cursor
+      .getAnimations()
+      .map((animation) => ('animationName' in animation ? animation.animationName : 'other')),
+    opacity: getComputedStyle(cursor).opacity,
+  }));
 
 const LONG = WHOLE.repeat(3);
 
+test('types a letter at a time, stopping partway through words on the way', async ({ page }) => {
+  await streams(page, FIRST);
+  await expect(partial(page)).toHaveText(FIRST);
+
+  const more = `${FIRST} that the Weighted Companion Cube will never threaten you `;
+
+  await streams(page, more);
+  await expect(partial(page)).toHaveText(more.trimEnd());
+
+  // However slowly the page draws, some of what it showed ended inside a word.
+  const shown = (await shownLengths(page, FIRST.length + 1)).map((length) => more.slice(0, length));
+
+  expect(shown.some((text) => /\S$/.test(text) && /\S/.test(more[text.length] ?? ''))).toBe(true);
+});
+
 test.describe('the cursor', () => {
-  test('follows the newest word while the reply streams, inside its paragraph', async ({
+  test('follows the newest letter while the reply types, inside its paragraph, solid', async ({
     page,
   }) => {
     await streams(page, LONG);
@@ -235,11 +242,14 @@ test.describe('the cursor', () => {
     const first = await cursorPlace(page);
 
     expect(typeof first?.after === 'string' && LONG.includes(first.after)).toBe(true);
-    // It moves on as more words show.
+    // Lit and still while the letters land, like a terminal's.
+    expect(await cursorLook(page)).toEqual({ animations: [], opacity: '1' });
+    // It moves on as more shows.
     await expect.poll(async () => (await cursorPlace(page))?.after).not.toBe(first?.after);
     await expect(partial(page)).toHaveText(LONG.trimEnd());
-    // All there but still streaming, it stays after the last word.
+    // All there but still streaming, it stays after the last word, still lit.
     expect(await cursorPlace(page)).toMatchObject({ after: 'advice.', block: 'p' });
+    expect(await cursorLook(page)).toEqual({ animations: [], opacity: '1' });
   });
 
   test('sits in the newest list item or table cell, and after code rather than in it', async ({
@@ -275,40 +285,15 @@ test.describe('the cursor', () => {
     expect(copied.replace(/\s+/g, ' ').trim()).toBe(LONG.replace(/\s+/g, ' ').trim());
   });
 
-  test('fades out once the reply finishes, and is gone from the stored message', async ({
-    page,
-  }) => {
+  test("blinks and goes as the greeting's caret does once the reply finishes", async ({ page }) => {
     await streams(page, FIRST);
     await expect(partial(page).locator('.stream-cursor')).toHaveCount(1);
     await lands(page, WHOLE);
-    await expect(page.locator('main [data-cursor-out] .stream-cursor')).toHaveCount(1);
+    await expect(page.locator('main [data-cursor-end] .stream-cursor')).toHaveCount(1);
+    expect((await cursorLook(page)).animations).toEqual(['typed-caret']);
     await expect(page.locator('main .message-partial')).toHaveCount(0);
     await expect(page.locator('main .stream-cursor')).toHaveCount(0);
     await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
-  });
-});
-
-test('the words a step lets out fade in one after another, not together', async ({ page }) => {
-  await streams(page, FIRST);
-  await expect(partial(page)).toHaveText(FIRST);
-  // A step lets out all of what arrived at once when that takes a step or less.
-  await streams(page, `${FIRST} that the cube`);
-  await expect(partial(page)).toHaveText(`${FIRST} that the cube`);
-
-  const delays = await newestDelays(page, 3);
-
-  expect(delays).toEqual([...delays].sort((a, b) => a - b));
-  expect(new Set(delays).size).toBe(3);
-  expect(delays.at(-1)).toBeLessThanOrEqual(0.05);
-});
-
-test.describe('with motion reduced, the cursor', () => {
-  test.use({ reducedMotion: 'reduce' });
-
-  test('never shows', async ({ page }) => {
-    await streams(page, LONG);
-    await expect(partial(page)).toHaveText(LONG.trimEnd());
-    await expect(page.locator('main .stream-cursor')).toHaveCount(0);
   });
 });
 
@@ -331,14 +316,6 @@ test('looks the part mid-stream in dark and light themes', async ({ page }) => {
     await streams(page, `${FIRST}${REST.slice(0, 120)}`);
     await expect.poll(async () => (await partial(page).textContent())?.length).toBeGreaterThan(90);
     await partial(page).scrollIntoViewIfNeeded();
-    // Taken while the cursor's blink has it lit.
-    await expect
-      .poll(() =>
-        partial(page)
-          .locator('.stream-cursor')
-          .evaluate((cursor) => getComputedStyle(cursor).opacity),
-      )
-      .toBe('1');
     await page.locator('main .message-partial').screenshot({
       path: join(directory ?? '', `stream-cursor-${scheme}.png`),
       animations: 'allow',
