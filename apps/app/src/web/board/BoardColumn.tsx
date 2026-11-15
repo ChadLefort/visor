@@ -2,7 +2,7 @@ import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
-import type { FC, Key, ReactNode } from 'react';
+import type { FC, Key, ReactNode, Ref } from 'react';
 import {
   type DragAndDropHooks,
   GridList,
@@ -14,11 +14,14 @@ import {
 
 import '@/web/local-tasks/assets/board.css';
 
-export const BoardColumns: FC<{ className?: string; children: ReactNode }> = ({
-  className,
-  children,
-}) => (
-  <div className={`board-columns${className ? ` ${className}` : ''}`} {...{ [VIM.columns]: true }}>
+type BoardColumnsProps = { className?: string; ref?: Ref<HTMLDivElement>; children: ReactNode };
+
+export const BoardColumns: FC<BoardColumnsProps> = ({ className, ref, children }) => (
+  <div
+    ref={ref}
+    className={`board-columns${className ? ` ${className}` : ''}`}
+    {...{ [VIM.columns]: true }}
+  >
     {children}
   </div>
 );

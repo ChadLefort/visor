@@ -15,6 +15,8 @@ const BoardShapeSchema = z.object({
   types: z.boolean(),
   /** How many issues the hidden backlog held. */
   backlog: z.number(),
+  /** Each column's cards' heights, by its title, so the bones are as tall as the cards were. */
+  heights: z.optional(z.record(z.string(), z.array(z.number()))),
 });
 
 export type BoardShape = z.infer<typeof BoardShapeSchema>;
@@ -44,8 +46,10 @@ export const useBoardShape = (board: string): BoardShape | undefined =>
   useStore(boardShapes, (state) => state.boards[board]);
 
 /** Keeps what loaded for the next visit's skeleton, for the few boards used last. */
-export const rememberBoard = (board: string, shape: BoardShape) => {
+export const rememberBoard = (board: string, loaded: BoardShape) => {
   const { boards } = boardShapes.getState();
+  // The cards' heights come from the board as it draws, after the rest is known.
+  const shape = { ...loaded, heights: loaded.heights ?? boards[board]?.heights };
 
   if (JSON.stringify(boards[board]) === JSON.stringify(shape)) return;
 
@@ -59,3 +63,11 @@ export const rememberBoard = (board: string, shape: BoardShape) => {
 /** The board's key among the shapes: its Jira id, or the built-in board's own. */
 export const boardKey = (board: JiraBoard) =>
   board.id === undefined ? 'built-in' : String(board.id);
+
+/** Keeps each column's cards' heights, by title, onto what the board last loaded. */
+export const rememberCardHeights = (board: string, heights: Record<string, number[]>) => {
+  const shape = boardShapes.getState().boards[board];
+
+  if (shape && JSON.stringify(shape.heights) !== JSON.stringify(heights))
+    rememberBoard(board, { ...shape, heights });
+};

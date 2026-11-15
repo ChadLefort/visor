@@ -195,7 +195,7 @@ const PAGES: PageDefinition[] = [
       ...nth('column', '.board-column', 3),
       ...BOARD_CARDS,
     },
-    { rows: same('.board-card-list > *') },
+    { rows: same('.board-card-list > .board-card-row') },
   ),
   workspace(
     'jira board',
@@ -208,7 +208,7 @@ const PAGES: PageDefinition[] = [
       ...nth('column', '.board-column', 3),
       ...BOARD_CARDS,
     },
-    { rows: same('.board-card-list > *') },
+    { rows: same('.board-card-list > .board-card-row') },
   ),
   workspace('jira search', '/jira?tab=search', {
     ...PAGE_HEADER,

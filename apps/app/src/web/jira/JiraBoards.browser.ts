@@ -1130,7 +1130,7 @@ test.describe('the workflow mapping on a phone', () => {
   });
 });
 
-// Each column's place and card count, the filters' row and each column's first card, to the pixel.
+// Each column's place and card count, the filters' row and every card, to the pixel.
 const boardLayout = (page: Page) =>
   page.evaluate(() => {
     const place = (element?: Element | null) => {
@@ -1148,10 +1148,8 @@ const boardLayout = (page: Page) =>
       // The board fills the window, so a column's height is the fixture page's, not the board's.
       columns: columns.map((column) => place(column)?.slice(0, 3)),
       cards: columns.map((column) => column.querySelectorAll('.board-card-list > *').length),
-      // Where each column's first card starts; how tall it is depends on its title.
-      first: columns.map((column) =>
-        place(column.querySelector('.board-card-list > :first-child'))?.slice(0, 3),
-      ),
+      // Every card, each as tall as the card it stood for last time.
+      rows: columns.map((column) => [...column.querySelectorAll('.board-card-row')].map(place)),
     };
   });
 
@@ -1162,9 +1160,23 @@ for (const width of [1280, 390])
   }) => {
     await page.setViewportSize({ width, height: 860 });
 
-    // The first visit loads the board, which this device then remembers.
+    // The first visit loads the board, which this device then remembers, each card as tall as it
+    // settles: in the web font, with its people's photos in.
     await openJira(page, openFixture);
     await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const kept = localStorage.getItem('visor:jira:board-shapes') ?? '';
+
+          const heights = [...document.querySelectorAll('[data-board-card]')].map(
+            (card) => Math.round(Number.parseFloat(getComputedStyle(card).height) * 100) / 100,
+          );
+
+          return heights.every((height) => kept.includes(String(height)));
+        }),
+      )
+      .toBe(true);
 
     const { promise, resolve } = Promise.withResolvers<void>();
     const backend = jiraBackend();
