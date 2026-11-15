@@ -302,7 +302,7 @@ A capture must come out the same on every run:
 
 ### End-to-end CI
 
-The [E2E workflow](../../.github/workflows/e2e.yml) runs only by hand (`workflow_dispatch`) to save Actions minutes. It runs `bun apps/app/e2e/container.ts --project=e2e` and then `--project=visual` in the same pinned image, and uploads the report and traces as artifacts when either fails.
+The [E2E workflow](../../.github/workflows/e2e.yml) runs `bun apps/app/e2e/container.ts --project=e2e` on every push to main, and `--project=visual` after it in the same pinned image when the run is started by hand (`workflow_dispatch`): a change to the UI has to renew its baselines, so comparing them on every push would fail more often than it would find anything. It uploads the report and traces as artifacts when either fails. Like Checks, it runs by itself only on a public repository; on a private one it is skipped unless started by hand.
 
 ## Performance
 
