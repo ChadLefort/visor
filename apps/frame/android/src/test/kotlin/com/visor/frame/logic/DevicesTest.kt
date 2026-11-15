@@ -17,7 +17,7 @@ import org.junit.Test
 class DevicesTest {
   private val fan = Entity("fan.bedroom", EntityKind.FAN, "Bedroom fan", null, "on", false, percentage = 50.0, speeds = 4, oscillating = true, direction = "forward")
   private val plainFan = Entity("fan.plain", EntityKind.FAN, "Plain", null, "on", false)
-  private val desk = Entity("cover.pigs_desk", EntityKind.COVER, "Pig's Desk", null, "closed", false, canStop = true)
+  private val desk = Entity("cover.study_desk", EntityKind.COVER, "Study Desk", null, "closed", false, canStop = true)
   private val blinds = desk.copy(id = "cover.blinds", deviceClass = "blind", position = 50.0, tilt = 50.0)
 
   @Test

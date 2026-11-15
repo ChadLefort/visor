@@ -133,9 +133,9 @@
               "h": 2
             },
             {
-              "id": "cover.pigs_desk",
+              "id": "cover.study_desk",
               "kind": "entity",
-              "entity": "cover.pigs_desk",
+              "entity": "cover.study_desk",
               "x": 4,
               "y": 5,
               "w": 4,

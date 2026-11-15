@@ -208,7 +208,7 @@ class FrameTest {
 
   @Test
   fun showsTheServersAndOpensOne() {
-    // A Servers tab as Chad's canvas has it: two systems and the busiest containers.
+    // A Servers tab of two systems and the busiest containers.
     val cards = org.json.JSONArray()
       .put(JSONObject("{\"id\":\"atlas\",\"kind\":\"server\",\"system\":\"atlas\",\"x\":0,\"y\":1,\"w\":5,\"h\":4}"))
       .put(JSONObject("{\"id\":\"corezero\",\"kind\":\"server\",\"system\":\"corezero\",\"x\":5,\"y\":1,\"w\":5,\"h\":4}"))

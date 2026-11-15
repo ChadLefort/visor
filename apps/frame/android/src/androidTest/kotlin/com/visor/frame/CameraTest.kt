@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CameraTest {
-  private val door = "camera.front_door_doorbell"
+  private val door = "camera.front_gate_doorbell"
 
   @Before
   fun pair() {
@@ -54,7 +54,7 @@ class CameraTest {
     tapDescribed("Show today")
     waitFor("the camera in its card") {
       val view = webViews().singleOrNull { it.isShown } ?: return@waitFor false
-      (view.parent as View).contentDescription == "Front door doorbell live"
+      (view.parent as View).contentDescription == "Front gate doorbell live"
     }
     // No fill of the slot's own: until the first frame, the page's loader draws on the card's surface.
     assertNull(onMain { (webViews().single().parent as View).background })
@@ -111,7 +111,7 @@ class CameraTest {
     tapDescribed("Back to Home")
     waitFor("the card again") {
       val view = webViews().singleOrNull { it.isShown } ?: return@waitFor false
-      (view.parent as View).contentDescription == "Front door doorbell live"
+      (view.parent as View).contentDescription == "Front gate doorbell live"
     }
   }
 
