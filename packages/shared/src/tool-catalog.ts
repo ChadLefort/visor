@@ -53,7 +53,7 @@ export const TOOL_CATALOG = {
   comment: { scope: 'development' },
   ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
   suggest_replies: { hidden: true },
-  nothing_to_add: { hidden: true },
+  nothing_to_add: { hidden: true, required: true, deferred: true },
   checklist: { label: 'Update checklist', icon: 'checklist' },
   tidy_up: { label: 'Tidy up', deferred: true },
   list_services: { label: 'List services', required: true, scope: 'development' },
@@ -194,6 +194,16 @@ export const TOOL_NAMES = Object.fromEntries(
 
 export const toolInfo = (name: string): ToolMetadata | undefined =>
   Object.hasOwn(TOOL_CATALOG, name) ? TOOL_CATALOG[name as ToolName] : undefined;
+
+/**
+ * A hidden tool that waits to be loaded is one Visor gives a conversation itself, once it applies,
+ * so `tool_search` never loads it and Settings never lists it.
+ */
+export const offeredByVisor = (name: string) => {
+  const info = toolInfo(name);
+
+  return Boolean(info?.hidden && info.deferred);
+};
 
 // Saved conversations still hold calls to the tools these names replaced.
 const SAVED_TOOL_NAMES = new Map<string, ToolName>([
