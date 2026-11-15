@@ -63,12 +63,14 @@ If the GitHub page is missing from the rail, Visor can't find `gh`. Install it a
 
 ## Jira
 
-| Message                                                                     | What to do                                                                                                                            |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Set JIRA_API_TOKEN to use the Jira view.                                    | Export `JIRA_API_TOKEN` in your shell profile, then choose **Restart Backend** from the Visor menu. Quitting the window isn't enough. |
-| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.              | Run `jira me`. Make sure the token is current and belongs to the CLI's login.                                                         |
-| Could not read assigned Jira tickets. Check Jira CLI sign-in and try again. | Run `jira me`, then `jira init` if it fails.                                                                                          |
-| Jira didn't accept that status change. Check the issue's workflow.          | Your Jira workflow doesn't allow that move from the current status.                                                                   |
+| Message                                                                                     | What to do                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Set JIRA_API_TOKEN to use the Jira view.                                                    | Export `JIRA_API_TOKEN` in your shell profile, then choose **Restart Backend** from the Visor menu. Quitting the window isn't enough.                             |
+| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.                              | Run `jira me`. Make sure the token is current and belongs to the CLI's login.                                                                                     |
+| The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira. | Run `jira me`, then `jira init` if it fails. If it works, check that the default board's Building statuses still exist in Jira.                                   |
+| Visor can't find the Jira CLI, jira. Install it and run `jira init`.                        | Install it as in [Connect Jira](/docs/connect/jira/#install-and-sign-in-to-the-cli), then choose **Restart Backend** from the Visor menu so the backend finds it. |
+| Jira didn't answer in time.                                                                 | The Jira CLI took more than 30 seconds. Try again, and check that Jira is up if it keeps happening.                                                               |
+| Jira didn't accept that status change. Check the issue's workflow.                          | Your Jira workflow doesn't allow that move from the current status.                                                                                               |
 
 **Jira isn't in the rail after you set up the CLI and the token.** The backend started before the token was in your shell. Choose **Restart Backend** from the Visor menu. See [tokens and your shell](#tokens-and-your-shell).
 

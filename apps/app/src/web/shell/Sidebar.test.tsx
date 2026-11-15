@@ -10,6 +10,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -18,6 +19,8 @@ import { boardIssuesOptions } from '@/web/jira/queries';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { layout, setFold } from '@/web/preferences/layout';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { priorityItems, sidebarItems } from '@/web/tickets/filters';
 
 import { Sidebar } from './Sidebar';
@@ -211,7 +214,7 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
 
   empty.setQueryData(['jira-assigned'], []);
   expect(await renderSidebar('/', dashboard, empty)).toContain(
-    'No unstarted assigned tickets in In Progress.',
+    'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
   );
 
   const failed = new QueryClient();
@@ -225,6 +228,40 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
 
   expect(html).toMatch(/role="alert"[^>]*>[^<]*Check Jira CLI sign-in and try again\./);
   expect(html).toContain('Refresh assigned tickets');
+});
+
+it("says nothing waits after the watcher's clean poll, naming the default board's building lanes", async () => {
+  const board = {
+    name: 'CL board',
+    projectKeys: ['CL'],
+    columns: [
+      { name: 'On-Deck', statuses: [{ id: '1', name: 'On-Deck' }] },
+      { name: 'Developing', statuses: [{ id: '2', name: 'Developing' }] },
+    ],
+    stages: { 1: 'new', 2: 'building' },
+  } satisfies JiraBoard;
+
+  const render = (jira: Dashboard['jira']) => {
+    const client = new QueryClient();
+
+    client.setQueryData(SETTINGS_KEY, {
+      ...settingsFixture,
+      settings: { ...settingsFixture.settings, jiraBoard: board },
+    });
+
+    return renderSidebar('/', { ...dashboard, jira }, client);
+  };
+
+  const polled = { enabled: true, baseline: true, lastPoll: '2026-11-15T10:00:00.000Z' };
+
+  expect(await render({ ...polled, candidates: [] })).toContain(
+    'No unstarted tickets assigned to you in Developing. Move one there in Jira, then refresh.',
+  );
+  // A failed poll, or none yet, hasn't read Jira, so it can't say nothing's there.
+  expect(await render({ ...polled, candidates: [], error: 'Jira polling failed.' })).not.toContain(
+    'No unstarted tickets',
+  );
+  expect(await render({ enabled: true, baseline: false })).not.toContain('No unstarted tickets');
 });
 
 it('opens an assigned Jira item independently of its explicit Start button and shares pending state', async () => {

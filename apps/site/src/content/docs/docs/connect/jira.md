@@ -100,6 +100,7 @@ Visor keeps the mapping by Jira status, so renaming a column or moving a status 
 ## Intake
 
 - Settings, Workflow, **Start assigned Jira tickets automatically**: new tickets assigned to you in the default board's Building statuses start on their own. Sub-tasks and epics never do, because a sub-task is part of its parent's work and an epic holds other work. Start one by hand if you want a run for it. Turning it on asks first, and the switch saves at once. **Check Jira every** sets how often Visor looks, in seconds, and saves with **Save changes**. Changing either needs a restart.
+- The sidebar's **Assigned** section lists your unstarted tickets in the default board's Building statuses, after you refresh or after automatic starts check Jira. With none there it says so, naming those statuses, like "No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh."
 - Settings, Projects, **Jira tickets start in**: the project a ticket works in. A ticket can't start until one is chosen, and can change it until its worktree exists. If you remove that project, tickets can't start until you choose another, and Visor says "Choose the project Jira tickets start in, in Settings, before starting a ticket."
 
 ## How tickets link
@@ -128,11 +129,15 @@ On a ticket's Jira page you can change its status with **Move to status**, **Ass
 
 ## When it fails
 
-| Message                                                                            | What to do                                                                                  |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Set JIRA_API_TOKEN to use the Jira view.                                           | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.                      |
-| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.                     | Run `jira me`. Check the token hasn't expired and matches the CLI's login email.            |
-| Could not read assigned Jira tickets. Check Jira CLI sign-in and try again.        | Run `jira me`, and `jira init` again if it fails.                                           |
-| Jira didn't accept that status change. Check the issue's workflow.                 | The move isn't allowed from the ticket's current status in your Jira workflow.              |
-| Visor can't map that board's columns. Check its projects and statuses.             | The board has no projects Visor can read, or a status name with a double quote.             |
-| This ticket is no longer assigned to you in In Progress. Refresh assigned tickets. | Someone moved or reassigned it. Refresh the list. The message names your Building statuses. |
+| Message                                                                                     | What to do                                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Set JIRA_API_TOKEN to use the Jira view.                                                    | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.                                                               |
+| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.                              | Run `jira me`. Check the token hasn't expired and matches the CLI's login email.                                                     |
+| The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira. | Run `jira me`, and `jira init` again if it fails. If it works, check that the default board's Building statuses still exist in Jira. |
+| Visor can't find the Jira CLI, jira. Install it and run `jira init`.                        | Install it as in [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend so it finds it.         |
+| Jira didn't answer in time.                                                                 | The Jira CLI took more than 30 seconds. Try again, and check that Jira is up if it keeps happening.                                  |
+| Jira didn't accept that status change. Check the issue's workflow.                          | The move isn't allowed from the ticket's current status in your Jira workflow.                                                       |
+| Visor can't map that board's columns. Check its projects and statuses.                      | The board has no projects Visor can read, or a status name with a double quote.                                                      |
+| This ticket is no longer assigned to you in In Progress. Refresh assigned tickets.          | Someone moved or reassigned it. Refresh the list. The message names your Building statuses.                                          |
+
+When automatic starts are on and the Jira CLI can't read your tickets, its message from this table shows after **Jira sync:** at the top of the page.
