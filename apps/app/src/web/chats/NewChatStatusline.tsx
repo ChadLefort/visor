@@ -55,7 +55,8 @@ export const useNewChatAgent = (value?: AgentSettings) => {
   const settings = value ?? defaults.data?.settings;
   const models = catalog.data?.models ?? [];
 
-  const model = models.find(
+  // The default can be a model the pickers leave out; a new chat still starts on it.
+  const model = [...models, ...(catalog.data?.hidden ?? [])].find(
     (option) => option.provider === settings?.provider && option.id === settings.modelId,
   );
 
@@ -82,6 +83,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
         <div className="runtime-group runtime-group-model" role="group" aria-label="Model">
           <ModelPicker
             models={models}
+            hidden={catalog.data?.hidden}
             selected={model}
             placeholder={noDefault ? 'Choose a model' : undefined}
             preferences={catalog.data?.preferences}

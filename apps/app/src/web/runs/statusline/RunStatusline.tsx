@@ -182,6 +182,7 @@ const ModelGroup = ({
         key={ticketKey}
         ticketKey={ticketKey}
         models={catalog.data?.models ?? []}
+        hidden={catalog.data?.hidden}
         selected={agent.model}
         preferences={catalog.data?.preferences}
         unavailable={unavailable}

@@ -27,7 +27,7 @@ const wheatley: ModelOption = { ...glados, id: 'wheatley', name: 'Wheatley' };
 const catalog = (models: ModelOption[], favorites: string[]): ModelCatalog => ({
   models,
   workspace: { path: null, branch: null },
-  preferences: { profile: 'personal', favorites, filter: 'unrestricted' },
+  preferences: { favorites },
 });
 
 // The chat's star requests, each held until the test answers it.

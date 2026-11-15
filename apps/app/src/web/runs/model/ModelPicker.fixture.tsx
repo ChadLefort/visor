@@ -11,6 +11,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
 import { ModelPicker } from './ModelPicker';
+import { PickerRouter } from './picker-router.fixture';
 import { RuntimePicker } from './RuntimePicker';
 import '../assets/statusline.css';
 
@@ -80,7 +81,7 @@ export const ModelPickerFixture = () => {
   const [refused, setRefused] = useState(false);
 
   return (
-    <>
+    <PickerRouter>
       <button type="button" onClick={() => setDefaults(!defaults)}>
         Switch context
       </button>
@@ -111,12 +112,10 @@ export const ModelPickerFixture = () => {
         models={catalogs[catalog]}
         selected={selected}
         preferences={{
-          profile: 'work',
           favorites:
             catalog === 'realistic'
               ? realisticModels.slice(0, 5).map((model) => `${model.provider}/${model.id}`)
               : ['alpha/model-0'],
-          filter: 'unrestricted',
         }}
         context={defaults ? 'defaults' : 'conversation'}
         unavailable={refused ? { kind: 'refused', reason: REFUSAL } : undefined}
@@ -140,7 +139,7 @@ export const ModelPickerFixture = () => {
         isDisabled={false}
         onChange={setLevel}
       />
-    </>
+    </PickerRouter>
   );
 };
 

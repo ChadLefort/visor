@@ -93,6 +93,7 @@ type VoiceModelPickerProps = ModelPurpose & {
   /** The catalog's entry for the chosen model, when it still has one. */
   registered?: ModelOption;
   models: ModelOption[];
+  hidden?: ModelOption[];
   preferences?: ModelPickerPreferences;
   unavailable?: Unavailable;
   marks?: ReturnType<typeof useModelMarks>;
@@ -104,6 +105,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
   value,
   registered,
   models,
+  hidden,
   preferences,
   unavailable,
   marks,
@@ -121,6 +123,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
       context="defaults"
       purpose={purpose}
       models={models}
+      hidden={hidden}
       selected={
         registered ??
         (value ? { provider: value.provider, id: value.modelId, name: value.modelId } : undefined)
@@ -173,8 +176,13 @@ export const VoiceModel: FC<VoiceModelProps> = ({
   const models = catalog.data?.models ?? [];
   const unavailable = unavailableModel(value ?? undefined, marks, catalog.data?.runnable);
 
+  const hidden = catalog.data?.hidden;
+
+  // The chosen model can be one the pickers leave out; it's still the one in use.
   const registered = value
-    ? models.find((model) => model.provider === value.provider && model.id === value.modelId)
+    ? [...models, ...(hidden ?? [])].find(
+        (model) => model.provider === value.provider && model.id === value.modelId,
+      )
     : undefined;
 
   const levels = registered?.thinkingLevels ?? [];
@@ -185,6 +193,7 @@ export const VoiceModel: FC<VoiceModelProps> = ({
         value={value}
         registered={registered}
         models={models}
+        hidden={hidden}
         preferences={catalog.data?.preferences}
         unavailable={unavailable}
         marks={marks}

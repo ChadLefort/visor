@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { favoriteKey, filterModels } from './model-picker';
 import { ModelPicker } from './ModelPicker';
 import { ModelPickerContent } from './ModelPickerContent';
+import { PickerRouter } from './picker-router.fixture';
 
 const models: ModelOption[] = [
   {
@@ -66,28 +67,22 @@ if (!selected) throw new Error('Missing model fixture');
 
 const render = (preferences = true, available = models) =>
   renderToStaticMarkup(
-    <Dialog>
-      <ModelPickerContent
-        alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
-        models={available}
-        selected={selected}
-        preferences={
-          preferences
-            ? {
-                profile: 'work',
-                favorites: ['z-provider/reasoning-v2'],
-                filter: 'pi-model-switcher',
-              }
-            : undefined
-        }
-        onSelect={() => {
-          throw new Error('Rendering or searching must not select a model');
-        }}
-        onFavoriteChange={() => {
-          throw new Error('Rendering must not change a favorite');
-        }}
-      />
-    </Dialog>,
+    <PickerRouter>
+      <Dialog>
+        <ModelPickerContent
+          alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
+          models={available}
+          selected={selected}
+          preferences={preferences ? { favorites: ['z-provider/reasoning-v2'] } : undefined}
+          onSelect={() => {
+            throw new Error('Rendering or searching must not select a model');
+          }}
+          onFavoriteChange={() => {
+            throw new Error('Rendering must not change a favorite');
+          }}
+        />
+      </Dialog>
+    </PickerRouter>,
   );
 
 it('uses a searchable dialog and grid rows with their own favorite toggle', () => {
@@ -96,7 +91,8 @@ it('uses a searchable dialog and grid rows with their own favorite toggle', () =
   expect(html).toContain('Search models');
   expect(html).toContain('role="grid"');
   expect(html).toContain('role="row"');
-  expect(html).toContain('work favorites · your model filter');
+  expect(html).toContain('3 of 3 models');
+  expect(html).toContain('href="/settings/models?setting=models.picker"');
   expect(html).toContain('Remove Reasoning (z-provider) from favorites');
   expect(html).toContain('aria-pressed="true"');
   expect(html).toContain('Current model');
@@ -107,21 +103,23 @@ it('uses a searchable dialog and grid rows with their own favorite toggle', () =
 
 it('shows an absent current model separately without synthesizing a selectable row', () => {
   const html = renderToStaticMarkup(
-    <Dialog>
-      <ModelPickerContent
-        alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
-        models={[]}
-        selected={{ provider: 'custom', id: 'not-listed', name: 'Custom' }}
-        context="defaults"
-        onSelect={() => {
-          throw new Error('No inferred selection');
-        }}
-        onFavoriteChange={() => {
-          throw new Error('No inferred favorite');
-        }}
-        onClear={() => {}}
-      />
-    </Dialog>,
+    <PickerRouter>
+      <Dialog>
+        <ModelPickerContent
+          alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
+          models={[]}
+          selected={{ provider: 'custom', id: 'not-listed', name: 'Custom' }}
+          context="defaults"
+          onSelect={() => {
+            throw new Error('No inferred selection');
+          }}
+          onFavoriteChange={() => {
+            throw new Error('No inferred favorite');
+          }}
+          onClear={() => {}}
+        />
+      </Dialog>
+    </PickerRouter>,
   );
 
   expect(html).toContain('custom/not-listed · Not listed');
@@ -130,12 +128,38 @@ it('shows an absent current model separately without synthesizing a selectable r
   expect(html).toContain('aria-label="Known models"');
 });
 
-it('shows favorites unavailable without preferences', () => {
+it('turns the stars off without favorites to show', () => {
   const legacy = render(false);
 
-  expect(legacy).toContain('Favorites unavailable');
   expect(legacy.match(/class="model-favorite"[^>]*disabled=""/g)).toHaveLength(3);
   expect(render(true, [])).toContain('No models are listed by the current Visor filter');
+});
+
+it('keeps the model in use in its list, tagged hidden, when the owner left it out', () => {
+  const [kept, ...offered] = models;
+
+  if (!kept) throw new Error('Missing model fixture');
+
+  const html = renderToStaticMarkup(
+    <PickerRouter>
+      <Dialog>
+        <ModelPickerContent
+          alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
+          models={offered}
+          hidden={[kept]}
+          selected={kept}
+          preferences={{ favorites: [] }}
+          onSelect={() => {}}
+          onFavoriteChange={() => {}}
+        />
+      </Dialog>
+    </PickerRouter>,
+  );
+
+  expect(html).toContain('>hidden</span>');
+  expect(html).toContain('Current model · Hidden from the picker');
+  expect(html).toContain('3 of 3 models');
+  expect(html).not.toContain('Not listed');
 });
 
 it('reads as the default model with nothing selected, unless told what to ask for', () => {
@@ -169,22 +193,20 @@ it('marks a refused model, a favorite here, Unavailable in the list and on the t
   // The alert offers to try a refused model again, which goes through the query client.
   const list = renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <Dialog>
-        <ModelPickerContent
-          alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
-          models={models}
-          selected={selected}
-          unavailable={{ kind: 'refused', reason: marks[0]?.reason ?? '' }}
-          marks={marks}
-          preferences={{
-            profile: 'work',
-            favorites: ['z-provider/reasoning-v2'],
-            filter: 'unrestricted',
-          }}
-          onSelect={() => {}}
-          onFavoriteChange={() => {}}
-        />
-      </Dialog>
+      <PickerRouter>
+        <Dialog>
+          <ModelPickerContent
+            alertIds={{ title: 'alert-title', reason: 'alert-reason' }}
+            models={models}
+            selected={selected}
+            unavailable={{ kind: 'refused', reason: marks[0]?.reason ?? '' }}
+            marks={marks}
+            preferences={{ favorites: ['z-provider/reasoning-v2'] }}
+            onSelect={() => {}}
+            onFavoriteChange={() => {}}
+          />
+        </Dialog>
+      </PickerRouter>
     </QueryClientProvider>,
   );
 

@@ -20,6 +20,8 @@ import '../assets/model-picker.css';
 type ModelPickerProps = {
   ticketKey?: string;
   models: ModelOption[];
+  /** The models the owner left out of the pickers, so the selected one shows if it's among them. */
+  hidden?: ModelOption[];
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   context?: 'conversation' | 'defaults';
   /** What a default is for, when it isn't new tasks. */
@@ -39,6 +41,7 @@ type ModelPickerProps = {
 export const ModelPicker: React.FC<ModelPickerProps> = ({
   ticketKey,
   models,
+  hidden,
   selected,
   context = 'conversation',
   purpose,
@@ -84,6 +87,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
         />
         <ModelPickerPopover
           models={models}
+          hidden={hidden}
           selected={selected}
           placeholder={placeholder}
           unavailable={unavailable}
@@ -145,6 +149,7 @@ const ModelPickerTrigger: React.FC<ModelPickerTriggerProps> = ({
 type ModelPickerPopoverProps = Pick<
   ModelPickerProps,
   | 'models'
+  | 'hidden'
   | 'selected'
   | 'placeholder'
   | 'unavailable'
@@ -162,6 +167,7 @@ type ModelPickerPopoverProps = Pick<
 
 const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
   models,
+  hidden,
   selected,
   placeholder,
   unavailable,
@@ -190,6 +196,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
     >
       <ModelPickerContent
         models={models}
+        hidden={hidden}
         selected={selected}
         unavailable={unavailable}
         alertIds={alertIds}
