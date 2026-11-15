@@ -110,7 +110,7 @@ const BigButton = ({
 
 /**
  * A cover: up, stop when it can stop partway, and down; and when it reports them, the window as its
- * slider with the position's steps, and its tilt. Pig's Desk, which reports neither, is just its
+ * slider with the position's steps, and its tilt. A desk lift, which reports neither, is just its
  * three buttons. A garage door asks before it opens or moves, so it never moves ahead of Home
  * Assistant.
  */

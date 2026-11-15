@@ -56,8 +56,8 @@ export const frameView: FrameSettingsView = {
               {
                 cards: [
                   card('thermostat', 'climate.thermostat', 0, 1, 6, 7),
-                  card('lights', 'light.office_lights_template', 12, 1, 4, 3),
-                  card('desk', 'cover.pigs_desk_custom', 6, 5, 4, 2),
+                  card('lights', 'light.office_lights_group', 12, 1, 4, 3),
+                  card('desk', 'cover.study_desk_custom', 6, 5, 4, 2),
                 ],
               },
             ],
@@ -94,21 +94,21 @@ export const frameCatalog: FrameEntityCatalog = {
       unit: '%',
     },
     {
-      id: 'light.office_lights_template',
+      id: 'light.office_lights_group',
       kind: 'light',
       name: 'Office lights',
       area: 'office',
       state: 'on',
     },
     {
-      id: 'cover.pigs_desk_custom',
+      id: 'cover.study_desk_custom',
       kind: 'cover',
-      name: "Pig's desk",
+      name: 'Study desk',
       area: 'office',
       state: 'closed',
     },
     { id: 'light.porch', kind: 'light', name: 'Porch', area: 'home', state: 'off' },
-    { id: 'vacuum.doretta', kind: 'vacuum', name: 'Doretta', area: 'home', state: 'docked' },
+    { id: 'vacuum.scooter', kind: 'vacuum', name: 'Scooter', area: 'home', state: 'docked' },
     {
       id: 'sensor.outside',
       kind: 'sensor',
@@ -118,7 +118,7 @@ export const frameCatalog: FrameEntityCatalog = {
       unit: '°F',
     },
     {
-      id: 'camera.front_door_doorbell',
+      id: 'camera.front_gate_doorbell',
       kind: 'camera',
       name: 'Front door',
       area: 'home',
@@ -170,7 +170,7 @@ const home: FrameHome = {
       hvacAction: 'cooling',
     },
     {
-      id: 'light.office_lights_template',
+      id: 'light.office_lights_group',
       kind: 'light',
       name: 'Office lights',
       state: 'on',
@@ -179,22 +179,22 @@ const home: FrameHome = {
       brightness: 64,
     },
     {
-      id: 'cover.pigs_desk_custom',
+      id: 'cover.study_desk_custom',
       kind: 'cover',
-      name: "Pig's desk",
+      name: 'Study desk',
       state: 'closed',
       sensitive: false,
       canStop: true,
     },
     {
-      id: 'vacuum.doretta',
+      id: 'vacuum.scooter',
       kind: 'vacuum',
-      name: 'Doretta',
+      name: 'Scooter',
       state: 'docked',
       sensitive: false,
       routines: [
-        { id: 'button.doretta_after_meals', name: 'After Meals' },
-        { id: 'button.doretta_poopy_scoopy', name: 'Poopy Scoopy' },
+        { id: 'button.scooter_after_lunch', name: 'After Lunch' },
+        { id: 'button.scooter_feeding_area', name: 'Feeding Area' },
       ],
     },
   ],
@@ -229,10 +229,10 @@ const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800"
 
 /** The frame's API for Settings and the layout page; saved settings land in `saved`. */
 /**
- * The owner's own Home: room chips on, the thermostat 6 by 9, the light, cover, temperature and
+ * A full Home: room chips on, the thermostat 6 by 9, the light, cover, temperature and
  * humidity at 5 by 2, and the camera 5 by 7.
  */
-export const ownerView: FrameSettingsView = {
+export const fullHomeView: FrameSettingsView = {
   ...frameView,
   layout: {
     ...frameView.layout,
@@ -245,11 +245,11 @@ export const ownerView: FrameSettingsView = {
               {
                 cards: [
                   card('thermostat', 'climate.thermostat', 0, 1, 6, 9),
-                  card('lights', 'light.office_lights_template', 6, 1, 5, 2),
-                  card('desk', 'cover.pigs_desk_custom', 6, 3, 5, 2),
+                  card('lights', 'light.office_lights_group', 6, 1, 5, 2),
+                  card('desk', 'cover.study_desk_custom', 6, 3, 5, 2),
                   card('temperature', 'sensor.office_temperature', 6, 5, 5, 2),
                   card('humidity', 'sensor.office_humidity', 6, 7, 5, 2),
-                  { ...card('door', 'camera.front_door_doorbell', 11, 1, 5, 7), kind: 'camera' },
+                  { ...card('door', 'camera.front_gate_doorbell', 11, 1, 5, 7), kind: 'camera' },
                 ],
               },
             ],

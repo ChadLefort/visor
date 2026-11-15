@@ -14,7 +14,7 @@ import {
   type FrameRefusals,
   frameSetup,
   frameView,
-  ownerView,
+  fullHomeView,
 } from './frame-settings-backend.fixture';
 
 type Size = readonly [number, number];
@@ -288,7 +288,7 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   // A small cover has the light's header row, then open, stop and close.
   const desk = grid.locator('.fc-tile[data-domain="cover"]');
 
-  await expect(desk.locator('.fc-light-head')).toContainText("Pig's deskClosed");
+  await expect(desk.locator('.fc-light-head')).toContainText('Study deskClosed');
   await expect(desk.locator('.fc-controls > span')).toHaveCount(3);
   await expect(grid.locator('.fc-light .fc-mark')).toHaveCount(5);
   await expect(grid.locator('.fc-step-buttons span')).toHaveText(['10', '30', '50', '75', '100']);
@@ -336,7 +336,7 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await expect(page.getByText(/^Tab 2 of 3, with 3 cards/)).toBeVisible();
 
   // A card moves a cell with the keyboard, and saves.
-  await grid.getByRole('button', { name: /^Pig's desk, 4 by 2 cells at column 7, row 6/ }).focus();
+  await grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 7, row 6/ }).focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => saved.length).toBe(3);
 
@@ -471,17 +471,17 @@ test("a vacuum's card shows its routines, or its buttons when picked", async ({
   const grid = await openScreens(page, openFixture, saved, [1290, 700]);
 
   await page.locator('.segment', { hasText: 'Devices' }).click();
-  await page.getByRole('option', { name: /^Doretta/ }).click();
+  await page.getByRole('option', { name: /^Scooter/ }).click();
 
   const card = grid.locator('.fc-tile[data-domain="vacuum"]');
 
-  await expect(card.locator('.fc-routines .fc-action')).toHaveText(['After Meals', 'Poopy Scoopy']);
+  await expect(card.locator('.fc-routines .fc-action')).toHaveText(['After Lunch', 'Feeding Area']);
 
   const vacuum = () =>
     lastLayout(saved)
       ?.tabs.find((item) => item.id === 'home')
       ?.pages.flatMap((item) => item.cards)
-      .find((item) => item.entity === 'vacuum.doretta');
+      .find((item) => item.entity === 'vacuum.scooter');
 
   await page.locator('.segment', { hasText: 'Buttons' }).click();
   await expect.poll(() => vacuum()?.controls).toBe(true);
@@ -561,8 +561,8 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   ).toBeVisible();
   await expect.poll(() => left(thermostat)).toBeCloseTo(x + cell.width / 2, 0);
 
-  // A drag a cell right moves Pig's desk a saved cell right, and the block stays put.
-  const desk = grid.getByRole('button', { name: /^Pig's desk, 4 by 2 cells at column 7, row 6/ });
+  // A drag a cell right moves Study desk a saved cell right, and the block stays put.
+  const desk = grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 7, row 6/ });
   const start = { x: (await left(desk)) + 20, y: (await top(desk)) + 20 };
 
   await page.mouse.move(start.x, start.y);
@@ -571,7 +571,7 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   await page.mouse.move(start.x + cell.width, start.y, { steps: 2 });
   await page.mouse.up();
 
-  const moved = grid.getByRole('button', { name: /^Pig's desk, 4 by 2 cells at column 8, row 6/ });
+  const moved = grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 8, row 6/ });
 
   await expect(moved).toBeVisible();
   expect(await left(moved)).toBeCloseTo(start.x - 20 + cell.width, 0);
@@ -602,9 +602,9 @@ test('on a centered tab, a drag or a drop lands where it was let go', async ({
 
   await centerHome(page, saved);
 
-  // Pig's desk three rows down, past the stage: the block moves up to fill the grid as it goes,
+  // Study desk three rows down, past the stage: the block moves up to fill the grid as it goes,
   // and the desk stays where it showed when let go, on the bottom rows.
-  const desk = grid.getByRole('button', { name: /^Pig's desk/ });
+  const desk = grid.getByRole('button', { name: /^Study desk/ });
   const from = (await desk.boundingBox()) ?? area;
   const start = { x: from.x + 20, y: from.y + 20 };
 
@@ -798,7 +798,7 @@ test.describe('on a phone', () => {
       page,
       openFixture,
     }) => {
-      await fakeBackend(page, frameBackend([], ownerView));
+      await fakeBackend(page, frameBackend([], fullHomeView));
       await openSettingsLayout(page, openFixture, 'frame', ...size);
       await expect(page.getByRole('heading', { name: 'Where it shows' })).toBeVisible();
       expect(await noSidewaysScroll(page)).toBe(true);
@@ -832,14 +832,14 @@ test.describe('on a phone', () => {
       await expect(page.locator('.se-center .se-hint-touch')).toBeVisible();
       await expect(page.locator('.se-center .se-hint-keys')).toBeHidden();
 
-      // A finger drags Pig's desk one cell to the right.
+      // A finger drags Study desk one cell to the right.
       const desk = grid.getByRole('button', {
-        name: /^Pig's desk, 5 by 2 cells at column 7, row 4/,
+        name: /^Study desk, 5 by 2 cells at column 7, row 4/,
       });
 
       const box = await desk.boundingBox();
 
-      if (!box) throw new Error("Pig's desk has no box.");
+      if (!box) throw new Error('Study desk has no box.');
 
       await touchDrag(
         page,
@@ -847,18 +847,15 @@ test.describe('on a phone', () => {
         (stage?.width ?? 0) / 16,
       );
       await expect(
-        grid.getByRole('button', { name: /^Pig's desk, 5 by 2 cells at column 8, row 4/ }),
+        grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 8, row 4/ }),
       ).toBeVisible();
     });
 });
 
-test("adds a page to the owner's Home, moves a card to it, and saves", async ({
-  page,
-  openFixture,
-}) => {
+test('adds a page to a full Home, moves a card to it, and saves', async ({ page, openFixture }) => {
   const saved: unknown[] = [];
 
-  await fakeBackend(page, frameBackend(saved, ownerView));
+  await fakeBackend(page, frameBackend(saved, fullHomeView));
   await openSettingsLayout(page, openFixture, 'frame', 1290, 700);
   await page.getByRole('link', { name: 'Edit screens' }).click();
   await tab(page, 'Home').click();
@@ -878,7 +875,7 @@ test("adds a page to the owner's Home, moves a card to it, and saves", async ({
     grid.getByRole('button', { name: /^Office lights, 5 by 2 cells at column 1, row 2/ }),
   ).toBeVisible();
   await expect(
-    grid.getByRole('button', { name: /^Pig's desk, 5 by 2 cells at column 6, row 2/ }),
+    grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 6, row 2/ }),
   ).toBeVisible();
   await expect(
     grid.getByRole('button', { name: /^Temperature, 5 by 2 cells at column 11, row 2/ }),
@@ -894,14 +891,14 @@ test("adds a page to the owner's Home, moves a card to it, and saves", async ({
   await expect(grid.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Home, page 2' })).toBeVisible();
 
-  // Back on page 1, Pig's desk moves to page 2.
+  // Back on page 1, Study desk moves to page 2.
   await page.getByRole('button', { name: 'Home, page 1' }).click();
-  await grid.getByRole('button', { name: /^Pig's desk/ }).click();
+  await grid.getByRole('button', { name: /^Study desk/ }).click();
   await page.getByRole('button', { name: /Move to page/ }).click();
   await page.getByRole('option', { name: 'Page 2' }).click();
   await expect(grid.getByRole('button')).toHaveCount(1);
   await expect(
-    grid.getByRole('button', { name: /^Pig's desk, 5 by 2 cells at column 1, row 2/ }),
+    grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 1, row 2/ }),
   ).toBeVisible();
 
   await expect

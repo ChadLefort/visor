@@ -22,7 +22,7 @@ describe('a light for the frame', () => {
 });
 
 describe("an entity's short name", () => {
-  const device = { id: 'dev-office', name: 'Office Temp Sensor' };
+  const device = { id: 'dev-office', name: 'Office Multisensor' };
 
   test('is its own name when Home Assistant names it under its device', () => {
     const registry = parseRegistry(
@@ -44,9 +44,9 @@ describe("an entity's short name", () => {
       [device],
     );
 
-    expect(shortName('sensor.a', 'Office Temp Sensor Temperature', registry)).toBe('Temperature');
+    expect(shortName('sensor.a', 'Office Multisensor Temperature', registry)).toBe('Temperature');
     // The owner's rename in Home Assistant comes first.
-    expect(shortName('sensor.b', 'Office Temp Sensor Air', registry)).toBe('Air');
+    expect(shortName('sensor.b', 'Office Multisensor Air', registry)).toBe('Air');
   });
 
   test("is what follows the device's name in the friendly name, otherwise", () => {

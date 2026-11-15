@@ -347,7 +347,7 @@ export const startFrameServer = ({
     // Every vacuum's map is the fixture home's.
     if (route.startsWith('/home/vacuum-map/')) return Response.json(fixtureVacuumMap());
 
-    // And every vacuum's upkeep, Doretta's.
+    // And every vacuum's upkeep, Scooter's.
     if (route.startsWith('/home/vacuum-upkeep/')) return Response.json(upkeep());
 
     // Every sensor's 7 or 30 days, round 70° or 60% by its id, after a moment's wait.

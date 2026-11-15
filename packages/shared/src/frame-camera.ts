@@ -28,7 +28,7 @@ export const FRAME_CAMERA_LIMITS = {
   iceServers: 8,
 } as const;
 
-/** A Home Assistant camera entity id, such as `camera.front_door_doorbell`. */
+/** A Home Assistant camera entity id, such as `camera.front_gate_doorbell`. */
 export const FrameCameraEntitySchema = z
   .string()
   .check(z.maxLength(200), z.regex(/^camera\.[a-z0-9_]+$/));

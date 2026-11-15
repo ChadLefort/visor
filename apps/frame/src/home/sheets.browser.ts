@@ -16,7 +16,7 @@ const IDS = [
   'scene.movie_night',
   'alarm.home',
   'cover.garage',
-  'person.chad',
+  'person.resident',
 ];
 
 /** Home with the smaller kinds' cards, four by two, two to a row, and nothing else. */

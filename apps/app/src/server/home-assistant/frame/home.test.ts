@@ -19,7 +19,7 @@ const HOME = {
   areas: [
     { area_id: 'kitchen', name: 'Kitchen', icon: 'mdi:silverware-fork-knife' },
     { area_id: 'garage', name: 'Garage', icon: 'mdi:rocket' },
-    { area_id: 'front_door', name: 'Foyer', icon: 'mdi:door' },
+    { area_id: 'front_door', name: 'Entry', icon: 'mdi:door' },
   ],
   devices: [
     { id: 'dev-ceiling', area_id: 'kitchen' },
@@ -30,7 +30,7 @@ const HOME = {
   entities: [
     { entity_id: 'light.ceiling', device_id: 'dev-ceiling' },
     { entity_id: 'cover.garage_door', area_id: 'garage' },
-    { entity_id: 'camera.front_door_doorbell', device_id: 'dev-doorbell' },
+    { entity_id: 'camera.front_gate_doorbell', device_id: 'dev-doorbell' },
     { entity_id: 'switch.coffee', device_id: 'dev-coffee' },
     { entity_id: 'sensor.coffee_power', device_id: 'dev-coffee' },
     { entity_id: 'media_player.living', platform: 'music_assistant' },
@@ -147,13 +147,13 @@ const HOME = {
       // Arm home and away, Home Assistant's features 1 and 2, with a number code to arm too.
       a: { friendly_name: 'Home alarm', supported_features: 3, code_format: 'number' },
     },
-    'person.chad': {
+    'person.resident': {
       s: 'home',
       lc: 3_000,
-      a: { friendly_name: 'Chad', source: 'device_tracker.chad_phone' },
+      a: { friendly_name: 'Chad', source: 'device_tracker.resident_phone' },
     },
     // A phone's battery as a tracker can report it, a whole percent on the frame.
-    'device_tracker.chad_phone': { s: 'home', a: { battery_level: 76.4 } },
+    'device_tracker.resident_phone': { s: 'home', a: { battery_level: 76.4 } },
   },
 };
 
@@ -226,11 +226,11 @@ test("an area chip's icon is the owner's pick, else Home Assistant's", async () 
 });
 
 test("a camera card's room is a chip too, though no entity card is in it", async () => {
-  const { frame } = await fixture({ cameras: ['camera.front_door_doorbell'] });
+  const { frame } = await fixture({ cameras: ['camera.front_gate_doorbell'] });
 
   expect(frame.snapshot().areas).toContainEqual({
     id: 'front_door',
-    name: 'Foyer',
+    name: 'Entry',
     icon: 'door-closed',
   });
 });
@@ -341,7 +341,7 @@ test('the picker catalog lists every entity the frame can show, with areas and s
     state: '41',
     unit: '°F',
   });
-  expect(catalog.areas.map(({ name }) => name)).toEqual(['Foyer', 'Garage', 'Kitchen']);
+  expect(catalog.areas.map(({ name }) => name)).toEqual(['Entry', 'Garage', 'Kitchen']);
 });
 
 const call = (input: Partial<FrameHomeCall> & Pick<FrameHomeCall, 'entity' | 'service'>) => input;
@@ -528,7 +528,7 @@ test('a cover stops partway at once, even a garage door, but only one that says 
   await expect(frame.call({ entity: 'light.ceiling', service: 'stop_cover' })).rejects.toThrow();
 });
 
-const KINDS = ['switch.coffee', 'scene.movie', 'alarm_control_panel.home', 'person.chad'];
+const KINDS = ['switch.coffee', 'scene.movie', 'alarm_control_panel.home', 'person.resident'];
 
 test("a switch's power, a scene's entities and a person's battery come with their cards", async () => {
   const { frame } = await fixture({ pinned: KINDS });
@@ -612,7 +612,7 @@ test('an alarm arms at once, only the ways it offers, and asks before disarming'
   ]);
 
   // A person is read only, and an alarm takes nothing but its code.
-  await expect(frame.call({ entity: 'person.chad', service: 'turn_on' })).rejects.toThrow();
+  await expect(frame.call({ entity: 'person.resident', service: 'turn_on' })).rejects.toThrow();
   await expect(
     frame.call({ entity, service: 'alarm_arm_home', data: { mode: 'away' } }),
   ).rejects.toThrow();
