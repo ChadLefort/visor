@@ -36,6 +36,14 @@ const dayOf = (key: string) => {
   return new Date(year, month - 1, day);
 };
 
+/** How many days from `now`'s to a local `YYYY-MM-DD` due date: 0 today, negative once past. */
+export const dueDays = (due: string, now: number) => {
+  const today = new Date(now);
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+  return Math.round((dayOf(due).getTime() - midnight.getTime()) / 86_400_000);
+};
+
 /**
  * When a to-do is due, said the short way, as both frames and Settings show it: Overdue, Today,
  * Tomorrow, the weekday within a week, else the date, like Nov 27. None when it has no date.
@@ -45,9 +53,7 @@ export const dueLabel = (due: string | undefined, overdue: boolean, now: number)
 
   if (!due) return undefined;
 
-  const today = new Date(now);
-  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const days = Math.round((dayOf(due).getTime() - midnight.getTime()) / 86_400_000);
+  const days = dueDays(due, now);
 
   if (days <= 0) return 'Today';
 
