@@ -11,6 +11,7 @@ import {
   type FrameToday,
 } from '@visor/shared/frame';
 import type { FrameServers } from '@visor/shared/frame-servers';
+import { type FrameApp, FrameUpdateSendSchema } from '@visor/shared/frame-update';
 import * as z from 'zod/mini';
 
 const layout = z.parse(FrameLayoutSchema, DEFAULT_FRAME_LAYOUT);
@@ -287,6 +288,26 @@ const servers: FrameServers = {
  * What the fake backend refuses, which a test changes as it goes: `saves` answers every save,
  * rename, revoke and setup with that error.
  */
+/** A signing certificate's SHA-256, the frame's and the APK's alike unless a test says otherwise. */
+export const frameSigner = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
+
+/** The frame app's APK the fake Visor holds once one is uploaded: newer than the frame's build. */
+export const frameApp: FrameApp = {
+  versionCode: 20_100,
+  versionName: '2.1.0',
+  size: 2_301_440,
+  sha256: '9f2c'.repeat(16),
+  signer: frameSigner,
+  uploadedAt: '2026-11-13T17:30:00.000Z',
+};
+
+/** Settings, Frame with an APK held and the frame saying its build: ready to update. */
+export const frameUpdatable: FrameSettingsView = {
+  ...frameView,
+  app: frameApp,
+  devices: frameView.devices.map((device) => ({ ...device, build: 20_002, signer: frameSigner })),
+};
+
 export type FrameRefusals = { saves?: string };
 
 /** A setup code the fake backend makes, good for an hour from the test's start. */
@@ -342,6 +363,55 @@ const answer = (
       };
 
       saved.push(body);
+      keep(next);
+
+      return Response.json(next);
+    });
+
+  if (path.endsWith('/frame-settings/app') && request.method === 'POST')
+    return request.arrayBuffer().then((body) => {
+      saved.push({ uploaded: body.byteLength });
+
+      // A ZIP starts with PK; anything else is refused as Visor refuses it.
+      if (new TextDecoder().decode(body.slice(0, 2)) !== 'PK')
+        return Response.json(
+          { error: 'That file isn’t an APK: it isn’t a ZIP archive.' },
+          { status: 400 },
+        );
+
+      const next = { ...view, app: { ...frameApp, size: body.byteLength } };
+
+      keep(next);
+
+      return Response.json(next);
+    });
+
+  const updating = /\/frame-settings\/devices\/([^/]+)\/update$/.exec(path)?.[1];
+
+  if (updating && request.method === 'POST')
+    return request.json().then((body: unknown) => {
+      const { reinstall } = z.parse(FrameUpdateSendSchema, body);
+      const app = view.app ?? frameApp;
+
+      saved.push({ update: updating, ...(reinstall ? { reinstall } : {}) });
+
+      const next = {
+        ...view,
+        devices: view.devices.map((item) =>
+          item.id === updating
+            ? {
+                ...item,
+                update: {
+                  versionCode: app.versionCode,
+                  versionName: app.versionName,
+                  state: 'sent' as const,
+                  at: '2026-11-13T17:31:00.000Z',
+                },
+              }
+            : item,
+        ),
+      };
+
       keep(next);
 
       return Response.json(next);

@@ -326,6 +326,7 @@ const SECTION_LIST = [
       { id: 'frame.photos', label: 'Photos' },
       { id: 'frame.screens', label: 'Screens' },
       { id: 'frame.night', label: 'Night' },
+      { id: 'frame.app', label: 'Frame app' },
     ],
     terms: [
       'photo frame',
@@ -337,6 +338,8 @@ const SECTION_LIST = [
       'brightness',
       'home assistant',
       'adb',
+      'apk',
+      'update',
       'tablet',
       'tiles',
       'columns',

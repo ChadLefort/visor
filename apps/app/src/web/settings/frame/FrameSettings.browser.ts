@@ -938,7 +938,7 @@ for (const [width, height] of [[1440, 900]] as const)
       height,
     });
 
-    await expect(page.locator('.sp-card')).toHaveCount(3);
+    await expect(page.locator('.sp-card')).toHaveCount(4);
     await expectSectionStill(page, release, [
       '.sp-now-row',
       '.sp-wall-stage',
