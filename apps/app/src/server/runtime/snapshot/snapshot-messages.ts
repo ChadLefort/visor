@@ -80,10 +80,21 @@ const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
   return { toolEdit: { patch, ...(typeof line === 'number' ? { line } : {}) } };
 };
 
-type Origin = Pick<Message, 'source' | 'agent' | 'workflow'>;
+type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance'>;
+
+// A report from a chat on a linked instance names that chat by its address there, which starts
+// with the instance's own; a subagent's names it by its id.
+const instanceOf = (agent: unknown) => {
+  if (typeof agent !== 'string' || !/^https?:\/\//.test(agent)) return {};
+
+  const at = agent.lastIndexOf('/chat/');
+
+  return at > 0 ? { instance: agent.slice(0, at) } : {};
+};
 
 // Who an input came from, when it wasn't the owner: the app's stage instructions, or a background
-// subagent whose report starts with a line for the model that the transcript leaves out.
+// subagent or linked instance whose report starts with a line for the model that the transcript
+// leaves out.
 const originOf = (entry: EntryRecord): Origin | undefined => {
   if (entry.kind === WORKFLOW_ENTRY) {
     const parsed = WorkflowContextSchema.safeParse(entry.data);
@@ -93,9 +104,13 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
 
   if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;
 
-  const data = entry.data as { name?: unknown } | undefined;
+  const data = entry.data as { name?: unknown; agent?: unknown } | undefined;
 
-  return { source: 'agent', agent: typeof data?.name === 'string' ? data.name : 'Subagent' };
+  return {
+    source: 'agent',
+    agent: typeof data?.name === 'string' ? data.name : 'Subagent',
+    ...instanceOf(data?.agent),
+  };
 };
 
 const reportBody = (text: string) => {

@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { themeCss } from '@visor/ui/themes/css';
 
 // How a conversation looks: the owner's messages on the right when they ask for that in
 // Appearance, and a quiet "thinking" before the reply that the reply then takes the place of.
@@ -97,4 +99,63 @@ test('a thinking model shows a quiet label that the reply takes the place of', a
   // Visor's mark and heading stay put as the reply starts, so its words begin under them.
   expect(thinking.avatar).toBeDefined();
   expect(await replyPlace(page)).toEqual(thinking);
+});
+
+// A theme's palette over the page, as Appearance applies it.
+const applyTheme = async (page: Page, id: string) => {
+  const theme = BUILT_IN_THEMES.find((each) => each.id === id);
+
+  if (!theme) throw new Error(`No ${id} theme.`);
+
+  await page.addStyleTag({ content: themeCss(theme) });
+};
+
+for (const theme of ['one-dark', 'github-light'])
+  for (const width of [1280, 390])
+    test(`a linked instance's report wears its badge, the avatars' size, at ${width}px in ${theme}`, async ({
+      page,
+      openFixture,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, openFixture);
+      await applyTheme(page, theme);
+      await page.getByRole('button', { name: 'Reports chat' }).click();
+
+      const cake = main(page).locator('.message-agent-report').filter({ hasText: 'Cake' });
+      const badge = cake.locator('.message-avatar .instance-badge');
+
+      await expect(cake).toHaveCount(1);
+      // Cake's server icon on Cake's color, as the switcher and its mention chip draw it.
+      await expect(badge.locator('svg.lucide-server')).toBeVisible();
+      await expect(badge).toHaveCSS('background-color', 'rgb(197, 134, 192)');
+      // A subagent's report keeps its robot.
+      await expect(
+        main(page)
+          .locator('.message-agent-report')
+          .filter({ hasText: 'Reviewer' })
+          .locator('.agent-avatar svg.lucide-bot'),
+      ).toBeVisible();
+
+      const [report, reply] = [
+        await badge.boundingBox(),
+        await main(page).locator('.message-assistant .message-avatar').boundingBox(),
+      ];
+
+      if (!report || !reply) throw new Error('An avatar has no box.');
+
+      expect(report.width).toBeCloseTo(reply.width, 0);
+      expect(report.height).toBeCloseTo(reply.height, 0);
+      expect(report.x).toBeCloseTo(reply.x, 0);
+    });
+
+test("a report shows once, and the agent's quiet end draws nothing after it", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture);
+  await page.getByRole('button', { name: 'Reports chat' }).click();
+  await expect(main(page).getByText('Cake picks the Away Carry-On.')).toHaveCount(1);
+  await expect(main(page).getByRole('link', { name: 'Open it on Cake' })).toHaveCount(1);
+  await expect(main(page).locator('.message-assistant')).toHaveCount(1);
+  await expect(main(page).locator('.tool-batch')).toHaveCount(0);
 });

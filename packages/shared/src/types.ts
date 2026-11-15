@@ -450,6 +450,8 @@ export const MessageSchema = z.object({
   source: z.optional(z.enum(['workflow', 'agent'])),
   workflow: z.optional(WorkflowContextSchema),
   agent: z.optional(z.string()),
+  /** The linked instance's address, for a report from a chat there rather than a subagent. */
+  instance: z.optional(z.string()),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });
