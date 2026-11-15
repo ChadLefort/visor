@@ -57,12 +57,12 @@ If the GitHub page is missing from the rail, Visor can't find `gh`. Install it a
 
 ## Jira
 
-| Message                                                                     | What to do                                                                    |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Set JIRA_API_TOKEN to use the Jira view.                                    | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.        |
-| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.              | Run `jira me`. Make sure the token is current and belongs to the CLI's login. |
-| Could not read assigned Jira tickets. Check Jira CLI sign-in and try again. | Run `jira me`, then `jira init` if it fails.                                  |
-| Jira didn't accept that status change. Check the issue's workflow.          | Your Jira workflow doesn't allow that move from the current status.           |
+| Message                                                                     | What to do                                                                                                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Set JIRA_API_TOKEN to use the Jira view.                                    | Export `JIRA_API_TOKEN` in your shell profile, then choose **Restart Backend** from the Visor menu. Quitting the window isn't enough. |
+| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.              | Run `jira me`. Make sure the token is current and belongs to the CLI's login.                                                         |
+| Could not read assigned Jira tickets. Check Jira CLI sign-in and try again. | Run `jira me`, then `jira init` if it fails.                                                                                          |
+| Jira didn't accept that status change. Check the issue's workflow.          | Your Jira workflow doesn't allow that move from the current status.                                                                   |
 
 See [Jira](/docs/connect/jira/).
 

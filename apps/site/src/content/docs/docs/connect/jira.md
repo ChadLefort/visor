@@ -34,7 +34,7 @@ The Jira page, its rows in Needs you and the Jira settings need the API token in
 export JIRA_API_TOKEN=your-token
 ```
 
-Then restart the backend. Choose **Stop Visor's backend** in Settings, Background and open Visor again, or run `bun run backend:stop` and `bun run backend:start` from a checkout. Visor uses the token with the site address and login from the CLI's settings, against Jira's REST API. **Jira** then appears in the rail (⌘7).
+Then restart the backend, because it only reads your shell when it starts. In the desktop app, choose **Restart Backend** from the Visor menu, or choose **Stop Visor's backend** in Settings, Background and open Visor again. Quitting and reopening the window isn't enough, since the backend keeps running. From a checkout, run `bun run backend:stop` and `bun run backend:start`. Visor uses the token with the site address and login from the CLI's settings, against Jira's REST API. **Jira** then appears in the rail (⌘7).
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 

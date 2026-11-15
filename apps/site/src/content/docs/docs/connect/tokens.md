@@ -39,3 +39,9 @@ A saved token goes only to the address it was saved with. If you change a connec
 To replace a token, paste the new one where the old one went and choose **Save changes**. To remove a connector, choose **Disconnect**, then **Save changes**. Visor forgets its address and token, and the other service doesn't change.
 
 To cut off a token everywhere, revoke it in the service that made it: delete the Home Assistant token or Immich key, reset the Discord bot's token, or change the Beszel user's password.
+
+## Tokens from your shell
+
+Some tokens never go in Visor's database. Visor reads them from your shell's environment, like `JIRA_API_TOKEN` for [Jira](/docs/connect/jira/) or a model provider's key such as `ANTHROPIC_API_KEY`.
+
+The backend reads your shell when it starts, and it keeps running after you quit the window. So after you add or change one of these, restart the backend. Choose **Restart Backend** from the Visor menu, or choose **Stop Visor's backend** in Settings, Background and open Visor again. Quitting and reopening Visor isn't enough. The same goes for anything else your shell sets, like `PATH`. See [your shell environment](/docs/settings/desktop/#your-shell-environment).
