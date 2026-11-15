@@ -1,10 +1,41 @@
-# Builds the signed, notarized Mac app and the wall frame's signed Android app. A release's skills are
-# in the repository (apps/app/desktop/skills), so a runner has everything it needs. It runs only by
-# hand, since the owner builds releases on his Mac and runs no paid CI; on a tag it publishes one
-# release with both apps and that version's CHANGELOG.md section, and otherwise keeps them as
-# artifacts.
+# Builds every download the docs promise and publishes them as one GitHub release, with that
+# version's CHANGELOG.md section as its notes:
 #
-# Secrets, from the owner's Apple Developer account:
+#   Visor-<version>.dmg                           macOS on Apple silicon     mac, on macOS
+#   visor-desktop_<version>_amd64.deb             Ubuntu and Debian, x86-64  linux, in desktop/linux.Dockerfile
+#   visor-desktop-<version>-1.x86_64.rpm          Fedora, x86-64             linux
+#   visor-desktop-<version>-1-x86_64.pkg.tar.zst  Arch, x86-64               linux
+#   Visor-Frame-<version>.apk                     the wall frame's app       frame, on Linux
+#
+# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app and the APK carry
+# their third-party notices inside them; each build job checks they're there.
+#
+# It runs when a tag v<version> is pushed, so a release is exactly the tagged commit, built by that
+# commit's own workflow. Only someone with write access can push a tag, a fork's code never starts a
+# push here, and nothing runs on a pull request. It runs by itself only on a public repository,
+# where runners cost nothing; on a private one it's skipped. To try again after a failure, re-run
+# the tag's run. The tag must match apps/app/package.json's version, and CHANGELOG.md needs a
+# section for it.
+#
+# Nothing may write by default. The build jobs only read, and the one job that writes, publish,
+# runs no code from the repository: it checks the files, uploads them to a draft release and only
+# then makes it public, so a half-built release never is. A failed run leaves at most a draft,
+# which the next run replaces.
+#
+# Bun 1.4.4, the version package.json's engines and the E2E workflow pin. The app carries the Bun
+# that builds it, so this is the Bun a release ships.
+#
+# Secrets from the keystore the frame's installed app is signed with. Required: the docs promise
+# every release has the APK, and Android installs an update only over an app signed with the same
+# key, so without them the run stops before building anything rather than leaving it out:
+#   VISOR_FRAME_KEYSTORE_BASE64  the keystore file, as base64
+#   VISOR_FRAME_KEYSTORE_PASS    its password
+#   VISOR_FRAME_KEY_ALIAS        the key's alias; without it, frame
+#   VISOR_FRAME_KEY_PASS         the key's password; without it, the keystore's
+#
+# Secrets from an Apple Developer account, all or none. Without them the Mac app is signed ad hoc
+# and not notarized, as the install docs say; with all six it's signed with the Developer ID,
+# notarized and stapled. Some but not all stops the run, so a release is never quietly ad hoc:
 #   MACOS_CERTIFICATE           the Developer ID Application certificate and key, as a base64 .p12
 #   MACOS_CERTIFICATE_PASSWORD  the .p12's password
 #   MACOS_SIGN_IDENTITY         "Developer ID Application: Name (TEAMID)"
@@ -12,61 +43,156 @@
 #   APPLE_APP_PASSWORD          an app-specific password for notarytool
 #   APPLE_TEAM_ID               the ten-character team ID
 #
-# Secrets, from the keystore the frame's installed app is signed with (Android installs an update
-# only over an app signed with the same key):
-#   VISOR_FRAME_KEYSTORE_BASE64  the keystore file, as base64
-#   VISOR_FRAME_KEYSTORE_PASS    its password
-#   VISOR_FRAME_KEY_ALIAS        the key's alias
-#   VISOR_FRAME_KEY_PASS         the key's password
+# tooling/release-workflow.test.ts fails when the files here drift from the docs and the site, or
+# these secrets from the ones the jobs use.
 name: Release
 
 on:
-  workflow_dispatch:
+  push:
+    tags: ['v*']
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  # Seconds of checks before any build: the tag, the version, the notes and the secrets.
+  preflight:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      developer-id: ${{ steps.secrets.outputs.developer-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag, the version and the notes
+        id: version
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::A release tag is v<major>.<minor>.<patch>."
+            exit 1
+          fi
+
+          version="${GITHUB_REF_NAME#v}"
+          app="$(jq -r .version apps/app/package.json)"
+
+          if [ "$version" != "$app" ]; then
+            echo "::error::The tag is v$version, but apps/app/package.json's version is $app."
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/notes"
+          awk -v heading="## $version" '/^## / { printing = $0 == heading; next } printing' CHANGELOG.md > "$RUNNER_TEMP/notes/notes.md"
+
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes/notes.md"; then
+            echo "::error::CHANGELOG.md has no section for $version."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      # Only whether each is set; no value is printed.
+      - name: Check the secrets
+        id: secrets
+        env:
+          VISOR_FRAME_KEYSTORE_BASE64: ${{ secrets.VISOR_FRAME_KEYSTORE_BASE64 }}
+          VISOR_FRAME_KEYSTORE_PASS: ${{ secrets.VISOR_FRAME_KEYSTORE_PASS }}
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$VISOR_FRAME_KEYSTORE_BASE64" ] || [ -z "$VISOR_FRAME_KEYSTORE_PASS" ]; then
+            echo "::error::The frame's APK is signed with its release key: set VISOR_FRAME_KEYSTORE_BASE64 and VISOR_FRAME_KEYSTORE_PASS."
+            exit 1
+          fi
+
+          apple=(MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD MACOS_SIGN_IDENTITY APPLE_ID APPLE_APP_PASSWORD APPLE_TEAM_ID)
+          missing=()
+
+          for name in "${apple[@]}"; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+
+          if [ "${#missing[@]}" = 0 ]; then
+            echo "developer-id=true" >> "$GITHUB_OUTPUT"
+          elif [ "${#missing[@]}" = "${#apple[@]}" ]; then
+            echo "::notice::No Apple Developer ID secrets, so the Mac app is signed ad hoc and not notarized."
+            echo "developer-id=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Signing with a Developer ID needs all six Apple secrets. Missing: ${missing[*]}."
+            exit 1
+          fi
+
   mac:
+    needs: preflight
     runs-on: macos-15
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships.
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          bun-version: canary
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      # desktop/release.ts makes the DMG with dmgbuild, through uvx. No cache, so nothing a release
+      # runs comes from an earlier run.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Check the version matches the tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: test "v$(jq -r .version apps/app/package.json)" = "$GITHUB_REF_NAME"
+      # The app carries apps/app/desktop/licenses; this fails when it no longer matches what ships.
+      - name: Check the third-party notices
+        run: bun run notices:check
 
       # The certificate lives in a throwaway keychain that goes away with the runner.
-      - name: Import the signing certificate
+      - name: Import the Developer ID certificate
+        if: needs.preflight.outputs.developer-id == 'true'
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password="$(openssl rand -hex 24)"
+          trap 'rm -f "$RUNNER_TEMP/certificate.p12"' EXIT
           echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
           security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-          rm "$RUNNER_TEMP/certificate.p12"
+          # The new keychain first, then the runner's own, which `security` prints quoted, one a line.
+          existing=()
+          while read -r line; do existing+=("${line//\"/}"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
 
-      - name: Build, sign and notarize
+      # Preflight let through all six Apple secrets or none, and with none these are empty, which
+      # desktop/release.ts takes as ad hoc.
+      - name: Build and sign
         env:
           VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -74,51 +200,117 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bun run desktop:release
 
-      - uses: actions/upload-artifact@v4
+      # The DMG's app is signed the way the docs say, and carries its notices.
+      - name: Check the DMG
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          DEVELOPER_ID: ${{ needs.preflight.outputs.developer-id }}
+        run: |
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "apps/app/desktop-release/Visor-$VERSION.dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Visor.app"
+          test -s "$app/Contents/Resources/app/licenses/THIRD-PARTY-NOTICES.md"
+          codesign --verify --deep --strict "$app"
+          signature="$(codesign -dv --verbose=2 "$app" 2>&1)"
+
+          if [ "$DEVELOPER_ID" = true ]; then
+            grep -q '^Authority=Developer ID Application' <<< "$signature"
+            spctl --assess --type execute -vv "$app"
+          else
+            grep -qx 'Signature=adhoc' <<< "$signature"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visor-mac
           path: |
             apps/app/desktop-release/*.dmg
             apps/app/desktop-release/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # The packages build in desktop/linux.Dockerfile's image, which has the desktop libraries and the
+  # pinned nFPM, so the runner needs none of them.
+  linux:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image's own Bun is the canary; a release builds with, and ships, 1.4.4.
+      - name: Build the image
+        run: >-
+          docker build --file apps/app/desktop/linux.Dockerfile
+          --build-arg BUN_ZIP=https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip
+          --tag visor-desktop-linux apps/app/desktop
+
+      # As the runner's own user, so the checkout and what the build writes into it share an owner,
+      # and Git reads the commit the app records.
+      - name: Build the packages
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp/home
+          --volume "$PWD:/home/builder/pi" visor-desktop-linux
+          bash -c 'mkdir -p "$HOME" && bun install --frozen-lockfile && bun run desktop:release'
+
+      # nFPM packs all three from the same folder, so the .deb answers for them. grep reads the whole
+      # listing, since -q would stop early and fail the step on the pipe.
+      - name: Check the notices are in the packages
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          dpkg-deb --contents "apps/app/desktop-release/visor-desktop_${VERSION}_amd64.deb" \
+            | grep 'opt/visor-desktop/Resources/app/licenses/THIRD-PARTY-NOTICES.md$' > /dev/null
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visor-linux
+          path: |
+            apps/app/desktop-release/*.deb
+            apps/app/desktop-release/*.rpm
+            apps/app/desktop-release/*.pkg.tar.zst
+            apps/app/desktop-release/*.sha256
+          if-no-files-found: error
+          retention-days: 7
 
   frame:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships. Gradle runs Bun
-      # to write the frame's generated Kotlin.
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          bun-version: canary
+          persist-credentials: false
+
+      # Gradle runs Bun to write the frame's generated Kotlin.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Check the version matches the tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: test "v$(jq -r .version apps/app/package.json)" = "$GITHUB_REF_NAME"
-
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Install the Android platform
         run: sdkmanager "build-tools;34.0.0" "platforms;android-34"
 
-      # Never a debug-signed release: without the keystore the job stops here.
       - name: Write the frame's keystore
         env:
           VISOR_FRAME_KEYSTORE_BASE64: ${{ secrets.VISOR_FRAME_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$VISOR_FRAME_KEYSTORE_BASE64" ]; then
-            echo "::error::The VISOR_FRAME_KEYSTORE_BASE64 secret is missing, so the frame's APK can't be signed."
-            exit 1
-          fi
           echo "$VISOR_FRAME_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/frame.keystore"
           echo "VISOR_FRAME_KEYSTORE=$RUNNER_TEMP/frame.keystore" >> "$GITHUB_ENV"
 
@@ -133,32 +325,85 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/frame.keystore"
 
-      - uses: actions/upload-artifact@v4
+      - name: Check the notices are in the APK
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: unzip -l "apps/frame/android/build/release/Visor-Frame-$VERSION.apk" | grep ' assets/THIRD-PARTY-NOTICES.md$' > /dev/null
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visor-frame
           path: |
             apps/frame/android/build/release/*.apk
             apps/frame/android/build/release/*.sha256
+          if-no-files-found: error
+          retention-days: 7
 
   publish:
-    needs: [mac, frame]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [preflight, mac, linux, frame]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: visor-*
           path: release
           merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: notes
+
+      # Exactly the promised files, each matching its own .sha256, then SHA256SUMS over them all.
+      - name: Check the files
+        working-directory: release
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          FILES: >-
+            Visor-<version>.dmg
+            visor-desktop_<version>_amd64.deb
+            visor-desktop-<version>-1.x86_64.rpm
+            visor-desktop-<version>-1-x86_64.pkg.tar.zst
+            Visor-Frame-<version>.apk
+        run: |
+          files=()
+
+          for pattern in $FILES; do
+            files+=("${pattern//<version>/$VERSION}")
+          done
+
+          expected="$(for file in "${files[@]}"; do echo "$file"; echo "$file.sha256"; done | sort)"
+
+          held="$(printf '%s\n' * | sort)"
+
+          if [ "$held" != "$expected" ]; then
+            echo "::error::The release should hold exactly these files:"
+            echo "$expected"
+            echo "It holds:"
+            echo "$held"
+            exit 1
+          fi
+
+          sha256sum --check --strict ./*.sha256
+          sha256sum "${files[@]}" > SHA256SUMS
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v heading="## $version" '$0 ~ "^## " { printing = index($0, heading) == 1; next } printing' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          test -s "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" release/*.dmg release/*.apk release/*.sha256 \
-            --title "Visor $version" --notes-file "$RUNNER_TEMP/notes.md"
+          if draft="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$draft" != true ]; then
+              echo "::error::$GITHUB_REF_NAME is already published."
+              exit 1
+            fi
+
+            gh release delete "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --yes
+          fi
+
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Visor $VERSION" --notes-file notes/notes.md
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest

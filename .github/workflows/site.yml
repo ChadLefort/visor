@@ -1,6 +1,6 @@
 # Publishes the marketing site and its docs to Cloudflare, as the visor-site Worker serving its
-# static build (apps/site/wrangler.jsonc) at visor.chadlefort.com. It runs only by hand, like Release,
-# to save Actions minutes; `GITHUB_TOKEN=$(gh auth token) bun run site:deploy` does the same from the
+# static build (apps/site/wrangler.jsonc) at visor.chadlefort.com. It runs only by hand, to save
+# Actions minutes; `GITHUB_TOKEN=$(gh auth token) bun run site:deploy` does the same from the
 # owner's Mac. Run it after the site changes or a release is published, since the build reads that
 # release's files for the download buttons.
 #
