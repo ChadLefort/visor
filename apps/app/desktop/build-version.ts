@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { BUILD_COMMIT, type BuildVersion } from '@visor/shared/build-version';
+import { BUILD_COMMIT, type BuildVersion, BuildVersionSchema } from '@visor/shared/build-version';
 
 import { capture, type CaptureOptions } from '../src/server/processes/capture';
 import { SYSTEM_PATH } from './identity';
@@ -54,4 +54,11 @@ export const recordBuildVersion = async (resources: string, build: BuildVersion)
   const file = join(resources, 'build.json');
 
   await Bun.write(file, JSON.stringify({ ...(await readBuild(resources)), visorBuild: build }));
+};
+
+/** The version and commit the `build.json` in `resources` records, or nothing when it has none. */
+export const recordedBuildVersion = async (resources: string) => {
+  const parsed = BuildVersionSchema.safeParse((await readBuild(resources)).visorBuild);
+
+  return parsed.success ? parsed.data : undefined;
 };

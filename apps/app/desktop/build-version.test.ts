@@ -1,6 +1,15 @@
 import { expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { handedCommit, readBuildCommit, versionKeys } from './build-version';
+import {
+  handedCommit,
+  readBuildCommit,
+  recordBuildVersion,
+  recordedBuildVersion,
+  versionKeys,
+} from './build-version';
 
 type Answers = Record<string, { ok: boolean; stdout: string } | Error>;
 
@@ -71,4 +80,22 @@ test('Info.plist gets the release as the short version and the commit as the bun
     CFBundleShortVersionString: '0.1.0',
     CFBundleVersion: 'abc123def',
   });
+});
+
+test('reads back the version and commit a build recorded, and nothing it did not', async () => {
+  const resources = await mkdtemp(join(tmpdir(), 'visor-build-record-'));
+
+  try {
+    await Bun.write(join(resources, 'build.json'), JSON.stringify({ mainProcess: 'bun' }));
+    expect(await recordedBuildVersion(resources)).toBeUndefined();
+
+    await recordBuildVersion(resources, { version: '0.1.0', commit: 'abc123def' });
+    expect(await recordedBuildVersion(resources)).toEqual({
+      version: '0.1.0',
+      commit: 'abc123def',
+    });
+    expect((await Bun.file(join(resources, 'build.json')).json()).mainProcess).toBe('bun');
+  } finally {
+    await rm(resources, { recursive: true, force: true });
+  }
 });
