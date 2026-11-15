@@ -48,7 +48,7 @@ Settings, Instructions edits two of your own files in the Markdown editor, each 
 
 Either file can be a symbolic link, for example to `~/.pi/agent/` so Pi in the terminal shares it. Settings shows the path and, for a link, its target. Saving writes through the link and keeps it. Saving through a link to a file that doesn't exist yet creates the file where the link points.
 
-A missing file says saving creates it. A file Visor can't read or write shows a plain error, and Save stays off, so nothing is overwritten. Conversations can't read or change these files, since the sandbox hides the profile. A link's target is only as protected as its own folder.
+A missing file says saving creates it. A file Visor can't read or write shows a plain error, and Save stays off, so nothing is overwritten. A sandboxed conversation can't read or change these files, since the sandbox hides the profile. Ordinary conversations run without a sandbox, so an agent there can read them like any program you run. A link's target is only as protected as its own folder.
 
 ## Paths and ports
 
