@@ -76,14 +76,20 @@ const AddBones: FC = () => (
   </aside>
 );
 
-// A field: its label over a control as tall as the app's, and any hint under it.
-const FieldBone: FC<{ label: number; children?: ReactNode }> = ({ label, children }) => (
+// A field: its label over a control as tall as the app's, and any hint under it. A combo box's
+// keeps the room of its button, which a touch screen makes 44 px tall inside the box's border.
+const FieldBone: FC<{ label: number; button?: boolean; children?: ReactNode }> = ({
+  label,
+  button = false,
+  children,
+}) => (
   <div className="field">
     <span className="field-label">
       <Bone width={label} />
     </span>
     <span className="combo-group bone-field">
       <Bone width={0} height="calc(var(--control-height) - 2px)" />
+      {button && <span className="icon-button" />}
     </span>
     {children}
   </div>
@@ -97,7 +103,7 @@ const PickedBones: FC = () => (
       <Bone width="40%" />
     </h2>
     <FieldBone label={40} />
-    <FieldBone label={32}>
+    <FieldBone label={32} button>
       <span className="se-note field-description">
         <Bone width="85%" />
       </span>
