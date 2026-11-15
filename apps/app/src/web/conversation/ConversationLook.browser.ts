@@ -2,15 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 // How a conversation looks: the owner's messages on the right when they ask for that in
-// Appearance, and the model's own pet walking over "thinking" when pets are on.
+// Appearance, and a quiet "thinking" before the reply that the reply then takes the place of.
 
 const main = (page: Page) => page.locator('main .conversation-panel');
-
-// The device's saved choices, as Appearance leaves them.
-const choose = (page: Page, choices: Record<string, boolean>) =>
-  page.addInitScript((state) => {
-    localStorage.setItem('visor:preferences:app', JSON.stringify({ state, version: 1 }));
-  }, choices);
 
 const open = async (page: Page, openFixture: OpenFixture) => {
   await openFixture(new URL('./ConversationOpen.fixture.tsx', import.meta.url));
@@ -65,67 +59,42 @@ test("with messages on opposite sides, the owner's are on the right and replies 
   expect(reply.x).toBe(row.x);
 });
 
-for (const [provider, family, title] of [
-  ['anthropic', 'claude', 'Clawd on the move'],
-  ['openai-codex', 'codex', 'Codex on the move'],
-  ['github-copilot', 'copilot', 'Copilot flying high'],
-] as const) {
-  test(`a thinking ${provider} model's pet walks along the top of the heading`, async ({
-    page,
-    openFixture,
-  }) => {
-    await open(page, openFixture);
-    await thinks(page, provider);
+// Where the newest reply's mark and heading sit in the timeline, which keeps to its end as the reply
+// grows, so the window's own position would move with it.
+const replyPlace = (page: Page) =>
+  page.evaluate(() => {
+    const reply = [...document.querySelectorAll('main .message-assistant')].at(-1);
+    const content = reply?.closest('[data-timeline-content]')?.getBoundingClientRect();
 
-    const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
-    const pet = working.locator('.working-pet');
-    const heading = working.locator('.message-heading');
+    const place = (selector: string) => {
+      const found = reply?.querySelector(selector)?.getBoundingClientRect();
 
-    await expect(pet).toHaveAttribute('data-family', family);
-    await expect(pet).toHaveAttribute('title', title);
-    await expect(pet.locator('img')).toHaveJSProperty('complete', true);
-    // Visor's own mark stays where it was, and the label reads a size up from the other notes.
-    await expect(working.locator('.agent-avatar')).toBeVisible();
-    await expect(working.locator('.working-label')).toHaveCSS('font-size', '14px');
+      return found && content && { x: found.x - content.x, y: found.y - content.y };
+    };
 
-    const [first, words] = [await pet.boundingBox(), await heading.boundingBox()];
-
-    if (!first || !words) throw new Error('The pet or the heading has no box.');
-
-    // On top of the words, within their width, and on the move.
-    expect(first.width).toBe(22);
-    expect(first.y).toBeLessThan(words.y);
-    expect(first.x).toBeGreaterThanOrEqual(words.x - 1);
-    expect(first.x + first.width).toBeLessThanOrEqual(words.x + words.width + 1);
-    await expect.poll(async () => (await pet.boundingBox())?.x).not.toBe(first.x);
+    return { avatar: place('.agent-avatar'), heading: place('.message-heading') };
   });
-}
 
-test.describe('with motion reduced', () => {
-  test.use({ reducedMotion: 'reduce' });
-
-  test('the pet stands still at the start of the heading', async ({ page, openFixture }) => {
-    await open(page, openFixture);
-    await thinks(page, 'anthropic');
-
-    const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
-    const pet = working.locator('.working-pet');
-
-    await expect(pet.locator('img')).toHaveJSProperty('complete', true);
-    expect(await pet.evaluate((element) => element.parentElement?.getAnimations().length)).toBe(0);
-    expect((await pet.boundingBox())?.x).toBe(
-      (await working.locator('.message-heading').boundingBox())?.x,
-    );
-  });
-});
-
-test('with pets off, thinking shows no pet', async ({ page, openFixture }) => {
-  await choose(page, { pets: false });
+// The label and its dot, with no pet even on a model that has one: pets keep to the lists.
+test('a thinking model shows a quiet label that the reply takes the place of', async ({
+  page,
+  openFixture,
+}) => {
   await open(page, openFixture);
   await thinks(page, 'anthropic');
 
   const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
 
-  await expect(working.locator('.agent-avatar')).toBeVisible();
+  await expect(working.locator('.working-label')).toHaveCSS('font-size', '14px');
+  await expect(working.locator('.streaming-dot')).toBeVisible();
   await expect(working.locator('.working-pet')).toHaveCount(0);
+
+  const thinking = await replyPlace(page);
+
+  await page.evaluate(`window.replyStreams('The Enrichment Center reminds you')`);
+  await expect(main(page).locator('.stream-reply .markdown-body')).not.toBeEmpty();
+  await expect(working).toHaveCount(0);
+  // Visor's mark and heading stay put as the reply starts, so its words begin under them.
+  expect(thinking.avatar).toBeDefined();
+  expect(await replyPlace(page)).toEqual(thinking);
 });
