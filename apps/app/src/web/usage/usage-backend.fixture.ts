@@ -41,15 +41,31 @@ const snapshot = (
   account: usage,
 });
 
+const anthropic = account('Anthropic', [
+  ['5-hour limit', 58, '10-16 5:42 PM'],
+  ['Weekly limit', 89.5, '10-19 3:25 PM'],
+  ['Extra usage', 49.4, null],
+]);
+
+// A Claude Code subscription, which counts Fable's use in a weekly window of its own.
+const claudeCode = account('Claude Code', [
+  ['5-hour limit', 58, '10-16 5:42 PM'],
+  ['Weekly limit', 89.5, '10-19 3:25 PM'],
+  ['Fable Weekly limit', 63, '10-20 9:00 AM'],
+  ['Extra usage', 49.4, null],
+]);
+
 /**
  * Anthropic's three windows and OpenAI's two, as the demo has them, with OpenAI's banked resets
- * when `banked`, or no account signed in at all when `none`. The read answers once `held` settles.
+ * when `banked`, Claude Code with its Fable window in Anthropic's place when `fable`, or no
+ * account signed in at all when `none`. The read answers once `held` settles.
  */
 export const usageBackend = ({
   held,
   banked = false,
+  fable = false,
   none = false,
-}: { held?: Promise<void>; banked?: boolean; none?: boolean } = {}) => {
+}: { held?: Promise<void>; banked?: boolean; fable?: boolean; none?: boolean } = {}) => {
   const providers: ProviderUsageSnapshot[] = none
     ? [
         {
@@ -65,15 +81,9 @@ export const usageBackend = ({
         },
       ]
     : [
-        snapshot(
-          'anthropic',
-          'anthropic',
-          account('Anthropic', [
-            ['5-hour limit', 58, '10-16 5:42 PM'],
-            ['Weekly limit', 89.5, '10-19 3:25 PM'],
-            ['Extra usage', 49.4, null],
-          ]),
-        ),
+        fable
+          ? snapshot('claude-code', 'claude-code', claudeCode)
+          : snapshot('anthropic', 'anthropic', anthropic),
         snapshot(
           'openai-codex',
           'codex',
