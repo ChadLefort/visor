@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { splitStreaming } from './streaming-markdown';
 import { type Progress, type TypingUnit, typingUnits } from './typing-units';
 
 /**
@@ -64,6 +65,21 @@ export const startReveal = (text: string, shown: number, ended = false): Reveal 
   counted: 0,
 });
 
+/**
+ * `text`'s units, keeping those of `reveal` up to the reply's last settled block when the texts
+ * agree that far, so a long reply scans only its newest block again.
+ */
+const unitsFor = (reveal: Reveal, text: string, progress: Progress) => {
+  const split = splitStreaming(text).head.length;
+
+  if (reveal.text.length < split || !text.startsWith(reveal.text.slice(0, split)))
+    return typingUnits(text, progress);
+
+  const kept = reveal.units.filter((unit) => unit.end <= split);
+
+  return [...kept, ...typingUnits(text, progress, split)];
+};
+
 // The first unit that hasn't all typed.
 const typing = (units: readonly TypingUnit[], shown: number) => {
   let low = 0;
@@ -107,7 +123,7 @@ const follow = (reveal: Reveal, now: number, ended: boolean): Reveal => {
     reveal.changed?.length === text.length ? reveal.changed : { length: text.length, at: now };
 
   const progress = ended ? 'ended' : now - changed.at >= REST_MS ? 'rested' : 'streaming';
-  const units = progress === reveal.progress ? reveal.units : typingUnits(text, progress);
+  const units = progress === reveal.progress ? reveal.units : unitsFor(reveal, text, progress);
   const arrived = units.length > reveal.counted;
 
   if (changed === reveal.changed && units === reveal.units && !arrived) return reveal;
@@ -170,7 +186,7 @@ const commonLength = (a: string, b: string) => {
 /** The same reveal with `text` in place of what it had: what's shown stays, as far as they agree. */
 export const followText = (reveal: Reveal, text: string, ended = false): Reveal => {
   const shown = commonLength(text, reveal.text.slice(0, reveal.shown));
-  const units = typingUnits(text, progressOf(ended));
+  const units = unitsFor(reveal, text, progressOf(ended));
 
   return {
     ...reveal,

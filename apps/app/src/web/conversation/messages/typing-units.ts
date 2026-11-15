@@ -178,13 +178,14 @@ const scanLine = (scan: Scan, line: Line) => {
  * block a line at a time, and a word that would show broken Markdown halfway (a link, a code span,
  * emphasis) whole, through where its syntax closes. A table's header waits for the divider under
  * it, so it never shows as a line of pipes. Until the reply has ended, a last line still arriving
- * isn't a unit, and neither is anything waiting for its syntax to close.
+ * isn't a unit, and neither is anything waiting for its syntax to close. It starts at `from`, which
+ * has to be where a block starts, outside any code fence, like `splitStreaming`'s split.
  */
-export const typingUnits = (text: string, progress: Progress): TypingUnit[] => {
-  const scan: Scan = { text, progress, units: [], start: 0, row: false };
+export const typingUnits = (text: string, progress: Progress, from = 0): TypingUnit[] => {
+  const scan: Scan = { text, progress, units: [], start: from, row: false };
   const ended = progress === 'ended';
-  const lines = text.split('\n');
-  let start = 0;
+  const lines = text.slice(from).split('\n');
+  let start = from;
 
   for (const [index, line] of lines.entries()) {
     const last = index === lines.length - 1;

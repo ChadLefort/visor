@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { typingUnits } from './typing-units';
 import {
   BASE_PACE,
   DEADLINE_MS,
@@ -175,4 +176,19 @@ it('carries on from what shows when the text continues, and from where they agre
 
   expect(followText(reveal, 'Hello there, cube and turret').shown).toBe(13);
   expect(followText(reveal, 'Hello world').shown).toBe(6);
+});
+
+it('scans only the newest block again as a long reply grows, to the same units as a whole scan', () => {
+  const text = Array.from(
+    { length: 12 },
+    (_, index) =>
+      `## Step ${index}\n\nRun \`bun run check\` and *see* it.\n\n- One\n- Two\n\n\`\`\`ts\nconst a = ${index};\n\`\`\``,
+  ).join('\n\n');
+
+  let reveal = startReveal('', 0);
+
+  for (let length = 7; length <= text.length; length += 37) {
+    reveal = followText(reveal, text.slice(0, length));
+    expect(reveal.units).toEqual(typingUnits(text.slice(0, length), 'streaming'));
+  }
 });
