@@ -21,7 +21,7 @@ A new profile opens on the setup page instead of the workspace. It has eight ste
 
 ## 3. Models
 
-**Connect a model.** Visor needs at least one model provider to work. Each provider has a card with **Sign in**; a signed-in card says **Signed in** and offers **Reconnect**. Pi's command-line tool isn't needed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
+**Connect a model.** Visor needs at least one model provider to work. Each provider has a card with **Sign in**; a signed-in card says **Signed in** and offers **Reconnect**. You don't need Pi installed, and if you already use it, the providers you signed in to there are already **Signed in** here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
 
 Two options sit under the cards: **Use your Claude subscription**, which runs Claude through Claude Code's sign-in, and **Use an API key** for providers that take one. [Model providers](/docs/connect/models/) walks through each.
 

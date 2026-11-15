@@ -9,7 +9,7 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 Sign in during setup's **Models** step. After setup, Settings, Account, **Run setup again** brings you back to it; Settings, Models picks models but doesn't sign in.
 
-You don't need Pi's command-line tool, except to add a Pi package like the [Claude Code](#claude-through-claude-code) one: Visor brings its own copy of Pi. If you already use Pi, Visor picks up what it has set up, so there's less to do: your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app. You only need Pi itself for the `pi` command, for example to add a Pi package like the [Claude Code](#claude-through-claude-code) one. If you already use Pi, Visor picks up what it has set up, so there's less to do: your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for and Custom model IDs](../../../../assets/screenshots/settings-models.webp)
 
