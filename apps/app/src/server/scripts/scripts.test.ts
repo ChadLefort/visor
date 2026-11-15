@@ -34,7 +34,7 @@ const scriptsFolder = async () => {
   );
   await writeFile(join(folder, 'slow.sh'), 'sleep 5\n');
   await writeFile(join(folder, 'stubborn.sh'), "trap '' TERM\nsleep 30 &\nwait\n");
-  await writeFile(join(folder, '.env'), "HOME_NAME='the lake house'\n");
+  await writeFile(join(folder, '.env'), "HOME_NAME='the cottage'\n");
   await writeFile(join(folder, 'lib', 'helper.ts'), 'export {};\n');
   await writeFile(join(folder, 'greet.test.ts'), 'export {};\n');
   await writeFile(join(folder, 'tsconfig.json'), '{}\n');
@@ -49,7 +49,7 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
   expect(await scripts.list()).toEqual(['greet.ts', 'slow.sh', 'stubborn.sh']);
   expect(await scripts.run('greet.ts', { args: ['Chad'] })).toEqual({
     exitCode: 0,
-    stdout: 'hi Chad from the lake house\n',
+    stdout: 'hi Chad from the cottage\n',
     stderr: '',
     timedOut: false,
   });
@@ -163,7 +163,7 @@ test('a chat without a project can run the scripts, and a project chat never see
   await settle(app, general.key);
 
   expect(systems[0]).toContain('greet.ts, slow.sh');
-  expect(results[0]).toContain('hi Visor from the lake house');
+  expect(results[0]).toContain('hi Visor from the cottage');
 
   const project = await app.chats.createChat(
     { content: 'Say hi.', folder: root, mode: 'folder' },
