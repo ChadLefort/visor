@@ -145,6 +145,8 @@ type FeedCardBoneProps = {
   phoneLines?: number;
   /** The lines are paragraphs, a heading or a list's items, apart as Markdown sets them. */
   paragraphs?: boolean;
+  /** How tall the card it stands for was last time, when that's known; its lines fit inside. */
+  height?: number;
   index: number;
 };
 
@@ -154,9 +156,13 @@ export const FeedCardBone: FC<FeedCardBoneProps> = ({
   lines,
   phoneLines = 0,
   paragraphs = false,
+  height,
   index,
 }) => (
-  <article className="feed-card" style={wave(index + 2)}>
+  <article
+    className="feed-card"
+    style={{ ...wave(index + 2), ...(height ? { blockSize: height, overflow: 'hidden' } : {}) }}
+  >
     <header className="feed-card-heading">
       {heading ?? (
         <>

@@ -28,3 +28,14 @@
     display: none;
   }
 }
+
+/* A details section as tall as the run's was last time; its bones never push past that. */
+.evidence-skeleton-section {
+  overflow: hidden;
+}
+.evidence-skeleton-section:not(details),
+.evidence-skeleton-lines {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--evidence-inset);
+}

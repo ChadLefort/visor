@@ -146,7 +146,7 @@ export const Board: FC<BoardProps> = ({ dashboard, onSelect, onDeleted }) => {
   const { board, actions, moved, move } = useBoardMoves();
   const { filter, setFilter, show, setShow, typed, cards } = useBoardFilter(dashboard);
 
-  useRememberLanes(cards);
+  useRememberLanes(board);
 
   return (
     <section ref={board} className="task-board" aria-labelledby="board-title">

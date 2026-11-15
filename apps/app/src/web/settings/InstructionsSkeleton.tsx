@@ -6,18 +6,22 @@ import type { FC } from 'react';
 import { FORMATS } from '@/web/shared/markdown-editor/formats';
 import '@/web/shared/markdown-editor/assets/markdown-editor.css';
 
+import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+
 import { useRememberedCount } from './remembered-counts';
 
-// Where the file is, and whether it's there yet, as it was last time: missing, before it's read.
+// Where the file is, and whether it's there yet, as it was last time: missing, before it's read,
+// and as tall, for a path that wraps.
 const LocationBones: FC<{ name: InstructionsName; index: number; about: string }> = ({
   name,
   index,
   about,
 }) => {
   const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
+  const heights = useRememberedHeights(`settings:instructions:${name}`);
 
   return (
-    <p className="settings-section-description">
+    <p className="settings-section-description" style={heightOf(heights, 0)}>
       {about}
       <br />
       <Bone width={`${24 + index * 6}ch`} className="settings-inline-bone" />

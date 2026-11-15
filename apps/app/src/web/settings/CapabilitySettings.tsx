@@ -10,6 +10,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, Fragment, type ReactNode, useState } from 'react';
 import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
 
+import { useRememberHeights } from '@/web/shared/remembered-heights';
+
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
@@ -179,6 +181,12 @@ const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disab
     setKept(new Set());
   };
 
+  const [rows, setRows] = useState<HTMLUListElement | null>(null);
+
+  // Every row as tall as it is, its description wrapped on a phone, for the next visit's bones;
+  // only the whole list, unfiltered.
+  useRememberHeights(`settings:${label}`, shown.length === items.length ? rows : null);
+
   if (!items.length) return null;
 
   return (
@@ -194,7 +202,7 @@ const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disab
         </>
       }
     >
-      <ul className="capability-list" aria-label={label}>
+      <ul ref={setRows} className="capability-list" aria-label={label}>
         {shown.map((item) => (
           <li key={item.name}>
             <Switch

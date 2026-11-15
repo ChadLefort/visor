@@ -10,14 +10,28 @@ type HomeCardProps = {
   link?: ReactNode;
   /** Still waiting on what it lists, so it holds bones rather than saying there's nothing. */
   busy?: boolean;
+  /** A skeleton's card as tall as the card was last time, where the cards stack on a phone. */
+  height?: { blockSize: number };
   children: ReactNode;
 };
 
-export const HomeCard: FC<HomeCardProps> = ({ title, icon: Icon, link, busy, children }) => {
+export const HomeCard: FC<HomeCardProps> = ({
+  title,
+  icon: Icon,
+  link,
+  busy,
+  height,
+  children,
+}) => {
   const id = useId();
 
   return (
-    <section className="card home-card" aria-labelledby={id} aria-busy={busy || undefined}>
+    <section
+      className="card home-card"
+      aria-labelledby={id}
+      aria-busy={busy || undefined}
+      style={height}
+    >
       <div className="home-card-header">
         <h2 id={id}>
           <Icon size={16} aria-hidden="true" />

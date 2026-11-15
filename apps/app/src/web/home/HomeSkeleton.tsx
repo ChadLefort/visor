@@ -2,6 +2,7 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { ShieldCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
+import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
 import { QuickCaptureBone } from '@/web/todos/QuickCapture';
 import { VIEW_ICONS } from '@/web/views/view-icons';
 
@@ -70,26 +71,31 @@ const TodosBones: FC = () => (
 
 /**
  * Home before the dashboard lands: the weather and summary lines and the three cards, with bones
- * where their text goes, so the real ones take the same places.
+ * where their text goes, so the real ones take the same places. Where the cards stack on a phone,
+ * each is as tall as it was last time.
  */
-export const HomeSkeleton: FC = () => (
-  <>
-    <WeatherBone />
-    {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
-    <p className="home-summary" aria-hidden="true" data-skeleton="">
-      <Bone width="15em" />
-      <Bone width="11em" />
-    </p>
-    <div className="home-cards" {...skeleton('Loading Home')}>
-      <HomeCard title="Needs you" icon={ShieldCheck}>
-        <NeedsYouBones />
-      </HomeCard>
-      <HomeCard title="Today" icon={VIEW_ICONS.calendar}>
-        <TodayBones />
-      </HomeCard>
-      <HomeCard title="To-dos" icon={VIEW_ICONS.todos}>
-        <TodosBones />
-      </HomeCard>
-    </div>
-  </>
-);
+export const HomeSkeleton: FC = () => {
+  const heights = useRememberedHeights('home:cards');
+
+  return (
+    <>
+      <WeatherBone />
+      {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
+      <p className="home-summary" aria-hidden="true" data-skeleton="">
+        <Bone width="15em" />
+        <Bone width="11em" />
+      </p>
+      <div className="home-cards" {...skeleton('Loading Home')}>
+        <HomeCard title="Needs you" icon={ShieldCheck} height={heightOf(heights, 0)}>
+          <NeedsYouBones />
+        </HomeCard>
+        <HomeCard title="Today" icon={VIEW_ICONS.calendar} height={heightOf(heights, 1)}>
+          <TodayBones />
+        </HomeCard>
+        <HomeCard title="To-dos" icon={VIEW_ICONS.todos} height={heightOf(heights, 2)}>
+          <TodosBones />
+        </HomeCard>
+      </div>
+    </>
+  );
+};

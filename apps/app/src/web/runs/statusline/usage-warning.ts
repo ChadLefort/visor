@@ -1,5 +1,6 @@
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
+import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
 import { nearLimit } from './color';
@@ -17,21 +18,37 @@ const usageWarning = persistedStore<UsageWarning>({
   accept: (value): value is UsageWarning => hasFields<UsageWarning>(value, { near: isBoolean }),
 });
 
-/** Whether the status line warns about this usage, as `AccountLimits` does for its meters. */
-export const warnsOf = (usage?: ProviderUsageSnapshot) => {
+type LimitMeter = { label: string; percentage: number };
+
+/**
+ * The meters the status line shows: the time windows, such as 5-hour and weekly, and paid extra
+ * usage when the account has it, the fullest of them and whether it's near its limit.
+ */
+export const usageMeters = (usage?: ProviderUsageSnapshot) => {
   const account = usage?.account;
 
-  if (account?.status !== 'success') return false;
+  const meters: LimitMeter[] =
+    account?.status === 'success'
+      ? account.limits
+          .flatMap(({ label, percentage }) => (percentage === null ? [] : [{ label, percentage }]))
+          .slice(0, 3)
+      : [];
 
-  const percentages = account.limits.flatMap(({ percentage }) =>
-    percentage === null ? [] : [percentage],
-  );
+  const peak = meters.length ? Math.max(...meters.map(({ percentage }) => percentage)) : null;
 
-  return nearLimit(percentages.length ? Math.max(...percentages.slice(0, 3)) : null);
+  return { meters, peak, near: nearLimit(peak) };
 };
 
-export const rememberUsageWarning = (near: boolean) => {
-  if (usageWarning.getState().near !== near) usageWarning.setState({ near });
+/** Keeps whether `usage` warns for the next first paint, once there is usage to tell. */
+export const useRememberUsageWarning = (
+  usage: ProviderUsageSnapshot | undefined,
+  near: boolean,
+) => {
+  const known = usage !== undefined;
+
+  useEffect(() => {
+    if (known && usageWarning.getState().near !== near) usageWarning.setState({ near });
+  }, [known, near]);
 };
 
 export const useRememberedUsageWarning = () => useStore(usageWarning, (state) => state.near);

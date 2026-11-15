@@ -17,6 +17,15 @@ export const SIZES: readonly Size[] = [
   { name: 'phone', width: 390, height: 844, phone: true },
 ];
 
+/**
+ * A first visit opens a page with empty storage. A return visit opens it again in the same browser
+ * after one visit with nothing held, so the shapes the app remembers, like a list's length or which
+ * sections were open, are there as they are for an owner coming back.
+ */
+export type Visit = 'first' | 'return';
+
+export const VISITS: readonly Visit[] = ['first', 'return'];
+
 type Budget = Record<Size['name'], number>;
 
 type DemoKeys = { chats: { key: string }[]; projects?: { path: string }[] };
@@ -35,8 +44,8 @@ export type ShiftPage = {
   parts: Record<string, Part>;
   /** The rows the skeleton draws and the rows the content has, counted in each state. */
   rows?: { loading: string; loaded: string };
-  /** The most layout shift the page may show at each size, whatever the baseline holds. */
-  budget: Budget;
+  /** The most layout shift the page may show on each visit at each size, whatever the baseline holds. */
+  budget: Record<Visit, Budget>;
 };
 
 /** Each of the first `count` children of `root` as a part, so a skeleton's blocks pair with the content's. */
@@ -186,7 +195,7 @@ const PAGES: PageDefinition[] = [
       ...nth('column', '.board-column', 3),
       ...BOARD_CARDS,
     },
-    { rows: same('.board-card-list > *') },
+    { rows: same('.board-card-list > .board-card-row') },
   ),
   workspace(
     'jira board',
@@ -199,7 +208,7 @@ const PAGES: PageDefinition[] = [
       ...nth('column', '.board-column', 3),
       ...BOARD_CARDS,
     },
-    { rows: same('.board-card-list > *') },
+    { rows: same('.board-card-list > .board-card-row') },
   ),
   workspace('jira search', '/jira?tab=search', {
     ...PAGE_HEADER,
@@ -367,76 +376,85 @@ const PAGES: PageDefinition[] = [
 ];
 
 /**
- * The most layout shift each page may show at the wide, laptop and phone sizes, whatever the
- * baseline holds: what it showed when the group began, with a quarter to spare. The workspace's
- * pages also allow for the sidebar's lists landing in either order, which moves them by up to 0.018
- * wide and 0.057 on a laptop. A change that stops a page shifting lowers its line here.
+ * The most layout shift each page may show on a first visit and on a return visit, at the wide,
+ * laptop and phone sizes, whatever the baseline holds: the worst the sweep measured, with a margin
+ * of 15% or 0.005, and never under 0.015, which Chrome's scoring of the sidebar's lists landing can
+ * reach. A return visit, which finds the shapes the app remembered, should move nothing. A first
+ * visit keeps a few leftovers that only a remembered shape fixes: a phone's composer that opens for a
+ * usage warning (new chat, project) and a path that wraps over several lines (settings projects). A
+ * change that stops a page shifting lowers its line here.
  */
-const BUDGETS: Record<string, [number, number, number]> = {
-  'new chat': [0.05, 0.13, 0.13],
-  chat: [0.03, 0.07, 0.01],
-  ticket: [0.03, 0.07, 0.01],
-  development: [0.03, 0.07, 0.1],
-  board: [0.03, 0.07, 0.01],
-  'jira board': [0.05, 0.14, 0.02],
-  'jira search': [0.03, 0.07, 0.01],
-  'jira issue': [0.05, 0.07, 0.02],
-  github: [0.05, 0.14, 0.02],
-  'github review': [0.05, 0.07, 0.02],
-  'github all': [0.03, 0.14, 0.02],
-  'github actions': [0.03, 0.07, 0.02],
-  'github deploy': [0.05, 0.14, 0.03],
-  'github pull request': [0.03, 0.13, 0.01],
-  'github actions run': [0.03, 0.08, 0.04],
-  projects: [0.03, 0.07, 0.02],
-  project: [0.05, 0.13, 0.22],
-  'project edit': [0.05, 0.07, 0.01],
-  code: [0.02, 0.06, 0.01],
-  'to-dos': [0.05, 0.07, 0.01],
-  calendar: [0.05, 0.07, 0.01],
-  usage: [0.03, 0.07, 0.01],
-  'bot crons': [0.03, 0.07, 0.04],
-  'bot heartbeat': [0.03, 0.07, 0.01],
-  'bot memory': [0.03, 0.07, 0.01],
-  'bot persona': [0.03, 0.07, 0.01],
-  'bot connectors': [0.03, 0.14, 0.01],
-  'bot voice': [0.05, 0.07, 0.01],
-  servers: [0.05, 0.13, 0.02],
-  server: [0.03, 0.07, 0.01],
-  settings: [0.02, 0.02, 0.02],
-  'settings account': [0.02, 0.02, 0.01],
-  'settings appearance': [0.02, 0.02, 0.01],
-  'settings sidebar': [0.02, 0.02, 0.01],
-  'settings keyboard': [0.02, 0.02, 0.01],
-  'settings notifications': [0.04, 0.12, 0.29],
-  'settings devices': [0.02, 0.02, 0.01],
-  'settings frame': [0.02, 0.02, 0.01],
-  'settings models': [0.02, 0.04, 0.03],
-  'settings image-generation': [0.02, 0.02, 0.01],
-  'settings instructions': [0.02, 0.02, 0.01],
-  'settings tools': [0.18, 0.36, 0.38],
-  'settings workflow': [0.02, 0.04, 0.1],
-  'settings stages': [0.08, 0.17, 0.01],
-  'settings projects': [0.03, 0.07, 0.2],
-  'settings editor': [0.02, 0.02, 0.01],
-  'settings browser': [0.02, 0.02, 0.01],
-  'settings browser-extension': [0.02, 0.02, 0.01],
-  'settings jira': [0.03, 0.06, 0.23],
-  'settings github': [0.02, 0.02, 0.01],
-  'settings calendars': [0.02, 0.02, 0.01],
-  'settings instances': [0.02, 0.02, 0.01],
-  'settings advanced': [0.02, 0.02, 0.01],
-  'frame screens': [0.02, 0.02, 0.02],
+type Sized = [wide: number, laptop: number, phone: number];
+
+const BUDGETS: Record<string, Record<Visit, Sized>> = {
+  'new chat': { first: [0.015, 0.015, 0.107], return: [0.015, 0.015, 0.015] },
+  chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  development: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  board: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira board': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira search': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira issue': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  github: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github review': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github all': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github actions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github deploy': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github pull request': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github actions run': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  projects: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  project: { first: [0.015, 0.015, 0.186], return: [0.015, 0.015, 0.015] },
+  'project edit': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  code: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'to-dos': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  calendar: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  usage: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot crons': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot heartbeat': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot memory': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot persona': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot connectors': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot voice': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  servers: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  server: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  settings: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings account': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings appearance': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings sidebar': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings keyboard': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings notifications': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings devices': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings frame': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings models': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings image-generation': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings instructions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings tools': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings workflow': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings stages': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings projects': { first: [0.015, 0.015, 0.095], return: [0.015, 0.015, 0.015] },
+  'settings editor': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings browser': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings browser-extension': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings jira': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings github': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings calendars': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings instances': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings advanced': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'frame screens': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
 };
 
-const budgetOf = (name: string): Budget => {
+const sized = ([wide, laptop, phone]: Sized): Budget => ({
+  wide,
+  laptop,
+  phone,
+});
+
+const budgetOf = (name: string): Record<Visit, Budget> => {
   const budget = BUDGETS[name];
 
   if (!budget) throw new Error(`The shift page ${name} has no budget.`);
 
-  const [wide, laptop, phone] = budget;
-
-  return { wide, laptop, phone };
+  return { first: sized(budget.first), return: sized(budget.return) };
 };
 
 export const SHIFT_PAGES: ShiftPage[] = PAGES.map((page) => ({

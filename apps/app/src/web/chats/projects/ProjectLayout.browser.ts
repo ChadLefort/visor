@@ -116,21 +116,24 @@ for (const [width, isMobile] of [
   test.describe(`loading at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, hasTouch: isMobile, isMobile });
 
-    for (const [count, name] of [
-      [1, 'one project, the first time,'],
-      [3, 'as many projects as last time'],
-      [0, 'no projects, as last time,'],
+    for (const [count, name, bare] of [
+      [1, 'one project, the first time,', false],
+      [3, 'as many projects as last time', false],
+      [0, 'no projects, as last time,', false],
+      // A card that says 0 chats is as tall as one whose count opens its chats.
+      [2, 'a project without chats', true],
     ] as const)
       test(`${name} lands where its bones were`, async ({ page, openFixture }) => {
         const fixture = new URL('./ProjectLayout.fixture.tsx', import.meta.url);
+        const search = `?projects=${count}${bare ? '&bare' : ''}`;
 
         // The page lists them once, so it knows how many there are.
         if (count !== 1) {
-          await openFixture(fixture, { search: `?projects=${count}` });
+          await openFixture(fixture, { search });
           await expect(page.locator('.projects-home .project-card')).toHaveCount(count);
         }
 
-        await openFixture(fixture, { search: `?projects=${count}&held` });
+        await openFixture(fixture, { search: `${search}&held` });
         await expect(page.getByRole('status', { name: 'Loading projects' })).toBeAttached();
         await expect(page.locator('.projects-home .project-card')).toHaveCount(count);
         await expect(page.locator('.projects-home .bone').first()).toBeAttached({

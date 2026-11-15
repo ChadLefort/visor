@@ -87,6 +87,8 @@ Use [`persistedStore`](../../packages/ui/src/state/persisted.ts) for device-loca
 - Before computing an update from a stored value, read through `latest(store)` so a pending cross-window update isn't overwritten.
 - Preserve values when changing storage keys. Mark temporary key carry-over code and remove it once every installation has migrated; changing a key must not silently reset preferences.
 
+A skeleton whose rows' heights vary, with words that wrap on a phone or parts that come and go, draws the shape the page last showed on this device: `useRememberHeights` in [`remembered-heights.ts`](../../apps/app/src/web/shared/remembered-heights.ts) keeps each row's height once the real rows show, and the skeleton sizes its bones with `useRememberedHeights` and `heightOf`. Give it the list only once its rows are the real ones, not while it's empty or filtered. Shapes richer than a list of heights keep their own store beside their feature, like a run's (`runs/run-shape.ts`) or a pull request's (`github/pull-shape.ts`). The bench's `shift` group measures a return visit for these; see [the bench](bench.md#layout-shift).
+
 A head script that runs before any module, like the pre-paint theme or the standalone offline page, reads a store through `storedStateScript`. Keep the review-baseline IndexedDB store the only other direct-storage exception. Don't build custom listener sets or `useSyncExternalStore` state containers; subscriptions to browser APIs, the desktop bridge or an open file's session are different.
 
 ## Keyboard navigation

@@ -2,11 +2,14 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { FolderGit2, SquareTerminal } from 'lucide-react';
 import type { FC } from 'react';
 
+import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+
 import { useRememberedCount } from './remembered-counts';
 
-/** The projects while the dashboard loads, a row for each one there was last time. */
+/** The projects while the dashboard loads, a row for each one there was last time, as tall. */
 export const ProjectRowBones: FC<{ editable: boolean }> = ({ editable }) => {
   const count = useRememberedCount('projects', 1);
+  const heights = useRememberedHeights('settings:projects');
 
   if (!count)
     return (
@@ -18,7 +21,7 @@ export const ProjectRowBones: FC<{ editable: boolean }> = ({ editable }) => {
   return (
     <ul className="repository-list" {...skeleton('Loading projects')}>
       {range(count).map((index) => (
-        <li key={index} style={wave(index)}>
+        <li key={index} style={{ ...wave(index), ...heightOf(heights, index) }}>
           <FolderGit2 size={16} aria-hidden="true" />
           <span className="repository-name">
             <Bone width={lineWidth(index + 8)} />

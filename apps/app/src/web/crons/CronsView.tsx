@@ -14,6 +14,11 @@ import { useDashboardPart } from '@/web/data/dashboard';
 import { FilterBar, FilteredEmpty } from '@/web/shared/filters/FilterChips';
 import { applyFilter, countFilters, includesText } from '@/web/shared/filters/filters';
 import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
+import {
+  heightOf,
+  useRememberedHeights,
+  useRememberHeights,
+} from '@/web/shared/remembered-heights';
 import { browserTimeZone } from '@/web/shared/time-zone';
 
 import { CronCard, CronCardShell, CronSwitch } from './CronCard';
@@ -135,8 +140,11 @@ const RunSkeleton: FC = () => (
 // A card as it lands: a title and schedule over the switch, a prompt of a line or two, and the last
 // run beside Run now, Edit and Delete. The stacks keep each bone a whole line tall, and the schedule's
 // two parts wrap where the real ones do.
-const CronCardSkeleton: FC<{ index: number }> = ({ index }) => (
-  <li className="cron-card card" style={wave(index * 3)}>
+const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = ({
+  index,
+  height,
+}) => (
+  <li className="cron-card card" style={{ ...wave(index * 3), ...height }}>
     <header className="cron-card-header">
       <div className="cron-card-title">
         <h3 className="skeleton-stack">
@@ -211,6 +219,14 @@ export const CronsView: FC = () => {
   const [editing, setEditing] = useState<Editing>();
   const crons = saved.data ?? [];
   const filters = useCronFilters(crons);
+  const [list, setList] = useState<HTMLUListElement | null>(null);
+  // Each card as tall as last time, a long prompt's wrapped preview and all.
+  const heights = useRememberedHeights('bot:crons');
+
+  useRememberHeights(
+    'bot:crons',
+    saved.data && filters.shown.length === crons.length ? list : null,
+  );
 
   return (
     <section className="bot-panel" aria-labelledby="crons-title">
@@ -237,8 +253,8 @@ export const CronsView: FC = () => {
       )}
       {saved.isPending && (
         <ul className="crons-list" {...skeleton('Loading crons')}>
-          {range(SKELETON_CRONS).map((index) => (
-            <CronCardSkeleton key={index} index={index} />
+          {range(heights?.length || SKELETON_CRONS).map((index) => (
+            <CronCardSkeleton key={index} index={index} height={heightOf(heights, index)} />
           ))}
         </ul>
       )}
@@ -246,7 +262,7 @@ export const CronsView: FC = () => {
         <SuggestedCrons onCustomize={(template) => setEditing({ template })} />
       )}
       {crons.length > 0 && !filters.shown.length && <FilteredEmpty what="crons" />}
-      <ul className="crons-list" {...{ [VIM.list]: 'controls' }}>
+      <ul ref={setList} className="crons-list" {...{ [VIM.list]: 'controls' }}>
         {filters.shown.map((cron) => (
           <CronCard cron={cron} key={cron.id} onEdit={() => setEditing({ cron })} />
         ))}

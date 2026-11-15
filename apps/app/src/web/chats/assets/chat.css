@@ -160,9 +160,15 @@
 .project-card-toggle[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
+/* A project without chats keeps the toggle's touch height, so every card is as tall as its bone. */
 @media (pointer: coarse) {
-  .project-card-toggle {
+  .project-card-toggle,
+  .project-card-row > div > span {
     min-height: 44px;
+  }
+  .project-card-row > div > span {
+    display: inline-flex;
+    align-items: center;
   }
 }
 .project-card-chats {

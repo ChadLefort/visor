@@ -134,8 +134,13 @@ export const DiffStat: FC<{ additions: number; deletions: number }> = ({
   );
 };
 
-export const Initials: FC<{ name: string }> = ({ name }) => (
-  <span className="avatar-initials" aria-hidden="true">
+/** Someone's initials in a photo's place, at the photo's `size` when it's other than 24 px. */
+export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) => (
+  <span
+    className="avatar-initials"
+    aria-hidden="true"
+    style={size ? { width: size, height: size } : undefined}
+  >
     {name
       .split(/[\s._-]+/)
       .filter(Boolean)

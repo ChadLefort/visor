@@ -18,10 +18,15 @@ import {
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { Form } from 'react-aria-components';
 
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
+import {
+  heightOf,
+  useRememberedHeights,
+  useRememberHeights,
+} from '@/web/shared/remembered-heights';
 
 import { BeszelConnector } from './BeszelConnector';
 import { useConnectorsDraft, useDiscord } from './connectors-draft';
@@ -248,11 +253,18 @@ const FieldSkeleton: FC<{ field: ConnectorBones['fields'][number] }> = ({ field 
   );
 };
 
-const ConnectorSkeleton: FC<{ connector: ConnectorBones; index: number }> = ({
+type ConnectorSkeletonProps = {
+  connector: ConnectorBones;
+  index: number;
+  height?: { blockSize: number };
+};
+
+const ConnectorSkeleton: FC<ConnectorSkeletonProps> = ({
   connector: { name, icon, description, facts = [], fields, sections = [], button },
   index,
+  height,
 }) => (
-  <section className="bot-card connector" style={wave(index * 3)}>
+  <section className="bot-card connector" style={{ ...wave(index * 3), ...height }}>
     <header className="connector-header">
       <span className="connector-icon">{icon}</span>
       <h3>{name}</h3>
@@ -293,13 +305,23 @@ const ConnectorSkeleton: FC<{ connector: ConnectorBones; index: number }> = ({
   </section>
 );
 
-const ConnectorsSkeleton: FC = () => (
-  <div className="connectors" {...skeleton('Loading connectors')}>
-    {CONNECTORS.map((connector, index) => (
-      <ConnectorSkeleton key={connector.name} connector={connector} index={index} />
-    ))}
-  </div>
-);
+// Each connector as tall as it showed last time here, its wrapped description and all.
+const ConnectorsSkeleton: FC = () => {
+  const heights = useRememberedHeights('bot:connectors');
+
+  return (
+    <div className="connectors" {...skeleton('Loading connectors')}>
+      {CONNECTORS.map((connector, index) => (
+        <ConnectorSkeleton
+          key={connector.name}
+          connector={connector}
+          index={index}
+          height={heightOf(heights, index)}
+        />
+      ))}
+    </div>
+  );
+};
 
 type Views = { [K in keyof ConnectorsFormProps]: ConnectorsFormProps[K] | undefined };
 
@@ -331,9 +353,12 @@ export const ConnectorsPanel: FC = () => {
   });
 
   const form = views && <ConnectorsForm {...views} />;
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+
+  useRememberHeights('bot:connectors', form ? panel : null, { items: '.connectors > .connector' });
 
   return (
-    <section className="bot-panel" aria-labelledby="connectors-title">
+    <section ref={setPanel} className="bot-panel" aria-labelledby="connectors-title">
       <header className="bot-panel-heading">
         <div>
           <h2 id="connectors-title">Connectors</h2>

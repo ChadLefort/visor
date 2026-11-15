@@ -71,16 +71,14 @@ const layout = (page: Page) =>
       cards: [...document.querySelectorAll('.board-card-list')].map(
         (list) => list.querySelectorAll('.board-card-row').length,
       ),
-      // Where each lane's first card starts; a bone can't know how tall the card will be.
-      first: [...document.querySelectorAll('.board-card-list')].map((list) => {
-        const card = list.querySelector('.board-card-row');
-
-        return card ? box(card).slice(0, 3) : null;
-      }),
+      // Every card, each as tall as last time, as the bones keep each card's height.
+      rows: [...document.querySelectorAll('.board-card-list')].map((list) =>
+        [...list.querySelectorAll('.board-card-row')].map(box),
+      ),
     };
   }, PARTS);
 
-// Shows the board once so it remembers its lanes, then again with the dashboard held.
+// Shows the board once so it remembers its lanes and cards, then again with the dashboard held.
 const reopenHeld = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
@@ -91,6 +89,20 @@ const reopenHeld = async (
   await openFixture(new URL('./Board.fixture.tsx', import.meta.url));
   await expect(page.locator('.board-column')).toHaveCount(6);
   await expect(page.locator('[aria-busy]')).toHaveCount(0);
+  // The board keeps its cards' heights as they settle, in the web font and the page's styles.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const kept = localStorage.getItem('visor:board:lanes') ?? '';
+
+        return [...document.querySelectorAll('[data-board-card]')].every((card) =>
+          kept.includes(
+            String(Math.round(Number.parseFloat(getComputedStyle(card).height) * 100) / 100),
+          ),
+        );
+      }),
+    )
+    .toBe(true);
   await fakeBackend(page, boardBackend(board, held));
   await page.reload();
   await expect(page.getByRole('status', { name: 'Opening the board' })).toBeAttached();
@@ -127,7 +139,7 @@ for (const [width, isMobile] of [
 
           expect(loaded.cards).toEqual(cards);
           expect(loaded.boxes).toEqual(loading.boxes);
-          expect(loaded.first).toEqual(loading.first);
+          expect(loaded.rows).toEqual(loading.rows);
         } finally {
           release();
         }

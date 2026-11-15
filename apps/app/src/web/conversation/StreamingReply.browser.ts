@@ -115,18 +115,54 @@ test('a reply that lands whole as the stored message, with nothing streamed, sti
   await expectRevealed(page, 1);
 });
 
+/**
+ * Streams `text` and, the moment more than `at` characters of it show, lands it as the stored
+ * message, both in the page, so the turn ends partway through the reveal however slowly the test
+ * runs. Until the reply gives way to the stored message, it watches the word marked as kept: drawn
+ * again meanwhile, the reply would jump.
+ */
+const landsPartway = (page: Page, at: number, text: string) =>
+  page.evaluate(
+    ([shownBefore, whole]) =>
+      new Promise<void>((resolve) => {
+        const timeline = document.querySelector('main [data-timeline-content]');
+        const body = () => timeline?.querySelector('.message-partial .markdown-body');
+        const kept = body()?.querySelector('.stream-word[data-kept]');
+        const watch = { landed: false, redrawn: false };
+
+        if (!timeline || !kept) throw new Error('No reply is revealing a kept word.');
+
+        Object.assign(window, { keptWord: watch });
+
+        const observer = new MutationObserver(() => {
+          const reply = body();
+
+          if (!reply) return observer.disconnect();
+
+          if (!kept.isConnected) watch.redrawn = true;
+
+          if (!watch.landed && reply.textContent.length > shownBefore) {
+            watch.landed = true;
+            window.replyLands(whole);
+            resolve();
+          }
+        });
+
+        observer.observe(timeline, { childList: true, characterData: true, subtree: true });
+        window.replyStreams(whole);
+      }),
+    [at, text] as const,
+  );
+
 test('the stored message takes over a reply still revealing without a jump', async ({ page }) => {
   await streams(page, FIRST);
   await expect(partial(page)).toHaveText(FIRST);
   await markFirstWord(page);
-  await streams(page, WHOLE);
-  // Partway through, the turn ends and the stored message replaces what streamed.
-  await expect.poll(async () => (await partial(page).textContent())?.length).toBeGreaterThan(40);
-  await lands(page, WHOLE);
+  await landsPartway(page, 40, WHOLE);
 
   // The same words carry on, without drawing again, until it all shows as the stored message.
-  await expect(partial(page).locator('.stream-word').first()).toHaveAttribute('data-kept', '');
   await expect(page.locator('main .message-partial')).toHaveCount(0);
+  expect(await page.evaluate('window.keptWord')).toEqual({ landed: true, redrawn: false });
   await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
   await expectRevealed(page, FIRST.length + 1);
 });

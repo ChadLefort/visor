@@ -283,3 +283,55 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+
+// Every card of the feed and every section of the side column, to the pixel.
+const conversationBoxes = (page: Page) =>
+  page.evaluate(() =>
+    ['.page-columns', '.feed > .feed-card:not(.feed-composer)', '.page-aside > *'].map((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+
+        return [left, top, width, height].map(Math.round);
+      }),
+    ),
+  );
+
+for (const width of [1280, 390])
+  test(`coming back, the feed and the side column are as the pull request showed them last time, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const comments = [
+      { author, body: 'Looks good once CI is green.', createdAt: '2026-11-01T11:00:00Z' },
+      {
+        author,
+        body: `${'A longer comment that wraps. '.repeat(12)}`,
+        createdAt: '2026-11-01T11:30:00Z',
+      },
+    ];
+
+    // A title as long as most, which a phone wraps onto a second line, as its skeleton does.
+    const fields = { title: 'Show saved carts on the account page', additions: 50, deletions: 14 };
+
+    await page.setViewportSize({ width, height: 900 });
+    await fixture(page, openFixture, comments, fields);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const shown = await conversationBoxes(page);
+    const { promise, resolve } = Promise.withResolvers<void>();
+
+    try {
+      await fixture(page, openFixture, comments, fields, promise);
+      await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const loading = await conversationBoxes(page);
+
+      resolve();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      expect(loading).toEqual(shown);
+      expect(await conversationBoxes(page)).toEqual(loading);
+    } finally {
+      resolve();
+    }
+  });

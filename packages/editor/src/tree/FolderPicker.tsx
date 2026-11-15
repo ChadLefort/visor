@@ -2,9 +2,10 @@ import type { CodeFolder } from '@visor/shared/code/code';
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useEffect } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
+import { workspace } from '../workspace/store';
 import './assets/folder-picker.css';
 
 type FolderPickerProps = {
@@ -15,17 +16,22 @@ type FolderPickerProps = {
 
 export const FolderPicker: FC<FolderPickerProps> = ({ folders, value, onChange }) => {
   const current = folders.find((folder) => folder.path === value);
+  const label = current && `${current.name} · ${current.detail}`;
+
+  // Kept for the picker's bone while the folders load next time.
+  useEffect(() => {
+    if (label && workspace.getState().folderLabel !== label)
+      workspace.setState({ folderLabel: label });
+  }, [label]);
 
   return (
     <div className="code-folder-select">
       <MenuTrigger>
         <Button
           className="select-trigger code-folder-trigger"
-          aria-label={current ? `Folder: ${current.name} · ${current.detail}` : 'Folder'}
+          aria-label={label ? `Folder: ${label}` : 'Folder'}
         >
-          <span className="code-folder-name">
-            {current && `${current.name} · ${current.detail}`}
-          </span>
+          <span className="code-folder-name">{label}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
         <ResponsivePopover title="Folder" className="popover code-folder-popover">

@@ -90,6 +90,28 @@ for (const [width, isMobile] of [
         release();
       }
     });
+
+    test('coming back, the cards are as they showed last time, banked resets and all', async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(page, usageBackend({ banked: true }));
+      await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+      await loaded(page);
+      await expect(page.locator('.limits-banked')).toBeVisible();
+
+      const release = await openHeld(page, openFixture, { banked: true });
+
+      try {
+        const loading = await boxes(page);
+
+        release();
+        await loaded(page);
+        expect(await boxes(page)).toEqual(loading);
+      } finally {
+        release();
+      }
+    });
   });
 
 test('with no account signed in, the bones leave and nothing claims a limit', async ({

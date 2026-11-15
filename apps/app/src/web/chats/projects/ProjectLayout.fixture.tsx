@@ -38,15 +38,15 @@ const chats = Array.from({ length: 3 }, (_, index) => ({
   summary: `A long conversation title that should fit on one line and truncate when necessary ${index}`,
 }));
 
-// `projects=n` lists that many, the others with a chat each on the Projects page; `held` leaves
-// the page loading until the test calls `releaseProjects`.
+// `projects=n` lists that many, the others with a chat each on the Projects page, or none with
+// `bare`; `held` leaves the page loading until the test calls `releaseProjects`.
 const projects = Array.from({ length: Number(asked.get('projects') ?? 1) }, (_, index) =>
   index ? { name: `Project ${index + 1}`, path: `/repo-${index + 1}` } : project,
 );
 
 const homeChats = [
   ...chats,
-  ...projects.slice(1).map((item) => ({
+  ...(asked.has('bare') ? [] : projects.slice(1)).map((item) => ({
     ...generalTicket,
     kind: 'chat' as const,
     key: `chat${item.path}`,

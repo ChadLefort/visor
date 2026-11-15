@@ -1,7 +1,8 @@
 import { ShieldCheck } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 
 import { useDashboard } from '@/web/data/dashboard';
+import { useRememberHeights } from '@/web/shared/remembered-heights';
 import { useNeeds } from '@/web/tickets/needs-you';
 import { useViewOn } from '@/web/views/useViews';
 
@@ -62,6 +63,13 @@ export const HomeOverview: FC = () => {
   const today = useToday(data);
   const calendarOn = useViewOn('calendar');
   const todosOn = useViewOn('todos');
+  const [cards, setCards] = useState<HTMLDivElement | null>(null);
+
+  // Each card's height once all of them have what they list, for the next visit's skeleton.
+  useRememberHeights(
+    'home:cards',
+    calendarOn && todosOn && !loading && !today.loading ? cards : null,
+  );
 
   // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
   if (isPending) return <HomeSkeleton />;
@@ -72,7 +80,7 @@ export const HomeOverview: FC = () => {
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
       <Summary needs={needs.length} next={today.next?.label} />
-      <div className="home-cards">
+      <div ref={setCards} className="home-cards">
         <NeedsYouCard needs={needs} dashboard={data} onDismiss={dismiss} loading={loading} />
         {calendarOn && (
           <TodayCard events={today.events} crons={today.crons} loading={today.loading} />

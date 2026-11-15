@@ -1,13 +1,14 @@
 import { BOARD_COLUMNS } from '@visor/shared/tasks/task-board';
-import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { Plus, Search } from 'lucide-react';
 
 import { useLaneBones } from './board-lanes';
 import './assets/board.css';
 
-const CardSkeleton = ({ index }: { index: number }) => (
+/** A card's bone, as tall as the card was last time when that's known. */
+const CardSkeleton = ({ index, height }: { index: number; height: number }) => (
   <div className="board-card-row" style={wave(index)}>
-    <div className="board-card">
+    <div className="board-card" style={height ? { blockSize: height } : undefined}>
       <div className="board-card-labels">
         <Bone width={44} height={22} className="bone-box" />
         <Bone width={84} height={22} className="bone-box" />
@@ -25,7 +26,7 @@ const CardSkeleton = ({ index }: { index: number }) => (
 /**
  * The Board while its code or the dashboard loads: its heading, the filter's field and the lanes are
  * there, in the real ones' classes so a phone lays them out the same, and only the cards are bones,
- * as many in each lane as it last had.
+ * as many in each lane as it last had and each as tall.
  */
 export const BoardSkeleton = () => {
   const bones = useLaneBones();
@@ -57,8 +58,8 @@ export const BoardSkeleton = () => {
           <section key={column} className="board-column">
             <h2>{column}</h2>
             <div className="board-card-list">
-              {range(bones(column)).map((card) => (
-                <CardSkeleton key={card} index={lane + card} />
+              {bones(column).map((height, card) => (
+                <CardSkeleton key={card} index={lane + card} height={height} />
               ))}
             </div>
           </section>

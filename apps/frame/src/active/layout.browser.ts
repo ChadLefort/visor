@@ -484,6 +484,7 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
   page,
   frame,
   openFrame,
+  throttle,
 }) => {
   layout(frame, {
     tabs: [
@@ -527,8 +528,19 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
   await expect(nav.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await expect(dots).toHaveCount(0);
 
-  // Back before its first page: the previous tab's last.
+  // Back before its first page: the previous tab's last, from over Today's to-do list, which
+  // scrolls up and down but leaves a sideways move to the frame. On a slow CPU, as on the board,
+  // the browser has time to take the move for a scroll of the list if the list let it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => Boolean(document.elementFromPoint(600, 600)?.closest('.card-scroll'))),
+    )
+    .toBe(true);
+
+  const slow = await throttle(20);
+
   await swipe(600, 1000);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await expect(nav.getByRole('button', { name: 'Paged' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.card.todos')).toBeVisible();
   expect(await on()).toBe(1);

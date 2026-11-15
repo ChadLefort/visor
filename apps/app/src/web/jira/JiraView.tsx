@@ -19,11 +19,12 @@ import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, RefreshCw } from 'lucide-react';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useRef, useState } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 
 import { BoardColumn, BoardColumns } from '@/web/board/BoardColumn';
+import { useCardHeights } from '@/web/board/card-heights';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { linkedTicketKeys } from '@/web/panels/LinkedItems';
 import { PageTabs } from '@/web/panels/PageTabs';
@@ -41,6 +42,7 @@ import {
   type BoardShape,
   FIRST_BOARD,
   rememberBoard,
+  rememberCardHeights,
   useBoardShape,
 } from './board-shape';
 import { BoardPicker } from './BoardPicker';
@@ -669,9 +671,20 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
   const inColumn = (column: JiraBoardColumn) => (issue: JiraIssue) =>
     column.lanes.some((lane) => onLane(board, lane, issue));
 
+  const columns = columnsOf(board, hidden);
+  const drawn = useRef<HTMLDivElement>(null);
+
+  // Kept for the next visit's skeleton, whose bones are then as tall as the cards.
+  useCardHeights(drawn, (heights) =>
+    rememberCardHeights(
+      boardKey(board),
+      Object.fromEntries(columns.map(({ title }, index) => [title, heights[index] ?? []])),
+    ),
+  );
+
   return (
-    <BoardColumns className="jira-board">
-      {columnsOf(board, hidden).map((column) => {
+    <BoardColumns ref={drawn} className="jira-board">
+      {columns.map((column) => {
         const held = shown.filter(inColumn(column));
 
         return (

@@ -18,8 +18,9 @@ import {
   usageUpdatedLabel,
   windowLabel,
 } from './account-limit-format';
-import { nearLimit, usageColor } from './color';
+import { usageColor } from './color';
 import { limitsLabel } from './format';
+import { usageMeters, useRememberUsageWarning } from './usage-warning';
 import '../assets/account-limits.css';
 
 // An icon for each kind of window: hours, days and weeks, or paid credits.
@@ -165,11 +166,9 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
   );
 };
 
-type LimitMeter = { label: string; percentage: number };
-
 type LimitsSummaryProps = {
   usage?: ProviderUsageSnapshot;
-  meters: LimitMeter[];
+  meters: ReturnType<typeof usageMeters>['meters'];
   peakIndex: number;
   stale?: boolean;
 };
@@ -206,17 +205,11 @@ type AccountLimitsProps = AccountLimitsContentProps;
 
 export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailableReason }) => {
   const account = usage?.account;
+  const { meters, peak, near } = usageMeters(usage);
 
-  const windows =
-    account?.status === 'success'
-      ? account.limits.flatMap((limit) =>
-          limit.percentage === null ? [] : [{ label: limit.label, percentage: limit.percentage }],
-        )
-      : [];
+  // Kept for the next first paint, when a phone's composer skeleton opens for a warning it expects.
+  useRememberUsageWarning(usage, near);
 
-  // The time windows, such as 5-hour and weekly, and paid extra usage when the account has it.
-  const meters = windows.slice(0, 3);
-  const peak = meters.length ? Math.max(...meters.map((limit) => limit.percentage)) : null;
   const peakIndex = meters.findIndex((limit) => limit.percentage === peak);
   const stale = usage?.state !== 'loading' && (usage?.stale || account?.stale);
 
@@ -227,7 +220,7 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage, unavailable
   return (
     <div
       className="runtime-segment runtime-select runtime-quota"
-      data-warning={nearLimit(peak) || undefined}
+      data-warning={near || undefined}
       style={{ color: usageColor(peak) }}
     >
       <DialogTrigger>

@@ -39,6 +39,25 @@ const page = (boneHeight: number) => `<!doctype html>
   </script>
 </body>`;
 
+// The same list, remembering how many rows it had so its skeleton draws that many next time.
+const rememberingPage = `<!doctype html>
+<body style="margin: 0">
+  <div class="app-shell">
+    <ul id="list" aria-busy="true"></ul>
+    <footer id="footer" style="height: 40px">Footer</footer>
+  </div>
+  <script>
+    const list = document.getElementById('list');
+    const remembered = Number(localStorage.getItem('rows') ?? 1);
+    list.innerHTML = Array.from({ length: remembered }, () => '<li class="bone" style="display: block; height: 60px"></li>').join('');
+    fetch('/api/data').then((response) => response.json()).then(({ rows }) => {
+      localStorage.setItem('rows', String(rows));
+      list.removeAttribute('aria-busy');
+      list.innerHTML = Array.from({ length: rows }, () => '<li class="row" style="height: 60px">Row</li>').join('');
+    });
+  </script>
+</body>`;
+
 const listPage: ShiftPage = {
   name: 'list',
   path: '/',
@@ -48,7 +67,10 @@ const listPage: ShiftPage = {
     'row 1': { loading: '.bone', loaded: '.row' },
   },
   rows: { loading: '.bone', loaded: '.row' },
-  budget: { wide: 0, laptop: 0, phone: 0 },
+  budget: {
+    first: { wide: 0, laptop: 0, phone: 0 },
+    return: { wide: 0, laptop: 0, phone: 0 },
+  },
 };
 
 test('records the skeleton, then the content that replaced it, and the shift between', async ({
@@ -56,7 +78,7 @@ test('records the skeleton, then the content that replaced it, and the shift bet
 }) => {
   await using server = serving(page(20));
 
-  const result = await measurePage(browser, listPage, server.url, LAPTOP);
+  const result = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
 
   expect(result.loading.bones).toBeGreaterThan(0);
   expect(result.loaded.bones).toBe(0);
@@ -75,9 +97,27 @@ test('finds nothing out of place when the skeleton holds the content’s room', 
 }) => {
   await using server = serving(page(180));
 
-  const result = await measurePage(browser, listPage, server.url, LAPTOP);
+  const result = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
 
   expect(partsOutOfPlace(result)).toEqual(['row 1']);
   expect(result.loaded.boxes.footer).toEqual(result.loading.boxes.footer);
   expect(result.total).toBe(0);
+});
+
+test('a return visit finds what the first one remembered, and a first visit never does', async ({
+  browser,
+}) => {
+  await using server = serving(rememberingPage);
+
+  const first = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
+
+  const back = await measurePage(browser, listPage, server.url, LAPTOP, 'return');
+
+  expect([first.loading.rows, first.loaded.rows]).toEqual([1, 3]);
+  expect(partsOutOfPlace(first)).toContain('footer');
+  // The warm-up let the read through, and the measured visit held it again.
+  expect(back.loading.bones).toBeGreaterThan(0);
+  expect([back.loading.rows, back.loaded.rows]).toEqual([3, 3]);
+  expect(back.loaded.boxes.footer).toEqual(back.loading.boxes.footer);
+  expect(back.visit).toBe('return');
 });

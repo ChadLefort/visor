@@ -9,7 +9,8 @@ export const PersonAvatar: FC<{ person?: JiraPerson; size?: number }> = ({ perso
 
   if (!person) return <UserRound size={size - 6} className="avatar-empty" aria-hidden="true" />;
 
-  if (!person.avatar || failed) return <Initials name={person.name} />;
+  // At the photo's size, so a photo that fails to load doesn't change its row's height.
+  if (!person.avatar || failed) return <Initials name={person.name} size={size} />;
 
   return (
     <img

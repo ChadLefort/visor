@@ -9,6 +9,8 @@ import {
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { TOUCH_ICON } from '@visor/shared/web-shell';
 import { jitlessScript } from '@visor/ui/api';
+import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
+import textFont from '@visor/ui/assets/fonts/roboto.woff2?url';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { useTabFocus } from '@visor/ui/tab-focus';
 import { themeScript } from '@visor/ui/themes/cache';
@@ -131,6 +133,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
     ],
     links: [
+      // The web fonts load with the page rather than once the styles ask for them, so text draws
+      // in them from the first paint instead of reflowing a moment later when they swap in.
+      ...[textFont, monoFont].map((href) => ({
+        rel: 'preload',
+        href,
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous' as const,
+      })),
       { rel: 'icon', type: 'image/svg+xml', href: '/pwa/favicon.svg' },
       { rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
       { rel: 'apple-touch-icon', sizes: '180x180', href: TOUCH_ICON },

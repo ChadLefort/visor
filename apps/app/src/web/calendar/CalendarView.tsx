@@ -3,11 +3,11 @@ import { type Reminder, REMINDER_LABELS } from '@visor/shared/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import type { Cron } from '@visor/shared/crons';
 import { Button } from '@visor/ui/controls';
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Bell, BellOff } from 'lucide-react';
-import { type FC, useLayoutEffect, useRef, useState } from 'react';
+import { type FC, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CalendarCell,
@@ -21,6 +21,7 @@ import { useStore } from 'zustand';
 
 import { layout, setFold } from '@/web/preferences/layout';
 
+import { useAgendaBones, useRememberAgenda } from './agenda-shape';
 import {
   type CalendarItem,
   calendarRange,
@@ -122,32 +123,67 @@ const longDay = (day: CalendarDate, timeZone: string) =>
     .toDate(timeZone)
     .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone });
 
-const AGENDA_BONES = 3;
+// A day's events before they've come in, in the agenda items' own shape, as many and as tall as
+// the first day's were last time.
+const CalendarAgendaBones: FC = () => {
+  const rows = useAgendaBones();
 
-// A day's events before they've come in, in the agenda items' own shape.
-const CalendarAgendaBones: FC = () => (
-  <ul {...skeleton('Loading events')}>
-    {range(AGENDA_BONES).map((row) => (
-      <li key={row} style={wave(row)}>
-        <span className="calendar-agenda-item">
-          <span className="calendar-item-symbol">
-            <Bone width={18} height={18} className="bone-round" />
+  return (
+    <ul {...skeleton('Loading events')}>
+      {rows.map((height, row) => (
+        <li key={row} style={{ ...wave(row), ...(height ? { blockSize: height } : {}) }}>
+          <span className="calendar-agenda-item">
+            <span className="calendar-item-symbol">
+              <Bone width={18} height={18} className="bone-round" />
+            </span>
+            <span className="calendar-item-copy">
+              <Bone width={lineWidth(row)} />
+              <Bone width="40%" />
+            </span>
+            <Bone width="4em" />
           </span>
-          <span className="calendar-item-copy">
-            <Bone width={lineWidth(row)} />
-            <Bone width="40%" />
-          </span>
-          <Bone width="4em" />
-        </span>
-      </li>
-    ))}
-  </ul>
-);
+        </li>
+      ))}
+    </ul>
+  );
+};
 
-type CalendarAgendaDayProps = Omit<CalendarAgendaProps, 'days'> & { day: CalendarDate };
+type CalendarAgendaDayProps = Omit<CalendarAgendaProps, 'days'> & {
+  day: CalendarDate;
+  /** The first day listed, the one a loading agenda holds bones for. */
+  first: boolean;
+};
+
+/** The first day's events, kept for the bones the next visit shows while they load. */
+const FirstDayEvents: FC<
+  Pick<CalendarAgendaDayProps, 'timeZone' | 'onOpen'> & { entries: CalendarItem[] }
+> = ({ entries, timeZone, onOpen }) => {
+  const list = useRef<HTMLUListElement>(null);
+
+  useRememberAgenda(list, entries.map(({ id }) => id).join('\n'));
+
+  return <DayEvents list={list} entries={entries} timeZone={timeZone} onOpen={onOpen} />;
+};
+
+type DayEventsProps = Pick<CalendarAgendaDayProps, 'timeZone' | 'onOpen'> & {
+  entries: CalendarItem[];
+  list?: RefObject<HTMLUListElement | null>;
+};
+
+const DayEvents: FC<DayEventsProps> = ({ entries, timeZone, onOpen, list }) =>
+  entries.length ? (
+    <ul ref={list}>
+      {entries.map((item) => (
+        <CalendarAgendaItem key={item.id} item={item} timeZone={timeZone} onOpen={onOpen} />
+      ))}
+    </ul>
+  ) : (
+    <p className="calendar-empty-day">Nothing scheduled.</p>
+  );
 
 const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({
   day,
+  first,
   items,
   timeZone,
   onOpen,
@@ -170,14 +206,10 @@ const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({
       </h2>
       {loading ? (
         <CalendarAgendaBones />
-      ) : entries.length ? (
-        <ul>
-          {entries.map((item) => (
-            <CalendarAgendaItem key={item.id} item={item} timeZone={timeZone} onOpen={onOpen} />
-          ))}
-        </ul>
+      ) : first ? (
+        <FirstDayEvents entries={entries} timeZone={timeZone} onOpen={onOpen} />
       ) : (
-        <p className="calendar-empty-day">Nothing scheduled.</p>
+        <DayEvents entries={entries} timeZone={timeZone} onOpen={onOpen} />
       )}
     </section>
   );
@@ -191,8 +223,8 @@ const CalendarAgenda: FC<CalendarAgendaProps> = ({ days, ...agenda }) => (
       !agenda.items.some((item) => days.some((day) => item.day === day.toString())) && (
         <p className="calendar-empty">Nothing planned for these {days.length} days.</p>
       )}
-    {days.map((day) => (
-      <CalendarAgendaDay key={day.toString()} day={day} {...agenda} />
+    {days.map((day, index) => (
+      <CalendarAgendaDay key={day.toString()} day={day} first={index === 0} {...agenda} />
     ))}
   </div>
 );

@@ -409,3 +409,38 @@ test('with no systems, the skeleton never says so before Beszel answers', async 
     release();
   }
 });
+
+test('the next visit draws as many cards and warnings as the last one showed, each where it lands', async ({
+  page,
+  openFixture,
+}) => {
+  const down = (hub: ReturnType<typeof createDemoBeszel>) => {
+    hub.system('Core-Zero').status = 'down';
+  };
+
+  // A visit with two warnings, a server down and a full disk, which this device keeps.
+  await openServers(page, openFixture, '/servers/', { change: down });
+  await expect(page.locator('.servers-notice li')).toHaveCount(2);
+  await settled(page);
+
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  try {
+    await openServers(page, openFixture, '/servers/', { held, change: down });
+    await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
+    await expect(page.locator('.servers-notice li')).toHaveCount(2);
+
+    const loading = await boxes(page, '.server-card');
+
+    release();
+    await settled(page);
+
+    const loaded = await boxes(page, '.server-card');
+
+    expect(loading.rows).toHaveLength(5);
+    expectSame(loaded.rows, loading.rows);
+    expectSame(loaded.blocks, loading.blocks);
+  } finally {
+    release();
+  }
+});

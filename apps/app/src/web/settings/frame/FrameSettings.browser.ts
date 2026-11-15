@@ -317,10 +317,16 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
     chipsRow.locator(':is(span, button)', { hasText: 'Office' }).locator('svg'),
   ).toHaveCount(1);
   await page.getByRole('button', { name: 'Icon for Home' }).click();
-  await page.getByRole('dialog', { name: 'Icon for Home' }).getByRole('combobox').fill('sofa');
+
+  const iconDialog = page.getByRole('dialog', { name: 'Icon for Home' });
+
+  await iconDialog.getByRole('combobox').fill('sofa');
   await page.getByRole('option', { name: 'Living room, sofa, couch' }).click();
   await expect.poll(() => lastLayout(saved)?.areaIcons).toEqual({ home: 'sofa' });
+  // Escape closes the picker once it shows the pick; before, it only takes back what was typed.
+  await expect(iconDialog.getByRole('button', { name: 'Remove icon' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(iconDialog).toBeHidden();
   await expect(
     chipsRow.locator(':is(span, button)', { hasText: 'Home' }).locator('svg'),
   ).toHaveCount(1);

@@ -12,9 +12,10 @@ import './assets/skeletons.css';
 /** A board's columns, by title, with what each heading shows before its count. */
 export type SkeletonColumn = { title: string; heading: ReactNode };
 
-const JiraCardSkeleton = ({ index }: { index: number }) => (
+/** A card's bone, as tall as the card was last time when that's known. */
+const JiraCardSkeleton = ({ index, height }: { index: number; height?: number }) => (
   <div className="board-card-row" style={wave(index)}>
-    <div className="board-card jira-card">
+    <div className="board-card jira-card" style={height ? { blockSize: height } : undefined}>
       <span className="jira-card-top">
         <span className="mono board-card-id">
           <Bone width={64} />
@@ -42,7 +43,7 @@ type JiraBoardSkeletonProps = {
 
 /**
  * The board's columns are fixed, so they show for real around the bones of its cards: as many in
- * each as it held last time, or two before it has loaded here.
+ * each as it held last time, each as tall, or two before it has loaded here.
  */
 export const JiraBoardSkeleton: FC<JiraBoardSkeletonProps> = ({ columns, shape }) => (
   <div className="board-columns jira-board" {...skeleton('Reading Jira')}>
@@ -57,7 +58,11 @@ export const JiraBoardSkeleton: FC<JiraBoardSkeletonProps> = ({ columns, shape }
           </h2>
           <div className="board-card-list jira-card-bones">
             {range(cards).map((card) => (
-              <JiraCardSkeleton key={card} index={position + card} />
+              <JiraCardSkeleton
+                key={card}
+                index={position + card}
+                height={shape?.heights?.[title]?.[card]}
+              />
             ))}
           </div>
         </section>
