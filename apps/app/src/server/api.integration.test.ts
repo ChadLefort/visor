@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 import { applyPatch } from '@visor/shared/snapshot-patch';
 import type { CreateTicket } from '@visor/shared/types';
@@ -14,7 +15,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { session } from '@/server/database/schema';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { JiraDoc } from '@/server/jira/jira';
+import { createInProgressReader, JiraDoc } from '@/server/jira/jira';
 import { JiraSourceLinkDoc, rememberJiraSource } from '@/server/jira/source-links';
 import { sharingClientHeader } from '@/server/local-backend/sharing/sharing';
 import { openApplication } from '@/server/runtime/application';
@@ -387,6 +388,30 @@ const assignedRefreshAndStartTests = () => {
     expect((await app.dashboard()).tickets).toEqual([]);
   });
 
+  it("answers an empty list when the Jira CLI finds nothing in the board's building lanes", async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+    const jira = join(folder, 'jira');
+
+    cleanups.push(() => rm(folder, { recursive: true, force: true }));
+    // jira-cli's answer to a query that matches nothing.
+    await writeFile(
+      jira,
+      `#!/bin/sh\nprintf '\\n'\nprintf '\\033[0;31m✗\\033[0m No result found for given query in project "PROJ"\\n' >&2\nexit 1\n`,
+      { mode: 0o755 },
+    );
+
+    const { request, login } = await start(
+      {},
+      mock(createInProgressReader(async () => DEFAULT_JIRA_BOARD, jira)),
+    );
+
+    const { cookie } = await login();
+    const response = await request('/api/jira/assigned', { headers: { Cookie: cookie } });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([]);
+  });
+
   it('leaves out a ticket already started, archived or not, when refreshed', async () => {
     const reader = mock(async () => [source]);
     const { request, login } = await start({}, reader);
@@ -527,7 +552,8 @@ const assignedStartRejectionTests = () => {
 
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({
-      error: 'Could not read assigned Jira tickets. Check Jira CLI sign-in and try again.',
+      error:
+        "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
     });
     reader.mockResolvedValue(Array.from({ length: 100 }, () => source));
     expect((await request('/api/jira/assigned', { headers })).status).toBe(400);

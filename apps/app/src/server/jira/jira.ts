@@ -134,43 +134,84 @@ export const parseJiraIssues = (raw: string): CreateTicket[] => {
   );
 };
 
-const read = async (args: string[], signal?: AbortSignal) => {
-  signal?.throwIfAborted();
+/**
+ * How a Jira CLI read failed, told apart only by how the command ended. jira exits 1 for a refused
+ * token, no network and a bad query alike, and what it prints can hold credentials.
+ */
+export type JiraReadFailureKind = 'missing' | 'slow' | 'other';
+
+export class JiraReadFailure extends Error {
+  constructor(
+    readonly kind: JiraReadFailureKind,
+    options?: ErrorOptions,
+  ) {
+    super(`Jira read failed: ${kind}.`, options);
+    this.name = 'JiraReadFailure';
+  }
+}
+
+const READ_FAILED: Record<JiraReadFailureKind, string> = {
+  missing: "Visor can't find the Jira CLI, jira. Install it and run `jira init`.",
+  slow: "Jira didn't answer in time.",
+  other:
+    "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
+};
+
+/** What to tell the owner about a failed read; anything but a `JiraReadFailure` reads as `other`. */
+export const jiraReadMessage = (error: unknown) =>
+  READ_FAILED[error instanceof JiraReadFailure ? error.kind : 'other'];
+
+// jira-cli, from 1.0 to at least 1.7, answers a query that matches nothing with a newline, this one
+// red-crossed line on stderr and exit 1, never an empty list. Only that exact line counts, and it's
+// only tested, never kept.
+const NO_RESULT = /^✗ No result found for given query in project "[^"\n]*"$/;
+
+const foundNothing = ({ code, stdout, stderr }: { code: number; stdout: string; stderr: string }) =>
+  code === 1 && stdout.trim() === '' && NO_RESULT.test(Bun.stripANSI(stderr).trim());
+
+const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
+  signal.throwIfAborted();
+
+  let ended: Awaited<ReturnType<typeof capture>>;
 
   try {
-    const {
-      ok,
-      code,
-      signal: stoppedBy,
-      overLimit,
-      stdout,
-    } = await capture(['jira', ...args], {
+    ended = await capture([jira, ...jiraArgs(jql)], {
       signal,
       timeout: 30000,
       maxBuffer: 8 * 1024 * 1024,
     });
-
-    if (!ok) throw new Error('jira failed.', { cause: { code, signal: stoppedBy, overLimit } });
-
-    return stdout;
   } catch (error) {
-    // The CLI's stderr can hold credentials, so the cause says only how it ended.
-    throw new Error('Jira read failed. Check the API token and CLI configuration.', {
+    // Bun can't start a command it can't find, and says so with ENOENT.
+    throw new JiraReadFailure(record(error).code === 'ENOENT' ? 'missing' : 'other', {
       cause: error,
     });
   }
+
+  signal.throwIfAborted();
+
+  const { ok, code, signal: stoppedBy, overLimit, stdout } = ended;
+
+  if (ok) return parseJiraIssues(stdout);
+
+  if (!stoppedBy && foundNothing(ended)) return [];
+
+  // The CLI's stderr can hold credentials, so the cause says only how it ended. Visor stops it only
+  // when it runs too long or prints too much.
+  throw new JiraReadFailure(stoppedBy && !overLimit ? 'slow' : 'other', {
+    cause: { code, signal: stoppedBy, overLimit },
+  });
 };
 
 /** Reads the owner's tickets in the board's building lanes, the ones intake can start. */
 export type JiraReader = (signal: AbortSignal) => Promise<CreateTicket[]>;
 
 export const createInProgressReader =
-  (readBoard: () => Promise<JiraBoard>): JiraReader =>
+  (readBoard: () => Promise<JiraBoard>, jira = 'jira'): JiraReader =>
   async (signal) => {
     const jql = jiraInProgressJql(await readBoard());
 
     // A board without a building lane has nothing for intake to start.
-    return jql ? parseJiraIssues(await read(jiraArgs(jql), signal)) : [];
+    return jql ? readIssues(jira, jql, signal) : [];
   };
 
 type WatchState = { phase: 'poll'; at: number };
@@ -223,12 +264,15 @@ const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
   return { status: 'sleeping' as const, until: at, checkpoint: { phase: 'poll' as const, at } };
 };
 
-// Messages written for the owner, like a missing repository setting, are shown as they are.
-// Anything else may carry CLI output, so it stays generic.
-const pollFailure = (error: unknown) =>
-  error instanceof WorkflowControlError
-    ? error.message
-    : 'Jira polling failed. Check CLI authentication and JSON output locally; no cursor was advanced.';
+// Messages written for the owner, like a missing repository setting, are shown as they are, and a
+// failed read says what it can. Anything else may carry CLI output, so it stays generic.
+const pollFailure = (error: unknown) => {
+  if (error instanceof WorkflowControlError) return error.message;
+
+  if (error instanceof JiraReadFailure) return jiraReadMessage(error);
+
+  return 'Jira polling failed. Visor tries again at the next check.';
+};
 
 const recordPollFailure = async (
   runtime: WatchRuntime,

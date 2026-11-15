@@ -9,7 +9,7 @@ import { Info, LoaderCircle, Play, Plus, RefreshCw } from 'lucide-react';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { conversations } from '@/web/data/conversations';
-import { useJiraBoard } from '@/web/jira/useJiraBoard';
+import { useDefaultJiraBoard } from '@/web/jira/useJiraBoard';
 import { useStartJira } from '@/web/jira/useStartJira';
 import { emptyListText } from '@/web/pins/hooks';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
@@ -41,7 +41,10 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
 
   const groupedTickets = dashboard.tickets.length - tickets.length;
 
-  return { tickets, assigned, candidates, groupedTickets };
+  // A refresh or the running watcher's clean poll has read Jira, so an empty list means nothing's there.
+  const read = assigned.isSuccess || (dashboard.jira.enabled && polled > 0);
+
+  return { tickets, assigned, candidates, read, groupedTickets };
 };
 
 type SidebarTickets = ReturnType<typeof useSidebarTickets>;
@@ -102,14 +105,26 @@ const TicketHeading = ({
   </div>
 );
 
-type JiraCandidatesProps = Pick<SidebarTickets, 'assigned' | 'candidates'> & {
+type JiraCandidatesProps = Pick<SidebarTickets, 'assigned' | 'candidates' | 'read'> & {
   onSelect: (key: string) => void;
   onNavigate?: () => void;
 };
 
-const JiraCandidates = ({ assigned, candidates, onSelect, onNavigate }: JiraCandidatesProps) => {
+const emptyText = (building: string) =>
+  building
+    ? `No unstarted tickets assigned to you in ${building}. Move one there in Jira, then refresh.`
+    : 'No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira.';
+
+const JiraCandidates = ({
+  assigned,
+  candidates,
+  read,
+  onSelect,
+  onNavigate,
+}: JiraCandidatesProps) => {
   const { collapsed, listId, onToggle } = useSectionFold('assignedCollapsed');
-  const building = orList(boardStatuses(useJiraBoard(), 'building'));
+  // Intake reads the default board's building lanes, whichever board this device has open.
+  const building = orList(boardStatuses(useDefaultJiraBoard(), 'building'));
 
   return (
     <section className="jira-candidates" aria-label={`Assigned Jira tickets in ${building}`}>
@@ -127,10 +142,10 @@ const JiraCandidates = ({ assigned, candidates, onSelect, onNavigate }: JiraCand
             {errorText(assigned.error)}
           </p>
         )}
-        {assigned.isSuccess && candidates.length === 0 && (
+        {read && !assigned.error && candidates.length === 0 && (
           <p className="notice jira-candidates-empty" role="status">
             <Info size={15} aria-hidden="true" />
-            No unstarted assigned tickets in {building}.
+            {emptyText(building)}
           </p>
         )}
         {candidates.map((candidate) => (
@@ -163,7 +178,11 @@ export const TicketsPanel = ({
   onCreate,
   onNavigate,
 }: TicketsPanelProps) => {
-  const { tickets, assigned, candidates, groupedTickets } = useSidebarTickets(dashboard, excluded);
+  const { tickets, assigned, candidates, read, groupedTickets } = useSidebarTickets(
+    dashboard,
+    excluded,
+  );
+
   const { collapsed, listId, onToggle } = useSectionFold('ticketsCollapsed');
 
   return (
@@ -198,6 +217,7 @@ export const TicketsPanel = ({
       <JiraCandidates
         assigned={assigned}
         candidates={candidates}
+        read={read}
         onSelect={onSelect}
         onNavigate={onNavigate}
       />

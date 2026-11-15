@@ -1,7 +1,7 @@
 import { boardProjects, boardStatuses, type JiraBoard, orList } from '@visor/shared/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 
-import { JIRA_PAGE_LIMIT, type JiraReader } from './jira';
+import { JIRA_PAGE_LIMIT, type JiraReader, jiraReadMessage } from './jira';
 
 export class JiraIntakeError extends Error {
   constructor(
@@ -19,12 +19,9 @@ const readAssignedTickets = async (signal: AbortSignal, read: JiraReader) => {
 
   try {
     tickets = await read(signal);
-  } catch {
+  } catch (error) {
     signal.throwIfAborted();
-    throw new JiraIntakeError(
-      'Could not read assigned Jira tickets. Check Jira CLI sign-in and try again.',
-      503,
-    );
+    throw new JiraIntakeError(jiraReadMessage(error), 503);
   }
 
   signal.throwIfAborted();

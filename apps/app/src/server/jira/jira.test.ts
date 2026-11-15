@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -19,15 +22,39 @@ import {
   createJiraWatcher,
   jiraArgs,
   JiraDoc,
+  JiraReadFailure,
+  jiraReadMessage,
   moveJiraWatch,
   parseJiraIssues,
 } from './jira';
 
 const harnesses: Harness[] = [];
+const folders: string[] = [];
 
 afterEach(async () => {
   for (const harness of harnesses.splice(0)) await harness.close(BACKGROUND_CONTEXT);
+
+  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
+
+// What jira-cli 1.7.0 prints for a query that matches nothing: a newline, then this on stderr.
+const NO_RESULT = String.raw`printf '\n'; printf '\033[0;31m✗\033[0m No result found for given query in project "CL"\n' >&2; exit 1`;
+
+const SECRET = 'ATATT3xFfGF0-stand-in-token';
+
+/** A stand-in `jira` that runs `body` as a shell script, passed by path. */
+const standIn = async (body: string) => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+  const command = join(folder, 'jira');
+
+  folders.push(folder);
+  await writeFile(command, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+
+  return command;
+};
+
+const readThrough = async (body: string) =>
+  createInProgressReader(async () => DEFAULT_JIRA_BOARD, await standIn(body));
 
 const issue = (number: number): CreateTicket => ({
   key: `PROJ-${number}`,
@@ -136,7 +163,9 @@ describe('read-only Jira intake', () => {
 
     await eventually(async () => Boolean((await watch())?.error));
     // A failure that isn't written for the owner stays generic.
-    expect((await watch())?.error).toContain('Check CLI authentication');
+    expect((await watch())?.error).toBe(
+      'Jira polling failed. Visor tries again at the next check.',
+    );
     expect((await watch())?.seen).toEqual([]);
     allow = true;
     await eventually(async () => (await watch())?.seen.includes('PROJ-2') === true);
@@ -186,6 +215,78 @@ describe('read-only Jira intake', () => {
     const idle = { ...board, stages: { 1: 'new', 5: 'done' } } satisfies JiraBoard;
 
     expect(await createInProgressReader(async () => idle)(AbortSignal.timeout(1000))).toEqual([]);
+  });
+
+  it('reads a query that matches nothing as an empty list, in either shape', async () => {
+    const signal = AbortSignal.timeout(5000);
+
+    expect(await (await readThrough(NO_RESULT))(signal)).toEqual([]);
+    expect(await (await readThrough(`printf '[]'`))(signal)).toEqual([]);
+  });
+
+  it('fails a real failure without keeping anything it printed', async () => {
+    const signal = AbortSignal.timeout(5000);
+
+    for (const body of [
+      `echo "401 Unauthorized for ${SECRET}" >&2; exit 1`,
+      // The no-result line counts only on its own, from exit 1 with nothing on stdout.
+      NO_RESULT.replace('exit 1', 'exit 2'),
+      `echo "token ${SECRET}" >&2; ${NO_RESULT}`,
+      `printf '{"issues":' ; ${NO_RESULT.replace("printf '\\n'; ", '')}`,
+    ]) {
+      const failure = await (await readThrough(body))(signal).catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(JiraReadFailure);
+      expect(failure).toMatchObject({ kind: 'other' });
+      expect(Bun.inspect(failure)).not.toContain(SECRET);
+      expect(Bun.inspect(failure)).not.toContain('No result');
+      expect(jiraReadMessage(failure)).toBe(
+        "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
+      );
+    }
+  });
+
+  it('says when the CLI is missing', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+
+    folders.push(folder);
+
+    const failure = await createInProgressReader(
+      async () => DEFAULT_JIRA_BOARD,
+      join(folder, 'jira'),
+    )(AbortSignal.timeout(5000)).catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ kind: 'missing' });
+    expect(jiraReadMessage(failure)).toContain("Visor can't find the Jira CLI");
+  });
+
+  it('records a clean poll when nothing is in the building lane', async () => {
+    const admitted: string[] = [];
+
+    const watch = await open(await readThrough(NO_RESULT), async (ticket) => {
+      admitted.push(ticket.key);
+    });
+
+    await eventually(async () => (await watch())?.baseline === true);
+
+    const after = await watch();
+
+    expect(after?.error).toBeUndefined();
+    expect(after?.lastPoll).toBeString();
+    expect(after?.seen).toEqual([]);
+    expect(after?.candidates).toEqual([]);
+    expect(admitted).toEqual([]);
+  });
+
+  it('records a failed read with its own message and none of what the CLI printed', async () => {
+    const watch = await open(
+      await readThrough(`echo "401 Unauthorized for ${SECRET}" >&2; exit 1`),
+      async () => undefined,
+    );
+
+    await eventually(async () => Boolean((await watch())?.error));
+    expect((await watch())?.error).toBe(jiraReadMessage(new JiraReadFailure('other')));
+    expect((await watch())?.baseline).toBe(false);
   });
 
   it('moves what an older profile kept on the board into its own document', async () => {

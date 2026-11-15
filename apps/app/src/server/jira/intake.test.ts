@@ -4,7 +4,7 @@ import { DEFAULT_JIRA_BOARD, type JiraBoard } from '@visor/shared/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 
 import { refreshAssignedTickets, startAssignedTicket } from './intake';
-import { parseJiraIssues } from './jira';
+import { JiraReadFailure, parseJiraIssues } from './jira';
 
 const ticket: CreateTicket = {
   key: 'PROJ-1234',
@@ -136,8 +136,28 @@ it('does not admit from an incomplete page or a failed Jira query', async () => 
       },
       DEFAULT_JIRA_BOARD,
     ),
-  ).rejects.toThrow('Check Jira CLI sign-in');
+  ).rejects.toThrow('Run `jira me` to check it can reach Jira.');
   expect(intake).not.toHaveBeenCalled();
+});
+
+it('says why a read failed as far as how the CLI ended can tell', async () => {
+  const { signal } = fixture();
+
+  const failing = (kind: JiraReadFailure['kind']) => async () => {
+    throw new JiraReadFailure(kind);
+  };
+
+  await expect(refreshAssignedTickets(signal, failing('missing'))).rejects.toThrow(
+    "Visor can't find the Jira CLI, jira. Install it and run `jira init`.",
+  );
+  await expect(refreshAssignedTickets(signal, failing('slow'))).rejects.toThrow(
+    "Jira didn't answer in time.",
+  );
+  await expect(refreshAssignedTickets(signal, failing('other'))).rejects.toMatchObject({
+    status: 503,
+    message:
+      "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
+  });
 });
 
 it('does not start a run after the requesting client cancels its lookup', async () => {
