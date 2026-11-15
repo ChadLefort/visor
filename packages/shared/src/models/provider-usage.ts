@@ -55,9 +55,12 @@ const LIMIT_LABEL =
 const OTHER_LIMIT_LABEL =
   /^(?:Limit(?: [1-9][0-9]?)?|Auto|API|Extra usage|Organization included AI credits)$/;
 
+// A model's own window: a Claude subscription counts Fable's use apart from its weekly limit.
+const MODEL_LIMIT_LABEL = /^Fable Weekly limit$/;
+
 /** The limit names an account may report; visor replaces any other with `Limit <n>`. */
 export const isProviderUsageLimitLabel = (label: string) =>
-  LIMIT_LABEL.test(label) || OTHER_LIMIT_LABEL.test(label);
+  LIMIT_LABEL.test(label) || OTHER_LIMIT_LABEL.test(label) || MODEL_LIMIT_LABEL.test(label);
 
 /** The most limits one account reports. */
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
