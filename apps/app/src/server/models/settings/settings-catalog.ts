@@ -9,10 +9,9 @@ import { type ModelOption, THINKING_LEVELS } from '@visor/shared/types';
 
 import { listedProvider, modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
-import { type PickerPreferences, readPiPickerPreferences } from './model-preferences';
 import { loadPackageProviders } from './package-providers';
 
-export type SettingsModelCatalog = { models: ModelOption[]; preferences: PickerPreferences };
+export type SettingsModelCatalog = { models: ModelOption[] };
 
 const unavailable = () => new Error('Pi configured model metadata is unavailable.');
 
@@ -146,7 +145,7 @@ export const configuredModelMetadata = (
 };
 
 export const readSettingsModelCatalog = async (
-  options: Parameters<typeof readPiPickerPreferences>[0] = {},
+  options: { agentDir?: string } = {},
 ): Promise<SettingsModelCatalog> => {
   const agentDir = options.agentDir ?? getAgentDir();
 
@@ -175,8 +174,5 @@ export const readSettingsModelCatalog = async (
   for (const model of configuredModelMetadata(readPiJson(join(agentDir, 'models.json')), known))
     models.set(`${model.provider}/${model.id}`, model);
 
-  return {
-    models: [...models.values()].filter(listedProvider),
-    preferences: readPiPickerPreferences({ ...options, agentDir }),
-  };
+  return { models: [...models.values()].filter(listedProvider) };
 };

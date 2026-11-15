@@ -1,19 +1,24 @@
 import type { Context } from '@earendil-works/chord/context';
+import type { Api, Model } from '@earendil-works/pi-ai';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { ModelCatalog } from '@visor/shared/conversation';
-import type { ModelFavorite, ModelFavorites } from '@visor/shared/models/model-preferences';
+import type { ModelCatalog, ModelVisibility } from '@visor/shared/conversation';
+import type {
+  ChosenModels,
+  ModelFavorite,
+  ModelFavorites,
+  ProviderModelsChoice,
+} from '@visor/shared/models/model-preferences';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { readTicketState } from '@/server/conversations/tickets';
 import { listedProvider, modelOption } from '@/server/models/agent';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
+import type { ChosenModelRepository } from '@/server/models/settings/chosen-models';
 import type { FavoriteRepository } from '@/server/models/settings/favorites';
 import {
-  type FavoriteOverride,
-  favoritesWith,
+  chosenByPi,
   modelReference,
   pickerCatalog,
-  readFavoriteOverrides,
 } from '@/server/models/settings/model-preferences';
 import { readSettingsModelCatalog } from '@/server/models/settings/settings-catalog';
 
@@ -23,6 +28,7 @@ type ModelCatalogOptions = {
   state: ApplicationModelState;
   modelOptions?: ApplicationModelsOptions;
   favoriteRepository: FavoriteRepository;
+  chosenModels: ChosenModelRepository;
   harness: Harness;
   context: Context;
   findConversation: (key: string) => Promise<Conversation>;
@@ -31,77 +37,59 @@ type ModelCatalogOptions = {
 
 type SettingsMetadataCache = { settings?: ReturnType<typeof readSettingsModelCatalog> };
 
-const setOverride = (
-  overrides: FavoriteOverride[],
-  existing: FavoriteOverride | undefined,
-  reference: string,
-  favorite: boolean,
-) => {
-  if (existing) {
-    existing.favorite = favorite;
+type Choice = Pick<ModelVisibility, 'chosen' | 'source'>;
 
-    return;
-  }
+// The owner's choice, else Pi's own `enabledModels` over `models`, else every model.
+const choiceAmong = async (
+  { state, chosenModels }: ModelCatalogOptions,
+  models: readonly Model<Api>[],
+): Promise<Choice> => {
+  const saved = await chosenModels.read();
 
-  if (overrides.length >= 2048)
-    throw new WorkflowControlError(
-      'invalid-request',
-      'The local favorite override limit has been reached.',
-    );
+  if (saved) return { chosen: saved, source: 'visor' };
 
-  overrides.push({ key: reference, favorite });
-};
+  const byPi = await chosenByPi(state.enabledModels, models);
 
-// Pi's picker preferences, which favorites are kept against.
-const requirePreferences = (state: ApplicationModelState) => {
-  if (state.preferencesError || !state.preferences)
-    throw new Error(state.preferencesError ?? 'Pi model picker preferences are unavailable.');
-
-  return state.preferences;
+  return byPi ? { chosen: byPi, source: 'pi' } : { chosen: {}, source: 'none' };
 };
 
 type FavoriteWording = { notListed: string; unknown: string };
 
-// Turns one model's favorite on or off: one the picker lists, or one that's already a favorite.
+// Turns one model's favorite on or off: one in the catalog, or one that's already a favorite.
 const saveFavorite = async (
   repository: FavoriteRepository,
-  preferences: { profile: Parameters<FavoriteRepository['read']>[0]; favorites: readonly string[] },
   input: ModelFavorite,
-  listed: boolean,
+  known: boolean,
   wording: FavoriteWording,
-) => {
-  if (input.favorite && !listed)
+): Promise<ModelFavorites> => {
+  if (input.favorite && !known)
     throw new WorkflowControlError('invalid-request', wording.notListed);
 
   const reference = modelReference(input.provider, input.modelId);
-  const overrides = readFavoriteOverrides(await repository.read(preferences.profile));
-  const existing = overrides.find((item) => item.key === reference);
 
-  if (!input.favorite && !listed && !existing && !preferences.favorites.includes(reference))
+  if (!input.favorite && !known && !(await repository.read()).includes(reference))
     throw new WorkflowControlError('invalid-request', wording.unknown);
 
-  setOverride(overrides, existing, reference, input.favorite);
-  await repository.write(preferences.profile, overrides);
-
-  return { favorites: [...favoritesWith(preferences.favorites, overrides)] };
+  return { favorites: await repository.set(reference, input.favorite) };
 };
 
 const listedIn = (models: readonly { provider: string; id: string }[], input: ModelFavorite) =>
   models.some((model) => model.provider === input.provider && model.id === input.modelId);
 
+// Every model Pi knows, whether or not it can run here, and the ones the pickers leave out. Before
+// Pi's runtime loads, only Visor's own choice can say which.
 const settingsModelMetadata = async (
-  { state, modelOptions }: ModelCatalogOptions,
+  options: ModelCatalogOptions,
   cache: SettingsMetadataCache,
-) => {
+): Promise<{ models: ModelCatalog['models']; chosen: ChosenModels }> => {
+  const { state, modelOptions } = options;
+
   await state.whenLoaded();
 
   if (state.initialized) {
-    const preferences = requirePreferences(state);
+    const models = state.models.getModels().filter(listedProvider);
 
-    return {
-      models: state.models.getModels().filter(listedProvider).map(modelOption),
-      preferences,
-    };
+    return { models: models.map(modelOption), ...(await choiceAmong(options, models)) };
   }
 
   cache.settings ??= (modelOptions?.readSettingsCatalog ?? readSettingsModelCatalog)().catch(
@@ -111,21 +99,26 @@ const settingsModelMetadata = async (
     },
   );
 
-  return cache.settings;
+  const { models } = await cache.settings;
+
+  return { models, chosen: (await options.chosenModels.read()) ?? {} };
 };
 
 const modelsForSettings = async (
   options: ModelCatalogOptions,
   cache: SettingsMetadataCache,
 ): Promise<ModelCatalog> => {
-  const metadata = await settingsModelMetadata(options, cache);
+  const { models, chosen } = await settingsModelMetadata(options, cache);
+
+  // Every model Pi knows is too many to send the hidden ones too.
+  const { hidden: _hidden, ...catalog } = pickerCatalog(
+    models,
+    await options.favoriteRepository.read(),
+    chosen,
+  );
 
   return {
-    ...pickerCatalog(
-      metadata.models,
-      metadata.preferences,
-      await options.favoriteRepository.read(metadata.preferences.profile),
-    ),
+    ...catalog,
     availability: 'known',
     workspace: {
       path: null,
@@ -135,59 +128,69 @@ const modelsForSettings = async (
   };
 };
 
-// The list is read once, to check the model is in it; the answer is the favorites themselves,
-// which the page writes into the lists it shows.
+// The answer is the favorites themselves, which the page writes into the lists it shows.
 const setSettingsModelFavorite = async (
   options: ModelCatalogOptions,
   cache: SettingsMetadataCache,
   input: ModelFavorite,
 ): Promise<ModelFavorites> =>
   options.serialize('model-favorites', async () => {
-    const { models, preferences } = await settingsModelMetadata(options, cache);
+    const { models } = await settingsModelMetadata(options, cache);
 
-    const listed = pickerCatalog(
-      models,
-      preferences,
-      await options.favoriteRepository.read(preferences.profile),
-    ).models;
-
-    return saveFavorite(options.favoriteRepository, preferences, input, listedIn(listed, input), {
-      notListed: 'Only known models included in the Pi model picker can be favorited.',
+    return saveFavorite(options.favoriteRepository, input, listedIn(models, input), {
+      notListed: 'Only known models can be favorited.',
       unknown: 'Select a known model or an existing favorite reference.',
     });
   });
 
 // Only models with a working login here, unlike the Settings catalog, so a choice can start.
-const availableCatalog = async ({
-  state,
-  favoriteRepository,
-}: ModelCatalogOptions): Promise<Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'>> => {
+const availableCatalog = async (
+  options: ModelCatalogOptions,
+): Promise<Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'>> => {
+  const { state } = options;
+
   await state.whenLoaded();
 
-  const runnable = state.initialized ? await state.availableModels() : [];
+  if (!state.initialized) return { models: [] };
 
-  let catalog: Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'> = {
-    models: runnable.filter(listedProvider).map(modelOption),
-    ...(state.initialized
-      ? { runnable: runnable.map((model) => `${model.provider}/${model.id}`) }
-      : {}),
+  const runnable = await state.availableModels();
+  const listed = runnable.filter(listedProvider);
+  const { chosen } = await choiceAmong(options, listed);
+
+  return {
+    ...pickerCatalog(listed.map(modelOption), await options.favoriteRepository.read(), chosen),
+    runnable: runnable.map((model) => modelReference(model.provider, model.id)),
   };
-
-  if (state.initialized) {
-    const preferences = requirePreferences(state);
-
-    catalog = {
-      ...pickerCatalog(
-        catalog.models,
-        preferences,
-        await favoriteRepository.read(preferences.profile),
-      ),
-      runnable: catalog.runnable,
-    };
-  }
-
-  return catalog;
 };
+
+/** Every model with a working login here and which of them the pickers offer, for Settings. */
+const modelVisibility = async (options: ModelCatalogOptions): Promise<ModelVisibility> => {
+  const { state } = options;
+
+  await state.whenLoaded();
+
+  const listed = state.initialized ? (await state.availableModels()).filter(listedProvider) : [];
+
+  return {
+    models: pickerCatalog(listed.map(modelOption), [], {}).models,
+    ...(await choiceAmong(options, listed)),
+  };
+};
+
+// One provider's choice laid over the rest. The first one made keeps what the pickers offered
+// before it, Pi's `enabledModels` included, for every other provider.
+const setProviderModels = (options: ModelCatalogOptions, input: ProviderModelsChoice) =>
+  options.serialize('model-visibility', async () => {
+    const { chosen } = await modelVisibility(options);
+    const next = { ...chosen };
+
+    if (input.chosen) next[input.provider] = input.chosen;
+    else delete next[input.provider];
+
+    await options.chosenModels.write(next);
+
+    return modelVisibility(options);
+  });
 
 const modelsForTicket = async (
   options: ModelCatalogOptions,
@@ -220,24 +223,12 @@ const setModelFavorite = async (
     await findConversation(key);
     await state.initialize();
 
-    const preferences = requirePreferences(state);
+    const available = (await state.availableModels()).filter(listedProvider);
 
-    const available = pickerCatalog(
-      (await state.availableModels()).filter(listedProvider).map(modelOption),
-      preferences,
-      [],
-    ).models;
-
-    return saveFavorite(
-      options.favoriteRepository,
-      preferences,
-      input,
-      listedIn(available, input),
-      {
-        notListed: 'Only available models included in the Pi model picker can be favorited.',
-        unknown: 'Select an available model or an existing favorite reference.',
-      },
-    );
+    return saveFavorite(options.favoriteRepository, input, listedIn(available, input), {
+      notListed: 'Only available models can be favorited.',
+      unknown: 'Select an available model or an existing favorite reference.',
+    });
   });
 };
 
@@ -255,5 +246,7 @@ export const createApplicationModelCatalog = (options: ModelCatalogOptions) => {
     setSettingsModelFavorite: (input: ModelFavorite) =>
       setSettingsModelFavorite(options, cache, input),
     setModelFavorite: (key: string, input: ModelFavorite) => setModelFavorite(options, key, input),
+    modelVisibility: () => modelVisibility(options),
+    setProviderModels: (input: ProviderModelsChoice) => setProviderModels(options, input),
   };
 };

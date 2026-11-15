@@ -5,11 +5,11 @@ import * as z from 'zod';
 import { type ApiEnv, jsonBody, parsedBody, queryOf } from '@/lib/http/middleware.server';
 
 import type { createModelReads } from './runtime';
-import { parseFavoriteInput } from './settings/model-preferences';
+import { parseFavoriteInput, parseProviderModelsInput } from './settings/model-preferences';
 
 const ok = { ok: true } as const;
 
-/** The models Settings lists and favorites, the chat agent's, what's been used, and what runs. */
+/** The models Settings lists, favorites and chooses for the pickers, the chat agent's, what's been used, and what runs. */
 export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =>
   new Hono<ApiEnv>()
     .get('/models', async (c) => c.json(await models.modelsForSettings()))
@@ -17,6 +17,10 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
     .get('/chat-agent', async (c) => c.json(await models.chatAgent(c.req.query('provider'))))
     .post('/model-favorites', parsedBody(parseFavoriteInput), async (c) =>
       c.json(await models.setSettingsModelFavorite(c.req.valid('json'))),
+    )
+    .get('/model-visibility', async (c) => c.json(await models.modelVisibility()))
+    .post('/model-visibility', parsedBody(parseProviderModelsInput), async (c) =>
+      c.json(await models.setProviderModels(c.req.valid('json'))),
     )
     .post('/models/retry', jsonBody(ModelRetrySchema), async (c) => {
       await models.retryModel(c.req.valid('json'));

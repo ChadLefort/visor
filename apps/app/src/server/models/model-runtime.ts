@@ -22,11 +22,6 @@ import type { Config } from '@/server/runtime/config';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
-import {
-  type PickerPreferences,
-  pickerPreferencesFromSettings,
-  readPiPickerPreferences,
-} from './settings/model-preferences';
 import { loadPackageProviders } from './settings/package-providers';
 import type { SettingsModelCatalog } from './settings/settings-catalog';
 import type { ProviderUsageOptions } from './usage/provider-usage';
@@ -35,8 +30,12 @@ const logger = getLogger(['visor', 'models', 'runtime']);
 
 type GlobalModelSettings = Pick<
   ReturnType<SettingsManager['getGlobalSettings']>,
-  'defaultProvider' | 'defaultModel' | 'defaultThinkingLevel' | 'modelThinkingLevels'
-> & { modelSwitcher?: unknown };
+  | 'defaultProvider'
+  | 'defaultModel'
+  | 'defaultThinkingLevel'
+  | 'modelThinkingLevels'
+  | 'enabledModels'
+>;
 
 type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'>;
 
@@ -46,7 +45,6 @@ export type ApplicationModelsOptions = {
   readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
   createRuntime?: (options: CreateModelRuntimeOptions) => Promise<ApplicationModelRuntime>;
   readGlobalSettings?: () => GlobalModelSettings;
-  readPickerPreferences?: (settings: GlobalModelSettings) => PickerPreferences;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
 };
 
@@ -55,13 +53,20 @@ export type ApplicationModels = {
   initialModel?: { provider: string; modelId: string };
   initialThinkingLevel?: ModelThinkingLevel;
   configurationError?: string;
-  pickerPreferences?: PickerPreferences;
-  pickerPreferencesError?: string;
   globalDefaults?: GlobalModelSettings;
 };
 
 const thinkingLevel = (value: unknown): value is ModelThinkingLevel =>
   THINKING_LEVELS.some((level) => level === value);
+
+// Pi's own list of the models it scopes to, as patterns Pi resolves. One Visor can't read only
+// leaves the pickers' starting choice unnarrowed, so it doesn't stop the defaults loading.
+const enabledModels = (value: unknown) =>
+  Array.isArray(value) &&
+  value.length <= 4096 &&
+  value.every((pattern): pattern is string => isIdentifier(pattern, 300))
+    ? value
+    : undefined;
 
 export const readGlobalSettings = (): GlobalModelSettings => {
   const data = readSettingsJson(join(getAgentDir(), 'settings.json')) ?? {};
@@ -88,7 +93,7 @@ export const readGlobalSettings = (): GlobalModelSettings => {
       ? data.defaultThinkingLevel
       : undefined,
     modelThinkingLevels,
-    modelSwitcher: data.modelSwitcher,
+    enabledModels: enabledModels(data.enabledModels),
   };
 };
 
@@ -141,41 +146,6 @@ const readDefaults = (
 
     return {};
   }
-};
-
-const loadPickerPreferences = (
-  options: ApplicationModelsOptions,
-  defaults: GlobalModelSettings,
-) => {
-  if (options.readPickerPreferences) return options.readPickerPreferences(defaults);
-
-  if (options.createRuntime || options.readGlobalSettings)
-    return pickerPreferencesFromSettings(defaults.modelSwitcher);
-
-  return readPiPickerPreferences({ modelSwitcher: defaults.modelSwitcher });
-};
-
-const readPicker = (options: ApplicationModelsOptions, defaults: GlobalModelSettings) => {
-  let pickerPreferences: PickerPreferences | undefined;
-  let pickerPreferencesError: string | undefined;
-
-  try {
-    const loaded = loadPickerPreferences(options, defaults);
-
-    pickerPreferences = {
-      ...loaded,
-      favorites: [...loaded.favorites],
-      includeModels: Object.fromEntries(
-        Object.entries(loaded.includeModels).map(([provider, ids]) => [provider, [...ids]]),
-      ),
-    };
-  } catch (error) {
-    logger.warn("Pi's model picker preferences couldn't be read: {error}", { error });
-    pickerPreferencesError =
-      'Pi model picker preferences are unavailable. Check the global model-switcher settings.';
-  }
-
-  return { pickerPreferences, pickerPreferencesError, globalDefaults: defaults };
 };
 
 const availabilityError = async (
@@ -256,7 +226,6 @@ export const createApplicationModels = async (
         'Unable to initialize the Pi model runtime. Check your local Pi provider configuration.',
     };
 
-  // Pi's settings are read once for its defaults and picker alike.
   const defaults = await time('Pi settings', () => readDefaults(config, options));
 
   if (!defaults)
@@ -265,11 +234,9 @@ export const createApplicationModels = async (
       configurationError: 'Unable to read global Pi model defaults. Pick a model in Settings.',
     };
 
-  const picker = await time('Pi settings', () => readPicker(options, defaults));
-
   return {
     models,
-    ...picker,
+    globalDefaults: defaults,
     ...(await time('model check', () => selectModel(config, models, defaults))),
   };
 };

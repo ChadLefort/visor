@@ -41,20 +41,12 @@ it('lists known bundled and configured metadata without creating auth storage, e
       },
     }),
   );
-  await writeFile(
-    join(agentDir, 'settings.json'),
-    JSON.stringify({ modelSwitcher: { includeModels: { fixture: ['custom'] } } }),
-  );
   await writeFile(join(agentDir, 'auth.json'), 'THIS MUST NEVER BE PARSED');
 
   const runtime = spyOn(ModelRuntime, 'create');
   const network = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('No network'));
 
-  const catalog = await readSettingsModelCatalog({
-    agentDir,
-    home,
-    env: { VISOR_PROFILE: 'work' },
-  });
+  const catalog = await readSettingsModelCatalog({ agentDir });
 
   expect(catalog.models.length).toBeGreaterThan(100);
   expect(catalog.models.find((model) => model.provider === 'fixture')).toEqual({
@@ -64,7 +56,6 @@ it('lists known bundled and configured metadata without creating auth storage, e
     contextWindow: 12345,
     thinkingLevels: [],
   });
-  expect(catalog.preferences.profile).toBe('work');
   expect(JSON.stringify(catalog)).not.toMatch(/private-secret|never-execute|private.invalid/);
   expect(runtime).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -87,7 +78,7 @@ it('keeps bundled thinking capabilities under configured display overrides witho
 
   await mkdir(agentDir, { recursive: true });
 
-  const options = { agentDir, home, env: { VISOR_PROFILE: 'personal' } };
+  const options = { agentDir };
   const before = await readSettingsModelCatalog(options);
   const known = before.models.find((model) => model.thinkingLevels.includes('high'));
 
@@ -167,7 +158,7 @@ it('rejects non-regular, linked and oversized configured catalogs through the bo
   await mkdir(agentDir, { recursive: true });
 
   const path = join(agentDir, 'models.json');
-  const options = { agentDir, home, env: { VISOR_PROFILE: 'personal' } };
+  const options = { agentDir };
 
   await symlink('/dev/null', path);
   await expect(readSettingsModelCatalog(options)).rejects.toThrow('Pi credentials are unavailable');

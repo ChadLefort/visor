@@ -1,4 +1,4 @@
-import { expect, it, mock, spyOn } from 'bun:test';
+import { expect, it, mock } from 'bun:test';
 
 import type { CredentialStore, Provider } from '@earendil-works/pi-ai';
 import {
@@ -10,7 +10,6 @@ import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { type CreateModelRuntimeOptions } from '@earendil-works/pi-coding-agent';
 
 import { createApplicationModels } from './model-runtime';
-import * as picker from './settings/model-preferences';
 
 const scriptedProvider = (id: string, available = true) => {
   const faux = fauxProvider({
@@ -65,68 +64,23 @@ const fixture = (credentials?: CredentialStore) => {
   };
 };
 
-it('derives picker filters only from injected global settings, without reading real profile/favorite files', async () => {
-  const read = spyOn(picker, 'readPiPickerPreferences').mockImplementation(() => {
-    throw new Error('Real preferences must not be read');
-  });
-
-  try {
-    const { options } = fixture();
-
-    const result = await createApplicationModels(
-      {},
-      {
-        ...options,
-        readGlobalSettings: () => ({
-          defaultProvider: 'second',
-          defaultModel: 'fixture',
-          modelSwitcher: { includeModels: { first: [], second: ['fixture'] } },
-        }),
-      },
-    );
-
-    expect(result.pickerPreferences).toEqual({
-      profile: 'personal',
-      includeModels: { first: [], second: ['fixture'] },
-      favorites: [],
-      filter: 'pi-model-switcher',
-    });
-    expect(read).not.toHaveBeenCalled();
-    expect(result.initialModel).toEqual({ provider: 'second', modelId: 'fixture' });
-  } finally {
-    read.mockRestore();
-  }
-});
-
-it('supports an explicit profile preference reader and leaves model defaults unchanged on malformed picker data', async () => {
+it("keeps Pi's enabledModels with its defaults, for the pickers' starting choice", async () => {
   const { options } = fixture();
 
-  const readPickerPreferences = mock(() => ({
-    ...picker.pickerPreferencesFromSettings(undefined),
-    profile: 'work' as const,
-    favorites: ['unknown/retained'],
-  }));
-
-  const result = await createApplicationModels({}, { ...options, readPickerPreferences });
-
-  expect(result.pickerPreferences?.profile).toBe('work');
-  expect(readPickerPreferences).toHaveBeenCalledTimes(1);
-
-  const bad = await createApplicationModels(
+  const result = await createApplicationModels(
     {},
     {
       ...options,
       readGlobalSettings: () => ({
         defaultProvider: 'second',
         defaultModel: 'fixture',
-        modelSwitcher: { includeModels: { second: 'bad' } },
+        enabledModels: ['second/*'],
       }),
     },
   );
 
-  expect(bad.initialModel).toEqual({ provider: 'second', modelId: 'fixture' });
-  expect(bad.pickerPreferencesError).toContain('Pi model picker preferences are unavailable');
-  expect(bad.pickerPreferences).toBeUndefined();
+  expect(result.globalDefaults?.enabledModels).toEqual(['second/*']);
+  expect(result.initialModel).toEqual({ provider: 'second', modelId: 'fixture' });
 });
 
 it('uses global Pi defaults across providers without network refresh or requests', async () => {
