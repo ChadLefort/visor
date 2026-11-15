@@ -22,7 +22,7 @@ The popup reuses Visor's mark, Roboto and JetBrains Mono fonts, palette and shar
 
 ## Shared development tooling
 
-The root build and typecheck include this package. `extension:build` delegates to `bun run --cwd apps/browser-extension build`; `extension:typecheck` delegates to its typecheck script. The build uses Bun's browser target with React Compiler enabled and fails on compiler diagnostics. It produces the manifest, popup HTML, stable worker and popup bundles, icons and font licenses in ignored `dist/`. Files Bun emits that no bundle refers to, like images from shared code it shook out, are left out.
+The root build and typecheck include this package. `extension:build` delegates to `bun run --cwd apps/browser-extension build`; `extension:typecheck` delegates to its typecheck script. The build uses Bun's browser target with React Compiler enabled and fails on compiler diagnostics. It produces the manifest, popup HTML, stable worker and popup bundles, icons and its third-party notices in ignored `dist/`. Files Bun emits that no bundle refers to, like images from shared code it shook out, are left out.
 
 From `apps/browser-extension/`:
 

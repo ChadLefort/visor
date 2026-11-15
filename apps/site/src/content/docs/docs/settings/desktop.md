@@ -1,6 +1,6 @@
 ---
 title: Desktop app
-description: How the desktop app runs, closing versus quitting, macOS permissions, opening projects in your editor and the conversation browser.
+description: How the desktop app runs, closing versus quitting, macOS permissions, opening projects in your editor, the conversation browser and the licenses it carries.
 ---
 
 The desktop app is a window onto Visor's backend, which keeps running when the window closes. To install it, see [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build and install it from your own checkout, see [run from source](/docs/install/from-source/).
@@ -94,3 +94,7 @@ A message takes four picks, which count toward its six image limit.
 The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next, and a conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when it's removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 
 The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project that signs out every ticket and chat in it.
+
+## Licenses
+
+The app carries the licenses of the third-party code in it, from Bun and the Chromium Embedded Framework to every npm package and font, in `THIRD-PARTY-NOTICES.md` in its `licenses` folder: `Visor.app/Contents/Resources/app/licenses` on macOS, and `Resources/app/licenses` in the Linux install. The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) sum up every download's.

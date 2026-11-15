@@ -82,7 +82,7 @@ Contributing: [contributor docs](docs/internal/README.md), [design](DESIGN.md) a
 - [Pi](https://github.com/earendil-works/pi) and [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable), the agent and the durable runtime under every conversation, by Mario Zechner and Earendil, MIT.
 - [Electrobun](https://electrobun.dev) for the desktop app, [TanStack Start](https://tanstack.com/start), [React Aria](https://react-spectrum.adobe.com/react-aria/) and [Bun](https://bun.sh).
 
-The desktop app carries the licenses for its fonts, Electrobun and Pi in its `licenses` folder, and the packages it ships whole keep theirs in `node_modules`.
+Every download carries the licenses of the third-party code in it: the desktop app in its `licenses` folder, the `visor` CLI with `visor licenses`, and the browser extension and the frame's Android app in a `THIRD-PARTY-NOTICES.md` of their own. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) sums them up and lists what still needs a decision.
 
 ## About this project
 
