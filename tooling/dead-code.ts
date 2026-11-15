@@ -1,8 +1,6 @@
-import { resolve } from 'node:path';
-
 import * as z from 'zod/mini';
 
-const REPO = resolve(import.meta.dir, '..');
+import { fallow } from './check-output';
 
 // Tests, fixtures, stories, package exports and scripts make up a bit over two fifths of the files.
 // Playwright's `testDir: '.'` once made Fallow take every file for a test, and an entry point is
@@ -15,20 +13,14 @@ const ListSchema = z.object({
   entry_points: z.array(z.object({ path: z.string(), source: z.string() })),
 });
 
-const listed = Bun.spawnSync(
-  ['fallow', 'list', '--entry-points', '--files', '--format', 'json', '--quiet'],
-  {
-    cwd: REPO,
-    stderr: 'inherit',
-  },
-);
+const listed = fallow(['list', '--entry-points', '--files', '--format', 'json', '--quiet']);
 
 if (listed.exitCode !== 0) {
   console.error('fallow list failed.');
   process.exit(listed.exitCode || 1);
 }
 
-const list = ListSchema.parse(JSON.parse(listed.stdout.toString()));
+const list = ListSchema.parse(JSON.parse(listed.stdout));
 const percent = Math.round((list.entry_point_count / list.file_count) * 100);
 
 if (percent > MAX_ENTRY_PERCENT) {
@@ -48,11 +40,11 @@ if (percent > MAX_ENTRY_PERCENT) {
 }
 
 // Unused files, exports, types, members and dependencies, import cycles and stale suppressions.
-const checked = Bun.spawn(['fallow', 'dead-code', '--fail-on-issues', '--quiet'], {
-  cwd: REPO,
-  stdin: 'inherit',
-  stdout: 'inherit',
-  stderr: 'inherit',
-});
+const checked = fallow(['dead-code', '--fail-on-issues', '--quiet']);
+const findings = checked.stdout.trim();
 
-process.exit(await checked.exited);
+if (findings) console.log(findings);
+else if (checked.exitCode === 0)
+  console.log(`No unused code in ${list.file_count} files, ${percent}% of them entry points.`);
+
+process.exit(checked.exitCode);
