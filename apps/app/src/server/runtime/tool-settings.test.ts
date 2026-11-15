@@ -10,7 +10,9 @@ import {
   MemoryStorage,
 } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
-import { TOOL_CATALOG, toolInfo } from '@visor/shared/tool-catalog';
+import { offeredByVisor, TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tool-catalog';
+
+import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
 
 import { createFixtureModels, openFixtureApplication } from './application.fixture';
 import { loadConfig } from './config.fixture';
@@ -64,6 +66,18 @@ it('lists every tool the model calls with whether Visor needs it', () => {
   expect(toolCatalog(extensions).filter((item) => item.required)).toHaveLength(2);
 });
 
+it('neither lists nothing_to_add in Settings nor lets Settings turn it off', () => {
+  const visorOwn = [...extensions, defineExtension({ name: 'linked', tools: [nothingToAddTool] })];
+
+  const registry = createRegistry();
+
+  installExtensions(registry, visorOwn, [TOOL_NAMES.nothing_to_add, 'bash']);
+
+  expect(offered(registry)).toContain(TOOL_NAMES.nothing_to_add);
+  expect(offered(registry)).not.toContain('bash');
+  expect(toolCatalog(visorOwn).map(({ name }) => name)).not.toContain(TOOL_NAMES.nothing_to_add);
+});
+
 it('keeps the registered model tools and deferred flags aligned with the shared catalog', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'pi-tool-catalog-'));
 
@@ -76,7 +90,12 @@ it('keeps the registered model tools and deferred flags aligned with the shared 
   try {
     const { tools } = await app.setup.capabilities();
 
-    expect(tools.map(({ name }) => name).sort()).toEqual(Object.keys(TOOL_CATALOG).sort());
+    // Every tool but the ones Visor offers where they apply, which Settings never lists.
+    expect(tools.map(({ name }) => name).sort()).toEqual(
+      Object.keys(TOOL_CATALOG)
+        .filter((name) => !offeredByVisor(name))
+        .sort(),
+    );
 
     for (const tool of tools) {
       expect(tool.deferred, tool.name).toBe(toolInfo(tool.name)?.deferred ?? false);

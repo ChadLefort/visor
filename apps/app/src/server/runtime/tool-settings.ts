@@ -1,6 +1,6 @@
 import type { Extension, Registry } from '@earendil-works/pi-durable';
 import type { ToolInfo } from '@visor/shared/capabilities';
-import { toolInfo } from '@visor/shared/tool-catalog';
+import { offeredByVisor, toolInfo } from '@visor/shared/tool-catalog';
 
 /** Installs every extension without the tools Settings turned off. Installing again replaces them. */
 export const installExtensions = (
@@ -18,11 +18,12 @@ export const installExtensions = (
     );
 };
 
-// Only tools the model calls: helpers that only scripts call, like code mode's, stay out of the list.
+// Only tools the model calls: helpers that only scripts call, like code mode's, stay out of the list,
+// and so do the ones Visor offers where they apply, which are always on.
 export const toolCatalog = (extensions: readonly Extension[]): ToolInfo[] =>
   extensions.flatMap((extension) =>
     (extension.tools ?? [])
-      .filter((tool) => tool.callers?.includes('model') ?? true)
+      .filter((tool) => (tool.callers?.includes('model') ?? true) && !offeredByVisor(tool.name))
       .map((tool) => ({
         name: tool.name,
         description: tool.description,

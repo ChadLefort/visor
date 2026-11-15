@@ -13,6 +13,8 @@ import type { LinkedWaiting } from '@visor/shared/types';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { requireItem, type StoredItem } from '@/server/workflow/documents';
 
+import { offerNothingToAdd } from './nothing-to-add-tool';
+
 /**
  * A chat this conversation started on another linked instance, and what it last waited on there.
  * `pending` is when it was last started or carried on, until it reports; `reported` marks a report
@@ -158,8 +160,10 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     );
   };
 
-  // Changes what the conversation's chats wait on, and shows the latest wait left.
-  const changeWaits = async <T>(key: string, change: (chats: RemoteChatRecord[]) => T) => {
+  // Changes the conversation's chats, and shows the latest wait left. A conversation with chats
+  // elsewhere hears their reports, so it has `nothing_to_add` from its first hand-off on, and before
+  // a report goes in, even when it handed the chat off before Visor held the tool back.
+  const changeChats = async <T>(key: string, change: (chats: RemoteChatRecord[]) => T) => {
     const conversation = await conversationFor(key);
 
     return conversation.commit(async (tx) => {
@@ -168,6 +172,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       const changed = change(chats);
 
       showLatestWait(await requireItem(tx, conversation.id), chats);
+      await offerNothingToAdd(tx, conversation.id);
 
       return changed;
     }, context);
@@ -204,17 +209,14 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       key: string,
       chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
     ) => {
-      const conversation = await conversationFor(key);
-
-      await conversation.commit(async (tx) => {
-        const { chats } = await tx.doc(RemoteChatsDoc, conversation.id);
+      await changeChats(key, (chats) => {
         const kept = chats.find(sameChat(chat.url, chat.key));
 
         if (kept) {
           kept.summary = chat.summary;
           kept.pending = now();
         } else chats.push({ ...chat, pending: now() });
-      }, context);
+      });
     },
     /**
      * Notes what a chat's report says it waits on the owner for there, and puts the latest such wait
@@ -223,7 +225,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
      * this one is still pending, or undefined while one is, or for a chat that's gone.
      */
     note: (caller: LinkMember, report: LinkedReport) =>
-      changeWaits(report.origin, (chats) => noteReport(chats, caller, report, now())),
+      changeChats(report.origin, (chats) => noteReport(chats, caller, report, now())),
     /** A chat the conversation started on another instance, by its key there. */
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
     /**
@@ -237,7 +239,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       const gone = goneWith(options, answers);
 
       if (chats.some((chat) => chat.waiting && gone(chat)))
-        await changeWaits(key, (kept) => {
+        await changeChats(key, (kept) => {
           for (const chat of kept) if (chat.waiting && gone(chat)) delete chat.waiting;
         });
 

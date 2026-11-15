@@ -1,6 +1,6 @@
 import { type Agent, defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tool-catalog';
 
 type Family = (name: string) => boolean;
 
@@ -40,9 +40,12 @@ export const withFamilies = (matches: readonly string[], deferred: readonly stri
   return loaded.size || !matches[0] ? [...loaded] : [matches[0]];
 };
 
+// Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
 const matchesOf = (details: unknown) =>
   details && typeof details === 'object' && 'loaded' in details && Array.isArray(details.loaded)
-    ? details.loaded.filter((name): name is string => typeof name === 'string')
+    ? details.loaded.filter(
+        (name): name is string => typeof name === 'string' && !offeredByVisor(name),
+      )
     : [];
 
 // Searches that found nothing were mostly for what lives in the shell or the workspace.
