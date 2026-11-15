@@ -18,4 +18,4 @@ In the Mac app, Settings, **Simulators** lists **Xcode**, **Android SDK** and **
 
 Then open a chat, choose the phone button beside the browser button, or the **Open device** command, and pick a device. One that's off shows **Boot**.
 
-Phones don't offer the panel: a phone's screen inside a phone's screen leaves no room for either.
+Phones don't offer the panel. A phone's screen inside a phone's screen leaves no room for either.

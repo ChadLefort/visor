@@ -34,7 +34,7 @@ The Jira page, its rows in Needs you and the Jira settings need the API token in
 export JIRA_API_TOKEN=your-token
 ```
 
-Then restart the backend: **Stop Visor's backend** in Settings, Background, and open Visor again, or `bun run backend:stop` and `bun run backend:start` from a checkout. Visor uses the token with the site address and login from the CLI's settings, against Jira's REST API. **Jira** then appears in the rail (⌘7).
+Then restart the backend. Choose **Stop Visor's backend** in Settings, Background and open Visor again, or run `bun run backend:stop` and `bun run backend:start` from a checkout. Visor uses the token with the site address and login from the CLI's settings, against Jira's REST API. **Jira** then appears in the rail (⌘7).
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 
@@ -44,14 +44,14 @@ Visor follows one Jira board at a time: its columns, its statuses and the projec
 
 - **Recent** lists the boards you picked on this device, with the default board.
 - Below that, every board you can see in Jira, grouped by its project, like **Test Chambers TEST** or **Repulsion Gel GEL**.
-- **Find a board** searches them by name or project. With Vim on it's a picker's search, like the palette's: Esc enters normal mode, and `Ctrl+J` goes down to the boards and `Ctrl+K` back up.
+- **Find a board** searches them by name or project. With Vim on it's a picker's search, like the palette's. Esc enters normal mode, and `Ctrl+J` goes down to the boards and `Ctrl+K` back up.
 - The board you're on has a check mark, and the default board says **Default**. Hover over a row, or move to it with the arrow keys, and **Set as default** appears.
 
 ![The Jira page with its board list open under TEST Sprint board: Recent, then the Test Chambers, Repulsion Gel and Core Systems projects with their boards, Find a board at the top, and TEST Sprint board checked and marked Default](../../../../assets/screenshots/jira-boards.webp)
 
 Each device remembers its own pick, so a phone and a desk can follow different boards. A device that hasn't picked one opens the default board. On a phone the list opens as a sheet from the bottom of the screen.
 
-Visor reads the board's columns from Jira again whenever you open it, and keeps how you mapped them. The first time you open a board, Visor guesses a stage for each of its columns. Change the guesses in Settings, Jira, under [Map the workflow](#map-the-workflow).
+Visor reads the board's columns from Jira again each time you open it, and keeps your mapping. The first time you open a board, Visor guesses a stage for each of its columns. Change the guesses in Settings, Jira, under [Map the workflow](#map-the-workflow).
 
 A board's backlog stays off the Jira page until you show it. **Backlog** in the board's toolbar shows or hides the column. While it's hidden, the chip says how many tickets it hides, counting those the board's filters match. Each device remembers the choice for each board. Visor uses the backlog Jira keeps for a Kanban board. Otherwise it takes a first column named Backlog, or a first column of To do statuses with another To do column after it. Search, Needs you, My tickets and intake still see its tickets.
 
@@ -62,7 +62,7 @@ Settings, Work, **Jira** shows how Visor reaches Jira and which board it follows
 - **Connection** shows the **Site** and the account Visor signs in as, both from the jira CLI's login, and whether it's **Connected**. Change them with `jira init`.
 - **Default board** is the board a device opens until it picks its own. Intake and Needs you follow it. Until you pick one, Visor uses a built-in board for a project keyed PROJ, with the statuses a new Jira project starts with: To Do, In Progress, In Review and Done. Changing it saves straight away, so save or discard other changes on the page first.
 - **Project keys Visor links** lists the projects whose ticket keys Visor recognizes: those on the default board and on any board you've opened.
-- **Refresh boards** reads the list of boards and every saved board's columns from Jira again. The line beside it says when that last happened. A board Jira doesn't answer for keeps the columns read before, and a notice names it. While the page has unsaved changes, save or discard them before refreshing.
+- **Refresh boards** reads the list of boards and every saved board's columns from Jira again. The line beside it says when that last happened. If Jira doesn't answer for a board, that board keeps the columns Visor read before, and a notice names it. While the page has unsaved changes, save or discard them before refreshing.
 
 ![Settings, Jira, with the site and Chell Johnson's account Connected, TEST Sprint board as the Default board, the project keys TEST, GEL and CORE, and Refresh boards](../../../../assets/screenshots/settings-jira.webp)
 
@@ -88,23 +88,23 @@ A status whose column is split across lanes shows its column name on its card.
 | Stopped   | Won't be done. Optional.                                                               |
 | Ignored   | Hidden from Visor's board, the sidebar and Needs you.                                  |
 
-Merged, Done and Stopped end the ticket: it leaves My tickets and its chat archives. Done and Stopped are optional, so an empty one reads **Not used**.
+Merged, Done and Stopped end the ticket. It leaves My tickets and its chat archives. Done and Stopped are optional, so an empty one reads **Not used**.
 
 Visor keeps the mapping by Jira status, so renaming a column or moving a status to another column keeps its lane. Two things get a warning:
 
 - **A new status** waits in **Not mapped**. Its tickets show on the board, but Visor won't act on them until you move it to a lane.
 - **A lane Visor needs with nothing in it** is highlighted, like Testing after its column left the board, or an empty Building, which leaves Jira intake nowhere to start tickets.
 
-Changes save with **Save changes**.
+**Save changes** saves your changes.
 
 ## Intake
 
-- Settings, Workflow, **Start assigned Jira tickets automatically**: new tickets assigned to you in the default board's Building statuses start on their own. Sub-tasks and epics never do, since a sub-task is part of its parent's work and an epic holds other work; start one by hand if you want a run for it. Turning it on asks first, and the switch saves at once. **Check Jira every** sets how often Visor looks, in seconds, and saves with **Save changes**. Changing either needs a restart.
-- Settings, Projects, **Jira tickets start in**: the project a ticket works in. A ticket can't start until one is chosen, and can change it until its worktree exists. Removing that project stops tickets starting, with "Choose the project Jira tickets start in, in Settings, before starting a ticket.", until you choose another.
+- Settings, Workflow, **Start assigned Jira tickets automatically**: new tickets assigned to you in the default board's Building statuses start on their own. Sub-tasks and epics never do, because a sub-task is part of its parent's work and an epic holds other work. Start one by hand if you want a run for it. Turning it on asks first, and the switch saves at once. **Check Jira every** sets how often Visor looks, in seconds, and saves with **Save changes**. Changing either needs a restart.
+- Settings, Projects, **Jira tickets start in**: the project a ticket works in. A ticket can't start until one is chosen, and can change it until its worktree exists. If you remove that project, tickets can't start until you choose another, and Visor says "Choose the project Jira tickets start in, in Settings, before starting a ticket."
 
 ## How tickets link
 
-A branch name or pull request title that holds a ticket key links that ticket, from its branch first, then its title. The key has to come from one of the projects in **Project keys Visor links**, written in capitals, like `TEST-412`. A branch can also start with a key in lowercase, after an optional prefix like `chell/`. When a chat or worktree links a ticket, Visor first checks that Jira has that issue; if Jira can't be reached, it waits and links nothing. With TEST, GEL and CORE linked:
+A branch name or pull request title that holds a ticket key links that ticket. Visor looks at the branch first, then the title. The key has to come from one of the projects in **Project keys Visor links**, written in capitals, like `TEST-412`. A branch can also start with a key in lowercase, after an optional prefix like `chell/`. When a chat or worktree links a ticket, Visor first checks that Jira has that issue. If it can't reach Jira, it waits and links nothing. With TEST, GEL and CORE linked:
 
 | Branch or title                                | Result                                            |
 | ---------------------------------------------- | ------------------------------------------------- |
@@ -118,9 +118,9 @@ A branch name or pull request title that holds a ticket key links that ticket, f
 
 ## Stages and statuses
 
-Visor's stages are its own: by default Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit. They don't change Jira on their way.
+Visor's stages are its own. By default they're Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit. Moving through them doesn't change Jira.
 
-- Agents can only move a ticket's status, by default at Publish and Babysit, once the pull request is up. They never comment on Jira or change anything else. Before Publish, a move is refused with "Jira changes wait for Publish: move the ticket once the pull request is up." In Settings, Workflow stages, **Jira tickets can move here** picks the stages where tickets move, and **Statuses tickets can move to** limits the statuses. See [workflow stages](/docs/settings/settings/#workflow-stages).
+- Agents can only move a ticket's status, by default at Publish and Babysit, once the pull request is up. They never comment on Jira or change anything else. Before Publish, Visor refuses a move with "Jira changes wait for Publish: move the ticket once the pull request is up." In Settings, Workflow stages, **Jira tickets can move here** picks the stages where tickets move, and **Statuses tickets can move to** limits the statuses. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - Needs you suggests the next move to you, like **Move to** your first Testing status when a ticket In review has every pull request approved and passing. Visor doesn't move it for you.
 - A conversation linked to a ticket archives itself when the ticket reaches a status the default board maps as Merged, Done or Stopped, or one Jira counts as done. Needs you and archiving follow the default board on every device, whichever board a device has open.
 
