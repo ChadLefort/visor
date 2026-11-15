@@ -50,7 +50,7 @@ const container = (name: string, cpu: number, memory: number, recv: number, sent
   sent,
 });
 
-/** The homelab's five systems, sized like the real ones. */
+/** Five invented systems, sized like a small home server fleet. */
 const DEMO_SYSTEMS: readonly DemoSystem[] = [
   {
     id: 'g1ad0s000000001',
