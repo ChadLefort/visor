@@ -11,14 +11,26 @@ import { BackgroundSettings } from './BackgroundSettings';
 
 const renderBackground = async (status: BackgroundStatus) => {
   const restarts: unknown[] = [];
+  const kept: unknown[] = [];
 
   const view = await renderWebComponent(<BackgroundSettings />, {
     desktop: fakeDesktopBridge({ restartBackend: (options) => restarts.push(options) }),
-    handleRequest: async (request) =>
-      new URL(request.url).pathname === '/api/background' ? Response.json(status) : undefined,
+    handleRequest: async (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/background') return Response.json(status);
+
+      if (pathname !== '/api/background/environment') return undefined;
+
+      const { keep } = (await request.json()) as { keep: boolean };
+
+      kept.push(keep);
+
+      return Response.json({ ...status, keepEnvironment: keep });
+    },
   });
 
-  return { ...view, restarts };
+  return { ...view, restarts, kept };
 };
 
 it('says by name what changed in the shell since the backend started, and restarts it', async () => {
@@ -60,4 +72,27 @@ it('says nothing about the shell when nothing changed', async () => {
 
   expect(await screen.findByText('Start Visor when you log in')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Restart backend' })).toBeNull();
+});
+
+it('turns off starting with the last environment, which only the Mac app offers', async () => {
+  const { user, kept } = await renderBackground({
+    available: true,
+    enabled: false,
+    keepEnvironment: true,
+  });
+
+  const toggle = await screen.findByRole('switch', {
+    name: /Start with the environment from the last launch/,
+  });
+
+  expect((toggle as HTMLInputElement).checked).toBe(true);
+  await user.click(toggle);
+  expect(kept).toEqual([false]);
+});
+
+it("doesn't offer the switch where there's no copy to keep", async () => {
+  await renderBackground({ available: true, enabled: false });
+
+  expect(await screen.findByText('Start Visor when you log in')).toBeTruthy();
+  expect(screen.queryByText('Start with the environment from the last launch')).toBeNull();
 });

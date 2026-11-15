@@ -359,7 +359,10 @@ const SECTION_LIST = [
     id: 'background',
     group: 'This Mac',
     title: 'Background',
-    settings: [{ id: 'background.login', label: 'Start Visor when you log in' }],
+    settings: [
+      { id: 'background.login', label: 'Start Visor when you log in' },
+      { id: 'background.environment', label: 'Start with the environment from the last launch' },
+    ],
     terms: ['login', 'backend'],
     visible: (place) => place.background,
   },

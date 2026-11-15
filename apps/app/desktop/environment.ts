@@ -134,33 +134,55 @@ export const launchEnvironment = (options: LaunchEnvironmentOptions) => {
 };
 
 /**
- * The launcher's one store, decided when first needed: none for a demo's throwaway profile, so a
- * demo neither reads nor forgets the owner's copy, whether it launches or stops its backend.
+ * The launcher's one store, decided when first needed: none for a demo's throwaway profile or when
+ * the owner turned the copy off, so then the launcher never opens the Keychain, whether it launches
+ * or stops its backend.
  */
 export const launcherStore = (
-  isDemo: () => Promise<unknown>,
+  skip: () => Promise<boolean>,
   open: () => SecretStore | undefined,
 ) => {
   let store: Promise<SecretStore | undefined> | undefined;
 
   const get = () =>
-    (store ??= (async () => ((await isDemo()) ? undefined : open()))().catch(() => undefined));
+    (store ??= (async () => ((await skip()) ? undefined : open()))().catch(() => undefined));
 
-  return { get, forget: async () => forgetEnvironmentCopy(await get()) };
+  return {
+    get,
+    /** Forgets the copy, or nothing without a store. */
+    forget: async () => {
+      const opened = await get();
+
+      return opened ? forgetEnvironmentCopy(opened) : undefined;
+    },
+  };
 };
+
+type Forget = () => Promise<{ forgotten: boolean; code?: string } | undefined>;
 
 /**
  * Stopping or restarting the backend forgets the copy, so the next backend reads the login shell
- * first: what the owner changed in their profile applies once it's stopped or restarted. A save
- * the launch still has to make finds the copy forgotten, and leaves it.
+ * first: what the owner changed in their profile applies once it's stopped or restarted. When this
+ * launch couldn't read the shell, the copy is the only environment that works, so it stays.
  */
 export const forgetOnStop = <Application extends { stopBackend: () => Promise<void> }>(
   application: Application,
-  forget: () => Promise<unknown>,
+  forget: Forget,
+  launched: () => Promise<LaunchEnvironment | undefined>,
+  warn: (message: string) => void = console.error,
 ): Application => ({
   ...application,
   stopBackend: async () => {
     await application.stopBackend();
-    await forget();
+
+    if ((await launched())?.shell) return;
+
+    const result = await forget();
+
+    // The launcher has no log of its own; a copy left behind is used by the next launch.
+    if (result && !result.forgotten)
+      warn(
+        `Visor couldn't forget its copy of the login environment in the Keychain${result.code ? ` (${result.code})` : ''}.`,
+      );
   },
 });

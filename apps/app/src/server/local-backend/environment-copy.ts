@@ -1,12 +1,15 @@
 import { dlopen, FFIType } from 'bun:ffi';
 import { resolve } from 'node:path';
 
+import { getLogger } from '@logtape/logtape';
 import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
 import * as z from 'zod';
 
 import { runningBundle } from '@/server/runtime/app-bundle';
 
 import type { VolatileParts } from './environment-changes';
+
+const logger = getLogger(['visor', 'backend', 'environment']);
 
 /** Where the copy is kept: one item, which `set` replaces. */
 export type SecretStore = {
@@ -19,8 +22,9 @@ export type SecretStore = {
  * made it, Visor's bundled Bun as its code signature names it, reads it without a dialog. Visor
  * ships the Bun that built it byte for byte, so that signature is also the owner's own Bun of the
  * same build (and, for a release Bun signs, any Bun its makers signed), and whatever runs under it.
- * That's no more than any program running as the owner gets by running the login shell itself. A
- * sandboxed agent can't reach the Keychain at all. The name carries Bun's build, so a new Bun gets
+ * Where the owner's profile asks before handing over a secret, like `op read` behind Touch ID, the
+ * copy holds the answer, which that Bun reads without asking; Settings, Background turns the copy
+ * off for an owner who relies on that prompt. A sandboxed agent can't reach the Keychain at all. The name carries Bun's build, so a new Bun gets
  * an item of its own rather than a dialog.
  */
 export const ENVIRONMENT_ITEM = {
@@ -130,11 +134,11 @@ const parseSaved = (text: string) => {
  */
 export const FORGOTTEN = '{"version":1,"forgotten":true}';
 
-// A Keychain that hasn't answered by then is treated as one that refused, and the launch reads the
-// login shell instead of waiting on it.
 const ANSWER_MS = 2000;
 
-const answer = async (store: SecretStore, timeoutMs: number) => {
+// A Keychain call that hasn't answered by then counts as one that refused, so a stalled securityd
+// can hold up neither a launch nor a stop.
+const inTime = async <T>(call: Promise<T>, timeoutMs = ANSWER_MS) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const late = new Promise<never>((_, reject) => {
@@ -145,7 +149,7 @@ const answer = async (store: SecretStore, timeoutMs: number) => {
   });
 
   try {
-    return await Promise.race([store.get(), late]);
+    return await Promise.race([call, late]);
   } finally {
     clearTimeout(timer);
   }
@@ -166,7 +170,7 @@ export const readEnvironmentCopy = async (
   let text: string | null;
 
   try {
-    text = await answer(store, timeoutMs);
+    text = await inTime(store.get(), timeoutMs);
   } catch (error) {
     return { text: undefined, result: { problem: 'unreadable', ...errorCode(error) } };
   }
@@ -216,7 +220,7 @@ export const saveEnvironmentCopy = async (
   if (text.length > LIMIT) return { problem: 'too large' };
 
   try {
-    if ((await answer(store, ANSWER_MS)) !== previous) return undefined;
+    if ((await inTime(store.get())) !== previous) return undefined;
 
     await store.set(text);
 
@@ -230,13 +234,17 @@ export const saveEnvironmentCopy = async (
  * Forgets the copy, as signing out and stopping or restarting the backend do, leaving only the
  * mark. A failure only leaves the copy there, for Keychain Access to remove.
  */
-export const forgetEnvironmentCopy = async (store: SecretStore | undefined) => {
-  try {
-    await store?.set(FORGOTTEN);
+export const forgetEnvironmentCopy = async (
+  store: SecretStore | undefined,
+): Promise<{ forgotten: boolean; code?: string }> => {
+  if (!store) return { forgotten: false };
 
-    return store !== undefined;
-  } catch {
-    return false;
+  try {
+    await inTime(store.set(FORGOTTEN));
+
+    return { forgotten: true };
+  } catch (error) {
+    return { forgotten: false, ...errorCode(error) };
   }
 };
 
@@ -244,14 +252,33 @@ export const forgetEnvironmentCopy = async (store: SecretStore | undefined) => {
 const bundledBun = (tools: string) => resolve(tools, '../../../MacOS/bun');
 
 /**
- * Signing out forgets the copy too, in the Mac app's own backend, which runs the Bun that made the
- * item. Anything else, like a backend from a checkout or a test an agent runs with the app's
+ * Whether this is the Mac app's own backend, which runs the Bun that made the item and so can
+ * forget it. Anything else, like a backend from a checkout or a test an agent runs with the app's
  * environment, leaves the Keychain alone.
  */
-export const forgetEnvironmentOnSignOut = (
-  bundle = runningBundle(),
-  executable = process.execPath,
-  forget: () => Promise<boolean> = () => forgetEnvironmentCopy(keychain()),
+export const runsAppBun = (bundle = runningBundle(), executable = process.execPath) =>
+  Boolean(bundle.tools && resolve(executable) === bundledBun(bundle.tools));
+
+/** Forgets the copy from the backend, as signing out and turning the copy off do. */
+export const forgetFromBackend = async (
+  forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
+    forgetEnvironmentCopy(keychain()),
+  here = runsAppBun(),
 ) => {
-  if (bundle.tools && resolve(executable) === bundledBun(bundle.tools)) void forget();
+  if (!here) return;
+
+  const { forgotten, code } = await forget();
+
+  if (!forgotten)
+    logger.warning(
+      "Visor couldn't forget its copy of the login environment in the Keychain.{code}",
+      {
+        code: code ? ` ${code}` : '',
+      },
+    );
+};
+
+/** Signing out forgets the copy too. */
+export const forgetEnvironmentOnSignOut = () => {
+  void forgetFromBackend();
 };

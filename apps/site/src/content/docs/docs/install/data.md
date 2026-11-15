@@ -32,7 +32,7 @@ Ordinary conversations run without a sandbox, so an agent can read your files li
 | `~/.agents/skills/`       | Skills, including the ones setup installs                    |
 | `~/.local/bin/visor`      | The `visor` link, if you chose **Use in Terminal too**       |
 
-On macOS the desktop app also keeps a copy of your shell environment, which can hold tokens, as one `dev.visor.desktop` item in your login keychain. It starts the backend with it while it reads your shell again. See [your shell environment](/docs/settings/desktop/#your-shell-environment) for how a change applies and how to remove it.
+On macOS the desktop app also keeps a copy of your shell environment, which can hold tokens, as one `dev.visor.desktop` item in your login keychain. It starts the backend with it while it reads your shell again. Settings, Background turns it off. See [your shell environment](/docs/settings/desktop/#your-shell-environment) for how a change applies and how to remove it.
 
 `PI_CODING_AGENT_DIR` moves Pi's folder. Visor stores no GitHub or Jira credentials: it uses your `gh` and `jira` logins, and a `JIRA_API_TOKEN` from your shell profile. See [where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live).
 

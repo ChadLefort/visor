@@ -227,6 +227,13 @@ test('a copy forgotten while the launch reads the shell stays forgotten', async 
   }
 });
 
+const stoppable = (calls: string[], raw: () => string | null) => ({
+  origin: 'http://127.0.0.1:3141',
+  stopBackend: async () => {
+    calls.push(`stopped with ${raw()}`);
+  },
+});
+
 test('stopping or restarting the backend forgets the copy, after the backend stops', async () => {
   const { store, raw, put } = memoryStore();
   const calls: string[] = [];
@@ -234,13 +241,9 @@ test('stopping or restarting the backend forgets the copy, after the backend sto
   put('a copy');
 
   const application = forgetOnStop(
-    {
-      origin: 'http://127.0.0.1:3141',
-      stopBackend: async () => {
-        calls.push(`stopped with ${raw()}`);
-      },
-    },
+    stoppable(calls, raw),
     () => forgetEnvironmentCopy(store),
+    async () => ({ from: 'last launch' }),
   );
 
   await application.stopBackend();
@@ -249,7 +252,41 @@ test('stopping or restarting the backend forgets the copy, after the backend sto
   expect(application.origin).toBe('http://127.0.0.1:3141');
 });
 
-test("a demo's launcher never opens the Keychain, to read the copy or to forget it", async () => {
+// Offline, a profile that times out would leave the next backend with no environment at all.
+test("a stop keeps the copy when this launch couldn't read the shell", async () => {
+  const { store, raw, put } = memoryStore();
+  const calls: string[] = [];
+
+  put('a copy');
+
+  await forgetOnStop(
+    stoppable(calls, raw),
+    () => forgetEnvironmentCopy(store),
+    async () => ({ from: 'last launch', shell: 'timed out' }),
+  ).stopBackend();
+
+  expect(calls).toEqual(['stopped with a copy']);
+  expect(raw()).toBe('a copy');
+});
+
+test('a forget the Keychain refuses says so with its code', async () => {
+  const { store, raw } = memoryStore('ERR_SECRETS_INTERACTION_NOT_ALLOWED');
+  const warnings: string[] = [];
+
+  await forgetOnStop(
+    stoppable([], raw),
+    () => forgetEnvironmentCopy(store),
+    async () => undefined,
+    (message) => warnings.push(message),
+  ).stopBackend();
+
+  expect(warnings).toEqual([
+    "Visor couldn't forget its copy of the login environment in the Keychain (ERR_SECRETS_INTERACTION_NOT_ALLOWED).",
+  ]);
+});
+
+// A demo's throwaway profile, or the copy turned off in Settings, Background.
+test('a launcher told to skip the Keychain never opens it, to read the copy or to forget it', async () => {
   const opened: string[] = [];
 
   const open = (): SecretStore => {
@@ -258,15 +295,23 @@ test("a demo's launcher never opens the Keychain, to read the copy or to forget 
     return memoryStore().store;
   };
 
-  const demo = launcherStore(async () => '/tmp/demo-home', open);
+  const skipped = launcherStore(async () => true, open);
 
-  expect(await demo.get()).toBeUndefined();
-  expect(await demo.forget()).toBe(false);
+  expect(await skipped.get()).toBeUndefined();
+  expect(await skipped.forget()).toBeUndefined();
   expect(opened).toEqual([]);
 
-  const owner = launcherStore(async () => undefined, open);
+  // Off, a launch waits for the login shell as it did before there was a copy.
+  const shell = loginShell(() => base);
+  const off = launch(await skipped.get(), shell);
+
+  shell.answer();
+  expect((await off.environment).HOME).toBe(home);
+  expect(await off.settled).toEqual({ from: 'login shell' });
+
+  const owner = launcherStore(async () => false, open);
 
   expect(await owner.get()).toBe(await owner.get());
-  expect(await owner.forget()).toBe(true);
+  expect(await owner.forget()).toEqual({ forgotten: true });
   expect(opened).toEqual(['keychain']);
 });

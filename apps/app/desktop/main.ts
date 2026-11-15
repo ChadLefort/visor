@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
 import { demoHome } from '../src/demo/desktop-home';
+import { readKeepEnvironment } from '../src/desktop/environment-setting';
 import type { DesktopWindowSetup } from '../src/desktop/host';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { keychain } from '../src/server/local-backend/environment-copy';
@@ -12,6 +13,7 @@ import {
   resolveOwnerHome,
 } from '../src/server/local-backend/owner-environment';
 import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
+import type { LaunchEnvironment } from '../src/server/runtime/launch-timing';
 import { startDesktopClient } from './client';
 import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 import { createLaunchClock } from './launch-clock';
@@ -30,12 +32,17 @@ const root = (async () =>
 void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
-const store = launcherStore(demoHome, keychain);
+
+// No Keychain for a demo's throwaway profile, or when the owner turned the copy off in Settings.
+const store = launcherStore(
+  async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
+  keychain,
+);
 
 // Awaited when the backend starts; one that fails leaves the login shell to its first process.
 let environment: Promise<NodeJS.ProcessEnv | undefined> | undefined;
-// Once the login shell, read behind the backend, has answered and the copy is kept.
-let environmentSettled: Promise<void> = Promise.resolve();
+// Once the login shell, read behind the backend, has answered and the copy is kept: how it went.
+let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
 
 /**
  * The backend's environment, only when no backend is running already: the copy the last launch
@@ -60,7 +67,14 @@ const readEnvironment = async (running: boolean) => {
     },
   });
 
-  environmentSettled = launch.settled.then(clock.environment, () => {});
+  environmentSettled = launch.settled.then(
+    (settled) => {
+      clock.environment(settled);
+
+      return settled;
+    },
+    () => undefined,
+  );
 
   return launch.environment;
 };
@@ -92,7 +106,7 @@ const startApplication = async (setup: DesktopWindowSetup) => {
     throw new Error('The backend answered at another address than the window opened for.');
   }
 
-  return forgetOnStop(application, store.forget);
+  return forgetOnStop(application, store.forget, () => environmentSettled);
 };
 
 const started = await startDesktop({

@@ -10,13 +10,48 @@ import { Switch } from 'react-aria-components';
 import { useDesktopRestart, useDesktopStop } from '@/web/commands/useDesktopMenu';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
-import { useBackground, useSetBackground } from '../background';
+import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
 
 // Names and reasons only, never a value.
 const noticeText = ({ changes, unread }: EnvironmentNotice) =>
   unread
     ? `Visor couldn't read your shell environment (${describeShellProblem(unread)}), so the backend runs with the one Visor read at an earlier launch. Fix your shell profile, then restart the backend.`
     : `Your shell environment changed since the backend started (${changes ? describeEnvironmentChanges(changes) : ''}). Restart the backend to apply it.`;
+
+/**
+ * Starting the backend from the environment the last launch read, kept in the Keychain, while the
+ * login shell is read behind it. Off, the app waits for the shell each time and keeps no copy.
+ */
+const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
+  const save = useSetKeepEnvironment();
+
+  return (
+    <Switch
+      className="switch"
+      isSelected={save.isPending ? save.variables : keep}
+      isDisabled={save.isPending}
+      onChange={(next) =>
+        mutateWithRetry(
+          save.mutate,
+          next,
+          `Couldn't turn ${next ? 'on' : 'off'} starting with the last environment`,
+        )
+      }
+      data-setting-field
+      data-setting-id="background.environment"
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Start with the environment from the last launch</strong>
+        <span>
+          The backend starts at once with a copy of your shell environment kept in the Keychain, and
+          reads your shell behind it. Turn this off if your shell profile asks before giving a
+          secret: the copy holds the answer.
+        </span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
+};
 
 /**
  * Starting the backend at login, so crons, Discord and other devices reach this computer before
@@ -69,6 +104,9 @@ export const BackgroundSettings: FC = () => {
         </span>
         <span className="switch-track" aria-hidden="true" />
       </Switch>
+      {background.data.keepEnvironment !== undefined && (
+        <KeepEnvironmentSwitch keep={background.data.keepEnvironment} />
+      )}
       <div className="settings-actions">
         {stop && (
           <Button className="button button-secondary" onPress={stop}>

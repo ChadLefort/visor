@@ -3,10 +3,11 @@ import { expect, test } from 'bun:test';
 import {
   ENVIRONMENT_ITEM,
   forgetEnvironmentCopy,
-  forgetEnvironmentOnSignOut,
+  forgetFromBackend,
   FORGOTTEN,
   keychain,
   readEnvironmentCopy,
+  runsAppBun,
   saveEnvironmentCopy,
 } from './environment-copy';
 import { memoryStore } from './environment-copy.fixture';
@@ -36,11 +37,11 @@ test('keeps the environment for the next launch, reads it back, and forgets it',
     await saveEnvironmentCopy(store, expected.home, { environment, moving }, null),
   ).toBeUndefined();
   expect(await read(store, expected)).toEqual({ environment, moving });
-  expect(await forgetEnvironmentCopy(store)).toBe(true);
+  expect(await forgetEnvironmentCopy(store)).toEqual({ forgotten: true });
   // Only a mark is left, with nothing of the environment in it.
   expect(raw()).toBe(FORGOTTEN);
   expect(await readEnvironmentCopy(store, expected)).toEqual({ text: FORGOTTEN });
-  expect(await forgetEnvironmentCopy(undefined)).toBe(false);
+  expect(await forgetEnvironmentCopy(undefined)).toEqual({ forgotten: false });
 });
 
 // Signing out or stopping the backend while a launch reads the shell forgets the copy first.
@@ -137,7 +138,10 @@ test('a Keychain that refuses says only its code, never its message', async () =
     problem: 'not saved',
     code: 'ERR_SECRETS_INTERACTION_NOT_ALLOWED',
   });
-  expect(await forgetEnvironmentCopy(store)).toBe(false);
+  expect(await forgetEnvironmentCopy(store)).toEqual({
+    forgotten: false,
+    code: 'ERR_SECRETS_INTERACTION_NOT_ALLOWED',
+  });
 
   const odd = memoryStore('lowercase secret-in-code');
 
@@ -176,21 +180,37 @@ test("Linux reads the login shell each launch, and the item is Visor's own", () 
   expect(ENVIRONMENT_ITEM.name).toBe(`login environment, Bun ${Bun.revision.slice(0, 12)}`);
 });
 
-test("signing out forgets the copy only in the app's own backend, run by its own Bun", () => {
-  const forgot: string[] = [];
+test("only the app's own backend, run by its own Bun, forgets the copy", async () => {
   const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
 
-  const signOut = (bundle: { tools?: string }, executable: string) =>
-    forgetEnvironmentOnSignOut(bundle, executable, async () => {
-      forgot.push(executable);
-
-      return true;
-    });
-
-  signOut({ tools }, '/Applications/Visor.app/Contents/MacOS/bun');
+  expect(runsAppBun({ tools }, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(true);
   // A checkout's backend, and a test an agent runs with the app's environment.
-  signOut({}, '/Applications/Visor.app/Contents/MacOS/bun');
-  signOut({ tools }, '/Users/owner/.bun/bin/bun');
+  expect(runsAppBun({}, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(false);
+  expect(runsAppBun({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
 
-  expect(forgot).toEqual(['/Applications/Visor.app/Contents/MacOS/bun']);
+  // As signing out and turning the copy off in Settings do.
+  const { store, raw, put } = memoryStore();
+
+  put('a copy');
+  await forgetFromBackend(() => forgetEnvironmentCopy(store), false);
+  expect(raw()).toBe('a copy');
+  await forgetFromBackend(() => forgetEnvironmentCopy(store), true);
+  expect(raw()).toBe(FORGOTTEN);
+});
+
+// A stalled securityd can't hold up a stop.
+test("a forget the Keychain doesn't answer in time gives up with a code", async () => {
+  const stalled = memoryStore();
+  const set = stalled.store.set;
+
+  stalled.store.set = (value) =>
+    new Promise((resolve) => setTimeout(() => resolve(set(value)), 5000));
+
+  const started = performance.now();
+
+  expect(await forgetEnvironmentCopy(stalled.store)).toEqual({
+    forgotten: false,
+    code: 'TIMED_OUT',
+  });
+  expect(performance.now() - started).toBeLessThan(3000);
 });
