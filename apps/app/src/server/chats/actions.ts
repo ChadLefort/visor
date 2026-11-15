@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { type NewChatInput, NewChatSchema } from '@visor/shared/chats';
+import { type ItemLinks, type NewChatInput, NewChatSchema } from '@visor/shared/chats';
 import type { HandOff } from '@visor/shared/hand-offs';
 import type { MentionInstance } from '@visor/shared/mentions';
 import { PlanningSourceSchema } from '@visor/shared/planning';
@@ -7,7 +7,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { agentMentionNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
-import type { ChatOrigin, Ticket } from '@visor/shared/types';
+import type { ChatOrigin } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { HandOffs } from '@/server/chats/hand-offs';
@@ -125,13 +125,26 @@ const placeOf = async (
   };
 };
 
+/** A chat to start, with what Visor tells the model after its first message and the page hides. */
+type StartingChat = NewChatInput & { asides?: string[] };
+
+// The agent reads these links after the first message; the item shows them from the start.
+const linkedContext = ({ linkedTicket, pullRequest }: ItemLinks) => [
+  ...(linkedTicket ? [ticketContext(linkedTicket)] : []),
+  ...(pullRequest ? [pullContext(pullRequest.url)] : []),
+];
+
 // The note takes the hand-offs, which start once the chat exists.
 const firstMessage = async (
   options: ChatActionOptions,
   content: string,
-  input: Pick<NewChatInput, 'folder' | 'mentions' | 'fileMentions' | 'context'>,
+  input: Pick<
+    StartingChat,
+    'folder' | 'mentions' | 'fileMentions' | 'context' | 'asides' | 'links'
+  >,
 ) => {
   const settings = await options.settings();
+  const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
 
   const definitions = mentionAgentDefinitions(
     await loadAgentCatalog({ workspace: input.folder }, settings.agentsRoot),
@@ -145,7 +158,12 @@ const firstMessage = async (
       agentMentionNote(
         text,
         definitions,
-        { handOffs, ...input.mentions, ...(input.context ? { context: input.context } : {}) },
+        {
+          handOffs,
+          ...input.mentions,
+          ...(input.context ? { context: input.context } : {}),
+          ...(asides.length ? { asides } : {}),
+        },
         {
           instances: options.mentionInstances?.() ?? [],
           files: input.fileMentions?.map(({ path }) => path),
@@ -154,20 +172,11 @@ const firstMessage = async (
   };
 };
 
-// Visor reads these links in the first message; the item shows them from the start.
-const linkedContext = (
-  linkedTicket: Ticket['linkedTicket'] | null,
-  pullRequest: Ticket['pullRequest'] | null,
-) =>
-  [linkedTicket && ticketContext(linkedTicket), pullRequest && pullContext(pullRequest.url)].filter(
-    Boolean,
-  );
-
 /** Starts a chat for the owner, an agent, Discord or a cron. */
 export const createChatStarter =
   (options: ChatActionOptions) =>
   async (
-    { content: raw, links = {}, planningSource, ...input }: NewChatInput,
+    { content: raw, planningSource, ...input }: StartingChat,
     owner = options.owner,
     origin?: ChatOrigin,
     limits: ChatLimits = {},
@@ -178,14 +187,11 @@ export const createChatStarter =
     const planning = planningLink(options, planningSource, owner, limits);
     const content = raw.trim();
     const summary = chatTitle(content);
-    const { linkedTicket, pullRequest } = normalizedLinks(links);
+    const { linkedTicket, pullRequest } = normalizedLinks(input.links ?? {});
 
     const place = await placeOf(options, input);
 
-    const withFiles = await firstMessage(options, content, {
-      ...input,
-      folder: place.sourceRepo,
-    });
+    const withFiles = await firstMessage(options, content, { ...input, folder: place.sourceRepo });
 
     const { handOff } = input;
     const { handOffs } = options;
@@ -197,7 +203,7 @@ export const createChatStarter =
         kind: 'chat',
         summary,
         // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
-        description: [withFiles.text, ...linkedContext(linkedTicket, pullRequest)].join('\n\n'),
+        description: withFiles.text,
         sendNote: withFiles.note(),
         ...place,
         images: input.images ?? [],

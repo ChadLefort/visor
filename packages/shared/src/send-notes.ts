@@ -70,6 +70,11 @@ export const SendNoteSchema = z.object({
   delegate: z.optional(z.object({ agent: z.optional(z.string()), assignment: z.string() })),
   /** What the chat was started with as background, like a side chat's parent conversation. */
   context: z.optional(z.string()),
+  /**
+   * What Visor tells the model about this message, like a stage that isn't approved yet. The model
+   * reads each right after the message; the page shows only what was sent.
+   */
+  asides: z.optional(z.array(z.string())),
 });
 
 export type SendNote = z.infer<typeof SendNoteSchema>;
@@ -107,6 +112,7 @@ export const withSendNote = (
     definitions = [],
     delegate,
     context,
+    asides = [],
   }: SendNote,
 ) => {
   const lines = [
@@ -127,6 +133,7 @@ export const withSendNote = (
 
   return [
     text,
+    ...asides,
     lines.length ? `${NOTE}\n${lines.join('\n')}` : '',
     context ? `${CONTEXT}\n${context}` : '',
   ]

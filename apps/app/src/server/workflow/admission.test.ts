@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
@@ -17,9 +18,10 @@ import { readTicketState } from '@/server/conversations/tickets';
 import { createPlanningActions } from '@/server/planning/actions';
 import { createPlanningContext } from '@/server/planning/context';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
+import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '@/server/workspaces/managed';
 
-import { BoardDoc, ItemDoc, requireItem } from './documents';
+import { BoardDoc, ItemDoc, requireItem, type StoredItem, userText } from './documents';
 import { createEngine } from './engine';
 import { createSendNow } from './send-now';
 
@@ -396,6 +398,58 @@ test('an admission link runs once in the commit that creates the item, and a ref
   ]);
 });
 
+// What the model was last asked with, as text, and the owner's last message as the transcript has it.
+const lastExchange = async (
+  f: Awaited<ReturnType<typeof fixture>>,
+  key: string,
+  requests: TranscriptContext[],
+) => {
+  const conversation = await f.engine.conversationFor(key);
+
+  await conversation.waitForIdle(context);
+
+  const request = requests.at(-1)?.messages.findLast(({ role }) => role === 'user');
+
+  const { messages } = await conversation.commit(
+    (tx) => readTranscript(tx, conversation.id),
+    context,
+  );
+
+  return {
+    model: request?.role === 'user' ? userText(request.content) : undefined,
+    shown: messages.findLast(({ role }) => role === 'user')?.text,
+  };
+};
+
+// A chat whose first turn is done, set to `change` as a later state would leave it.
+const settledChat = async (
+  f: Awaited<ReturnType<typeof fixture>>,
+  change: (item: StoredItem) => void,
+) => {
+  const key = `chat-${randomUUID()}`;
+  const requests: TranscriptContext[] = [];
+
+  f.faux.setResponses(
+    Array.from({ length: 2 }, () => (request: TranscriptContext) => {
+      requests.push(request);
+
+      return fauxAssistantMessage('Noted.');
+    }),
+  );
+
+  await f.engine.admit(
+    { key, source: 'local', kind: 'chat', summary: 'Notes', description: 'Start.' },
+    owner,
+  );
+
+  const conversation = await f.engine.conversationFor(key);
+
+  await conversation.waitForIdle(context);
+  await conversation.commit(async (tx) => change(await requireItem(tx, conversation.id)), context);
+
+  return { key, requests };
+};
+
 test("a reply whose worktree services don't start still goes in, and tells the agent", async () => {
   const f = await fixture({
     startServices: async () => {
@@ -403,31 +457,36 @@ test("a reply whose worktree services don't start still goes in, and tells the a
     },
   });
 
-  const key = `chat-${randomUUID()}`;
-
-  f.faux.setResponses([fauxAssistantMessage('Started.'), fauxAssistantMessage('Noted.')]);
-
-  const chat = await f.engine.admit(
-    { key, source: 'local', kind: 'chat', summary: 'Services', description: 'Start.' },
-    owner,
-  );
-
-  const conversation = await f.engine.conversationFor(key);
-
-  await conversation.waitForIdle(context);
-  await conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
+  const { key, requests } = await settledChat(f, (item) => {
     item.workspace = f.folder;
     item.status = 'stopped';
-  }, context);
+  });
 
-  await f.engine.message(chat.key, 'Carry on.', 'followUp', 'reply-1');
-  await conversation.waitForIdle(context);
+  await f.engine.message(key, 'Carry on (when you can).', 'followUp', 'reply-1');
 
-  const sent = (await conversation.context(context)).messages.filter(({ role }) => role === 'user');
+  expect(await lastExchange(f, key, requests)).toEqual({
+    model:
+      "Carry on (when you can).\n\n(The worktree's dev services didn't start again: Docker is not running. Don't rely on them; tell the owner if the work needs them.)",
+    shown: 'Carry on (when you can).',
+  });
+});
 
-  expect(JSON.stringify(sent.at(-1)?.content)).toContain(
-    "The worktree's dev services didn't start again: Docker is not running.",
-  );
+test('a reply while a stage waits for approval tells the agent not to start it, and shows as typed', async () => {
+  const f = await fixture();
+
+  const { key, requests } = await settledChat(f, (item) => {
+    item.status = 'approval';
+    item.stage = 'implement';
+  });
+
+  await f.engine.message(key, 'What would you change?', 'followUp', 'reply-1', undefined, {
+    asides: ['(Asked Friday.)'],
+  });
+
+  // The engine's note follows the sender's own, right after the message.
+  expect(await lastExchange(f, key, requests)).toEqual({
+    model:
+      'What would you change?\n\n(Asked Friday.)\n\n(The implement stage is not approved yet. Answer without starting it.)',
+    shown: 'What would you change?',
+  });
 });

@@ -103,6 +103,23 @@ test('new sends without outcomes preserve note-like user text literally', () => 
   }
 });
 
+test("asides follow the message for the model, and the page keeps the owner's own parentheses", () => {
+  const text = [
+    'Fix it (the login form).',
+    fileContext([{ path: 'app.ts', content: 'const x = 1;' }]),
+  ].join('\n\n');
+
+  const note = { asides: ['(The implement stage is not approved yet.)'], handOffs: [started] };
+
+  expect(withSendNote(text, note)).toStartWith(
+    `${text}\n\n(The implement stage is not approved yet.)\n\nVisor did this as the message was sent:\n`,
+  );
+  expect(readSendMessage(withSendNote(text, note), sendEntry(text, note))).toEqual({
+    text,
+    sendOutcome: { ids: [started.id] },
+  });
+});
+
 test('legacy notes with attached files remain readable and malformed notes stay literal', () => {
   const text = [
     withSendNote('Read @app.ts', { handOffs: [started] }),

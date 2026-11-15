@@ -248,11 +248,11 @@ const handOffKey = (caller: LinkMember, request: LinkedChatRequest) => {
   return `chat-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
 };
 
-// The chat's first message: the brief, then where it came from and where its answer goes. The
-// answer is the report, shown there word for word, so a summary written for that conversation
-// would only say it twice.
-const briefFrom = (caller: LinkMember, { prompt, origin }: LinkedChatRequest) =>
-  `${prompt}\n\n${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
+// What the agent reads after the brief: where it came from and where its answer goes. The answer
+// is the report, shown there word for word, so a summary written for that conversation would only
+// say it twice. The chat shows the brief alone, with where it came from in its header.
+const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
+  `${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
 
 const names = (list: readonly string[]) =>
   list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
@@ -370,7 +370,12 @@ export const createLinkedChats = ({
     const folder = request.repository ? await projectFor(request.repository) : undefined;
 
     const chat: Ticket = await start(
-      { content: briefFrom(caller, request), mode: 'folder', ...(folder ? { folder } : {}) },
+      {
+        content: request.prompt,
+        asides: [briefFrom(caller, request)],
+        mode: 'folder',
+        ...(folder ? { folder } : {}),
+      },
       {
         ...(request.guarded ? { guarded: true } : {}),
         ...(request.sandboxed ? { sandboxed: true } : {}),

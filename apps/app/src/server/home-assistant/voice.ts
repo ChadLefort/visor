@@ -51,13 +51,16 @@ export type VoiceRequest = { text: string };
 /** `listen` keeps the microphone open for the answer to a question, without the wake word. */
 type VoiceReply = { speech: string; listen: boolean };
 
+/** A request as the chat shows it, and what the model reads after it, like when it was asked. */
+export type HeardRequest = { text: string; asides: string[] };
+
 export type VoiceOptions = FeatureContext & {
   /** Starts the day's Home Assistant chat under `key` with the first request. */
-  startChat: (key: string, text: string, day: string) => Promise<unknown>;
+  startChat: (key: string, request: HeardRequest, day: string) => Promise<unknown>;
   /** `steer` reaches a chat mid-turn, for a request the frame sent to a chat of its own. */
   message: (
     chat: string,
-    content: string,
+    request: HeardRequest,
     requestId: string,
     mode?: 'followUp' | 'steer',
   ) => Promise<unknown>;
@@ -74,7 +77,7 @@ export type VoiceOptions = FeatureContext & {
  * A request with when it was asked, "Friday, November 13, 2026, 1:42 AM", since the model has no
  * clock: without it, "what time is it" or "remind me tomorrow" starts with a command to find out.
  */
-const withAskedTime = (text: string, at: number, timeZone: string) => {
+const withAskedTime = (text: string, at: number, timeZone: string): HeardRequest => {
   const date = new Date(at).toLocaleDateString('en-US', {
     timeZone,
     weekday: 'long',
@@ -87,7 +90,7 @@ const withAskedTime = (text: string, at: number, timeZone: string) => {
     .toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
     .replace(/\s/g, ' ');
 
-  return `${text}\n\n(Asked ${date}, ${time}.)`;
+  return { text, asides: [`(Asked ${date}, ${time}.)`] };
 };
 
 const linkDay = (options: Pick<VoiceOptions, 'root' | 'context'>, day: string, chat: string) =>
@@ -164,7 +167,7 @@ export const createVoice = (options: VoiceOptions) => {
 
   // The followed chat takes the request while it can still be read; a reply that asks again keeps
   // following it, since the satellite listens for the answer.
-  const sendFollowed = async (text: string, asked: string) => {
+  const sendFollowed = async (request: HeardRequest, asked: string) => {
     const chat = following && following.until > now() ? following.chat : undefined;
 
     following = undefined;
@@ -173,15 +176,15 @@ export const createVoice = (options: VoiceOptions) => {
 
     if (!chat || !turn) return undefined;
 
-    await askOnSurface(options, chat, asked, () => options.message(chat, text, asked, 'steer'));
+    await askOnSurface(options, chat, asked, () => options.message(chat, request, asked, 'steer'));
 
     return { chat, after: turn.messages.at(-1)?.id, followed: true };
   };
 
   // A chat removed in the app can't be read anymore, so the day starts a new one.
   const send = async (heard: string, asked: string) => {
-    const text = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
-    const followed = await sendFollowed(text, asked);
+    const request = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
+    const followed = await sendFollowed(request, asked);
 
     if (followed) return followed;
 
@@ -190,7 +193,7 @@ export const createVoice = (options: VoiceOptions) => {
     const turn = known ? await options.readTurn(known).catch(() => undefined) : undefined;
 
     if (known && turn) {
-      await askOnSurface(options, known, asked, () => options.message(known, text, asked));
+      await askOnSurface(options, known, asked, () => options.message(known, request, asked));
 
       return { chat: known, after: turn.messages.at(-1)?.id, followed: false };
     }
@@ -199,7 +202,7 @@ export const createVoice = (options: VoiceOptions) => {
 
     // Linked so later requests the same day find this chat.
     await linkDay(options, day, chat);
-    await askOnSurface(options, chat, asked, () => options.startChat(chat, text, day));
+    await askOnSurface(options, chat, asked, () => options.startChat(chat, request, day));
 
     return { chat, after: undefined, followed: false };
   };

@@ -31,9 +31,12 @@ import { repositoryIdentity } from './repository-identity';
  */
 export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
 
-/** Starts a chat as the app's owner would, marked as started by Visor, on a chosen model if any. */
+/**
+ * Starts a chat as the app's owner would, marked as started by Visor, on a chosen model if any.
+ * `asides` are for the model after the first message, which the page shows without them.
+ */
 export type StartChat = (
-  input: Record<string, unknown>,
+  input: Record<string, unknown> & { asides?: string[] },
   limits: ChatLimits,
   model?: ModelChoice,
   key?: string,

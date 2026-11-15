@@ -512,3 +512,33 @@ test('a run that can run on no model fails with why, before any chat starts', as
   ).rejects.toThrow("Didn't run");
   expect(admit).not.toHaveBeenCalled();
 });
+
+test("a run's note on who sent it is for the model; the chat shows the prompt", async () => {
+  const plain = { ...cron, context: undefined, script: undefined };
+  const { start, admit } = fixture();
+
+  expect(await start(plain, 'chat-new', { at: cron.createdAt })).toEqual({ status: 'started' });
+  expect(admit.mock.calls[0]?.[0]).toMatchObject({
+    description: 'Summarize the latest notes.',
+    sendNote: {
+      asides: [
+        'This chat was started by the "Review linked notes" cron. Nobody is watching it live, so finish with the result as your final reply.',
+      ],
+    },
+  });
+
+  const continued = fixture(undefined, { status: 'waiting', messages: [] });
+
+  await continued.start(plain, 'chat-one', { at: cron.createdAt, follow: true });
+  expect(continued.message.mock.calls[0]?.slice(1)).toEqual([
+    'Summarize the latest notes.',
+    'followUp',
+    `cron:${cron.id}:${cron.createdAt}`,
+    [],
+    {
+      asides: [
+        'The "Review linked notes" cron sent this message. Nobody is watching it live, so finish with the result as your final reply.',
+      ],
+    },
+  ]);
+});
