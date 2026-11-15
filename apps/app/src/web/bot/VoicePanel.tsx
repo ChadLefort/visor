@@ -16,6 +16,7 @@ import {
 } from 'react-aria-components';
 
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { useRememberedHeights, useRememberHeights } from '@/web/shared/remembered-heights';
 import {
   useSaveListen,
   useSaveVoice,
@@ -172,40 +173,63 @@ const SpeechSetup: FC<{ status: SpeechStatus }> = ({ status }) => {
 };
 
 // The voice picker and the Listen switch as they land, their fixed words for real. The voice's
-// description and its first-time download note are bones.
-const VoiceSkeleton: FC = () => (
-  <>
-    <div className="bot-card voice-option" {...skeleton('Loading voices')}>
-      <div className="voice-about">
-        <div className="field voice-picker">
-          <span className="field-label">Visor speaks as</span>
-          <Bone height="var(--control-height)" className="bone-field" />
+// description and its first-time download note are bones. Under them, the card on what speech
+// still needs, when it showed last time, as tall.
+const VoiceSkeleton: FC = () => {
+  const [setup] = useRememberedHeights('bot:voice-setup') ?? [];
+
+  return (
+    <>
+      <div className="bot-card voice-option" {...skeleton('Loading voices')}>
+        <div className="voice-about">
+          <div className="field voice-picker">
+            <span className="field-label">Visor speaks as</span>
+            <Bone height="var(--control-height)" className="bone-field" />
+          </div>
+          <span className="skeleton-stack">
+            <Bone width="62%" />
+            <Bone width="40%" className="bot-phone-line" />
+          </span>
+          <span className="voice-download skeleton-stack">
+            <Bone width="34%" />
+            <Bone width="30%" className="bot-phone-line" />
+          </span>
         </div>
-        <span className="skeleton-stack">
-          <Bone width="62%" />
-          <Bone width="40%" className="bot-phone-line" />
-        </span>
-        <span className="voice-download skeleton-stack">
-          <Bone width="34%" />
-          <Bone width="30%" className="bot-phone-line" />
+        <Bone width={78} height={23} className="bone-box" />
+      </div>
+      <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
+        <span className="switch voice-fast">
+          <ListenLabel />
+          <Bone width={36} height={20} />
         </span>
       </div>
-      <Bone width={78} height={23} className="bone-box" />
-    </div>
-    <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
-      <span className="switch voice-fast">
-        <ListenLabel />
-        <Bone width={36} height={20} />
-      </span>
-    </div>
-  </>
-);
+      {setup ? (
+        <div
+          className="bot-card voice-setup"
+          aria-hidden="true"
+          data-skeleton
+          style={{ blockSize: setup }}
+        >
+          <h3>Finish setting up speech</h3>
+          <span className="skeleton-stack">
+            <Bone width="80%" />
+            <Bone width="40%" />
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+};
 
 export const VoicePanel: FC = () => {
   const speech = useSpeech();
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+
+  // Whether speech still needs setting up, and how tall that card is, for the next skeleton.
+  useRememberHeights('bot:voice-setup', speech.data ? panel : null, { items: '.voice-setup' });
 
   return (
-    <section className="bot-panel" aria-labelledby="voice-title">
+    <section ref={setPanel} className="bot-panel" aria-labelledby="voice-title">
       <header className="bot-panel-heading">
         <div>
           <h2 id="voice-title">Voice</h2>

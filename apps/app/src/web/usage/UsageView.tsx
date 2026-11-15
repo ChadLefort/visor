@@ -6,14 +6,21 @@ import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
 import { hc } from 'hono/client';
-import type { FC } from 'react';
+import { type FC, useEffect, useState } from 'react';
 import { Meter } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 import type { ModelsApp } from '@/server/models/route';
 import { formatPercent, limitReset, windowLabel } from '@/web/runs/statusline/account-limit-format';
 import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
 import { usageColor } from '@/web/runs/statusline/color';
+import {
+  heightOf,
+  useRememberedHeights,
+  useRememberHeights,
+} from '@/web/shared/remembered-heights';
 
 import './assets/usage.css';
 
@@ -46,8 +53,54 @@ const WindowBone = ({ index }: { index: number }) => (
   </div>
 );
 
-const UsageCardSkeleton = ({ index, windows }: { index: number; windows: number }) => (
-  <li className="usage-card limits-dialog" style={wave(index * 3)}>
+type CardShape = { windows: number; banked: boolean };
+
+const isCardShape = (value: unknown): value is CardShape =>
+  hasFields<CardShape>(value, {
+    windows: (field) => Number.isInteger(field) && Number(field) >= 0,
+    banked: isBoolean,
+  });
+
+// Each provider's card as it last showed on this device: its windows, and the banked resets line
+// under them when the account had some. Before it has shown here, the usual two accounts.
+const usageShape = persistedStore<{ cards: CardShape[] }>({
+  key: 'visor:usage:shape',
+  defaults: {
+    cards: [
+      { windows: 3, banked: false },
+      { windows: 2, banked: false },
+    ],
+  },
+  accept: (value): value is { cards: CardShape[] } =>
+    hasFields<{ cards: CardShape[] }>(value, {
+      cards: (field) => Array.isArray(field) && field.every(isCardShape),
+    }),
+});
+
+/** Keeps the cards' shapes once the usage has been read, for the next visit's skeleton. */
+const useRememberCards = (providers: ProviderUsageSnapshot[], reading: boolean) => {
+  const shape = reading
+    ? undefined
+    : JSON.stringify(
+        providers.map(({ account }) => ({
+          windows: account?.limits.length ?? 0,
+          banked: Boolean(account?.banked),
+        })),
+      );
+
+  useEffect(() => {
+    if (shape === undefined || shape === JSON.stringify(usageShape.getState().cards)) return;
+
+    const cards: unknown = JSON.parse(shape);
+
+    if (Array.isArray(cards) && cards.every(isCardShape)) usageShape.setState({ cards });
+  }, [shape]);
+};
+
+type UsageCardSkeletonProps = CardShape & { index: number; height?: { blockSize: number } };
+
+const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeletonProps) => (
+  <li className="usage-card limits-dialog" style={{ ...wave(index * 3), ...height }}>
     <h2>
       <Bone width={18} height={18} className="bone-round" />
       <Bone width={index ? 70 : 90} />
@@ -58,6 +111,11 @@ const UsageCardSkeleton = ({ index, windows }: { index: number; windows: number 
           <WindowBone key={window} index={window} />
         ))}
       </div>
+      {banked && (
+        <p className="limits-banked">
+          <Bone width={240} />
+        </p>
+      )}
     </section>
     <p className="limits-updated">
       <Bone width={110} />
@@ -151,33 +209,52 @@ const useProviderUsage = () => {
   return { usage, providers, reading, refresh };
 };
 
-// The limit closest to running out, which nearly every signed-in account has, then the cards.
-const UsageSkeleton: FC = () => (
-  <>
-    <section className="usage-tightest" {...skeleton('Reading usage')}>
-      <h2>
-        <Bone width={18} height={18} className="bone-round" />
-        <Bone width="9em" />
-      </h2>
-      <p className="usage-tightest-reset">
-        <Bone width="9em" />
-      </p>
-      <div className="usage-tightest-meter">
-        <strong>
-          <Bone width="2.4em" />
-        </strong>
-        <div className="limits-window-track" />
-      </div>
-    </section>
-    <ul className="usage-cards" aria-hidden="true" data-skeleton="">
-      <UsageCardSkeleton index={0} windows={3} />
-      <UsageCardSkeleton index={1} windows={2} />
-    </ul>
-  </>
-);
+// The limit closest to running out, which nearly every signed-in account has, then the cards as
+// they last showed here.
+const UsageSkeleton: FC = () => {
+  const cards = useStore(usageShape, (state) => state.cards);
+  // On a phone a card's lines can wrap, which these keep.
+  const heights = useRememberedHeights('usage:cards');
+
+  return (
+    <>
+      <section className="usage-tightest" {...skeleton('Reading usage')}>
+        <h2>
+          <Bone width={18} height={18} className="bone-round" />
+          <Bone width="9em" />
+        </h2>
+        <p className="usage-tightest-reset">
+          <Bone width="9em" />
+        </p>
+        <div className="usage-tightest-meter">
+          <strong>
+            <Bone width="2.4em" />
+          </strong>
+          <div className="limits-window-track" />
+        </div>
+      </section>
+      <ul className="usage-cards" aria-hidden="true" data-skeleton="">
+        {cards.map((card, index) => (
+          <UsageCardSkeleton
+            key={index}
+            index={index}
+            {...card}
+            height={heightOf(heights, index)}
+          />
+        ))}
+      </ul>
+    </>
+  );
+};
 
 export const UsageView: FC = () => {
   const { usage, providers, reading, refresh } = useProviderUsage();
+
+  const [cards, setCards] = useState<HTMLUListElement | null>(null);
+
+  useRememberCards(providers, reading);
+  // Only once read: while it reads, the list is empty.
+  useRememberHeights('usage:cards', reading ? null : cards);
 
   const tightest = tightestLimit(providers);
 
@@ -204,7 +281,7 @@ export const UsageView: FC = () => {
         </ErrorNotice>
       )}
       {tightest && <TightestLimit {...tightest} />}
-      <ul className="usage-cards">
+      <ul ref={setCards} className="usage-cards">
         {providers.map((item) => (
           <li key={item.providerId} className="usage-card limits-dialog">
             <AccountLimitsContent usage={item} unavailableReason="" />
