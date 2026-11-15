@@ -376,101 +376,71 @@ const PAGES: PageDefinition[] = [
 ];
 
 /**
- * The most layout shift each page may show at the wide, laptop and phone sizes, whatever the
- * baseline holds: what it showed when the group began, with a quarter to spare. The workspace's
- * pages also allow for the sidebar's lists landing in either order, which moves them by up to 0.018
- * wide and 0.057 on a laptop. A change that stops a page shifting lowers its line here.
+ * The most layout shift each page may show on a first visit and on a return visit, at the wide,
+ * laptop and phone sizes, whatever the baseline holds: the worst the sweep measured, with a margin
+ * of 15% or 0.005, and never under 0.015, which Chrome's scoring of the sidebar's lists landing can
+ * reach. A return visit, which finds the shapes the app remembered, should move nothing. A first
+ * visit keeps a few leftovers that only a remembered shape fixes: a phone's composer that opens for a
+ * usage warning (new chat, project) and a path that wraps over several lines (settings projects). A
+ * change that stops a page shifting lowers its line here.
  */
 type Sized = [wide: number, laptop: number, phone: number];
 
 const BUDGETS: Record<string, Record<Visit, Sized>> = {
-  'new chat': { first: [0.05, 0.13, 0.13], return: [0.05, 0.13, 0.13] },
-  chat: { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  ticket: { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  development: { first: [0.03, 0.07, 0.1], return: [0.03, 0.07, 0.1] },
-  board: { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'jira board': { first: [0.05, 0.14, 0.02], return: [0.05, 0.14, 0.02] },
-  'jira search': { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'jira issue': { first: [0.05, 0.07, 0.02], return: [0.05, 0.07, 0.02] },
-  github: { first: [0.05, 0.14, 0.02], return: [0.05, 0.14, 0.02] },
-  'github review': { first: [0.05, 0.07, 0.02], return: [0.05, 0.07, 0.02] },
-  'github all': { first: [0.03, 0.14, 0.02], return: [0.03, 0.14, 0.02] },
-  'github actions': { first: [0.03, 0.07, 0.02], return: [0.03, 0.07, 0.02] },
-  'github deploy': { first: [0.05, 0.14, 0.03], return: [0.05, 0.14, 0.03] },
-  'github pull request': {
-    first: [0.03, 0.13, 0.01],
-    return: [0.03, 0.13, 0.01],
-  },
-  'github actions run': {
-    first: [0.03, 0.08, 0.04],
-    return: [0.03, 0.08, 0.04],
-  },
-  projects: { first: [0.03, 0.07, 0.02], return: [0.03, 0.07, 0.02] },
-  project: { first: [0.05, 0.13, 0.22], return: [0.05, 0.13, 0.22] },
-  'project edit': { first: [0.05, 0.07, 0.01], return: [0.05, 0.07, 0.01] },
-  code: { first: [0.02, 0.06, 0.01], return: [0.02, 0.06, 0.01] },
-  'to-dos': { first: [0.05, 0.07, 0.01], return: [0.05, 0.07, 0.01] },
-  calendar: { first: [0.05, 0.07, 0.01], return: [0.05, 0.07, 0.01] },
-  usage: { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'bot crons': { first: [0.03, 0.07, 0.04], return: [0.03, 0.07, 0.04] },
-  'bot heartbeat': { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'bot memory': { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'bot persona': { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  'bot connectors': { first: [0.03, 0.14, 0.01], return: [0.03, 0.14, 0.01] },
-  'bot voice': { first: [0.05, 0.07, 0.01], return: [0.05, 0.07, 0.01] },
-  servers: { first: [0.05, 0.13, 0.02], return: [0.05, 0.13, 0.02] },
-  server: { first: [0.03, 0.07, 0.01], return: [0.03, 0.07, 0.01] },
-  settings: { first: [0.02, 0.02, 0.02], return: [0.02, 0.02, 0.02] },
-  'settings account': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings appearance': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings sidebar': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings keyboard': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings notifications': {
-    first: [0.04, 0.12, 0.29],
-    return: [0.04, 0.12, 0.29],
-  },
-  'settings devices': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings frame': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings models': { first: [0.02, 0.04, 0.03], return: [0.02, 0.04, 0.03] },
-  'settings image-generation': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings instructions': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings tools': { first: [0.18, 0.36, 0.38], return: [0.18, 0.36, 0.38] },
-  'settings workflow': { first: [0.02, 0.04, 0.1], return: [0.02, 0.04, 0.1] },
-  'settings stages': { first: [0.08, 0.17, 0.01], return: [0.08, 0.17, 0.01] },
-  'settings projects': { first: [0.03, 0.07, 0.2], return: [0.03, 0.07, 0.2] },
-  'settings editor': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings browser': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings browser-extension': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings jira': { first: [0.03, 0.06, 0.23], return: [0.03, 0.06, 0.23] },
-  'settings github': { first: [0.02, 0.02, 0.01], return: [0.02, 0.02, 0.01] },
-  'settings calendars': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings instances': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'settings advanced': {
-    first: [0.02, 0.02, 0.01],
-    return: [0.02, 0.02, 0.01],
-  },
-  'frame screens': { first: [0.02, 0.02, 0.02], return: [0.02, 0.02, 0.02] },
+  'new chat': { first: [0.015, 0.015, 0.107], return: [0.015, 0.015, 0.015] },
+  chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  development: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  board: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira board': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira search': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'jira issue': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  github: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github review': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github all': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github actions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github deploy': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github pull request': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'github actions run': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  projects: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  project: { first: [0.015, 0.015, 0.186], return: [0.015, 0.015, 0.015] },
+  'project edit': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  code: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'to-dos': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  calendar: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  usage: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot crons': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot heartbeat': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot memory': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot persona': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot connectors': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot voice': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  servers: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  server: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  settings: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings account': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings appearance': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings sidebar': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings keyboard': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings notifications': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings devices': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings frame': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings models': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings image-generation': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings instructions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings tools': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings workflow': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings stages': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings projects': { first: [0.015, 0.015, 0.095], return: [0.015, 0.015, 0.015] },
+  'settings editor': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings browser': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings browser-extension': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings jira': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings github': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings calendars': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings instances': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'settings advanced': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'frame screens': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
 };
 
 const sized = ([wide, laptop, phone]: Sized): Budget => ({
