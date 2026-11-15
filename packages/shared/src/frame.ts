@@ -223,9 +223,28 @@ export const FrameWorkSchema = z.object({
 });
 
 /**
- * A chat's latest messages for the frame's read-only view: what the owner said and Visor's answers
- * as their markdown, which the frame draws, without tools, code blocks or anything that looks like
- * a secret.
+ * The frame's icons a linked instance's badge may show: the machines', which are Lucide's. The
+ * systems' logos aren't, so those badges show the name's first letter, as one without an icon does.
+ */
+export const FRAME_INSTANCE_GLYPHS = ['laptop', 'monitor', 'server', 'house', 'cloud'] as const;
+
+// As instances' colors are; not imported from there, which would bring URL parsing the frame lacks.
+const hexColor = z.string().check(z.regex(/^#[\da-f]{6}$/i));
+
+/** A linked instance as its badge shows it: its color, the text on it and its icon. */
+export const FrameInstanceSchema = z.object({
+  name: text,
+  color: hexColor,
+  ink: hexColor,
+  icon: z.optional(z.enum(FRAME_INSTANCE_GLYPHS)),
+});
+
+export type FrameInstance = z.infer<typeof FrameInstanceSchema>;
+
+/**
+ * A chat's latest messages for the frame's read-only view: what the owner said, Visor's answers and
+ * linked instances' reports as their markdown, which the frame draws, without tools, code blocks or
+ * anything that looks like a secret.
  */
 export const FrameChatSchema = z.object({
   title: text,
@@ -238,6 +257,11 @@ export const FrameChatSchema = z.object({
         id,
         from: z.enum(['owner', 'visor']),
         text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)),
+        /**
+         * The linked instance whose report this is, drawn under its own name and badge. A report is
+         * `visor` as well, so a frame from before reports reads it as one of Visor's answers.
+         */
+        instance: z.optional(FrameInstanceSchema),
       }),
     )
     .check(z.maxLength(FRAME_LIMITS.chatMessages)),

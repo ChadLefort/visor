@@ -1,6 +1,8 @@
 package com.visor.frame.data
 
+import com.visor.frame.generated.FrameGlyphs
 import com.visor.frame.generated.FrameIcons
+import com.visor.frame.theme.Tokens
 
 /*
  * The stream's sections, as packages/shared/src/frame.ts defines them, read from each event's JSON.
@@ -71,11 +73,15 @@ data class Work(
   val chat: String? = null,
 )
 
-/** A chat's latest messages, read-only: what the owner said and Visor's answers. */
+/** A chat's latest messages, read-only: what the owner said, Visor's answers and linked instances' reports. */
 /** A chat read only; [on] names the linked instance it's on, whose chats voice can't answer. */
 data class Chat(val title: String, val running: Boolean, val messages: List<ChatMessage>, val on: String? = null)
 
-data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String)
+/** A message; [instance] is the linked instance whose report it is, drawn under its own badge. */
+data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String, val instance: ChatInstance? = null)
+
+/** A linked instance's badge: its [color] with [ink] on it, and its [icon] when the frame has it, else its name's first letter. */
+data class ChatInstance(val name: String, val color: Int, val ink: Int, val icon: String?)
 
 data class Today(
   val weather: Weather?,
@@ -339,11 +345,19 @@ object Sections {
     Chat(
       title = j.string("title"),
       running = j.boolean("running"),
-      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.string("text")) },
+      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.string("text"), it.objOrNull("instance")?.let(::chatInstance)) },
       on = j.stringOrNull("on"),
     )
   } catch (e: BadSection) {
     null
+  }
+
+  // A badge that doesn't read leaves the report as one of Visor's answers rather than losing it.
+  private fun chatInstance(j: JsonFields): ChatInstance? {
+    val name = j.stringOrNull("name")?.takeIf { it.isNotBlank() } ?: return null
+    val color = j.stringOrNull("color")?.let(Tokens::parse) ?: return null
+    val ink = j.stringOrNull("ink")?.let(Tokens::parse) ?: return null
+    return ChatInstance(name, color, ink, j.stringOrNull("icon")?.takeIf { it in FrameGlyphs.SHAPES })
   }
 
   /** A section's data from its event, or null when it isn't valid. */

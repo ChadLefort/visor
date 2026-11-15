@@ -16,8 +16,10 @@ import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
 import com.visor.frame.logic.Qr
+import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.FaceSpan
 import com.visor.frame.ui.GroundSpan
+import com.visor.frame.ui.IconView
 import com.visor.frame.ui.LeadSpan
 import com.visor.frame.ui.LinkSpan
 import com.visor.frame.ui.MarkdownText
@@ -27,6 +29,7 @@ import com.visor.frame.ui.ReplyView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -122,6 +125,40 @@ class TodayDetailsTest {
     tapDescribed("Stop listening")
     Device.waitOff("the stop") { paths().any { it.endsWith("/stop") } }
     waitFor("the bar again") { text("Read only here") != null }
+  }
+
+  @Test
+  fun aLinkedInstancesReportShowsUnderItsNameAndBadgeInEachTheme() {
+    tapDescribed("Porch lights at sunset")
+    val report = { text { it.startsWith("Yes. With the porch lights at 80%") } }
+    waitFor("the report") { report() != null && text("GLaDOS") != null }
+    Device.settle()
+    onMain {
+      val words = report() ?: error("no report")
+      val name = text("GLaDOS") ?: error("no name")
+      val question = text("@glados can the porch camera still see the steps then?") ?: error("no question")
+      fun at(view: View) = IntArray(2).also(view::getLocationOnScreen)
+      // In its place after the question that asked, as the instance's own message: its name over its
+      // words, and its badge, the server icon in the badge's ink, to their left.
+      assertTrue("after the question", at(words)[1] > at(question)[1] + question.height)
+      assertTrue("name over the words", at(name)[1] + name.height <= at(words)[1])
+      val badge = (name.parent.parent as android.view.ViewGroup).getChildAt(0)
+      assertTrue("badge to the left", at(badge)[0] + badge.width <= at(words)[0])
+      val icon = Device.views(badge).filterIsInstance<IconView>().single()
+      assertEquals("server" to 0xff1b1f24.toInt(), icon.name to icon.color)
+      assertTrue("inside the screen", at(words)[0] + words.width <= 1280)
+    }
+    // The app's link to the chat on GLaDOS isn't there: the frame opens nothing.
+    assertNull(onMain { text { it.contains("Open it on") } })
+    assertEquals(emptyList<String>(), targetsFit())
+    capture("chat-report-one-dark")
+    for (theme in listOf("github-light", "dracula")) {
+      Fake.theme(theme)
+      val color = Tokens.parse(Fake.section("theme").getJSONObject("tokens").getString("text")) ?: 0
+      waitFor("the name in $theme") { text("GLaDOS")?.currentTextColor == color }
+      capture("chat-report-$theme")
+    }
+    Fake.theme("one-dark")
   }
 
   @Test

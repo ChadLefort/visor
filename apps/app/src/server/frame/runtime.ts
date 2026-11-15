@@ -3,7 +3,8 @@ import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { FrameChat } from '@visor/shared/frame';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
-import type { LinkedNow } from '@visor/shared/link';
+import type { LinkedNow, LinkView } from '@visor/shared/link';
+import { mentionInstances } from '@visor/shared/mentions';
 import type { Message } from '@visor/shared/types';
 
 import { readActiveTheme, watchAppearance } from '@/server/appearance/appearance';
@@ -35,6 +36,7 @@ export type FrameApplication = {
   link: {
     linkedNow: () => Promise<LinkedNow>;
     frameChatOn: (url: string, key: string) => Promise<FrameChat | undefined>;
+    view: () => LinkView;
   };
   /** Archived conversations, a page at a time, which the dashboard leaves out. */
   archived: (query: ArchivedQuery) => Promise<ArchivedPage>;
@@ -79,6 +81,7 @@ export const openFrame = (
     linkedChat: (url, key) => app.link.frameChatOn(url, key),
     archived: async (keys) => (await app.archived({ keys, limit: keys.length })).items,
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
+    instances: () => mentionInstances(app.link.view()),
     timeZone: machineTimeZone,
     theme: {
       read: () => readActiveTheme(app.context),

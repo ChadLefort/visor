@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -12,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.visor.frame.Actions
 import com.visor.frame.data.Chat
+import com.visor.frame.data.ChatInstance
 import com.visor.frame.data.ChatMessage
 import com.visor.frame.data.Event
 import com.visor.frame.data.Phase
@@ -251,7 +253,7 @@ class ItemModal(
 
 /**
  * A chat Today lists, read-only: the owner's messages in bubbles on the right, Visor's beside its
- * mark, read again every few seconds while it shows, and in place of a composer a bar that starts
+ * mark and linked instances' reports under their names and badges, read again every few seconds while it shows, and in place of a composer a bar that starts
  * a voice satellite listening, whose request goes to this chat.
  */
 class ChatDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
@@ -260,7 +262,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   private val linkCard = LinkCard(ui)
   // Each message's row, made once from its words (a reply's from its markdown, parsed once): a
   // poll that brings a new message makes its row, and the rest go back as they were.
-  private val rows = HashMap<String, Pair<String, View>>()
+  private val rows = HashMap<String, Pair<ChatMessage, View>>()
   private val header = DetailHeader(ui, onBack, "Back to Today")
   private val working = ui.row(8f)
   private val list = ui.column(22f)
@@ -511,10 +513,42 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   }
 
   private fun rowOf(message: ChatMessage): View {
-    rows[message.id]?.let { (text, row) -> if (text == message.text) return row }
-    val row = if (message.fromOwner) owner(message.text) else visor(message.text)
-    rows[message.id] = message.text to row
+    rows[message.id]?.let { (shown, row) -> if (shown == message) return row }
+    val instance = message.instance
+    val row = when {
+      message.fromOwner -> owner(message.text)
+      instance != null -> report(message.text, instance)
+      else -> visor(message.text)
+    }
+    rows[message.id] = message to row
     return row
+  }
+
+  /** A linked instance's report, as the app shows it: its badge where Visor's mark goes, its name over its words. */
+  private fun report(text: String, instance: ChatInstance): View {
+    val row = ui.row(14f, center = false)
+    row.addView(badge(instance), ui.linear(ui.px(36), ui.px(36)))
+    val words = ui.column(4f)
+    words.addView(ui.text(16f, "text", 600).apply { this.text = instance.name }, ui.linear(ui.wrap(), ui.wrap()))
+    words.addView(ReplyView(ui, Markdown.parse(text), ::openLink), ui.linear(ui.wrap(), ui.wrap()))
+    row.addView(words, ui.linear(ui.wrap(), ui.wrap()))
+    return row
+  }
+
+  /** The instance's icon, or its name's first letter, on its color, in the same colors in every theme. */
+  private fun badge(instance: ChatInstance): View {
+    val badge = ui.layer()
+    badge.background = ui.shape(instance.color, 8f)
+    val mark = instance.icon?.let { name -> IconView(ui.context, name, ui.pxf(22f)).apply { color = instance.ink } }
+      ?: TextView(ui.context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, ui.textSize(18f))
+        typeface = ui.font(600)
+        includeFontPadding = false
+        setTextColor(instance.ink)
+        text = instance.name.substring(0, instance.name.offsetByCodePoints(0, 1)).uppercase()
+      }
+    badge.addView(mark, ui.frame(ui.wrap(), ui.wrap(), Gravity.CENTER))
+    return badge
   }
 
   private fun visor(text: String): View {

@@ -1,4 +1,4 @@
-import type { FrameChat } from '@visor/shared/frame';
+import type { FrameChat, FrameInstance } from '@visor/shared/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { FrameRequestError } from '../data/api';
@@ -121,6 +121,46 @@ const Mark = ({ size = 36 }: { size?: number }) => (
   </span>
 );
 
+/**
+ * A linked instance's mark beside its report, as the app's badge: its icon, or its name's first
+ * letter, on its color.
+ */
+const Badge = ({ instance }: { instance: FrameInstance }) => (
+  <span
+    className="chat-badge"
+    style={{ background: instance.color, color: instance.ink }}
+    aria-hidden="true"
+  >
+    {instance.icon ? <Icon name={instance.icon} size={22} /> : [...instance.name][0]?.toUpperCase()}
+  </span>
+);
+
+type Message = FrameChat['messages'][number];
+
+// The owner's on the right; Visor's answers beside its mark and a linked instance's report under its
+// name and badge, on the left.
+const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink }) => {
+  if (message.from === 'owner') return <li className="chat-owner">{message.text}</li>;
+
+  if (!message.instance)
+    return (
+      <li className="chat-visor">
+        <Mark />
+        <Reply text={message.text} onLink={onLink} />
+      </li>
+    );
+
+  return (
+    <li className="chat-visor">
+      <Badge instance={message.instance} />
+      <div>
+        <strong className="chat-from">{message.instance.name}</strong>
+        <Reply text={message.text} onLink={onLink} />
+      </div>
+    </li>
+  );
+};
+
 const Messages = ({
   chat,
   listening,
@@ -140,18 +180,9 @@ const Messages = ({
 
   return (
     <ol ref={list} className="chat-messages" role="log" aria-label="Conversation">
-      {chat.messages.map((message) =>
-        message.from === 'owner' ? (
-          <li key={message.id} className="chat-owner">
-            {message.text}
-          </li>
-        ) : (
-          <li key={message.id} className="chat-visor">
-            <Mark />
-            <Reply text={message.text} onLink={onLink} />
-          </li>
-        ),
-      )}
+      {chat.messages.map((message) => (
+        <MessageRow key={message.id} message={message} onLink={onLink} />
+      ))}
       {!chat.messages.length && <li className="chat-quiet">No messages yet.</li>}
       {listening && <li className="chat-owner is-listening">Listening…</li>}
     </ol>
@@ -234,8 +265,8 @@ const ChatFoot = ({
 };
 
 /**
- * A chat Today lists, read-only: its latest messages, the owner's in bubbles on the right and
- * Visor's, with their markdown, beside its mark, and a bar that starts a voice satellite listening,
+ * A chat Today lists, read-only: its latest messages, the owner's in bubbles on the right, Visor's,
+ * with their markdown, beside its mark and linked instances' reports under their badges, and a bar that starts a voice satellite listening,
  * whose request goes to this chat rather than the day's Home Assistant chat.
  */
 export const ChatDetail = ({
