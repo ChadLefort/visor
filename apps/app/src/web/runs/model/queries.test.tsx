@@ -27,7 +27,7 @@ const wheatley: ModelOption = { ...glados, id: 'wheatley', name: 'Wheatley' };
 const catalog = (models: ModelOption[], favorites: string[]): ModelCatalog => ({
   models,
   workspace: { path: null, branch: null },
-  preferences: { profile: 'personal', favorites, filter: 'unrestricted' },
+  preferences: { favorites },
 });
 
 // The chat's star requests, each held until the test answers it.
@@ -106,6 +106,10 @@ it('stars at once, and once saved writes the favorites into each list by its own
   const { user, backend, queryClient, shown } = renderStars();
 
   queryClient.setQueryData(modelCatalogKey('PROJ-2'), catalog([wheatley], []));
+  queryClient.setQueryData(modelCatalogKey('PROJ-3'), {
+    ...catalog([wheatley], []),
+    hidden: [glados],
+  });
   await user.click(screen.getByRole('button', { name: 'Star GLaDOS' }));
 
   expect(shown()).toBe('aperture/glados');
@@ -121,6 +125,11 @@ it('stars at once, and once saved writes the favorites into each list by its own
   expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('PROJ-2'))).toEqual(
     catalog([wheatley], []),
   );
+  // One that leaves it out, though a chat there still uses it, keeps its star.
+  expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('PROJ-3'))).toEqual({
+    ...catalog([wheatley], ['aperture/glados']),
+    hidden: [glados],
+  });
   expect(backend.reads).toBe(0);
 });
 

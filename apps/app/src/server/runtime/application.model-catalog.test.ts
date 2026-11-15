@@ -7,12 +7,12 @@ import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { pickerPreferencesFromSettings } from '@/server/models/settings/model-preferences';
 import { createSettingsRepository } from '@/server/settings/repository';
 import { parseSettings } from '@/server/settings/settings';
+import { createMemorySettings } from '@/server/settings/settings.fixture';
 
 import type { Application } from './application';
-import { createFixtureModels, openFixtureApplication, seedProjects } from './application.fixture';
+import { openFixtureApplication, seedProjects } from './application.fixture';
 import { loadConfig } from './config.fixture';
 
 const model = {
@@ -27,10 +27,7 @@ const openMetadataApp = async (models = [model]) => {
   const owner = await createAuthFixture();
   const repository = await createSettingsRepository(owner.store);
 
-  const readSettingsCatalog = mock(async () => ({
-    models,
-    preferences: { ...pickerPreferencesFromSettings(undefined), profile: 'work' as const },
-  }));
+  const readSettingsCatalog = mock(async () => ({ models }));
 
   const createRuntime = mock(async (): Promise<never> => {
     throw new Error('No live runtime');
@@ -67,17 +64,14 @@ it('keeps both favorites when two are starred at the same time', async () => {
       }),
     ]);
 
-    expect(await repository.favorites.read('work')).toEqual([
-      { key: 'fixture/known', favorite: true },
-      { key: 'fixture/other', favorite: true },
-    ]);
+    expect(await repository.favorites.read()).toEqual(['fixture/known', 'fixture/other']);
   } finally {
     await app.close();
     await owner.close();
   }
 });
 
-it('discovers only on explicit settings catalog reads without models and persists global profile favorites independently of settings revisions', async () => {
+it('discovers only on explicit settings catalog reads without models and keeps favorites apart from settings revisions', async () => {
   const { owner, repository, app, readSettingsCatalog, createRuntime, readGlobalSettings } =
     await openMetadataApp();
 
@@ -91,7 +85,7 @@ it('discovers only on explicit settings catalog reads without models and persist
 
     expect(catalog.availability).toBe('known');
     expect(catalog.models).toEqual([model]);
-    expect(catalog.preferences?.profile).toBe('work');
+    expect(catalog.preferences).toEqual({ favorites: [] });
 
     const favorite = await app.models.setSettingsModelFavorite({
       provider: 'fixture',
@@ -103,10 +97,7 @@ it('discovers only on explicit settings catalog reads without models and persist
     expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([
       'fixture/known',
     ]);
-    expect(await repository.favorites.read('work')).toEqual([
-      { key: 'fixture/known', favorite: true },
-    ]);
-    expect(await repository.favorites.read('personal')).toEqual([]);
+    expect(await repository.favorites.read()).toEqual(['fixture/known']);
     expect(await repository.read()).toEqual(before);
     await expect(
       app.models.setSettingsModelFavorite({
@@ -137,32 +128,42 @@ it('discovers only on explicit settings catalog reads without models and persist
   }
 });
 
-it('keeps explicit empty Pi filters empty and retries failed metadata reads without models', async () => {
+it('leaves out the models the owner left out and retries failed metadata reads without models', async () => {
   let attempts = 0;
+  const config = loadConfig();
+  const settings = createMemorySettings(config);
+
+  await settings.chosenModels.write({ fixture: ['other'] });
 
   const app = await openFixtureApplication({
-    config: loadConfig(),
+    config,
     storage: new MemoryStorage(),
+    settings,
     modelOptions: {
       createRuntime: async () => Promise.reject(new Error('No live runtime')),
       readSettingsCatalog: async () => {
         if (++attempts === 1) throw new Error('Metadata unavailable');
 
-        return {
-          models: [model],
-          preferences: pickerPreferencesFromSettings({ includeModels: { fixture: [] } }),
-        };
+        return { models: [model, { ...model, id: 'other' }] };
       },
     },
   });
 
   try {
     await expect(app.models.modelsForSettings()).rejects.toThrow('Metadata unavailable');
-    expect((await app.models.modelsForSettings()).models).toEqual([]);
+    expect((await app.models.modelsForSettings()).models.map(({ id }) => id)).toEqual(['other']);
+    // A hidden model can still be starred, for when it shows again.
+    expect(
+      await app.models.setSettingsModelFavorite({
+        provider: 'fixture',
+        modelId: 'known',
+        favorite: true,
+      }),
+    ).toEqual({ favorites: ['fixture/known'] });
     await expect(
       app.models.setSettingsModelFavorite({
         provider: 'fixture',
-        modelId: 'known',
+        modelId: 'invented',
         favorite: true,
       }),
     ).rejects.toThrow('Only known');
@@ -172,35 +173,7 @@ it('keeps explicit empty Pi filters empty and retries failed metadata reads with
   }
 });
 
-it('does not bypass unavailable live Pi filters with an unrestricted metadata catalog', async () => {
-  const readSettingsCatalog = mock(async () => ({
-    models: [model],
-    preferences: pickerPreferencesFromSettings(undefined),
-  }));
-
-  const app = await openFixtureApplication({
-    config: loadConfig({}),
-    storage: new MemoryStorage(),
-    modelOptions: {
-      ...createFixtureModels().options,
-      readPickerPreferences: () => {
-        throw new Error('Fixture malformed picker filter');
-      },
-      readSettingsCatalog,
-    },
-  });
-
-  try {
-    await expect(app.models.modelsForSettings()).rejects.toThrow(
-      'picker preferences are unavailable',
-    );
-    expect(readSettingsCatalog).not.toHaveBeenCalled();
-  } finally {
-    await app.close();
-  }
-});
-
-const openDefaultsApp = async () => {
+const openDefaultsApp = async (enabledModels?: string[]) => {
   const owner = await createAuthFixture();
   const repository = await createSettingsRepository(owner.store);
 
@@ -211,8 +184,17 @@ const openDefaultsApp = async () => {
   const first = fauxProvider({ provider: 'first', models: [{ id: 'a', reasoning: true }] });
   const second = fauxProvider({ provider: 'second', models: [{ id: 'b', reasoning: false }] });
 
+  // Known, but not signed in here.
+  const third = fauxProvider({ provider: 'third', models: [{ id: 'c' }, { id: 'd' }] });
+
   models.setProvider(first.provider);
   models.setProvider(second.provider);
+  models.setProvider({
+    ...third.provider,
+    auth: {
+      apiKey: { name: 'Fixture key', check: async () => undefined, resolve: async () => undefined },
+    },
+  });
 
   const app = await openFixtureApplication({
     config: loadConfig({}),
@@ -224,6 +206,7 @@ const openDefaultsApp = async () => {
         defaultProvider: 'first',
         defaultModel: 'a',
         defaultThinkingLevel: 'high',
+        enabledModels,
       }),
     },
     settings: repository,
@@ -307,6 +290,58 @@ it('applies saved model and thinking defaults only to future admissions, with Pi
     expect((await app.dashboard()).tickets).toHaveLength(4);
     expect(invalid.restartRequired).toBe(false);
     expect(() => parseSettings({ ...invalid.settings, thinkingLevel: 'turbo' })).toThrow();
+  } finally {
+    await app.close();
+    await owner.close();
+  }
+});
+
+it("starts the pickers from Pi's enabledModels until the owner chooses in Visor", async () => {
+  const { owner, repository, app } = await openDefaultsApp(['first/*', 'third/c']);
+  const listed = async () => (await app.models.availableModels()).models.map(({ id }) => id);
+
+  try {
+    expect(await listed()).toEqual(['a']);
+    expect(await app.models.modelVisibility()).toMatchObject({
+      models: [{ provider: 'first' }, { provider: 'second' }],
+      chosen: { first: ['a'], second: [], third: ['c'] },
+      source: 'pi',
+    });
+
+    // The first choice keeps what Pi's list chose for the other providers, even one not signed in
+    // yet, so it starts narrowed once it is.
+    expect(await app.models.setProviderModels({ provider: 'first', chosen: null })).toMatchObject({
+      chosen: { second: [], third: ['c'] },
+      source: 'visor',
+    });
+    expect(await listed()).toEqual(['a']);
+    await app.models.setProviderModels({ provider: 'second', chosen: null });
+    expect(await listed()).toEqual(['a', 'b']);
+    expect(await repository.chosenModels.read()).toEqual({ third: ['c'] });
+
+    await app.models.setProviderModels({ provider: 'first', chosen: [] });
+    await app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
+
+    const catalog = await app.models.availableModels();
+
+    expect(catalog.models.map(({ id }) => id)).toEqual(['b']);
+    expect(catalog.hidden?.map(({ id }) => id)).toEqual(['a']);
+    expect(catalog.preferences).toEqual({ favorites: ['second/b'] });
+    // A model left out can still run; the pickers only leave it out.
+    expect(catalog.runnable).toEqual(['first/a', 'second/b']);
+  } finally {
+    await app.close();
+    await owner.close();
+  }
+});
+
+it('offers every model with a working login, favorites first, before any choice', async () => {
+  const { owner, app } = await openDefaultsApp();
+
+  try {
+    expect(await app.models.modelVisibility()).toMatchObject({ chosen: {}, source: 'none' });
+    await app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true });
+    expect((await app.models.availableModels()).models.map(({ id }) => id)).toEqual(['b', 'a']);
   } finally {
     await app.close();
     await owner.close();

@@ -11,7 +11,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import type { FavoriteRepository } from '@/server/models/settings/favorites';
-import { pickerPreferencesFromSettings } from '@/server/models/settings/model-preferences';
 import { createSettingsRepository, type SettingsRepository } from '@/server/settings/repository';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 import { BoardDoc } from '@/server/workflow/documents';
@@ -115,19 +114,12 @@ const favoritesSetup = async () => {
   const favorites = (await createSettingsRepository(ownerFixture.store)).favorites;
   const { options, scripted } = fixture();
 
-  const preferences = {
-    ...pickerPreferencesFromSettings({ includeModels: { alpha: ['a', 'b'], beta: ['c'] } }),
-    favorites: ['alpha/a', 'unknown/retained'],
-  };
-
-  options.readPickerPreferences = () => preferences;
-
   const config = loadConfig({
     JIRA_WORKSPACE: tmpdir(),
     VISOR_DATABASE: ownerFixture.database,
   });
 
-  return { setup: { config, ownerFixture, options, favorites }, scripted, preferences };
+  return { setup: { config, ownerFixture, options, favorites }, scripted };
 };
 
 const openWithFavorites = async ({ config, ownerFixture, options, favorites }: FavoritesSetup) => {
@@ -160,32 +152,8 @@ const expectRejectedFavorites = async (app: Application) => {
   ).rejects.toThrow('existing favorite');
 };
 
-const expectReopenedFavorites = async (
-  setup: FavoritesSetup,
-  preferences: ReturnType<typeof pickerPreferencesFromSettings>,
-  scripted: ReturnType<typeof fixture>['scripted'],
-  calls: number,
-) => {
-  const reopened = await openWithFavorites(setup);
-
-  expect((await reopened.models.modelsForTicket('PROJ-1')).preferences?.favorites).toEqual([
-    'alpha/b',
-    'beta/c',
-  ]);
-  expect(scripted.state.callCount).toBe(calls);
-  await reopened.close();
-  setup.options.readPickerPreferences = () => ({ ...preferences, profile: 'work' });
-
-  const work = await openWithFavorites(setup);
-
-  expect((await work.models.modelsForTicket('PROJ-1')).preferences).toMatchObject({
-    profile: 'work',
-    favorites: ['alpha/a'],
-  });
-};
-
-test('filters exact credential-aware choices, imports favorites read-only, and persists serialized overrides without model requests', async () => {
-  const { setup, scripted, preferences } = await favoritesSetup();
+test('keeps favorites in Visor, serialized and without model requests, across a restart', async () => {
+  const { setup, scripted } = await favoritesSetup();
   const app = await openWithFavorites(setup);
 
   await app.jira.createTicket(input());
@@ -198,17 +166,12 @@ test('filters exact credential-aware choices, imports favorites read-only, and p
   const agent = await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
   const calls = scripted.state.callCount;
 
-  expect((await app.models.modelsForTicket('PROJ-1')).preferences).toEqual({
-    profile: 'personal',
-    favorites: ['alpha/a'],
-    filter: 'pi-model-switcher',
-  });
-  preferences.profile = 'work';
+  expect((await app.models.modelsForTicket('PROJ-1')).preferences).toEqual({ favorites: [] });
   await Promise.all([
+    app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'a', favorite: true }),
     app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'b', favorite: true }),
     app.models.setModelFavorite('PROJ-2', { provider: 'beta', modelId: 'c', favorite: true }),
   ]);
-  await app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'a', favorite: false });
 
   const answer = await app.models.setModelFavorite('PROJ-1', {
     provider: 'alpha',
@@ -216,8 +179,7 @@ test('filters exact credential-aware choices, imports favorites read-only, and p
     favorite: false,
   });
 
-  // The answer is the profile's favorites, kept or not by a list; each list shows its own.
-  expect(answer).toEqual({ favorites: ['unknown/retained', 'alpha/b', 'beta/c'] });
+  expect(answer).toEqual({ favorites: ['alpha/b', 'beta/c'] });
 
   const catalog = await app.models.modelsForTicket('PROJ-1');
 
@@ -227,22 +189,21 @@ test('filters exact credential-aware choices, imports favorites read-only, and p
     'alpha/a',
   ]);
   expect(catalog.preferences?.favorites).toEqual(['alpha/b', 'beta/c']);
-  expect(catalog.preferences?.profile).toBe('personal');
-  preferences.profile = 'personal';
   expect((await app.models.modelsForTicket('PROJ-2')).preferences).toEqual(catalog.preferences);
-  expect(preferences.favorites).toEqual(['alpha/a', 'unknown/retained']);
   expect(scripted.state.callCount).toBe(calls);
   expect((await app.harness.inspect(BACKGROUND_CONTEXT)).submissions).toEqual(before.submissions);
   expect(await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT)).toEqual(agent);
-  expect(await setup.favorites.read('personal')).toHaveLength(3);
-  await app.models.setModelFavorite('PROJ-1', {
-    provider: 'unknown',
-    modelId: 'retained',
-    favorite: false,
-  });
+  expect(await setup.favorites.read()).toEqual(['alpha/b', 'beta/c']);
   await expectRejectedFavorites(app);
   await app.close();
-  await expectReopenedFavorites(setup, preferences, scripted, calls);
+
+  const reopened = await openWithFavorites(setup);
+
+  expect((await reopened.models.modelsForTicket('PROJ-1')).preferences?.favorites).toEqual([
+    'alpha/b',
+    'beta/c',
+  ]);
+  expect(scripted.state.callCount).toBe(calls);
 });
 
 const openRepairApp = async (profile: OwnerFixture, settings: SettingsRepository) => {
@@ -266,10 +227,7 @@ const openRepairApp = async (profile: OwnerFixture, settings: SettingsRepository
 
         return createRuntime(options);
       },
-      readSettingsCatalog: async () => ({
-        models: [],
-        preferences: pickerPreferencesFromSettings(undefined),
-      }),
+      readSettingsCatalog: async () => ({ models: [] }),
     },
     settings,
   });
@@ -333,28 +291,36 @@ test('saved model repairs an unavailable startup default without restarting', as
   });
 });
 
-test('never broadens empty picker filters, rejects excluded favorite adds and mode mismatches, and ignores enabledModels', async () => {
+test('models left out leave the pickers while a chat on one keeps it and can star it', async () => {
   const { options } = fixture();
+  const config = loadConfig({ JIRA_WORKSPACE: tmpdir() });
+  const settings = createMemorySettings(config);
 
-  options.readGlobalSettings = () => ({
-    defaultProvider: 'alpha',
-    defaultModel: 'a',
-    modelSwitcher: { includeModels: { alpha: [], beta: [] } },
-  });
+  await settings.chosenModels.write({ alpha: ['b'], beta: [] });
 
   const app = await openApplication({
-    config: loadConfig({ JIRA_WORKSPACE: tmpdir() }),
+    config,
     storage: new MemoryStorage(),
     modelOptions: options,
+    settings,
   });
 
   cleanups.push(() => app.close());
   await app.jira.createTicket(input());
   await settled(app);
-  expect((await app.models.modelsForTicket('PROJ-1')).models).toEqual([]);
-  await expect(
-    app.models.setModelFavorite('PROJ-1', { provider: 'alpha', modelId: 'a', favorite: true }),
-  ).rejects.toThrow('included in the Pi model picker');
+
+  const catalog = await app.models.modelsForTicket('PROJ-1');
+
+  expect(catalog.models.map(({ id }) => id)).toEqual(['b']);
+  expect(catalog.hidden?.map(({ id }) => id)).toEqual(['a', 'c']);
+  expect(catalog.runnable).toContain('alpha/a');
+  expect(
+    await app.models.setModelFavorite('PROJ-1', {
+      provider: 'alpha',
+      modelId: 'a',
+      favorite: true,
+    }),
+  ).toEqual({ favorites: ['alpha/a'] });
   expect((await app.conversations.snapshot('PROJ-1')).agent.model.id).toBe('a');
 });
 
@@ -397,7 +363,6 @@ test('disabled execution never reads global picker data or queries usage without
         throw new Error('No live runtime');
       },
       readGlobalSettings: fail,
-      readPickerPreferences: fail,
       providerUsage: {
         transport: async () => {
           queries++;

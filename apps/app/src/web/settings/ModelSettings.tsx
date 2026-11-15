@@ -25,6 +25,7 @@ import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
 import { optionalText, type SettingsGroupProps } from './draft';
+import { PickerModels } from './PickerModels';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
 type DefaultModelProps = SettingsGroupProps & {
@@ -48,6 +49,7 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
       <ModelPicker
         context="defaults"
         models={catalog.data?.models ?? []}
+        hidden={catalog.data?.hidden}
         selected={selected}
         placeholder="Use default model"
         preferences={catalog.data?.preferences}
@@ -222,7 +224,8 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
 export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
   const catalog = useAvailableModelCatalog();
 
-  const registered = catalog.data?.models.find(
+  // The default can be a model the pickers leave out; it's still the one in use.
+  const registered = [...(catalog.data?.models ?? []), ...(catalog.data?.hidden ?? [])].find(
     (model) => model.provider === value.provider && model.id === value.model,
   );
 
@@ -239,16 +242,19 @@ export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disable
   const group = { value, onChange, disabled };
 
   return (
-    <fieldset className="settings-section">
-      <legend>Models</legend>
-      <p className="settings-section-description">For new tasks and chats.</p>
-      <div className="settings-model-controls">
-        <DefaultModel {...group} catalog={catalog} selected={selected} />
-        <ThinkingSelect {...group} registered={registered} pending={catalog.isPending} />
-      </div>
-      <FastMode value={value} disabled={disabled} />
-      <CacheSettings value={value} disabled={disabled} />
-      <CustomModelIds {...group} />
-    </fieldset>
+    <>
+      <fieldset className="settings-section">
+        <legend>Models</legend>
+        <p className="settings-section-description">For new tasks and chats.</p>
+        <div className="settings-model-controls">
+          <DefaultModel {...group} catalog={catalog} selected={selected} />
+          <ThinkingSelect {...group} registered={registered} pending={catalog.isPending} />
+        </div>
+        <FastMode value={value} disabled={disabled} />
+        <CacheSettings value={value} disabled={disabled} />
+        <CustomModelIds {...group} />
+      </fieldset>
+      <PickerModels />
+    </>
   );
 };

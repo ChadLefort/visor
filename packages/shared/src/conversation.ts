@@ -7,7 +7,7 @@ import { HandOffInputSchema, HandOffSchema } from './hand-offs';
 import { ImageAttachmentSchema, ImageAttachmentsSchema } from './images/attachments';
 import { MessageMentionsSchema } from './mentions';
 import { MAX_MESSAGE_LENGTH } from './messages';
-import { ModelPickerPreferencesSchema } from './models/model-preferences';
+import { ChosenModelsSchema, ModelPickerPreferencesSchema } from './models/model-preferences';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { ShellCommandSchema } from './shell-command';
 import { StageAgentProgressSchema } from './stage-agents';
@@ -71,22 +71,37 @@ export const ModelCatalogSchema = z
      */
     runnable: z.optional(z.array(z.string())),
     preferences: z.optional(ModelPickerPreferencesSchema),
+    /** The models the owner left out of the pickers, so one a chat still uses can show. */
+    hidden: z.optional(z.array(ModelOptionSchema)),
     workspace: z.object({
       path: z.nullable(z.string()),
       branch: z.nullable(z.string()),
       reason: z.optional(z.string()),
     }),
   })
-  // Favorites name models in the list.
+  // Favorites name models in the list, or ones it leaves out.
   .check(
-    z.refine(({ models, preferences }) =>
+    z.refine(({ models, hidden = [], preferences }) =>
       (preferences?.favorites ?? []).every((reference) =>
-        models.some((model) => reference === `${model.provider}/${model.id}`),
+        [...models, ...hidden].some((model) => reference === `${model.provider}/${model.id}`),
       ),
     ),
   );
 
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
+
+/** Every model with a working login here and which of them the pickers offer, for Settings. */
+export const ModelVisibilitySchema = z.object({
+  models: z.array(ModelOptionSchema),
+  chosen: ChosenModelsSchema,
+  /**
+   * Where `chosen` comes from: the owner's choice in Visor, Pi's `enabledModels` until there is
+   * one, or neither, which offers every model.
+   */
+  source: z.enum(['visor', 'pi', 'none']),
+});
+
+export type ModelVisibility = z.infer<typeof ModelVisibilitySchema>;
 
 export const ConversationSnapshotSchema = z.object({
   /** The turn in progress: since when, and when it retries next. */

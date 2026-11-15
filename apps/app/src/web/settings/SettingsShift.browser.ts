@@ -131,6 +131,15 @@ for (const [width, height, more] of [
     await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
   });
 
+// A new install's models: three providers, each offering all of its models.
+const MODELS = ['anthropic', 'openai', 'github-copilot'].map((provider) => ({
+  provider,
+  id: `${provider}-model`,
+  name: `${provider} model`,
+  contextWindow: 200_000,
+  thinkingLevels: ['off', 'high'],
+}));
+
 // Each section that waits on a read of its own, what that read answers, and what shows once it has.
 const SECTIONS: {
   section: string;
@@ -185,6 +194,16 @@ const SECTIONS: {
     section: 'image-generation',
     answers: { '/api/setup/models': logins(true) },
     loaded: 'ChatGPT images',
+  },
+  {
+    section: 'models',
+    answers: {
+      '/api/model-visibility': { models: MODELS, chosen: {}, source: 'none' },
+      '/api/models/available': { models: MODELS, workspace: { path: null, branch: null } },
+    },
+    loaded: 'Every model, including ones openai adds later.',
+    // Each provider's line wraps on a phone by the length of its name, which its bones can't know.
+    widths: [1440],
   },
   {
     section: 'account',

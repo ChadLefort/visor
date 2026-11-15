@@ -149,6 +149,11 @@ it('guards metadata-only global model catalog and favorite writes before touchin
 
   expect((await request('/api/models')).status).toBe(401);
   expect((await request('/api/model-favorites', undefined, 'POST', input)).status).toBe(401);
+  expect((await request('/api/model-visibility')).status).toBe(401);
+  expect(
+    (await request('/api/model-visibility', undefined, 'POST', { provider: 'x', chosen: null }))
+      .status,
+  ).toBe(401);
   expect(catalog).not.toHaveBeenCalled();
   expect(favorite).not.toHaveBeenCalled();
 

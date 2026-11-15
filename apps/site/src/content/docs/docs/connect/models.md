@@ -9,6 +9,8 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 Sign in during setup's **Models** step. After setup, Settings, Account, **Run setup again** brings you back to it; Settings, Models picks models but doesn't sign in.
 
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app. You only need Pi itself for the `pi` command, for example to add a Pi package like the [Claude Code](#claude-through-claude-code) one. If you already use Pi, Visor picks up what it has set up, so there's less to do: your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
+
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for and Custom model IDs](../../../../assets/screenshots/settings-models.webp)
 
 Each provider has a card with **Sign in**. Choosing it opens a panel, **Sign in to** the provider, that walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the card says **Signed in** and offers **Reconnect**, and the panel says "Signed in to" the provider. If it fails, the panel shows the provider's message, or "Sign-in failed.", with **Try again**.
@@ -70,7 +72,13 @@ Settings, Models sets what new tasks and chats start on.
 - **Fast mode** asks for faster answers at about twice the usage, on models that have a fast tier, like OpenAI's GPT models through the API or a ChatGPT login.
 - **Keep conversations cached for** is five minutes or one hour, the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. The hour costs a little more to write.
 
-Model pickers offer the providers whose limits Visor reads (Anthropic, OpenAI and GitHub Copilot), plus providers named in Pi's scoped models and any model you starred. If none of those has models, a picker shows every model.
+### Favorites and models in the picker
+
+Model pickers offer every model your signed-in providers have, grouped by provider. Star a model in any picker to make it a favorite: favorites come first, under **Favorites**, and the **Favorites** toggle shows only them.
+
+**Models in the picker**, in Settings, Models, narrows the list. Each provider offers **All models**, including ones it adds later, or **Only chosen**, with a switch for each model; a model the provider adds later stays hidden until you turn it on. **Find a model…** finds one across providers. The model a chat or a default is using stays in its picker, tagged **hidden**, and **Choose models** at the foot of a picker opens this section.
+
+Visor keeps favorites and this choice in its own database. Until you change anything here, an `enabledModels` list in Pi's `~/.pi/agent/settings.json` sets what each provider starts with.
 
 ## Pick a model for one chat
 

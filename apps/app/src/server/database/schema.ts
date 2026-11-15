@@ -1,13 +1,5 @@
 import { sql } from 'drizzle-orm';
-import {
-  check,
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-  uniqueIndex,
-} from 'drizzle-orm/sqlite-core';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const user = sqliteTable('durable_auth_user', {
   id: text('id').primaryKey(),
@@ -103,17 +95,22 @@ export const secrets = sqliteTable('durable_secret', {
   value: text('value').notNull(),
 });
 
-export const favorites = sqliteTable(
-  'durable_model_favorite',
+/** The models the owner starred in a picker, as `provider/modelId`. */
+export const favorites = sqliteTable('durable_model_favorite', {
+  reference: text('reference').primaryKey(),
+});
+
+/**
+ * Which models the pickers offer, as JSON: each narrowed provider with the model ids it offers. No
+ * row means the owner hasn't chosen; a provider not named offers every model, new ones too.
+ */
+export const chosenModels = sqliteTable(
+  'durable_model_visibility',
   {
-    profile: text('profile', { enum: ['personal', 'work'] }).notNull(),
-    reference: text('reference').notNull(),
-    favorite: integer('favorite', { mode: 'boolean' }).notNull(),
+    singleton: integer('singleton').primaryKey(),
+    chosen: text('chosen').notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.profile, table.reference] }),
-    check('durable_model_favorite_profile', sql`profile IN ('personal', 'work')`),
-  ],
+  () => [check('durable_model_visibility_singleton', sql`singleton = 1`)],
 );
 
 export const deviceBinding = sqliteTable(

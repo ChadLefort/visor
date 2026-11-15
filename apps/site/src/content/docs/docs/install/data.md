@@ -10,7 +10,7 @@ Visor keeps everything on your machine. Its private profile is `~/.config/visor/
 | Path                            | Contents                                                  |
 | ------------------------------- | --------------------------------------------------------- |
 | `config.json`                   | Settings                                                  |
-| `state.sqlite`                  | Conversations, sign-in data and saved connector secrets   |
+| `state.sqlite`                  | Conversations, sign-ins, connector secrets and favorites  |
 | `credentials/`                  | Device sign-in keys, and `tls/` for the LAN certificate   |
 | `uploads/`                      | Files attached to messages, other than pictures           |
 | `voice/`                        | Whisper's model, Piper voices and recordings              |

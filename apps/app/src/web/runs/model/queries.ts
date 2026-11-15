@@ -150,7 +150,7 @@ const FavoriteChangeSchema = z.object({
 
 type FavoriteChange = z.infer<typeof FavoriteChangeSchema>;
 
-// Favorites belong to the profile, so every picker shows the stars still on their way.
+// Favorites are Visor's own, one set for every picker, so each shows the stars on their way.
 const FAVORITE_CHANGES = ['model-favorites'] as const;
 
 /** Favorites with these stars laid over them, as `provider/modelId`. */
@@ -169,8 +169,8 @@ const signedOut = (client: QueryClient) =>
   client.getQueryData<Session>(SESSION_KEY)?.authenticated === false;
 
 /**
- * Writes the profile's favorites, as the server now has them, into every model list the page has
- * read, each by its own key and as the server lists them: those it shows, in its order. Only a
+ * Writes the favorites, as the server now has them, into every model list the page has read, each
+ * by its own key and as the server lists them: those it shows or leaves out, in its order. Only a
  * cached answer that reads as a model list is touched.
  */
 const writeFavorites = async (client: QueryClient, favorites: readonly string[]) => {
@@ -197,7 +197,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
         ...preferences,
         favorites: [
           ...new Set(
-            catalog.models
+            [...catalog.models, ...(catalog.hidden ?? [])]
               .map((model) => `${model.provider}/${model.id}`)
               .filter((reference) => starred.has(reference)),
           ),

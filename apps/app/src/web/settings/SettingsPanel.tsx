@@ -4,9 +4,15 @@ import { Search } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { SearchField } from 'react-aria-components';
 
-type PanelFilterProps = { label: string; value: string; onChange: (value: string) => void };
+type PanelFilterProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** What the empty field says, when it isn't Filter and the label. */
+  placeholder?: string;
+};
 
-export const PanelFilter: FC<PanelFilterProps> = ({ label, value, onChange }) => (
+export const PanelFilter: FC<PanelFilterProps> = ({ label, value, onChange, placeholder }) => (
   <SearchField
     className="settings-panel-filter"
     aria-label={`Filter ${label.toLowerCase()}`}
@@ -14,7 +20,7 @@ export const PanelFilter: FC<PanelFilterProps> = ({ label, value, onChange }) =>
     onChange={onChange}
   >
     <Search size={15} aria-hidden="true" />
-    <Input noPasswordManager placeholder={`Filter ${label.toLowerCase()}`} />
+    <Input noPasswordManager placeholder={placeholder ?? `Filter ${label.toLowerCase()}`} />
   </SearchField>
 );
 

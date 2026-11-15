@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { markFor, type ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import type { ModelOption } from '@visor/shared/types';
@@ -5,7 +6,7 @@ import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { ProviderIcon, sharesProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { Brain, Check, ChevronDown, Search, Star, X } from 'lucide-react';
+import { Brain, Check, Search, Star, X } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
 import {
@@ -82,6 +83,10 @@ const ModelListViewport: React.FC<ModelListViewportProps> = ({
 
 type ModelPickerContentProps = {
   models: ModelOption[];
+  /** The models the owner left out of the pickers, so the selected one shows if it's among them. */
+  hidden?: ModelOption[];
+  /** The selected model when it's one of the hidden ones, which its row says. */
+  hiddenKey?: string;
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   /** Why the selected model can't run, when it can't. */
   unavailable?: Unavailable;
@@ -137,10 +142,18 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
   showHeading = true,
   ...props
 }) => {
-  const filters = useModelFilters(props.models, props.preferences);
-  const { models, selected, onDismiss } = props;
+  const { selected, onDismiss } = props;
   const currentKey = selected ? favoriteKey(selected) : undefined;
-  const missingSelection = selected && !models.some((model) => favoriteKey(model) === currentKey);
+
+  const listed = (list: readonly ModelOption[]) =>
+    list.find((model) => favoriteKey(model) === currentKey);
+
+  // The model in use stays in its list even when the owner left it out of the pickers.
+  const hiddenCurrent = listed(props.models) ? undefined : listed(props.hidden ?? []);
+  const models = hiddenCurrent ? [...props.models, hiddenCurrent] : props.models;
+  const list = { ...props, models, hiddenKey: hiddenCurrent && currentKey };
+  const filters = useModelFilters(models, props.preferences);
+  const missingSelection = selected && !listed(models);
 
   return (
     <>
@@ -173,9 +186,9 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
           </div>
           {filters.providers.length > 1 && <ProviderChips filters={filters} />}
         </div>
-        <ModelList {...props} context={context} filters={filters} currentKey={currentKey} />
+        <ModelList {...list} context={context} filters={filters} currentKey={currentKey} />
       </Autocomplete>
-      <ModelPickerFooter {...props} filters={filters} />
+      <ModelPickerFooter {...list} filters={filters} />
     </>
   );
 };
@@ -372,6 +385,7 @@ const ModelRow: React.FC<ModelRowProps> = ({ id, model, list }) => {
       <ModelRowText
         model={model}
         distinction={distinction}
+        hidden={list.hiddenKey === favoriteKey(model)}
         current={current}
         selectable={selectable}
         unavailable={refused?.reason}
@@ -394,6 +408,8 @@ const ModelRow: React.FC<ModelRowProps> = ({ id, model, list }) => {
 
 type ModelRowTextProps = Pick<ModelRowProps, 'model'> & {
   distinction?: string;
+  /** Left out of the pickers, and listed only because it's in use. */
+  hidden: boolean;
   current: boolean;
   selectable: boolean;
   /** Why it can't run, when it can't. */
@@ -403,6 +419,7 @@ type ModelRowTextProps = Pick<ModelRowProps, 'model'> & {
 const ModelRowText: React.FC<ModelRowTextProps> = ({
   model,
   distinction,
+  hidden,
   current,
   selectable,
   unavailable,
@@ -417,6 +434,11 @@ const ModelRowText: React.FC<ModelRowTextProps> = ({
         <Text className="model-row-name" title={identity}>
           {model.name}
         </Text>
+        {hidden && (
+          <span className="badge model-hidden-tag" aria-hidden="true">
+            hidden
+          </span>
+        )}
         {unavailable && (
           <span
             className="badge badge-warning model-unavailable-tag"
@@ -431,6 +453,7 @@ const ModelRowText: React.FC<ModelRowTextProps> = ({
           <span className="sr-only">
             {identity}
             {current && ' · Current model'}
+            {hidden && ' · Hidden from the picker'}
             {!selectable && ' · No supported thinking levels'}
             {unavailable && ` · Unavailable: ${unavailable}`}
           </span>
@@ -454,32 +477,29 @@ const ModelRowText: React.FC<ModelRowTextProps> = ({
 
 type ModelPickerFooterProps = Pick<
   ModelPickerContentProps,
-  'models' | 'preferences' | 'onClear' | 'clearLabel'
+  'models' | 'onClear' | 'clearLabel' | 'onDismiss'
 > & { filters: ModelFilters };
 
 const ModelPickerFooter: React.FC<ModelPickerFooterProps> = ({
   models,
   clearLabel = 'Use default model',
-  preferences,
   onClear,
+  onDismiss,
   filters,
 }) => (
   <div className="model-picker-footer">
-    <details className="model-catalog-details">
-      <summary
-        aria-label={`Model catalog details: ${filters.filtered.length} of ${models.length} models`}
-      >
-        <span role="status">
-          {filters.filtered.length} of {models.length}
-          <span className="sr-only"> models</span>
-        </span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </summary>
-      <p className="model-picker-meta">
-        {preferences ? `${preferences.profile} favorites` : 'Favorites unavailable'}
-        {preferences?.filter === 'pi-model-switcher' ? ' · your model filter' : ''}
-      </p>
-    </details>
+    <span className="model-picker-count" role="status">
+      {filters.filtered.length} of {models.length} models
+    </span>
+    <Link
+      className="model-picker-manage"
+      to="/settings/$section"
+      params={{ section: 'models' }}
+      search={{ setting: 'models.picker' }}
+      onClick={onDismiss}
+    >
+      Choose models
+    </Link>
     {onClear && (
       <Button className="model-picker-reset" onPress={onClear}>
         {clearLabel}

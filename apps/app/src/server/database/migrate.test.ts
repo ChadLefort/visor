@@ -129,6 +129,31 @@ it('runs only the new migrations on a profile already on Drizzle', async () => {
   expect(connection.query('SELECT value FROM durable_secret').get()).toEqual({ value: 'value' });
 });
 
+it("merges the two profiles' favorites into one list", () => {
+  const { connection, db } = memoryDatabase();
+
+  // The three migrations from before favorites lost their profiles.
+  migrateDatabase(db, migrations.slice(0, 3));
+  connection.run(
+    `INSERT INTO durable_model_favorite (profile, reference, favorite) VALUES
+      ('personal', 'anthropic/both', 1), ('work', 'anthropic/both', 1),
+      ('personal', 'openai/personal-only', 1), ('work', 'openai/work-unstarred', 0),
+      ('personal', 'openai/mixed', 0), ('work', 'openai/mixed', 1)`,
+  );
+  migrateDatabase(db);
+
+  expect(
+    connection.query('SELECT reference FROM durable_model_favorite ORDER BY reference').all(),
+  ).toEqual([
+    { reference: 'anthropic/both' },
+    { reference: 'openai/mixed' },
+    { reference: 'openai/personal-only' },
+  ]);
+  expect(connection.query('SELECT count(*) AS count FROM durable_model_visibility').get()).toEqual({
+    count: 0,
+  });
+});
+
 it('refuses a profile from a newer build', () => {
   const newer = memoryDatabase();
 

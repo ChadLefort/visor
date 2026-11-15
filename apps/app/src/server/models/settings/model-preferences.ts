@@ -1,153 +1,19 @@
-import { join, resolve } from 'node:path';
-
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { isRecord } from '@visor/shared/json-shape';
+import type { Api, Model } from '@earendil-works/pi-ai';
 import {
-  isIdentifier,
+  type ModelRuntime,
+  resolveModelScopeWithDiagnostics,
+} from '@earendil-works/pi-coding-agent';
+import {
+  type ChosenModels,
+  isOffered,
   ModelFavoriteSchema,
   type ModelPickerPreferences,
-  ModelReferenceSchema,
+  ProviderModelsChoiceSchema,
 } from '@visor/shared/models/model-preferences';
-import { providerUsageFamily } from '@visor/shared/models/provider-usage';
 import { parseRequest } from '@visor/shared/responses';
 import type { ModelOption } from '@visor/shared/types';
-import * as z from 'zod';
-
-import { homeDirectory } from '@/server/runtime/home';
-
-import { readSettingsJson } from './global-settings-file';
-
-export type PickerPreferences = {
-  profile: ModelPickerPreferences['profile'];
-  includeModels: Record<string, string[]>;
-  favorites: string[];
-  filter: ModelPickerPreferences['filter'];
-};
-
-export type FavoriteOverride = { key: string; favorite: boolean };
 
 export const modelReference = (provider: string, modelId: string) => `${provider}/${modelId}`;
-
-const unavailable = (): never => {
-  throw new Error(
-    'Pi model picker preferences are unavailable. Check the global model-switcher settings.',
-  );
-};
-
-export const pickerPreferencesFromSettings = (modelSwitcher: unknown): PickerPreferences => {
-  const base: PickerPreferences = {
-    profile: 'personal',
-    includeModels: {},
-    favorites: [],
-    filter: 'unrestricted',
-  };
-
-  if (modelSwitcher === undefined) return base;
-
-  if (!isRecord(modelSwitcher)) return unavailable();
-
-  if (modelSwitcher.includeModels === undefined) return base;
-
-  const included = modelSwitcher.includeModels;
-
-  if (!isRecord(included) || Object.keys(included).length > 100) return unavailable();
-
-  const includeModels: Record<string, string[]> = Object.create(null);
-  let count = 0;
-
-  for (const [provider, models] of Object.entries(included)) {
-    if (
-      !isIdentifier(provider, 100) ||
-      provider.includes('/') ||
-      !Array.isArray(models) ||
-      models.length > 256 ||
-      !models.every((model): model is string => isIdentifier(model, 200))
-    )
-      return unavailable();
-
-    count += models.length;
-
-    if (count > 4096) return unavailable();
-
-    includeModels[provider] = [...new Set(models)];
-  }
-
-  return { ...base, includeModels, filter: 'pi-model-switcher' };
-};
-
-const readJson = (path: string, maxBytes?: number): unknown => {
-  try {
-    return readSettingsJson(path, maxBytes);
-  } catch {
-    return unavailable();
-  }
-};
-
-export const readPiPickerPreferences = (
-  options: {
-    agentDir?: string;
-    home?: string;
-    env?: Partial<Pick<NodeJS.ProcessEnv, 'VISOR_PROFILE' | 'VISOR_PROFILE_SETTINGS_PATH'>>;
-    /** `modelSwitcher` from Pi's settings when they were already read, so they aren't read again. */
-    modelSwitcher?: unknown;
-  } = {},
-): PickerPreferences => {
-  const agentDir = options.agentDir ?? getAgentDir();
-  const env = options.env ?? process.env;
-  const settings = 'modelSwitcher' in options ? options : readJson(join(agentDir, 'settings.json'));
-
-  if (settings !== undefined && !isRecord(settings)) return unavailable();
-
-  const preferences = pickerPreferencesFromSettings(
-    isRecord(settings) ? settings.modelSwitcher : undefined,
-  );
-
-  let profile: ModelPickerPreferences['profile'] = 'personal';
-  const fromEnv = env.VISOR_PROFILE?.trim();
-
-  if (fromEnv === 'personal' || fromEnv === 'work') profile = fromEnv;
-  else {
-    let settings: unknown;
-
-    try {
-      settings = readJson(
-        env.VISOR_PROFILE_SETTINGS_PATH?.trim()
-          ? resolve(env.VISOR_PROFILE_SETTINGS_PATH.trim())
-          : join(options.home ?? homeDirectory(), '.pi/agent/profile-settings.json'),
-        16384,
-      );
-    } catch {
-      // Unreadable optional profile settings leave the default picker preferences.
-
-      settings = undefined;
-    }
-
-    if (
-      isRecord(settings) &&
-      (settings.activeProfile === 'personal' || settings.activeProfile === 'work')
-    )
-      profile = settings.activeProfile;
-  }
-
-  let favorites: unknown;
-
-  try {
-    favorites = readJson(join(agentDir, 'extensions/model-switcher', `favorites.${profile}.json`));
-  } catch {
-    // Missing or unreadable favorites leave the picker with no saved favorites.
-
-    favorites = undefined;
-  }
-
-  return {
-    ...preferences,
-    profile,
-    favorites:
-      Array.isArray(favorites) && favorites.length <= 2048
-        ? [...new Set(favorites.filter((value) => z.validate(ModelReferenceSchema, value)))]
-        : [],
-  };
-};
 
 export const parseFavoriteInput = (input: unknown) =>
   parseRequest(
@@ -156,96 +22,78 @@ export const parseFavoriteInput = (input: unknown) =>
     'Provide a registered provider, modelId, and explicit favorite boolean.',
   );
 
-export const readFavoriteOverrides = (input: unknown): FavoriteOverride[] => {
-  if (!Array.isArray(input) || input.length > 2048) return unavailable();
-
-  const overrides = input.map((value) => {
-    if (
-      !isRecord(value) ||
-      !z.validate(ModelReferenceSchema, value.key) ||
-      typeof value.favorite !== 'boolean'
-    )
-      return unavailable();
-
-    return { key: value.key, favorite: value.favorite };
-  });
-
-  if (new Set(overrides.map((item) => item.key)).size !== overrides.length) return unavailable();
-
-  return overrides;
-};
-
-// Providers visor reads usage limits for, the ones the owner actually uses, plus any the owner
-// chose in Pi's scoped models or starred. Without any of visor's, every model shows.
-const usedProviders = (
-  available: ModelOption[],
-  preferences: PickerPreferences,
-  favorites: ReadonlySet<string>,
-) => {
-  const tracked = (model: ModelOption) => providerUsageFamily(model.provider) !== null;
-
-  if (!available.some(tracked)) return available;
-
-  return available.filter(
-    (model) =>
-      tracked(model) ||
-      Object.hasOwn(preferences.includeModels, model.provider) ||
-      favorites.has(modelReference(model.provider, model.id)),
+export const parseProviderModelsInput = (input: unknown) =>
+  parseRequest(
+    ProviderModelsChoiceSchema,
+    input,
+    'Provide a provider and its chosen model ids, or null for all of its models.',
   );
+
+/**
+ * Pi's own `enabledModels` setting as a choice over `models`: every provider among them offers only
+ * what the patterns name, resolved by Pi as its `/model` picker does. Without patterns, or when they
+ * match nothing, no choice.
+ */
+export const chosenByPi = async (
+  patterns: readonly string[] | undefined,
+  models: readonly Model<Api>[],
+): Promise<ChosenModels | undefined> => {
+  if (!patterns?.length) return undefined;
+
+  // Pi resolves the patterns against `getAvailable`, the only part of its runtime it reads.
+  const listed: Pick<ModelRuntime, 'getAvailable'> = { getAvailable: async () => models };
+
+  const { scopedModels } = await resolveModelScopeWithDiagnostics(
+    [...patterns],
+    listed as ModelRuntime,
+  );
+
+  // Pi offers every model when its patterns match none, so that's no choice here either.
+  if (!scopedModels.length) return undefined;
+
+  const chosen: ChosenModels = Object.create(null);
+
+  for (const { provider } of models) chosen[provider] ??= [];
+
+  for (const { model } of scopedModels)
+    if (!chosen[model.provider]?.includes(model.id)) chosen[model.provider]?.push(model.id);
+
+  return chosen;
 };
 
-/** Pi's favorites with Visor's own stars and unstars laid over them. */
-export const favoritesWith = (favorites: readonly string[], overrides: FavoriteOverride[]) => {
-  const all = new Set(favorites);
+const byProviderAndName = (left: ModelOption, right: ModelOption) =>
+  left.provider.localeCompare(right.provider) ||
+  (left.name.trim() || left.id).localeCompare(right.name.trim() || right.id);
 
-  for (const override of overrides) {
-    if (override.favorite) all.add(override.key);
-    else all.delete(override.key);
-  }
-
-  return all;
-};
-
+/**
+ * The models a picker offers, favorites first and then by provider, and the ones the owner left
+ * out, so the model a chat still uses can show.
+ */
 export const pickerCatalog = (
   all: ModelOption[],
-  preferences: PickerPreferences,
-  overrides: FavoriteOverride[],
-): { models: ModelOption[]; preferences: ModelPickerPreferences } => {
-  const favorites = favoritesWith(preferences.favorites, overrides);
+  favorites: readonly string[],
+  chosen: ChosenModels,
+): { models: ModelOption[]; hidden: ModelOption[]; preferences: ModelPickerPreferences } => {
+  const starred = new Set(favorites);
+  const reference = (model: ModelOption) => modelReference(model.provider, model.id);
 
-  const available = usedProviders(all, preferences, favorites);
-
-  const filtered = available.filter((model) => {
-    const included = Object.hasOwn(preferences.includeModels, model.provider)
-      ? preferences.includeModels[model.provider]
-      : undefined;
-
-    return included === undefined || included.includes(model.id);
-  });
-
-  const models = [...filtered].sort((left, right) => {
-    const favorite =
-      Number(favorites.has(modelReference(right.provider, right.id))) -
-      Number(favorites.has(modelReference(left.provider, left.id)));
-
-    return (
-      favorite ||
-      left.provider.localeCompare(right.provider) ||
-      (left.name.trim() || left.id).localeCompare(right.name.trim() || right.id)
+  const models = all
+    .filter((model) => isOffered(chosen, model))
+    .sort(
+      (left, right) =>
+        Number(starred.has(reference(right))) - Number(starred.has(reference(left))) ||
+        byProviderAndName(left, right),
     );
-  });
+
+  const hidden = all.filter((model) => !isOffered(chosen, model)).sort(byProviderAndName);
 
   return {
     models,
+    hidden,
+    // A hidden favorite too, so the model in use shows its star.
     preferences: {
-      profile: preferences.profile,
-      filter: preferences.filter,
       favorites: [
-        ...new Set(
-          models
-            .map((model) => modelReference(model.provider, model.id))
-            .filter((key) => favorites.has(key)),
-        ),
+        ...new Set([...models, ...hidden].map(reference).filter((key) => starred.has(key))),
       ],
     },
   };

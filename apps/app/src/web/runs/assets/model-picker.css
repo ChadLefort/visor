@@ -319,31 +319,26 @@
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--border-subtle);
 }
-.model-catalog-details {
-  flex: 1;
-  min-width: 0;
-  color: var(--dim);
-}
-.model-catalog-details summary {
+.model-picker-count {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   min-height: 44px;
-  cursor: pointer;
-  list-style: none;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
-.model-catalog-details summary::-webkit-details-marker {
-  display: none;
-}
-.model-catalog-details summary > svg {
-  flex: none;
-}
-.model-catalog-details[open] summary > svg {
-  rotate: 180deg;
-}
-.model-catalog-details summary:focus-visible {
+.model-picker-manage {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--accent);
   border-radius: var(--radius-sm);
+  outline: none;
+}
+.model-picker-manage:hover {
+  text-decoration: underline;
+}
+.model-picker-manage:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -427,7 +422,8 @@
    long name. */
 .settings-model-trigger > .badge.model-unavailable-tag,
 .runtime-control > .badge.model-unavailable-tag,
-.model-row-text > .badge.model-unavailable-tag {
+.model-row-text > .badge.model-unavailable-tag,
+.model-row-text > .badge.model-hidden-tag {
   flex: none;
 }
 /* Compact enough to sit above the search: the title says what, the line under it why. */
@@ -468,7 +464,7 @@
   font-size: inherit;
 }
 /* A model's name keeps its words, and its tag goes under it when both don't fit. */
-.model-row-text:has(> .model-unavailable-tag) {
+.model-row-text:has(> :is(.model-unavailable-tag, .model-hidden-tag)) {
   flex-wrap: wrap;
   row-gap: var(--space-1);
 }

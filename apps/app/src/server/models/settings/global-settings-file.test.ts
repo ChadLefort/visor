@@ -33,15 +33,11 @@ const stowProbe = (modelId: string, key: string, marker: string, perModel: boole
   globalThis.fetch = async () => { network++; throw new Error('Unexpected network'); };
   const app = await createApplicationModels({});
   assert.equal(app.configurationError,undefined);
-  assert.equal(app.pickerPreferencesError,undefined);
   assert.deepEqual(app.initialModel,{provider:'anthropic',modelId:${JSON.stringify(modelId)}});
   assert.equal(app.initialThinkingLevel,${JSON.stringify(perModel ? 'high' : 'low')});
   assert.ok(app.models.getModel('anthropic',${JSON.stringify(modelId)}));
   assert.ok((await app.models.getAvailable('anthropic')).some(model=>model.id===${JSON.stringify(modelId)}));
-  assert.deepEqual(app.pickerPreferences,{
-    profile:'work',favorites:[${JSON.stringify(key)}],filter:'pi-model-switcher',
-    includeModels:{anthropic:[${JSON.stringify(modelId)}],openai:[]}
-  });
+  assert.deepEqual(app.globalDefaults.enabledModels,[${JSON.stringify(key)}]);
   assert.equal(existsSync(${JSON.stringify(marker)}),false);
   assert.deepEqual(settled(),[]);
   assert.equal(network,0);
@@ -54,7 +50,7 @@ afterEach(removeChildHomes);
 const runProbe = (home: string, source: string) =>
   runBun(['--eval', source], { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC', PI_OFFLINE: '1' });
 
-it('inherits Stow-linked non-secret settings, filters and profile favorites with the real SDK and zero effects', async () => {
+it('inherits Stow-linked non-secret settings and enabled models with the real SDK and zero effects', async () => {
   const home = await childHome('visor-stow-settings-');
   const agentDir = join(home, '.pi/agent');
   const stowDir = join(home, 'dotfiles/pi/.pi/agent');
@@ -65,7 +61,7 @@ it('inherits Stow-linked non-secret settings, filters and profile favorites with
   const model = reasoningModel();
   const key = `anthropic/${model.id}`;
 
-  fs.mkdirSync(join(agentDir, 'extensions/model-switcher'), { recursive: true });
+  fs.mkdirSync(agentDir, { recursive: true });
   fs.mkdirSync(stowDir, { recursive: true });
   fs.symlinkSync('../../dotfiles/pi/.pi/agent/settings.json', settings);
 
@@ -74,14 +70,6 @@ it('inherits Stow-linked non-secret settings, filters and profile favorites with
   });
 
   fs.writeFileSync(join(agentDir, 'auth.json'), auth, { mode: 0o400 });
-  fs.writeFileSync(
-    join(agentDir, 'profile-settings.json'),
-    JSON.stringify({ activeProfile: 'work' }),
-  );
-  fs.writeFileSync(
-    join(agentDir, 'extensions/model-switcher/favorites.work.json'),
-    JSON.stringify([key]),
-  );
 
   for (const perModel of [true, false]) {
     const content = JSON.stringify({
@@ -89,7 +77,7 @@ it('inherits Stow-linked non-secret settings, filters and profile favorites with
       defaultModel: model.id,
       defaultThinkingLevel: 'low',
       ...(perModel ? { modelThinkingLevels: { [key]: 'high' } } : {}),
-      modelSwitcher: { includeModels: { anthropic: [model.id], openai: [] } },
+      enabledModels: [key],
     });
 
     fs.writeFileSync(target, content);

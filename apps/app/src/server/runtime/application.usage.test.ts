@@ -119,7 +119,6 @@ const openWithoutDiscovery = async (
       cliExecutable,
       createRuntime: fail,
       readGlobalSettings: fail,
-      readPickerPreferences: fail,
       providerUsage: { transport: undefined },
     },
     settings: repository,

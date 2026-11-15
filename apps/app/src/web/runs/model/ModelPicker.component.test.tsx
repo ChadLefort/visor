@@ -1,7 +1,7 @@
 /** @jest-environment happy-dom */
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
@@ -36,7 +36,7 @@ afterEach(() => {
 const openFixture = () => {
   const view = renderComponent(<ModelPickerFixture />, { wrapper: PreferencesProvider });
   const grid = () => screen.queryByRole('grid');
-  const count = () => document.querySelector('.model-catalog-details [role="status"]')?.textContent;
+  const count = () => document.querySelector('.model-picker-count')?.textContent;
   const expectCount = (text: string) => waitFor(() => expect(count()).toStartWith(text));
 
   const open = async () => {
@@ -141,7 +141,7 @@ it('chooses a thinking level from its menu by keyboard, skipping one it lacks', 
   await waitFor(() => expect(document.activeElement).toBe(thinking));
 });
 
-it('tells same-named models apart in a small catalog and names its favorites', async () => {
+it('tells same-named models apart in a small catalog and links to choosing them', async () => {
   const f = openFixture();
 
   await f.press('Switch catalog');
@@ -154,14 +154,9 @@ it('tells same-named models apart in a small catalog and names its favorites', a
   expect(identifiers).toHaveLength(2);
   expect(new Set(identifiers.map((identifier) => identifier.textContent)).size).toBe(2);
 
-  const details = document.querySelector<HTMLDetailsElement>('.model-catalog-details');
-  const summary = details?.querySelector('summary');
-
-  if (!details || !summary) throw new Error('The catalog details are missing.');
-
-  await f.user.click(summary);
-  expect(details.open).toBe(true);
-  expect(within(details).getByText('work favorites')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Choose models' }).getAttribute('href')).toBe(
+    '/settings/models?setting=models.picker',
+  );
 });
 
 it('identifies every model in a realistic catalog', async () => {

@@ -39,7 +39,7 @@ type ModelReadDependencies = {
   readSettings: ReadSettings;
   modelState: ApplicationModelState;
   modelAvailability: ModelAvailabilityStore;
-  settings: Pick<SettingsRepository, 'favorites'>;
+  settings: Pick<SettingsRepository, 'favorites' | 'chosenModels'>;
   options: { modelOptions?: ApplicationModelsOptions };
 };
 
@@ -129,6 +129,7 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     state: modelState,
     modelOptions: core.options.modelOptions,
     favoriteRepository: core.settings.favorites,
+    chosenModels: core.settings.chosenModels,
     harness,
     context,
     findConversation: engine.conversationFor,
@@ -150,6 +151,8 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     },
     setSettingsModelFavorite: models.setSettingsModelFavorite,
     setModelFavorite: models.setModelFavorite,
+    modelVisibility: models.modelVisibility,
+    setProviderModels: models.setProviderModels,
     checkConversationModel: (key: string) => checkConversationModel(core, key),
     /** The owner thinks a refused model works again: its mark goes, and the next run tries it. */
     retryModel: (model: { provider: string; modelId: string }) =>

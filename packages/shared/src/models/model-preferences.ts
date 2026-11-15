@@ -20,28 +20,24 @@ const reference = (value: string) => {
 /** `provider/modelId`, as favorites name a model. */
 export const ModelReferenceSchema = z.string().check(z.refine(reference));
 
+/** What a picker shows with its models: which of them the owner starred. */
 export const ModelPickerPreferencesSchema = z.object({
-  profile: z.enum(['personal', 'work']),
   favorites: z.array(ModelReferenceSchema).check(
     z.maxLength(4096),
     z.refine((favorites) => new Set(favorites).size === favorites.length),
   ),
-  filter: z.enum(['pi-model-switcher', 'unrestricted']),
 });
 
 export type ModelPickerPreferences = z.infer<typeof ModelPickerPreferencesSchema>;
 
-/**
- * What starring a model answers with: the profile's favorites now, as `provider/modelId`, some of
- * which a given list may not show.
- */
+/** What starring a model answers with: every favorite now, some of which a given list may not show. */
 export const ModelFavoritesSchema = z.object({
   favorites: z.array(ModelReferenceSchema).check(z.maxLength(8192)),
 });
 
 export type ModelFavorites = z.infer<typeof ModelFavoritesSchema>;
 
-/** A provider, model or profile name: up to `max` characters, trimmed, with no control characters. */
+/** A provider or model name: up to `max` characters, trimmed, with no control characters. */
 export const identifier = (max: number) =>
   z.string().check(
     z.minLength(1),
@@ -52,9 +48,38 @@ export const identifier = (max: number) =>
 export const isIdentifier = (value: unknown, max: number): value is string =>
   z.safeParse(identifier(max), value).success;
 
+const ProviderIdSchema = identifier(100).check(z.refine((value) => !value.includes('/')));
+
+const ModelIdsSchema = z.array(identifier(200)).check(
+  z.maxLength(4096),
+  z.refine((ids) => new Set(ids).size === ids.length),
+);
+
+/**
+ * The providers whose models the owner narrowed, each with the models the pickers offer from it. A
+ * provider not named offers all of its models, including ones it adds later.
+ */
+export const ChosenModelsSchema = z
+  .record(ProviderIdSchema, ModelIdsSchema)
+  .check(z.refine((chosen) => Object.keys(chosen).length <= 256));
+
+export type ChosenModels = z.infer<typeof ChosenModelsSchema>;
+
+/** Whether the pickers offer `model`: every model of a provider not narrowed, else the chosen. */
+export const isOffered = (chosen: ChosenModels, model: { provider: string; id: string }) =>
+  !Object.hasOwn(chosen, model.provider) || chosen[model.provider]?.includes(model.id) === true;
+
+/** One provider's models in the pickers: all of them, or only the chosen ones. */
+export const ProviderModelsChoiceSchema = z.strictObject({
+  provider: ProviderIdSchema,
+  chosen: z.nullable(ModelIdsSchema),
+});
+
+export type ProviderModelsChoice = z.infer<typeof ProviderModelsChoiceSchema>;
+
 /** Starring or unstarring a model in the picker. */
 export const ModelFavoriteSchema = z.strictObject({
-  provider: identifier(100).check(z.refine((value) => !value.includes('/'))),
+  provider: ProviderIdSchema,
   modelId: identifier(200),
   favorite: z.boolean(),
 });

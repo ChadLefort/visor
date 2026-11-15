@@ -153,8 +153,9 @@ const SECTION_LIST = [
       { id: 'promptCache', label: 'Keep conversations cached for' },
       { id: 'provider', label: 'Provider ID' },
       { id: 'model', label: 'Model ID' },
+      { id: 'models.picker', label: 'Models in the picker' },
     ],
-    terms: ['claude', 'openai', 'prompt cache'],
+    terms: ['claude', 'openai', 'prompt cache', 'favorites', 'hidden models'],
   },
   {
     id: 'instructions',

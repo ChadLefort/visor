@@ -1,36 +1,16 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { describe, expect, test } from 'bun:test';
 
+import { createModels } from '@earendil-works/pi-ai/models';
+import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import { isOffered } from '@visor/shared/models/model-preferences';
 import type { ModelOption } from '@visor/shared/types';
 
 import {
+  chosenByPi,
   parseFavoriteInput,
+  parseProviderModelsInput,
   pickerCatalog,
-  pickerPreferencesFromSettings,
-  readFavoriteOverrides,
-  readPiPickerPreferences,
 } from './model-preferences';
-
-const directories: string[] = [];
-
-afterEach(async () => {
-  for (const path of directories.splice(0)) await rm(path, { recursive: true, force: true });
-});
-
-const fixture = async () => {
-  const home = await mkdtemp(join(tmpdir(), 'visor-picker-'));
-
-  directories.push(home);
-
-  const agentDir = join(home, 'agent');
-
-  await mkdir(join(agentDir, 'extensions/model-switcher'), { recursive: true });
-  await mkdir(join(home, '.pi/agent'), { recursive: true });
-
-  return { home, agentDir, env: {} };
-};
 
 const model = (provider: string, id: string, name = id): ModelOption => ({
   provider,
@@ -46,144 +26,72 @@ const models = [
   model('beta', 'three'),
 ];
 
-const homeProfileTests = () => {
-  test('uses the home profile file, ignores project overrides, and defaults invalid profiles to personal', async () => {
-    const options = await fixture();
-    const profilePath = join(options.home, '.pi/agent/profile-settings.json');
+const ids = (list: ModelOption[]) => list.map((item) => item.id);
 
-    await writeFile(profilePath, JSON.stringify({ activeProfile: 'work' }));
-    await writeFile(
-      join(options.agentDir, 'settings.json'),
-      JSON.stringify({
-        enabledModels: ['nothing'],
-        modelSwitcher: { includeModels: { alpha: [] } },
-      }),
-    );
-    await writeFile(
-      join(options.home, '.pi/settings.json'),
-      JSON.stringify({ modelSwitcher: { includeModels: { alpha: ['one'] } } }),
-    );
+describe('pickerCatalog', () => {
+  test('offers every model by provider and name before any choice', () => {
+    const catalog = pickerCatalog(models, [], {});
 
-    const preferences = readPiPickerPreferences({ ...options, env: { VISOR_PROFILE: 'invalid' } });
-
-    expect(preferences.profile).toBe('work');
-    expect(pickerCatalog(models, preferences, []).models.map((item) => item.id)).toEqual(['three']);
-    await writeFile(profilePath, '{broken');
-    expect(readPiPickerPreferences(options).profile).toBe('personal');
-    await writeFile(profilePath, JSON.stringify({ activeProfile: 'unsupported' }));
-    expect(readPiPickerPreferences(options).profile).toBe('personal');
+    expect(ids(catalog.models)).toEqual(['two', 'one', 'three']);
+    expect(catalog.hidden).toEqual([]);
+    expect(catalog.preferences).toEqual({ favorites: [] });
   });
 
-  test('missing files mean unrestricted choices, never a different invented model', async () => {
-    const preferences = readPiPickerPreferences(await fixture());
+  test('puts favorites first and names only the ones it offers', () => {
+    const catalog = pickerCatalog(models, ['beta/three', 'unknown/kept'], {});
 
-    expect(preferences).toEqual({
-      profile: 'personal',
-      includeModels: {},
-      favorites: [],
-      filter: 'unrestricted',
-    });
-    expect(pickerCatalog(models, preferences, []).models.map((item) => item.id)).toEqual([
-      'two',
-      'one',
-      'three',
-    ]);
-  });
-};
-
-const explicitFilterTests = () => {
-  test.each([
-    { alpha: ['missing'], beta: [] },
-    { alpha: [], beta: [] },
-  ])('leaves empty and no-match exact-ID filters empty: %j', (includeModels) => {
-    const preferences = pickerPreferencesFromSettings({ includeModels });
-    const catalog = pickerCatalog(models, preferences, []);
-
-    expect(catalog.models).toEqual([]);
-    expect(catalog.preferences.filter).toBe('pi-model-switcher');
-  });
-
-  test('does not implement globs or apply enabledModels and does not restrict omitted providers', () => {
-    const preferences = pickerPreferencesFromSettings({ includeModels: { alpha: ['*'] } });
-
-    expect(pickerCatalog(models, preferences, []).models.map((item) => item.id)).toEqual(['three']);
-    expect(pickerCatalog([model('constructor', 'one')], preferences, []).models).toHaveLength(1);
-  });
-
-  test.each(
-    [
-      null,
-      [],
-      { includeModels: [] },
-      { includeModels: { alpha: 'one' } },
-      { includeModels: { alpha: [123] } },
-      { includeModels: { alpha: ['x'.repeat(201)] } },
-      { includeModels: { alpha: Array(257).fill('one') } },
-      {
-        includeModels: Object.fromEntries(
-          Array.from({ length: 101 }, (_, index) => [`provider-${index}`, []]),
-        ),
-      },
-    ].map((value) => ({ value })),
-  )(
-    'rejects malformed or excessive explicit filters instead of broadening choices: %#',
-    ({ value }) => {
-      expect(() => pickerPreferencesFromSettings(value)).toThrow(
-        'Pi model picker preferences are unavailable',
-      );
-    },
-  );
-};
-
-const favoriteFileTests = () => {
-  test('bounds file reads and treats malformed settings as unavailable, not unrestricted', async () => {
-    const options = await fixture();
-
-    for (const value of ['{bad', 'null', 'x'.repeat(262145)]) {
-      await writeFile(join(options.agentDir, 'settings.json'), value);
-      expect(() => readPiPickerPreferences(options)).toThrow(
-        'Pi model picker preferences are unavailable',
-      );
-    }
-
-    await writeFile(join(options.agentDir, 'settings.json'), '{}');
-
-    for (const value of [
-      '{bad',
-      '{}',
-      JSON.stringify(Array(2049).fill('alpha/one')),
-      'x'.repeat(262145),
-    ]) {
-      await writeFile(
-        join(options.agentDir, 'extensions/model-switcher/favorites.personal.json'),
-        value,
-      );
-      expect(readPiPickerPreferences(options).favorites).toEqual([]);
-    }
-  });
-
-  test('merges explicit overrides, sorts favorites first, and returns only visible canonical references', () => {
-    const preferences = {
-      ...pickerPreferencesFromSettings(undefined),
-      favorites: ['alpha/one', 'unknown/retained'],
-    };
-
-    const catalog = pickerCatalog(models, preferences, [
-      { key: 'alpha/one', favorite: false },
-      { key: 'beta/three', favorite: true },
-    ]);
-
-    expect(catalog.models.map((item) => item.id)).toEqual(['three', 'two', 'one']);
+    expect(ids(catalog.models)).toEqual(['three', 'two', 'one']);
     expect(catalog.preferences.favorites).toEqual(['beta/three']);
-    expect(
-      pickerCatalog([...models, models[2]], preferences, [{ key: 'beta/three', favorite: true }])
-        .preferences.favorites,
-    ).toEqual(['alpha/one', 'beta/three']);
-    expect(preferences.favorites).toEqual(['alpha/one', 'unknown/retained']);
   });
-};
 
-const favoriteInputTests = () => {
+  test('offers only the chosen models of a narrowed provider, and keeps a hidden one starred', () => {
+    const catalog = pickerCatalog(models, ['alpha/one'], { alpha: ['two'], gamma: [] });
+
+    expect(ids(catalog.models)).toEqual(['two', 'three']);
+    expect(ids(catalog.hidden)).toEqual(['one']);
+    expect(catalog.preferences.favorites).toEqual(['alpha/one']);
+  });
+
+  test('keeps a narrowed provider narrowed, so a model it adds later stays hidden', () => {
+    const chosen = { alpha: ['one'] };
+
+    expect(isOffered(chosen, { provider: 'alpha', id: 'new' })).toBe(false);
+    expect(isOffered(chosen, { provider: 'beta', id: 'new' })).toBe(true);
+    expect(isOffered({ alpha: [] }, { provider: 'alpha', id: 'one' })).toBe(false);
+    expect(isOffered({ constructor: ['x'] }, { provider: 'toString', id: 'x' })).toBe(true);
+  });
+});
+
+describe('chosenByPi', () => {
+  const runtime = createModels();
+
+  runtime.setProvider(
+    fauxProvider({ provider: 'alpha', models: [{ id: 'one' }, { id: 'two' }] }).provider,
+  );
+  runtime.setProvider(fauxProvider({ provider: 'beta', models: [{ id: 'three' }] }).provider);
+
+  const known = runtime.getModels();
+
+  test('makes no choice without patterns', async () => {
+    expect(await chosenByPi(undefined, known)).toBeUndefined();
+    expect(await chosenByPi([], known)).toBeUndefined();
+  });
+
+  test('narrows every provider to what Pi resolves: globs, provider/id and bare ids', async () => {
+    expect(await chosenByPi(['alpha/*'], known)).toEqual({ alpha: ['one', 'two'], beta: [] });
+    expect(await chosenByPi(['beta/three', 'two'], known)).toEqual({
+      alpha: ['two'],
+      beta: ['three'],
+    });
+    expect(await chosenByPi(['alpha/one:high'], known)).toEqual({ alpha: ['one'], beta: [] });
+  });
+
+  test('makes no choice when the patterns match nothing, as Pi then offers every model', async () => {
+    expect(await chosenByPi(['missing'], known)).toBeUndefined();
+  });
+});
+
+describe('input', () => {
   test.each([
     null,
     {},
@@ -192,103 +100,31 @@ const favoriteInputTests = () => {
     { provider: 'alpha', modelId: 'one', favorite: true, toggle: true },
     { provider: 'alpha/other', modelId: 'one', favorite: true },
     { provider: 'alpha', modelId: 'one\n', favorite: true },
-  ])('requires explicit bounded favorite mutations: %j', (value) => {
+  ])('requires explicit bounded favorite changes: %j', (value) => {
     expect(() => parseFavoriteInput(value)).toThrow('explicit favorite boolean');
   });
 
-  test('validates stored override rows and accepts idempotent explicit states', () => {
-    expect(parseFavoriteInput({ provider: 'alpha', modelId: 'one', favorite: false })).toEqual({
+  test.each([
+    null,
+    {},
+    { provider: 'alpha' },
+    { provider: 'alpha/beta', chosen: null },
+    { provider: 'alpha', chosen: 'one' },
+    { provider: 'alpha', chosen: ['one', 'one'] },
+    { provider: 'alpha', chosen: [], extra: true },
+    { provider: 'alpha', chosen: Array.from({ length: 4097 }, (_, index) => `model-${index}`) },
+  ])('requires one provider and a bounded list of distinct ids, or null: %#', (value) => {
+    expect(() => parseProviderModelsInput(value)).toThrow('chosen model ids');
+  });
+
+  test('accepts all of a provider, or none of it', () => {
+    expect(parseProviderModelsInput({ provider: 'alpha', chosen: null })).toEqual({
       provider: 'alpha',
-      modelId: 'one',
-      favorite: false,
+      chosen: null,
     });
-    expect(readFavoriteOverrides([{ key: 'unknown/model', favorite: false }])).toEqual([
-      { key: 'unknown/model', favorite: false },
-    ]);
-
-    for (const value of [
-      null,
-      [{ key: 'bad', favorite: true }],
-      [{ key: 'alpha/one', favorite: 'true' }],
-      Array(2049).fill({ key: 'alpha/one', favorite: true }),
-    ])
-      expect(() => readFavoriteOverrides(value)).toThrow();
-  });
-};
-
-test('shows providers the usage CLI tracks, or every model when none of them have any', () => {
-  const preferences = pickerPreferencesFromSettings(undefined);
-
-  const mixed = [
-    model('anthropic', 'claude'),
-    model('openai-codex', 'gpt'),
-    model('github-copilot', 'copilot'),
-    model('openrouter', 'other'),
-    model('google', 'gemini'),
-  ];
-
-  expect(pickerCatalog(mixed, preferences, []).models.map((item) => item.provider)).toEqual([
-    'anthropic',
-    'github-copilot',
-    'openai-codex',
-  ]);
-  expect(pickerCatalog(models, preferences, []).models).toHaveLength(3);
-
-  // Providers chosen in Pi's scoped models, and starred models, stay too.
-  const chosen = pickerPreferencesFromSettings({ includeModels: { google: ['gemini'] } });
-
-  expect(
-    pickerCatalog(mixed, chosen, [{ key: 'openrouter/other', favorite: true }]).models.map(
-      (item) => item.provider,
-    ),
-  ).toContain('google');
-  expect(
-    pickerCatalog(mixed, preferences, [{ key: 'openrouter/other', favorite: true }]).models.map(
-      (item) => item.provider,
-    ),
-  ).toContain('openrouter');
-});
-
-describe('read-only custom Pi picker contract', () => {
-  test('reads only bounded global data, resolves profile precedence, and preserves unknown favorites privately', async () => {
-    const options = await fixture();
-    const profile = join(options.home, 'profile.json');
-
-    await writeFile(profile, JSON.stringify({ activeProfile: 'personal' }));
-    await writeFile(
-      join(options.agentDir, 'settings.json'),
-      JSON.stringify({
-        modelSwitcher: { includeModels: { alpha: ['one'] } },
-        enabledModels: ['beta/*'],
-      }),
-    );
-
-    const favoritesPath = join(options.agentDir, 'extensions/model-switcher/favorites.work.json');
-    const original = JSON.stringify(['alpha/one', 'unknown/stored/model', 'alpha/one', 123]);
-
-    await writeFile(favoritesPath, original);
-
-    const preferences = readPiPickerPreferences({
-      ...options,
-      env: { VISOR_PROFILE: ' work ', VISOR_PROFILE_SETTINGS_PATH: profile },
+    expect(parseProviderModelsInput({ provider: 'alpha', chosen: [] })).toEqual({
+      provider: 'alpha',
+      chosen: [],
     });
-
-    expect(preferences.profile).toBe('work');
-    expect(preferences.favorites).toEqual(['alpha/one', 'unknown/stored/model']);
-    expect(pickerCatalog(models, preferences, []).preferences.favorites).toEqual(['alpha/one']);
-    expect(pickerCatalog(models, preferences, []).models.map((item) => item.id)).toEqual([
-      'one',
-      'three',
-    ]);
-    expect(await readFile(favoritesPath, 'utf8')).toBe(original);
-    expect(
-      readPiPickerPreferences({ ...options, env: { VISOR_PROFILE_SETTINGS_PATH: profile } })
-        .profile,
-    ).toBe('personal');
   });
-
-  homeProfileTests();
-  explicitFilterTests();
-  favoriteFileTests();
-  favoriteInputTests();
 });

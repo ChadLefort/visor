@@ -245,11 +245,9 @@ export const createApplicationModelState = (
     get initialized() {
       return current.initialized;
     },
-    get preferences() {
-      return current.loaded.pickerPreferences;
-    },
-    get preferencesError() {
-      return current.loaded.pickerPreferencesError;
+    /** Pi's own `enabledModels`, the pickers' starting choice until the owner makes one. */
+    get enabledModels() {
+      return current.loaded.globalDefaults?.enabledModels;
     },
   };
 };

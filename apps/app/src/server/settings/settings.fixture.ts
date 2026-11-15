@@ -1,6 +1,7 @@
 import { RequestError } from '@visor/shared/responses';
 import { restartSettings, type SettingsValues } from '@visor/shared/settings';
 
+import { createMemoryChosenModels } from '@/server/models/settings/chosen-models';
 import { createMemoryFavorites } from '@/server/models/settings/favorites';
 
 import type { SettingsRepository } from './repository';
@@ -40,6 +41,7 @@ export const createMemorySettings = ({
       return read();
     },
     favorites: createMemoryFavorites(),
+    chosenModels: createMemoryChosenModels(),
     retiredProjectsFolder: async () => retired,
   };
 };
