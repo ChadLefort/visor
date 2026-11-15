@@ -15,7 +15,7 @@ import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.s
 import { fetchImage } from '@/server/images/remote-image';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
-import { READ_FAILED } from './panel';
+import { GITHUB_READ_FAILED } from './panel';
 
 const PULL = '/github/pulls/:owner/:name/:number';
 
@@ -237,7 +237,7 @@ const createGithubCiRoutes = ({ github }: Panels) =>
 
 export const createGithubRoutes = (panels: Panels) =>
   new Hono<ApiEnv>()
-    .onError(panelFailure(READ_FAILED))
+    .onError(panelFailure(GITHUB_READ_FAILED))
     .route('/', createGithubReadRoutes(panels))
     .route('/', createGithubWriteRoutes(panels))
     .route('/', createGithubCiRoutes(panels));

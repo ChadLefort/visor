@@ -16,7 +16,7 @@ import {
   seedTurns,
 } from '@/server/work-count.fixture';
 
-import { TIMINGS_LINE } from './endpoints';
+import { ENDPOINT_TIMINGS_LINE } from './endpoints';
 import { percentile } from './metrics';
 
 // The bench starts this in a throwaway home under the system's temporary folder. Started any other
@@ -234,7 +234,7 @@ try {
   const seeded = await seed(counted);
   const timings = await time(endpoints(counted, seeded, agingClock()));
 
-  console.log(`${TIMINGS_LINE}${JSON.stringify(timings)}`);
+  console.log(`${ENDPOINT_TIMINGS_LINE}${JSON.stringify(timings)}`);
 } finally {
   await counted.close();
   away.stop(true);

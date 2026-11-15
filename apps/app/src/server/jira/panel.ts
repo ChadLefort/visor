@@ -50,11 +50,11 @@ export class JiraNotFound extends JiraError {}
  */
 export class JiraRefusal extends JiraError {
   constructor(readonly reasons: string[]) {
-    super(READ_FAILED);
+    super(JIRA_READ_FAILED);
   }
 }
 
-export const READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
+export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
 const MAX_JSON = 8 * 1024 * 1024;
 const MAX_AVATAR = 512 * 1024;
 const MAX_REFUSAL = 64 * 1024;
@@ -77,7 +77,7 @@ const connection = async (options: JiraRestOptions, signal?: AbortSignal) => {
   const { server, login } = await options.readAccount(signal);
   const token = options.token();
 
-  if (!server || !login || !token) throw new JiraError(READ_FAILED);
+  if (!server || !login || !token) throw new JiraError(JIRA_READ_FAILED);
 
   return { server, authorization: `Basic ${btoa(`${login}:${token}`)}` };
 };
@@ -104,21 +104,21 @@ const request = async (
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (error) {
-    throw new JiraError(READ_FAILED, { cause: error });
+    throw new JiraError(JIRA_READ_FAILED, { cause: error });
   }
 
   const length = Number(response.headers.get('content-length') ?? 0);
 
-  if (response.status === 404) throw new JiraNotFound(READ_FAILED);
+  if (response.status === 404) throw new JiraNotFound(JIRA_READ_FAILED);
 
   if (response.status >= 400 && response.status < 500 && length <= MAX_REFUSAL)
     throw new JiraRefusal(refusalReasons(await response.text()));
 
-  if (!response.ok || length > MAX_JSON) throw new JiraError(READ_FAILED);
+  if (!response.ok || length > MAX_JSON) throw new JiraError(JIRA_READ_FAILED);
 
   const text = await response.text();
 
-  if (text.length > MAX_JSON) throw new JiraError(READ_FAILED);
+  if (text.length > MAX_JSON) throw new JiraError(JIRA_READ_FAILED);
 
   return text ? (JSON.parse(text) as unknown) : {};
 };
@@ -178,7 +178,7 @@ const avatar = async (
   const image = await readImageResponse(response, MAX_AVATAR);
 
   if (!image || !RASTER_IMAGE_TYPES.some((allowed) => allowed === image.type))
-    throw new JiraError(READ_FAILED);
+    throw new JiraError(JIRA_READ_FAILED);
 
   return { body: image.bytes, type: image.type };
 };
@@ -218,7 +218,7 @@ const read = async <T>(load: () => Promise<T>) => {
   } catch (error) {
     if (error instanceof WorkflowControlError) throw error;
 
-    throw new JiraError(READ_FAILED);
+    throw new JiraError(JIRA_READ_FAILED);
   }
 };
 
@@ -347,7 +347,7 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
 
     const detail = parseJiraIssueDetail(value, site);
 
-    if (!detail || detail.key !== key) throw new JiraError(READ_FAILED);
+    if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
     return { ...detail, viewer };
   });

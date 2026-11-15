@@ -3,7 +3,7 @@ import * as z from 'zod';
 
 import type { GhCommand } from '@/server/github/commands';
 import { type JiraReader, parseJiraIssues } from '@/server/jira/jira';
-import { JiraNotFound, type JiraRest, READ_FAILED } from '@/server/jira/panel';
+import { JIRA_READ_FAILED, JiraNotFound, type JiraRest } from '@/server/jira/panel';
 
 import type { DemoJob } from './github';
 import {
@@ -760,7 +760,7 @@ export const demoJiraRest: JiraRest = {
 
     const found = ISSUES.find((item) => path.startsWith(`/issue/${item.key}?`));
 
-    if (!found && /^\/issue\/[A-Z]+-\d+\?/.test(path)) throw new JiraNotFound(READ_FAILED);
+    if (!found && /^\/issue\/[A-Z]+-\d+\?/.test(path)) throw new JiraNotFound(JIRA_READ_FAILED);
 
     if (!found) throw new Error('Unknown demo Jira request.');
 

@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import { ENDPOINT_BUDGETS, endpointMetrics, TIMINGS_LINE } from './endpoints';
+import { ENDPOINT_BUDGETS, ENDPOINT_TIMINGS_LINE, endpointMetrics } from './endpoints';
 
 const output = (timings: { name: string; ms: number }[]) =>
-  `seeding\n${TIMINGS_LINE}${JSON.stringify(timings)}\n`;
+  `seeding\n${ENDPOINT_TIMINGS_LINE}${JSON.stringify(timings)}\n`;
 
 const every = (ms: number) => Object.keys(ENDPOINT_BUDGETS).map((name) => ({ name, ms }));
 

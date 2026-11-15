@@ -6,7 +6,7 @@ import { type Kind, measured, type Metric } from './metrics';
 import { runChild } from './process';
 
 /** The line the frame's bench prints once it has timed everything. */
-export const TIMINGS_LINE = 'frame timings: ';
+export const FRAME_TIMINGS_LINE = 'frame timings: ';
 
 /**
  * Each of the frame's timings, on a CPU slowed six times as on its board: its kind, and for the
@@ -31,11 +31,11 @@ const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
 /** The frame's timings as metrics; each named timing must be there, and nothing else. */
 export const frameMetrics = (output: string): Metric[] => {
-  const line = output.split('\n').find((candidate) => candidate.startsWith(TIMINGS_LINE));
+  const line = output.split('\n').find((candidate) => candidate.startsWith(FRAME_TIMINGS_LINE));
 
   if (!line) throw new Error(`The frame's bench printed no timings:\n${output.slice(-2000)}`);
 
-  const timings = TimingsSchema.parse(JSON.parse(line.slice(TIMINGS_LINE.length)));
+  const timings = TimingsSchema.parse(JSON.parse(line.slice(FRAME_TIMINGS_LINE.length)));
   const timed = new Set(timings.map(({ name }) => name));
   const untimed = Object.keys(FRAME_TIMINGS).filter((name) => !timed.has(name));
 

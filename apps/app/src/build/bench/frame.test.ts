@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import { FRAME_TIMINGS, frameMetrics, TIMINGS_LINE } from './frame';
+import { FRAME_TIMINGS, FRAME_TIMINGS_LINE, frameMetrics } from './frame';
 
 const output = (timings: { name: string; ms: number }[]) =>
-  `building\n${TIMINGS_LINE}${JSON.stringify(timings)}\n`;
+  `building\n${FRAME_TIMINGS_LINE}${JSON.stringify(timings)}\n`;
 
 const every = (ms: number) => Object.keys(FRAME_TIMINGS).map((name) => ({ name, ms }));
 
@@ -32,7 +32,7 @@ it("refuses a timing it doesn't know, a missing one, a missing value and no outp
   );
   expect(() => frameMetrics(output(every(1).slice(1)))).toThrow("didn't time first idle paint");
   expect(() =>
-    frameMetrics(`${TIMINGS_LINE}${JSON.stringify([{ name: 'first photo', ms: null }])}`),
+    frameMetrics(`${FRAME_TIMINGS_LINE}${JSON.stringify([{ name: 'first photo', ms: null }])}`),
   ).toThrow();
   expect(() => frameMetrics('the build failed')).toThrow('printed no timings');
 });
