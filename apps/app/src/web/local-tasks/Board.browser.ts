@@ -89,8 +89,20 @@ const reopenHeld = async (
   await openFixture(new URL('./Board.fixture.tsx', import.meta.url));
   await expect(page.locator('.board-column')).toHaveCount(6);
   await expect(page.locator('[aria-busy]')).toHaveCount(0);
-  // Its cards' heights in the web font, as the board keeps them.
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // The board keeps its cards' heights as they settle, in the web font and the page's styles.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const kept = localStorage.getItem('visor:board:lanes') ?? '';
+
+        return [...document.querySelectorAll('[data-board-card]')].every((card) =>
+          kept.includes(
+            String(Math.round(Number.parseFloat(getComputedStyle(card).height) * 100) / 100),
+          ),
+        );
+      }),
+    )
+    .toBe(true);
   await fakeBackend(page, boardBackend(board, held));
   await page.reload();
   await expect(page.getByRole('status', { name: 'Opening the board' })).toBeAttached();
