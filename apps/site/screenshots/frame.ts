@@ -315,7 +315,12 @@ export const FRAME_SHOTS: Shot[] = [
     await visible(page, 'Break Room');
   }),
   {
-    ...frameShot('frame-night', (page) => page.locator('.night').waitFor()),
+    // A frame turns its backlight down at night; in a browser the page dims itself instead, under
+    // a black cover that would leave the picture almost black.
+    ...frameShot('frame-night', async (page) => {
+      await page.locator('.night').waitFor();
+      await page.addStyleTag({ content: '.screen-dim { display: none; }' });
+    }),
     now: '2036-03-03T23:12:00Z',
   },
   settingsShot('settings-frame', '/settings/frame', (page) => visible(page, 'Aperture Frame 10')),

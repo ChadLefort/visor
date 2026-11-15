@@ -344,6 +344,10 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
       await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 
     await shot.prepare?.(page, demo);
+    // Skeletons hold the place of what's still loading, like a chip's Jira status.
+    await page.waitForFunction(
+      () => ![...document.querySelectorAll('.bone')].some((bone) => bone.checkVisibility()),
+    );
     // Event streams keep the network busy, so wait for the pictures and fonts instead.
     await page.waitForFunction(() => [...document.images].every((image) => image.complete));
     await page.evaluate(() => document.fonts.ready);
