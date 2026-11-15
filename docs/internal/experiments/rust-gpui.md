@@ -26,7 +26,7 @@ Measured memory: backend about 205 MB RSS, desktop main about 100 MB, CEF helper
 
 ## The existing GPUI spike
 
-`~/development/visor-gpui`, branch `gpui-diff-spike`, untracked `spikes/gpui-diff/`. It covered only the diff view: GPUI from a pinned Zed checkout (2026-10-31), compiled to WebAssembly, drawing Shiki tokens, against Pierre.
+A separate local checkout, branch `gpui-diff-spike`, untracked `spikes/gpui-diff/`; it isn't published. It covered only the diff view: GPUI from a pinned Zed checkout (2026-10-31), compiled to WebAssembly, drawing Shiki tokens, against Pierre.
 
 For 20,000 lines in Chrome on an M3, GPUI was ready in 150 ms at 60 fps. Pierre's plain `PatchDiff` took about 3.9 s at 44 fps, and Pierre in its `Virtualizer` about 2.2 s at 60 fps. GPUI used 48 MB (JS plus wasm) against Pierre's 167 MB of JS heap, but downloads 2.2 MB brotli against 117 KB.
 
@@ -78,7 +78,7 @@ The smallest useful next step is the per-process memory measurement, then the CE
 
 - GPUI: [crates.io](https://crates.io/crates/gpui) (0.2.2, 2025-10-22), [README](https://github.com/zed-industries/zed/blob/main/crates/gpui/README.md), [`gpui-pre`](https://crates.io/crates/gpui-pre) (0.3.11), [web #50228](https://github.com/zed-industries/zed/pull/50228), [iOS #63068](https://github.com/zed-industries/zed/pull/63068), [AccessKit #56065](https://github.com/zed-industries/zed/pull/56065), [awesome-gpui](https://github.com/zed-industries/awesome-gpui)
 - [GPUI Kit](https://github.com/longbridge/gpui-kit) (0.9.0, 2026-11-02)
-- [Herdr app](https://github.com/herdrdev/herdr-app) (`Cargo.toml`, `docs/mods.md`, read 2026-11-08) and the local `~/.config/herdr-app/gpui-kit.d.ts`
+- [Herdr app](https://github.com/herdrdev/herdr-app) (`Cargo.toml`, `docs/mods.md`, read 2026-11-08) and the `gpui-kit.d.ts` type definitions from a local Herdr app install
 - [rune](https://github.com/anomalyco/rune) (`PLAN.md`, read 2026-11-08)
 - [Tauri 2](https://v2.tauri.app/blog/tauri-20/), [Blitz](https://github.com/DioxusLabs/blitz), [Slint](https://slint.dev/pricing), [Iced](https://crates.io/crates/iced), [Electrobun](https://github.com/blackboardsh/electrobun) (2.0.6)
-- The spike's `README.md` in `~/development/visor-gpui/spikes/gpui-diff/`
+- The spike's `README.md` in that checkout's `spikes/gpui-diff/`

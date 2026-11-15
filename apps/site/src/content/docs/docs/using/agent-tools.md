@@ -213,12 +213,14 @@ Tools that work together load together: a search that matches the `screen_`, `cr
 
 ## MCP servers
 
-Visor reads `~/.pi/agent/mcp.json`, the same file as the Pi CLI. Enabled servers connect in the background on backend startup.
+Visor reads `~/.pi/agent/mcp.json`, the user-level file the Pi CLI reads. It doesn't read a project's `.pi/mcp.json`. Enabled servers connect in the background on backend startup.
 
-Tools use names such as `mcp__<server>__<tool>` and follow each entry's exposure:
+Tools use names such as `mcp__<server>__<tool>` and follow each entry's `exposure`, which `toolExposure` overrides for single tools or `*` patterns, as in the Pi CLI:
 
 - `codemode`, the default, makes tools callable by scripts without exposing them directly to the model.
-- `deferred`, `direct` and `hidden` behave as in Pi.
+- `deferred` tools load when `tool_search` finds them.
+- `direct` tools are declared to the model like built-in tools.
+- `hidden` tools stay unreachable.
 
 `${NAME}` in `env` and `headers` reads your shell environment. `!command` values and OAuth sign-in are not supported yet.
 
