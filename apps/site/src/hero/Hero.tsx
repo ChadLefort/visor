@@ -31,7 +31,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
       </p>
       <p className="hero-lede">
         It walks Jira tickets and Kanban tasks from research to a green pull request, with one agent
-        conversation per item. Everything runs on your machine.
+        conversation per item.
       </p>
       <div className="actions">
         <DownloadButton downloads={downloads} />

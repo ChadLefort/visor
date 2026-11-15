@@ -18,7 +18,7 @@ const THEMES = [
 ];
 const HOLD = 2.6;
 
-/** Make it yours: the same conversation in each theme. It cycles until you pick one. */
+/** Pick a theme: the same conversation in each theme. It cycles until you pick one. */
 export const Themes = () => {
   const ref = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<string>();
@@ -29,10 +29,10 @@ export const Themes = () => {
     <section ref={ref} id="themes" className="band band-dark themes" aria-labelledby="themes-title">
       <div className="themes-copy">
         <h2 id="themes-title" className="display">
-          Make it yours
+          Pick a theme
         </h2>
         <p className="lede">
-          Themes reach every panel, the terminal and the editor. Eleven are built in, and you can
+          A theme colors every panel, the terminal and the editor. Eleven are built in, and you can
           make your own.
         </p>
         <ToggleButtonGroup

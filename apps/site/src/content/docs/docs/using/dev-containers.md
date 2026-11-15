@@ -9,7 +9,7 @@ A worktree can run on your computer, the default, or in a dev container. Dev con
 
 Start offers **Host / Dev container** for each Jira ticket or Board task. Chats offer the same choice in their details until a worktree is prepared. Agents can't choose it for you.
 
-Once the worktree is prepared, its choice is fixed and shows read-only in details. If preparing fails, no worktree is claimed, so you can change the choice before the next try.
+Once the worktree is prepared, its choice is fixed and shows read-only in details. If preparing fails, Visor doesn't claim a worktree, so you can change the choice before trying again.
 
 A repository with `.devcontainer/devcontainer.json` or `.devcontainer.json` uses that configuration. Without one, Visor uses a generic Node 24 container.
 
@@ -29,7 +29,7 @@ In Docker Desktop, each worktree's stack is its own Compose project, `visor-devc
 
 ## How commands run
 
-Agent commands run inside the container, in the worktree, which is shared with your computer. Git, `gh`, `jira` and Visor's own `visor managed` commands stay on your computer, so they use your sign-ins and the repository's Git data. An agent runs those separately from container commands: two calls rather than `git status && bun test`. Visor refuses a script that mixes them and says why.
+Agent commands run inside the container, in the worktree, which is shared with your computer. Git, `gh`, `jira` and Visor's own `visor managed` commands stay on your computer, so they use your sign-ins and the repository's Git data. An agent runs those in a separate call from container commands, so `git status` and `bun test` are two calls, not `git status && bun test`. Visor refuses a script that mixes them and says why.
 
 ## Limits
 

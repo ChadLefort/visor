@@ -24,7 +24,7 @@ Choose GitHub.com, HTTPS, and sign in in the browser. The scopes `gh auth login`
 gh auth status --active
 ```
 
-It should say you're logged in to github.com. In Visor, setup's Tools step, or Settings, Account, **Run setup again**, shows **GitHub CLI** as **Ready**; **Check again** reads it afresh. **GitHub** then appears in the rail (⌘6).
+It should say you're logged in to github.com. In Visor, setup's Tools step shows **GitHub CLI** as **Ready**. After setup, **Run setup again** in Settings, Account brings you back to it. **Check again** reads it afresh. **GitHub** then appears in the rail (⌘6).
 
 Visor runs `gh` from the backend's environment, the same PATH your shell has. If you sign in again or refresh a token with `gh auth refresh`, Visor picks it up without a restart.
 
@@ -32,11 +32,11 @@ Visor runs `gh` from the backend's environment, the same PATH your shell has. If
 
 ## Choose whose pull requests show
 
-Settings, GitHub, **Repositories** decides whose pull requests and runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. It doesn't change what agents can do with `gh`, and linked instances don't share it, so a work machine and a personal one can show different things.
+Settings, GitHub, **Repositories** decides whose pull requests and runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. It doesn't change what agents can do with `gh`. Linked instances don't share it, so a work machine and a personal one can show different things.
 
 ## Repositories and projects
 
-Visor works in repositories on disk, not on GitHub. Any Git repository on your computer can become a project; see [projects and worktrees](/docs/using/projects-and-worktrees/). A pull request links to a conversation when an agent opens it at Publish, or when you link one from the pull request's page.
+Visor works in repositories on disk, not on GitHub. Any Git repository on your computer can become a project. See [projects and worktrees](/docs/using/projects-and-worktrees/). A pull request links to a conversation when an agent opens it at Publish, or when you link one from the pull request's page.
 
 ## What agents do with it
 

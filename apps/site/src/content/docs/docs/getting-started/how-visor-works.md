@@ -3,7 +3,7 @@ title: How Visor works
 description: The staged flow, Manual and Auto, what blocked means, and the limits every agent works within.
 ---
 
-Visor keeps each piece of work in one conversation. A ticket or Board task moves through stages inside that conversation; a chat is the same conversation without stages. You watch, steer and approve from the same place, and when something blocks, you reply and the work moves on.
+Visor keeps each piece of work in one conversation. A ticket or Board task moves through stages inside that conversation. A chat is the same conversation without stages. You watch, steer and approve from the same place. When something blocks, you reply and the work moves on.
 
 ## The stages
 
@@ -22,20 +22,20 @@ These are the stages Visor ships with. You can change them in Settings, Workflow
 
 Stages are progress markers and approval points inside one agent session, not separate agents. The agent reports each stage as completed or blocked. Research can skip Reproduce, or finish the item when no change is needed. From Implement onward, the agent can go back to an earlier stage, for example when it missed an acceptance criterion or a ticket ships as stacked pull requests.
 
-The stages, their order and names, what the agent is told in each, the commands that check the work and the rules Visor enforces in each, like read-only or where Jira tickets move, are your workflow, set in Settings, Workflow stages. See [workflow stages](/docs/settings/settings/#workflow-stages).
+You set your workflow in Settings, Workflow stages. It covers the stages, their order and names, what the agent is told in each, the commands that check the work, and the rules Visor enforces in each, like read-only or where Jira tickets move. See [workflow stages](/docs/settings/settings/#workflow-stages).
 
 ## Manual and Auto
 
 - **Manual** pauses after each stage. You approve to continue.
 - **Auto** goes on to the next stage by itself.
 
-Both stop when the agent reports a blocker. Opening the pull request needs no separate approval: approving Publish in Manual is the go-ahead, and Auto publishes without stopping. Pick the default under **Default mode for new tasks** in setup or Settings, Workflow.
+Both stop when the agent reports a blocker. Opening the pull request needs no separate approval. In Manual, approving Publish is the go-ahead, and Auto publishes without stopping. Pick the default under **Default mode for new tasks** in setup or Settings, Workflow.
 
 ## Blocked means "talk to me"
 
 A blocked stage waits for you. Your reply continues the same stage in the same session. There is no separate retry or resume. If your reply asks for code changes, the agent makes them.
 
-**Stop** ends Visor's current response and leaves the item waiting for you. Its worktree and dev servers keep running, and your next message continues the session. **Remove** takes an item off the list and stops its services; files, worktrees and branches stay on disk.
+**Stop** ends Visor's current response and leaves the item waiting for you. Its worktree and dev servers keep running, and your next message continues the session. **Remove** takes an item off the list and stops its services. Files, worktrees and branches stay on disk.
 
 ## Several at once
 
@@ -48,11 +48,11 @@ A chat is a free conversation with the same composer, checklist, subagents and i
 - A general chat has no repository. It works in its own folder without development tools. Discord, voice and the bot's memory live here.
 - A project is a repository you add once. A project chat edits in the repository folder, or in its own worktree when you ask. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
-Work can move without losing the conversation. A general chat can move into a project, a chat can go onto the Board as a Backlog card, starting a card runs the staged flow, and a staged item can leave the Board and continue as a plain chat.
+Work can move without losing the conversation. A general chat can move into a project. A chat can go onto the Board as a Backlog card, and starting a card runs the staged flow. A staged item can leave the Board and continue as a plain chat.
 
 ## The limits
 
-- Workflow agents never merge a pull request, push the default branch or deploy. Their Jira changes are limited to moving the ticket, by default at Publish and Babysit, never commenting.
+- Workflow agents never merge a pull request, push the default branch or deploy. In Jira they only move the ticket, by default at Publish and Babysit, and never comment.
 - Moving cards, setting dates, linking context and completing to-dos never starts agent work. Agent work starts only from an explicit action: Start, Send, Run now or a schedule you turned on.
 - A Board task without a project gets the same agent, read-only outside your projects, and ends with its Research report.
-- Ordinary conversations aren't sandboxed, like Pi in a terminal. A scheduled cron can opt into a sandbox. See [agent tools and sandboxing](/docs/using/agent-tools/#sandbox).
+- Ordinary conversations aren't sandboxed, the same as Pi in a terminal. A scheduled cron can opt into a sandbox. See [agent tools and sandboxing](/docs/using/agent-tools/#sandbox).

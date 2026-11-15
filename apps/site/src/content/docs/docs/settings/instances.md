@@ -73,13 +73,13 @@ Switching to a linked instance from the sidebar opens it signed in. Restart the 
 
 Settings, Instances has two switches for a linked group, **Sync to-dos** and **Sync the calendar**. Both start off, so a group can share one and not the other. A switch is the group's, so turning it on or off on one instance changes it on every one.
 
-With a switch on, every linked instance keeps a full copy of the group's to-dos, or of its Visor calendar events, and trades changes through the leader about every half minute. The newest edit to a to-do or event wins. A deleted one stays deleted, even when an instance that was away still has an older copy. An instance that's offline keeps working on its copy, and its changes settle when it returns. Google Calendar needs nothing, since it's already the same everywhere; Home Assistant calendars aren't synced either.
+With a switch on, every linked instance keeps a full copy of the group's to-dos, or of its Visor calendar events, and trades changes through the leader about every half minute. The newest edit to a to-do or event wins. A deleted one stays deleted, even when an instance that was away still has an older copy. An instance that's offline keeps working on its copy, and its changes settle when it returns. Google Calendar needs nothing, since it's already the same everywhere. Home Assistant calendars aren't synced either.
 
 Turning a switch on combines every instance's list. Nothing is deleted, so a to-do made on two instances shows twice until you remove one. Turning it off leaves each instance with the copy it has.
 
-Only the leader sends reminders for synced to-dos and events, on phones, in the Mac app and in the browser, so you don't hear about one from every instance. A reminder that comes due while the leader isn't answering waits on the other instances. **Make it lead** on one of them, or turn the switch off, and it sends what waited, however late, as long as the to-do is still open, or for an event, until five minutes after it starts. Once a leader answers again, what waited is that leader's, and the others drop it. A leader that was switched off doesn't catch up on reminders that came due meanwhile, the same as an instance that isn't linked.
+Only the leader sends reminders for synced to-dos and events, on phones, in the Mac app and in the browser, so you don't hear about one from every instance. A reminder that comes due while the leader isn't answering waits on the other instances. Choose **Make it lead** on one of them, or turn the switch off, and Visor sends what waited, however late. It sends a to-do's reminder as long as the to-do is still open, and an event's until five minutes after the event starts. Once a leader answers again, what waited is that leader's, and the others drop it. A leader that was switched off doesn't catch up on reminders that came due meanwhile, the same as an instance that isn't linked.
 
-An instance that can't read a synced to-do or event, such as one from a newer version of Visor, refuses it, and that version isn't sent to it again, so it never holds up the rest. Records from a newer link version are refused outright. Update every instance to the same version.
+An instance that can't read a synced to-do or event, such as one from a newer version of Visor, refuses it. That version isn't sent to it again, so it never holds up the rest. Records from a newer link version are refused outright. Update every instance to the same version.
 
 An event moved on one instance moves the schedules set to run once beside it on every instance, as moving it locally does.
 
@@ -99,7 +99,7 @@ Once the installed web app has loaded online, it can show a recovery page if its
 
 It doesn't cache pages, chats, credentials or API responses. The browser keeps only the latest saved instance names and addresses beside the last page you viewed.
 
-**Retry this instance** keeps the original chat or task address. Other saved instances are checked from this device, with a five second limit, and only reachable ones have active links. Opening one may need a sign-in.
+**Retry this instance** keeps the original chat or task address. The page checks other saved instances from this device, with a five second limit. Only reachable ones have active links. Opening one may need a sign-in.
 
 Conversations stay on their own instance. No changes are queued or replayed.
 

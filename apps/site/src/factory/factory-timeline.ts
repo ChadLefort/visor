@@ -73,7 +73,7 @@ export const CAPTION_LINES: [number, string][] = [
   [at(1.4), 'Manual waits for your approval'],
   [AUTO_AT, 'Or let it run on Auto'],
   [at(4.0), 'Auto keeps going until Visor needs you'],
-  [ASKED_AT, 'Blocked means “talk to me”'],
+  [ASKED_AT, 'Blocked means "talk to me"'],
   [at(9.0), 'Your answer, then on to a pull request'],
 ];
 

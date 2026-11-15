@@ -18,7 +18,7 @@ Make an API key in Immich: open **Account settings**, then **API keys**, and cho
 | `asset.view` | Fetches each photo's preview to show, and a small copy to find its subject.         |
 | `face.read`  | Optional. Finds the faces in each photo, so a cropped photo keeps the people in it. |
 
-Copy the key; Immich shows it once.
+Copy the key now, because Immich shows it once.
 
 ## Connect
 
@@ -29,13 +29,13 @@ Copy the key; Immich shows it once.
 
 The card then says **Connected**, with how many albums the key can see. Visor keeps the key in its database and never sends it to a browser or a frame.
 
-Changing the address later needs the key again; Visor never sends a saved key to a different server.
+Changing the address later needs the key again. Visor never sends a saved key to a different server.
 
 ## Photos on the frame
 
-Visor sends only photos, not videos: an album's in its own order, up to 500, or your newest 120 on the timeline, without the ones you archived, hid, locked away or trashed. The frame can shuffle them. Each one is Immich's preview, made to fit inside 1280 by 800 pixels as a JPEG, never enlarged, and kept in the `frame-photos` folder of Visor's profile, which holds up to 400 MB and drops the photos shown longest ago first. Changing the address or disconnecting empties it.
+Visor sends only photos, not videos, and leaves out the ones you archived, hid, locked away or trashed. From an album it sends up to 500, in the album's own order. Otherwise it sends your newest 120 from the timeline. The frame can shuffle them. Each one is Immich's preview, fitted inside 1280 by 800 pixels as a JPEG and never enlarged. Visor keeps them in the `frame-photos` folder of its profile. The folder holds up to 400 MB and drops the photos shown longest ago first. Changing the address or disconnecting empties it.
 
-When the frame fills the screen and has to crop a photo, it keeps the people in it: Visor asks Immich where it found faces and centers the crop on them, with bigger faces counting more. For a photo without faces, Visor centers the crop on a subject that stands out from the background, such as a cat on the floor, or, when none does, on a point a little above the middle. Visor asks about each photo once and keeps the answer beside the photos, asking again a day later about photos where Immich hadn't found any faces yet. Without `face.read`, photos are cropped a little above the middle.
+When the frame fills the screen and has to crop a photo, it keeps the people in it. Visor asks Immich where it found faces and centers the crop on them, with bigger faces counting more. For a photo without faces, Visor centers the crop on a subject that stands out from the background, such as a cat on the floor. When nothing stands out, it centers on a point a little above the middle. Visor asks about each photo once and keeps the answer beside the photos. For photos where Immich hadn't found any faces yet, it asks again a day later. Without `face.read`, Visor crops photos a little above the middle.
 
 ## Disconnect
 

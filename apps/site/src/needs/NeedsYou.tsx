@@ -34,7 +34,7 @@ export const NeedsYou = () => {
   const t = useClock(useActive(ref), NEEDS_LOOP, NEEDS_REST);
   const rows = needsRows(t);
   const lit = sentBy(t);
-  const line = t < SORT_AT ? 'Ordered by what can’t wait' : ACT_LINE;
+  const line = t < SORT_AT ? "Ordered by what can't wait" : ACT_LINE;
 
   return (
     <section ref={ref} id="needs" className="band band-sidebar needs" aria-labelledby="needs-title">

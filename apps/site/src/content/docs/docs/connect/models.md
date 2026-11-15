@@ -3,11 +3,11 @@ title: Model providers
 description: Sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
 ---
 
-Visor runs every conversation on a model from a provider you sign in to. The list of providers and models comes from [Pi](https://github.com/earendil-works/pi), the agent under Visor, so it grows as Pi adds providers. Sign-ins are saved in Pi's `~/.pi/agent/auth.json`, the same file Pi in your terminal uses, so a sign-in made in either works in both.
+Visor runs every conversation on a model from a provider you sign in to. The list of providers and models comes from [Pi](https://github.com/earendil-works/pi), the agent under Visor, so it grows as Pi adds providers. Visor saves sign-ins in Pi's `~/.pi/agent/auth.json`, the same file Pi uses in your terminal, so a sign-in made in either works in both.
 
 ## Sign in
 
-Sign in during setup's **Models** step. After setup, Settings, Account, **Run setup again** brings you back to it; Settings, Models picks models but doesn't sign in.
+Sign in during setup's **Models** step. After setup, **Run setup again** in Settings, Account brings you back to it. Settings, Models picks models but doesn't sign in.
 
 You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app. You only need Pi itself for the `pi` command, for example to add a Pi package like the [Claude Code](#claude-through-claude-code) one. If you already use Pi, Visor picks up what it has set up, so there's less to do: your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show **Signed in** straight away.
 
@@ -51,13 +51,13 @@ Uses a device code.
 
 ### API keys
 
-**Use an API key** covers providers that take a key, such as OpenRouter, Google Gemini, xAI, Groq, Mistral, DeepSeek and others Pi supports. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field; **Continue** saves it, and the panel says "Saved your" provider "key."
+**Use an API key** covers providers that take a key, such as OpenRouter, Google Gemini, xAI, Groq, Mistral, DeepSeek and others Pi supports. Choose the **Provider**, then **Add a key**. The panel, "Add your" provider "key", asks for the key in a masked field. **Continue** saves it, and the panel then says "Saved your" provider "key."
 
 A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without a **Signed in** card.
 
 ### Custom and local models
 
-Add providers or models Pi doesn't list, including a local server that speaks the OpenAI API, in Pi's `~/.pi/agent/models.json`. Visor reads it and lists those models in Settings, Models. Setup doesn't offer them. **Custom model IDs** in Settings, Models takes a **Provider ID** and **Model ID** typed by hand.
+To add providers or models Pi doesn't list, including a local server that speaks the OpenAI API, put them in Pi's `~/.pi/agent/models.json`. Visor reads it and lists those models in Settings, Models. Setup doesn't offer them. **Custom model IDs** in Settings, Models takes a **Provider ID** and **Model ID** typed by hand.
 
 ### Sign out
 
@@ -70,21 +70,21 @@ Settings, Models sets what new tasks and chats start on.
 - **Default model** is the model new chats, tasks, crons and the heartbeat use unless they name another.
 - **Thinking** sets the default thinking level, from the levels the model supports.
 - **Fast mode** asks for faster answers at about twice the usage, on models that have a fast tier, like OpenAI's GPT models through the API or a ChatGPT login.
-- **Keep conversations cached for** is five minutes or one hour, the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. The hour costs a little more to write.
+- **Keep conversations cached for** is five minutes or one hour. One hour is the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. Writing to the cache costs a little more with the hour.
 
 ### Favorites and models in the picker
 
 ![Settings, Models, Models in the picker: Find a model… above the providers, Anthropic on Only chosen with Claude Haiku 5.5 switched off, and Ollama on All models](../../../../assets/screenshots/settings-models-picker.webp)
 
-Model pickers offer every model your signed-in providers have, grouped by provider. Star a model in any picker to make it a favorite: favorites come first, under **Favorites**, and the **Favorites** toggle shows only them.
+Model pickers offer every model your signed-in providers have, grouped by provider. Star a model in any picker to make it a favorite. Favorites come first, under **Favorites**, and the **Favorites** toggle shows only them.
 
-**Models in the picker**, in Settings, Models, narrows the list. Each provider offers **All models**, including ones it adds later, or **Only chosen**, with a switch for each model; a model the provider adds later stays hidden until you turn it on. **Find a model…** finds one across providers. The model a chat or a default is using stays in its picker, tagged **hidden**, and **Choose models** at the foot of a picker opens this section.
+**Models in the picker**, in Settings, Models, narrows the list. Each provider offers **All models**, including ones it adds later, or **Only chosen**, with a switch for each model. With **Only chosen**, a model the provider adds later stays hidden until you turn it on. **Find a model…** finds one across providers. The model a chat or a default is using stays in its picker, tagged **hidden**. **Choose models** at the foot of a picker opens this section.
 
 Visor keeps favorites and this choice in its own database. Until you change anything here, an `enabledModels` list in Pi's `~/.pi/agent/settings.json` sets what each provider starts with.
 
 ## Pick a model for one chat
 
-The model chip in a conversation's status line picks the model for the next request; a request already running isn't changed. Its picker has **Search models…**, a **Favorites** toggle and provider filters. A separate chip sets the **Thinking level**. A pick, and a star on a favorite, shows at once; if Visor refuses it, the earlier choice comes back and a toast says why, with **Try again**. You can also start a message with a model mention, like `@anthropic/claude-opus-5-5:high`, to switch before Visor reads it. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
+The model chip in a conversation's status line picks the model for the next request. It doesn't change a request that's already running. Its picker has **Search models…**, a **Favorites** toggle and provider filters. A separate chip sets the **Thinking level**. A pick, or a star on a favorite, shows at once. If Visor refuses it, the earlier choice comes back and a toast says why, with **Try again**. You can also start a message with a model mention, like `@anthropic/claude-opus-5-5:high`, to switch before Visor reads it. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
 
 ## Unavailable models
 
@@ -93,13 +93,13 @@ A saved model can stop working in two ways:
 - **It left the catalog.** Its provider is signed out, or no longer offers it. Visor says the provider "isn't signed in here, or no longer offers it".
 - **The provider refused it.** The provider still lists it but turns runs down for your plan, subscription or permissions. Visor says the provider "refused it", with the reason: subscription, plan, no access or not offered.
 
-A rejected sign-in, like an expired login or a bad API key, rate limits, quotas, timeouts and server errors don't mark a model. An expired login makes the provider's models leave the catalog until you sign in again, and then they come back at once.
+Rate limits, quotas, timeouts, server errors and a rejected sign-in, like an expired login or a bad API key, don't mark a model. An expired login takes the provider's models out of the catalog until you sign in again. Then they come back at once.
 
 Wherever you pick a model, an unavailable one shows **Unavailable** with the reason. Settings, Models says the model "is unavailable" and to pick another, since new chats can't start on it. A refused model offers **Try it again**, which clears the refusal so the next run tries it. Signing in to the provider again clears its refusals.
 
 ### In a chat
 
-Chats never switch models on their own. The model chip says **Unavailable**, and Send reads **Pick another model to send**: Enter or Send opens the picker instead of sending. A message that starts with another model still sends, since it switches first.
+Chats never switch models on their own. The model chip says **Unavailable**, and Send reads **Pick another model to send**. Enter or Send then opens the picker instead of sending. A message that starts with a mention of another model still sends, because it switches first.
 
 ### In crons, the heartbeat and voice
 
@@ -107,7 +107,7 @@ Work that runs on its own falls back to your default model and says so in the ch
 
 ## Image generation
 
-Settings, Image generation lets agents make images with your ChatGPT subscription's image quota when you ask. It's a separate sign-in from OpenAI for models, and shows only in builds that include it. Sign in on its card. If the browser ends up on a page that won't load, which happens when you sign in to Visor on another machine, paste that page's address into the field Visor shows.
+Settings, Image generation lets agents make images with your ChatGPT subscription's image quota when you ask. It's a separate sign-in from the OpenAI one for models, and it shows only in builds that include it. Sign in on its card. When you sign in to Visor on another machine, the browser ends up on a page that won't load. Paste that page's address into the field Visor shows.
 
 ## Usage
 

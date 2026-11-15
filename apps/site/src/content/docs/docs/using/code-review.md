@@ -31,7 +31,7 @@ A sent comment remains as a card naming its destination until dismissed. The age
 
 An agent can leave up to 30 comments per conversation on files Code lists. They carry the Visor mark, appear in files and diffs, and survive a conversation restart.
 
-Reply queues a threaded comment as a chip or sends it with Send now. Resolve and Dismiss manage the card and take effect at once; if Visor refuses, the card comes back and a toast says why. None of these actions edits files, so they work in Research and Branch. Projectless chats do not have these tools.
+Reply queues a threaded comment as a chip or sends it with Send now. Resolve and Dismiss manage the card and take effect at once. If Visor refuses, the card comes back and a toast says why. None of these actions edits files, so they work in Research and Branch. Projectless chats do not have these tools.
 
 ### Ask for an explanation or fix
 
@@ -45,7 +45,7 @@ If there is nowhere to send, the comment box offers a new side chat. Both action
 
 Right-clicking offers comments, add-to-next-message, language actions, cut/copy/paste and copy path/line. The cursor moves to the click unless it is inside a selection, in which case the menu acts on that selection. Line numbers offer only line-related actions. Unlike a yank, Copy does not queue a chip.
 
-Ticket diffs use the same comment box. Add to next message leaves chips; Send now sends them and other queued material to that ticket. **Send review to Visor** sends them with an overall note. Composer text becomes that note.
+Ticket diffs use the same comment box. Add to next message leaves chips. Send now sends them and other queued material to that ticket. **Send review to Visor** sends them with an overall note. Composer text becomes that note.
 
 GitHub PR diffs keep a separate draft for the GitHub review. Their comment box also has Send now, which sends just that comment, with its lines and the PR's link, to a conversation linked to the PR or to a **New side chat**, without adding it to the review. A new side chat links to the PR and starts in the project with its repository, when there's exactly one. Either way the conversation opens in the side chat drawer.
 
@@ -53,15 +53,15 @@ GitHub PR diffs keep a separate draft for the GitHub review. Their comment box a
 
 ![A pull request's page with Ask Visor and Review in its header, its description, comments and a review thread, and its reviewers, labels and stack beside them](../../../../assets/screenshots/review.webp)
 
-A PR page's **Ask Visor** opens a [side chat](/docs/using/conversations/#ask-on-the-side) about it. With a conversation already linked to the PR, it opens the latest one to carry on there. Otherwise it starts a chat linked to the PR, in the project with its repository when there's exactly one, asking for a short overview. Ask follow-ups in the drawer. Any chat started from a PR, here or from its Linked work, is linked to it as it starts. The Jira ticket its branch or title names follows a moment later, once GitHub answers, without holding up the chat; the agent reads it from its next request.
+A PR page's **Ask Visor** opens a [side chat](/docs/using/conversations/#ask-on-the-side) about it. With a conversation already linked to the PR, it opens the latest one to carry on there. Otherwise it starts a chat linked to the PR, in the project with its repository when there's exactly one, asking for a short overview. Ask follow-ups in the drawer. Visor links any chat started from a PR, here or from its Linked work, to the PR as it starts. The Jira ticket its branch or title names follows a moment later, once GitHub answers, without holding up the chat. The agent reads it from its next request.
 
-**Guided review**, on the PR's Files tab, starts a side chat whose first answer walks through the hot spots worth a human look, most important first. Each spot links to its file and line in the PR's diff; clicking one opens the diff there and keeps the drawer open. Once the PR has a guided review, the button reopens it instead of starting another.
+**Guided review**, on the PR's Files tab, starts a side chat whose first answer walks through the hot spots worth a human look, most important first. Each spot links to its file and line in the PR's diff. Clicking one opens the diff there and keeps the drawer open. Once the PR has a guided review, the button reopens it instead of starting another.
 
-Both chats start with the PR's title, description, branches, the start of its diff and its riskiest changed files as background, which Visor reads but the chat doesn't show. Visor ranks those files from what it already has: migrations, schema and public API first, then how often each file changed in the last six months in your checkout of the repository, then size. Lockfiles, snapshots and generated files are left out. The answer is the review; nothing is tracked, gated or published to GitHub.
+Both chats start with the PR's title, description, branches, the start of its diff and its riskiest changed files as background, which Visor reads but the chat doesn't show. Visor ranks those files from what it already has: migrations, schema and public API first, then how often each file changed in the last six months in your checkout of the repository, then size. Visor leaves out lockfiles, snapshots and generated files. The answer is the review. Nothing is tracked, gated or published to GitHub.
 
 ## Inspect changes against HEAD
 
-A thin gutter bar marks lines added or changed since HEAD; a short mark shows removed lines. The page compares while you type against HEAD's text, fetched after the file opens and again after saves, disk changes or commits.
+A thin gutter bar marks lines added or changed since HEAD, and a short mark shows removed lines. As you type, the page compares against HEAD's text, which it fetches after the file opens and again after saves, disk changes or commits.
 
 There are no marks if HEAD lacks the file or its committed version was binary or over 2 MB. Git requests only listed files and committed content. Repository config cannot run a filter or textconv through them.
 
@@ -85,15 +85,15 @@ Changes since your last view appear inline with old lines above them. Each has A
 | Space `a a` / `a r` | Accept / reject current change |
 | Space `a A` / `a R` | Accept / reject all            |
 
-Visor retains the last-viewed text per file and device across reloads until you accept it. Your own saves do not count. With editing off, changes still appear but Reject is unavailable.
+Visor keeps the last-viewed text per file and device across reloads until you accept it. Your own saves do not count. With editing off, changes still appear but Reject is unavailable.
 
 Reject writes old lines back through normal revision checks, based on saved text rather than your unsaved edits. Unsaved edits stay unsaved, and newer disk changes stay intact. A stale rejection reports the conflict and shows current contents. Reject is not an undo step.
 
-The bar names a conversation when exactly one is running in the folder; otherwise it says Changed on disk.
+The bar names a conversation when exactly one is running in the folder. Otherwise it says Changed on disk.
 
 ### Deleted files
 
-A file deleted while it has pending disk changes or unsaved edits stays open as Deleted on disk. Restore writes it back; Close lets it go. Saving recreates it too.
+A file deleted while it has pending disk changes or unsaved edits stays open as Deleted on disk. Restore writes it back, and Close lets it go. Saving recreates it too.
 
 ### Resolve a save conflict
 

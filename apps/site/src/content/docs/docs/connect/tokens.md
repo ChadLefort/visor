@@ -3,7 +3,7 @@ title: Tokens and keys
 description: What each integration asks for, where you get it, and where it goes in Visor.
 ---
 
-Most integrations need a token, key or sign-in from the other service. This page says where each one comes from; each integration's own page has the full steps.
+Most integrations need a token, key or sign-in from the other service. This page says where each one comes from. Each integration's own page has the full steps.
 
 ## Where to get each one
 
@@ -30,12 +30,12 @@ Most integrations need a token, key or sign-in from the other service. This page
 
 ## How Visor keeps them
 
-Visor keeps every token and key in its own database on the machine running its backend. A connector's card says whether one is saved, never what it is, and it never reaches a browser, a phone or the wall frame.
+Visor keeps every token and key in its own database on the machine running its backend. A connector's card says whether one is saved, never what it is. No token or key ever reaches a browser, a phone or the wall frame.
 
-A saved token goes only to the address it was saved with. Change a connector's address, and Visor asks for the token again.
+A saved token goes only to the address it was saved with. If you change a connector's address, Visor asks for the token again.
 
 ## Replace or remove one
 
-To replace a token, paste the new one where the old one went and choose **Save changes**. To remove a connector, choose **Disconnect**, then **Save changes**; Visor forgets its address and token, and the other service is unchanged.
+To replace a token, paste the new one where the old one went and choose **Save changes**. To remove a connector, choose **Disconnect**, then **Save changes**. Visor forgets its address and token, and the other service doesn't change.
 
 To cut off a token everywhere, revoke it in the service that made it: delete the Home Assistant token or Immich key, reset the Discord bot's token, or change the Beszel user's password.

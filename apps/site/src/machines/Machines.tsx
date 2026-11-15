@@ -59,7 +59,7 @@ export const Machines = () => {
       aria-labelledby="machines-title"
     >
       <h2 id="machines-title" className="display">
-        Many machines, one Visor
+        Hand a chat to another machine
       </h2>
       <p className="lede">
         Mention a machine, and a model, and the chat starts there. Its report comes back to you.

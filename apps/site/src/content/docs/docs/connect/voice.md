@@ -7,7 +7,7 @@ Visor hears and speaks on your own machine. Whisper turns voice messages into te
 
 ## Install the speech tools
 
-On a checkout, `bun run setup` installs them where it can: with Homebrew on macOS or Linux it installs ffmpeg, whisper.cpp and uv, then Piper through uv. On Linux without Homebrew it gets ffmpeg and pipx from apt, and you build `whisper-cli` yourself from [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
+On a checkout, `bun run setup` installs them where it can. With Homebrew, on macOS or Linux, it installs ffmpeg, whisper.cpp and uv, then Piper through uv. On Linux without Homebrew it gets ffmpeg and pipx from apt, and you build `whisper-cli` yourself from [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
 
 To install them by hand on macOS:
 
@@ -18,7 +18,7 @@ uv tool install piper-tts
 
 Then save a Whisper ggml model as `whisper.bin` in `~/.config/visor/voice`, for example `ggml-base.en.bin` from [whisper.cpp's models](https://huggingface.co/ggerganov/whisper.cpp).
 
-Open **Bot**, **Voice** to check. Until everything is there it says "Finish setting up speech" and lists what's still missing, like "ffmpeg (brew install ffmpeg)". Hearing and speaking are checked separately, so you can have one without the other.
+Open **Bot**, **Voice** to check. Until everything is there it says "Finish setting up speech" and lists what's still missing, like "ffmpeg (brew install ffmpeg)". Visor checks hearing and speaking separately, so you can have one without the other.
 
 ## Allow the microphone
 
@@ -26,7 +26,7 @@ The desktop app asks macOS for microphone access on your first recording. If you
 
 ## Turn on spoken replies
 
-Bot, Voice, **Listen on Visor's replies** gives every reply a Listen button and makes voice messages get a spoken reply. `/voice` in a composer changes it for one conversation. **Visor speaks as** picks the voice, with **Preview**; each voice downloads the first time Visor uses it.
+Bot, Voice, **Listen on Visor's replies** gives every reply a Listen button, and voice messages get a spoken reply. `/voice` in a composer changes it for one conversation. **Visor speaks as** picks the voice, with **Preview**. Each voice downloads the first time Visor uses it.
 
 ## Connect Home Assistant voice
 
@@ -39,7 +39,7 @@ Anyone who can speak or type to that assistant reaches an ordinary, unsandboxed 
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
 4. Under Settings, Voice assistants, choose Visor as an assistant's conversation agent.
 
-Each day's requests share one chat, which starts with Home Assistant, to-dos and the calendar ready to use, so a request doesn't wait while Visor finds them. Each request carries the time it was asked, so "what time is it" or "remind me tomorrow" needs no lookup. When a reply asks you something, the assistant keeps listening for your answer, so you don't say the wake word again. For the quickest replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
+Each day's requests share one chat. It starts with Home Assistant, to-dos and the calendar ready to use, so a request doesn't wait while Visor finds them. Each request carries the time it was asked, so "what time is it" or "remind me tomorrow" needs no lookup. When a reply asks you something, the assistant keeps listening for your answer, so you don't say the wake word again. For the quickest replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
 **New setup code** replaces the old key. **Turn off voice** removes it.
 
@@ -47,9 +47,9 @@ Each day's requests share one chat, which starts with Home Assistant, to-dos and
 
 A Home Assistant Voice Preview Edition can light its ring in your Visor theme. Turn on **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring**. Visor finds each Voice PE's LED Ring light through Home Assistant and changes no other light.
 
-Whenever Visor connects to Home Assistant, and whenever you choose or edit a theme, Visor sets each ring to the theme's accent at the **Brightness** you pick. **While idle** chooses whether the ring then stays off, which still keeps the color for the listening and thinking animations, or glows in the accent. The official firmware uses the same brightness for both, at least 20%.
+Whenever Visor connects to Home Assistant, and whenever you choose or edit a theme, Visor sets each ring to the theme's accent at the **Brightness** you pick. **While idle** chooses whether the ring then stays off or glows in the accent. Off still keeps the color for the listening and thinking animations. The official firmware uses the same brightness for both, at least 20%.
 
-This works with the Voice PE's factory firmware, with a build of the official firmware from the ESPHome Device Builder, and with Visor's firmware below. The official animations take their color from the LED Ring light; they keep their own motion, and errors and the mute markers stay red. Visor finds a Voice PE by the maker and model Home Assistant lists for it, or, for a Device Builder build, by its LED Ring light and voice assistant sitting on the same device. Visor sends a ring only what it's missing, so restarting Home Assistant doesn't flash it.
+This works with the Voice PE's factory firmware, with a build of the official firmware from the ESPHome Device Builder, and with Visor's firmware below. The official animations take their color from the LED Ring light. They keep their own motion, and errors and the mute markers stay red. Visor finds a Voice PE by the maker and model Home Assistant lists for it. For a Device Builder build, it looks for an LED Ring light and a voice assistant on the same device. Visor sends a ring only what it's missing, so restarting Home Assistant doesn't flash it.
 
 ### Visor's Voice PE firmware
 

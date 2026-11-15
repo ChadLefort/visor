@@ -4,7 +4,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.1.0
 
-The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and Board tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. Everything runs on your machine, with your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
+The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and Board tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. It uses your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
 
 Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/introduction/) and [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/).
 

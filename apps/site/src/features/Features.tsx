@@ -44,25 +44,25 @@ const FEATURES = [
     span: 2,
     src: browser,
     title: 'Then see it built',
-    text: 'A real browser beside the chat. Pick an element and Visor gets the selector, styles and screenshot.',
+    text: 'A browser pane beside the chat. Pick an element and Visor gets the selector, styles and screenshot.',
   },
   {
     span: 2,
     src: iphone,
-    title: 'And on a real iPhone',
+    title: 'And in a simulator',
     text: 'Boot iOS simulators and Android emulators beside the conversation, then tap, scroll and type.',
   },
   {
     span: 2,
     src: editor,
     title: 'A full editor, when you need one',
-    text: 'Go to definition, references and diagnostics from TypeScript’s own language server.',
+    text: "Go to definition, references and diagnostics from TypeScript's own language server.",
   },
   {
     span: 4,
     src: pullRequest,
     title: 'Then merge it yourself',
-    text: 'Read the review, checks and stack, then merge from the app. Agents never merge; you do.',
+    text: 'Read the review, checks and stack, then merge from the app. Agents never merge. You do.',
   },
   {
     span: 2,
@@ -97,7 +97,7 @@ export const Features = () => {
       aria-labelledby="features-title"
     >
       <h2 id="features-title" className="display">
-        Everything it can reach
+        What else it does
       </h2>
       <ul className="bento">
         {FEATURES.map((feature, index) => (

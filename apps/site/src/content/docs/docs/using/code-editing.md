@@ -15,13 +15,13 @@ Enable **Edit files in Visor** in Settings, Editor to change files. The setting 
 | `:saveas path` or Save as in the palette | Save a new file and replace the current tab with it; leave the old file as last saved |
 | `:wa` or Save all in the palette         | Save every edited tab, visible or not, and name any failures                          |
 
-Writing to another path never overwrites an existing file, even with `:w! path`. All saves use revision checks. If disk contents changed while you had unsaved edits, Visor offers Overwrite, Reload or Compare; see [disk conflicts](/docs/using/code-review/#resolve-a-save-conflict).
+Writing to another path never overwrites an existing file, even with `:w! path`. All saves use revision checks. If disk contents changed while you had unsaved edits, Visor offers Overwrite, Reload or Compare. See [disk conflicts](/docs/using/code-review/#resolve-a-save-conflict).
 
-Edits and undo history remain when switching files. Leaving the page with unsaved edits asks first.
+Edits and undo history stay when you switch files. Leaving the page with unsaved edits asks first.
 
 ### Formatting and autosave
 
-Saving runs Bun's formatter with the project's Prettier, oxfmt or `bunfig.toml` settings. It preserves line endings and leaves files unchanged if it cannot format them. A project without formatter settings is not formatted. Settings, Editor, **Format on save** disables it.
+Saving runs Bun's formatter with the project's Prettier, oxfmt or `bunfig.toml` settings. It preserves line endings and leaves files unchanged if it cannot format them. Visor doesn't format a project without formatter settings. Settings, Editor, **Format on save** disables it.
 
 A project's `prettier.config.js` is executable code. Formatting runs it with a limited environment containing only what it needs.
 
@@ -38,7 +38,7 @@ New indentation follows this order:
 3. Per-language settings.
 4. Two spaces, or the language tools' expected default.
 
-`.editorconfig` wins if the file disagrees. Visor reads `indent_style`, `indent_size`, `tab_width` and `end_of_line`, including `root = true` and glob sections, from the file's folder up to the project root, never beyond it. `end_of_line` only decides for a file without line endings yet; a save cannot mix them.
+`.editorconfig` wins if the file disagrees. Visor reads `indent_style`, `indent_size`, `tab_width` and `end_of_line`, including `root = true` and glob sections, from the file's folder up to the project root, never beyond it. `end_of_line` only decides for a file without line endings yet. A save can't mix them.
 
 Opening a file does not wait for these settings, so indentation may update just afterward. The server reads only files named `.editorconfig` inside the folder, ignored or not, and returns only those four settings.
 
@@ -48,9 +48,9 @@ Settings, Editor, **Languages** sets per-device indentation width, tabs or space
 
 One `u` undoes a whole change. Yanks reach the system clipboard and also [queue code context](/docs/using/code-review/#attach-code-to-the-next-message).
 
-Search and commands appear in a box over the file, like LazyVim's Noice and Visor's palette search. The box, cursor and line number use the mode's color. Scrolling keeps four lines around the cursor; a yank briefly highlights its text.
+Search and commands appear in a box over the file, like LazyVim's Noice and Visor's palette search. The box, cursor and line number use the mode's color. Scrolling keeps four lines around the cursor, and a yank briefly highlights its text.
 
-With Vim on, Tab indents only in insert mode and otherwise moves focus. With Vim off, Tab indents; Ctrl+M, or ⇧⌥M on macOS, makes it move focus instead.
+With Vim on, Tab indents only in insert mode and otherwise moves focus. With Vim off, Tab indents. Ctrl+M, or ⇧⌥M on macOS, makes it move focus instead.
 
 | Key                                   | Edit                                                         |
 | ------------------------------------- | ------------------------------------------------------------ |
@@ -83,14 +83,14 @@ LazyVim's mini.ai text objects work with operators or visual mode. Each takes th
 
 Surround uses vim-surround keys because `gs` queues context for a message:
 
-- `ys` plus a motion and character adds a surround; `yss` uses the line.
+- `ys` plus a motion and character adds a surround, and `yss` uses the line.
 - `ds` plus a character removes one.
 - `cs` plus old and new characters changes one.
 - `S` plus a character surrounds a selection.
 
 Each surround is one undo step and repeats with `.`. Opening `(`, `[` and `{` add or remove padding spaces. Closing `)`, `]`, `}` and aliases `b`, `r`, `B` do not. Other punctuation goes on both sides.
 
-`t` or `<` selects a tag. `cst<div>` replaces one; ending the name with Enter keeps its attributes. `ds` and `cs` use the surround around the cursor, or the next on the same line, never anything farther away.
+`t` or `<` selects a tag. `cst<div>` replaces one, and ending the name with Enter keeps its attributes. `ds` and `cs` use the surround around the cursor, or the next on the same line, never anything farther away.
 
 ### Brackets, tags and folds
 
@@ -98,15 +98,15 @@ Brackets and quotes close automatically. HTML and JSX tags close automatically t
 
 A Vim operator editing a closing tag on the same line as its opening tag only edits that tag. Moving the line under Vim would misplace its cursor. Ordinary typing still updates both tags.
 
-The fold column also opens and closes blocks. `j` and `k` treat a closed fold as one line; `dd` and `yy` take the whole fold. Moving into it opens it. Comments on folded lines remain visible just below the fold.
+The fold column also opens and closes blocks. `j` and `k` treat a closed fold as one line, and `dd` and `yy` take the whole fold. Moving into it opens it. Comments on folded lines remain visible just below the fold.
 
 ### Custom mappings and non-Vim selections
 
-Settings, Editor, **Vim mappings** accepts mappings such as insert-mode `jk` to `<Esc>` or normal-mode `Y` to `y$`. They apply immediately to open files and are saved with your keys, shared by linked instances.
+Settings, Editor, **Vim mappings** accepts mappings such as insert-mode `jk` to `<Esc>` or normal-mode `Y` to `y$`. They apply to open files right away. Visor saves them with your keys, which linked instances share.
 
 Invalid mappings show an inline error and can still be removed. A mapping that overrides a Space leader key names it and asks you to add the mapping again. Once confirmed, it wins.
 
-The Code editor has the full mappings interface; [Markdown boxes and the composer](/docs/using/conversations/#vim-in-text-boxes) have their own Vim behavior.
+The Code editor has the full mappings interface. [Markdown boxes and the composer](/docs/using/conversations/#vim-in-text-boxes) have their own Vim behavior.
 
 With Vim off, ⌘D or Ctrl+D selects the next match, ⌘-click adds a cursor and Alt-drag makes a rectangular selection. Comments and context-menu actions use the main selection.
 
@@ -115,14 +115,14 @@ With Vim off, ⌘D or Ctrl+D selects the next match, ⌘-click adds a cursor and
 The Grep finder supports Match case with Alt+C, Whole word with Alt+W and paths such as `src/**, !*.test.ts`.
 
 1. Use Space `s r`, ⌘⇧H, Ctrl+Shift+H or **Replace in files** in the palette.
-2. Enter a replacement. Each match previews its replacement; regex mode supports `$1`.
+2. Enter a replacement. Each match previews its replacement, and regex mode supports `$1`.
 3. Exclude matches or files with their checkboxes, Alt+X or Space in Vim normal mode.
 4. Press Enter in the field or ⌘Enter. Replacing in more than one file asks for confirmation.
 
 Replacement requires editing to be on. Fuzzy search has no replacement because it has no exact text.
 
-Each file is reread and sent with its revision and exact edits. The server does not search, and every normal save check applies. Files with unsaved tab edits, changed disk revisions, binary content or sizes over 2 MB are skipped and named; other files continue. Clean open tabs show the replacement.
+Visor rereads each file and sends it with its revision and exact edits. The server does not search, and every normal save check applies. Visor skips and names files with unsaved tab edits, changed disk revisions, binary content or sizes over 2 MB. Other files continue. Clean open tabs show the replacement.
 
-The result's Undo or Alt+U restores text through the same checks, failing for files changed since. Undo disappears when the search or replacement changes.
+The result's Undo or Alt+U restores text through the same checks. It fails for files changed since. Undo disappears when the search or replacement changes.
 
-Replacement processes 500 lines at a time so every changed match has been shown. It reports remaining matches; replace again to continue.
+Replacement processes 500 lines at a time so every changed match has been shown. It reports remaining matches. Replace again to continue.

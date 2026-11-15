@@ -13,11 +13,11 @@ Visor needs Bun's canary build until Bun 1.4.4 ships. Install [Bun](https://bun.
 bun upgrade --canary
 ```
 
-You also need `git`. On Linux, a checkout runs in your browser; `desktop:install` below builds the desktop app on a Mac only, so for the Linux desktop app use the [packages](/docs/install/linux/).
+You also need `git`. On Linux, a checkout runs in your browser. `desktop:install` below builds the desktop app on a Mac only, so for the Linux desktop app use the [packages](/docs/install/linux/).
 
 ## Build and run
 
-On Linux, a browser always signs in with a password, so create the owner account first: after cloning, run `bun run setup` ([below](#set-up-a-machine)) before `bun run dev`, and leave out `--open`, which only works on macOS.
+On Linux, a browser always signs in with a password, so create the owner account first. After cloning, run `bun run setup` ([below](#set-up-a-machine)) before `bun run dev`. Leave out `--open`, which only works on macOS.
 
 ```sh
 git clone https://github.com/ChadLefort/visor.git
@@ -46,7 +46,7 @@ The first visit opens the [setup page](/docs/install/first-launch/).
 bun run setup
 ```
 
-Setup installs dependencies, builds the app and the CLI, creates your private profile in `~/.config/visor`, and installs the [voice tools](/docs/connect/voice/) where it can: with Homebrew when you have it, otherwise with `apt-get` on Ubuntu, which asks for your password. Elsewhere it says what to install. For a new profile it asks for the owner password other devices sign in with: a username, display name, email (stored locally, never sent) and a password of 12 to 128 characters. For a profile copied from another machine, it stops the backend, backs up the database and asks you to trust this machine as the owner's device.
+Setup installs dependencies, builds the app and the CLI, creates your private profile in `~/.config/visor`, and installs the [voice tools](/docs/connect/voice/) where it can. It uses Homebrew when you have it, otherwise `apt-get` on Ubuntu, which asks for your password. Elsewhere it says what to install. For a new profile it asks for the owner password other devices sign in with: a username, display name, email (stored locally, never sent) and a password of 12 to 128 characters. For a profile copied from another machine, it stops the backend, backs up the database and asks you to trust this machine as the owner's device.
 
 | Option            | What it does                                                        |
 | ----------------- | ------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ Stop the backend and quit Visor before installing over an existing copy. The ins
 
 ### Keep macOS permissions across builds
 
-macOS ties a permission like Accessibility, Full Disk Access or the microphone to the app's signature. Without any setup, `desktop:install` signs the app ad hoc, and an ad hoc signature names the exact build, so every build looks like a new app and macOS asks for its permissions again. The installer says so when it starts.
+macOS ties a permission like Accessibility, Full Disk Access or the microphone to the app's signature. Without any setup, `desktop:install` signs the app ad hoc. An ad hoc signature names the exact build, so every build looks like a new app and macOS asks for its permissions again. The installer says so when it starts.
 
 To stop that, make a signing identity on this Mac once:
 
@@ -89,14 +89,14 @@ To stop that, make a signing identity on this Mac once:
 bun run desktop:signing
 ```
 
-It creates a self-signed code-signing certificate called Visor Local Signing, valid for ten years, in a keychain file of its own in `~/Library/Application Support/Visor Local Signing`. From then on, `desktop:install` signs every part of the app it signed ad hoc with that certificate, and keeps their identifiers. macOS then sees the app's identifier plus this certificate, the same for every build, so you grant each permission once more after the next install and then not again on this Mac. Each Mac makes its own: permissions are per Mac, so there's nothing to copy.
+It creates a self-signed code-signing certificate called Visor Local Signing, valid for ten years, in a keychain file of its own in `~/Library/Application Support/Visor Local Signing`. From then on, `desktop:install` signs every part of the app it signed ad hoc with that certificate, and keeps their identifiers. macOS then sees the app's identifier plus this certificate, which stay the same for every build. You grant each permission once more after the next install, and then not again on this Mac. Each Mac makes its own identity. Permissions are per Mac, so there's nothing to copy.
 
 - `bun run desktop:signing show` prints the certificate's SHA-1 fingerprint and expiry. `codesign -d -r- /Applications/Visor.app` shows the same fingerprint as `certificate leaf`, and `codesign -dv --verbose=2 /Applications/Visor.app` shows `Authority=Visor Local Signing`.
 - `bun run desktop:signing remove` deletes it. Later installs are signed ad hoc again.
 
 If the identity is there but can't sign, because its keychain is missing or locked or the certificate has expired, the install stops and says so, rather than signing ad hoc and quietly resetting your permissions. Removing it and running `bun run desktop:signing` again fixes any of those, after which macOS asks for the permissions once more. `VISOR_SIGN_IDENTITY`, which picks the Developer ID for a release, doesn't apply to `desktop:install`.
 
-The keychain stays off your keychain search list, so it doesn't show up in Keychain Access or change your login keychain. The installer unlocks it itself and hands it to `codesign` by path, which works over SSH too, where the login keychain is locked and no dialog can be answered. That's why its password is a random one kept in a file beside it, readable only by your account: anything running as you can read that file and sign with the certificate. Nobody else trusts this certificate, so it can't get code past Gatekeeper, onto another Mac or into anything that checks for Apple's Developer ID. What it can do is sign code that macOS on this Mac treats as the same Visor, with the permissions you granted Visor. That's true of any signing set up on a Mac for local builds, so treat that folder as you would an SSH key.
+The keychain stays off your keychain search list, so it doesn't show up in Keychain Access or change your login keychain. The installer unlocks it itself and hands it to `codesign` by path, which works over SSH too, where the login keychain is locked and no dialog can be answered. That's why its password is a random one kept in a file beside it, readable only by your account. Anything running as you can read that file and sign with the certificate. Nobody else trusts this certificate, so it can't get code past Gatekeeper, onto another Mac or into anything that checks for Apple's Developer ID. What it can do is sign code that macOS on this Mac treats as the same Visor, with the permissions you granted Visor. That's true of any signing set up on a Mac for local builds, so treat that folder as you would an SSH key.
 
 It's not Apple's Developer ID and doesn't notarize anything. See [how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed).
 
