@@ -52,7 +52,7 @@ export const CapabilityListBones: FC<CapabilityListBonesProps> = ({ label, list,
         <span className="segmented">
           {['All', 'On', 'Off', ...views].map((view) => (
             <span key={view} className="segment">
-              {view}{' '}
+              {view}
               <span className="segment-count">
                 <InlineBone chars={2} />
               </span>

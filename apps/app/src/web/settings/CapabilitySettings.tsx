@@ -5,6 +5,7 @@ import {
   WEB_FETCH_PROVIDERS,
   WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings';
+import { toolInfo } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, Fragment, type ReactNode, useState } from 'react';
@@ -103,6 +104,8 @@ type CapabilityItem = {
   locked: boolean;
   /** A word beside the name, like how the tool reaches agents. */
   tag?: string;
+  /** The conversations a tool reaches, when it isn't every one. */
+  scope?: string;
   /** About what it adds to each request it's in. */
   tokens?: number;
 };
@@ -119,6 +122,16 @@ type CapabilityListProps = {
 };
 
 const ON_DEMAND = 'On demand';
+
+// The conversations a scoped tool reaches, named as the docs name them. A chat outside every project
+// is a general chat, whatever started it; anything in a project, and every ticket, is the other.
+const SCOPES = { personal: 'General chats', development: 'Project chats, tickets' } as const;
+
+const scopeOf = (tool: string) => {
+  const scope = toolInfo(tool)?.scope;
+
+  return scope ? { scope: SCOPES[scope] } : {};
+};
 
 // The last two only show in lists that have such items, which is just Tools.
 const VIEWS: { name: string; shows: (item: CapabilityItem) => boolean; always?: true }[] = [
@@ -148,8 +161,9 @@ const ViewChoice: FC<ViewChoiceProps> = ({ label, items, value, onChange }) => (
       const count = items.filter(shows).length;
 
       return always || count ? (
-        <Radio className="segment" value={name} key={name}>
-          {name} <span className="segment-count">{count}</span>
+        <Radio className="segment" value={name} key={name} aria-label={`${name}, ${count}`}>
+          {name}
+          <span className="segment-count">{count}</span>
         </Radio>
       ) : undefined;
     })}
@@ -165,10 +179,11 @@ const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disab
   const query = filter.trim().toLowerCase();
   const shows = VIEWS.find(({ name }) => name === view)?.shows ?? (() => true);
 
+  // The text filter reads the tags too, so typing a scope like "general chats" narrows to it.
   const shown = items.filter(
     (item) =>
       (kept.has(item.name) || shows(item)) &&
-      `${item.name} ${item.detail}`.toLowerCase().includes(query),
+      [item.name, item.detail, item.tag, item.scope].join(' ').toLowerCase().includes(query),
   );
 
   const changeFilter = (next: string) => {
@@ -222,6 +237,7 @@ const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disab
                   {item.tokens ? (
                     <span className="capability-tokens">{tokensText(item.tokens)}</span>
                   ) : undefined}
+                  {item.scope && <span className="badge capability-scope">{item.scope}</span>}
                 </strong>
                 <span>{item.detail}</span>
               </span>
@@ -353,6 +369,7 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
             locked: tool.required,
             tokens: tool.tokens,
             ...(tool.deferred ? { tag: ON_DEMAND } : {}),
+            ...scopeOf(tool.name),
           }))}
           onToggle={(name, on) =>
             changes.list('disabledTools', name, !on, turnFailure(on, `the ${name} tool`))

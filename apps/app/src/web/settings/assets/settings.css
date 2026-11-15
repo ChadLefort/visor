@@ -1358,17 +1358,32 @@ body:has(.settings-page),
   min-width: 12rem;
 }
 
+/* Where the choices don't fit, as on a phone, they stay on one line and slide sideways, as page
+   tabs do, rather than wrapping a label under itself. */
 .settings-panel-toolbar > .segmented {
+  max-width: 100%;
   padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
+/* Flex on every width, so touch's flex rule can't drop the space between a label and its count. */
 .settings-panel-toolbar .segment {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
   padding: 2px var(--space-2);
+  white-space: nowrap;
 }
 
 .settings-panel-toolbar .segment-count {
+  color: var(--dim);
+  font: 500 var(--text-xs) / 1 var(--mono);
+}
+
+.settings-panel-toolbar .segment[data-selected] .segment-count {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 600px) {
@@ -1423,10 +1438,16 @@ body:has(.settings-page),
   white-space: nowrap;
 }
 
-.capability-switch :is(.capability-tag, .capability-tokens) {
+.capability-switch :is(.capability-tag, .capability-scope, .capability-tokens) {
   flex-shrink: 0;
   margin-left: 0;
   white-space: nowrap;
+}
+
+/* The badge keeps its padding but takes no more height than the name's line, so a row is as tall
+   with a scope as without, as its loading bone is. */
+.capability-switch .capability-scope {
+  margin-block: -2px;
 }
 
 @media (max-width: 760px) {
