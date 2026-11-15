@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 
-import type { Pixels } from './png';
+import type { Rgba } from '@/server/images/png';
 
 const chunk = (type: string, data: Uint8Array) => {
   const out = new Uint8Array(12 + data.length);
@@ -34,27 +34,24 @@ const predictions = [
   paeth,
 ];
 
-/**
- * An RGB PNG of `pixels`, each row filtered by `filterOf(row)` (0 to 4), to test a decoder against
- * every filter the format has.
- */
-export const encodePng = ({ width, height, rgb }: Pixels, filterOf = (row: number) => row % 5) => {
-  const stride = width * 3;
+/** An RGBA PNG of `image`, its rows taking each filter the format has in turn. */
+export const encodePng = ({ width, height, pixels }: Rgba) => {
+  const stride = width * 4;
   const raw = new Uint8Array(height * (stride + 1));
 
   for (let y = 0; y < height; y++) {
-    const filter = filterOf(y);
+    const filter = y % 5;
     const predict = predictions[filter];
 
     raw[y * (stride + 1)] = filter;
 
     for (let i = 0; i < stride; i++) {
       const at = y * stride + i;
-      const left = i >= 3 ? rgb[at - 3] : 0;
-      const up = y > 0 ? rgb[at - stride] : 0;
-      const upLeft = y > 0 && i >= 3 ? rgb[at - stride - 3] : 0;
+      const left = i >= 4 ? pixels[at - 4] : 0;
+      const up = y > 0 ? pixels[at - stride] : 0;
+      const upLeft = y > 0 && i >= 4 ? pixels[at - stride - 4] : 0;
 
-      raw[y * (stride + 1) + 1 + i] = (rgb[at] - predict(left, up, upLeft)) & 0xff;
+      raw[y * (stride + 1) + 1 + i] = (pixels[at] - predict(left, up, upLeft)) & 0xff;
     }
   }
 
@@ -64,7 +61,7 @@ export const encodePng = ({ width, height, rgb }: Pixels, filterOf = (row: numbe
   view.setUint32(0, width);
   view.setUint32(4, height);
   header[8] = 8;
-  header[9] = 2;
+  header[9] = 6;
 
   return new Uint8Array(
     Buffer.concat([
@@ -76,16 +73,16 @@ export const encodePng = ({ width, height, rgb }: Pixels, filterOf = (row: numbe
   );
 };
 
-/** A picture `width` by `height` painted by `paint(x, y)`, which answers each pixel's RGB. */
+/** An opaque picture `width` by `height` painted by `paint(x, y)`, which answers each pixel's RGB. */
 export const paint = (
   width: number,
   height: number,
   paint: (x: number, y: number) => readonly [number, number, number],
-): Pixels => {
-  const rgb = new Uint8Array(width * height * 3);
+): Rgba => {
+  const pixels = new Uint8Array(width * height * 4);
 
   for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) rgb.set(paint(x, y), (y * width + x) * 3);
+    for (let x = 0; x < width; x++) pixels.set([...paint(x, y), 255], (y * width + x) * 4);
 
-  return { width, height, rgb };
+  return { width, height, pixels };
 };

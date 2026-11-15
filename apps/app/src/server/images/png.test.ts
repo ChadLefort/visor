@@ -62,8 +62,10 @@ test('decodes RGBA rows under every filter', () => {
   for (let y = 0; y < 5; y++) expect([...image.pixels.subarray(y * 8, y * 8 + 8)]).toEqual(plain);
 });
 
-test('decodes RGB and a palette with transparency', () => {
+test('decodes RGB, grayscale with and without alpha, and a palette with transparency', () => {
   expect([...decodePng(png(1, 1, 2, [[0, 10, 20, 30]])).pixels]).toEqual([10, 20, 30, 255]);
+  expect([...decodePng(png(1, 1, 0, [[0, 40]])).pixels]).toEqual([40, 40, 40, 255]);
+  expect([...decodePng(png(1, 1, 4, [[0, 40, 7]])).pixels]).toEqual([40, 40, 40, 7]);
 
   const palette = chunk('PLTE', new Uint8Array([1, 2, 3, 4, 5, 6]));
   const alphas = chunk('tRNS', new Uint8Array([0]));
@@ -73,8 +75,39 @@ test('decodes RGB and a palette with transparency', () => {
   ]);
 });
 
-test("refuses what isn't an 8-bit PNG", () => {
+test("reads Bun.Image's own PNGs, which split their data", async () => {
+  const width = 23;
+  const height = 17;
+
+  const rows = Array.from({ length: height }, (_, y) => [
+    0,
+    ...Array.from({ length: width }, (__, x) => [x * 11, y * 15, (x * y) % 256, 255]).flat(),
+  ]);
+
+  const drawn = decodePng(png(width, height, 6, rows));
+
+  const again = await new Bun.Image(png(width, height, 6, rows))
+    .png({ compressionLevel: 0 })
+    .bytes();
+
+  expect(decodePng(again)).toEqual(drawn);
+});
+
+test("refuses what isn't a PNG it can read", () => {
+  const image = png(1, 1, 2, [[0, 1, 2, 3]]);
+
   expect(() => decodePng(new Uint8Array([1, 2, 3]))).toThrow("isn't a PNG");
+  expect(() => decodePng(image.subarray(0, 30))).toThrow('cut short');
+
+  // A 16-bit depth.
+  const deep = image.slice();
+
+  deep[24] = 16;
+  expect(() => decodePng(deep)).toThrow('Only 8-bit');
+
+  expect(() => decodePng(png(1, 1, 2, [[9, 1, 2, 3]]))).toThrow("isn't one PNG has");
+  // Rows short of what the header says.
+  expect(() => decodePng(png(2, 1, 2, [[0, 1, 2, 3]]))).toThrow('cut short');
 });
 
 test('refuses a PNG too big to draw before allocating it', () => {
