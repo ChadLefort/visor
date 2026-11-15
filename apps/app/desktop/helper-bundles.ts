@@ -1,6 +1,7 @@
 import { copyFile, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { BUILD_COMMIT, RELEASE_VERSION } from '@visor/shared/build-version';
 import { APP_NAME } from '@visor/shared/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
@@ -42,7 +43,12 @@ const identifier = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(value);
 
 const version = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d+(?:\.\d+){0,2}$/.test(value);
+  typeof value === 'string' && RELEASE_VERSION.test(value);
+
+// The bundle version is the commit the build came from, which the About window shows beside the
+// version, or a release version as Electrobun writes it.
+const bundleVersion = (value: unknown): value is string =>
+  version(value) || (typeof value === 'string' && BUILD_COMMIT.test(value));
 
 const applicationIcon = async (app: string, name: unknown) => {
   if (typeof name !== 'string' || !name || /[/\\\0]/.test(name) || name === '.' || name === '..') {
@@ -66,9 +72,8 @@ const applicationIcon = async (app: string, name: unknown) => {
 export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) => {
   if (
     !identifier(mainInfo.CFBundleIdentifier) ||
-    !version(mainInfo.CFBundleVersion) ||
-    (mainInfo.CFBundleShortVersionString !== undefined &&
-      !version(mainInfo.CFBundleShortVersionString))
+    !bundleVersion(mainInfo.CFBundleVersion) ||
+    !version(mainInfo.CFBundleShortVersionString ?? mainInfo.CFBundleVersion)
   ) {
     throw new Error('Helper bundles require the main bundle identifier and version.');
   }
@@ -132,7 +137,7 @@ export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) =
         !identifier(info.CFBundleIdentifier) ||
         info.CFBundleExecutable !== executable ||
         info.CFBundlePackageType !== 'APPL' ||
-        !version(info.CFBundleVersion) ||
+        !bundleVersion(info.CFBundleVersion) ||
         !version(info.CFBundleShortVersionString)
       ) {
         throw new Error(`Invalid helper bundle metadata: ${executable}`);

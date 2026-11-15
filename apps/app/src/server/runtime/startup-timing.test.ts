@@ -41,6 +41,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
     }),
   ).toEqual({
     total: 675,
+    build: '',
     phases:
       'before exec 170 ms (login shell 130 ms), daemon code 40 ms, server bundle 340 ms, profile 35 ms (migrations 2 ms), app 30 ms (sandbox rules 1 ms, Pi Durable 7 ms), listening 5 ms, control socket 55 ms',
   });
@@ -49,6 +50,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
 test('a start without an exec or a control socket lists only what it did', () => {
   expect(startupSummary({ steps: [['listening', 300.2]], parts: {}, logged: false })).toEqual({
     total: 300,
+    build: '',
     phases: 'listening 300 ms',
   });
 });
@@ -62,5 +64,17 @@ test('a backend the launcher spawned says how long its process took to start', (
   expect(parseReadyFlag(FLAG, `${FLAG}=at12`)).toEqual({ ready: true });
   expect(
     startupSummary({ steps: [['daemon code', 200.2]], parts: {}, spawned: 180, logged: false }),
-  ).toEqual({ total: 380, phases: 'process start 180 ms, daemon code 200 ms' });
+  ).toEqual({ total: 380, build: '', phases: 'process start 180 ms, daemon code 200 ms' });
+});
+
+// Read from the app's build.json, so a log always says which build wrote it.
+test('the start says which build it is', () => {
+  expect(
+    startupSummary({
+      steps: [['daemon code', 200]],
+      parts: {},
+      build: '0.1.0 (abc123def)',
+      logged: false,
+    }).build,
+  ).toBe(', build 0.1.0 (abc123def)');
 });

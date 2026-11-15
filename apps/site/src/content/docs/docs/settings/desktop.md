@@ -9,6 +9,8 @@ The desktop app is a window onto Visor's backend, which keeps running when the w
 
 The backend runs inside the app bundle. Stop it and quit Visor before replacing the app: on macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains running work first.
 
+**About Visor** in the Visor menu shows the version and the commit the app was built from, like **Version 0.1.0 (abc123def)**. `-dirty` after the commit means the checkout had uncommitted changes, and `no-commit` that it was built without git, as from a source archive. The backend's log names the same build each time it starts.
+
 ## Close versus quit
 
 On macOS, the close button or ⌘W hides the window. Visor keeps running and notifications still arrive. Click its Dock icon to return, or quit with ⌘Q.

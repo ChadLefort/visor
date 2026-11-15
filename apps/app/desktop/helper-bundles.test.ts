@@ -199,6 +199,21 @@ macTest(
   },
 );
 
+// As post-build writes them, so the About window says "Version 1.2.3 (abc123def-dirty)".
+macTest('helpers carry the release version and the commit the build came from', async () => {
+  const { app, frameworks } = await nativeFixture();
+
+  await finishMacHelperBundles(app, {
+    ...mainInfo,
+    CFBundleShortVersionString: '1.2.3',
+    CFBundleVersion: 'abc123def-dirty',
+  });
+
+  expect(
+    await readInfoPlist(join(frameworks, 'bun Helper (GPU).app/Contents/Info.plist')),
+  ).toMatchObject({ CFBundleShortVersionString: '1.2.3', CFBundleVersion: 'abc123def-dirty' });
+});
+
 macTest(
   'copies the app icon over helper artwork and removes an overriding asset-catalog name',
   async () => {
@@ -295,6 +310,9 @@ test.each([
   { CFBundleIdentifier: '../escape' },
   { CFBundleVersion: 'bad' },
   { CFBundleShortVersionString: false },
+  // A commit as the bundle version needs the release version beside it.
+  { CFBundleVersion: 'abc123def' },
+  { CFBundleShortVersionString: 'abc123def', CFBundleVersion: 'abc123def' },
 ])('rejects incomplete or malformed parent metadata %j', async (override) => {
   const { app } = await fixture();
   const info = Object.keys(override).length ? { ...mainInfo, ...override } : {};
