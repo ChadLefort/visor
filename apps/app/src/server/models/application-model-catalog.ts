@@ -1,5 +1,4 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { Api, Model } from '@earendil-works/pi-ai';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ModelCatalog, ModelVisibility } from '@visor/shared/conversation';
 import type {
@@ -39,16 +38,57 @@ type SettingsMetadataCache = { settings?: ReturnType<typeof readSettingsModelCat
 
 type Choice = Pick<ModelVisibility, 'chosen' | 'source'>;
 
-// The owner's choice, else Pi's own `enabledModels` over `models`, else every model.
-const choiceAmong = async (
-  { state, chosenModels }: ModelCatalogOptions,
-  models: readonly Model<Api>[],
-): Promise<Choice> => {
+type Catalog = ModelCatalogOptions & {
+  /** Pi's `enabledModels` as a choice, the pickers' start until the owner saves one of their own. */
+  startingChoice: () => Promise<ChosenModels | undefined>;
+};
+
+/**
+ * Pi's `enabledModels` over every model Pi knows, not only those signed in, so a provider signed in
+ * later starts narrowed too. Pi's resolver takes a few milliseconds over thousands of models, so the
+ * answer is kept until Pi's settings or models load again or the catalog grows.
+ */
+const startingChoice = (state: ApplicationModelState) => {
+  let kept:
+    | {
+        patterns: unknown;
+        models: unknown;
+        count: number;
+        choice: Promise<ChosenModels | undefined>;
+      }
+    | undefined;
+
+  return async () => {
+    await state.whenLoaded();
+
+    if (!state.initialized) return undefined;
+
+    const known = state.models.getModels().filter(listedProvider);
+
+    if (
+      !kept ||
+      kept.patterns !== state.enabledModels ||
+      kept.models !== state.models ||
+      kept.count !== known.length
+    )
+      kept = {
+        patterns: state.enabledModels,
+        models: state.models,
+        count: known.length,
+        choice: chosenByPi(state.enabledModels, known),
+      };
+
+    return kept.choice;
+  };
+};
+
+// The owner's choice, else Pi's own `enabledModels`, else every model.
+const choiceOf = async ({ chosenModels, startingChoice }: Catalog): Promise<Choice> => {
   const saved = await chosenModels.read();
 
   if (saved) return { chosen: saved, source: 'visor' };
 
-  const byPi = await chosenByPi(state.enabledModels, models);
+  const byPi = await startingChoice();
 
   return byPi ? { chosen: byPi, source: 'pi' } : { chosen: {}, source: 'none' };
 };
@@ -79,7 +119,7 @@ const listedIn = (models: readonly { provider: string; id: string }[], input: Mo
 // Every model Pi knows, whether or not it can run here, and the ones the pickers leave out. Before
 // Pi's runtime loads, only Visor's own choice can say which.
 const settingsModelMetadata = async (
-  options: ModelCatalogOptions,
+  options: Catalog,
   cache: SettingsMetadataCache,
 ): Promise<{ models: ModelCatalog['models']; chosen: ChosenModels }> => {
   const { state, modelOptions } = options;
@@ -89,7 +129,7 @@ const settingsModelMetadata = async (
   if (state.initialized) {
     const models = state.models.getModels().filter(listedProvider);
 
-    return { models: models.map(modelOption), ...(await choiceAmong(options, models)) };
+    return { models: models.map(modelOption), ...(await choiceOf(options)) };
   }
 
   cache.settings ??= (modelOptions?.readSettingsCatalog ?? readSettingsModelCatalog)().catch(
@@ -105,7 +145,7 @@ const settingsModelMetadata = async (
 };
 
 const modelsForSettings = async (
-  options: ModelCatalogOptions,
+  options: Catalog,
   cache: SettingsMetadataCache,
 ): Promise<ModelCatalog> => {
   const { models, chosen } = await settingsModelMetadata(options, cache);
@@ -130,7 +170,7 @@ const modelsForSettings = async (
 
 // The answer is the favorites themselves, which the page writes into the lists it shows.
 const setSettingsModelFavorite = async (
-  options: ModelCatalogOptions,
+  options: Catalog,
   cache: SettingsMetadataCache,
   input: ModelFavorite,
 ): Promise<ModelFavorites> =>
@@ -145,7 +185,7 @@ const setSettingsModelFavorite = async (
 
 // Only models with a working login here, unlike the Settings catalog, so a choice can start.
 const availableCatalog = async (
-  options: ModelCatalogOptions,
+  options: Catalog,
 ): Promise<Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'>> => {
   const { state } = options;
 
@@ -155,7 +195,7 @@ const availableCatalog = async (
 
   const runnable = await state.availableModels();
   const listed = runnable.filter(listedProvider);
-  const { chosen } = await choiceAmong(options, listed);
+  const { chosen } = await choiceOf(options);
 
   return {
     ...pickerCatalog(listed.map(modelOption), await options.favoriteRepository.read(), chosen),
@@ -164,7 +204,7 @@ const availableCatalog = async (
 };
 
 /** Every model with a working login here and which of them the pickers offer, for Settings. */
-const modelVisibility = async (options: ModelCatalogOptions): Promise<ModelVisibility> => {
+const modelVisibility = async (options: Catalog): Promise<ModelVisibility> => {
   const { state } = options;
 
   await state.whenLoaded();
@@ -173,15 +213,15 @@ const modelVisibility = async (options: ModelCatalogOptions): Promise<ModelVisib
 
   return {
     models: pickerCatalog(listed.map(modelOption), [], {}).models,
-    ...(await choiceAmong(options, listed)),
+    ...(await choiceOf(options)),
   };
 };
 
 // One provider's choice laid over the rest. The first one made keeps what the pickers offered
-// before it, Pi's `enabledModels` included, for every other provider.
-const setProviderModels = (options: ModelCatalogOptions, input: ProviderModelsChoice) =>
+// before it, Pi's `enabledModels` included, for every other provider, signed in yet or not.
+const setProviderModels = (options: Catalog, input: ProviderModelsChoice) =>
   options.serialize('model-visibility', async () => {
-    const { chosen } = await modelVisibility(options);
+    const { chosen } = await choiceOf(options);
     const next = { ...chosen };
 
     if (input.chosen) next[input.provider] = input.chosen;
@@ -192,10 +232,7 @@ const setProviderModels = (options: ModelCatalogOptions, input: ProviderModelsCh
     return modelVisibility(options);
   });
 
-const modelsForTicket = async (
-  options: ModelCatalogOptions,
-  key: string,
-): Promise<ModelCatalog> => {
+const modelsForTicket = async (options: Catalog, key: string): Promise<ModelCatalog> => {
   const conversation = await options.findConversation(key);
 
   const ticket = await options.harness.commit(
@@ -213,7 +250,7 @@ const modelsForTicket = async (
 };
 
 const setModelFavorite = async (
-  options: ModelCatalogOptions,
+  options: Catalog,
   key: string,
   input: ModelFavorite,
 ): Promise<ModelFavorites> => {
@@ -232,8 +269,9 @@ const setModelFavorite = async (
   });
 };
 
-export const createApplicationModelCatalog = (options: ModelCatalogOptions) => {
+export const createApplicationModelCatalog = (catalogOptions: ModelCatalogOptions) => {
   const cache: SettingsMetadataCache = {};
+  const options = { ...catalogOptions, startingChoice: startingChoice(catalogOptions.state) };
 
   return {
     modelsForTicket: (key: string) => modelsForTicket(options, key),

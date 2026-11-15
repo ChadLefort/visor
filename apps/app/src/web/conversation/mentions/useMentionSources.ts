@@ -66,7 +66,8 @@ const mentionConversations = (
  */
 export const useMentionSources = (project?: string): MentionSources => {
   const instances = useQuery({ ...linkOptions, select: mentionInstances, staleTime: 60_000 }).data;
-  const models = useAvailableModelCatalog().data?.models;
+  const catalog = useAvailableModelCatalog().data;
+  const models = catalog?.models;
   const conversation = useConversationMentions();
   const definitions = useQuery(agentDefinitionsOptions(conversation?.ticketKey, project)).data;
   const agents = conversation?.agents;
@@ -85,6 +86,7 @@ export const useMentionSources = (project?: string): MentionSources => {
       ? mentionConversations(chats, instances ?? NO_INSTANCES, models ?? NO_MODELS)
       : NO_CONVERSATIONS,
     models: models ?? NO_MODELS,
+    hidden: catalog?.hidden ?? NO_MODELS,
     agents: agents ?? NO_AGENTS,
     definitions: definitions ?? NO_DEFINITIONS,
   };

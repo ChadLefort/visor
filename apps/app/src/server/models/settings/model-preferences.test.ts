@@ -44,12 +44,12 @@ describe('pickerCatalog', () => {
     expect(catalog.preferences.favorites).toEqual(['beta/three']);
   });
 
-  test('offers only the chosen models of a narrowed provider, starred or not', () => {
+  test('offers only the chosen models of a narrowed provider, and keeps a hidden one starred', () => {
     const catalog = pickerCatalog(models, ['alpha/one'], { alpha: ['two'], gamma: [] });
 
     expect(ids(catalog.models)).toEqual(['two', 'three']);
     expect(ids(catalog.hidden)).toEqual(['one']);
-    expect(catalog.preferences.favorites).toEqual([]);
+    expect(catalog.preferences.favorites).toEqual(['alpha/one']);
   });
 
   test('keeps a narrowed provider narrowed, so a model it adds later stays hidden', () => {
@@ -84,7 +84,10 @@ describe('chosenByPi', () => {
       beta: ['three'],
     });
     expect(await chosenByPi(['alpha/one:high'], known)).toEqual({ alpha: ['one'], beta: [] });
-    expect(await chosenByPi(['missing'], known)).toEqual({ alpha: [], beta: [] });
+  });
+
+  test('makes no choice when the patterns match nothing, as Pi then offers every model', async () => {
+    expect(await chosenByPi(['missing'], known)).toBeUndefined();
   });
 });
 

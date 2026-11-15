@@ -184,8 +184,17 @@ const openDefaultsApp = async (enabledModels?: string[]) => {
   const first = fauxProvider({ provider: 'first', models: [{ id: 'a', reasoning: true }] });
   const second = fauxProvider({ provider: 'second', models: [{ id: 'b', reasoning: false }] });
 
+  // Known, but not signed in here.
+  const third = fauxProvider({ provider: 'third', models: [{ id: 'c' }, { id: 'd' }] });
+
   models.setProvider(first.provider);
   models.setProvider(second.provider);
+  models.setProvider({
+    ...third.provider,
+    auth: {
+      apiKey: { name: 'Fixture key', check: async () => undefined, resolve: async () => undefined },
+    },
+  });
 
   const app = await openFixtureApplication({
     config: loadConfig({}),
@@ -288,26 +297,27 @@ it('applies saved model and thinking defaults only to future admissions, with Pi
 });
 
 it("starts the pickers from Pi's enabledModels until the owner chooses in Visor", async () => {
-  const { owner, repository, app } = await openDefaultsApp(['first/*']);
+  const { owner, repository, app } = await openDefaultsApp(['first/*', 'third/c']);
   const listed = async () => (await app.models.availableModels()).models.map(({ id }) => id);
 
   try {
     expect(await listed()).toEqual(['a']);
     expect(await app.models.modelVisibility()).toMatchObject({
       models: [{ provider: 'first' }, { provider: 'second' }],
-      chosen: { first: ['a'], second: [] },
+      chosen: { first: ['a'], second: [], third: ['c'] },
       source: 'pi',
     });
 
-    // The first choice keeps what Pi's list chose for the other providers.
+    // The first choice keeps what Pi's list chose for the other providers, even one not signed in
+    // yet, so it starts narrowed once it is.
     expect(await app.models.setProviderModels({ provider: 'first', chosen: null })).toMatchObject({
-      chosen: { second: [] },
+      chosen: { second: [], third: ['c'] },
       source: 'visor',
     });
     expect(await listed()).toEqual(['a']);
     await app.models.setProviderModels({ provider: 'second', chosen: null });
     expect(await listed()).toEqual(['a', 'b']);
-    expect(await repository.chosenModels.read()).toEqual({});
+    expect(await repository.chosenModels.read()).toEqual({ third: ['c'] });
 
     await app.models.setProviderModels({ provider: 'first', chosen: [] });
     await app.models.setSettingsModelFavorite({ provider: 'second', modelId: 'b', favorite: true });

@@ -54,6 +54,8 @@ export type MentionSources = {
   /** The chats this conversation started on linked instances. */
   conversations?: readonly MentionConversation[];
   models: readonly ModelOption[];
+  /** Models the pickers leave out: a mention naming one exactly still finds it, the menu doesn't. */
+  hidden?: readonly ModelOption[];
   agents?: readonly StageAgentProgress[];
   definitions?: readonly MentionAgentDefinition[];
   /** The files attached to the message, by path; only those count as file mentions. */
@@ -118,7 +120,14 @@ export const agentToken = (agent: Pick<StageAgentProgress, 'id'>) => `@${AGENT}$
 
 const resolveToken = (
   token: string,
-  { instances, models, agents = [], definitions = [], conversations = [] }: MentionSources,
+  {
+    instances,
+    models,
+    hidden = [],
+    agents = [],
+    definitions = [],
+    conversations = [],
+  }: MentionSources,
 ) => {
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
 
@@ -153,7 +162,9 @@ const resolveToken = (
 
   const model =
     parsed &&
-    models.find((item) => item.provider === parsed.provider && item.id === parsed.modelId);
+    [...models, ...hidden].find(
+      (item) => item.provider === parsed.provider && item.id === parsed.modelId,
+    );
 
   if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel)))
     return undefined;

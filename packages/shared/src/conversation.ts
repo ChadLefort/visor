@@ -79,11 +79,11 @@ export const ModelCatalogSchema = z
       reason: z.optional(z.string()),
     }),
   })
-  // Favorites name models in the list.
+  // Favorites name models in the list, or ones it leaves out.
   .check(
-    z.refine(({ models, preferences }) =>
+    z.refine(({ models, hidden = [], preferences }) =>
       (preferences?.favorites ?? []).every((reference) =>
-        models.some((model) => reference === `${model.provider}/${model.id}`),
+        [...models, ...hidden].some((model) => reference === `${model.provider}/${model.id}`),
       ),
     ),
   );

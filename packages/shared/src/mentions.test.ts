@@ -280,3 +280,15 @@ test('a chat started on an instance carries on with the message, beside new chat
     prompt: 'switch to Claude Opus 5.5 and ask Tower\'s chat "Audit 2"',
   });
 });
+
+test('a model left out of the pickers still switches when a mention names it exactly', () => {
+  const left = { ...sources, models: [flash], hidden: [opus] };
+  const [found] = findMentions('@anthropic/claude-opus-5-5:high do it', left);
+
+  expect(found?.mention).toEqual({ kind: 'model', model: opus, thinkingLevel: 'high' });
+  expect(messageIntent('@anthropic/claude-opus-5-5:high do it', left).switchTo).toEqual({
+    provider: 'anthropic',
+    modelId: 'claude-opus-5-5',
+    thinkingLevel: 'high',
+  });
+});

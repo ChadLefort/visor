@@ -74,7 +74,7 @@ const refreshPickers = (client: QueryClient) => client.invalidateQueries({ query
 
 /**
  * Settings' choice of which models the pickers offer, with changes still on their way laid over
- * it. Each change is one provider's whole choice, so asking twice lands the same.
+ * it. Each change is one provider's whole choice.
  */
 export const usePickerModels = () => {
   const visibility = useQuery(modelVisibilityOptions);
@@ -89,7 +89,9 @@ export const usePickerModels = () => {
     },
     failed: ({ provider, chosen }) =>
       chosen ? `change which ${provider} models show` : `show every ${provider} model`,
-    retry: true,
+    // Each change carries the provider's whole list as it was then, so asking again later could undo
+    // the switches made since; the toast says what failed, and the switch is there to try again.
+    retry: false,
     refresh: refreshPickers,
   });
 

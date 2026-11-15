@@ -31,7 +31,8 @@ export const parseProviderModelsInput = (input: unknown) =>
 
 /**
  * Pi's own `enabledModels` setting as a choice over `models`: every provider among them offers only
- * what the patterns name, resolved by Pi as its `/model` picker does. Without patterns, no choice.
+ * what the patterns name, resolved by Pi as its `/model` picker does. Without patterns, or when they
+ * match nothing, no choice.
  */
 export const chosenByPi = async (
   patterns: readonly string[] | undefined,
@@ -46,6 +47,9 @@ export const chosenByPi = async (
     [...patterns],
     listed as ModelRuntime,
   );
+
+  // Pi offers every model when its patterns match none, so that's no choice here either.
+  if (!scopedModels.length) return undefined;
 
   const chosen: ChosenModels = Object.create(null);
 
@@ -81,11 +85,16 @@ export const pickerCatalog = (
         byProviderAndName(left, right),
     );
 
+  const hidden = all.filter((model) => !isOffered(chosen, model)).sort(byProviderAndName);
+
   return {
     models,
-    hidden: all.filter((model) => !isOffered(chosen, model)).sort(byProviderAndName),
+    hidden,
+    // A hidden favorite too, so the model in use shows its star.
     preferences: {
-      favorites: [...new Set(models.map(reference).filter((key) => starred.has(key)))],
+      favorites: [
+        ...new Set([...models, ...hidden].map(reference).filter((key) => starred.has(key))),
+      ],
     },
   };
 };
