@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
 
+import { crowdingFrameButtons } from '@/desktop/frame-buttons.fixture';
+
 // The page with its diff, PR and terminal, and the API requests it made, which nothing answers.
 const test = base.extend<{ requests: string[] }>({
   requests: [
@@ -173,6 +175,22 @@ test('shows the rail and moves native buttons for an expanded diff above rail-fr
   await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'heading');
   await expect(page.locator('.expanded-rail-slot')).toHaveCount(0);
   expect(await railWidth()).toBe(0);
+});
+
+test('keeps the sidebar clear of the Mac window buttons beside its rail, expanded or collapsed', async ({
+  page,
+}) => {
+  const sidebar = page.locator('.desktop-ticket-sidebar');
+
+  // Leaving zen places the buttons again, now that the test watches where they go.
+  await button(page, 'Conversation zen').click();
+  await button(page, 'Conversation zen').click();
+  await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'rail');
+  expect(await crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
+
+  await page.locator('.sidebar-rail .sidebar-toggle').click();
+  await expect(page.locator('.sidebar[data-collapsed="true"]')).toBeAttached();
+  expect(await crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
 });
 
 test('retains the mobile file-tree drawer without a desktop rail', async ({ page }) => {

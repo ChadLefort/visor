@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 import * as z from 'zod';
 
+import { crowdingFrameButtons, drawFrameButtons } from '@/desktop/frame-buttons.fixture';
+
 import {
   expectSettingsDocumentStill,
   openSettingsLayout,
@@ -222,6 +224,45 @@ test('Settings heading buttons start below the Mac window buttons, expanded or c
   expect((await headingBoxes(page))[0]?.top).toBeLessThan(48);
 });
 
+// The window's top left corner: its buttons, the rail and the start of the section beside it.
+const CORNER = { x: 0, y: 0, width: 480, height: 240 };
+
+const showTheme = async (page: Page, theme: string) => {
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg'));
+
+  const before = await background();
+
+  await page.evaluate(
+    `queryClient.setQueryData(['dashboard'], (saved) => saved && { ...saved, appearance: { theme: '${theme}', custom: [] } })`,
+  );
+  await expect.poll(background).not.toBe(before);
+};
+
+test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear", async ({
+  page,
+  openFixture,
+}) => {
+  const phase = process.env.SETTINGS_SCREENSHOT_PHASE ?? 'after';
+
+  // The Mac app's usual window. Settings leaves the buttons where the window starts them.
+  await openSettingsLayout(page, openFixture, 'editor', 1440, 960);
+  await drawFrameButtons(page, 'heading');
+  expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
+  await settingsScreenshot(page, `${phase}-expanded-dark`, CORNER);
+
+  await sidebarToggle(page).click();
+  await expect(page.locator(COLLAPSED)).toBeAttached();
+  await settingsScreenshot(page, `${phase}-collapsed-dark`, CORNER);
+  await showTheme(page, 'github-light');
+  await settingsScreenshot(page, `${phase}-collapsed-light`, CORNER);
+  expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
+
+  // A browser has no window buttons, so the rail keeps its narrow width.
+  await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
+  expect(await sidebarWidth(page)).toBe(60);
+});
+
 test('reloading Settings reveals its navigation and keeps the workspace sidebar collapsed', async ({
   page,
   openFixture,
@@ -316,7 +357,8 @@ test('Settings shares sidebar resize, limits, collapse and persisted width', asy
 
   expect(centered).toBe(true);
   await sidebarToggle(page).click();
-  await expect.poll(() => sidebarWidth(page)).toBe(60);
+  // The Mac app's rail, as wide as its window buttons.
+  await expect.poll(() => sidebarWidth(page)).toBe(94);
   await expect(page.locator('.sidebar-resize')).toHaveCSS('display', 'none');
   await page.reload();
   await expect.poll(() => sidebarWidth(page)).toBe(400);

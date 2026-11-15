@@ -100,8 +100,15 @@ export const openSettingsLayout = async (
   await expect(page.locator('.settings-section-page')).toBeAttached();
 };
 
-/** Saves a screenshot to `SETTINGS_SCREENSHOTS`, when it's set, for comparing layouts by eye. */
-export const settingsScreenshot = async (page: Page, name: string) => {
+/**
+ * Saves a screenshot, of the page or of its `clip`, to `SETTINGS_SCREENSHOTS`, when it's set, for
+ * comparing layouts by eye.
+ */
+export const settingsScreenshot = async (
+  page: Page,
+  name: string,
+  clip?: { x: number; y: number; width: number; height: number },
+) => {
   const directory = process.env.SETTINGS_SCREENSHOTS;
 
   if (!directory) return;
@@ -112,7 +119,7 @@ export const settingsScreenshot = async (page: Page, name: string) => {
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     ),
   );
-  await page.screenshot({ path: `${directory}/${name}.png` });
+  await page.screenshot({ path: `${directory}/${name}.png`, clip });
 };
 
 export const expectSettingsDocumentStill = async (page: Page) => {
