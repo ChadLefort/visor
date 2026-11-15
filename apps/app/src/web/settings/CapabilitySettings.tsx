@@ -8,21 +8,24 @@ import {
 import { toolInfo } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, Fragment, type ReactNode, useState } from 'react';
-import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
+import { type FC, Fragment, type ReactNode } from 'react';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
-import { useRememberHeights } from '@/web/shared/remembered-heights';
-
+import {
+  type CapabilityGroup,
+  compact,
+  type Fact,
+  type Scope,
+  SCOPES,
+  summary,
+} from './capability-list';
+import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
-import { PanelFilter, SettingsPanel } from './SettingsPanel';
-
-const summary = (description: string) =>
-  /^[\s\S]*?[.!?](?=\s|$)/.exec(description)?.[0] ?? description;
 
 const mcpStatus = (server: McpServerInfo) => {
   switch (server.status) {
@@ -97,209 +100,141 @@ const ProviderChoice: FC<ChoiceProps> = ({
   </RadioGroup>
 );
 
-type CapabilityItem = {
-  name: string;
-  detail: string;
-  on: boolean;
-  locked: boolean;
-  /** A word beside the name, like how the tool reaches agents. */
-  tag?: string;
-  /** The conversations a tool reaches, when it isn't every one. */
-  scope?: string;
-  /** About what it adds to each request it's in. */
-  tokens?: number;
-};
+// Each list's rows by group, with what the groups add up to in each row's facts.
 
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-
-const tokensText = (tokens: number) => `${compact.format(tokens)} tokens`;
-
-type CapabilityListProps = {
-  label: string;
-  items: CapabilityItem[];
-  onToggle: (name: string, on: boolean) => void;
-  disabled: boolean;
-};
-
-const ON_DEMAND = 'On demand';
-
-// The conversations a scoped tool reaches, named as the docs name them. A chat outside every project
-// is a general chat, whatever started it; anything in a project, and every ticket, is the other.
-const SCOPES = { personal: 'General chats', development: 'Project chats, tickets' } as const;
-
-const scopeOf = (tool: string) => {
-  const scope = toolInfo(tool)?.scope;
-
-  return scope ? { scope: SCOPES[scope] } : {};
-};
-
-// The last two only show in lists that have such items, which is just Tools.
-const VIEWS: { name: string; shows: (item: CapabilityItem) => boolean; always?: true }[] = [
-  { name: 'All', shows: () => true, always: true },
-  { name: 'On', shows: (item) => item.on, always: true },
-  { name: 'Off', shows: (item) => !item.on, always: true },
-  { name: ON_DEMAND, shows: (item) => item.tag === ON_DEMAND },
-  { name: 'Always on', shows: (item) => item.locked && item.on },
-];
-
-type ViewChoiceProps = {
-  label: string;
-  items: CapabilityItem[];
-  value: string;
-  onChange: (view: string) => void;
-};
-
-const ViewChoice: FC<ViewChoiceProps> = ({ label, items, value, onChange }) => (
-  <RadioGroup
-    className="segmented"
-    aria-label={`Show ${label.toLowerCase()}`}
-    orientation="horizontal"
-    value={value}
-    onChange={onChange}
-  >
-    {VIEWS.map(({ name, shows, always }) => {
-      const count = items.filter(shows).length;
-
-      return always || count ? (
-        <Radio className="segment" value={name} key={name} aria-label={`${name}, ${count}`}>
-          {name}
-          <span className="segment-count">{count}</span>
-        </Radio>
-      ) : undefined;
-    })}
-  </RadioGroup>
+const Count: FC<{ tokens: number }> = ({ tokens }) => (
+  <span className="mono">{compact(tokens)}</span>
 );
 
-const CapabilityList: FC<CapabilityListProps> = ({ label, items, onToggle, disabled }) => {
-  const [filter, setFilter] = useState('');
-  const [view, setView] = useState('All');
-  // Rows switched under this view stay until it or the filter changes, so they don't vanish from
-  // under the pointer and focus.
-  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
-  const query = filter.trim().toLowerCase();
-  const shows = VIEWS.find(({ name }) => name === view)?.shows ?? (() => true);
+type Tool = Capabilities['tools'][number];
 
-  // The text filter reads the tags too, so typing a scope like "general chats" narrows to it.
-  const shown = items.filter(
-    (item) =>
-      (kept.has(item.name) || shows(item)) &&
-      [item.name, item.detail, item.tag, item.scope].join(' ').toLowerCase().includes(query),
-  );
+const toolScope = (name: string): Scope => toolInfo(name)?.scope ?? 'every';
 
-  const changeFilter = (next: string) => {
-    setFilter(next);
-    setKept(new Set());
-  };
+const toolFacts = (tool: Tool, on: boolean, total: number): Fact[] => {
+  const scope = toolScope(tool.name);
+  const where = tool.deferred ? 'on demand tools add once loaded' : 'sent with every chat';
 
-  const changeView = (next: string) => {
-    setView(next);
-    setKept(new Set());
-  };
-
-  const [rows, setRows] = useState<HTMLUListElement | null>(null);
-
-  // Every row as tall as it is, its description wrapped on a phone, for the next visit's bones;
-  // only the whole list, unfiltered.
-  useRememberHeights(`settings:${label}`, shown.length === items.length ? rows : null);
-
-  if (!items.length) return null;
-
-  return (
-    <SettingsPanel
-      title={label}
-      toolbar={
+  return [
+    { label: 'Applies to', value: SCOPES.find(({ id }) => id === scope)?.label },
+    {
+      label: 'Loaded',
+      value: tool.deferred
+        ? 'On demand, once an agent asks for it'
+        : `With every ${scope === 'every' ? 'chat' : 'chat it applies to'}, from the first message`,
+    },
+    {
+      label: 'Size',
+      value: on ? (
         <>
-          <PanelFilter label={label} value={filter} onChange={changeFilter} />
-          <ViewChoice label={label} items={items} value={view} onChange={changeView} />
-          <span className="settings-panel-count">
-            {items.filter((item) => item.on).length} of {items.length} on
-          </span>
+          <Count tokens={tool.tokens} /> of the <Count tokens={total} /> tokens {where}
         </>
-      }
-    >
-      <ul ref={setRows} className="capability-list" aria-label={label}>
-        {shown.map((item) => (
-          <li key={item.name}>
-            <Switch
-              className="switch capability-switch"
-              isSelected={item.on}
-              isDisabled={disabled || item.locked}
-              onChange={(on) => {
-                setKept((names) => new Set(names).add(item.name));
-                onToggle(item.name, on);
-              }}
-              data-setting-field
-            >
-              <span className="settings-switch-label" data-setting-label>
-                <strong className="mono">
-                  <span className="capability-name">{item.name}</span>
-                  {item.tag && <span className="capability-tag">{item.tag}</span>}
-                  {item.tokens ? (
-                    <span className="capability-tokens">{tokensText(item.tokens)}</span>
-                  ) : undefined}
-                  {item.scope && <span className="badge capability-scope">{item.scope}</span>}
-                </strong>
-                <span>{item.detail}</span>
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </Switch>
-          </li>
-        ))}
-        {!shown.length && (
-          <li className="capability-empty">
-            {query ? `Nothing matches “${filter}”.` : 'Nothing here.'}
-          </li>
-        )}
-      </ul>
-    </SettingsPanel>
-  );
+      ) : (
+        <>
+          <Count tokens={tool.tokens} /> tokens, none sent while it&apos;s off
+        </>
+      ),
+    },
+  ];
 };
+
+const toolGroups = (tools: Tool[], off: readonly string[] = []): CapabilityGroup[] =>
+  [
+    { id: 'always', title: 'Sent with every chat', deferred: false },
+    { id: 'demand', title: 'Loaded on demand', deferred: true },
+  ].flatMap(({ id, title, deferred }) => {
+    const mine = tools.filter((tool) => tool.deferred === deferred);
+    const on = (tool: Tool) => tool.required || !off.includes(tool.name);
+    const total = mine.reduce((sum, tool) => sum + (on(tool) ? tool.tokens : 0), 0);
+
+    const items = mine.map((tool) => ({
+      name: tool.name,
+      brief: summary(tool.description),
+      description: tool.description,
+      on: on(tool),
+      ...(tool.required
+        ? { lock: { label: 'Always on', note: 'Always on: Visor needs it.' } }
+        : {}),
+      scope: toolScope(tool.name),
+      tokens: tool.tokens,
+      facts: toolFacts(tool, on(tool), total),
+    }));
+
+    return items.length ? [{ id, title, items }] : [];
+  });
+
+type Skill = Capabilities['skills'][number];
+
+const skillFacts = (skill: Skill, on: boolean): Fact[] => [
+  { label: 'Comes from', value: skill.bundled ? 'Bundled with Visor' : 'Your skills folder' },
+  {
+    label: 'Loaded',
+    value: skill.manualOnly
+      ? `Only when you run /skill:${skill.name}, as its own settings keep it from agents`
+      : 'Its description goes with every chat. The skill itself loads when an agent uses it.',
+  },
+  {
+    label: 'Size',
+    value: skill.manualOnly ? (
+      'None, as agents never see it'
+    ) : (
+      <>
+        <Count tokens={skill.tokens} /> tokens for its description
+        {on ? '' : ", none sent while it's off"}
+      </>
+    ),
+  },
+];
+
+const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGroup[] =>
+  [
+    { id: 'bundled', title: 'Bundled with Visor', bundled: true },
+    { id: 'own', title: 'Your own', bundled: false },
+  ].flatMap(({ id, title, bundled }) => {
+    const items = skills
+      .filter((skill) => skill.bundled === bundled)
+      .map((skill) => {
+        const on = !skill.manualOnly && !off.includes(skill.name);
+
+        return {
+          name: skill.name,
+          brief: summary(skill.description),
+          description: skill.description,
+          on,
+          ...(skill.manualOnly
+            ? { lock: { label: 'Kept from agents', note: 'Its own settings keep it from agents.' } }
+            : {}),
+          tokens: skill.tokens,
+          facts: skillFacts(skill, on),
+        };
+      });
+
+    return items.length ? [{ id, title, items }] : [];
+  });
+
+// One server a row, with no groups: a server's tools aren't listed, so there's nothing to sum.
+const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): CapabilityGroup[] => [
+  {
+    id: 'servers',
+    items: servers.map((server) => ({
+      name: server.name,
+      brief: [mcpStatus(server), server.description].filter(Boolean).join(' · '),
+      description: server.description,
+      on: !off.includes(server.name),
+      facts: [
+        { label: 'Status', value: mcpStatus(server) },
+        {
+          label: 'Runs',
+          value: server.transport === 'stdio' ? 'As a command on this Mac' : 'Over HTTP',
+        },
+      ],
+    })),
+  },
+];
 
 type CapabilitySectionProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
   /** None while they load, when the lists and what they add up to are bones. */
   capabilities: Capabilities | undefined;
 };
-
-// About how many tokens, or a bone that wide until it's known.
-const Tokens: FC<{ tokens: number | undefined }> = ({ tokens }) =>
-  tokens === undefined ? (
-    <>
-      <InlineBone chars={4} /> tokens
-    </>
-  ) : (
-    tokensText(tokens)
-  );
-
-type BurdenProps = { capabilities: Capabilities | undefined; off: readonly string[] | undefined };
-
-const ToolBurden: FC<BurdenProps> = ({ capabilities, off = [] }) => {
-  const on = capabilities?.tools.filter((tool) => tool.required || !off.includes(tool.name));
-
-  const sum = (deferred: boolean) =>
-    on
-      ?.filter((tool) => tool.deferred === deferred)
-      .reduce((total, tool) => total + tool.tokens, 0);
-
-  return (
-    <>
-      The tools always offered come to about <Tokens tokens={sum(false)} />, though each chat only
-      gets the ones it uses. On demand ones add up to <Tokens tokens={sum(true)} /> more once
-      loaded.
-    </>
-  );
-};
-
-const SkillBurden: FC<BurdenProps> = ({ capabilities, off = [] }) => (
-  <>
-    The skills list adds about{' '}
-    <Tokens
-      tokens={capabilities?.skills
-        .filter((skill) => !off.includes(skill.name))
-        .reduce((total, skill) => total + skill.tokens, 0)}
-    />{' '}
-    to every request.
-  </>
-);
 
 // Each switch and provider pick here saves the moment it changes.
 const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
@@ -309,8 +244,8 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
     <fieldset className="settings-section" data-setting-id="disabledTools">
       <legend>Tools</legend>
       <p className="settings-section-description">
-        What agents can call, in every task and chat. On demand tools load only when an agent asks
-        for them, so they take up no room until then.
+        What agents can call. A chat gets only the tools that apply to it, and on demand tools load
+        only when an agent asks for them, so they take up no room until then.
       </p>
       <ProviderChoice
         label="Web search"
@@ -355,28 +290,18 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
           )
         }
       />
-      <p className="settings-section-description">
-        <ToolBurden capabilities={capabilities} off={value.disabledTools} />
-      </p>
       {capabilities ? (
         <CapabilityList
           label="Tools"
+          noun={['tool', 'tools']}
           disabled={disabled}
-          items={capabilities.tools.map((tool) => ({
-            name: tool.name,
-            detail: tool.required ? 'Always on: Visor needs it.' : summary(tool.description),
-            on: tool.required || !value.disabledTools?.includes(tool.name),
-            locked: tool.required,
-            tokens: tool.tokens,
-            ...(tool.deferred ? { tag: ON_DEMAND } : {}),
-            ...scopeOf(tool.name),
-          }))}
+          groups={toolGroups(capabilities.tools, value.disabledTools)}
           onToggle={(name, on) =>
             changes.list('disabledTools', name, !on, turnFailure(on, `the ${name} tool`))
           }
         />
       ) : (
-        <CapabilityListBones label="Tools" list="tools" views={[ON_DEMAND, 'Always on']} />
+        <CapabilityListBones label="Tools" list="tools" />
       )}
     </fieldset>
   );
@@ -388,10 +313,7 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
   return (
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
-      <p className="settings-section-description">
-        From your skills folder.{' '}
-        <SkillBurden capabilities={capabilities} off={value.disabledSkills} />
-      </p>
+      <p className="settings-section-description">From your skills folder.</p>
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
       {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>
@@ -399,16 +321,9 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
       {capabilities && (
         <CapabilityList
           label="Skills"
+          noun={['skill', 'skills']}
           disabled={disabled}
-          items={capabilities.skills.map((skill) => ({
-            name: skill.name,
-            detail: skill.manualOnly
-              ? 'Its own settings keep it from agents.'
-              : summary(skill.description),
-            on: !skill.manualOnly && !value.disabledSkills?.includes(skill.name),
-            locked: skill.manualOnly,
-            tokens: skill.tokens,
-          }))}
+          groups={skillGroups(capabilities.skills, value.disabledSkills)}
           onToggle={(name, on) =>
             changes.list('disabledSkills', name, !on, turnFailure(on, `the ${name} skill`))
           }
@@ -436,13 +351,9 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
       {capabilities && (
         <CapabilityList
           label="MCP servers"
+          noun={['server', 'servers']}
           disabled={disabled}
-          items={capabilities.mcpServers.map((server) => ({
-            name: server.name,
-            detail: [mcpStatus(server), server.description].filter(Boolean).join(' · '),
-            on: !value.disabledMcpServers?.includes(server.name),
-            locked: false,
-          }))}
+          groups={serverGroups(capabilities.mcpServers, value.disabledMcpServers)}
           onToggle={(name, on) =>
             changes.list('disabledMcpServers', name, !on, turnFailure(on, `the ${name} MCP server`))
           }
@@ -470,6 +381,7 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
       tools: data.tools.length,
       'tools:onDemand': data.tools.filter((tool) => tool.deferred).length,
       skills: data.skills.length,
+      'skills:bundled': data.skills.filter((skill) => skill.bundled).length,
       mcpServers: data.mcpServers.length,
     },
   );

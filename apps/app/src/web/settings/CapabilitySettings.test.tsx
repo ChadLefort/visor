@@ -2,75 +2,21 @@
 import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, waitFor } from '@testing-library/react';
-import type { Capabilities } from '@visor/shared/capabilities';
+import { act, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { defaultSettings } from '@/server/settings/settings';
 
+import { capabilitiesFixture } from './capabilities.fixture';
 import { CapabilitySettings } from './CapabilitySettings';
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';
 
-const capabilities: Capabilities = {
-  tools: [
-    {
-      name: 'bash',
-      description: 'Run a command. It streams output.',
-      required: false,
-      deferred: false,
-      tokens: 180,
-    },
-    {
-      name: 'screen_open',
-      description: 'Open a web address.',
-      required: false,
-      deferred: true,
-      tokens: 140,
-    },
-    {
-      name: 'stage_report',
-      description: 'Finish the stage.',
-      required: true,
-      deferred: false,
-      tokens: 200,
-    },
-  ],
-  skills: [
-    {
-      name: 'pr-babysit',
-      description: 'Drive a PR to green.',
-      path: '/s/a',
-      manualOnly: false,
-      bundled: false,
-      tokens: 30,
-    },
-    {
-      name: 'bug-hunter',
-      description: 'Find bugs.',
-      path: '/s/b',
-      manualOnly: true,
-      bundled: false,
-      tokens: 0,
-    },
-  ],
-  mcpServers: [
-    {
-      name: 'grafana',
-      description: 'Dashboards and logs',
-      transport: 'stdio',
-      status: 'connected',
-      tools: 42,
-    },
-  ],
-  webKeys: { brave: true, firecrawl: false },
-};
-
 const render = () => {
   const client = new QueryClient();
 
-  client.setQueryData(['capabilities'], capabilities);
+  client.setQueryData(['capabilities'], capabilitiesFixture);
 
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
@@ -82,58 +28,39 @@ const render = () => {
   );
 };
 
-it('shows each tool and skill with a switch, and the web key status', () => {
+// Each group head as a screen reader names it: its title, its count and what those on add up to.
+const heads = (html: string) =>
+  [
+    ...html.matchAll(
+      /class="capability-group"[^>]*aria-label="([^"]*)"|aria-label="([^"]*)"[^>]*class="capability-group"/g,
+    ),
+  ].map((match) => match[1] ?? match[2]);
+
+it('groups tools by when they load and skills by where they come from, with their totals', () => {
   const html = render();
 
   expect(html).toContain('Brave key found. Firecrawl key missing.');
-  expect(html).toContain('2 of 3 on');
-  expect(html.match(/1 of 2 on/g)).toHaveLength(1);
-  expect(html.match(/On demand<\/span>/g)).toHaveLength(1);
-  // stage_report reaches project chats and tickets only; bash and screen_open reach every one.
-  expect(html.match(/capability-scope">([^<]*)</g)).toEqual([
-    'capability-scope">Project chats, tickets<',
+  expect(heads(html)).toEqual([
+    // bash is off, so its 180 tokens aren't counted.
+    'Sent with every chat, 4 tools, 3 on, 480 tokens',
+    'Loaded on demand, 2 tools, all on, 200 tokens',
+    'Bundled with Visor, 2 skills, all on, 172 tokens',
+    // bug-hunter's own settings keep it from agents, so it's off and costs nothing.
+    'Your own, 2 skills, 1 on, 25 tokens',
   ]);
+  // A row shows a description's first sentence; MCP servers aren't grouped and lead with status.
   expect(html).toContain('Run a command.');
   expect(html).not.toContain('It streams output.');
-  expect(html).toContain('Always on: Visor needs it.');
-  expect(html).toContain('Its own settings keep it from agents.');
   expect(html).toContain('Connected · 42 tools · Dashboards and logs');
-  // The stage_report, pr-babysit and grafana switches, one choice per provider and each list's
-  // All view; bash is off.
-  expect(html.match(/data-selected="true"/g)).toHaveLength(9);
+  expect(html).toContain('Couldn&#x27;t connect: 401 Unauthorized');
+  // No tags, token counts or the old choices on rows.
+  expect(html).not.toContain('On demand<');
+  expect(html).not.toContain('Project chats, tickets');
+  expect(html).not.toContain(' of 6 on');
+  // stage_report is always on and bug-hunter kept from agents: a lock each, not a switch.
+  expect(html.match(/aria-label="Always on"/g)).toHaveLength(1);
+  expect(html.match(/aria-label="Kept from agents"/g)).toHaveLength(1);
 });
-
-const tool = (name: string, more: Partial<Capabilities['tools'][number]> = {}) => ({
-  name,
-  description: `The ${name} tool.`,
-  required: false,
-  deferred: false,
-  tokens: 100,
-  ...more,
-});
-
-const toolChoices: Capabilities = {
-  tools: [
-    tool('bash'),
-    tool('read'),
-    tool('screen_open', { deferred: true }),
-    tool('screen_click', { deferred: true }),
-    tool('stage_report', { required: true }),
-    tool('memory'),
-  ],
-  skills: [
-    {
-      name: 'pr-babysit',
-      description: 'Drive a PR.',
-      path: '/s/a',
-      manualOnly: false,
-      bundled: false,
-      tokens: 30,
-    },
-  ],
-  mcpServers: [],
-  webKeys: { brave: false, firecrawl: false },
-};
 
 // Settings' Tools page, with bash and screen_open off.
 const openTools = async () => {
@@ -147,102 +74,144 @@ const openTools = async () => {
 
     if (pathname === '/api/settings') return settings.handleRequest(request);
 
-    if (pathname.endsWith('/capabilities')) return Response.json(toolChoices);
+    if (pathname.endsWith('/capabilities')) return Response.json(capabilitiesFixture);
 
     return pathname.startsWith('/api/')
       ? Response.json({ error: 'Not here' }, { status: 404 })
       : undefined;
   });
 
+  const tree = () => page.getByRole('treegrid', { name: 'Tools' });
+
   const shownTools = () =>
-    [...document.querySelectorAll('[aria-label="Tools"] .capability-name')]
-      .map((name) => name.textContent)
+    [...tree().querySelectorAll('.capability-row')]
+      .map((row) => row.getAttribute('data-name'))
       .join(',');
 
   const shown = (names: string) => waitFor(() => expect(shownTools()).toBe(names));
+  const row = (name: string) => page.element(`.capability-tree [data-name="${name}"]`);
 
-  // Each choice as a screen reader names it, its label and then its count.
-  const choices = (list: string) =>
-    page
-      .getAllByRole('radio')
-      .filter((radio) => radio.closest(`[aria-label="Show ${list}"]`))
-      .map((radio) => radio.getAttribute('aria-label'))
-      .join('|');
-
-  const pick = async (choice: string) => {
-    const radio = page
-      .getAllByRole('radio')
-      .find(
-        (each) =>
-          each.closest('[aria-label="Show tools"]') &&
-          each.getAttribute('aria-label')?.startsWith(`${choice}, `),
-      );
-
-    if (!radio) throw new Error(`No tool choice reads ${choice}.`);
-
-    await page.user.click(radio);
+  const choose = async (choice: string) => {
+    await page.user.click(page.getByRole('button', { name: /^Show tools: / }));
+    await page.user.click(
+      await page.findByRole('menuitemradio', { name: new RegExp(`^${choice}`) }),
+    );
   };
 
-  const focus = (selector: string) => act(() => page.element(selector).focus());
+  const detail = () => document.querySelector('section.capability-detail');
 
-  return { ...page, shown, choices, pick, focus };
+  return { ...page, settings, tree, shown, row, choose, detail };
 };
 
-it('the tool choices narrow the list and combine with the text filter', async () => {
-  const { user, element, shown, choices, pick, focus } = await openTools();
+const ALL = 'bash,read,stage_report,memory,screen_open,cron_list';
 
-  await shown('bash,read,screen_open,screen_click,stage_report,memory');
-  expect(choices('tools')).toBe('All, 6|On, 4|Off, 2|On demand, 2|Always on, 1');
+it('the menu narrows by on or off and by where tools apply, with the search', async () => {
+  const { user, shown, choose, getByRole, findAllByRole, element } = await openTools();
 
-  await pick('Off');
+  await shown(ALL);
+  await user.click(getByRole('button', { name: 'Show tools: All tools' }));
+  expect((await findAllByRole('menuitemradio')).map((item) => item.textContent)).toEqual([
+    'All tools6',
+    'On4',
+    'Off2',
+    'Every chat3',
+    'Project chats and tickets1',
+    'General chats2',
+  ]);
+  await user.keyboard('{Escape}');
+
+  await choose('Off');
   await shown('bash,screen_open');
+  await choose('All tools');
+  await choose('General chats');
+  await shown('memory,cron_list');
+  expect(getByRole('button', { name: 'Show tools: General chats' })).toBeTruthy();
 
-  focus('[aria-label="Filter tools"]');
+  await choose('On');
+  await shown('memory,cron_list');
+  expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
+
+  // Picking the scope again lets go of it.
+  await choose('General chats');
+  await shown('read,stage_report,memory,cron_list');
+
+  act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('screen');
-  await shown('screen_open');
-
-  await pick('Always on');
   await shown('');
   expect(element('.capability-empty').textContent).toBe('Nothing matches “screen”.');
-
-  // Skills are never on demand or always on, so those choices stay off their list.
-  expect(choices('skills')).toBe('All, 1|On, 1|Off, 0');
 });
 
-it('marks the tools that reach only some conversations, and the filter finds them by it', async () => {
-  const { user, shown, focus } = await openTools();
+it('picking a row opens its detail, and picking it again, Escape or Close shut it', async () => {
+  const { user, row, detail, getByRole } = await openTools();
 
-  await shown('bash,read,screen_open,screen_click,stage_report,memory');
+  await waitFor(() => row('bash'));
+  await user.click(row('bash').querySelector('.capability-row-name') as Element);
 
-  const scope = (name: string) =>
-    [...document.querySelectorAll('[aria-label="Tools"] li')]
-      .find((row) => row.querySelector('.capability-name')?.textContent === name)
-      ?.querySelector('.capability-scope')?.textContent;
+  const panel = await waitFor(() => {
+    const found = detail();
 
-  expect(scope('memory')).toBe('General chats');
-  expect(scope('stage_report')).toBe('Project chats, tickets');
-  expect(scope('bash')).toBeUndefined();
+    if (!found) throw new Error('No detail yet.');
 
-  focus('[aria-label="Filter tools"]');
-  await user.keyboard('general chats');
-  await shown('memory');
+    return found as HTMLElement;
+  });
+
+  expect(within(panel).getByRole('heading', { name: 'bash' })).toBeTruthy();
+  expect(panel.textContent).toContain('Run a command. It streams output.');
+  expect([...panel.querySelectorAll('dt')].map((term) => term.textContent)).toEqual([
+    'Applies to',
+    'Loaded',
+    'Size',
+  ]);
+  expect(panel.textContent).toContain("180 tokens, none sent while it's off");
+
+  // Read is on, so its size is a share of its group's total, which its head shows too.
+  await user.click(row('read').querySelector('.capability-row-name') as Element);
+  await waitFor(() =>
+    expect(detail()?.textContent).toContain('160 of the 480 tokens sent with every chat'),
+  );
+  expect(row('read').getAttribute('aria-selected')).toBe('true');
+
+  await user.click(row('read').querySelector('.capability-row-name') as Element);
+  await waitFor(() => expect(detail()).toBeNull());
+
+  await user.click(row('stage_report').querySelector('.capability-row-name') as Element);
+  await waitFor(() => expect(detail()?.textContent).toContain('Always on: Visor needs it.'));
+  await user.click(getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(detail()).toBeNull());
+  expect(document.activeElement).toBe(row('stage_report'));
+
+  await user.click(row('memory').querySelector('.capability-row-name') as Element);
+  await waitFor(() => expect(detail()?.textContent).toContain('General chats'));
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(detail()).toBeNull());
 });
 
-it('a row switched under Off stays, with focus, until the view changes', async () => {
-  const { user, shown, choices, pick, focus } = await openTools();
+it("a row's switch saves without opening the row", async () => {
+  const { user, row, detail, settings, shown, choose } = await openTools();
 
-  await shown('bash,read,screen_open,screen_click,stage_report,memory');
-  await pick('Off');
+  await shown(ALL);
+  await choose('Off');
   await shown('bash,screen_open');
-  focus('[aria-label="Tools"] li input[role="switch"]');
-  await user.keyboard(' ');
-  await waitFor(() => expect(choices('tools')).toContain('Off, 1'));
+  await user.click(within(row('bash')).getByRole('switch', { name: 'bash' }));
+  await waitFor(() => expect(settings.snapshot().settings.disabledTools).toEqual(['screen_open']));
+  expect(detail()).toBeNull();
+  expect(row('bash').getAttribute('aria-selected')).toBe('false');
+  // The row it switched stays under Off until the choice changes.
   await shown('bash,screen_open');
-  expect(
-    document.activeElement?.closest('li')?.querySelector('.capability-name')?.textContent,
-  ).toBe('bash');
-
-  await pick('All');
-  await pick('Off');
+  await choose('On');
+  await choose('Off');
   await shown('screen_open');
+});
+
+it('a group folds from its head, and a search opens it again', async () => {
+  const { user, shown, element } = await openTools();
+
+  await shown(ALL);
+  await user.click(element('[aria-label^="Loaded on demand"] .capability-group-name'));
+  await shown('bash,read,stage_report,memory');
+  expect(element('[aria-label^="Loaded on demand"]').getAttribute('aria-expanded')).toBe('false');
+
+  act(() => element('[aria-label="Filter tools"]').focus());
+  await user.keyboard('cron');
+  await shown('cron_list');
 });
