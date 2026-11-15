@@ -21,9 +21,11 @@ import com.visor.frame.data.Sections
 import com.visor.frame.data.Store
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.IdleAfter
+import com.visor.frame.logic.IdleFade
 import com.visor.frame.logic.Quick
 import com.visor.frame.logic.Schedule
 import com.visor.frame.logic.ShowTimer
+import com.visor.frame.logic.ShowTimes
 import com.visor.frame.logic.VoiceGate
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.FrameStream
@@ -44,6 +46,7 @@ import com.visor.frame.ui.Screen
 import com.visor.frame.ui.Slideshow
 import com.visor.frame.ui.CardDeps
 import com.visor.frame.ui.Fades
+import com.visor.frame.ui.logWhenDrawn
 import com.visor.frame.ui.onLayer
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.VoiceScreen
@@ -179,6 +182,7 @@ class NativeFrame(
 
   private val minute = Runnable { tick() }
   private val goIdle = Runnable { sleep() }
+  private val idleWaitEnd = Runnable { fadeToIdle() }
   private val lingerEnd = Runnable { renderVoice() }
   private val ringEnd = Runnable { renderRing() }
   private val noticeEnd = Runnable { active?.renderNotice(System.currentTimeMillis()) }
@@ -191,6 +195,12 @@ class NativeFrame(
   private val awakeEnd = Runnable {
     if (!Quick.awake(store.awake, System.currentTimeMillis())) store.set(Key.AWAKE, null) else followAwake()
   }
+
+  /** Going back to the photos, waiting on their slide, timed to the log once they fade in; else null. */
+  private var idleTimes: ShowTimes? = null
+
+  /** Whether the photos have come back over the dashboard before, for the log. */
+  private var idleSeen = false
 
   /** What the quick controls ask of the frame: the night clock now, a reload, and what it says of itself. */
   private val quickHost = object : QuickHost {
@@ -345,6 +355,7 @@ class NativeFrame(
     started = false
     activity.unregisterReceiver(clockChanged)
     stream?.stop()
+    settleFades()
     slideshow.stop()
     voice.stop()
     active?.visible(false)
@@ -432,6 +443,7 @@ class NativeFrame(
       val old = active
       if (old != null) {
         val screen = old.screen
+        settleFades()
         root.removeView(old.view)
         active = null
         val rebuilt = activeScreen()
@@ -519,6 +531,8 @@ class NativeFrame(
       it.onShown = ::reportShowing
       // Hidden but laid out, as the photos are under the dashboard, so a tap finds it ready.
       it.view.visibility = View.INVISIBLE
+      // Under the photos as they come back, where it casts no shadow.
+      it.view.outlineProvider = null
       root.addView(it.view, 1, FrameLayout.LayoutParams(-1, -1))
     }
   }
@@ -538,7 +552,8 @@ class NativeFrame(
     val screen = activeScreen() ?: return
     showingActive = true
     store.set(Key.NIGHT_NOW, null)
-    slideshow.stop()
+    // The photos coming back stop here, their fade turned round from where it got to.
+    stopWaitingForIdle()
     // Showing the tab drew it; the header, the notice and the question are drawn here.
     screen.showTab(screen.tabs().first(), times = times)
     renderActive(cards = false)
@@ -553,38 +568,119 @@ class NativeFrame(
   /** Back to the photos: a question left open goes, and so does any answer still on its way. */
   private fun sleep() {
     if (!showingActive) return
+    val times = timer.beginAnyway()
     showingActive = false
     // Said once the photos are back, after the screen settles.
     main.post(::reportShowing)
     cancelIdle()
     actions?.leaveDashboard()
     active?.quick?.close()
-    active?.visible(false)
-    active?.view?.let {
-      it.animate().cancel()
-      it.alpha = 1f
-      it.visibility = View.INVISIBLE
-    }
-    idle.view.visibility = View.VISIBLE
     renderAll()
     // A tab the owner added, or one a swipe interrupted, is made ahead now.
     main.post(buildAhead)
     if (started && !idle.dark && !ringScreen.shown) slideshow.start()
     renderVoice()
+    comeToIdle(times)
   }
 
   /**
-   * The dashboard fades in as the photos go, at once without animations. The photos are hidden
-   * from the start, so nothing under the dashboard can be found or tapped while it comes.
+   * The dashboard fades in over the photos, which stay whole under it until it is, then rest with
+   * only their slide kept; at once without animations. It takes every tap from the start, so
+   * nothing under it can be tapped. A wake while the photos were coming in over it turns their
+   * fade round from where it got to.
    */
   private fun fadeIn(view: View) {
+    val photos = idle.view
+    val coming = if (photos.visibility == View.VISIBLE) photos.alpha else 1f
+    photos.animate().cancel()
+    photos.alpha = 1f
     view.animate().cancel()
-    idle.view.visibility = View.INVISIBLE
+    view.translationZ = 0f
     view.visibility = View.VISIBLE
-    view.alpha = 1f
-    if (Fades.WAKE_MS == 0L || !Fades.on(activity)) return
-    view.alpha = 0f
-    view.animate().alpha(1f).setDuration(Fades.WAKE_MS).onLayer(view).start()
+    view.alpha = IdleFade.turned(coming)
+    val ms = IdleFade.left(view.alpha, Fades.WAKE_MS)
+    if (ms == 0L || !Fades.on(activity)) {
+      view.alpha = 1f
+      dashboardWhole()
+      return
+    }
+    view.animate().alpha(1f).setDuration(ms).onLayer(view).withEndAction(::dashboardWhole).start()
+  }
+
+  /** The dashboard whole: the photos under it go, keeping only the slide on screen for coming back. */
+  private fun dashboardWhole() {
+    idle.view.visibility = View.INVISIBLE
+    slideshow.rest()
+  }
+
+  /**
+   * The photos come back over the dashboard, which stays whole under them until their slide is up,
+   * none can come, or [Fades.IDLE_WAIT_MS] passes; then they fade in, clock and cards with them.
+   * They take every tap from the start, so a tap while they come wakes the dashboard again.
+   */
+  private fun comeToIdle(times: ShowTimes) {
+    val dashboard = active?.view
+    val photos = idle.view
+    val coming = dashboard?.takeIf { it.visibility == View.VISIBLE }?.alpha ?: 0f
+    dashboard?.let {
+      it.animate().cancel()
+      it.alpha = 1f
+      // Under the photos, which sit under the dashboard otherwise.
+      it.translationZ = -1f
+    }
+    photos.animate().cancel()
+    photos.alpha = IdleFade.turned(coming)
+    photos.visibility = View.VISIBLE
+    idleTimes = times
+    main.postDelayed(idleWaitEnd, Fades.IDLE_WAIT_MS)
+    slideshow.whenReady(::fadeToIdle)
+  }
+
+  /** The photos' slide is up, or none came: they fade in over the dashboard, timed to the log. */
+  private fun fadeToIdle() {
+    val times = idleTimes ?: return
+    stopWaitingForIdle()
+    times.name = "idle"
+    times.first = !idleSeen
+    idleSeen = true
+    times.built()
+    val photos = idle.view
+    val ms = IdleFade.left(photos.alpha, Fades.IDLE_MS)
+    if (ms == 0L || !Fades.on(activity)) {
+      idleWhole()
+    } else {
+      photos.animate().alpha(1f).setDuration(ms).onLayer(photos).withEndAction(::idleWhole).start()
+    }
+    times.bound()
+    logWhenDrawn(photos, times)
+  }
+
+  private fun stopWaitingForIdle() {
+    idleTimes = null
+    main.removeCallbacks(idleWaitEnd)
+    slideshow.whenReady(null)
+  }
+
+  /** The photos whole: the dashboard under them goes, and its cameras with it. */
+  private fun idleWhole() {
+    idle.view.alpha = 1f
+    val dashboard = active ?: return
+    dashboard.view.visibility = View.INVISIBLE
+    dashboard.view.translationZ = 0f
+    dashboard.visible(false)
+  }
+
+  /** Ends a fade between the dashboard and the photos at once, where it was going: off screen, or before the dashboard is made again. */
+  private fun settleFades() {
+    stopWaitingForIdle()
+    val dashboard = active?.view ?: return
+    dashboard.animate().cancel()
+    idle.view.animate().cancel()
+    dashboard.alpha = 1f
+    when {
+      showingActive -> if (idle.view.visibility == View.VISIBLE) dashboardWhole()
+      dashboard.visibility == View.VISIBLE -> idleWhole()
+    }
   }
 
   private fun tick() {

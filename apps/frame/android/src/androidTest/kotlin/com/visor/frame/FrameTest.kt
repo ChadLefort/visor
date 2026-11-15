@@ -62,8 +62,8 @@ class FrameTest {
   fun wakesOnATapAndGoesBackToThePhotos() {
     wake()
     waitFor("today's next event") { text("Next up") != null && text("Standup") != null }
-    // The photos let their memory go while the dashboard covers them.
-    waitFor("the photos dropped") { Device.views(Device.rootView()).filterIsInstance<PhotosView>().all { it.alive == 0 } }
+    // The photos let all but the one on screen go while the dashboard covers them.
+    waitFor("one photo kept") { Device.views(Device.rootView()).filterIsInstance<PhotosView>().sumOf { it.alive } == 1 }
     tapDescribed("Back to photos")
     waitFor("the photos again") { described("Time")?.isShown == true }
     wake()
