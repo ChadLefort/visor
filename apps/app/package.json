@@ -28,7 +28,7 @@
     "backend:share": "bun src/server/local-backend/cli.ts share",
     "backend:unshare": "bun src/server/local-backend/cli.ts unshare",
     "backend:stop": "bun src/server/local-backend/cli.ts stop",
-    "typecheck": "bun --check --tsconfig-override tsconfig.json",
+    "typecheck": "bun src/build/route-tree.ts && bun --check --tsconfig-override tsconfig.json",
     "desktop:stage": "bun desktop/stage.ts",
     "desktop:install": "bun desktop/install-checkout.ts",
     "desktop:open": "bun desktop/open.ts",
