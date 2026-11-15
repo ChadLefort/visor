@@ -106,12 +106,12 @@ class CameraTest {
   @Test
   fun opensTheCameraPageToCoverACardOrShowTheWholeDoorbell() {
     assertEquals(
-      "https://10.0.0.226:3141/frame/camera/camera.front_door_doorbell?embed=card",
-      CameraPage.url("https://10.0.0.226:3141/", "camera.front_door_doorbell", ring = false),
+      "https://192.0.2.20:8443/frame/camera/camera.front_door_doorbell?embed=card",
+      CameraPage.url("https://192.0.2.20:8443/", "camera.front_door_doorbell", ring = false),
     )
     assertEquals(
-      "https://10.0.0.226:3141/frame/camera/camera.front_door_doorbell?embed=ring",
-      CameraPage.url("https://10.0.0.226:3141", "camera.front_door_doorbell", ring = true),
+      "https://192.0.2.20:8443/frame/camera/camera.front_door_doorbell?embed=ring",
+      CameraPage.url("https://192.0.2.20:8443", "camera.front_door_doorbell", ring = true),
     )
     assertEquals("document.documentElement.dataset.fit='contain'", CameraPage.fitScript(ring = true))
   }
