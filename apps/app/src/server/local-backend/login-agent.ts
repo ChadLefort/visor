@@ -184,7 +184,8 @@ const exists = (path: string) =>
 const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: DaemonLaunch) => {
   const path = format.path(account);
 
-  // The app's Visor program runs its bun under the app's name, which macOS shows for the item.
+  // The app's Visor program, the name macOS shows for the item, has the app's launcher keep its bun,
+  // so the backend has the app's permissions.
   const named = join(dirname(launch.executable), DESKTOP_RUNTIME.helpers.background);
   const runner = (await exists(named)) ? named : launch.executable;
 

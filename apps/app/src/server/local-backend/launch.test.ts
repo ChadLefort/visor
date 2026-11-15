@@ -444,6 +444,35 @@ test("a login shell the launcher couldn't read is left to the backend's first pr
   expect(result.env.HOME).toBe(options.root);
 });
 
+// The Mac app's launcher keeps the backend, so macOS judges it as the app after the window quits.
+test('a keeper is started with the daemon’s command and environment, and runs it itself', async () => {
+  const options = await fixture();
+  const ready = join(options.root, 'ready.txt');
+  const keeper = join(options.root, 'launcher');
+
+  await mkdir(options.resourcesPath);
+  await writeFile(keeper, `#!/bin/sh\nprintf '%s\\n' "$OWNER_FIXTURE" "$@" > '${ready}'\n`, {
+    mode: 0o700,
+  });
+
+  const environment = { HOME: options.root, PATH: '/owner/bin', OWNER_FIXTURE: 'kept' };
+
+  await ensureBackend(options, {
+    connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+    account: async () => ({ username: 'owner', home: options.root }),
+    environment: Promise.resolve(environment),
+    keeper,
+  });
+
+  const [owner, ...args] = (await readFile(ready, 'utf8')).trimEnd().split('\n');
+
+  expect(owner).toBe('kept');
+  expect(args[0]).toBe('--backend');
+  expect(args.slice(1, 3)).toEqual(['--no-env-file', options.daemonPath]);
+  expect(args[3]).toMatch(/^--owner-environment-ready=at\d{13}$/);
+  expect(args.slice(4)).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
+});
+
 // The same login shell the backend's first process runs, with the same environment going in.
 test("the launcher reads the owner's environment as the backend's first process would", async () => {
   const options = await fixture();
