@@ -5,6 +5,7 @@
 #include <errno.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
+#include <spawn.h>
 #endif
 #include <signal.h>
 #include <stdint.h>
@@ -71,6 +72,41 @@ static char *executable_path(void) {
 #define PACKAGE_BIN "/home/linuxbrew/.linuxbrew/bin"
 #endif
 
+#ifdef __APPLE__
+extern char **environ;
+
+// Private, as Chromium uses it: a process that disclaims responsibility is judged as itself by
+// macOS's privacy checks, and its children as it, rather than as the app that started it.
+int responsibility_spawnattrs_setdisclaim(posix_spawnattr_t *attributes, int disclaim);
+
+// `launcher --backend <Bun's arguments>` keeps the backend: it runs the bundled Bun with them as its
+// child and stays its parent. Local Network privacy, Full Disk Access and Accessibility judge a
+// process by the one responsible for it, and a backend the app spawned is the app instance's: once
+// that instance quits it's judged as the bare bun and loses them. This process runs the app's own
+// main executable and is responsible for itself, so for as long as the backend runs it's judged as
+// Visor, with Visor's permissions, whether or not a window is open.
+#define BACKEND "--backend"
+#define BACKEND_DISCLAIMED "--backend-disclaimed"
+
+// Replaces this process with itself, responsible for itself; started by launchd it already is,
+// and this is harmless. Returns only when that fails, and the backend then runs as before.
+static void disclaim(char *self, char **argv) {
+    posix_spawnattr_t attributes;
+
+    argv[1] = BACKEND_DISCLAIMED;
+
+    if (posix_spawnattr_init(&attributes) != 0 ||
+        posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETEXEC) != 0 ||
+        responsibility_spawnattrs_setdisclaim(&attributes, 1) != 0) {
+        fputs("launcher: could not disclaim the backend\n", stderr);
+        return;
+    }
+
+    errno = posix_spawn(NULL, self, NULL, &attributes, argv, environ);
+    perror("launcher: disclaim the backend");
+}
+#endif
+
 #ifdef __linux__
 // What a desktop session hands its apps: the display, the session bus and where to find both.
 static const char *const SESSION_VARIABLES[] = {
@@ -79,20 +115,152 @@ static const char *const SESSION_VARIABLES[] = {
 };
 #endif
 
-int main(void) {
+// Runs `program` as this process's child with the forwarded signals unblocked there, forwards them
+// to it, and returns its wait status once it ends. Signals stay blocked through reaping so no
+// forwarded signal can target a reused PID.
+static int run_child(char *program, char **arguments, char **environment, const sigset_t *signals,
+                     sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
+    struct sigaction action = {0};
+    pid_t child = fork();
+
+    if (child < 0) {
+        fail("launcher: fork");
+    }
+
+    if (child == 0) {
+        action.sa_handler = SIG_DFL;
+        sigemptyset(&action.sa_mask);
+
+        if (sigaction(SIGCHLD, &action, NULL) < 0) {
+            perror("launcher: reset child SIGCHLD");
+            _exit(126);
+        }
+
+        for (size_t index = 0; index < forwarded_count; index++) {
+            if (sigaction(forwarded[index], &action, NULL) < 0) {
+                perror("launcher: reset child signal");
+                _exit(126);
+            }
+
+            sigdelset(&child_mask, forwarded[index]);
+        }
+
+        sigdelset(&child_mask, SIGCHLD);
+
+        if (sigprocmask(SIG_SETMASK, &child_mask, NULL) < 0) {
+            perror("launcher: unblock child signals");
+            _exit(126);
+        }
+
+        execve(program, arguments, environment);
+        int error = errno;
+        perror("launcher: exec Bun");
+        _exit(error == ENOENT ? 127 : 126);
+    }
+
+    for (;;) {
+        int status = 0;
+        pid_t result = waitpid(child, &status, WNOHANG);
+
+        if (result == child && (WIFEXITED(status) || WIFSIGNALED(status))) {
+            return status;
+        }
+
+        if (result < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+
+            if (errno == ECHILD) {
+                perror("launcher: child ownership lost");
+                return 1 << 8;
+            }
+
+            perror("launcher: waitpid");
+            continue;
+        }
+
+        int received = 0;
+        int error = sigwait(signals, &received);
+
+        if (error != 0) {
+            errno = error;
+            perror("launcher: sigwait");
+            continue;
+        }
+
+        if (received != SIGCHLD && kill(child, received) < 0 && errno != ESRCH) {
+            perror("launcher: forward signal");
+        }
+    }
+}
+
+static int exit_code(int status) {
+    return WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
+}
+
+#ifdef __APPLE__
+// Ends as the backend did: with its exit code, or by the signal that ended it, so the login agent's
+// launchd sees a crash as one.
+static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *signals,
+                        sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
+    char *bun = NULL;
+    char **arguments = calloc((size_t)argc, sizeof(char *));
+
+    if (arguments == NULL || asprintf(&bun, "%s/bun", bin) < 0) {
+        fail("launcher: backend allocation");
+    }
+
+    arguments[0] = bun;
+
+    for (int index = 2; index < argc; index++) {
+        arguments[index - 1] = argv[index];
+    }
+
+    int status = run_child(bun, arguments, environ, signals, child_mask, forwarded, forwarded_count);
+
+    if (WIFSIGNALED(status)) {
+        signal(WTERMSIG(status), SIG_DFL);
+        sigprocmask(SIG_SETMASK, &child_mask, NULL);
+        raise(WTERMSIG(status));
+    }
+
+    return exit_code(status);
+}
+#endif
+
+int main(int argc, char **argv) {
     // The launch's start, which the app's code reports its first window frame against.
     struct timeval launched;
     gettimeofday(&launched, NULL);
 
+    char *bin = executable_path();
+
+    if (bin == NULL) {
+        fail("launcher: resolve executable");
+    }
+
+#ifdef __APPLE__
+    if (argc > 1 && strcmp(argv[1], BACKEND) == 0) {
+        disclaim(bin, argv);
+    }
+
+    int keeping = argc > 1 && strcmp(argv[1], BACKEND_DISCLAIMED) == 0;
+#else
+    (void)argc;
+    (void)argv;
+#endif
+
     sigset_t signals;
     sigset_t child_mask;
     const int forwarded[] = {SIGINT, SIGTERM, SIGHUP};
+    const size_t forwarded_count = sizeof(forwarded) / sizeof(forwarded[0]);
     struct sigaction action = {0};
 
     sigemptyset(&signals);
     sigaddset(&signals, SIGCHLD);
 
-    for (size_t index = 0; index < sizeof(forwarded) / sizeof(forwarded[0]); index++) {
+    for (size_t index = 0; index < forwarded_count; index++) {
         sigaddset(&signals, forwarded[index]);
     }
 
@@ -108,16 +276,10 @@ int main(void) {
         fail("launcher: reset SIGCHLD");
     }
 
-    for (size_t index = 0; index < sizeof(forwarded) / sizeof(forwarded[0]); index++) {
+    for (size_t index = 0; index < forwarded_count; index++) {
         if (sigaction(forwarded[index], &action, NULL) < 0) {
             fail("launcher: reset signal");
         }
-    }
-
-    char *bin = executable_path();
-
-    if (bin == NULL) {
-        fail("launcher: resolve executable");
     }
 
     char *separator = strrchr(bin, '/');
@@ -128,6 +290,13 @@ int main(void) {
     }
 
     *separator = '\0';
+
+#ifdef __APPLE__
+    // The backend keeps the working directory and environment it was started with.
+    if (keeping) {
+        return keep_backend(bin, argc, argv, &signals, child_mask, forwarded, forwarded_count);
+    }
+#endif
 
     if (chdir(bin) < 0) {
         fail("launcher: working directory");
@@ -191,82 +360,7 @@ int main(void) {
 #endif
 
     char *arguments[] = {bun, "--no-env-file", script, NULL};
-    pid_t child = fork();
 
-    if (child < 0) {
-        fail("launcher: fork");
-    }
-
-    if (child == 0) {
-        action.sa_handler = SIG_DFL;
-
-        if (sigaction(SIGCHLD, &action, NULL) < 0) {
-            perror("launcher: reset child SIGCHLD");
-            _exit(126);
-        }
-
-        for (size_t index = 0; index < sizeof(forwarded) / sizeof(forwarded[0]); index++) {
-            if (sigaction(forwarded[index], &action, NULL) < 0) {
-                perror("launcher: reset child signal");
-                _exit(126);
-            }
-
-            sigdelset(&child_mask, forwarded[index]);
-        }
-
-        sigdelset(&child_mask, SIGCHLD);
-
-        if (sigprocmask(SIG_SETMASK, &child_mask, NULL) < 0) {
-            perror("launcher: unblock child signals");
-            _exit(126);
-        }
-
-        execve(bun, arguments, environment_values);
-        int error = errno;
-        perror("launcher: exec Bun");
-        _exit(error == ENOENT ? 127 : 126);
-    }
-
-    // Keep signals blocked through reaping so no forwarded signal can target a reused PID.
-    for (;;) {
-        int status = 0;
-        pid_t result = waitpid(child, &status, WNOHANG);
-
-        if (result == child) {
-            if (WIFEXITED(status)) {
-                return WEXITSTATUS(status);
-            }
-
-            if (WIFSIGNALED(status)) {
-                return 128 + WTERMSIG(status);
-            }
-        }
-
-        if (result < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-
-            if (errno == ECHILD) {
-                perror("launcher: child ownership lost");
-                return 1;
-            }
-
-            perror("launcher: waitpid");
-            continue;
-        }
-
-        int received = 0;
-        int error = sigwait(&signals, &received);
-
-        if (error != 0) {
-            errno = error;
-            perror("launcher: sigwait");
-            continue;
-        }
-
-        if (received != SIGCHLD && kill(child, received) < 0 && errno != ESRCH) {
-            perror("launcher: forward signal");
-        }
-    }
+    return exit_code(run_child(bun, arguments, environment_values, &signals, child_mask, forwarded,
+                               forwarded_count));
 }

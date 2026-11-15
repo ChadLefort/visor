@@ -32,11 +32,17 @@ afterEach(async () => {
 // once for every test here instead of once each.
 let launcherDirectory: string | undefined;
 let launcher = '';
+// The login agent's program, which only builds on a Mac.
+let background = '';
 
 beforeAll(async () => {
   launcherDirectory = await mkdtemp(join(tmpdir(), 'visor-native-launcher-'));
   launcher = join(launcherDirectory, 'launcher');
-  await compileLauncher(join(import.meta.dir, 'launcher.c'), launcher);
+  background = join(launcherDirectory, 'Visor');
+  await Promise.all([
+    compileLauncher(join(import.meta.dir, 'launcher.c'), launcher),
+    mac ? compileLauncher(join(import.meta.dir, 'background.c'), background) : undefined,
+  ]);
 
   if (!mac) {
     const source = join(launcherDirectory, 'preload.c');
@@ -440,6 +446,77 @@ test('native launcher preserves signal exit status and supplies safe environment
   expect(JSON.parse(stdout)).toEqual(mac ? { tmp: '/tmp', service: '' } : { tmp: '/tmp' });
   expect(await new Response(child.stderr).text()).toBe('');
 });
+
+// What the backend reports about itself: who macOS holds responsible for it, its parent and how it
+// was started.
+const backendProbe = `import { dlopen, FFIType } from 'bun:ffi';
+    const system = dlopen('/usr/lib/libSystem.B.dylib', {
+      responsibility_get_pid_responsible_for_pid: { args: [FFIType.i32], returns: FFIType.i32 },
+    });
+    console.log(JSON.stringify({
+      responsible: system.symbols.responsibility_get_pid_responsible_for_pid(process.pid),
+      parent: process.ppid, cwd: process.cwd(), args: process.argv.slice(2),
+      execArgv: process.execArgv, env: process.env,
+    }));
+    if (process.argv[2] === 'signal') process.kill(process.pid, 'SIGUSR2');
+    process.exit(Number(process.argv[2]) || 0);`;
+
+const keptBackend = async (command: (bin: string) => string[], code: string) => {
+  const { root, bin, resources } = await nativeFixture();
+
+  await symlink(process.execPath, join(bin, 'bun'));
+  await copyFile(background, join(bin, 'Visor'));
+  await writeFile(join(resources, 'backend.js'), backendProbe);
+
+  const child = Bun.spawn(
+    [...command(bin), '--no-env-file', join(resources, 'backend.js'), code, 'second'],
+    { cwd: resources, env: { HOME: root, PATH: '/owner/bin', OWNER: 'kept' }, stdout: 'pipe' },
+  );
+
+  const output = await new Response(child.stdout).text();
+
+  await child.exited;
+
+  return { child, result: JSON.parse(output), resources };
+};
+
+test.skipIf(!mac)(
+  'the launcher keeps a backend as the one macOS holds responsible for it, as it was started',
+  async () => {
+    const { child, result, resources } = await keptBackend(
+      (bin) => [join(bin, 'launcher'), '--backend'],
+      '7',
+    );
+
+    expect(child.exitCode).toBe(7);
+    // The launcher stays its parent, and macOS judges it by the launcher, not by what started that.
+    expect(result.parent).toBe(child.pid);
+    expect(result.responsible).toBe(child.pid);
+    expect(result.cwd).toBe(await realpath(resources));
+    expect(result.args).toEqual(['7', 'second']);
+    expect(result.execArgv).toEqual(['--no-env-file']);
+    // The environment the app read for it, untouched.
+    expect(result.env).toMatchObject({
+      HOME: expect.any(String),
+      PATH: '/owner/bin',
+      OWNER: 'kept',
+    });
+    expect(result.env.__CFBundleIdentifier).toBeUndefined();
+  },
+);
+
+test.skipIf(!mac)(
+  'the login agent’s program has the launcher keep the backend, which ends as the backend did',
+  async () => {
+    const { child, result } = await keptBackend((bin) => [join(bin, 'Visor')], 'signal');
+
+    expect(result.parent).toBe(child.pid);
+    expect(result.responsible).toBe(child.pid);
+    expect(result.args).toEqual(['signal', 'second']);
+    // launchd brings a crashed backend back only when the agent's process ends by the same signal.
+    expect(child.signalCode).toBe('SIGUSR2');
+  },
+);
 
 test('native launcher returns exec failures and rejects a missing HOME before spawning', async () => {
   const { root, bin } = await nativeFixture();
