@@ -7,18 +7,18 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings is one page per section, at `/settings/<section>`, grouped down the side:
 
-| Group       | Sections                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                         |
-| AI          | Models, Instructions, Image generation, Tools, skills and MCP                                    |
-| Work        | Workflow, Workflow stages, Repositories, GitHub, Jira                                            |
-| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/), Google and Home Assistant |
-| This Mac    | Mac app window, Background, macOS permissions, Simulators                                        |
-| Advanced    | Advanced (listen address, ports and browser address)                                             |
+| Group       | Sections                                                                 |
+| ----------- | ------------------------------------------------------------------------ |
+| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar |
+| AI          | Models, Instructions, Image generation, Tools, skills and MCP            |
+| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                        |
+| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)    |
+| This Mac    | Mac app window, Background, macOS permissions, Simulators                |
+| Advanced    | Advanced (listen address, ports and browser address)                     |
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 
-`/settings` opens the first section, or the list of sections on a phone. Image generation shows only where the build has its sign-in, and This Mac's sections only in the Mac app on its own backend. Google and Home Assistant connect on the Bot's Connectors page, and that section links there. Discord, Vaultwarden, Homepage, Immich and Beszel live there too. See [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
+`/settings` opens the first section, or the list of sections on a phone. Image generation shows only where the build has its sign-in, and This Mac's sections only in the Mac app on its own backend. Google and Home Assistant connect on the Bot's Connectors page. Discord, Vaultwarden, Homepage, Immich and Beszel live there too. See [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 
 A switch, or a pick of a few like Manual or Auto, applies the moment you change it, and so does turning a view on or off in Sidebar. If the save fails, it flips back and a message says why. **Start assigned Jira tickets automatically** asks before it turns on, since agents then start work on their own.
 
@@ -159,7 +159,7 @@ A stage's `id` is what work in flight and its agent call it by: lowercase letter
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-Settings, Models chooses the default model and thinking level for new tasks and chats, fast mode, and how long conversations stay in the provider's cache. Signing in to providers, unavailable models and fast mode are covered in [model providers](/docs/connect/models/).
+Settings, Models chooses the default model and thinking level for new tasks and chats, fast mode, and how long conversations stay in the provider's cache. **Models in the picker** chooses which models the pickers offer, provider by provider: see [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker). Signing in to providers, unavailable models and fast mode are covered in [model providers](/docs/connect/models/).
 
 ## GitHub
 
