@@ -1,8 +1,9 @@
 import { stepLogs } from '@visor/shared/ci/log';
 import type { GithubCheckState } from '@visor/shared/github';
 import type * as React from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { loadLogEditor } from './log-editor-load';
 import { LogView } from './LogView';
 import { StepDisclosure } from './StepDisclosure';
 import './assets/checks.css';
@@ -129,6 +130,11 @@ const StepBody: React.FC<{
   pending: React.ReactNode;
   wrap?: boolean;
 }> = ({ lines, loaded, pending, wrap }) => {
+  // An open step's log is on its way, so its editor loads alongside rather than after.
+  useEffect(() => {
+    if (!loaded) void loadLogEditor();
+  }, [loaded]);
+
   if (!loaded) return pending ?? <p className="checks-note">Reading the log…</p>;
 
   if (!lines) return <p className="checks-note">No log output for this step.</p>;

@@ -93,3 +93,36 @@ for (const width of [1280, 390])
       log.resolve();
     }
   });
+
+for (const width of [1280, 390])
+  test(`a log that lands before its editor holds the log's room, so the jobs under it stay put, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const editor = Promise.withResolvers<void>();
+
+    await page.setViewportSize({ width, height: 900 });
+
+    try {
+      // The editor's code waits, as it can on a slow connection, after the run and its log land.
+      await page.route('**/LogEditor.tsx*', async (route) => {
+        await editor.promise;
+        await route.continue();
+      });
+      await fakeBackend(page, runBackend());
+      await openFixture(new URL('./RunPage.fixture.tsx', import.meta.url));
+      await expect(page.locator('#run-title')).toBeAttached();
+      // The log is here, so it's the editor's stand-in, in the editor's own box.
+      await expect(page.locator('.checks-log.log-editor[aria-busy="true"]')).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const waiting = await boxes(page);
+
+      editor.resolve();
+      await expect(page.locator('.job-card .cm-line')).toHaveCount(5);
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      expect(settledOn(await boxes(page), waiting)).toEqual(waiting);
+    } finally {
+      editor.resolve();
+    }
+  });
