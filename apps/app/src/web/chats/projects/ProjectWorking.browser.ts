@@ -60,6 +60,22 @@ test("the count fits in the banner in the buttons' place, and they come back on 
   await expect(badge).toContainText('2 working');
   await expect(banner(page, 'scripts').locator('.project-working')).toContainText('1 working');
 
+  // The text has a space either way; this checks one is drawn between the number and the word.
+  const gap = await badge.locator('.project-working-word').evaluate((word) => {
+    const count = document.createRange();
+
+    count.selectNodeContents(word.previousSibling as Node);
+
+    const letters = document.createRange();
+
+    letters.setStart(word.firstChild as Node, 1);
+    letters.setEnd(word.firstChild as Node, 2);
+
+    return letters.getBoundingClientRect().left - count.getBoundingClientRect().right;
+  });
+
+  expect(gap).toBeGreaterThan(2);
+
   const counted = await layout(row);
 
   expect(counted).toMatchObject({ overflows: false, nameBeforeBadge: true, badgeInside: true });
