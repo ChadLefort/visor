@@ -1,3 +1,5 @@
+import type { Plugin } from 'vite';
+
 import { PAGES } from '../src/build/bench/build';
 
 /** One emitted JavaScript chunk, as the client build hands it over. */
@@ -19,38 +21,36 @@ export type BudgetChunk = {
 export const FIRST_LOAD_BUDGETS: Record<string, number> = {
   '/chat': 2_115_000,
   '/development/$key': 2_115_000,
-  '/calendar': 2_530_000,
+  '/calendar': 2_335_000,
   '/settings': 1_510_000,
   '/code': 2_935_000,
 } satisfies Record<keyof typeof PAGES, number>;
 
-// Every chunk of 20 kB or more a page loaded first when the budgets were set, so a failure can
-// name the one that's new or grew most.
+// Every chunk of 20 kB or more a page loads first, as last measured, so a failure can name the one
+// that's new or grew most. The client's entry is `index`.
 export const BUDGETED_CHUNKS: Record<string, number> = {
-  tanstack: 437_975,
-  codemirror: 421_698,
+  index: 460_867,
+  codemirror: 421_518,
   'react-aria': 327_800,
   react: 219_498,
-  'tree-css': 200_853,
-  _workspace: 169_872,
+  _workspace: 207_372,
+  'tree-css': 202_616,
   'react-aria-intl': 167_258,
-  'react-aria-dates': 133_669,
   'tanstack-router': 113_331,
+  'react-aria-dates': 106_849,
   'react-aria-components': 103_380,
-  '_workspace.code': 90_669,
-  '_workspace.calendar': 68_008,
-  'markdown-renderer': 64_857,
-  'tanstack-form': 58_504,
+  '_workspace.code': 89_704,
+  Lifecycle: 45_828,
+  '_workspace.calendar': 45_403,
   iconResolver: 44_637,
-  Lifecycle: 43_397,
-  'tanstack-query': 39_022,
-  CodeFinder: 36_119,
-  TodoEditor: 30_155,
-  SidePane: 27_170,
-  CronEditor: 27_162,
-  ModelPicker: 25_021,
-  SidebarTickets: 21_990,
-  SettingsPage: 20_040,
+  'tanstack-query': 40_213,
+  CodeFinder: 36_625,
+  SidePane: 27_631,
+  dates: 26_924,
+  PiForkButton: 26_699,
+  'test-commands': 23_289,
+  BrandIcons: 21_344,
+  SettingsPage: 20_290,
 };
 
 const LARGE = 20_000;
@@ -115,3 +115,20 @@ export const firstLoadOverages = (chunks: BudgetChunk[]) =>
         ]
       : [];
   });
+
+/** Fails a client build with a page over its budget, as staging the desktop app does. */
+export const firstLoadBudget = (): Plugin => ({
+  name: 'visor-desktop-first-load-budget',
+  enforce: 'post',
+  applyToEnvironment: (environment) => environment.config.consumer === 'client',
+  // Once written, so the code is what each page downloads.
+  writeBundle(_options, bundle) {
+    const overages = firstLoadOverages(
+      Object.values(bundle).flatMap((item) =>
+        item.type === 'chunk' ? [{ ...item, bytes: Buffer.byteLength(item.code) }] : [],
+      ),
+    );
+
+    if (overages.length) throw new Error(overages.join('\n'));
+  },
+});

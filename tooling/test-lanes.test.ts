@@ -266,9 +266,15 @@ it("runs a whole app's tests when the app or any package changed", async () => {
 
   expect(started(['apps/frame/src/frame.ts'])).toEqual(['apps/frame/build/bundle.test.ts']);
   expect(started(['apps/app/src/web/Thing.tsx'])).toEqual([
+    'apps/app/desktop/first-load-budget.build.test.ts',
+    'apps/app/src/build/auth-startup.test.ts',
+  ]);
+  // Server code never reaches the client build.
+  expect(started(['apps/app/src/server/Thing.ts'])).toEqual([
     'apps/app/src/build/auth-startup.test.ts',
   ]);
   expect(started(['packages/shared/src/frame.ts'])).toEqual([
+    'apps/app/desktop/first-load-budget.build.test.ts',
     'apps/app/src/build/auth-startup.test.ts',
     'apps/frame/build/bundle.test.ts',
   ]);

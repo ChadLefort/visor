@@ -23,10 +23,10 @@ const route = (file: string, imports: string[] = []) =>
     imports,
   });
 
-// A build every page fits: the shared tanstack chunk at its budgeted size and a small entry.
+// A build every page fits: the shared react chunk at its budgeted size and a small entry.
 const build = (entryImports: string[], extra: BudgetChunk[] = []) => [
   chunk('main', 10_000, { isEntry: true, imports: entryImports }),
-  chunk('tanstack', BUDGETED_CHUNKS.tanstack),
+  chunk('react', BUDGETED_CHUNKS.react),
   route('_workspace.tsx'),
   route('settings.tsx'),
   ...extra,
@@ -35,13 +35,13 @@ const build = (entryImports: string[], extra: BudgetChunk[] = []) => [
 it('passes pages within their budgets, without code they only load later', () => {
   const later = chunk('Conversation', 3_000_000);
 
-  expect(firstLoadOverages(build(['assets/tanstack.js'], [later]))).toEqual([]);
+  expect(firstLoadOverages(build(['assets/react.js'], [later]))).toEqual([]);
 });
 
 it('names the page, its size, its budget and the new chunk that pushed it over', () => {
-  const added = chunk('Graph', 2_600_000);
-  const overages = firstLoadOverages(build(['assets/tanstack.js', 'assets/Graph.js'], [added]));
-  const bytes = 10_000 + BUDGETED_CHUNKS.tanstack + 1000 + added.bytes;
+  const added = chunk('Graph', 2_800_000);
+  const overages = firstLoadOverages(build(['assets/react.js', 'assets/Graph.js'], [added]));
+  const bytes = 10_000 + BUDGETED_CHUNKS.react + 1000 + added.bytes;
 
   expect(overages).toHaveLength(5);
   expect(overages).toContain(
@@ -50,22 +50,22 @@ it('names the page, its size, its budget and the new chunk that pushed it over',
 });
 
 it('names the shared chunk that grew most when nothing new arrived', () => {
-  const grown = chunk('tanstack', BUDGETED_CHUNKS.tanstack + 1_600_000);
+  const grown = chunk('react', BUDGETED_CHUNKS.react + 1_600_000);
 
   const [first] = firstLoadOverages([
-    chunk('main', 10_000, { isEntry: true, imports: ['assets/tanstack.js'] }),
+    chunk('main', 10_000, { isEntry: true, imports: ['assets/react.js'] }),
     grown,
     route('settings.tsx'),
   ]);
 
-  expect(first).toEndWith('No new chunk over 20 kB; tanstack grew most, by 1563 kB to 1990 kB.');
+  expect(first).toEndWith('No new chunk over 20 kB; react grew most, by 1563 kB to 1777 kB.');
 });
 
 it("counts a route's static imports only for the pages that load that route", () => {
   const agenda = chunk('Agenda', 2_400_000);
 
   const overages = firstLoadOverages(
-    build(['assets/tanstack.js'], [route('_workspace.calendar.tsx', ['assets/Agenda.js']), agenda]),
+    build(['assets/react.js'], [route('_workspace.calendar.tsx', ['assets/Agenda.js']), agenda]),
   );
 
   expect(overages).toHaveLength(1);

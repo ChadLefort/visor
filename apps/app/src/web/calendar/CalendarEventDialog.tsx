@@ -1,9 +1,13 @@
 import { DEFAULT_REMINDER } from '@visor/shared/calendar';
-import type { FC } from 'react';
+import { type FC, lazy } from 'react';
 
-import { EventEditor } from './EventEditor';
 import { useCalendars } from './hooks';
 import type { useCalendarData } from './useCalendarData';
+
+// The editor and its form load when an event first opens; the page's Suspense covers the wait.
+const EventEditor = lazy(() =>
+  import('./EventEditor').then((module) => ({ default: module.EventEditor })),
+);
 
 type CalendarEventDialogProps = {
   calendar: ReturnType<typeof useCalendarData>;

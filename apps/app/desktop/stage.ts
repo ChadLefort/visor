@@ -12,7 +12,7 @@ import { FRAME_APP } from '@/server/frame/page-root';
 import { stageAgentDesktop } from './agent-desktop';
 import { signingFromEnvironment, signMacApp } from './app-signing';
 import { BUILD_COMMIT_VARIABLE, readBuildCommit, recordedBuildVersion } from './build-version';
-import { firstLoadOverages } from './first-load-budget';
+import { firstLoadBudget } from './first-load-budget';
 import { createDesktopIcon, createLinuxIcon } from './icon';
 import { SYSTEM_PATH } from './identity';
 import { bundleManagedClis } from './managed-clis';
@@ -171,21 +171,7 @@ const builder = await createBuilder({
           throw new Error('Private application code entered the desktop client.');
       },
     },
-    {
-      name: 'visor-desktop-first-load-budget',
-      enforce: 'post',
-      applyToEnvironment: (environment) => environment.config.consumer === 'client',
-      // Once written, so the code is what each page downloads.
-      writeBundle(_options, bundle) {
-        const overages = firstLoadOverages(
-          Object.values(bundle).flatMap((item) =>
-            item.type === 'chunk' ? [{ ...item, bytes: Buffer.byteLength(item.code) }] : [],
-          ),
-        );
-
-        if (overages.length) throw new Error(overages.join('\n'));
-      },
-    },
+    firstLoadBudget(),
   ],
   environments: {
     client: {
