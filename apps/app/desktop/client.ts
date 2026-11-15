@@ -8,7 +8,9 @@ import { shareBackend } from '../src/server/local-backend/cli';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
 import { type BackendLaunchOptions, ensureBackend } from '../src/server/local-backend/launch';
 
-export type DesktopBackendClient = DesktopApplication & { stopBackend: () => Promise<void> };
+export type DesktopBackendClient = DesktopApplication & {
+  stopBackend: NonNullable<DesktopApplication['stopBackend']>;
+};
 
 const claimBackend = (backend: BackendClient, current: () => Promise<BackendClient | undefined>) =>
   backend.claimSession().catch(async (error) => {

@@ -56,6 +56,7 @@ import { createKeybindingRoutes } from '@/server/keybindings/route';
 import { createKeyedRoutes } from '@/server/keyed-routes';
 import { createLinkRoutes } from '@/server/link/route';
 import { createBackgroundRoutes } from '@/server/local-backend/background-route';
+import { forgetEnvironmentOnSignOut } from '@/server/local-backend/environment-copy';
 import { sharingClient } from '@/server/local-backend/sharing/sharing';
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
 import { createMemoryRoutes } from '@/server/memory/route';
@@ -426,7 +427,12 @@ export const createApiHandler = (
     operations: new Set(),
     finishes: new WeakMap(),
     kept: new WeakSet(),
-    authRoutes: createAuthRoutes(auth, (request) => authenticated(context, request), closeAll),
+    authRoutes: createAuthRoutes(
+      auth,
+      (request) => authenticated(context, request),
+      closeAll,
+      forgetEnvironmentOnSignOut,
+    ),
     closed: false,
     ...(heartbeat ? { heartbeat } : {}),
   };

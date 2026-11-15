@@ -1,6 +1,6 @@
 ---
 title: Desktop app
-description: How the desktop app runs, closing versus quitting, macOS permissions, opening projects in your editor and the conversation browser.
+description: How the desktop app runs, closing versus quitting, your shell environment, macOS permissions, opening projects in your editor and the conversation browser.
 ---
 
 The desktop app is a window onto Visor's backend, which keeps running when the window closes. To install it, see [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build and install it from your own checkout, see [run from source](/docs/install/from-source/).
@@ -16,6 +16,20 @@ On macOS, the close button or ⌘W hides the window. Visor keeps running and not
 On Linux, closing the window quits the desktop app because there is no Dock to restore a hidden window. The backend keeps running. Open Visor again from the app menu.
 
 Settings, Background controls the backend on this computer: **Start Visor when you log in** and a stop control. On macOS, the Visor menu also has Restart Backend and Stop Backend. A restart stops the backend, drains running work and opens the app again on a fresh backend.
+
+## Your shell environment
+
+The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two, so on macOS the app keeps a copy of that environment from the last time it started the backend. The next time it starts one, it starts it with the copy at once, reads your shell behind it and keeps the fresh read for the time after.
+
+A variable you add to your shell profile therefore applies the next time Visor starts its backend, much as a terminal opened before the change needs `source ~/.zshrc`. Quitting the app leaves the backend running, so that's after a restart, a reboot or stopping the backend. To apply it now, choose **Restart Backend**: a restart reads your shell again instead of using the copy. When Visor notices the change, `backend.log` and Settings, Background name the variables that were added, changed or removed, never their values, and Background offers **Restart backend**.
+
+The first launch, a restart, starting at login and a backend started from a checkout read your shell first. On Linux, Visor reads your shell each time it starts the backend and keeps no copy.
+
+### The copy in the Keychain
+
+The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the version of Bun that made it. It holds exactly the environment the backend gets, nothing more. macOS lets only the Bun inside Visor read it without asking, and Visor never lets macOS ask: if reading it would show a dialog, or the keychain is locked or refuses, Visor waits for your shell as before and says why in `backend.log`.
+
+Signing out of Visor, in any browser or window, deletes it, and so does a restart. To remove it yourself, open Keychain Access, search for `dev.visor.desktop` and delete the item. An update that brings a new version of Bun keeps a new item, since macOS won't let the new Bun read the old one without asking; delete the old one in Keychain Access.
 
 ## macOS permissions
 

@@ -1,4 +1,8 @@
-import type { LaunchStep, LaunchTiming } from '../src/server/runtime/launch-timing';
+import type {
+  LaunchEnvironment,
+  LaunchStep,
+  LaunchTiming,
+} from '../src/server/runtime/launch-timing';
 
 /** The native launcher's start, as it hands it to the app's code: milliseconds since the epoch. */
 const LAUNCHED_AT = 'VISOR_LAUNCHED_AT_MS';
@@ -21,6 +25,7 @@ export const launchStart = (env: NodeJS.ProcessEnv = process.env, now = Date.now
 export const createLaunchClock = (started = launchStart(), now = () => Date.now()) => {
   const steps = new Map<LaunchStep, number>();
   let loginShell: number | undefined;
+  let environment: LaunchEnvironment | undefined;
 
   return {
     /** Keeps a step's first end only, so a step that happens again doesn't move it. */
@@ -30,10 +35,15 @@ export const createLaunchClock = (started = launchStart(), now = () => Date.now(
     loginShell: (ms: number) => {
       loginShell ??= ms;
     },
+    /** Where the backend's environment came from, and what the login shell changed since. */
+    environment: (launched: LaunchEnvironment) => {
+      environment ??= launched;
+    },
     timing: (): LaunchTiming => ({
       steps: [...steps],
       launchedAt: Math.round(started),
       ...(loginShell === undefined ? {} : { loginShell }),
+      ...(environment ? { environment } : {}),
     }),
   };
 };

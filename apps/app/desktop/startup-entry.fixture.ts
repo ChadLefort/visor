@@ -8,9 +8,22 @@ import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export const resolveOwnerHome = async () => homedir();
 
-// The owner's login shell and backend are the real launch's; the fixture reads and starts neither.
+// The owner's account, login shell, Keychain and backend are the real launch's; the fixture reads,
+// opens and starts none of them.
+export const resolveOwnerAccount = async () => {
+  throw new Error('Fixture must not read the owner account.');
+};
+
 export const readBackendEnvironment = async () => {
   throw new Error('Fixture must not read the login shell.');
+};
+
+export const keychain = () => {
+  throw new Error('Fixture must not open the Keychain.');
+};
+
+export const forgetEnvironmentCopy = async () => {
+  throw new Error('Fixture must not open the Keychain.');
 };
 
 export const ensureBackend = async () => {

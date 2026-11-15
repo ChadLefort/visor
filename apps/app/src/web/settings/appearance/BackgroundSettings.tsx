@@ -1,3 +1,4 @@
+import { describeEnvironmentChanges } from '@visor/shared/background';
 import { Button } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
@@ -20,12 +21,25 @@ export const BackgroundSettings: FC = () => {
 
   if (!restart || !background.data?.available) return null;
 
+  const { environment } = background.data;
+
   return (
     <fieldset className="settings-section">
       <legend>Background</legend>
       <p className="settings-section-description">
         These controls apply only to this computer. Visor keeps running when you quit the app.
       </p>
+      {environment && (
+        <div className="notice settings-notice" role="status">
+          <span>
+            Your shell environment changed since the backend started (
+            {describeEnvironmentChanges(environment)}). Restart the backend to apply it.
+          </span>
+          <Button className="button button-quiet" onPress={() => restart()}>
+            Restart backend
+          </Button>
+        </div>
+      )}
       <Switch
         className="switch"
         isSelected={save.isPending ? save.variables : background.data.enabled}

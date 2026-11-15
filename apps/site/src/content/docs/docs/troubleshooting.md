@@ -13,6 +13,8 @@ Start with the backend's log. A running backend writes `~/.config/visor/backend.
 
 **The window opens but stays on "Connection failed".** The backend isn't answering. Open Visor again, which starts it, or run `bun run backend:status` from a checkout. Check `backend.log` for why it stopped.
 
+**A variable you added to your shell profile isn't in Visor.** The Mac app starts its backend with a copy of your shell environment from the last time it started one, and reads your shell behind it, so a new variable applies the next time Visor starts its backend, like sourcing your profile in a terminal. Choose **Restart Backend** from the Visor menu, or **Restart backend** in Settings, Background, to apply it now. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
+
 **macOS asks for permissions again after every update.** Each ad hoc signed build looks like a new app to macOS, so its approvals belong to the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update); a build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
 
 ## Signing in

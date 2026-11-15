@@ -76,4 +76,4 @@ Download the new DMG and drag Visor to Applications again, replacing the old cop
 
 ## Uninstall
 
-Stop the backend, quit Visor and delete `/Applications/Visor.app`. Your profile stays in `~/.config/visor`; delete it too to remove your conversations, settings and saved connector secrets. See [where your data lives](/docs/install/data/).
+Stop the backend, quit Visor and delete `/Applications/Visor.app`. Your profile stays in `~/.config/visor`; delete it too to remove your conversations, settings and saved connector secrets. See [where your data lives](/docs/install/data/). In Keychain Access, search for `dev.visor.desktop` and delete the copy of your shell environment Visor kept there.

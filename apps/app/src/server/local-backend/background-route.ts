@@ -1,7 +1,8 @@
-import { BackgroundInputSchema } from '@visor/shared/background';
+import { BackgroundInputSchema, type BackgroundStatus } from '@visor/shared/background';
 import { Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import { environmentChangedSinceStart } from '@/server/runtime/launch-timing';
 
 import { createLoginAgent } from './login-agent';
 
@@ -11,9 +12,16 @@ const loginAgent = createLoginAgent();
 /** An app update can move the runtime and resources, so an enabled login agent follows them. */
 export const refreshLoginAgent = () => loginAgent.refresh();
 
+// With how the login shell changed since this backend started, when a launch noticed.
+const withEnvironment = (status: Omit<BackgroundStatus, 'environment'>): BackgroundStatus => {
+  const environment = environmentChangedSinceStart();
+
+  return { ...status, ...(environment ? { environment } : {}) };
+};
+
 export const createBackgroundRoutes = () =>
   new Hono<ApiEnv>()
-    .get('/background', async (c) => c.json(await loginAgent.status()))
+    .get('/background', async (c) => c.json(withEnvironment(await loginAgent.status())))
     .post(
       '/background',
       jsonBody(BackgroundInputSchema, { message: 'Say whether to run in the background.' }),
@@ -24,7 +32,7 @@ export const createBackgroundRoutes = () =>
             404,
           );
 
-        return c.json(await loginAgent.setEnabled(c.req.valid('json').enabled));
+        return c.json(withEnvironment(await loginAgent.setEnabled(c.req.valid('json').enabled)));
       },
     );
 
