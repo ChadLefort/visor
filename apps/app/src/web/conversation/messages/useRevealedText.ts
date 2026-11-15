@@ -5,9 +5,10 @@ import { type Progress, type TypingUnit, typingUnits } from './typing-units';
 
 /**
  * How fast a reply types when the stream keeps ahead of it, in words a second, each word's letters
- * spread evenly over its share: T2's pace on the options page the owner picked from.
+ * spread evenly over its share. T2 on the options page, set to 20 there, measured about 88
+ * characters a second, since its timers run late; 16 words a second is that pace here.
  */
-export const BASE_PACE = 20;
+export const BASE_PACE = 16;
 
 /** The fastest a reply types to catch up with a stream ahead of it, while it still reads as typing. */
 export const MAX_PACE = 40;

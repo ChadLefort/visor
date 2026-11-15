@@ -74,14 +74,14 @@ it('types forward a letter at a time, through whole words only, until all of it 
   expect(Math.max(...steps)).toBeLessThan('companion'.length / 1.5);
 });
 
-it('types a short burst at the base pace, twenty words a second', () => {
-  const text = WORDS.repeat(2);
+it('types a burst the base pace can keep within a second at the base pace', () => {
+  const text = WORDS;
   const { ms } = play(startReveal(text, 0), whole(text), { ended: always });
 
-  // 26 words at 20 a second.
-  expect(BASE_PACE).toBe(20);
-  expect(ms).toBeGreaterThanOrEqual(1250);
-  expect(ms).toBeLessThanOrEqual(1400);
+  // 13 words at 16 a second: what the options page's T2 typed at the pace the owner picked there.
+  expect(BASE_PACE).toBe(16);
+  expect(ms).toBeGreaterThanOrEqual(780);
+  expect(ms).toBeLessThanOrEqual(880);
 });
 
 it('spreads each word evenly over its letters, so the letters land at an even rate', () => {
@@ -93,8 +93,8 @@ it('spreads each word evenly over its letters, so the letters land at an even ra
     .slice(1)
     .map((frame, index) => frame.shown - (typingFrames[index]?.shown ?? 0));
 
-  // Eleven letters a word at twenty words a second: 220 a second, between three and four a frame.
-  expect(Math.min(...perFrame)).toBeGreaterThanOrEqual(3);
+  // Eleven letters a word at sixteen words a second: 176 a second, about three a frame.
+  expect(Math.min(...perFrame)).toBeGreaterThanOrEqual(2);
   expect(Math.max(...perFrame)).toBeLessThanOrEqual(4);
 });
 
@@ -115,12 +115,16 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   const { frames } = play(startReveal('', 0), stream, { limit: 20_000 });
   const paces = frames.map((frame) => frame.pace);
 
-  // The pace climbs from the base toward the stream's, a little a frame, and stays under the most.
+  // The pace climbs from the base toward the stream's and stays under the most.
   expect(Math.max(...paces)).toBeGreaterThan(30);
   expect(Math.max(...paces)).toBeLessThanOrEqual(MAX_PACE);
 
+  // No frame moves it more than a tenth of the way from the base to the most, even the last
+  // words, which the deadline hurries a little.
   for (const [index, pace] of paces.entries())
-    expect(Math.abs(pace - (paces[index - 1] ?? BASE_PACE))).toBeLessThan(1.5);
+    expect(Math.abs(pace - (paces[index - 1] ?? BASE_PACE))).toBeLessThan(
+      (MAX_PACE - BASE_PACE) / 10,
+    );
 
   // About a second behind, the words a second of arrival ago.
   const arrivedAt = (length: number) =>
