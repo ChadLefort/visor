@@ -83,7 +83,9 @@ test('an empty state', async ({ page }) => {
 test('an error state', async ({ page }) => {
   await visit(page, '/github/aperture/test-chambers/pull/999');
 
-  await expect(page.getByText(/^GitHub read failed/)).toBeVisible();
+  await expect(
+    page.getByText(/^GitHub couldn't find that pull request or repository/),
+  ).toBeVisible();
   await capture(page, 'one-dark-error.png');
 });
 

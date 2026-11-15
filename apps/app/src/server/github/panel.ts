@@ -41,14 +41,30 @@ import { createPromiseCache, memoPromise } from '@/server/cache/promises';
 
 import { readActionRun, readActionRuns } from './actions';
 import { cleanJobLog, type GhCommand, runGh } from './commands';
+import {
+  failureMessage,
+  type FailureWording,
+  GITHUB_CHANGE_FAILED,
+  GITHUB_READ_FAILED,
+  GithubFailure,
+} from './failures';
 import { githubImageSources } from './image-sources';
 import { fetchGithubImage } from './images';
 import { createGithubFetch, type GithubFetch, readJobLog as readRestJobLog } from './rest';
 
-export const GITHUB_READ_FAILED = 'GitHub read failed. Check `gh auth status` on this Mac.';
-
-// gh errors can echo request details, so callers only learn which kind of call failed.
+// gh errors can echo request details, so callers learn only what kind of failure it was, and for an
+// unrecognised one GitHub's own short reason.
 export class GithubError extends Error {}
+
+const githubError = (error: unknown, wording: FailureWording = {}) => {
+  if (error instanceof GithubFailure)
+    return new GithubError(failureMessage(error, wording), { cause: error });
+
+  // A change's failure may hold what was sent, so only a read's goes to the log.
+  return wording.change
+    ? new GithubError(GITHUB_CHANGE_FAILED)
+    : new GithubError(GITHUB_READ_FAILED, { cause: error });
+};
 
 const optional = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
@@ -171,12 +187,11 @@ const parseComment = (node: Raw, review?: GithubComment['review']): GithubCommen
   ...(COLLABORATORS.has(text(node.authorAssociation)) ? { collaborator: true } : {}),
 });
 
-const read = async (command: GhCommand, args: string[], signal?: AbortSignal) => {
+const read = async (command: GhCommand, args: string[], signal?: AbortSignal, subject?: string) => {
   try {
     return JSON.parse(await command(args, { signal })) as unknown;
   } catch (error) {
-    // The view only needs to know the read failed; the cause is for the log.
-    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
+    throw githubError(error, { subject });
   }
 };
 
@@ -519,6 +534,9 @@ const readPull = async (
   const node = record(repositoryNode.pullRequest);
   const pull = parsePull(node);
 
+  // GitHub answers a pull request or repository that isn't there, or the account can't see, with null.
+  if (!repositoryNode.pullRequest) throw githubError(new GithubFailure('not-found'));
+
   if (
     !pull ||
     pull.number !== number ||
@@ -564,7 +582,7 @@ const readRuns = async (
   const runs = await Promise.all(
     repositories.map(async (repository) =>
       (
-        await readActionRuns((args) => read(command, args, signal), repository, [
+        await readActionRuns((args) => read(command, args, signal, 'run'), repository, [
           ...(login ? ['--user', login] : []),
           '--limit',
           '15',
@@ -582,7 +600,12 @@ const readRun = async (
   id: number,
   signal?: AbortSignal,
 ): Promise<GithubRunDetail> => {
-  const observed = await readActionRun((args) => read(command, args, signal), repository, id, true);
+  const observed = await readActionRun(
+    (args) => read(command, args, signal, 'run'),
+    repository,
+    id,
+    true,
+  );
 
   const run = githubRun(repository, observed);
 
@@ -605,7 +628,7 @@ const readPullDiff = async (
       patch: await command(['pr', 'diff', String(number), '--repo', repository], { signal }),
     };
   } catch (error) {
-    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
+    throw githubError(error);
   }
 };
 
@@ -613,10 +636,8 @@ const readPullDiff = async (
 const write = async (command: GhCommand, args: string[], input?: string) => {
   try {
     await command(args, { input });
-  } catch {
-    throw new GithubError(
-      "GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub.",
-    );
+  } catch (error) {
+    throw githubError(error, { change: true });
   }
 };
 
@@ -864,7 +885,7 @@ const readJobLog = async (
   try {
     return cleanJobLog(await readRestJobLog(github, repository, job, signal));
   } catch (error) {
-    throw new GithubError(GITHUB_READ_FAILED, { cause: error });
+    throw githubError(error, { subject: 'job' });
   }
 };
 

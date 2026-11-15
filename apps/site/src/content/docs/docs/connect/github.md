@@ -44,10 +44,13 @@ At Publish, an agent commits, pushes its branch and opens the pull request with 
 
 ## When it fails
 
-| Message                                                                           | What to do                                                                                      |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| GitHub read failed. Check `gh auth status` on this Mac.                           | Run `gh auth status`. Sign in again with `gh auth login --web` if it says you're logged out.    |
-| No GitHub login. Run `gh auth login`.                                             | Visor couldn't get a token from `gh` for Actions logs. Sign in to github.com with `gh`.         |
-| GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub. | A review, comment or merge was refused. Check your access to the repository and the PR's state. |
+| Message                                                                                                             | What to do                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub couldn't find that pull request or repository. A private one the signed-in account can't see looks the same. | Check the number and the repository's name. For a private repository, check `gh auth status` names an account that can see it. |
+| gh isn't signed in to GitHub, or its token was refused. Check `gh auth status`.                                     | Run `gh auth status`. Sign in again with `gh auth login --web` if it says you're logged out.                                   |
+| GitHub is rate limiting this account. Try again in a few minutes.                                                   | Wait a few minutes. Another tool signed in as the same account can use up its limit.                                           |
+| Couldn't reach GitHub. Check the network connection.                                                                | Check the backend's machine can reach github.com.                                                                              |
+| The GitHub CLI, gh, isn't installed. Install it and run `gh auth login`.                                            | Install `gh` where the backend runs, then sign in.                                                                             |
+| GitHub read failed: _reason_, or GitHub said no: _reason_                                                           | The reason is GitHub's own. A refused review, comment or merge usually means your access or the pull request's state.          |
 
 If the GitHub page is missing, `gh` isn't on the backend's PATH. Install it, then **Check again** in setup's Tools step or restart the backend.

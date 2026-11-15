@@ -43,11 +43,13 @@ A phone that can't load https://visor.local:3141 usually doesn't trust the certi
 
 ## GitHub
 
-| Message                                                                           | What to do                                                            |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| GitHub read failed. Check `gh auth status` on this Mac.                           | Run `gh auth status`, and `gh auth login --web` if you're logged out. |
-| No GitHub login. Run `gh auth login`.                                             | Sign in to github.com with `gh`.                                      |
-| GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub. | Check your access to the repository and the pull request's state.     |
+| Message                                                                                                             | What to do                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub couldn't find that pull request or repository. A private one the signed-in account can't see looks the same. | Check the number and the repository's name. For a private repository, check `gh auth status` names an account that can see it. |
+| gh isn't signed in to GitHub, or its token was refused. Check `gh auth status`.                                     | Run `gh auth status`, and `gh auth login --web` if you're logged out.                                                          |
+| GitHub is rate limiting this account. Try again in a few minutes.                                                   | Wait a few minutes. Another tool using the same account can use up its limit.                                                  |
+| Couldn't reach GitHub. Check the network connection.                                                                | Check the backend's machine can reach github.com.                                                                              |
+| GitHub read failed: _reason_, or GitHub said no: _reason_                                                           | The reason is GitHub's own. A refused change usually means your access or the pull request's state.                            |
 
 If the GitHub page is missing from the rail, Visor can't find `gh`. Install it and choose **Check again** in setup's Tools step, or restart the backend. See [GitHub](/docs/connect/github/).
 
