@@ -461,6 +461,8 @@ export const startFrameServer = ({
     ring: (camera: string, at = new Date().toISOString()) => {
       for (const stream of streams) stream.enqueue(ringEvent({ camera, at }));
     },
+    /** An event that isn't a section, like an update, sent once to the open streams. */
+    send: (name: string, data: unknown) => broadcast(name, data),
     /** Ends every open stream, as a restarting Visor or a dropped link would. */
     dropStreams: () => {
       for (const controller of streams) controller.close();

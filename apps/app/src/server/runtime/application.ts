@@ -978,6 +978,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const frame = openFrame(opened, {
       secrets: core.secrets,
       lan: () => options.frameLan?.(),
+      appFolder: profilePaths(options.config.database).frameApp,
     });
 
     return {

@@ -43,6 +43,8 @@ import type { SecretRows } from '@/server/database/secret-rows';
 
 import { createFrameActions, type FrameOperations } from './actions';
 import { offeredAnswers } from './answers';
+import { createFrameAppFile } from './app-file';
+import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
 import {
   type CameraCard,
   cameraCards,
@@ -166,6 +168,8 @@ export type FrameDependencies = {
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
+  /** The profile's folder for the frame app's APK that Visor sends frames. */
+  appFolder?: string;
 };
 
 const COMMIT_POLL_MS = 1000;
@@ -492,17 +496,23 @@ const settingsView = async (
   parts: Parts,
   pairings: ReturnType<typeof createFramePairings>,
   presence: FramePresence,
+  appUpdates: FrameAppUpdates,
 ): Promise<FrameSettingsView> => {
-  const [current, devices, configured] = await Promise.all([
+  const [current, devices, configured, app] = await Promise.all([
     parts.settings.read(),
     pairings.list(),
     parts.dependencies.photos?.configured().catch(() => false) ?? false,
+    appUpdates.held(),
   ]);
 
   const { photos } = parts.dependencies;
 
   return {
-    devices: devices.map((device) => ({ ...device, ...presence.of(device.id) })),
+    devices: devices.map((device) => {
+      const update = appUpdates.updates.of(device.id);
+
+      return { ...device, ...presence.of(device.id), ...(update ? { update } : {}) };
+    }),
     photoSeconds: current.photoSeconds,
     photoOrder: current.photoOrder,
     night: current.night,
@@ -516,6 +526,7 @@ const settingsView = async (
     voice: (parts.voice?.satellites?.() ?? []).map((name) => ({ name })),
     lan: Boolean(parts.dependencies.lan()),
     layout: current.layout,
+    ...(app ? { app } : {}),
   };
 };
 
@@ -526,15 +537,16 @@ const ownerActions = (
   parts: Parts,
   pairings: ReturnType<typeof createFramePairings>,
   presence: FramePresence,
+  appUpdates: FrameAppUpdates,
 ) => {
   const { dependencies, settings, home } = parts;
 
   return {
-    view: () => settingsView(parts, pairings, presence),
+    view: () => settingsView(parts, pairings, presence, appUpdates),
     save: async (update: FrameSettingsUpdate) => {
       await settings.save(update);
 
-      return settingsView(parts, pairings, presence);
+      return settingsView(parts, pairings, presence, appUpdates);
     },
     setup: () => {
       const lan = dependencies.lan();
@@ -548,6 +560,20 @@ const ownerActions = (
     entities: async (signal?: AbortSignal): Promise<FrameEntityCatalog> =>
       (await home?.catalog(signal)) ?? { connected: false, areas: [], entities: [] },
     albums: async (signal?: AbortSignal) => (await dependencies.photos?.albums(signal)) ?? [],
+    uploadApp: async (
+      body: ReadableStream<Uint8Array> | null,
+      signal: AbortSignal,
+      authorized: () => Promise<boolean>,
+    ) => {
+      await appUpdates.upload(body, signal, authorized);
+
+      return settingsView(parts, pairings, presence, appUpdates);
+    },
+    sendUpdate: async (id: string, reinstall: boolean) => {
+      await appUpdates.send(id, reinstall);
+
+      return settingsView(parts, pairings, presence, appUpdates);
+    },
   };
 };
 
@@ -753,8 +779,15 @@ export const createFrame = (dependencies: FrameDependencies) => {
 
   const presence = createFramePresence();
 
+  const appUpdates = createFrameAppUpdates(
+    dependencies.appFolder ? createFrameAppFile(dependencies.appFolder) : undefined,
+    presence,
+    now,
+  );
+
   pairings.onRevoke(cameras.closeDevice);
   pairings.onRevoke(presence.forget);
+  pairings.onRevoke(appUpdates.updates.forget);
 
   // Pinned entities are read synchronously, so they're loaded before anything asks.
   void settings.read().catch(() => {});
@@ -787,7 +820,8 @@ export const createFrame = (dependencies: FrameDependencies) => {
     ...chatActions(dependencies, now),
     ...homeActions(home),
     ...photoActions(dependencies.photos, settings, photos),
-    owner: ownerActions(parts, pairings, presence),
+    owner: ownerActions(parts, pairings, presence, appUpdates),
+    appUpdates,
     close: () => {
       hub.close();
       home?.close?.();

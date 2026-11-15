@@ -2,6 +2,7 @@ package com.visor.frame.net
 
 import com.visor.frame.data.Connection
 import com.visor.frame.data.Section
+import com.visor.frame.update.UPDATE_EVENT
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.pow
@@ -57,6 +58,8 @@ class FrameStream<T>(
   private val random: () -> Double = Math::random,
   /** A doorbell press, `ring`: an event rather than a section, so it's never skipped as a repeat. */
   private val onRing: (String) -> Unit = {},
+  /** An update Visor sends this frame, `update`: an event too, heard only while it's connected. */
+  private val onUpdate: (String) -> Unit = {},
 ) {
   // Written on the scheduler's thread; the stream's thread reads it to skip parsing a repeat.
   private val last = ConcurrentHashMap<Section, String>()
@@ -131,6 +134,11 @@ class FrameStream<T>(
     if (type == RING) {
       heard()
       onRing(data)
+      return
+    }
+    if (type == UPDATE_EVENT) {
+      heard()
+      onUpdate(data)
       return
     }
     val section = type?.let(Section::of) ?: return

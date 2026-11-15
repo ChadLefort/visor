@@ -3,6 +3,8 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Android 8 and later ask for it before an app installs its own update; Android 6 ignores it. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
   <!-- No backup: the pairing cookie and pin belong to this frame only. -->
   <application
@@ -47,6 +49,23 @@
     <receiver android:name=".BootReceiver" android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+      <!-- Sent only to the app that was just replaced: back on screen after Visor updates it. -->
+      <intent-filter>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <!-- Where an install session's outcome comes back, by its explicit PendingIntent only. -->
+    <receiver android:name=".update.InstallReceiver" android:exported="false" />
+    <!-- Inert unless `dpm set-device-owner` names it; BIND_DEVICE_ADMIN keeps every app but the
+         system from sending to it. -->
+    <receiver
+        android:name=".FrameAdmin"
+        android:exported="true"
+        android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/frame_admin" />
+      <intent-filter>
+        <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
       </intent-filter>
     </receiver>
   </application>

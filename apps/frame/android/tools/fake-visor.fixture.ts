@@ -385,8 +385,41 @@ const reset = () => {
 
 seed();
 
-/** The app version the frame last sent in `x-visor-frame-app`. */
+/** The app version the frame last sent in `x-visor-frame-app`, and its build and signer. */
 let app: string | null = null;
+let build: string | null = null;
+let signer: string | null = null;
+
+/**
+ * The APK the fake Visor offers at the update route, if any: one of Visor's own test APKs
+ * (`apps/app/src/server/frame/apk-fixtures`), or `self`, the debug build of this app under test.
+ */
+let apk: Uint8Array | null = null;
+
+const ANDROID = join(import.meta.dir, '..');
+
+const apkFile = async (name: string) => {
+  // A build tools/update-test.sh made, by its path under this app's build folder.
+  if (name.startsWith('build/') && name.endsWith('.apk') && !name.includes('..'))
+    return new Uint8Array(await Bun.file(join(ANDROID, name)).arrayBuffer());
+
+  if (name === 'self') {
+    const folder = join(ANDROID, 'build/outputs/apk/debug');
+    const [file] = [...new Bun.Glob('*-debug.apk').scanSync(folder)];
+
+    if (!file) throw new Error(`No debug APK in ${folder}`);
+
+    return new Uint8Array(await Bun.file(join(folder, file)).arrayBuffer());
+  }
+
+  if (name !== 'frame' && name !== 'other') throw new Error(`No test APK called ${name}`);
+
+  return new Uint8Array(
+    await Bun.file(
+      join(ANDROID, `../../app/src/server/frame/apk-fixtures/${name}.apk`),
+    ).arrayBuffer(),
+  );
+};
 
 const proxy = async (request: Request) => {
   const url = new URL(request.url);
@@ -401,6 +434,23 @@ const proxy = async (request: Request) => {
   if (url.pathname === '/api/frame/pair') pairs++;
 
   app = request.headers.get('x-visor-frame-app') ?? app;
+  build = request.headers.get('x-visor-frame-build') ?? build;
+  signer = request.headers.get('x-visor-frame-signer') ?? signer;
+
+  // Visor's download answers only the frame's own cookie, which the inner server set when it paired.
+  if (url.pathname === '/api/frame/update/apk') {
+    if (!request.headers.get('cookie')?.includes('visor_frame='))
+      return Response.json({ error: 'Pair this frame' }, { status: 401 });
+
+    if (!apk) return Response.json({ error: 'Visor holds no frame app.' }, { status: 404 });
+
+    return new Response(apk, {
+      headers: {
+        'content-type': 'application/vnd.android.package-archive',
+        'cache-control': 'no-store',
+      },
+    });
+  }
 
   const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
 
@@ -449,6 +499,25 @@ type Control = {
   camera?: string;
   scale?: string;
   h?: number;
+  /** For `/update`: which APK, and what to announce, each worked out from the file unless given. */
+  file?: string;
+  versionCode?: number;
+  versionName?: string;
+  sha256?: string;
+  reinstall?: boolean;
+};
+
+/** Holds the APK and sends the open streams Visor's update event for it. */
+const offer = async (body: Control) => {
+  apk = await apkFile(body.file ?? 'self');
+
+  inner.send('update', {
+    versionCode: body.versionCode ?? 1,
+    versionName: body.versionName ?? 'dev',
+    size: apk.byteLength,
+    sha256: body.sha256 ?? new Bun.CryptoHasher('sha256').update(apk).digest('hex'),
+    reinstall: body.reinstall ?? false,
+  });
 };
 
 const control = Bun.serve({
@@ -495,7 +564,11 @@ const control = Bun.serve({
         if (body.camera) inner.ring(body.camera);
 
         break;
+      case '/update':
+        await offer(body);
+        break;
       case '/reset':
+        apk = null;
         reset();
         break;
       case '/calls':
@@ -503,7 +576,7 @@ const control = Bun.serve({
       case '/pairs':
         return Response.json({ pairs });
       case '/app':
-        return Response.json({ app });
+        return Response.json({ app, build, signer });
       case '/streams':
         return Response.json({ open: inner.openStreams() });
       case '/camera-sessions':

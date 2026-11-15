@@ -1,5 +1,14 @@
-/** What a paired frame is doing now: whether a stream is open, its app's version, its screen. */
-type Presence = { streams: number; app?: string; showing?: string };
+/** What a frame says of its app on its stream: the version, and its build and signer. */
+export type FrameAppReport = { app?: string; build?: number; signer?: string };
+
+/** What a paired frame is doing now: whether a stream is open, its app, its screen. */
+type Presence = FrameAppReport & { streams: number; showing?: string };
+
+const appOf = ({ app, build, signer }: FrameAppReport): FrameAppReport => ({
+  ...(app ? { app } : {}),
+  ...(build !== undefined ? { build } : {}),
+  ...(signer ? { signer } : {}),
+});
 
 /**
  * Which paired frames are online, kept in memory: a frame is online while it has a stream open,
@@ -9,14 +18,20 @@ export const createFramePresence = () => {
   const frames = new Map<string, Presence>();
 
   return {
-    /** A stream opened; the returned function closes it. */
-    open: (id: string, app: string | undefined) => {
+    /**
+     * A stream opened, with what the frame said of its app; the returned function closes it. A
+     * stream that doesn't say its version (the web version, or an older app) keeps the one known,
+     * but its build and signer are only ever this stream's: only the native app can take an update.
+     */
+    open: (id: string, report: FrameAppReport = {}) => {
       const current = frames.get(id);
+      const app = report.app ?? current?.app;
+      const known = appOf({ ...report, ...(app ? { app } : {}) });
 
       frames.set(id, {
-        ...current,
+        ...(current?.showing ? { showing: current.showing } : {}),
+        ...known,
         streams: (current?.streams ?? 0) + 1,
-        ...(app ? { app } : {}),
       });
 
       return () => {
@@ -25,7 +40,7 @@ export const createFramePresence = () => {
         if (!open) return;
 
         if (open.streams > 1) frames.set(id, { ...open, streams: open.streams - 1 });
-        else frames.set(id, { ...(open.app ? { app: open.app } : {}), streams: 0 });
+        else frames.set(id, { ...appOf(open), streams: 0 });
       };
     },
     show: (id: string, screen: string) => {
@@ -40,7 +55,7 @@ export const createFramePresence = () => {
 
       return {
         online,
-        ...(current?.app ? { app: current.app } : {}),
+        ...appOf(current ?? {}),
         ...(online && current?.showing ? { showing: current.showing } : {}),
       };
     },

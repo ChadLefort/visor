@@ -2,6 +2,7 @@ package com.visor.frame
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import com.visor.frame.camera.CameraWebHost
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.ui.Fades
 import com.visor.frame.ui.logTouch
+import com.visor.frame.update.Installer
 import kotlin.math.hypot
 
 /*
@@ -55,8 +57,8 @@ import kotlin.math.hypot
  * the adb shell holds it and other apps can't (signature, privileged or development). There,
  * `--es setup <code>` pairs, `--es url <origin>` moves to another address under the same pin,
  * `--ez debug true` turns on WebView remote debugging for that launch, `--ez home true|false`
- * offers the frame as a Home app and `--ez web true|false` switches to the web version or back to
- * the native screens, as the owner menu does. The launcher and Home entries ignore every extra.
+ * offers the frame as a Home app, `--ez web true|false` switches to the web version or back to
+ * the native screens, as the owner menu does, and `--ez owner false` stops being the device owner. The launcher and Home entries ignore every extra.
  * See README.md.
  */
 class MainActivity : Activity() {
@@ -183,12 +185,14 @@ class MainActivity : Activity() {
     val debug: Boolean
     val home: Boolean?
     val useWeb: Boolean?
+    val owner: Boolean?
     try {
       code = intent.getStringExtra("setup")
       url = intent.getStringExtra("url")
       debug = intent.getBooleanExtra("debug", false)
       home = if (intent.hasExtra("home")) intent.getBooleanExtra("home", false) else null
       useWeb = if (intent.hasExtra("web")) intent.getBooleanExtra("web", false) else null
+      owner = if (intent.hasExtra("owner")) intent.getBooleanExtra("owner", true) else null
       intent.removeExtra("setup")
       intent.removeExtra("url")
     } catch (e: RuntimeException) {
@@ -202,6 +206,7 @@ class MainActivity : Activity() {
       Log.i(TAG, "WebView remote debugging on for this launch")
     }
     if (home != null) setHome(home)
+    if (owner == false) stopOwning()
     // Before pairing, so a setup code in the same launch pairs the version it opens.
     if (useWeb != null) useWeb(useWeb)
     if (code != null) pair(code) else if (url != null) moveTo(url)
@@ -313,6 +318,20 @@ class MainActivity : Activity() {
     prefs.forget()
     Log.i(TAG, "Pairing forgotten")
     openMode()
+  }
+
+  /**
+   * Gives up being the device owner, which only the owner itself can do: the one way back short of
+   * a factory reset, after `dpm set-device-owner` made it one for silent updates.
+   */
+  @Suppress("DEPRECATION")
+  private fun stopOwning() {
+    if (!Installer.deviceOwner(this)) {
+      Log.i(TAG, "Not the device owner")
+      return
+    }
+    (getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager).clearDeviceOwnerApp(packageName)
+    Log.i(TAG, "No longer the device owner")
   }
 
   /** Turns the Home alias on or off; the shell can't enable a component of a release app. */

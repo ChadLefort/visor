@@ -62,11 +62,16 @@ export type FrameApplication = {
 /** The frame over the opened application. */
 export const openFrame = (
   app: FrameApplication,
-  { secrets, lan }: { secrets: SecretRows; lan: () => FrameLan | undefined },
+  {
+    secrets,
+    lan,
+    appFolder,
+  }: { secrets: SecretRows; lan: () => FrameLan | undefined; appFolder: string },
 ) => {
   return createFrame({
     secrets,
     lan,
+    appFolder,
     dashboard: app.dashboard,
     commits: () => app.commits.settled,
     weather: app.homeAssistant.weather,

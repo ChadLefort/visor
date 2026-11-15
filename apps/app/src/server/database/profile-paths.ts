@@ -16,6 +16,8 @@ export const profileFolders = (root: string) => ({
   generatedImages: join(root, 'generated-images'),
   /** The wall frame's photos from Immich, resized once and kept. */
   framePhotos: join(root, 'frame-photos'),
+  /** The frame app's APK the owner gave Visor to send frames, replaced by the next. */
+  frameApp: join(root, 'frame-app'),
   providerUsage: join(root, 'provider-usage.json'),
   ownerPhoto: join(root, 'owner-photo'),
 });
