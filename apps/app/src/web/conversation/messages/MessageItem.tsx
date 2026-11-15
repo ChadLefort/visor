@@ -1,12 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { isReviewMessage } from '@visor/editor/comments/review';
 import { messagePicks } from '@visor/shared/browser-pick';
 import { startedChat } from '@visor/shared/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
+import { mentionInstances } from '@visor/shared/mentions';
 import { parseVoiceMessage } from '@visor/shared/speech';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { toolOutputText } from '@visor/shared/tool-output';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import { messageFiles } from '@visor/shared/uploads';
+import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { BookOpen, Bot, Terminal } from 'lucide-react';
 import { useState } from 'react';
@@ -15,6 +18,7 @@ import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext
 import { PickCards } from '@/web/browser/PickCards';
 import { useOwnerName } from '@/web/profile/api';
 import { Avatar } from '@/web/profile/Avatar';
+import { linkOptions } from '@/web/settings/instances/link-hooks';
 import { FileAttachments } from '@/web/shared/attachments/FileAttachments';
 import { ImageGallery } from '@/web/shared/attachments/ImageAttachments';
 import { Markdown } from '@/web/shared/markdown/Markdown';
@@ -165,12 +169,35 @@ const ChatMessage = ({ message, voice, ticketKey }: ChatMessageProps) => {
   );
 };
 
-// A background subagent's report, which reaches the primary agent as a message of its own.
+type InstanceAvatarProps = { url: string; name: string };
+
+// A linked instance's badge from Settings, as its mention chip and the switcher show it, or its
+// letter on its own color once it's no longer linked.
+const InstanceAvatar = ({ url, name }: InstanceAvatarProps) => {
+  const member = useQuery({
+    ...linkOptions,
+    select: mentionInstances,
+    staleTime: 60_000,
+  }).data?.find((item) => item.url === url);
+
+  return (
+    <span className="message-avatar instance-avatar">
+      <InstanceBadge name={member?.name ?? name} color={member?.color} icon={member?.icon} />
+    </span>
+  );
+};
+
+// A background subagent's report, or a linked instance's answer, which reaches the primary agent
+// as a message of its own.
 const AgentReport = ({ message }: { message: Message }) => (
   <div className="message message-agent-report">
-    <span className="message-avatar agent-avatar">
-      <Bot size={18} />
-    </span>
+    {message.instance ? (
+      <InstanceAvatar url={message.instance} name={message.agent ?? message.instance} />
+    ) : (
+      <span className="message-avatar agent-avatar">
+        <Bot size={18} />
+      </span>
+    )}
     <div className="message-body">
       <div className="message-heading">
         <strong>{message.agent}</strong>

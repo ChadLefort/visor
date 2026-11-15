@@ -26,50 +26,8 @@
   }
 }
 
-/* As wide as what it says, so the pet has the words to walk on rather than the whole row. */
-.working-heading {
-  position: relative;
-  width: fit-content;
-}
-
-/* The model's pet walks along the top of the heading, end to end, and turns round at each side.
-   It stands on the words, in the gap the message above leaves. */
-.message-heading > .working-pacer {
-  position: absolute;
-  top: -15px;
-  left: 0;
-  display: inline-flex;
-  pointer-events: none;
-  animation: pacer-walk 7s linear infinite;
-}
-@keyframes pacer-walk {
-  0% {
-    left: 0;
-    transform: scaleX(1);
-  }
-  48% {
-    left: calc(100% - 22px);
-    transform: scaleX(1);
-  }
-  50% {
-    left: calc(100% - 22px);
-    transform: scaleX(-1);
-  }
-  98% {
-    left: 0;
-    transform: scaleX(-1);
-  }
-  100% {
-    left: 0;
-    transform: scaleX(1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .working-shimmer {
     display: none;
-  }
-  .message-heading > .working-pacer {
-    animation: none;
   }
 }

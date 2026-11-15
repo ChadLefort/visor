@@ -38,17 +38,17 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
 };
 
 /** The line the backend prints once it has timed every request. */
-export const TIMINGS_LINE = 'endpoint timings: ';
+export const ENDPOINT_TIMINGS_LINE = 'endpoint timings: ';
 
 const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
 /** The backend's timings as metrics with their budgets; each budget needs a timing, and each timing one. */
 export const endpointMetrics = (output: string): Metric[] => {
-  const line = output.split('\n').find((candidate) => candidate.startsWith(TIMINGS_LINE));
+  const line = output.split('\n').find((candidate) => candidate.startsWith(ENDPOINT_TIMINGS_LINE));
 
   if (!line) throw new Error(`The endpoint backend printed no timings:\n${output.slice(-2000)}`);
 
-  const timings = TimingsSchema.parse(JSON.parse(line.slice(TIMINGS_LINE.length)));
+  const timings = TimingsSchema.parse(JSON.parse(line.slice(ENDPOINT_TIMINGS_LINE.length)));
   const timed = new Set(timings.map(({ name }) => name));
   const untimed = Object.keys(ENDPOINT_BUDGETS).filter((name) => !timed.has(name));
 

@@ -184,16 +184,6 @@ export const SITE_SHOTS: Shot[] = [
     },
   },
   {
-    name: 'site-development',
-    demo: 'site',
-    file: 'assets/images/development.webp',
-    path: () => '/development/TEST-429',
-    prepare: async (page) => {
-      await visible(page, 'Finished babysit for TEST-429.');
-      await connected(page);
-    },
-  },
-  {
     name: 'site-linked-device',
     demo: 'site',
     file: media('linked-device'),

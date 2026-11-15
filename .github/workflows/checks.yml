@@ -79,23 +79,37 @@ jobs:
           path: apps/app/.hutch/devkit
           key: electrobun-devkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/app/hutch.config.ts', 'apps/app/desktop/stage-manifest.ts', 'node_modules/electrobun/package.json') }}
 
-      # Not part of the build, which deploys run on hosts without Electrobun's SDK.
-      - name: Desktop typecheck
-        run: |
-          if [ "${{ steps.electrobun-sdk.outputs.cache-hit }}" = true ]; then
-            bun --check --tsconfig-override apps/app/desktop/tsconfig.json
-          else
-            bun run desktop:typecheck
-          fi
+      # A miss downloads the whole release once; a hit has the types the desktop typecheck reads.
+      - name: Prepare Electrobun SDK
+        if: steps.electrobun-sdk.outputs.cache-hit != 'true'
+        run: bun apps/app/desktop/prepare-devkit.ts
+
+      # The same parts as `bun run check`, in its order, so a failure names its part.
+      # tooling/checks-workflow.test.ts fails when a part of `check` has no step here.
+      - name: Types
+        run: bun run check:types
 
       - name: Format
-        run: bun run format:check && bun run format:spacing:check
+        run: bun run check:format
+
+      - name: Generated files
+        run: bun run check:generated
 
       - name: Lint
         run: bun run lint
 
-      - name: Health
-        run: bun run health
+      - name: Fallow
+        run: bun run fallow:gate
+
+      - name: React Compiler
+        run: bun run check:compiler
+
+      # The desktop app's first load and the frame page's bundle, each against its budget.
+      - name: Budgets
+        run: bun run check:budgets
+
+      - name: Docs
+        run: bun run check:docs
 
   # The bun tests, each job its share of the files. macOS, since the desktop app's install,
   # packaging and icon tests need its tools and layout.

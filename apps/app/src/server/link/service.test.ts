@@ -19,7 +19,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
 import { newKey, parseGroup, parseShared } from './config';
-import { AWAY_MS, createLinkService, type LinkService } from './service';
+import { createLinkService, type LinkService, NOW_AWAY_MS } from './service';
 
 type Node = {
   failing?: Set<string>;
@@ -568,7 +568,7 @@ const every = (ms: number, until: number) =>
 // Whether `up` held the whole time a poll may lag it: one ask again after it came back, or the
 // cache before it went.
 const settled = (up: (at: number) => boolean, at: number) => {
-  const lag = up(at) ? AWAY_MS + CALL_MS : NOW_MS;
+  const lag = up(at) ? NOW_AWAY_MS + CALL_MS : NOW_MS;
 
   for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
     if (up(past) !== up(at)) return false;

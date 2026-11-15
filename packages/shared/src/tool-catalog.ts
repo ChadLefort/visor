@@ -53,6 +53,7 @@ export const TOOL_CATALOG = {
   comment: { scope: 'development' },
   ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
   suggest_replies: { hidden: true },
+  nothing_to_add: { hidden: true },
   checklist: { label: 'Update checklist', icon: 'checklist' },
   tidy_up: { label: 'Tidy up', deferred: true },
   list_services: { label: 'List services', required: true, scope: 'development' },
