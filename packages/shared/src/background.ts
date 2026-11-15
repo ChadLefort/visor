@@ -24,14 +24,40 @@ export const describeEnvironmentChanges = ({ added, changed, removed }: Environm
     .filter(Boolean)
     .join('; ');
 
+/** Why the login shell couldn't be read, as Settings says it: never what it held. */
+export const SHELL_PROBLEMS = ['timed out', 'too large', 'failed', 'unusable'] as const;
+
+export type ShellProblem = (typeof SHELL_PROBLEMS)[number];
+
+const SHELL_PROBLEM_TEXT: Record<ShellProblem, string> = {
+  'timed out': 'it took longer than 15 seconds',
+  'too large': 'it printed more than 1 MB',
+  failed: 'it exited with an error',
+  unusable: "its environment had no PATH or another HOME, or wasn't readable",
+};
+
+/** Why the login shell couldn't be read, as the log and Settings say it. */
+export const describeShellProblem = (problem: ShellProblem) => SHELL_PROBLEM_TEXT[problem];
+
+/**
+ * What the app noticed about the login shell since this backend started from an earlier read of
+ * it: what changed, or that the shell couldn't be read at all.
+ */
+export const EnvironmentNoticeSchema = z.object({
+  changes: z.optional(EnvironmentChangesSchema),
+  unread: z.optional(z.enum(SHELL_PROBLEMS)),
+});
+
+export type EnvironmentNotice = z.infer<typeof EnvironmentNoticeSchema>;
+
 /**
  * Whether this Mac's backend can start at login, which only the Mac app's backend can, and does,
- * and how the login shell has changed since this backend started, when the app noticed.
+ * and what the app noticed about the login shell since this backend started.
  */
 export const BackgroundStatusSchema = z.object({
   available: z.boolean(),
   enabled: z.boolean(),
-  environment: z.optional(EnvironmentChangesSchema),
+  environment: z.optional(EnvironmentNoticeSchema),
 });
 
 export type BackgroundStatus = z.infer<typeof BackgroundStatusSchema>;

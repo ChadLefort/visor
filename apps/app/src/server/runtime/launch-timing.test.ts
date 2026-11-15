@@ -1,11 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import {
-  environmentChangedSinceStart,
-  launchSummary,
-  LaunchTimingSchema,
-  logLaunchTiming,
-} from './launch-timing';
+import { launchSummary, LaunchTimingSchema } from './launch-timing';
 
 test("the launcher's steps read in the order they ended, from its start", () => {
   expect(
@@ -89,18 +84,9 @@ test('what the login shell changed crosses as names only', () => {
     report({ from: 'last launch', changes: { added: ['TOKEN=secret'], removed: [], changed: [] } }),
   ).toBe(false);
   expect(report({ from: 'last launch', values: { TOKEN: 'secret' } })).toBe(false);
+  expect(report({ from: 'last launch', shell: 'timed out' })).toBe(true);
+  expect(report({ from: 'last launch', shell: 'zsh: secret-token not found' })).toBe(false);
   expect(report({ from: 'login shell', copy: { problem: 'unreadable', code: 'no secret' } })).toBe(
     false,
   );
-});
-
-// Settings shows it beside the restart, for as long as this backend runs.
-test('the backend remembers what changed since it started, from the launch that noticed', () => {
-  logLaunchTiming({ steps: [['page loaded', 900]], environment: { from: 'last launch' } });
-  expect(environmentChangedSinceStart()).toBeUndefined();
-
-  const changes = { added: ['NEW_TOKEN'], removed: [], changed: ['PATH'] };
-
-  logLaunchTiming({ steps: [['page loaded', 900]], environment: { from: 'last launch', changes } });
-  expect(environmentChangedSinceStart()).toEqual(changes);
 });

@@ -1,8 +1,9 @@
 import { getLogger } from '@logtape/logtape';
 import {
   describeEnvironmentChanges,
-  type EnvironmentChanges,
+  describeShellProblem,
   EnvironmentChangesSchema,
+  SHELL_PROBLEMS,
 } from '@visor/shared/background';
 import * as z from 'zod';
 
@@ -40,6 +41,8 @@ export const LaunchEnvironmentSchema = z.strictObject({
   from: z.enum(['last launch', 'login shell']),
   /** How the login shell, read behind the backend, differs from the copy it started with. */
   changes: z.optional(EnvironmentChangesSchema),
+  /** Why the login shell couldn't be read, when it couldn't. */
+  shell: z.optional(z.enum(SHELL_PROBLEMS)),
   /** Why the copy couldn't be read or kept, like a Keychain that refused without asking. */
   copy: z.optional(
     z.strictObject({
@@ -116,19 +119,20 @@ const COPY_PROBLEMS = {
     'The login environment is too large to keep a copy of, so the next launch waits for the login shell.',
 } as const;
 
-let changedSinceStart: EnvironmentChanges | undefined;
-
-/** How the login shell has changed since this backend started, when a launch noticed. */
-export const environmentChangedSinceStart = () => changedSinceStart;
-
-const logLaunchEnvironment = ({ changes, copy }: LaunchEnvironment) => {
-  if (changes) {
-    changedSinceStart = changes;
+const logLaunchEnvironment = ({ from, changes, shell, copy }: LaunchEnvironment) => {
+  if (changes)
     logger.info(
       'The login environment changed since the last launch ({names}). This backend keeps the one it started with; restart it to apply the change.',
       { names: describeEnvironmentChanges(changes) },
     );
-  }
+
+  if (shell)
+    logger.warning(
+      from === 'last launch'
+        ? "Visor couldn't read the login shell behind the backend ({reason}), so the backend runs with the environment from an earlier launch. Each launch says so until a read succeeds."
+        : "Visor couldn't read the login shell while the window opened ({reason}), so the backend read it itself.",
+      { reason: describeShellProblem(shell) },
+    );
 
   if (copy)
     logger.warning('{problem}{code}', {

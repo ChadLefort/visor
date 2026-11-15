@@ -20,6 +20,7 @@ import { createSecretRows } from '@/server/database/secret-rows';
 import { ownerJira } from '@/server/jira/owner-jira';
 import { refreshLoginAgent } from '@/server/local-backend/background-route';
 import { startBackendControl } from '@/server/local-backend/control';
+import { noteLaunchEnvironment } from '@/server/local-backend/environment-notice';
 import { createBackendRestart } from '@/server/local-backend/restart';
 import {
   createSharingRuntime,
@@ -544,7 +545,11 @@ const startControl = async (runtime: Runtime, root: string) => {
       read: () => readAppearance(runtime.app.context),
       choose: (theme) => chooseTheme(runtime.app.context, theme),
     },
-    launchTiming: logLaunchTiming,
+    launchTiming: (timing) => {
+      logLaunchTiming(timing);
+
+      if (timing.environment) noteLaunchEnvironment(timing.environment);
+    },
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

@@ -304,8 +304,8 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
 
     const application = Promise.resolve({
       ...fakeApplication(calls),
-      stopBackend: async (restart?: boolean) => {
-        calls.push(restart ? 'stop to restart' : 'stop');
+      stopBackend: async () => {
+        calls.push('stop');
 
         if (failing) throw new Error('drain failed');
       },
@@ -329,15 +329,8 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
     return calls;
   };
 
-  expect(await run(false)).toEqual([
-    'stop to restart',
-    'relaunch',
-    'reject',
-    'close',
-    'release',
-    'quit',
-  ]);
-  expect(await run(true)).toEqual(['stop to restart', 'failure']);
+  expect(await run(false)).toEqual(['stop', 'relaunch', 'reject', 'close', 'release', 'quit']);
+  expect(await run(true)).toEqual(['stop', 'failure']);
 });
 
 test('the window opens on its launch page at once and loads the app only once the backend answers', async () => {

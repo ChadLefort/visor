@@ -1,33 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import type { SecretStore } from '../src/server/local-backend/environment-copy';
-import { launchEnvironment } from './environment';
-
-// An in-memory store: the tests never open the Keychain.
-const memoryStore = (failure?: string) => {
-  let value: string | null = null;
-  let writes = 0;
-
-  const fail = () => {
-    if (failure) throw Object.assign(new Error('refused'), { code: failure });
-  };
-
-  const store: SecretStore = {
-    get: async () => {
-      fail();
-
-      return value;
-    },
-    set: async (next) => {
-      fail();
-      writes += 1;
-      value = next;
-    },
-    delete: async () => true,
-  };
-
-  return { store, writes: () => writes };
-};
+import {
+  forgetEnvironmentCopy,
+  FORGOTTEN,
+  type SecretStore,
+} from '../src/server/local-backend/environment-copy';
+import { memoryStore } from '../src/server/local-backend/environment-copy.fixture';
+import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 
 const home = '/Users/owner';
 const values = { VISOR_BUNDLED_TOOLS: '/Applications/Visor.app/bin' };
@@ -37,15 +16,25 @@ const base = { HOME: home, PATH: '/usr/bin', ...values };
 // key differs on every run.
 const loginShell = (environment: () => NodeJS.ProcessEnv) => {
   let runs = 0;
-  const pending: (() => void)[] = [];
+
+  const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
 
   return {
     read: () =>
-      new Promise<NodeJS.ProcessEnv>((resolve) => {
+      new Promise<NodeJS.ProcessEnv>((resolve, reject) => {
         runs += 1;
-        pending.push(() => resolve({ ...environment(), STARSHIP_SESSION_KEY: `run-${runs}` }));
+
+        const run = runs;
+
+        pending.push({
+          resolve: () => resolve({ ...environment(), STARSHIP_SESSION_KEY: `run-${run}` }),
+          reject,
+        });
       }),
-    answer: () => pending.shift()?.(),
+    answer: () => pending.shift()?.resolve(),
+    // As the shell reader rejects: with its reason, never what the shell printed.
+    fail: (problem: string) =>
+      pending.shift()?.reject(Object.assign(new Error('Owner shell failed'), { problem })),
     runs: () => runs,
   };
 };
@@ -169,6 +158,115 @@ test("a login shell that fails is the backend's to report, and leaves the copy a
   });
 
   await expect(failing.environment).rejects.toThrow('shell failed');
-  expect(await failing.settled).toEqual({ from: 'login shell' });
+  expect(await failing.settled).toEqual({ from: 'login shell', shell: 'failed' });
   expect(writes()).toBe(0);
+});
+
+// The copy is better than no environment, so it stays in use, and every launch says so.
+test("a login shell that can't be read leaves the copy in use and says so each launch", async () => {
+  const { store, raw } = memoryStore();
+  const shell = loginShell(() => ({ ...base, TOKEN: 'one' }));
+  const first = launch(store, shell);
+
+  shell.answer();
+  await first.settled;
+
+  const kept = raw();
+
+  for (const _ of [1, 2]) {
+    const failing = launch(store, shell);
+
+    expect((await failing.environment).TOKEN).toBe('one');
+    shell.fail('timed out');
+    expect(await failing.settled).toEqual({ from: 'last launch', shell: 'timed out' });
+    expect(raw()).toBe(kept);
+  }
+
+  // Once the shell answers again, the fresh read replaces the copy and the warning stops.
+  const recovered = launch(store, shell);
+
+  shell.answer();
+  await settle();
+  shell.answer();
+  expect(await recovered.settled).toEqual({ from: 'last launch' });
+});
+
+test('without a copy, a failed shell read leaves the backend to read it itself', async () => {
+  const { store, writes } = memoryStore();
+  const shell = loginShell(() => base);
+  const plain = launch(store, shell);
+
+  shell.fail('too large');
+  await expect(plain.environment).rejects.toThrow();
+  expect(await plain.settled).toEqual({ from: 'login shell', shell: 'too large' });
+  expect(writes()).toBe(0);
+});
+
+// A sign-out, or Stop Backend, while the launch reads the shell must not be undone by its save.
+test('a copy forgotten while the launch reads the shell stays forgotten', async () => {
+  for (const before of ['first launch', 'with a copy'] as const) {
+    const { store, raw } = memoryStore();
+    const shell = loginShell(() => base);
+
+    if (before === 'with a copy') {
+      const first = launch(store, shell);
+
+      shell.answer();
+      await first.settled;
+    }
+
+    const reading = launch(store, shell);
+
+    await settle();
+    await forgetEnvironmentCopy(store);
+    shell.answer();
+    await settle();
+    shell.answer();
+    await reading.settled;
+    expect(raw()).toBe(FORGOTTEN);
+  }
+});
+
+test('stopping or restarting the backend forgets the copy, after the backend stops', async () => {
+  const { store, raw, put } = memoryStore();
+  const calls: string[] = [];
+
+  put('a copy');
+
+  const application = forgetOnStop(
+    {
+      origin: 'http://127.0.0.1:3141',
+      stopBackend: async () => {
+        calls.push(`stopped with ${raw()}`);
+      },
+    },
+    () => forgetEnvironmentCopy(store),
+  );
+
+  await application.stopBackend();
+  expect(calls).toEqual(['stopped with a copy']);
+  expect(raw()).toBe(FORGOTTEN);
+  expect(application.origin).toBe('http://127.0.0.1:3141');
+});
+
+test("a demo's launcher never opens the Keychain, to read the copy or to forget it", async () => {
+  const opened: string[] = [];
+
+  const open = (): SecretStore => {
+    opened.push('keychain');
+
+    return memoryStore().store;
+  };
+
+  const demo = launcherStore(async () => '/tmp/demo-home', open);
+
+  expect(await demo.get()).toBeUndefined();
+  expect(await demo.forget()).toBe(false);
+  expect(opened).toEqual([]);
+
+  const owner = launcherStore(async () => undefined, open);
+
+  expect(await owner.get()).toBe(await owner.get());
+  expect(await owner.forget()).toBe(true);
+  expect(opened).toEqual(['keychain']);
 });

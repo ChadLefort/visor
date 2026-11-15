@@ -8,16 +8,20 @@ import { runningBundle } from '@/server/runtime/app-bundle';
 
 import type { VolatileParts } from './environment-changes';
 
-/** Where the copy is kept: one item, which `set` replaces and `delete` removes. */
+/** Where the copy is kept: one item, which `set` replaces. */
 export type SecretStore = {
   get: () => Promise<string | null>;
   set: (value: string) => Promise<void>;
-  delete: () => Promise<boolean>;
 };
 
 /**
- * The Keychain item. macOS lets only the program that made it read it without asking, here the Bun
- * inside Visor.app, so a new Bun gets an item of its own rather than a dialog.
+ * The Keychain item. Bun's `Bun.secrets` adds it with macOS's default access: the program that
+ * made it, Visor's bundled Bun as its code signature names it, reads it without a dialog. Visor
+ * ships the Bun that built it byte for byte, so that signature is also the owner's own Bun of the
+ * same build (and, for a release Bun signs, any Bun its makers signed), and whatever runs under it.
+ * That's no more than any program running as the owner gets by running the login shell itself. A
+ * sandboxed agent can't reach the Keychain at all. The name carries Bun's build, so a new Bun gets
+ * an item of its own rather than a dialog.
  */
 export const ENVIRONMENT_ITEM = {
   service: BUNDLE_ID,
@@ -61,7 +65,6 @@ export const keychain = (platform = process.platform): SecretStore | undefined =
     ? {
         get: () => Bun.secrets.get(ENVIRONMENT_ITEM),
         set: (value) => Bun.secrets.set({ ...ENVIRONMENT_ITEM, value }),
-        delete: () => Bun.secrets.delete(ENVIRONMENT_ITEM),
       }
     : undefined;
 
@@ -70,12 +73,14 @@ export type SavedEnvironment = { environment: NodeJS.ProcessEnv; moving: Volatil
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const Name = z.string().regex(NAME);
+// The shell parser splits on NUL, so a value with one never came from it.
+const Value = z.string().refine((value) => !value.includes('\0'));
 
 // Pairs rather than an object, so a name like __proto__ stays a name.
 const SavedSchema = z.strictObject({
   version: z.literal(1),
   home: z.string(),
-  environment: z.array(z.tuple([Name, z.string()])).max(4096),
+  environment: z.array(z.tuple([Name, Value])).max(4096),
   moving: z
     .array(z.tuple([Name, z.array(z.int().min(0).max(4096)).max(4096).nullable()]))
     .max(4096),
@@ -120,26 +125,58 @@ const parseSaved = (text: string) => {
 };
 
 /**
+ * What forgetting leaves: no environment, only a mark that a launch reading the shell at the time
+ * finds, so it doesn't put back a copy the owner just signed out of or stopped.
+ */
+export const FORGOTTEN = '{"version":1,"forgotten":true}';
+
+// A Keychain that hasn't answered by then is treated as one that refused, and the launch reads the
+// login shell instead of waiting on it.
+const ANSWER_MS = 2000;
+
+const answer = async (store: SecretStore, timeoutMs: number) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(Object.assign(new Error('No answer'), { code: 'TIMED_OUT' })),
+      timeoutMs,
+    );
+  });
+
+  try {
+    return await Promise.race([store.get(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** The item as it is now, as text, which a save later checks is still there. */
+export type CopyRead = { text: string | null | undefined; result?: SavedEnvironment | CopyProblem };
+
+/**
  * The copy from the last launch when it's for this account and this install: the same home, and
  * the same values for what Visor itself hands the backend, like where the app's tools are.
  */
 export const readEnvironmentCopy = async (
   store: SecretStore,
   expected: { home: string; values: Record<string, string> },
-): Promise<SavedEnvironment | CopyProblem | undefined> => {
+  timeoutMs = ANSWER_MS,
+): Promise<CopyRead> => {
   let text: string | null;
 
   try {
-    text = await store.get();
+    text = await answer(store, timeoutMs);
   } catch (error) {
-    return { problem: 'unreadable', ...errorCode(error) };
+    return { text: undefined, result: { problem: 'unreadable', ...errorCode(error) } };
   }
 
-  if (text === null) return undefined;
+  if (text === null || text === FORGOTTEN) return { text };
 
   const parsed = text.length > LIMIT ? undefined : parseSaved(text);
 
-  if (!parsed?.success || parsed.data.home !== expected.home) return { problem: 'invalid' };
+  if (!parsed?.success || parsed.data.home !== expected.home)
+    return { text, result: { problem: 'invalid' } };
 
   const environment = toEnvironment(parsed.data.environment);
 
@@ -148,16 +185,24 @@ export const readEnvironmentCopy = async (
     Boolean(environment.PATH) &&
     Object.entries(expected.values).every(([name, value]) => environment[name] === value);
 
-  return environment && current
-    ? { environment, moving: new Map(parsed.data.moving) }
-    : { problem: 'invalid' };
+  return {
+    text,
+    result:
+      environment && current
+        ? { environment, moving: new Map(parsed.data.moving) }
+        : { problem: 'invalid' },
+  };
 };
 
-/** Keeps `saved` for the next launch, replacing the copy there was. */
+/**
+ * Keeps `saved` for the next launch in place of `previous`, the item as the launch read it. When
+ * it's changed since, as signing out or stopping the backend changes it, nothing is saved.
+ */
 export const saveEnvironmentCopy = async (
   store: SecretStore,
   home: string,
   { environment, moving }: SavedEnvironment,
+  previous: string | null,
 ): Promise<CopyProblem | undefined> => {
   const text = JSON.stringify({
     version: 1,
@@ -171,6 +216,8 @@ export const saveEnvironmentCopy = async (
   if (text.length > LIMIT) return { problem: 'too large' };
 
   try {
+    if ((await answer(store, ANSWER_MS)) !== previous) return undefined;
+
     await store.set(text);
 
     return undefined;
@@ -179,12 +226,16 @@ export const saveEnvironmentCopy = async (
   }
 };
 
-/** Removes the copy, as signing out and restarting the backend do; a failure only leaves it there. */
-export const forgetEnvironmentCopy = async (store = keychain()) => {
+/**
+ * Forgets the copy, as signing out and stopping or restarting the backend do, leaving only the
+ * mark. A failure only leaves the copy there, for Keychain Access to remove.
+ */
+export const forgetEnvironmentCopy = async (store: SecretStore | undefined) => {
   try {
-    return (await store?.delete()) ?? false;
+    await store?.set(FORGOTTEN);
+
+    return store !== undefined;
   } catch {
-    // Kept in a keychain this build can't change, it stays until removed in Keychain Access.
     return false;
   }
 };
@@ -193,14 +244,14 @@ export const forgetEnvironmentCopy = async (store = keychain()) => {
 const bundledBun = (tools: string) => resolve(tools, '../../../MacOS/bun');
 
 /**
- * Signing out removes the copy too, in the Mac app's own backend, which runs the Bun that made the
+ * Signing out forgets the copy too, in the Mac app's own backend, which runs the Bun that made the
  * item. Anything else, like a backend from a checkout or a test an agent runs with the app's
  * environment, leaves the Keychain alone.
  */
 export const forgetEnvironmentOnSignOut = (
   bundle = runningBundle(),
   executable = process.execPath,
-  forget: () => Promise<boolean> = forgetEnvironmentCopy,
+  forget: () => Promise<boolean> = () => forgetEnvironmentCopy(keychain()),
 ) => {
   if (bundle.tools && resolve(executable) === bundledBun(bundle.tools)) void forget();
 };

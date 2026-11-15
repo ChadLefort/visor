@@ -14,8 +14,7 @@ import { createTrustedClaim } from './protocol';
 export type DesktopApplication = DesktopLifetime & {
   origin: string;
   claimSession: () => Promise<{ claim: string }>;
-  /** `restart` when Visor opens again on a fresh backend afterwards. */
-  stopBackend?: (restart?: boolean) => Promise<void>;
+  stopBackend?: () => Promise<void>;
   /** Hands the launcher's times to the backend's log, since the launcher has none of its own. */
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
 };
@@ -148,7 +147,7 @@ const bindDesktopLifetime = (
 
     try {
       lifecycle.assertRunning();
-      await application.stopBackend(restart);
+      await application.stopBackend();
 
       // Set up before quitting, which can end this process before it returns.
       if (restart) host.relaunch?.();

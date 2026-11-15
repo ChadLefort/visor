@@ -22,10 +22,6 @@ export const keychain = () => {
   throw new Error('Fixture must not open the Keychain.');
 };
 
-export const forgetEnvironmentCopy = async () => {
-  throw new Error('Fixture must not open the Keychain.');
-};
-
 export const ensureBackend = async () => {
   throw new Error('Fixture must not start a backend.');
 };

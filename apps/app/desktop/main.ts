@@ -5,15 +5,15 @@ import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { demoHome } from '../src/demo/desktop-home';
 import type { DesktopWindowSetup } from '../src/desktop/host';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
-import { forgetEnvironmentCopy, keychain } from '../src/server/local-backend/environment-copy';
+import { keychain } from '../src/server/local-backend/environment-copy';
 import { ensureBackend, readBackendEnvironment } from '../src/server/local-backend/launch';
 import {
   resolveOwnerAccount,
   resolveOwnerHome,
 } from '../src/server/local-backend/owner-environment';
 import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
-import { type DesktopBackendClient, startDesktopClient } from './client';
-import { launchEnvironment } from './environment';
+import { startDesktopClient } from './client';
+import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 import { createLaunchClock } from './launch-clock';
 import { verifyBundledRuntime } from './runtime-integrity';
 import { desktopResourcesPath, startDesktop } from './startup';
@@ -30,6 +30,8 @@ const root = (async () =>
 void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
+const store = launcherStore(demoHome, keychain);
+
 // Awaited when the backend starts; one that fails leaves the login shell to its first process.
 let environment: Promise<NodeJS.ProcessEnv | undefined> | undefined;
 // Once the login shell, read behind the backend, has answered and the copy is kept.
@@ -44,11 +46,10 @@ const readEnvironment = async (running: boolean) => {
   // Without --no-env-file the start is refused below, so there's nothing to read it for.
   if (running || !process.execArgv.includes('--no-env-file')) return undefined;
 
-  const [account, demo] = await Promise.all([resolveOwnerAccount(), demoHome()]);
+  const account = await resolveOwnerAccount();
 
   const launch = launchEnvironment({
-    // A demo's throwaway profile leaves the owner's Keychain alone.
-    store: demo ? undefined : keychain(),
+    store: await store.get(),
     home: account.home,
     values: bundleEnvironment(appBundle(resourcesPath)),
     readShell: () => readBackendEnvironment({ resourcesPath }, async () => account),
@@ -63,19 +64,6 @@ const readEnvironment = async (running: boolean) => {
 
   return launch.environment;
 };
-
-// A restart reads the login shell again: without a copy the next launch waits for it.
-const forgetOnRestart = (application: DesktopBackendClient): DesktopBackendClient => ({
-  ...application,
-  stopBackend: async (restart) => {
-    await application.stopBackend();
-
-    if (restart) {
-      await environmentSettled;
-      await forgetEnvironmentCopy();
-    }
-  },
-});
 
 // The window opens first; the runtime check and the backend run behind its launch page.
 const startApplication = async (setup: DesktopWindowSetup) => {
@@ -104,7 +92,7 @@ const startApplication = async (setup: DesktopWindowSetup) => {
     throw new Error('The backend answered at another address than the window opened for.');
   }
 
-  return forgetOnRestart(application);
+  return forgetOnStop(application, store.forget);
 };
 
 const started = await startDesktop({

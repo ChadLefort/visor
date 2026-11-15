@@ -21,17 +21,23 @@ Settings, Background controls the backend on this computer: **Start Visor when y
 
 ## Your shell environment
 
-The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two, so on macOS the app keeps a copy of that environment from the last time it started the backend. The next time it starts one, it starts it with the copy at once, reads your shell behind it and keeps the fresh read for the time after.
+The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two, so on macOS the app keeps a copy of what it last read and starts the backend with it at once, then reads your shell behind it and keeps that fresh read for next time.
 
-A variable you add to your shell profile therefore applies the next time Visor starts its backend, much as a terminal opened before the change needs `source ~/.zshrc`. Quitting the app leaves the backend running, so that's after a restart, a reboot or stopping the backend. To apply it now, choose **Restart Backend**: a restart reads your shell again instead of using the copy. When Visor notices the change, `backend.log` and Settings, Background name the variables that were added, changed or removed, never their values, and Background offers **Restart backend**.
+**Stop or restart the backend and it reads your shell fresh.** Stop Backend and Restart Backend, from the Visor menu or Settings, forget the copy, so the next backend waits for your shell, as a terminal does after `source ~/.zshrc`.
 
-The first launch, a restart, starting at login and a backend started from a checkout read your shell first. On Linux, Visor reads your shell each time it starts the backend and keeps no copy.
+Quitting the app leaves the backend running, so a change to your profile doesn't reach it until the backend starts again. When it starts again without being stopped, as after a reboot, Visor starts it with what it last read and reads your shell behind it. If your shell changed, `backend.log` and Settings, Background name the variables that were added, changed or removed, never their values, and Background offers **Restart backend** to apply them.
+
+If Visor can't read your shell at all, for example because it takes longer than 15 seconds, the backend keeps the environment Visor last read. `backend.log` and Settings, Background say so, with the reason, at every launch until a read succeeds. Fix your shell profile, then restart the backend.
+
+The first launch, starting at login and a backend started from a checkout read your shell first. On Linux, Visor reads your shell each time it starts the backend and keeps no copy.
 
 ### The copy in the Keychain
 
-The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the version of Bun that made it. It holds exactly the environment the backend gets, nothing more. macOS lets only the Bun inside Visor read it without asking, and Visor never lets macOS ask: if reading it would show a dialog, or the keychain is locked or refuses, Visor waits for your shell as before and says why in `backend.log`.
+The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the build of Bun that made it. It holds exactly the environment the backend gets, nothing more. Visor never lets macOS ask about it: if reading it would show a dialog, or the keychain is locked, refuses or doesn't answer within two seconds, Visor waits for your shell and says why in `backend.log`.
 
-Signing out of Visor, in any browser or window, deletes it, and so does a restart. To remove it yourself, open Keychain Access, search for `dev.visor.desktop` and delete the item. An update that brings a new version of Bun keeps a new item, since macOS won't let the new Bun read the old one without asking; delete the old one in Keychain Access.
+macOS lets the program that made the item read it without asking. That's the Bun inside Visor.app, which is the Bun Visor was built with, byte for byte, so your own `bun` of the same build reads it without asking too, as does anything that runs under it. For a Bun its makers signed, any Bun they signed matches. That is no more than any program running as you can get by running your login shell and reading its environment. Other programs get macOS's dialog. Agents running in [the sandbox](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
+
+Stopping or restarting the backend forgets the copy, and so does signing out of the Mac app's backend from any browser or window. A backend you run from a checkout doesn't touch the Keychain. Forgetting leaves the item with only a mark in it, so that a launch reading your shell at that moment doesn't put the copy back. To remove the item itself, open Keychain Access, search for `dev.visor.desktop` and delete it. A Visor update that brings a new build of Bun starts a new item, since macOS won't let the new Bun read the old one without asking; delete the old one in Keychain Access.
 
 ## macOS permissions
 

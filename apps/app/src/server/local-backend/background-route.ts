@@ -2,8 +2,8 @@ import { BackgroundInputSchema, type BackgroundStatus } from '@visor/shared/back
 import { Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
-import { environmentChangedSinceStart } from '@/server/runtime/launch-timing';
 
+import { environmentNotice } from './environment-notice';
 import { createLoginAgent } from './login-agent';
 
 // Whether this Mac's backend starts at login; only the Mac app's backend daemon offers it.
@@ -12,9 +12,9 @@ const loginAgent = createLoginAgent();
 /** An app update can move the runtime and resources, so an enabled login agent follows them. */
 export const refreshLoginAgent = () => loginAgent.refresh();
 
-// With how the login shell changed since this backend started, when a launch noticed.
+// With what a launch noticed about the login shell since this backend started.
 const withEnvironment = (status: Omit<BackgroundStatus, 'environment'>): BackgroundStatus => {
-  const environment = environmentChangedSinceStart();
+  const environment = environmentNotice();
 
   return { ...status, ...(environment ? { environment } : {}) };
 };
