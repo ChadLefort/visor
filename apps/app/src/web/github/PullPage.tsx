@@ -44,6 +44,7 @@ import { CiStatusIcon } from './CiStatusIcon';
 import { mergeFact } from './merge-fact';
 import { Avatar, DiffStat, Initials, PullStateIcon, StackPlace } from './parts';
 import { type PullChat, usePullChat } from './pull-chat';
+import { pullKey, useRememberPull } from './pull-shape';
 import { PullChecks } from './PullChecks';
 import { PullDescription } from './PullDescription';
 import { GuidedReviewButton, PullFiles, ThreadComments } from './PullFiles';
@@ -650,9 +651,13 @@ type PullSectionProps = {
 const ConversationFeed: FC<PullSectionProps> = ({ route, data }) => {
   const reply = useReplyBox();
   const open = data.pull.state === 'open';
+  const feed = useRef<HTMLDivElement>(null);
+
+  // Kept for the next visit's skeleton, whose cards are then as many and as tall.
+  useRememberPull(feed, pullKey(route.owner, route.repo, route.number), 'feed');
 
   return (
-    <div className="feed" {...{ [VIM.pane]: true }}>
+    <div ref={feed} className="feed" {...{ [VIM.pane]: true }}>
       <PullDescription
         repository={route.repository}
         number={route.pullNumber}
@@ -721,9 +726,14 @@ const MergeStatus: FC<{ data: GithubPullDetail }> = ({ data }) => {
 const PullAside: FC<PullSectionProps & Pick<PullPageState, 'ready'>> = ({ route, data, ready }) => {
   const { owner, repo, number } = route;
   const ticket = pullTicket(data.pull, useLinkedProjectKeys());
+  const aside = useRef<HTMLElement>(null);
+
+  // Kept for the next visit's skeleton, which draws the same sections at the same heights.
+  useRememberPull(aside, pullKey(owner, repo, number), 'sections');
 
   return (
     <aside
+      ref={aside}
       className="page-aside"
       aria-label="About this pull request"
       {...{ [VIM.list]: 'controls' }}

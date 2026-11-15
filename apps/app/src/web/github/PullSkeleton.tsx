@@ -1,4 +1,5 @@
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { useParams } from '@tanstack/react-router';
+import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
@@ -12,8 +13,11 @@ import {
   TextBone,
 } from '@/web/panels/PageSkeletons';
 
+import { type AsideSection, pullKey, useRememberedPull } from './pull-shape';
+
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
+import './assets/skeletons.css';
 
 /** The state pill's outline, quiet, at the size an open pull request's menu has. */
 export const StatusPillBone: FC = () => (
@@ -64,7 +68,7 @@ const ReviewerBone: FC<{ width: number }> = ({ width }) => (
 );
 
 // The column beside the conversation: reviewers, labels, checks, merging and linked work.
-const PullAsideBone: FC = () => (
+const FirstAsideBone: FC = () => (
   <aside className="page-aside">
     <AsideSectionBone title="Reviewers" actions={1} index={0}>
       <ul className="reviewer-list">
@@ -107,6 +111,38 @@ const PullAsideBone: FC = () => (
   </aside>
 );
 
+/** Section titles that never change, so a remembered one shows for real; others, like a stack's number, are bones. */
+const FIXED_TITLES = new Set(['Reviewers', 'Labels', 'Checks', 'Merge', 'Jira', 'Linked work']);
+
+/** A section's lines, as many as fit under its title. */
+const linesIn = (height: number) => Math.min(6, Math.max(1, Math.floor((height - 40) / 36)));
+
+/**
+ * The column as this pull request showed it last time on this device, each section as tall as it
+ * was; for one never shown here, the usual column.
+ */
+const PullAsideBone: FC<{ sections?: AsideSection[] }> = ({ sections }) => {
+  if (!sections) return <FirstAsideBone />;
+
+  return (
+    <aside className="page-aside">
+      {sections.map(({ title, height }, index) => (
+        <section
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Titles can repeat, and bones have nothing else to tell them apart.
+          key={index}
+          className={`${title === 'Linked work' ? 'panel-linked' : 'page-aside-section'} aside-bone`}
+          style={{ ...wave(index + 1), blockSize: height }}
+        >
+          <h2>
+            {FIXED_TITLES.has(title) ? title : <Bone width={Math.min(160, title.length * 8)} />}
+          </h2>
+          <Lines count={linesIn(height)} />
+        </section>
+      ))}
+    </aside>
+  );
+};
+
 // A comment left on a line of the diff: the file and line, then the comment under it.
 const ThreadBone: FC = () => (
   <article className="feed-card feed-thread" style={wave(4)}>
@@ -133,20 +169,51 @@ const ThreadBone: FC = () => (
   </article>
 );
 
-// The conversation: the description, a comment, a comment on a line and a review, then the reply
-// box.
-const ConversationBone: FC = () => (
-  <div className="page-columns">
-    <div className="feed">
-      <FeedCardBone lines={4} paragraphs index={0} />
-      <FeedCardBone lines={1} index={1} />
-      <ThreadBone />
-      <FeedCardBone lines={0} index={3} />
-      <ComposerBone />
+/** The lines a feed card `height` pixels tall holds under its heading. */
+const feedLines = (height: number) => Math.min(8, Math.max(0, Math.floor((height - 60) / 28)));
+
+// The conversation as this pull request showed it last time on this device, each card as tall as
+// it was; for one never shown here, the usual: the description, a comment, a comment on a line and
+// a review. Then the reply box, and the column beside.
+const ConversationBone: FC = () => {
+  const {
+    owner = '',
+    repo = '',
+    number = '',
+  }: Partial<Record<string, string>> = useParams({
+    strict: false,
+  });
+
+  const shape = useRememberedPull(pullKey(owner, repo, number));
+
+  return (
+    <div className="page-columns">
+      <div className="feed">
+        {shape?.feed ? (
+          shape.feed.map((height, index) => (
+            <FeedCardBone
+              // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
+              key={index}
+              lines={feedLines(height)}
+              paragraphs={index === 0}
+              height={height}
+              index={index}
+            />
+          ))
+        ) : (
+          <>
+            <FeedCardBone lines={4} paragraphs index={0} />
+            <FeedCardBone lines={1} index={1} />
+            <ThreadBone />
+            <FeedCardBone lines={0} index={3} />
+          </>
+        )}
+        <ComposerBone />
+      </div>
+      <PullAsideBone sections={shape?.sections} />
     </div>
-    <PullAsideBone />
-  </div>
-);
+  );
+};
 
 type PullSkeletonProps = {
   /** The page's tabs, which are fixed, so they show for real with bones for their counts. */

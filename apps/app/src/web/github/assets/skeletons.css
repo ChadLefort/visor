@@ -3,3 +3,10 @@
   display: grid;
   padding-inline: var(--space-5);
 }
+
+/* A pull request's side section as tall as it was last time; its bones never push past that. */
+.aside-bone {
+  overflow: hidden;
+  align-content: start;
+  justify-items: stretch;
+}
