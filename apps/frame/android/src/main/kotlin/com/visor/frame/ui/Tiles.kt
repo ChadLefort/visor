@@ -414,10 +414,14 @@ fun Ui.rowButton(label: String, primary: Boolean = false): TextView = button(lab
   bind(this) { t ->
     val fill = shape(t[if (primary) "accent" else "panel-light"], 8f, t[if (primary) "accent" else "border"])
     val pressed = shape(t[if (primary) "accent-hover" else "surface-active"], 8f, t[if (primary) "accent" else "border"])
+    // A view takes on its background's padding, and an inset drawable's is its insets with no sides,
+    // so the button's own sides are put back each time the theme draws it again.
+    val (left, right) = paddingLeft to paddingRight
     background = android.graphics.drawable.StateListDrawable().apply {
       addState(intArrayOf(android.R.attr.state_pressed), android.graphics.drawable.InsetDrawable(pressed, 0, inset, 0, inset))
       addState(intArrayOf(), android.graphics.drawable.InsetDrawable(fill, 0, inset, 0, inset))
     }
+    setPadding(left, 0, right, 0)
   }
 }
 
