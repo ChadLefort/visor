@@ -1,19 +1,29 @@
 import { DEFAULT_REMINDER } from '@visor/shared/calendar';
 import type { Cron } from '@visor/shared/crons';
-import { type FC, useState } from 'react';
+import { type FC, lazy, Suspense, useState } from 'react';
 
-import { CronDetails } from '@/web/crons/CronDetails';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { useTodosWith } from '@/web/todos/data';
-import { TodoEditor } from '@/web/todos/TodoEditor';
 
 import type { CalendarItem } from './calendar-items';
 import { CalendarEventDialog } from './CalendarEventDialog';
 import { CalendarNotices } from './CalendarNotices';
 import { CalendarView } from './CalendarView';
-import { ExternalEventDetails } from './ExternalEventDetails';
 import { useCalendarData } from './useCalendarData';
 import './assets/calendar.css';
+
+// The dialogs an item opens load when one first does, keeping the page's first load under budget.
+const TodoEditor = lazy(() =>
+  import('@/web/todos/TodoEditor').then((module) => ({ default: module.TodoEditor })),
+);
+
+const CronDetails = lazy(() =>
+  import('@/web/crons/CronDetails').then((module) => ({ default: module.CronDetails })),
+);
+
+const ExternalEventDetails = lazy(() =>
+  import('./ExternalEventDetails').then((module) => ({ default: module.ExternalEventDetails })),
+);
 
 const useCalendarSelection = (change: ReturnType<typeof useCalendarData>['change']) => {
   const [, selectConversation] = useSelectedTicket();
@@ -110,22 +120,28 @@ export const CalendarPage: FC = () => {
         schedules={calendar.schedules}
         loading={calendar.events.isPending || calendar.dashboard.isPending}
       />
-      <CalendarEventDialog calendar={calendar} creating={creating} onCreatingChange={setCreating} />
-      <ExternalDetails calendar={calendar} />
-      {todo && (
-        <TodoEditor
-          key={todo.id}
-          todo={todo}
-          onClose={() => calendar.change({ todo: undefined })}
-          onSelect={selectConversation}
+      <Suspense fallback={null}>
+        <CalendarEventDialog
+          calendar={calendar}
+          creating={creating}
+          onCreatingChange={setCreating}
         />
-      )}
-      {cron && (
-        <CronDetails
-          cron={calendar.dashboard.data?.crons?.find((item) => item.id === cron.id) ?? cron}
-          onClose={closeCron}
-        />
-      )}
+        <ExternalDetails calendar={calendar} />
+        {todo && (
+          <TodoEditor
+            key={todo.id}
+            todo={todo}
+            onClose={() => calendar.change({ todo: undefined })}
+            onSelect={selectConversation}
+          />
+        )}
+        {cron && (
+          <CronDetails
+            cron={calendar.dashboard.data?.crons?.find((item) => item.id === cron.id) ?? cron}
+            onClose={closeCron}
+          />
+        )}
+      </Suspense>
     </section>
   );
 };
