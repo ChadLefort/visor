@@ -86,6 +86,27 @@ const SHOTS: Shot[] = [
     },
   },
   settings('models', 'Default model'),
+  {
+    name: 'settings-models-picker',
+    demo: 'seeded',
+    path: () => '/settings/models',
+    // Anthropic narrowed to the models chosen, with Haiku turned off. React Aria hides the inputs,
+    // so this clicks their labels.
+    prepare: async (page) => {
+      await page
+        .getByRole('radiogroup', { name: 'anthropic models in the picker' })
+        .locator('label', { hasText: 'Only chosen' })
+        .click();
+
+      const haiku = 'Show Claude Haiku 5.5 (anthropic) in the picker';
+
+      await page.locator('label', { has: page.getByRole('switch', { name: haiku }) }).click();
+      await page.getByRole('switch', { name: haiku, checked: false }).waitFor();
+      await page
+        .locator('[data-setting-id="models.picker"]')
+        .evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
   settings('github', 'Only mine'),
   settings('projects', 'Worktree folder'),
   settings('workflow', 'Default mode for new tasks'),

@@ -63,7 +63,7 @@ The setup code works once and expires after ten minutes; make another if it laps
 
 ## Settings, Frame
 
-![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser and the Observation Deck Voice satellite](../../../../assets/screenshots/settings-frame.webp)
+![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
 
 Settings, Frame starts with **On the wall now**, a preview of what a paired frame shows this moment, drawn the way the frame draws it. Beside it, **Where it shows** lists each paired frame with whether it's online and what it shows, its model, app version and the date it paired, then any signed-in browser with **Copy link**, and each Home Assistant voice satellite. Choose the pencil beside a frame's name to rename it; its **More** menu holds **Revoke**. Under the list, **Brightness** sets the frames' [backlight](/docs/frame/quick-controls/#brightness-in-settings) by day and at night. Under them are [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
 
@@ -74,6 +74,8 @@ Every choice saves as you make it and the frame follows at once. The latest chan
 In Settings, Frame, open the frame's **More** menu under **Where it shows** and choose **Revoke**. It stops showing Visor at once. Pairing it again needs a new setup code.
 
 ## Update the app from Visor
+
+![The Frame app card in Settings, Frame: the APK Visor holds with its version, build and signing key, the Wall frame waiting for a tap on Install, and the Relaxation Vault frame offline with its Update button off](../../../../assets/screenshots/settings-frame-app.webp)
 
 Once a frame runs a version of the app that can take updates, Visor can send it the next one over its own connection, with no cable. The first version with updates still goes on over USB once, with `adb install -r` as in [Install the app](#install-the-app).
 

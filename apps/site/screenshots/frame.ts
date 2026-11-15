@@ -324,6 +324,13 @@ export const FRAME_SHOTS: Shot[] = [
     now: '2036-03-03T23:12:00Z',
   },
   settingsShot('settings-frame', '/settings/frame', (page) => visible(page, 'Aperture Frame 10')),
+  // The Frame app card: an APK added, one frame waiting for a tap on Install, the other offline.
+  settingsShot('settings-frame-app', '/settings/frame', async (page) => {
+    await visible(page, 'Waiting for a tap on Install on the frame.');
+    await page
+      .locator('[data-setting-id="frame.app"]')
+      .evaluate((card) => card.scrollIntoView({ block: 'center' }));
+  }),
   settingsShot('frame-screens', '/settings/frame/screens?screen=home', (page) =>
     visible(page, 'Test Chamber 19 Cam'),
   ),
