@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file -- Launched with Bun by definition.shell.test.ts to load OpenTUI's native renderer.
 // Usage: bun driver.tsx '<json script>' — prints one JSON line with a frame before and after each key,
 // each as text and as rows of runs with their colors, weight and width in cells. The site's
 // terminal screenshot draws from the same line (apps/site/screenshots/terminal.ts).
