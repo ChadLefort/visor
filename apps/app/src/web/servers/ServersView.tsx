@@ -12,9 +12,11 @@ import { BeszelIcon } from '@visor/ui/BrandIcons';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { Empty } from '@visor/ui/ui';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useEffect } from 'react';
+import { useStore } from 'zustand';
 
 import { useNow } from '@/web/shared/useNow';
 
@@ -116,8 +118,45 @@ const Notices: FC<{ overview: ServersOverview }> = ({ overview }) => {
   );
 };
 
-/** The cards a skeleton shows: what a small home lab usually has. */
-const SKELETON_SYSTEMS = 5;
+type Shape = { systems: number; notices: number };
+
+const isCount = (field: unknown) => Number.isInteger(field) && Number(field) >= 0;
+
+// How many cards and warnings the overview last showed on this device, so its skeleton has as many.
+// Before it has ever loaded here: what a small home lab usually has, with a disk past 80%.
+const shownShape = persistedStore<Shape>({
+  key: 'visor:servers:shape',
+  defaults: { systems: 5, notices: 1 },
+  accept: (value): value is Shape =>
+    hasFields<Shape>(value, { systems: isCount, notices: isCount }),
+});
+
+// Past these, the bones already run off the screen.
+const MOST_CARDS = 12;
+const MOST_NOTICES = 6;
+
+const useRememberedShape = (overview?: ServersOverview) => {
+  const shape = useStore(shownShape, (state) => state);
+  const systems = overview?.systems.length;
+  const notices = overview && systemNotices(overview.systems).length;
+
+  // The store lives outside React, so the shape it keeps follows the overview as it loads.
+  useEffect(() => {
+    const current = shownShape.getState();
+
+    if (
+      systems !== undefined &&
+      notices !== undefined &&
+      (systems !== current.systems || notices !== current.notices)
+    )
+      shownShape.setState({ systems, notices });
+  }, [systems, notices]);
+
+  return {
+    systems: Math.min(Math.max(shape.systems, 1), MOST_CARDS),
+    notices: Math.min(shape.notices, MOST_NOTICES),
+  };
+};
 
 // A card from the real card's classes: the name and uptime, the CPU spark, the three meters, whose
 // names are fixed, and the foot.
@@ -157,26 +196,29 @@ const CardSkeleton: FC<{ index: number }> = ({ index }) => (
   </li>
 );
 
-// The overview as it usually lands: the count line, a warning and the cards. Until Beszel answers,
-// whether a warning shows can't be known, so its place is kept for one, as a disk past 80% gives.
-const ServersSkeleton: FC = () => (
+// The overview as it last landed here: the count line, its warnings and its cards.
+const ServersSkeleton: FC<Shape> = ({ systems, notices }) => (
   <>
     <p className="page-title-detail" {...skeleton('Reading Beszel')}>
       <Bone width={260} />
     </p>
-    <div className="notice servers-notice" aria-hidden="true" data-skeleton>
-      <Bone width={18} height={18} className="bone-icon" />
-      <ul>
-        <li>
-          <Bone width={234} />
-          <span className="text-button">
-            <Bone width={67} />
-          </span>
-        </li>
-      </ul>
-    </div>
+    {notices > 0 && (
+      <div className="notice servers-notice" aria-hidden="true" data-skeleton>
+        <Bone width={18} height={18} className="bone-icon" />
+        <ul>
+          {range(notices).map((index) => (
+            <li key={index}>
+              <Bone width={index % 2 ? 196 : 234} />
+              <span className="text-button">
+                <Bone width={67} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
     <ul className="server-cards" aria-hidden="true" data-skeleton>
-      {range(SKELETON_SYSTEMS).map((index) => (
+      {range(systems).map((index) => (
         <CardSkeleton key={index} index={index} />
       ))}
     </ul>
@@ -239,6 +281,7 @@ export const ServersView: FC = () => {
   const navigate = useNavigate();
   const overview = useQuery(serversOptions(range));
   const data = overview.data;
+  const shape = useRememberedShape(data);
 
   return (
     <section className="page page-wide servers-view" aria-labelledby="servers-title">
@@ -261,7 +304,7 @@ export const ServersView: FC = () => {
         </div>
       </header>
       {data?.connected && data.systems.length > 0 && <Subtitle overview={data} />}
-      {overview.isPending && <ServersSkeleton />}
+      {overview.isPending && <ServersSkeleton {...shape} />}
       {overview.error && (
         <ErrorNotice retry={() => void overview.refetch()}>{errorText(overview.error)}</ErrorNotice>
       )}
