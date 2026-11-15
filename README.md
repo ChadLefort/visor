@@ -86,9 +86,9 @@ The desktop app carries the licenses for its fonts, Electrobun and Pi in its `li
 
 ## About this project
 
-I built Visor for myself. It's the tool I do my own development in every day, so it's shaped by how I work. That's why it's opinionated, and why it has things like Vim keys on every page and a dashboard for the photo frame on my wall.
+Visor is my personal development tool. I use it every day for my own work, and I built it around the way I work. That's why some things are the way they are. It's opinionated, and a lot of it exists because I needed it.
 
-I built it with a lot of help from AI. I test it and I use it all day, so I care about how well it works and how fast it is. It has bugs. If you hit one, open an issue and I'll fix it. I want Visor to keep getting better.
+It was built with heavy use of AI. I direct it, test it and live in it daily, and I care about its quality and its performance. There will be bugs. If you find one, please open an issue. I want to fix it, and I plan to keep making Visor better.
 
 ## License
 
