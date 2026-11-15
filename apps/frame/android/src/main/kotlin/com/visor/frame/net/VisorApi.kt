@@ -169,6 +169,31 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun photo(id: String): ByteArray = bytes(origin + FramePaths.photo(id))
 
+  /**
+   * The APK Visor holds, for this frame's pairing only. The caller reads the body as a stream and
+   * closes it; nothing caches it on the way (Visor answers `no-store`).
+   */
+  fun updateApk(): okhttp3.ResponseBody {
+    val request = Request.Builder().url(origin + FramePaths.updateApk()).build()
+    val response = try {
+      client.newCall(request).execute()
+    } catch (e: IOException) {
+      throw VisorError(null)
+    }
+    if (!response.isSuccessful) {
+      response.close()
+      throw VisorError(response.code)
+    }
+    return response.body ?: throw VisorError(response.code)
+  }
+
+  /** Tells Visor how its update stands: `downloading`, `downloaded`, `waiting`, `installing`, `blocked` or `failed`. */
+  fun reportUpdate(versionCode: Int, state: String, reason: String? = null) {
+    val body = JSONObject().put("versionCode", versionCode).put("state", state)
+    reason?.let { body.put("reason", it.take(200)) }
+    post(FramePaths.update(), body)
+  }
+
   fun stream(listener: EventSourceListener): EventSource {
     val request = Request.Builder().url(origin + FramePaths.stream()).header("Accept", "text/event-stream").build()
     return EventSources.createFactory(streamClient).newEventSource(request, listener)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No policies: the frame is a device owner only so Android installs Visor's updates without a tap.
+     See README.md. -->
+<device-admin>
+  <uses-policies />
+</device-admin>

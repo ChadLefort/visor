@@ -163,15 +163,22 @@ class NetTest {
   fun sendsTheAppsVersionWithEveryRequestAndSaysWhatShows() {
     server.enqueue(MockResponse().setBody("""{"ok":true}"""))
     server.enqueue(MockResponse().setBody("""{"ok":true}"""))
-    val api = VisorApi(origin(), VisorHttp.client(origin(), "0".repeat(64), FrameCookies(MemoryText()), null, "2.0.7"))
+    val signer = "c".repeat(64)
+    val api = VisorApi(origin(), VisorHttp.client(origin(), "0".repeat(64), FrameCookies(MemoryText()), null, AppBuild("2.0.7", 20007, signer)))
     api.showing("tab-1")
     val showing = server.takeRequest()
     assertEquals("/api/frame/showing", showing.path)
     assertEquals("2.0.7", showing.getHeader("x-visor-frame-app"))
+    assertEquals("20007", showing.getHeader("x-visor-frame-build"))
+    assertEquals(signer, showing.getHeader("x-visor-frame-signer"))
     assertJson("""{"screen":"tab-1"}""", showing.body.readUtf8())
-    // A version Visor wouldn't take isn't sent at all.
-    VisorApi(origin(), VisorHttp.client(origin(), "0".repeat(64), FrameCookies(MemoryText()), null, "2.0 beta")).setTodoDone("a", true)
-    assertEquals(null, server.takeRequest().getHeader("x-visor-frame-app"))
+    // A version, code or signer Visor wouldn't take isn't sent at all.
+    val odd = AppBuild("2.0 beta", 0, "C".repeat(64))
+    VisorApi(origin(), VisorHttp.client(origin(), "0".repeat(64), FrameCookies(MemoryText()), null, odd)).setTodoDone("a", true)
+    val refused = server.takeRequest()
+    assertEquals(null, refused.getHeader("x-visor-frame-app"))
+    assertEquals(null, refused.getHeader("x-visor-frame-build"))
+    assertEquals(null, refused.getHeader("x-visor-frame-signer"))
   }
 
   @Test
@@ -356,6 +363,43 @@ class NetTest {
     assertEquals(listOf("{\"camera\":\"camera.door\"}", "{\"camera\":\"camera.door\"}"), rings)
     assertEquals(listOf(Section.TODAY), sections)
     stream.stop()
+  }
+
+  @Test
+  fun handsAnUpdateOverAsAnEventAndFetchesTheApkWithTheFramesOwnCookie() {
+    val update = """{"versionCode":7,"versionName":"0.0.7","size":3,"sha256":"${"a".repeat(64)}","reinstall":false}"""
+    server.enqueue(sse("update" to update, "today" to "{\"a\":1}"))
+    val scheduler = TestScheduler()
+    val updates = mutableListOf<String>()
+    val states = mutableListOf<Connection>()
+    val cookies = FrameCookies(MemoryText())
+    val stream = FrameStream(
+      VisorApi(origin(), client(cookies))::stream, scheduler, { 1000L }, { _, data -> data }, { _, _ -> }, { states += it },
+      random = { 0.5 }, onUpdate = { updates += it },
+    )
+    stream.start()
+    scheduler.until { states.any { it is Connection.Offline } }
+    assertEquals(listOf(update), updates)
+    stream.stop()
+    server.takeRequest()
+
+    // The download and the reports go to Visor's update routes, on the same client as everything else.
+    server.enqueue(MockResponse().setHeader("Content-Type", "application/vnd.android.package-archive").setBody("apk"))
+    server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+    server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"none"}"""))
+    val api = VisorApi(origin(), client(cookies))
+    assertEquals("apk", api.updateApk().use { it.string() })
+    assertEquals("/api/frame/update/apk", server.takeRequest().path)
+    api.reportUpdate(7, "failed", "x".repeat(300))
+    val report = server.takeRequest()
+    assertEquals("/api/frame/update", report.path)
+    assertJson("""{"versionCode":7,"state":"failed","reason":"${"x".repeat(200)}"}""", report.body.readUtf8())
+    try {
+      api.updateApk()
+      fail("A missing APK is Visor's refusal")
+    } catch (e: VisorError) {
+      assertEquals(404, e.status)
+    }
   }
 
   @Test

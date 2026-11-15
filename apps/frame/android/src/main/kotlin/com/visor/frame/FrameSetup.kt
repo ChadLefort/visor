@@ -236,12 +236,14 @@ class FrameSetup private constructor(
 object Pin {
   private val HEX = "0123456789abcdef".toCharArray()
 
-  fun fingerprint(der: ByteArray): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(der)
-    val out = CharArray(digest.size * 2)
-    for (i in digest.indices) {
-      out[i * 2] = HEX[(digest[i].toInt() shr 4) and 0xf]
-      out[i * 2 + 1] = HEX[digest[i].toInt() and 0xf]
+  fun fingerprint(der: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(der))
+
+  /** Bytes as lowercase hex digits. */
+  fun hex(bytes: ByteArray): String {
+    val out = CharArray(bytes.size * 2)
+    for (i in bytes.indices) {
+      out[i * 2] = HEX[(bytes[i].toInt() shr 4) and 0xf]
+      out[i * 2 + 1] = HEX[bytes[i].toInt() and 0xf]
     }
     return String(out)
   }

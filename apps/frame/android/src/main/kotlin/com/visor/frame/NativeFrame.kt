@@ -25,6 +25,7 @@ import com.visor.frame.logic.Quick
 import com.visor.frame.logic.Schedule
 import com.visor.frame.logic.ShowTimer
 import com.visor.frame.logic.VoiceGate
+import com.visor.frame.net.AppBuild
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.FrameStream
 import com.visor.frame.net.Scheduler
@@ -46,8 +47,11 @@ import com.visor.frame.ui.CardDeps
 import com.visor.frame.ui.Fades
 import com.visor.frame.ui.onLayer
 import com.visor.frame.ui.Ui
+import com.visor.frame.ui.UpdateCard
 import com.visor.frame.ui.VoiceScreen
 import com.visor.frame.ui.visorHostOf
+import com.visor.frame.update.UpdateStep
+import com.visor.frame.update.Updater
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -78,8 +82,9 @@ class NativeFrame(
   private val ui = Ui(activity)
   val store = Store()
   private val formats = Formats(is24 = android.text.format.DateFormat.is24HourFormat(activity))
+  private val build = appBuild(activity)
   private val api: VisorApi? = if (origin != null && pin != null) {
-    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), appVersion(activity)))
+    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), build))
   } else null
   private val actions: Actions? = api?.let { Actions(it, store, io) }
   private val gate = VoiceGate()
@@ -142,7 +147,41 @@ class NativeFrame(
         if (it is Connection.Live) showing?.resend()
       },
       onRing = ::ringHeard,
+      onUpdate = ::updateHeard,
     )
+  }
+
+  /** Visor's updates of the app, made the first time one comes; nothing of it runs before. */
+  private var updater: Updater? = null
+  private var updateCard: UpdateCard? = null
+
+  /** What the update card says, for the instrumented tests; null while it's hidden. */
+  val updateText: String? get() = updateCard?.takeIf { it.showing }?.text
+
+  private fun updateHeard(data: String) {
+    val client = api ?: return
+    val current = updater ?: Updater(activity, client, ::showUpdate).also { updater = it }
+    current.offer(data)
+  }
+
+  private fun showUpdate(step: UpdateStep?) {
+    val card = updateCard ?: UpdateCard(ui, ::openSecurity).also {
+      root.addView(it.view, FrameLayout.LayoutParams(-1, -1))
+      updateCard = it
+    }
+    card.show(step)
+  }
+
+  /** Android's Security settings, where Android 6 keeps Unknown sources, or Settings itself. */
+  private fun openSecurity() {
+    for (action in listOf(Settings.ACTION_SECURITY_SETTINGS, Settings.ACTION_SETTINGS)) {
+      try {
+        activity.startActivity(Intent(action))
+        return
+      } catch (e: RuntimeException) {
+        // No such screen on this frame; try the next.
+      }
+    }
   }
 
   private val showing: Showing? = api?.let { client ->
@@ -159,9 +198,14 @@ class NativeFrame(
     }
   }
 
-  /** The app's version, as Android has it from the build, for Visor's Settings. */
-  private fun appVersion(activity: Activity): String? = try {
-    activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+  /**
+   * The app's version, version code and signing certificate, as Android has them installed, for
+   * Visor's Settings and its updates. One call, as the client is made.
+   */
+  @Suppress("DEPRECATION")
+  private fun appBuild(activity: Activity): AppBuild? = try {
+    val info = activity.packageManager.getPackageInfo(activity.packageName, android.content.pm.PackageManager.GET_SIGNATURES)
+    AppBuild(info.versionName, info.versionCode, info.signatures?.firstOrNull()?.let { Pin.fingerprint(it.toByteArray()) })
   } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
     null
   }
@@ -195,7 +239,7 @@ class NativeFrame(
   /** What the quick controls ask of the frame: the night clock now, a reload, and what it says of itself. */
   private val quickHost = object : QuickHost {
     override val visorHost = visorHostOf(origin)
-    override val appVersion = appVersion(activity)
+    override val appVersion = build?.version
 
     override fun nightNow() {
       store.set(Key.NIGHT_NOW, true)
@@ -361,6 +405,7 @@ class NativeFrame(
 
   fun destroy() {
     stop()
+    updater?.stop()
     if (CameraHosts.host === cameras) CameraHosts.host = null
     voice.stop()
     main.removeCallbacksAndMessages(null)
