@@ -74,6 +74,32 @@ ignorePatterns = [
 "react-doctor/no-autofocus" = "off"
 # The lists it flags are short, so a Set or Map buys nothing.
 "react-doctor/js-set-map-lookups" = "off"
+# A value worked out once at load is frozen for the server's life. Scripts and tests are off below.
+"react-doctor/no-impure-call-at-module-scope" = "warn"
+# The lists are short, and 164 two-step chains read plainer than the reduce each would become.
+"react-doctor/js-combine-iterations" = "off"
+# Its four hooks hand out a small store whose callers read all of it.
+"react-doctor/zustand-no-whole-store-destructure" = "off"
+# Matching the wanted channels with every() is the comparison; a length check first changes it.
+"react-doctor/js-length-check-first" = "off"
+# Its one hit is a build script reading a config three times, once per build environment.
+"react-doctor/js-cache-property-access" = "off"
+# A map then filter(Boolean) over a few lines reads plainer than a flatMap returning [] for blanks.
+"react-doctor/js-flatmap-filter" = "off"
+# These don't fire under Bun's lint with the 0.9 plugin, even on a file written to trip them, so
+# turning them on would enforce nothing. The standalone `react-doctor` scan still reports them.
+# Its hits: copies spread from Maps and NodeLists, which need the copy.
+"react-doctor/js-tosorted-immutable" = "off"
+# Its hits: small components that share a file with the one that uses them.
+"react-doctor/no-multi-comp" = "off"
+# Its hits: browser tests seeding persistedStore, which versions and validates what it keeps.
+"react-doctor/client-localstorage-no-version" = "off"
+# Its hits: the agent's tools, which are the product; each checks the owner or the sandbox first.
+"react-doctor/agent-tool-capability-risk" = "off"
+# Its hit: the migrator running the migrations that ship with the app.
+"react-doctor/raw-sql-injection-risk" = "off"
+# Its hit: the recovery page's own check that a resumed page is safe.
+"react-doctor/url-prefilled-privileged-action" = "off"
 "react/rules-of-hooks" = "error"
 "react/exhaustive-deps" = "error"
 "react/static-components" = "error"
@@ -206,6 +232,23 @@ files = [
 [lint.overrides.rules]
 "react-doctor/async-await-in-loop" = "off"
 "react-doctor/server-sequential-independent-await" = "off"
+
+# Scripts and tests run once and exit, so a value taken when they load is the one they want.
+[[lint.overrides]]
+files = [
+  "**/*.test.{ts,tsx}",
+  "**/*.fixture.{ts,tsx}",
+  "**/*.bench.ts",
+  "**/*.e2e.ts",
+  "**/*.visual.ts",
+  "**/*.browser.ts",
+  "apps/app/src/build/**",
+  "apps/frame/dev.ts",
+  "tooling/**",
+]
+
+[lint.overrides.rules]
+"react-doctor/no-impure-call-at-module-scope" = "off"
 
 # The whole editor package loads lazily, so its imports are already split from the app.
 [[lint.overrides]]
