@@ -5,7 +5,10 @@ import fallow from '../.fallowrc.jsonc';
 
 const root = join(import.meta.dir, '..');
 
-const surface: { file: string; exports: string[] }[] = fallow.ignoreExports;
+// The packages' entries; the app's are duplicate names kept on purpose.
+const surface: { file: string; exports: string[] }[] = fallow.ignoreExports.filter(
+  ({ file }: { file: string }) => file.startsWith('packages/'),
+);
 
 /** Whether `source` exports `name`, by declaration or in an export list. */
 const exportsName = (source: string, name: string) =>
