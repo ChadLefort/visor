@@ -49,6 +49,14 @@ App Management and Full Disk Access offer **Show Visor in Finder**. It selects t
 
 **Allow notifications** asks macOS for access. If you denied it, it opens Notifications settings. **Request access** under Local Network starts a short network browse so macOS can ask.
 
+### Local Network
+
+The backend needs Local Network access to reach anything at an address on your network, like your linked instances, Home Assistant, Beszel and Immich. Services on the internet don't need it. macOS asks once, the first time Visor reaches something on your network.
+
+macOS gives a process the permissions of the app responsible for it. Visor starts the backend through a small part of the app itself, which stays with the backend for as long as it runs. So the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and System Settings lists it as Visor. That part has no window or Dock icon, and it stops when the backend stops.
+
+If you denied access, linked instances show as away and local services don't answer, while the internet still works. Open System Settings, Privacy & Security, Local Network, turn Visor on, then choose **Check again** here. If the switch is on but has no effect, as after an update of an ad hoc signed build, turn it off and on again, then choose **Restart Backend** from the Visor menu.
+
 ### What the checks can confirm
 
 macOS only reports the notifications answer directly. Opening the section, returning to Visor or choosing **Check again** tests what Visor can check. A row says **Confirmed** only after a successful test.

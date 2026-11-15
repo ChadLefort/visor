@@ -15,6 +15,8 @@ Start with the backend's log. A running backend writes `~/.config/visor/backend.
 
 **A variable you added to your shell profile isn't in Visor.** Quitting the app leaves the backend running. When the Mac app starts the backend again, it starts it with the environment it last read and reads your shell afterwards. Choose **Stop Backend** or **Restart Backend** from the Visor menu, or **Restart backend** in Settings, Background. A backend you stop or restart from the app reads your shell fresh. If Settings, Background says Visor couldn't read your shell, fix your shell profile first. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
 
+**Linked instances show as away, or Home Assistant or Beszel don't answer, while the internet works.** macOS isn't letting Visor reach your local network. In System Settings, Privacy & Security, Local Network, turn Visor on. If it's on and the trouble began after you quit and reopened Visor, choose **Restart Backend** from the Visor menu once. A backend that an older Visor or a checkout started doesn't have Visor's access. See [Local Network](/docs/settings/desktop/#local-network).
+
 **macOS asks for permissions again after every update.** macOS sees each ad hoc signed build as a new app, so your approvals stay with the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update). A build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
 
 ## Signing in
