@@ -88,7 +88,7 @@ Nothing that `bun run check` rejects should reach a commit. `bun install` instal
 | A merge commit (`pre-merge-commit`) | The whole of `bun run check` on the merged result                                            |
 | A pull request, or a push to `main` | CI: `check`, the tests a change reaches, the browser tests and, when Android changed, Kotlin |
 
-The hooks are quiet when the check passes, bar what it skipped on this machine (the desktop typecheck without Electrobun's SDK) and a health score close to its floor, and print everything when it fails. `bun run check` takes about 20 seconds. Its limits:
+`bun run check` ([`tooling/check.ts`](../../tooling/check.ts)) runs each part in turn, and every part even after one fails. A part that passes prints one line; one that fails prints its own output and the script that runs it alone. The hooks are quiet when the check passes, bar what it skipped on this machine (the desktop typecheck without Electrobun's SDK) and a health score close to its floor, and print the check's report when it fails. `bun run check` takes about 20 seconds. Its limits:
 
 - It checks the working tree, not the index, so a partly staged commit is checked with its unstaged changes.
 - Git runs no commit hook for `git cherry-pick`, `git revert` or `git rebase`, and a fast-forward makes no commit. A merge stopped on conflicts ends with `git commit`, which runs `pre-commit`. `--no-verify` skips either hook.

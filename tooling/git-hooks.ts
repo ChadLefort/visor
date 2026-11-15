@@ -7,8 +7,8 @@ const MARKER = 'Installed by tooling/git-hooks.ts';
 const MARKERS = [MARKER, 'Installed by src/build/git-hooks.ts'];
 
 // A Git GUI may run hooks without the shell's PATH, so it falls back to where Bun installs itself.
-// The whole of `bun run check` runs on the working tree, quiet when it passes and with everything
-// it printed when it fails.
+// The whole of `bun run check` runs on the working tree, quiet when it passes and with its report
+// when it fails.
 const gate = (before: string) => `#!/bin/sh
 # ${MARKER} on bun install.
 set -e
@@ -22,7 +22,7 @@ if ! "$bun" run check >"$log" 2>&1; then
   exit 1
 fi
 # What it skipped on this machine, and a health score close to its floor, still show.
-grep -E 'skipped:|^Health score' "$log" || true
+grep -E 'skipped:|above the floor' "$log" || true
 `;
 
 /** The hooks Visor installs, by name. */
