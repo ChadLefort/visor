@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { FrameCamerasSchema } from './frame-camera';
 import { FRAME_ICON_NAMES } from './frame-icon-names';
+import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
 
 /**
  * The frame: a wall photo frame (Android 6, WebView 106, 1280 by 800) that shows photos while idle,
@@ -41,6 +42,8 @@ export const FRAME_ROUTES = {
   cameraSession: '/camera/sessions/:session',
   cameraEvents: '/camera/sessions/:session/events',
   cameraCandidates: '/camera/sessions/:session/candidates',
+  update: '/update',
+  updateApk: '/update/apk',
 } as const;
 
 export type FrameRoute = keyof typeof FRAME_ROUTES;
@@ -1102,6 +1105,11 @@ export const FrameDeviceSchema = z.object({
   model: z.optional(text),
   /** Its app's version, from `FRAME_APP_HEADER` on its stream. */
   app: z.optional(text),
+  /** Its app's version code and signing certificate, from `FRAME_BUILD_HEADER` and `FRAME_SIGNER_HEADER`. */
+  build: z.optional(z.int()),
+  signer: z.optional(text),
+  /** The last update Visor sent it, and where that stands. */
+  update: z.optional(FrameUpdateStatusSchema),
   /** Whether it has a stream open now. */
   online: z.boolean(),
   /** The screen it said it shows, while online: `idle`, `night` or a tab's id. */
@@ -1132,6 +1140,8 @@ export const FrameSettingsViewSchema = z.object({
   /** Whether LAN sharing is on, which the frame needs. */
   lan: z.boolean(),
   layout: FrameLayoutSchema,
+  /** The frame app's APK Visor holds to send to frames, if the owner gave it one. */
+  app: z.optional(FrameAppSchema),
 });
 
 export type FrameSettingsView = z.infer<typeof FrameSettingsViewSchema>;

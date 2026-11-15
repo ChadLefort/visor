@@ -8,8 +8,8 @@ describe('frame presence', () => {
 
     expect(presence.of('a')).toEqual({ online: false });
 
-    const first = presence.open('a', '2.0.2');
-    const second = presence.open('a', undefined);
+    const first = presence.open('a', { app: '2.0.2' });
+    const second = presence.open('a');
 
     presence.show('a', 'home');
     expect(presence.of('a')).toEqual({ online: true, app: '2.0.2', showing: 'home' });
@@ -22,5 +22,21 @@ describe('frame presence', () => {
     // A frame that isn't streaming can't claim a screen.
     presence.show('a', 'weather');
     expect(presence.of('a')).toEqual({ online: false, app: '2.0.2' });
+  });
+
+  test('a frame’s build and signer come with its version, and a new stream replaces them', () => {
+    const presence = createFramePresence();
+    const signer = 'a'.repeat(64);
+
+    presence.open('a', { app: '2.0.2', build: 20002, signer })();
+    expect(presence.of('a')).toEqual({ online: false, app: '2.0.2', build: 20002, signer });
+
+    // The web version says nothing of its app: what the native one said stays.
+    presence.open('a');
+    expect(presence.of('a')).toEqual({ online: true, app: '2.0.2', build: 20002, signer });
+
+    // An app that says its version but not its build no longer claims the old build.
+    presence.open('a', { app: '2.1.0' });
+    expect(presence.of('a')).toEqual({ online: true, app: '2.1.0' });
   });
 });

@@ -14,6 +14,12 @@ import {
   FrameSetupSchema,
   type FrameToday,
 } from '@visor/shared/frame';
+import {
+  FRAME_APK_MAX_BYTES,
+  FRAME_BUILD_HEADER,
+  FRAME_SIGNER_HEADER,
+  FRAME_UPDATE_EVENT,
+} from '@visor/shared/frame-update';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -855,5 +861,231 @@ describe('the frame API', () => {
 
     expect(card.steps).toEqual(steps);
     expect(other.steps).toBeUndefined();
+  });
+});
+
+describe('updating the frame app', () => {
+  // A real APK, com.visor.frame 7, and another app signed with the same key (see apk.test.ts).
+  const FIXTURES = join(import.meta.dir, 'apk-fixtures');
+  const SIGNER = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
+
+  const apk = (name: string) => Bun.file(join(FIXTURES, name)).arrayBuffer();
+
+  const upload = (f: Started, cookie: string, body: BodyInit) =>
+    f.request('/api/frame-settings/app', {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/vnd.android.package-archive' },
+      body,
+    });
+
+  const view = async (f: Started, owner: string) =>
+    (await (await f.request('/api/frame-settings', { headers: { cookie: owner } })).json()) as {
+      app?: { versionCode: number; signer: string; sha256: string };
+      devices: { id: string; build?: number; update?: { state: string; reason?: string } }[];
+    };
+
+  // A frame's stream as the native app opens it, saying its build and signer.
+  const stream = (f: Started, cookie: string, build: number, signer = SIGNER) =>
+    f.request('/api/frame/stream', {
+      headers: {
+        cookie,
+        [FRAME_APP_HEADER]: '0.0.5',
+        [FRAME_BUILD_HEADER]: String(build),
+        [FRAME_SIGNER_HEADER]: signer,
+      },
+    });
+
+  // The stream's events until one named `name` comes, as its data.
+  const nextEvent = async (response: Response, name: string) => {
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+
+    while (reader) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      text += decoder.decode(value, { stream: true });
+
+      for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g))
+        if (event === name) {
+          await reader.cancel();
+
+          return JSON.parse(data) as unknown;
+        }
+    }
+
+    return undefined;
+  };
+
+  test('takes only the frame’s own APK from the signed-in owner, and keeps it', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const { cookie } = await pair(f, owner);
+
+    expect((await upload(f, '', await apk('frame.apk'))).status).toBe(401);
+    // The frame's cookie is no owner's session.
+    expect((await upload(f, cookie, await apk('frame.apk'))).status).toBe(401);
+    expect((await view(f, owner)).app).toBeUndefined();
+
+    const saved = await upload(f, owner, await apk('frame.apk'));
+
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).app).toMatchObject({
+      versionCode: 7,
+      versionName: '0.0.7',
+      signer: SIGNER,
+    });
+
+    const other = await upload(f, owner, await apk('other.apk'));
+
+    expect(other.status).toBe(400);
+    expect((await other.json()).error).toContain('com.example.lantern');
+
+    const text = await upload(f, owner, 'not an apk at all, only words in a file');
+
+    expect(text.status).toBe(400);
+    expect((await view(f, owner)).app).toMatchObject({ versionCode: 7, signer: SIGNER });
+  });
+
+  test('refuses an upload larger than any frame app without holding it', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        if (sent++ > FRAME_APK_MAX_BYTES / chunk.length) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+
+    const response = await upload(f, owner, body);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain('64 MB');
+    expect((await view(f, owner)).app).toBeUndefined();
+  });
+
+  test('gives the APK only to a paired frame', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const { cookie, device } = await pair(f, owner);
+
+    expect((await f.request('/api/frame/update/apk', { headers: { cookie } })).status).toBe(404);
+    await upload(f, owner, await apk('frame.apk'));
+
+    const download = await f.request('/api/frame/update/apk', { headers: { cookie } });
+
+    expect(download.status).toBe(200);
+    expect(download.headers.get('content-type')).toBe('application/vnd.android.package-archive');
+    expect(download.headers.get('cache-control')).toBe('no-store');
+    expect(new Uint8Array(await download.arrayBuffer())).toEqual(
+      new Uint8Array(await apk('frame.apk')),
+    );
+
+    // Not the owner's browser, nobody, or a frame that's been revoked.
+    expect((await f.request('/api/frame/update/apk', { headers: { cookie: owner } })).status).toBe(
+      403,
+    );
+    expect((await f.request('/api/frame/update/apk')).status).toBe(401);
+    await f.request(`/api/frame-settings/devices/${device.id}`, {
+      method: 'DELETE',
+      headers: { cookie: owner },
+    });
+    expect((await f.request('/api/frame/update/apk', { headers: { cookie } })).status).toBe(401);
+  });
+
+  test('sends one frame the update, hears how it went, and sees it come back updated', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const { cookie, device } = await pair(f, owner);
+
+    const send = (body: object = {}) =>
+      f.request(`/api/frame-settings/devices/${device.id}/update`, {
+        ...json(body),
+        headers: { 'content-type': 'application/json', cookie: owner },
+      });
+
+    await upload(f, owner, await apk('frame.apk'));
+    // Offline, it can't hear the update.
+    expect((await send()).status).toBe(400);
+
+    const open = await stream(f, cookie, 5);
+    const pushed = nextEvent(open, FRAME_UPDATE_EVENT);
+
+    expect((await send()).status).toBe(200);
+    expect(await pushed).toEqual({
+      versionCode: 7,
+      versionName: '0.0.7',
+      size: (await apk('frame.apk')).byteLength,
+      sha256: new Bun.CryptoHasher('sha256').update(await apk('frame.apk')).digest('hex'),
+      reinstall: false,
+    });
+
+    const report = (body: object) =>
+      f.request('/api/frame/update', {
+        ...json(body),
+        headers: { 'content-type': 'application/json', cookie },
+      });
+
+    expect((await report({ versionCode: 7, state: 'waiting' })).status).toBe(200);
+    // A report of another version isn't this update's.
+    await report({ versionCode: 9, state: 'failed', reason: 'Not this one' });
+    expect((await view(f, owner)).devices[0]?.update).toMatchObject({ state: 'waiting' });
+    // The owner's browser has nothing to report.
+    expect(
+      (
+        await f.request('/api/frame/update', {
+          ...json({ versionCode: 7, state: 'failed' }),
+          headers: { 'content-type': 'application/json', cookie: owner },
+        })
+      ).status,
+    ).toBe(403);
+
+    const back = await stream(f, cookie, 7);
+
+    expect((await view(f, owner)).devices[0]).toMatchObject({
+      build: 7,
+      update: { state: 'installed' },
+    });
+    await back.body?.cancel();
+
+    // Now the frame runs it: only a reinstall sends it again.
+    const again = await stream(f, cookie, 7);
+
+    expect((await send()).status).toBe(400);
+    expect((await send({ reinstall: true })).status).toBe(200);
+    await again.body?.cancel();
+  });
+
+  test('refuses an APK signed by another key, or older than the frame’s app', async () => {
+    const f = await start();
+    const owner = await f.signIn();
+    const { cookie, device } = await pair(f, owner);
+
+    const send = () =>
+      f.request(`/api/frame-settings/devices/${device.id}/update`, {
+        ...json({ reinstall: true }),
+        headers: { 'content-type': 'application/json', cookie: owner },
+      });
+
+    await upload(f, owner, await apk('frame.apk'));
+
+    const other = await stream(f, cookie, 5, 'b'.repeat(64));
+    const refused = await send();
+
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toContain('signed with the same key');
+    await other.body?.cancel();
+
+    const newer = await stream(f, cookie, 9);
+    const older = await send();
+
+    expect(older.status).toBe(400);
+    expect((await older.json()).error).toContain('older');
+    await newer.body?.cancel();
   });
 });
