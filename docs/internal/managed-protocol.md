@@ -8,7 +8,7 @@
 
 Failures return `{"ok":false,"error":"…"}` and exit 1. `exec` streams the child process output instead.
 
-Every request names its repository: `sourceRepo` for `provider`, `services`, `prepare` and `doctor`, `workspace` for the rest. visor picks the provider for that repository, and the app never does. Each visor lists providers that claim repositories, tried in order, and a generic one for the rest. This repository's visor has only the generic provider, named `personal`; a [visor of your own](../../packages/cli-shared/README.md#building-your-own-visor) can add providers that claim the repositories it knows. `provider` says which one visor picked.
+Every request names its repository: `sourceRepo` for `provider`, `services`, `prepare` and `doctor`, `workspace` for the rest. visor picks the provider for that repository, and the app never does. Each visor lists providers that claim repositories, tried in order, and a generic one for the rest. This repository's visor has only the generic provider, named `generic`; a [visor of your own](../../packages/cli-shared/README.md#building-your-own-visor) can add providers that claim the repositories it knows. `provider` says which one visor picked.
 
 Which of these a CLI can do at all, beside the managed protocol every visor answers, is its [capabilities](cli.md#capabilities).
 

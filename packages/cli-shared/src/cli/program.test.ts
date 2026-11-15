@@ -60,7 +60,7 @@ it('registers shared command groups and nested worktree help', async () => {
 });
 
 it('keeps completions available with a broken config but refuses configured commands', async () => {
-  const config = join(home, '.config', 'visor', 'personal');
+  const config = join(home, '.config', 'visor', 'default');
 
   await mkdir(config, { recursive: true });
   await writeFile(join(config, 'config.json'), '{broken');
@@ -82,7 +82,7 @@ it('answers the capabilities probe', async () => {
   expect(probe.code).toBe(0);
   expect(readCliCapabilities(JSON.parse(probe.stdout))).toEqual({
     status: 'ready',
-    cli: { id: 'personal', name: 'Visor', version: expect.any(String) },
+    cli: { id: 'default', name: 'Visor', version: expect.any(String) },
     capabilities: ['workspaces', 'environment-check'],
     others: [],
   });

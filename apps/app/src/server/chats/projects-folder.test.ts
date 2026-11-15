@@ -36,7 +36,7 @@ const oldProfile = async () => {
 
 // visor claims one repository with a provider of its own, and the rest with its generic one.
 const repositoryProvider = async (path: string) =>
-  path.endsWith('/claimed') ? { id: 'outside', generic: false } : { id: 'personal', generic: true };
+  path.endsWith('/claimed') ? { id: 'outside', generic: false } : { id: 'generic', generic: true };
 
 const open = (root: string, settings: ReturnType<typeof createMemorySettings>) =>
   openFixtureApplication({

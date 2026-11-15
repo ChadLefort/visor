@@ -71,7 +71,7 @@ const { proxyDirectory } = await import('../proxy/proxy');
 const folders: string[] = [];
 
 const provider: ManagedProvider = {
-  name: 'personal',
+  name: 'generic',
   container: 'devcontainer',
   launches: () => [],
   services: [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],

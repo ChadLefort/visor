@@ -67,7 +67,7 @@ const DEFAULT_IDS = DEFAULT_WORKFLOW.stages.map((each) => each.id);
 
 const defaultPrompts = () => DEFAULT_IDS.map((id) => stageInstructions(id, DEFAULT_WORKFLOW));
 
-test('the default workflow names no team, project key or private command', () => {
+test('the default workflow names no particular project, ticket key or command', () => {
   const prompts = [
     ...defaultPrompts(),
     kickoffPrompt(

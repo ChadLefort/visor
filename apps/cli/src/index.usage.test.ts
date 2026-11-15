@@ -68,9 +68,9 @@ beforeEach(() => {
   );
 
   // Copilot reads its org and allowance from visor's own config, which a fixture provides.
-  mkdirSync(join(home, 'visor', 'personal'), { recursive: true });
+  mkdirSync(join(home, 'visor', 'default'), { recursive: true });
   writeFileSync(
-    join(home, 'visor', 'personal', 'config.json'),
+    join(home, 'visor', 'default', 'config.json'),
     JSON.stringify({ ai_usage: { copilot_credits: { org: 'fixture-org', limit: 12000 } } }),
   );
 
@@ -238,7 +238,7 @@ it('rejects an already aborted query before accessing credentials', () => {
 // A family switched off answers before any login or network is touched, so this runs offline.
 it('reads its config.json in JSON mode and leaves out what it switches off', () => {
   writeFileSync(
-    join(home, 'visor', 'personal', 'config.json'),
+    join(home, 'visor', 'default', 'config.json'),
     JSON.stringify({ ai_usage: { copilot: false } }),
   );
 

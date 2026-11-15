@@ -30,7 +30,7 @@ const cliName = (answer: CliCapabilities) => {
 
   if (name) return name;
 
-  return id === 'personal' ? 'Visor' : `${id[0]?.toUpperCase() ?? ''}${id.slice(1)}`;
+  return id === 'default' ? 'Visor' : `${id[0]?.toUpperCase() ?? ''}${id.slice(1)}`;
 };
 
 // A home folder reads as ~, as a shell shows it.

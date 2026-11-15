@@ -92,7 +92,7 @@ describe('managedClient', () => {
 });
 
 describe('in-process managed commands', () => {
-  const provider = { name: 'personal', services: [], launches: () => [] };
+  const provider = { name: 'generic', services: [], launches: () => [] };
 
   it("answers with the CLI's provider for the request's repository", async () => {
     const client = managedClient({

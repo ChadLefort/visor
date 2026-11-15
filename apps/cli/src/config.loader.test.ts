@@ -14,7 +14,7 @@ const originalEnv = { ...process.env };
 
 let tempDir: string;
 
-const file = (name: string) => join(tempDir, 'visor', 'personal', name);
+const file = (name: string) => join(tempDir, 'visor', 'default', name);
 
 beforeAll(async () => {
   tempDir = await mkdtemp(join(tmpdir(), 'visor-config-test-'));
@@ -22,8 +22,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await rm(join(tempDir, 'visor', 'personal'), { recursive: true, force: true });
-  mkdirSync(join(tempDir, 'visor', 'personal'), { recursive: true });
+  await rm(join(tempDir, 'visor', 'default'), { recursive: true, force: true });
+  mkdirSync(join(tempDir, 'visor', 'default'), { recursive: true });
 });
 
 afterAll(async () => {

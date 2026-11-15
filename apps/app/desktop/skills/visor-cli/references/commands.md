@@ -1,6 +1,6 @@
 # Commands
 
-`visor` keeps its config and history in `~/.config/visor/personal/`.
+`visor` keeps its config and history in `~/.config/visor/default/`.
 
 ## Manage prepared workspace services
 

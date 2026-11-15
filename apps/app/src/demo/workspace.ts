@@ -217,7 +217,7 @@ export const createDemoRepository = async (path: string) => {
 
 /** The demo's visor manages every repository with its generic provider, and no checkout's is asked. */
 export const demoRepositoryProvider: RepositoryProvider = async () => ({
-  id: 'personal',
+  id: 'generic',
   generic: true,
 });
 

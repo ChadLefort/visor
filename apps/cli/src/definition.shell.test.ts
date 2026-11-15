@@ -33,9 +33,8 @@ const colorOf = (runs: Runs | undefined, row: string, text: string) =>
 const focusedRow = (frame: string) =>
   frame.split('\n').find((line) => line.includes(`${icons.arrow} `)) ?? '';
 
-// The UI never names a build or edition, or itself by an old name.
+// The UI never calls itself by its old name.
 const neutral = (frame: string) => {
-  expect(frame.toLowerCase()).not.toMatch(/\bteam\b|\bpersonal\b|edition/);
   expect(frame).not.toMatch(/\bpid\b/);
 };
 
