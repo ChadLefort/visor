@@ -29,7 +29,7 @@ A to-do's details offer three explicit actions, each using what Visor already ha
 
 ## Use the calendar
 
-![Calendar's month view for March 2036, with today's release check, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
+![Calendar's month view for March 2036, with today's hourly triage run, release go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
 
 Calendar shows:
 

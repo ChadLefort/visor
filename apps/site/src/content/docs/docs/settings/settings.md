@@ -157,7 +157,7 @@ A stage's `id` is what work in flight and its agent call it by: lowercase letter
 
 ## Models
 
-![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for and Custom model IDs](../../../../assets/screenshots/settings-models.webp)
+![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
 Settings, Models chooses the default model and thinking level for new tasks and chats, fast mode, and how long conversations stay in the provider's cache. Signing in to providers, unavailable models and fast mode are covered in [model providers](/docs/connect/models/).
 
