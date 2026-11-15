@@ -301,6 +301,9 @@
   "rules": {
     // tooling/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.
     "boundary-violation": "off",
+    // No rule packs: the lint lanes and tooling/package-boundaries.ts hold the banned imports and
+    // calls, so Fallow's policy check has nothing to run.
+    "policy-violation": "off",
   },
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.
