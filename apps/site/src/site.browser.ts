@@ -90,6 +90,25 @@ test('loads without script errors and hydrates the hero at once', async ({ page,
   expect(errors).toEqual([]);
 });
 
+// The section links only scroll this page, so a phone drops them; Docs is the one way off it.
+test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await openSite();
+
+    const docs = page.locator('.nav').getByRole('link', { name: 'Docs' });
+
+    await expect(docs).toBeVisible();
+    await expect(page.locator('.nav').getByRole('link', { name: 'Features' })).toBeHidden();
+    expect((await docs.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+  }
+});
+
 test('animates only the scene in the middle of the screen', async ({ page, openSite }) => {
   // The scenes' clocks run on animation frames, which the test moves on itself.
   await page.clock.install();
