@@ -1,6 +1,22 @@
 import { expect, it } from 'bun:test';
 
-import { ownChild } from './process';
+import { ownChild, runChild } from './process';
+
+it("answers a child's output, or fails with its end and its name", async () => {
+  const options = { cwd: import.meta.dir, env: process.env };
+
+  expect(await runChild('Echo', [process.execPath, '-e', 'console.log("hello")'], options)).toBe(
+    'hello\n',
+  );
+
+  const failing = runChild(
+    'The probe',
+    [process.execPath, '-e', 'console.log("out"); console.error("err"); process.exit(3)'],
+    options,
+  );
+
+  await expect(failing).rejects.toThrow('The probe failed:\nout\nerr');
+});
 
 it('awaits a child that needs SIGKILL and makes stop idempotent', async () => {
   const child = Bun.spawn(

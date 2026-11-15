@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 
 import { root } from './build';
 import { type Kind, measured, type Metric } from './metrics';
-import { ownChild } from './process';
+import { runChild } from './process';
 
 /** The line the frame's bench prints once it has timed everything. */
 export const TIMINGS_LINE = 'frame timings: ';
@@ -57,7 +57,8 @@ export const frameMetrics = (output: string): Metric[] => {
 export const measureFrame = async (): Promise<Metric[]> => {
   const chrome = chromeExecutable();
 
-  const child = Bun.spawn(
+  const output = await runChild(
+    "The frame's bench",
     [
       process.execPath,
       'run',
@@ -66,28 +67,8 @@ export const measureFrame = async (): Promise<Metric[]> => {
       'bench',
       ...(chrome === undefined ? [] : ['--chrome', chrome]),
     ],
-    {
-      cwd: root,
-      env: { ...process.env, NO_COLOR: '1' },
-      stdout: 'pipe',
-      stderr: 'pipe',
-      detached: true,
-    },
+    { cwd: root, env: { ...process.env, NO_COLOR: '1' } },
   );
 
-  const stop = ownChild(child);
-
-  try {
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    if (code !== 0) throw new Error(`The frame's bench failed:\n${(stdout + stderr).slice(-4000)}`);
-
-    return frameMetrics(stdout);
-  } finally {
-    await stop();
-  }
+  return frameMetrics(output);
 };
