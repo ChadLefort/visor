@@ -7,6 +7,7 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
+import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.PhotosView
 import com.visor.frame.ui.VacuumMapView
 import org.json.JSONArray
@@ -111,6 +112,19 @@ class VacuumTest {
     assertEquals("clean_zone", call.substringBefore("{"))
     val zone = JSONObject(call.substring(call.indexOf("{"))).getJSONArray("zone")
     listOf(4.0, 3.0, 14.0, 9.0).forEachIndexed { i, cell -> assertEquals("zone $zone", cell, zone.getDouble(i), 0.5) }
+  }
+
+  @Test
+  fun itsButtonsKeepTheirSidesWhenTheThemeChanges() {
+    tapDescribed("Doretta settings")
+    waitFor("Doretta's screen") { text("Upkeep") != null && text("Pick all") != null }
+    fun sides() = onMain { listOf("Upkeep", "Pick all", "Clear").map { label -> checkNotNull(text(label)).let { it.paddingLeft to it.paddingRight } } }
+    val before = sides()
+    assertTrue("sides $before", before.all { (left, right) -> left > 0 && right > 0 })
+    Fake.theme("github-light")
+    val light = Tokens.parse(Fake.section("theme").getJSONObject("tokens").getString("text")) ?: 0
+    waitFor("the light theme's text") { text("Upkeep")?.currentTextColor == light }
+    assertEquals(before, sides())
   }
 
   @Test

@@ -452,22 +452,17 @@ class VacuumDetail(
 
   init {
     view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
-    upkeep.pad(ui, 20f, 0f)
     header.end.addView(upkeep, ui.linear(ui.wrap(), ui.touch(48f)))
     upkeep.setOnClickListener { id?.let(onUpkeep) }
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
     headingRow.addView(roomsTitle, ui.linear(0, ui.wrap(), 1f))
-    drawToggle.pad(ui, 20f, 0f)
     headingRow.addView(drawToggle, ui.linear(ui.wrap(), ui.touch(48f)))
     main.addView(headingRow, ui.linear(ui.match(), ui.wrap()))
     main.addView(rooms, ui.linear(ui.match(), ui.wrap()))
     main.addView(mapView, ui.linear(ui.match(), 0, 1f))
     pickRow.addView(picked, ui.linear(0, ui.wrap(), 1f))
-    for (button in listOf(pickAll, clear)) {
-      button.pad(ui, 20f, 0f)
-      pickRow.addView(button, ui.linear(ui.wrap(), ui.touch(48f)))
-    }
+    for (button in listOf(pickAll, clear)) pickRow.addView(button, ui.linear(ui.wrap(), ui.touch(48f)))
     main.addView(pickRow, ui.linear(ui.match(), ui.wrap()))
     main.addView(hero, ui.linear(ui.match(), 0, 1f))
     routines.addView(routineGrid, ui.linear(ui.match(), ui.wrap()))
