@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Markdown, TicketDescription } from './Markdown';
+import { CURSOR_MARK } from './stream-cursor';
 
 it('renders GFM headings, tables, task lists, code and links', () => {
   const html = renderToStaticMarkup(
@@ -216,23 +217,26 @@ it('hides an empty trailing list item while streaming', () => {
   const html = renderToStaticMarkup(<Markdown streaming text={'- one\n- '} />);
 
   expect(html.match(/<li>/g)).toHaveLength(1);
-  expect(html).toContain('<li><span class="stream-word">one</span></li>');
+  expect(html).toContain('<li>one</li>');
 });
 
-it('gives each word of a streaming reply a span of its own, and leaves code and settled text whole', () => {
-  const streaming = renderToStaticMarkup(
-    <Markdown streaming text={'Take the **cake** to `chamber 19` now'} />,
+it("draws a streaming reply's cursor where its mark is, after code rather than in it", () => {
+  const cursor = '<span class="stream-cursor" aria-hidden="true"></span>';
+
+  const text = renderToStaticMarkup(
+    <Markdown streaming text={`Take the **cake${CURSOR_MARK}** to`} />,
   );
 
-  // Every word fades in by itself, inside emphasis too; the spaces between stay plain text.
-  expect(streaming).toContain(
-    '<span class="stream-word">Take</span> <span class="stream-word">the</span> <strong><span class="stream-word">cake</span></strong>',
+  const code = renderToStaticMarkup(
+    <Markdown streaming text={`Go to \`chamber 19${CURSOR_MARK}\``} />,
   );
-  expect(streaming).toContain('chamber 19</code>');
-  expect(streaming).not.toContain('<span class="stream-word">chamber');
 
-  // A reply that has finished is the text alone.
-  expect(renderToStaticMarkup(<Markdown text="Take the cake" />)).toContain('<p>Take the cake</p>');
+  expect(text).toContain(`<p>Take the <strong>cake${cursor}</strong> to</p>`);
+  expect(code).toContain(`chamber 19</code>${cursor}`);
+  // The plain text alone, with nothing in a span of its own.
+  expect(renderToStaticMarkup(<Markdown streaming text="Take the cake" />)).toContain(
+    '<p>Take the cake</p>',
+  );
 });
 
 it('reads a leading rule as Markdown, gives headings no ids and drops tel links', () => {

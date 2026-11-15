@@ -1,9 +1,9 @@
 // At any indentation, since a fence inside a list item is still a fence.
 const FENCE = /^(\s*)(`{3,}|~{3,})/;
 
-type Fence = { marker: string; indent: number };
+export type Fence = { marker: string; indent: number };
 
-const fenceAt = (line: string): Fence | undefined => {
+export const fenceAt = (line: string): Fence | undefined => {
   const match = FENCE.exec(line);
 
   return match ? { marker: match[2] ?? '', indent: match[1]?.length ?? 0 } : undefined;
@@ -11,7 +11,7 @@ const fenceAt = (line: string): Fence | undefined => {
 
 // A fence closes on a line of only its own character, at least as long as the one that opened it
 // and indented less than four spaces past it; further in, it's text inside the block.
-const closes = (line: string, fence: Fence) => {
+export const closes = (line: string, fence: Fence) => {
   const closer = fenceAt(line);
 
   if (!closer || line.trim() !== closer.marker) return false;

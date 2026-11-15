@@ -94,7 +94,7 @@ test('a thinking model shows a quiet label that the reply takes the place of', a
   const thinking = await replyPlace(page);
 
   await page.evaluate(`window.replyStreams('The Enrichment Center reminds you')`);
-  await expect(main(page).locator('.stream-reply .markdown-body')).not.toBeEmpty();
+  await expect(main(page).locator('.message-partial .markdown-body')).not.toBeEmpty();
   await expect(working).toHaveCount(0);
   // Visor's mark and heading stay put as the reply starts, so its words begin under them.
   expect(thinking.avatar).toBeDefined();
