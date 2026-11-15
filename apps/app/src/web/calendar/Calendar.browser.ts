@@ -410,6 +410,61 @@ for (const mobile of [false, true])
     }
   });
 
+// Every event in the first day's list, to the pixel.
+const dayBoxes = (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...(document.querySelector('.calendar-agenda-day')?.querySelectorAll(':scope > ul > li') ??
+        []),
+    ].map((row) => {
+      const { left, top, width, height } = row.getBoundingClientRect();
+
+      return [left, top, width, height].map(Math.round);
+    }),
+  );
+
+// Row by row, to within a pixel, as a subpixel edge can round either way.
+const expectRowsAt = (rows: number[][], expected: number[][]) => {
+  expect(rows).toHaveLength(expected.length);
+  rows.forEach((row, index) =>
+    row.forEach((side, at) =>
+      expect(Math.abs(side - (expected[index]?.[at] ?? Number.NaN))).toBeLessThanOrEqual(1),
+    ),
+  );
+};
+
+const firstDayItems = (page: Page) =>
+  page.locator('.calendar-agenda-day').first().locator('.calendar-agenda-item');
+
+for (const mobile of [false, true])
+  test(`coming back, ${mobile ? 'the phone agenda' : 'the day panel'} holds a bone as tall as each event it listed last time`, async ({
+    page,
+    openCalendar,
+  }) => {
+    await openCalendar({ mobile, busy: true });
+    await expect(firstDayItems(page).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const shown = await dayBoxes(page);
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+    try {
+      await openCalendar({ mobile, busy: true, held });
+      await expect(page.locator('.calendar-agenda [aria-busy="true"]').first()).toBeAttached();
+
+      const loading = await dayBoxes(page);
+
+      release();
+      await expect(firstDayItems(page).first()).toBeVisible();
+      await expect(page.locator('.calendar-agenda [aria-busy]')).toHaveCount(0);
+      expect(shown.length).toBeGreaterThan(1);
+      expectRowsAt(loading, shown);
+      expectRowsAt(await dayBoxes(page), loading);
+    } finally {
+      release();
+    }
+  });
+
 const AxTreeSchema = z.object({
   nodes: z.array(
     z.object({
