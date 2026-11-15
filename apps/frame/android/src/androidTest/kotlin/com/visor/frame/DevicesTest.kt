@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class DevicesTest {
-  private val cards = listOf("cover.living_blinds", "cover.pigs_desk", "cover.garage", "lock.front_door", "fan.bedroom", "switch.fan")
+  private val cards = listOf("cover.living_blinds", "cover.study_desk", "cover.garage", "lock.front_door", "fan.bedroom", "switch.fan")
 
   @Before
   fun pair() {
@@ -77,7 +77,7 @@ class DevicesTest {
     for (name in listOf("Living room blinds", "Front door", "Bedroom fan", "Garage door", "Ceiling fan")) {
       waitFor("$name's arrow") { described("$name settings") != null }
     }
-    assertNull(Device.onMain { described("Pig's Desk settings") })
+    assertNull(Device.onMain { described("Study Desk settings") })
     waitFor("the fan's speed") { text("Speed 2 of 4") != null }
     shoot("cards")
     tapDescribed("Speed 4")

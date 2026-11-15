@@ -5,7 +5,7 @@ import { cameraVariant } from '@visor/shared/frame-cards';
 
 import { cameraLabel, lastEvent, parseRing } from './ring';
 
-const DOOR = 'camera.front_door_doorbell';
+const DOOR = 'camera.front_gate_doorbell';
 
 const layoutWith = (
   card: Partial<FrameLayout['tabs'][number]['pages'][number]['cards'][number]>,
@@ -34,14 +34,14 @@ describe('doorbell rings', () => {
   });
 
   test("names a camera by its card's title and icon, else Home Assistant's name and video", () => {
-    const cameras = [{ id: DOOR, name: 'Front Door Doorbell' }];
+    const cameras = [{ id: DOOR, name: 'Front Gate Doorbell' }];
 
     expect(cameraLabel(DOOR, layoutWith({ title: 'Porch', icon: 'bell' }), cameras)).toEqual({
       title: 'Porch',
       icon: 'bell',
     });
     expect(cameraLabel(DOOR, layoutWith({}), cameras)).toEqual({
-      title: 'Front Door Doorbell',
+      title: 'Front Gate Doorbell',
       icon: 'video',
     });
     expect(cameraLabel(DOOR, layoutWith({}), undefined).title).toBe('Front door');

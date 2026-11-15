@@ -64,7 +64,7 @@ it("shows the owner's pages, or a room's cards from every page packed from the t
           {
             id: 'door',
             kind: 'camera',
-            entity: 'camera.front_door_doorbell',
+            entity: 'camera.front_gate_doorbell',
             x: 4,
             y: 1,
             w: 4,
@@ -76,7 +76,7 @@ it("shows the owner's pages, or a room's cards from every page packed from the t
   };
 
   const porch = [
-    { id: 'camera.front_door_doorbell', name: 'Front Door Doorbell', area: 'outside' },
+    { id: 'camera.front_gate_doorbell', name: 'Front Gate Doorbell', area: 'outside' },
   ];
 
   expect(

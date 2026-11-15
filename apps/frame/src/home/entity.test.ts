@@ -29,7 +29,7 @@ it('says each kind of entity the way its tile does', () => {
   expect(stateText(byId('media.kitchen'))).toBe('Playing, Morning playlist');
   expect(stateText({ ...byId('light.porch'), state: 'unavailable' })).toBe('Unavailable');
   expect(stateText(byId('climate.thermostat'))).toBe('Idle, cool at 71°');
-  expect(stateText(byId('cover.pigs_desk'))).toBe('Closed');
+  expect(stateText(byId('cover.study_desk'))).toBe('Closed');
 });
 
 it('unlocks a locked lock and locks any other', () => {
@@ -60,10 +60,10 @@ it('says how long a state has lasted, then since when once it passes an hour', (
 
   expect(lastedSince(coffee, 'on', NOW)).toBe('On for 12 m');
   expect(lastedSince(coffee, 'unavailable', NOW)).toBeUndefined();
-  expect(lastedSince(sheetEntity('person.chad'), 'home', NOW)).toMatch(/^Home since 3:00\sPM$/);
+  expect(lastedSince(sheetEntity('person.resident'), 'home', NOW)).toMatch(/^Home since 3:00\sPM$/);
   expect(lastedSince({ ...coffee, since: undefined }, 'on', NOW)).toBeUndefined();
-  expect(stateText({ ...sheetEntity('person.chad'), state: 'not_home' })).toBe('Away');
-  expect(stateText({ ...sheetEntity('person.chad'), state: 'Work' })).toBe('Work');
+  expect(stateText({ ...sheetEntity('person.resident'), state: 'not_home' })).toBe('Away');
+  expect(stateText({ ...sheetEntity('person.resident'), state: 'Work' })).toBe('Work');
 });
 
 it('says a switch draws kilowatts from a thousand watts', () => {
@@ -87,6 +87,6 @@ it("asks an alarm's code to disarm, and to arm only when it wants one then", () 
 it('opens a sheet for the smaller kinds and the covers that ask first', () => {
   expect(hasSheet(sheetEntity('alarm.home'))).toBe(true);
   expect(hasSheet(byId('cover.garage'))).toBe(true);
-  expect(hasSheet(byId('cover.pigs_desk'))).toBe(false);
+  expect(hasSheet(byId('cover.study_desk'))).toBe(false);
   expect(hasSheet(byId('light.porch'))).toBe(false);
 });

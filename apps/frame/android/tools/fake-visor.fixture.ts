@@ -157,23 +157,23 @@ const photos = new Map<string, Buffer>();
 type Entity = { id: string; [field: string]: unknown };
 
 /**
- * The owner's real Home Assistant, as their frame shows it: the thermostat idle in cool mode with
- * its fan modes and Honeywell presets, the office lights at 28%, Pig's Desk (a template cover
- * that can stop, by its real id, beside the fixture's desk that the default Home pins), the
- * office's temperature and humidity sensor, and Doretta, their Roborock, with its routines,
- * cleaning settings and rooms, and the smaller kinds with sheets. What the web frame's fixture already has (by id, or by
- * name) is kept and only brought in line.
+ * A full Home Assistant, as a frame shows it: the thermostat idle in cool mode with its fan modes
+ * and hold presets, the office lights at 28%, Study Desk (a template cover that can stop, by its
+ * own id, beside the fixture's desk that the default Home pins), the office's temperature and
+ * humidity sensor, and Scooter, a Roborock, with its routines, cleaning settings and rooms, and
+ * the smaller kinds with sheets. What the web frame's fixture already has (by id, or by name) is
+ * kept and only brought in line.
  */
-const ownerHome = (home: { areas: { id: string; name: string }[]; entities: Entity[] }) => {
+const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entity[] }) => {
   const areas = [
     { id: 'home', name: 'Home' },
     { id: 'office', name: 'Office' },
-    { id: 'pantry', name: 'Pantry' },
+    { id: 'studio', name: 'Studio' },
   ].filter((area) => !home.areas.some((known) => known.id === area.id));
 
   const added: Entity[] = [
     {
-      id: 'light.office_lights_template',
+      id: 'light.office_lights_group',
       kind: 'light',
       name: 'Office lights',
       area: 'office',
@@ -182,37 +182,37 @@ const ownerHome = (home: { areas: { id: string; name: string }[]; entities: Enti
       sensitive: false,
     },
     {
-      id: 'cover.pigs_desk_custom',
+      id: 'cover.study_desk_custom',
       kind: 'cover',
-      name: "Pig's Desk",
+      name: 'Study Desk',
       area: 'office',
       state: 'closed',
       sensitive: false,
       canStop: true,
     },
     {
-      id: 'sensor.office_temp_sensor_temperature',
+      id: 'sensor.office_multisensor_temperature',
       kind: 'sensor',
-      name: 'Office Temp Sensor Temperature',
+      name: 'Office Multisensor Temperature',
       area: 'office',
       state: '72.5',
       unit: '°F',
       sensitive: false,
     },
     {
-      id: 'sensor.office_temp_sensor_humidity',
+      id: 'sensor.office_multisensor_humidity',
       kind: 'sensor',
-      name: 'Office Temp Sensor Humidity',
+      name: 'Office Multisensor Humidity',
       area: 'office',
       state: '48.2',
       unit: '%',
       sensitive: false,
     },
     {
-      id: 'vacuum.roborock_qrevo_edge_series',
+      id: 'vacuum.roborock_s8_maxv_ultra',
       kind: 'vacuum',
-      name: 'Doretta',
-      area: 'pantry',
+      name: 'Scooter',
+      area: 'studio',
       state: 'docked',
       sensitive: false,
       battery: 100,
@@ -222,26 +222,26 @@ const ownerHome = (home: { areas: { id: string; name: string }[]; entities: Enti
       mapVersion: 'map-1',
       rooms: [
         { id: 'bathroom', name: 'Bathroom' },
-        { id: 'front_door', name: 'Foyer' },
+        { id: 'front_door', name: 'Entry' },
         { id: 'kitchen', name: 'Kitchen' },
-        { id: 'laundry_room', name: 'Laundry Room' },
+        { id: 'utility_room', name: 'Utility Room' },
         { id: 'living_room', name: 'Living Room' },
         { id: 'office', name: 'Office' },
-        { id: 'pantry', name: 'Pantry' },
+        { id: 'studio', name: 'Studio' },
       ],
       routines: [
-        { id: 'button.doretta_after_meals', name: 'After Meals', icon: 'utensils' },
-        { id: 'button.doretta_poopy_scoopy', name: 'Poopy Scoopy', icon: 'cat' },
+        { id: 'button.scooter_after_lunch', name: 'After Lunch', icon: 'utensils' },
+        { id: 'button.scooter_feeding_area', name: 'Feeding Area', icon: 'cat' },
       ],
       choices: [
         {
-          id: 'select.pantry_doretta_cleaning_mode',
+          id: 'select.studio_scooter_cleaning_mode',
           name: 'Cleaning mode',
           option: 'vac_and_mop',
           options: ['vacuum', 'vac_and_mop', 'mop', 'custom', 'smart_mode'],
         },
         {
-          id: 'select.roborock_qrevo_edge_series_mop_mode',
+          id: 'select.roborock_s8_maxv_ultra_mop_mode',
           name: 'Mop mode',
           option: 'standard',
           options: ['standard', 'deep', 'deep_plus', 'fast', 'smart_mode', 'custom'],
@@ -255,8 +255,8 @@ const ownerHome = (home: { areas: { id: string; name: string }[]; entities: Enti
       !home.entities.some(
         (known) =>
           known.id === entity.id ||
-          // The owner's desk by its real id too: the fixture's, which the default Home pins, stays.
-          (known.name === entity.name && entity.id !== 'cover.pigs_desk_custom'),
+          // This desk by its own id too: the fixture's, which the default Home pins, stays.
+          (known.name === entity.name && entity.id !== 'cover.study_desk_custom'),
       ),
   );
 
@@ -268,7 +268,7 @@ const ownerHome = (home: { areas: { id: string; name: string }[]; entities: Enti
         entity.id === 'climate.thermostat'
           ? {
               ...entity,
-              // The owner's thermostat is in their Home area.
+              // This thermostat is in the Home area.
               area: 'home',
               state: 'cool',
               hvacAction: 'idle',
@@ -293,11 +293,11 @@ let inner: FrameServer = startFrameServer({ dist, paired: false });
 
 const seed = () => {
   inner.push('weather', fixtureForecast());
-  inner.push('home', ownerHome(inner.section('home') as Parameters<typeof ownerHome>[0]));
+  inner.push('home', fullHome(inner.section('home') as Parameters<typeof fullHome>[0]));
 
-  // The owner's doorbell, as Home Assistant names it.
+  // The doorbell, as Home Assistant names it.
   inner.push('cameras', [
-    { id: 'camera.front_door_doorbell', name: 'Front Door Doorbell', area: 'home' },
+    { id: 'camera.front_gate_doorbell', name: 'Front Gate Doorbell', area: 'home' },
   ]);
 
   // The office sensor's day, as the living room's.
@@ -306,13 +306,13 @@ const seed = () => {
   if (history)
     inner.push('history', {
       ...history,
-      'sensor.office_temp_sensor_temperature': history['sensor.living_temperature'],
-      'sensor.office_temp_sensor_humidity': history['sensor.living_humidity'],
+      'sensor.office_multisensor_temperature': history['sensor.living_temperature'],
+      'sensor.office_multisensor_humidity': history['sensor.living_humidity'],
     });
 };
 
-/** The owner's Home tab on their frame, which the frame's tests measure. */
-const ownerLayout = (scale = 'standard', h = 2) => ({
+/** A full Home tab, which the frame's tests measure. */
+const homeLayout = (scale = 'standard', h = 2) => ({
   scale,
   photoFit: 'fit',
   tabs: [
@@ -335,17 +335,17 @@ const ownerLayout = (scale = 'standard', h = 2) => ({
             {
               id: 'lights',
               kind: 'entity',
-              entity: 'light.office_lights_template',
+              entity: 'light.office_lights_group',
               x: 6,
               y: 1,
               w: 5,
               h,
             },
-            { id: 'desk', kind: 'entity', entity: 'cover.pigs_desk_custom', x: 11, y: 1, w: 5, h },
+            { id: 'desk', kind: 'entity', entity: 'cover.study_desk_custom', x: 11, y: 1, w: 5, h },
             {
               id: 'camera',
               kind: 'camera',
-              entity: 'camera.front_door_doorbell',
+              entity: 'camera.front_gate_doorbell',
               x: 6,
               y: 1 + h,
               w: 5,
@@ -354,7 +354,7 @@ const ownerLayout = (scale = 'standard', h = 2) => ({
             {
               id: 'temperature',
               kind: 'entity',
-              entity: 'sensor.office_temp_sensor_temperature',
+              entity: 'sensor.office_multisensor_temperature',
               x: 11,
               y: 1 + h,
               w: 5,
@@ -363,7 +363,7 @@ const ownerLayout = (scale = 'standard', h = 2) => ({
             {
               id: 'humidity',
               kind: 'entity',
-              entity: 'sensor.office_temp_sensor_humidity',
+              entity: 'sensor.office_multisensor_humidity',
               x: 11,
               y: 1 + h * 2,
               w: 5,
@@ -466,8 +466,8 @@ const control = Bun.serve({
         if (body.name) inner.push(body.name, body.data);
 
         break;
-      case '/owner-layout':
-        inner.push('layout', ownerLayout(body.scale, body.h));
+      case '/home-layout':
+        inner.push('layout', homeLayout(body.scale, body.h));
         break;
       case '/theme':
         inner.push('theme', fixtureTheme((body.theme ?? 'one-dark') as 'one-dark'));

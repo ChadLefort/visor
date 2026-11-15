@@ -235,7 +235,7 @@ class LogicTest {
     assertEquals("On for 12 m", Entities.lastedSince(coffee, "on", now, formats))
     assertNull(Entities.lastedSince(coffee, "unavailable", now, formats))
     assertNull(Entities.lastedSince(coffee.copy(since = null), "on", now, formats))
-    val chad = Entity("person.chad", EntityKind.PERSON, "Chad", null, "home", false, since = now - 150 * Instants.MINUTE)
+    val chad = Entity("person.resident", EntityKind.PERSON, "Chad", null, "home", false, since = now - 150 * Instants.MINUTE)
     assertEquals("Home since 5:12 AM", Entities.lastedSince(chad, "home", now, formats))
     assertEquals("Away", Entities.stateText(chad, "not_home"))
     assertEquals("Work", Entities.stateText(chad, "Work"))

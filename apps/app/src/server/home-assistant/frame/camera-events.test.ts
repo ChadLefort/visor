@@ -18,7 +18,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const OLD_RING = iso(NOW - 3_600_000);
 const OLD_MOTION = iso(NOW - 600_000);
 
-// The owner's Nest doorbell: a camera and its two event entities on one device, and a garage
+// A Nest doorbell: a camera and its two event entities on one device, and a garage
 // camera on another, with a chime of its own.
 const HOME = {
   // The doorbell's device is in the porch; the garage camera is in the garage itself.
@@ -28,19 +28,19 @@ const HOME = {
   ],
   devices: [{ id: 'nest', area_id: 'porch' }, { id: 'garage' }],
   entities: [
-    { entity_id: 'camera.front_door_doorbell', device_id: 'nest' },
-    { entity_id: 'event.front_door_doorbell_chime', device_id: 'nest' },
-    { entity_id: 'event.front_door_doorbell_motion', device_id: 'nest' },
+    { entity_id: 'camera.front_gate_doorbell', device_id: 'nest' },
+    { entity_id: 'event.front_gate_doorbell_chime', device_id: 'nest' },
+    { entity_id: 'event.front_gate_doorbell_motion', device_id: 'nest' },
     { entity_id: 'camera.garage', device_id: 'garage', area_id: 'garage' },
     { entity_id: 'event.garage_chime', device_id: 'garage' },
   ],
   states: {
-    'camera.front_door_doorbell': { s: 'streaming', a: { friendly_name: 'Front Door Doorbell' } },
-    'event.front_door_doorbell_chime': {
+    'camera.front_gate_doorbell': { s: 'streaming', a: { friendly_name: 'Front Gate Doorbell' } },
+    'event.front_gate_doorbell_chime': {
       s: OLD_RING,
       a: { device_class: 'doorbell', event_types: ['doorbell_chime'] },
     },
-    'event.front_door_doorbell_motion': {
+    'event.front_gate_doorbell_motion': {
       s: OLD_MOTION,
       a: { device_class: 'motion', event_types: ['camera_motion', 'camera_person'] },
     },
@@ -50,7 +50,7 @@ const HOME = {
 } satisfies FakeHomeOptions;
 
 const CARDS = [
-  { entity: 'camera.front_door_doorbell', ring: true },
+  { entity: 'camera.front_gate_doorbell', ring: true },
   { entity: 'camera.garage', ring: false },
 ];
 
@@ -90,8 +90,8 @@ test('names each camera card with its area, last ring and motion, from its own d
   await f.ready();
   expect(await f.events.snapshot()).toEqual([
     {
-      id: 'camera.front_door_doorbell',
-      name: 'Front Door Doorbell',
+      id: 'camera.front_gate_doorbell',
+      name: 'Front Gate Doorbell',
       // Its device's area, the camera having none of its own.
       area: 'porch',
       ring: OLD_RING,
@@ -110,16 +110,16 @@ test('rings once for a fresh press, then not again for 30 seconds', async () => 
   // The chime's state already there when Visor connected is history, not a ring.
   expect(f.rings).toEqual([]);
 
-  f.home.change('event.front_door_doorbell_chime', iso(NOW - 1000));
+  f.home.change('event.front_gate_doorbell_chime', iso(NOW - 1000));
   await eventually(() => f.rings.length === 1);
-  expect(f.rings).toEqual([{ camera: 'camera.front_door_doorbell', at: iso(NOW - 1000) }]);
+  expect(f.rings).toEqual([{ camera: 'camera.front_gate_doorbell', at: iso(NOW - 1000) }]);
 
   f.later(10_000);
-  f.home.change('event.front_door_doorbell_chime', iso(NOW + 9000));
+  f.home.change('event.front_gate_doorbell_chime', iso(NOW + 9000));
   f.later(25_000);
-  f.home.change('event.front_door_doorbell_chime', iso(NOW + 34_000));
+  f.home.change('event.front_gate_doorbell_chime', iso(NOW + 34_000));
   await eventually(() => f.rings.length === 2);
-  expect(f.rings[1]).toEqual({ camera: 'camera.front_door_doorbell', at: iso(NOW + 34_000) });
+  expect(f.rings[1]).toEqual({ camera: 'camera.front_gate_doorbell', at: iso(NOW + 34_000) });
 });
 
 test("doesn't ring for a card that turned it off, an old press, or a reconnect", async () => {
@@ -128,11 +128,11 @@ test("doesn't ring for a card that turned it off, an old press, or a reconnect",
   f.listen();
   await f.ready();
 
-  const late = changeHeard(f.live, 'event.front_door_doorbell_chime');
+  const late = changeHeard(f.live, 'event.front_gate_doorbell_chime');
 
   f.home.change('event.garage_chime', iso(NOW - 1000));
   // Heard late, after Home Assistant was away a while.
-  f.home.change('event.front_door_doorbell_chime', iso(NOW - 120_000));
+  f.home.change('event.front_gate_doorbell_chime', iso(NOW - 120_000));
   await late;
 
   // Home Assistant restarts and sends every state again.
@@ -143,9 +143,9 @@ test("doesn't ring for a card that turned it off, an old press, or a reconnect",
   await f.ready();
 
   // A fresh press after all that rings, and is the only ring.
-  const press = { camera: 'camera.front_door_doorbell', at: iso(NOW - 500) };
+  const press = { camera: 'camera.front_gate_doorbell', at: iso(NOW - 500) };
 
-  f.home.change('event.front_door_doorbell_chime', press.at);
+  f.home.change('event.front_gate_doorbell_chime', press.at);
   await eventually(() => f.rings.length > 0);
   expect(f.rings).toEqual([press]);
 });
@@ -161,7 +161,7 @@ test('says the cameras changed on motion, not on unrelated entities', async () =
 
   f.home.change('camera.garage', 'recording');
   await eventually(() => heard === 1);
-  f.home.change('event.front_door_doorbell_motion', iso(NOW));
+  f.home.change('event.front_gate_doorbell_motion', iso(NOW));
   await eventually(() => heard === 2);
   expect((await f.events.snapshot())[0]?.motion).toBe(iso(NOW));
 });
@@ -171,22 +171,22 @@ test('quiets a doorbell for an hour, and says so in the cameras section', async 
 
   f.listen();
   await f.ready();
-  f.events.quiet('camera.front_door_doorbell', true);
+  f.events.quiet('camera.front_gate_doorbell', true);
   expect((await f.events.snapshot())[0]?.quiet).toBe(iso(NOW + 3_600_000));
 
   // The press is checked against the quiet hour as it's heard, before this resolves.
-  const quieted = changeHeard(f.live, 'event.front_door_doorbell_chime');
+  const quieted = changeHeard(f.live, 'event.front_gate_doorbell_chime');
 
-  f.home.change('event.front_door_doorbell_chime', iso(NOW - 1000));
+  f.home.change('event.front_gate_doorbell_chime', iso(NOW - 1000));
   await quieted;
 
   // Ended by hand, it rings again, and only for the press after; the garage, never quieted, says
   // nothing of it.
-  const press = { camera: 'camera.front_door_doorbell', at: iso(NOW + 39_000) };
+  const press = { camera: 'camera.front_gate_doorbell', at: iso(NOW + 39_000) };
 
-  f.events.quiet('camera.front_door_doorbell', false);
+  f.events.quiet('camera.front_gate_doorbell', false);
   f.later(40_000);
-  f.home.change('event.front_door_doorbell_chime', press.at);
+  f.home.change('event.front_gate_doorbell_chime', press.at);
   await eventually(() => f.rings.length > 0);
   expect(f.rings).toEqual([press]);
 
@@ -210,14 +210,14 @@ test("reads today's rings and motion from the event entities' history, newest fi
   const since = NOW - 8 * 3_600_000;
 
   const f = fixture({
-    'event.front_door_doorbell_chime': [
+    'event.front_gate_doorbell_chime': [
       // Fired yesterday, so not today's; then twice today, the second written twice.
       { s: iso(since - 60_000), lu: (since - 60_000) / 1000 },
       { s: iso(NOW - 7_200_000), lu: (NOW - 7_200_000) / 1000 },
       { s: iso(NOW - 600_000), lu: (NOW - 600_000) / 1000 },
       { s: iso(NOW - 600_000), lu: (NOW - 590_000) / 1000 },
     ],
-    'event.front_door_doorbell_motion': [
+    'event.front_gate_doorbell_motion': [
       { s: 'unknown', lu: since / 1000 },
       { s: iso(NOW - 300_000), lu: (NOW - 300_000) / 1000 },
     ],
@@ -225,7 +225,7 @@ test("reads today's rings and motion from the event entities' history, newest fi
 
   f.events.subscribe(() => {});
   await f.ready();
-  expect(await f.events.today('camera.front_door_doorbell', since)).toEqual({
+  expect(await f.events.today('camera.front_gate_doorbell', since)).toEqual({
     events: [
       { kind: 'motion', at: iso(NOW - 300_000) },
       { kind: 'ring', at: iso(NOW - 600_000) },

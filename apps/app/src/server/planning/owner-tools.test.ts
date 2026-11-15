@@ -73,16 +73,16 @@ test('a voice request adds a to-do the app and the frame show', async () => {
   const { todos, tool } = await fixture();
 
   const result = await tool('todo_add').execute(
-    { title: 'Buy cat litter', dueAt: '2026-11-13T17:00:00-06:00', timeZone: 'America/Chicago' },
+    { title: 'Buy dish soap', dueAt: '2026-11-13T17:00:00-06:00', timeZone: 'America/Chicago' },
     voiceChat,
     context,
   );
 
   const [todo] = await todos.listTodos();
 
-  expect(todo).toMatchObject({ title: 'Buy cat litter', notes: '', timeZone: 'America/Chicago' });
+  expect(todo).toMatchObject({ title: 'Buy dish soap', notes: '', timeZone: 'America/Chicago' });
   expect(Date.parse(todo?.dueAt ?? '')).toBe(Date.parse('2026-11-13T17:00:00-06:00'));
-  expect(text(result)).toContain('Buy cat litter');
+  expect(text(result)).toContain('Buy dish soap');
 });
 
 test('a to-do is marked done by the id the list gives', async () => {

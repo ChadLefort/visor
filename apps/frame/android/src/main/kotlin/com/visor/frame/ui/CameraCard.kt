@@ -79,7 +79,7 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   }
 
   companion object {
-    /** "camera.front_door_doorbell" said as "Front door doorbell". */
+    /** "camera.front_gate_doorbell" said as "Front gate doorbell". */
     fun cameraName(entity: String?) = Entities.humanize(entity?.substringAfter('.') ?: "Camera")
   }
 }

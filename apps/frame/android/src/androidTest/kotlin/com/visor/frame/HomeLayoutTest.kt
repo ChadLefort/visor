@@ -21,15 +21,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The owner's Home tab exactly as on their frame (`ownerLayout` in the fake Visor: area chips on,
- * the thermostat 6 by 9, Office lights, Pig's Desk, the doorbell and the office sensor), laid out
- * by the app itself and measured on screen: every header the same, every small card's control the
- * same distance under it, the cover's squares and every glyph their size. At the standard scale
- * with 2 and 3 high cards, and at compact and large. Each look's screenshot and numbers go to
+ * A full Home tab (`homeLayout` in the fake Visor: area chips on, the thermostat 6 by 9, Office
+ * lights, Study Desk, the doorbell and the office sensor), laid out by the app itself and measured
+ * on screen: every header the same, every small card's control the same distance under it, the
+ * cover's squares and every glyph their size. At the standard scale with 2 and 3 high cards, and
+ * at compact and large. Each look's screenshot and numbers go to
  * /sdcard/Download/visor-contact-sheets, which tools/device-test.sh pulls.
  */
 @RunWith(AndroidJUnit4::class)
-class OwnerLayoutTest {
+class HomeLayoutTest {
   private val density get() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
 
   @Before
@@ -55,8 +55,8 @@ class OwnerLayoutTest {
 
   @Test
   fun packsTheOfficeRoom() {
-    Fake.ownerLayout("standard", 2)
-    waitFor("the owner's cards") { Device.described("Pig's Desk")?.isShown == true }
+    Fake.homeLayout("standard", 2)
+    waitFor("the home's cards") { Device.described("Study Desk")?.isShown == true }
     Device.tapDescribed("Office")
     Device.settle()
     val lines = mutableListOf("standard, Office picked")
@@ -71,10 +71,10 @@ class OwnerLayoutTest {
         .toList()
       for ((card, rect) in cards) lines += "${card.entity}: cell ${card.x},${card.y} ${card.w}x${card.h}, on screen ${rect.toShortString()}"
       val expected = listOf(
-        "light.office_lights_template" to (0 to 1),
-        "cover.pigs_desk_custom" to (5 to 1),
-        "sensor.office_temp_sensor_temperature" to (10 to 1),
-        "sensor.office_temp_sensor_humidity" to (0 to 3),
+        "light.office_lights_group" to (0 to 1),
+        "cover.study_desk_custom" to (5 to 1),
+        "sensor.office_multisensor_temperature" to (10 to 1),
+        "sensor.office_multisensor_humidity" to (0 to 3),
       )
       val got = cards.map { (card, _) -> card.entity to (card.x to card.y) }
       if (got != expected) problems += "packed $got, not $expected"
@@ -87,7 +87,7 @@ class OwnerLayoutTest {
       if (first != null && second != null && (second.left != first.left || second.top - first.bottom != 16)) problems += "the second row isn't under the first"
       if (cards.any { (card, _) -> card.w != 5 || card.h != 2 }) problems += "packed cards changed size"
     }
-    save("owner-office", lines)
+    save("home-office", lines)
     if (problems.isNotEmpty()) fail(problems.joinToString("\n") + "\n\n" + lines.joinToString("\n"))
   }
 
@@ -102,8 +102,8 @@ class OwnerLayoutTest {
   private fun views(root: View): List<View> = listOf(root) + ((root as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } } ?: emptyList())
 
   private fun measure(scale: String, factor: Float, h: Int) {
-    Fake.ownerLayout(scale, h)
-    waitFor("the owner's cards") { Device.described("Pig's Desk")?.isShown == true && Device.views(Device.rootView()).any { it is com.visor.frame.ui.GraphView && it.isShown } }
+    Fake.homeLayout(scale, h)
+    waitFor("the home's cards") { Device.described("Study Desk")?.isShown == true && Device.views(Device.rootView()).any { it is com.visor.frame.ui.GraphView && it.isShown } }
     Device.settle()
     val lines = mutableListOf("$scale, small cards 5 by $h")
     val problems = mutableListOf<String>()
@@ -218,7 +218,7 @@ class OwnerLayoutTest {
       lines += "box fills: thermostat $thermostat, temperature $temperature"
       if (!agree(last)) fail("The thermostat's box $thermostat isn't the temperature's blue $temperature")
     }
-    save("owner-$scale-$h", lines)
+    save("home-$scale-$h", lines)
     if (problems.isNotEmpty()) fail(problems.joinToString("\n") + "\n\n" + lines.joinToString("\n"))
   }
 
@@ -239,7 +239,7 @@ class OwnerLayoutTest {
   }
 
   /**
-   * The thermostat's dial against the web's on the owner's frame, each measured from the header's
+   * The thermostat's dial against the web's on this layout, each measured from the header's
    * bottom: the arc's top 62 px under it, the number's glyphs 206 to 289, the steps' centres 391.5,
    * the footer's words 541 to 551. Within 3 px, as the two draw text with their own font engines.
    */
@@ -278,7 +278,7 @@ class OwnerLayoutTest {
   /** The screen and the numbers, beside the contact sheets. */
   private fun save(name: String, lines: List<String>) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "owner").apply { mkdirs() }
+    val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "home").apply { mkdirs() }
     instrumentation.uiAutomation.takeScreenshot()?.let { shot ->
       FileOutputStream(File(folder, "$name.png")).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

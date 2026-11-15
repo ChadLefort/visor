@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// A Roborock like the owner's: routines as buttons, mop settings as selects, its battery on its own
+// A Roborock: routines as buttons, mop settings as selects, its battery on its own
 // sensor, and its rooms mapped to Home Assistant's areas.
 const VACUUM = 'vacuum.robot';
 
@@ -22,10 +22,10 @@ const HOME = {
   areas: [
     { area_id: 'kitchen', name: 'Kitchen' },
     { area_id: 'living_room', name: 'Living Room' },
-    { area_id: 'pantry', name: 'Pantry' },
+    { area_id: 'studio', name: 'Studio' },
   ],
   devices: [
-    { id: 'dev-robot', area_id: 'pantry', name: 'Robot', identifiers: [['roborock', 'abc']] },
+    { id: 'dev-robot', area_id: 'studio', name: 'Robot', identifiers: [['roborock', 'abc']] },
     // Roborock's custom map integration draws the map from a device of its own, the same robot.
     { id: 'dev-map', name: 'Robot', identifiers: [['roborock', 'abc']] },
   ],
@@ -38,7 +38,7 @@ const HOME = {
         vacuum: { area_mapping: { living_room: ['0_13'], kitchen: ['0_12'], gone: ['0_99'] } },
       },
     },
-    { entity_id: 'button.robot_after_meals', device_id: 'dev-robot', entity_category: null },
+    { entity_id: 'button.robot_after_lunch', device_id: 'dev-robot', entity_category: null },
     {
       entity_id: 'button.robot_reset_filter',
       device_id: 'dev-robot',
@@ -66,9 +66,9 @@ const HOME = {
         fan_speed_list: ['quiet', 'balanced', 'turbo'],
       },
     },
-    'button.robot_after_meals': {
+    'button.robot_after_lunch': {
       s: 'unknown',
-      a: { friendly_name: 'Robot After Meals', icon: 'mdi:silverware-fork-knife' },
+      a: { friendly_name: 'Robot After Lunch', icon: 'mdi:silverware-fork-knife' },
     },
     'button.robot_reset_filter': { s: 'unknown', a: { friendly_name: 'Robot Reset filter' } },
     'select.robot_mop_mode': {
@@ -163,7 +163,7 @@ test("a vacuum's card has its battery, suction, mapped rooms, routines and choic
       id: VACUUM,
       kind: 'vacuum',
       name: 'Robot',
-      area: 'pantry',
+      area: 'studio',
       state: 'docked',
       sensitive: false,
       battery: 87,
@@ -175,7 +175,7 @@ test("a vacuum's card has its battery, suction, mapped rooms, routines and choic
         { id: 'kitchen', name: 'Kitchen' },
         { id: 'living_room', name: 'Living Room' },
       ],
-      routines: [{ id: 'button.robot_after_meals', name: 'After Meals', icon: 'utensils' }],
+      routines: [{ id: 'button.robot_after_lunch', name: 'After Lunch', icon: 'utensils' }],
       choices: [
         {
           id: 'select.robot_mop_mode',
@@ -207,7 +207,7 @@ test('a vacuum cleans the rooms, presses the routines and sets the choices its c
   await frame.call({
     entity: VACUUM,
     service: 'press',
-    data: { part: 'button.robot_after_meals' },
+    data: { part: 'button.robot_after_lunch' },
   });
   await frame.call({
     entity: VACUUM,
@@ -223,7 +223,7 @@ test('a vacuum cleans the rooms, presses the routines and sets the choices its c
       data: { entity_id: VACUUM, cleaning_area_id: ['kitchen'] },
     },
     { domain: 'vacuum', service: 'set_fan_speed', data: { entity_id: VACUUM, fan_speed: 'turbo' } },
-    { domain: 'button', service: 'press', data: { entity_id: 'button.robot_after_meals' } },
+    { domain: 'button', service: 'press', data: { entity_id: 'button.robot_after_lunch' } },
     {
       domain: 'select',
       service: 'select_option',
@@ -239,7 +239,7 @@ test("a frame can't reach past what the vacuum's card shows", async () => {
   const refused = [
     // A config button, an area it doesn't map and an option the select doesn't offer.
     { entity: VACUUM, service: 'press' as const, data: { part: 'button.robot_reset_filter' } },
-    { entity: VACUUM, service: 'clean_area' as const, data: { areas: ['pantry'] } },
+    { entity: VACUUM, service: 'clean_area' as const, data: { areas: ['studio'] } },
     {
       entity: VACUUM,
       service: 'select_option' as const,
@@ -247,7 +247,7 @@ test("a frame can't reach past what the vacuum's card shows", async () => {
     },
     { entity: VACUUM, service: 'set_fan_speed' as const, data: { mode: 'max' } },
     { entity: VACUUM, service: 'unlock' as const },
-    { entity: VACUUM, service: 'start' as const, data: { part: 'button.robot_after_meals' } },
+    { entity: VACUUM, service: 'start' as const, data: { part: 'button.robot_after_lunch' } },
   ];
 
   for (const call of refused) await expect(frame.call(call)).rejects.toThrow();

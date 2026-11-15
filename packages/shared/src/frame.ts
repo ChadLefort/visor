@@ -317,7 +317,7 @@ export const FrameEntitySchema = z.object({
   kind: FrameEntityKindSchema,
   name: text,
   /**
-   * The name without its device's, like "Temperature" for "Office Temp Sensor Temperature", when
+   * The name without its device's, like "Temperature" for "Office Multisensor Temperature", when
    * Home Assistant's names give one. Cards show their own title, else this, else `name`.
    */
   shortName: z.optional(text),
@@ -1060,7 +1060,7 @@ export const FrameEntityOptionSchema = z.object({
   kind: FrameEntityOptionKindSchema,
   name: text,
   /**
-   * The name without its device's, like "Temperature" for "Office Temp Sensor Temperature", when
+   * The name without its device's, like "Temperature" for "Office Multisensor Temperature", when
    * Home Assistant's names give one. Cards show their own title, else this, else `name`.
    */
   shortName: z.optional(text),
