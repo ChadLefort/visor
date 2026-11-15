@@ -10,8 +10,9 @@ import android.view.ViewPropertyAnimator
 /**
  * The dashboard's few transitions, in one place: short, each drawn on a hardware layer only while
  * it runs, and none at all with the system's animator scale at 0, as reduced motion sets it. Only
- * what comes fades in; what goes is hidden at once, so nothing hidden can be found or tapped, and a
- * tap during a fade acts on the screen fading in. A duration of 0 leaves that kind out.
+ * what comes fades in, over what goes, and takes every tap from the start; what goes is hidden at
+ * once, or between the dashboard and the photos once the fade ends, so a tap during a fade acts on
+ * the screen fading in. A duration of 0 leaves that kind out.
  */
 object Fades {
   /** Between tabs: the new one fades in. */
@@ -30,8 +31,17 @@ object Fades {
    */
   const val DETAIL_FADE = false
 
-  /** From the photos to the dashboard. */
+  /** From the photos to the dashboard, over the photo: quick, as it answers a tap. */
   const val WAKE_MS = 180L
+
+  /**
+   * From the dashboard to the photos, over the dashboard: the wake's crossfade and curve, slower,
+   * as nothing waits on it, and well under the photos' own 1.2 s crossfade from slide to slide.
+   */
+  const val IDLE_MS = 500L
+
+  /** How long the dashboard waits for the photos' slide before the clock fades in without it. */
+  const val IDLE_WAIT_MS = 2500L
 
   /** Whether transitions run: not with the system's animator scale at 0. */
   fun on(context: Context) =

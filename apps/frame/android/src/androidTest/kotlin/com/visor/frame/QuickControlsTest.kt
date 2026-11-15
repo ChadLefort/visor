@@ -53,7 +53,8 @@ class QuickControlsTest {
 
   private fun wake() {
     tapDescribed("Show today")
-    waitFor("the dashboard") { text("Needs you") != null }
+    // Whole, with the photos or the night clock it faded in over gone from under it.
+    waitFor("the dashboard") { text("Needs you") != null && described("Show today")?.isShown != true }
   }
 
   private fun openQuick() {

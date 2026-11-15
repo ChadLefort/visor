@@ -19,6 +19,8 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import com.visor.frame.MainActivity
 import com.visor.frame.data.Focus
+import com.visor.frame.logic.IdleFade
+import com.visor.frame.logic.KeptSlide
 import com.visor.frame.logic.PhotoFit
 import com.visor.frame.logic.PhotoBlur
 import com.visor.frame.logic.PhotoOrder
@@ -73,7 +75,7 @@ private class PhotoLayer(context: Context) : View(context) {
  * time. A new photo is decoded into the hidden layer, which then fades in over the other as a
  * hardware layer (one texture whose opacity changes); the old one stops drawing once it's covered.
  * No background sits behind a photo, and the widgets are siblings outside the fading layer.
- * Between swaps nothing here draws or runs.
+ * Between swaps nothing here draws or runs. Under the dashboard only the photo on screen is kept.
  */
 class PhotosView(context: Context) : FrameLayout(context) {
   private val layers = arrayOf(PhotoLayer(context), PhotoLayer(context))
@@ -98,6 +100,7 @@ class PhotosView(context: Context) : FrameLayout(context) {
   var busy = false
     private set
   private var freeLater = false
+  private var freeBackLater = false
 
   /** What shows before the first photo: the theme's ground. */
   var emptyColor = 0
@@ -110,10 +113,13 @@ class PhotosView(context: Context) : FrameLayout(context) {
     for (layer in layers) addView(layer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
   }
 
-  /** Photo bitmaps held right now: none, or the two screen-sized buffers. */
+  /** Photo bitmaps held right now: none, the one on screen kept under the dashboard, or the two screen-sized buffers. */
   val alive get() = buffers.count { it != null }
 
   val fading get() = fade != null
+
+  /** Whether a photo is up, rather than the theme's ground. */
+  val hasPhoto get() = front >= 0
 
   /** Whether the photo on screen is blurred under some card's panel, for the tests. */
   val blurring get() = front >= 0 && layers[front].blur != null && panels.isNotEmpty()
@@ -156,10 +162,10 @@ class PhotosView(context: Context) : FrameLayout(context) {
       }
   }
 
-  /** The decode into the back buffer finished; one that ran over a [clear] frees the buffers now. */
+  /** The decode into the back buffer finished; one that ran over a [clear] or a [rest] frees what they let go now. */
   fun decoded() {
     busy = false
-    if (freeLater) free()
+    if (freeLater) free() else if (freeBackLater) freeBack()
   }
 
   /**
@@ -208,7 +214,41 @@ class PhotosView(context: Context) : FrameLayout(context) {
     post { Log.i(MainActivity.TAG, "First photo on screen") }
   }
 
-  /** Hides both photos and frees their memory, as when the dashboard or the night covers the album. */
+  /**
+   * Keeps the photo on screen, and its blurred copy, for going back to the album without a decode,
+   * and frees the other buffer, as while the dashboard covers the album: one screen-sized bitmap.
+   * A crossfade still running ends on its new photo.
+   */
+  fun rest() {
+    val incoming = fade
+    if (incoming != null) {
+      incoming.animate().cancel()
+      incoming.alpha = 1f
+      fade = null
+      layers[front].visibility = INVISIBLE
+      front = layers.indexOf(incoming)
+    }
+    if (front < 0) {
+      clear()
+      return
+    }
+    val back = layers[if (front == 0) 1 else 0]
+    back.visibility = INVISIBLE
+    back.bitmap = null
+    back.blur = null
+    if (busy) freeBackLater = true else freeBack()
+  }
+
+  private fun freeBack() {
+    freeBackLater = false
+    val back = if (front == 0) 1 else 0
+    buffers[back]?.recycle()
+    buffers[back] = null
+    blurs[back]?.recycle()
+    blurs[back] = null
+  }
+
+  /** Hides both photos and frees their memory, as when the night or the doorbell covers the album. */
   fun clear() {
     fade?.animate()?.cancel()
     fade = null
@@ -224,6 +264,7 @@ class PhotosView(context: Context) : FrameLayout(context) {
 
   private fun free() {
     freeLater = false
+    freeBackLater = false
     for (i in buffers.indices) {
       buffers[i]?.recycle()
       buffers[i] = null
@@ -332,8 +373,9 @@ class PhotosView(context: Context) : FrameLayout(context) {
  * once seen), and the one after when both are portrait, composes them off the main thread into the
  * hidden layer, crossfades it in, and waits the album's seconds. A swipe goes to the next or the
  * previous slide at once and starts the wait over. A photo that fails is skipped after a short
- * wait. Where it was survives [stop], so coming back from the dashboard goes on from there.
- * Paused, it stays on its slide.
+ * wait. Where it was survives [stop], so coming back from the dashboard goes on from there; under
+ * the dashboard it [rest]s, keeping the slide on screen to show again at once. Paused, it stays on
+ * its slide.
  */
 class Slideshow(
   private val view: PhotosView,
@@ -357,6 +399,25 @@ class Slideshow(
   var running = false
     private set
   private var generation = 0
+  private val onScreen = KeptSlide()
+  private var onReady: (() -> Unit)? = null
+
+  /** Whether the photos can fade in now: a slide is up, or none is on its way. */
+  val ready get() = IdleFade.ready(running, view.hasPhoto, ids.size, api() != null)
+
+  /** Runs `then` once [ready], at once if it is already; a later call replaces it, and null drops it. */
+  fun whenReady(then: (() -> Unit)?) {
+    onReady = null
+    if (then == null) return
+    if (ready) then() else onReady = then
+  }
+
+  /** A slide came up, failed, or none will come: whoever waits on [whenReady] goes on. */
+  private fun settled() {
+    val then = onReady ?: return
+    onReady = null
+    then()
+  }
 
   private val next = Runnable {
     nextDue = false
@@ -406,28 +467,47 @@ class Slideshow(
       val kept = current?.let { ids.indexOf(it) }?.takeIf { it >= 0 }
       position = if (this.order.mode == PhotoOrder.ALBUM && kept != null) kept else this.order.first()
       last = position
+      onScreen.forget()
     }
     if (running && changed) restart()
   }
 
+  /** Goes on from the slide kept on screen when it's still the one to show, else loads it. */
   fun start() {
     if (running) return
     running = true
-    restart()
+    if (!onScreen.reusable(position, view.hasPhoto)) {
+      restart()
+      return
+    }
+    generation++
+    cancelNext()
+    if (ids.size > 1 && !paused) later(ms)
   }
 
   /** Stops and frees both photos; nothing runs until [start]. */
   fun stop() {
+    if (!running && !view.hasPhoto) return
+    running = false
+    generation++
+    cancelNext()
+    onScreen.forget()
+    view.clear()
+    settled()
+  }
+
+  /** Stops under the dashboard: no timer and no loads, and only the slide on screen kept, for [start]. */
+  fun rest() {
     if (!running) return
     running = false
     generation++
     cancelNext()
-    view.clear()
+    view.rest()
   }
 
   /** Draws the slide on screen again, as when the owner switches between fit and fill or changes the blur. */
   fun redraw() {
-    if (running) restart()
+    if (running) restart() else onScreen.forget()
   }
 
   /**
@@ -444,6 +524,7 @@ class Slideshow(
   private fun restart() {
     generation++
     cancelNext()
+    onScreen.forget()
     if (ids.isNotEmpty()) load()
   }
 
@@ -520,13 +601,16 @@ class Slideshow(
     }
     if (shown == 0) {
       later(minOf(ms, RETRY_MS))
+      settled()
       return
     }
     last = if (shown == 2) order.next(position) else position
+    onScreen.shown(position)
     view.showBack(blurred) {
       if (!running) return@showBack
       if (waiting) load() else if (ids.size > 1 && !paused) later(ms)
     }
+    settled()
   }
 
   companion object {
