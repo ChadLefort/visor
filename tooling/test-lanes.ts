@@ -13,6 +13,7 @@ import { createGraph, namedBeside } from './import-graph';
  * run here too, so what they hold for the process can't reach other files.
  */
 export const HEAVY_TESTS = [
+  'apps/app/desktop/first-load-budget.build.test.ts',
   'apps/app/src/build/auth-startup.test.ts',
   'apps/app/src/dev-server.test.ts',
   'apps/app/src/lib/runtime.backend.test.ts',
@@ -149,6 +150,11 @@ export const runsEverything = (files: readonly string[]) =>
  */
 const WHOLE_APPS = [
   { test: 'apps/app/src/build/auth-startup.test.ts', app: /^apps\/app\// },
+  // The client build and its first-load budgets, which no server, desktop or end-to-end file reaches.
+  {
+    test: 'apps/app/desktop/first-load-budget.build.test.ts',
+    app: /^apps\/app\/(?!src\/server\/|desktop\/|e2e\/)/,
+  },
   // The frame's page; its Android project has the Kotlin lane.
   { test: 'apps/frame/build/bundle.test.ts', app: /^apps\/frame\/(?!android\/)/ },
 ];
