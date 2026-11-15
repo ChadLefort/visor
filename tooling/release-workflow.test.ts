@@ -1,0 +1,101 @@
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+
+import * as z from 'zod/mini';
+
+import { pickDownloads } from '../apps/site/src/download/release';
+import { LATEST_RELEASE } from '../apps/site/src/links';
+
+const root = join(import.meta.dir, '..');
+const read = (path: string) => Bun.file(join(root, path)).text();
+
+const text = await read('.github/workflows/release.yml');
+
+const StepSchema = z.object({
+  uses: z.optional(z.string()),
+  env: z.optional(z.record(z.string(), z.string())),
+});
+
+const WorkflowSchema = z.object({
+  on: z.record(z.string(), z.unknown()),
+  permissions: z.record(z.string(), z.string()),
+  jobs: z.record(
+    z.string(),
+    z.object({
+      permissions: z.optional(z.record(z.string(), z.string())),
+      steps: z.array(StepSchema),
+    }),
+  ),
+});
+
+const workflow = WorkflowSchema.parse(Bun.YAML.parse(text));
+const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+
+// The publish job's list, with the docs' <version> placeholder.
+const files = (steps.find((step) => step.env?.FILES)?.env?.FILES ?? '').split(/\s+/);
+
+// Where the docs name each download, as `Visor-<version>.dmg` and the like.
+const PAGES = [
+  'README.md',
+  'apps/site/src/content/docs/docs/install/macos.md',
+  'apps/site/src/content/docs/docs/install/linux.md',
+  'apps/site/src/content/docs/docs/frame/overview.md',
+];
+
+test('the release uploads exactly the files the docs name', async () => {
+  const named = (await Promise.all(PAGES.map(read)))
+    .flatMap((page) => page.match(/[\w.-]*<version>[\w.-]*/g) ?? [])
+    .map((name) => name.replace(/\.sha256$/, ''));
+
+  expect(files.toSorted()).toEqual([...new Set(named)].toSorted());
+});
+
+test("the site's download buttons find each desktop package in the release", () => {
+  const assets = files.map((name) => ({
+    name: name.replace('<version>', '0.1.0'),
+    browser_download_url: name,
+  }));
+
+  const { mac, deb, rpm, arch } = pickDownloads('v0.1.0', assets);
+  const links = [mac, deb, rpm, arch];
+
+  expect(links).not.toContain(LATEST_RELEASE);
+  expect(new Set(links).size).toBe(links.length);
+});
+
+test('the secrets the header lists are the ones the jobs use', () => {
+  const header = text.slice(0, text.indexOf('\nname:'));
+  const listed = [...header.matchAll(/^# {3}([A-Z][A-Z0-9_]+) {2}/gm)].map((match) => match[1]);
+  const used = [...text.matchAll(/\bsecrets\.([A-Z][A-Z0-9_]+)/g)].map((match) => match[1]);
+
+  expect(listed.toSorted()).toEqual([...new Set(used)].toSorted());
+});
+
+test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
+  const writers = Object.entries(workflow.jobs).filter(([, job]) =>
+    Object.values(job.permissions ?? {}).includes('write'),
+  );
+
+  expect(Object.keys(workflow.on)).toEqual(['push']);
+  expect(workflow.permissions).toEqual({});
+  expect(writers.map(([name]) => name)).toEqual(['publish']);
+  expect(writers[0]?.[1].steps.some((step) => step.uses?.startsWith('actions/checkout'))).toBe(
+    false,
+  );
+});
+
+test('every action is pinned to a commit, with its version beside it', () => {
+  const uses = [...text.matchAll(/^\s*(?:- )?uses: (.+)$/gm)].map((match) => match[1]);
+
+  expect(uses.length).toBeGreaterThan(0);
+
+  for (const action of uses) expect(action).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
+});
+
+test("CHANGELOG.md has the notes for the app's version, which the tag must match", async () => {
+  const { version } = z
+    .object({ version: z.string() })
+    .parse(await Bun.file(join(root, 'apps/app/package.json')).json());
+
+  expect((await read('CHANGELOG.md')).split('\n')).toContain(`## ${version}`);
+});

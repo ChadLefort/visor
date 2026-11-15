@@ -66,6 +66,10 @@ A pull request runs only what its change reaches: `test-lanes.ts --changed` and 
 
 The owner runs no paid CI. The workflow's jobs are skipped on a private repository unless the run is started by hand, and run by themselves on a public one, where standard runners cost nothing. The five macOS jobs are as many as a free account runs at once.
 
+### Releases
+
+Pushing a tag `v<version>` runs the [Release workflow](../../.github/workflows/release.yml), on a public repository only. It stops in seconds unless the tag matches `apps/app/package.json`'s version, `CHANGELOG.md` has a section for it and the frame's keystore secrets are set. Then it builds the DMG on macOS (`bun run desktop:release`), the `.deb`, `.rpm` and Arch package in `apps/app/desktop/linux.Dockerfile`'s image, and the frame's APK (`bun run --cwd apps/frame release:apk`). It checks each file against its `.sha256`, writes `SHA256SUMS`, and publishes them in a draft release that it makes public once every file is in. The Mac app is signed ad hoc unless all six Apple secrets are set, and is notarized only with them. The workflow's header lists the secrets and what each is for, and [`release-workflow.test.ts`](../../tooling/release-workflow.test.ts) fails when its files drift from the ones the docs and the site's download buttons name.
+
 ### Heavy lane
 
 A few tests start a whole backend, Vite or the app in a Bun process of their own. Each needs seconds of CPU before it answers, and beside other workers on a busy machine that stretches past any fair timeout. [`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) runs the suite in three lanes: the main lane with the component and heavy files left out (`--path-ignore-patterns`), then the component tests with `--react-compiler`, then `HEAVY_TESTS` alone with two workers, or one when the main lane has one. Every lane runs even when an earlier one fails, and the script exits non-zero if any did.
