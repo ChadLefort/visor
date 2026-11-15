@@ -629,7 +629,11 @@ const createInstanceServices = (
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(
-        { dashboard, messages: async (chat) => (await snapshot(chat)).messages },
+        {
+          dashboard,
+          messages: async (chat) => (await snapshot(chat)).messages,
+          instances: () => mentionInstances(link.view()),
+        },
         Date.now(),
         key,
       ),

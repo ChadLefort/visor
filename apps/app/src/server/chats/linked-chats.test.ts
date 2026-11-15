@@ -34,6 +34,7 @@ import { hashKey } from '@/server/auth/key-hash';
 import { createLocalFixture } from '@/server/auth/local.fixture';
 import { SHELL_ENTRY } from '@/server/conversation-shell/documents';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { frameChatView } from '@/server/frame/chat';
 import { type LinkConfig, newKey } from '@/server/link/config';
 import {
   createFixtureModels,
@@ -557,6 +558,18 @@ test('a message to two instances shows each report once, and wakes the agent onc
   expect(woken[0]).toContain('The reports from Mac and Studio are all in.');
   expect(woken[0]).toContain('add something across them, like where they disagree');
   expect(afterReports(snapshot)).toEqual([]);
+
+  // The wall frame shows both under their instances' names, and nothing for the agent's quiet turn.
+  const shown = frameChatView(chat, snapshot.messages).messages;
+
+  expect(
+    shown
+      .slice(shown.findIndex((message) => message.instance))
+      .map(({ text, instance }) => ({ name: instance?.name, text })),
+  ).toEqual([
+    { name: 'Mac', text: 'Audit done: 3 tables need indexes.' },
+    { name: 'Studio', text: 'Audit done: 2 tables need indexes.' },
+  ]);
 });
 
 test('the agent speaks once a report is in when the owner asked it to act on the answer', async () => {

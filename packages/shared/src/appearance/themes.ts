@@ -499,6 +499,9 @@ export const contrast = (a: string, b: string) => {
   return (light + 0.05) / (dark + 0.05);
 };
 
+/** The text on a badge of `hex`: dark on a light badge, white on a dark one, whatever the theme. */
+export const badgeInk = (hex: string) => (luminance(hex) > 0.18 ? ONE_DARK.bg : '#ffffff');
+
 /** `from` moved `share` of the way to `to`, as `#rrggbb`. */
 export const mixHex = (from: string, to: string, share: number) =>
   `#${channels(from)

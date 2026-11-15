@@ -33,7 +33,7 @@ import type {
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { type FrameServers, NO_FRAME_SERVERS } from '@visor/shared/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
-import type { LinkedNow } from '@visor/shared/link';
+import type { LinkedNow, LinkMember } from '@visor/shared/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
@@ -144,6 +144,8 @@ export type FrameDependencies = {
   /** Archived conversations by key, which the dashboard leaves out, for to-dos' links. */
   archived?: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
+  /** The other linked instances, whose badges their reports show in a chat. */
+  instances?: () => readonly LinkMember[];
   operations: FrameOperations;
   /** Starts a voice satellite listening, its next request going to `chat` (home-assistant/frame/runtime.ts). */
   listen?: (chat: string) => Promise<FrameListening>;

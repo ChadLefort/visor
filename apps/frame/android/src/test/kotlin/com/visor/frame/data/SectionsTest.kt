@@ -105,6 +105,23 @@ class SectionsTest {
   }
 
   @Test
+  fun readsALinkedInstancesReportWithItsBadge() {
+    // The web frame's fixture: GLaDOS's report, last, under its server icon.
+    val report = Sections.chat(fixture("chat"))?.messages?.last()
+    assertEquals(ChatInstance("GLaDOS", 0xff4ec9b0.toInt(), 0xff1b1f24.toInt(), "server"), report?.instance)
+    assertEquals(false, report?.fromOwner)
+    // An icon this app doesn't draw shows the letter; a badge that doesn't read leaves one of
+    // Visor's answers rather than losing the report.
+    val chat = Sections.chat(
+      """{"title":"Porch","running":false,"messages":[
+        {"id":"r1","from":"visor","text":"Done.","instance":{"name":"Wheatley","color":"#c586c0","ink":"#1b1f24","icon":"core"}},
+        {"id":"r2","from":"visor","text":"Done.","instance":{"name":"Wheatley","color":"purple","ink":"#1b1f24"}}]}""",
+    )
+    assertEquals(listOf("Wheatley" to null, null), chat?.messages?.map { it.instance?.let { badge -> badge.name to badge.icon } })
+    assertEquals(listOf("Done.", "Done."), chat?.messages?.map { it.text })
+  }
+
+  @Test
   fun dropsASectionMissingARequiredField() {
     assertNull(parse(Section.TODAY, """{"events":[],"todos":[],"needs":[],"working":[]}"""))
     assertNull(parse(Section.HOME, """{"connected":"yes","areas":[],"entities":[]}"""))
