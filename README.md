@@ -84,6 +84,12 @@ Contributing: [contributor docs](docs/internal/README.md), [design](DESIGN.md) a
 
 The desktop app carries the licenses for its fonts, Electrobun and Pi in its `licenses` folder, and the packages it ships whole keep theirs in `node_modules`.
 
+## About this project
+
+I built Visor for myself. It's the tool I do my own development in every day, so it's shaped by how I work. That's why it's opinionated, and why it has things like Vim keys on every page and a dashboard for the photo frame on my wall.
+
+I built it with a lot of help from AI. I test it and I use it all day, so I care about how well it works and how fast it is. It has bugs. If you hit one, open an issue and I'll fix it. I want Visor to keep getting better.
+
 ## License
 
 [MIT](LICENSE).
