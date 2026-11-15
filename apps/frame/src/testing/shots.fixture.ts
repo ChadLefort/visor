@@ -535,7 +535,15 @@ export const shotSections = (now: number, timeZone?: string) => ({
   cameras: shotCameras(now),
 });
 
-/** Settings, Frame as the Enrichment Center left it: two frames, its album and a voice satellite. */
+// The Enrichment Center's made-up signing key, and the next APK it signed.
+const SHOT_SIGNER = '1d19d931387c20b5d991dd9a8df20669b8a17f28872719001f143e835838ada1';
+const SHOT_BUILD = 20_200;
+const SHOT_APP = { versionCode: 20_300, versionName: '2.0.300' };
+
+/**
+ * Settings, Frame as the Enrichment Center left it: two frames, its album, a voice satellite, and
+ * the next APK, which the wall frame waits to install.
+ */
 export const shotSettings = (now: number): FrameSettingsView => ({
   devices: [
     {
@@ -543,6 +551,9 @@ export const shotSettings = (now: number): FrameSettingsView => ({
       name: 'Wall frame',
       model: 'Aperture Frame 10',
       app: '2.0.200',
+      build: SHOT_BUILD,
+      signer: SHOT_SIGNER,
+      update: { ...SHOT_APP, state: 'waiting', at: at(now, 0) },
       online: true,
       showing: 'home',
       pairedAt: at(now, -24 * 9),
@@ -553,6 +564,8 @@ export const shotSettings = (now: number): FrameSettingsView => ({
       name: 'Relaxation Vault frame',
       model: 'Aperture Frame 8',
       app: '2.0.200',
+      build: SHOT_BUILD,
+      signer: SHOT_SIGNER,
       online: false,
       pairedAt: at(now, -24 * 30),
       seenAt: at(now, -14),
@@ -566,6 +579,13 @@ export const shotSettings = (now: number): FrameSettingsView => ({
   voice: [{ name: 'Observation Deck Voice' }],
   lan: true,
   layout: shotLayout(),
+  app: {
+    ...SHOT_APP,
+    size: Math.round(2.1 * MIB),
+    sha256: 'b54821d20b07f63690ae77e5b4c04a85a148e708954820fc6f515aac59074bd4',
+    signer: SHOT_SIGNER,
+    uploadedAt: at(now, -2),
+  },
 });
 
 export const SHOT_ALBUMS: FrameAlbum[] = [
