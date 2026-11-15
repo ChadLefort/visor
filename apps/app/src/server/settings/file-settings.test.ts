@@ -87,11 +87,10 @@ test('keeps settings in config.json with only a fingerprint in SQL and preserves
     activeRevision: 3,
     restartRequired: false,
   });
-  await repository.favorites.write('personal', [{ key: 'fixture/model', favorite: true }]);
-  expect(await repository.favorites.read('personal')).toEqual([
-    { key: 'fixture/model', favorite: true },
-  ]);
-  expect(await f.contents()).not.toContain('favorite');
+  await repository.favorites.set('starred/model', true);
+  await repository.chosenModels.write({ 'only-provider': ['only-model'] });
+  expect(await repository.favorites.read()).toEqual(['starred/model']);
+  expect(await f.contents()).not.toMatch(/starred\/model|only-model/);
 });
 
 test('detects normalized manual edits without a revision and rejects stale updates before writing', async () => {

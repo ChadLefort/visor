@@ -42,19 +42,33 @@ it('keeps each setting it was given, and nothing of sign-in beside them', async 
   expect(JSON.stringify(reopened)).not.toContain('betterAuth');
 });
 
-it('persists bounded per-profile favorite overrides independently of Pi settings', async () => {
+it('keeps favorites and chosen models in the database, bounded and apart from Pi', async () => {
   const fixture = await createAuthFixture();
 
   cleanups.push(fixture.close);
 
-  const favorites = (await createSettingsRepository(fixture.store)).favorites;
+  const { favorites, chosenModels } = await createSettingsRepository(fixture.store);
 
-  await favorites.write('personal', [{ key: 'fixture/model', favorite: true }]);
-  await favorites.write('work', [{ key: 'fixture/model', favorite: false }]);
-  expect(await favorites.read('personal')).toEqual([{ key: 'fixture/model', favorite: true }]);
-  expect(await favorites.read('work')).toEqual([{ key: 'fixture/model', favorite: false }]);
-  await expect(favorites.write('work', [{ key: 'invalid', favorite: true }])).rejects.toThrow();
-  expect(await favorites.read('work')).toEqual([{ key: 'fixture/model', favorite: false }]);
+  expect(await favorites.set('fixture/b', true)).toEqual(['fixture/b']);
+  expect(await favorites.set('fixture/a', true)).toEqual(['fixture/a', 'fixture/b']);
+  expect(await favorites.set('fixture/a', true)).toEqual(['fixture/a', 'fixture/b']);
+  expect(await favorites.set('fixture/b', false)).toEqual(['fixture/a']);
+  expect(await favorites.set('fixture/never', false)).toEqual(['fixture/a']);
+  await expect(favorites.set('invalid', true)).rejects.toThrow();
+
+  for (let index = 1; index < 2048; index++) await favorites.set(`fixture/${index}`, true);
+
+  await expect(favorites.set('fixture/over', true)).rejects.toThrow('favorite limit');
+  expect(await favorites.read()).toHaveLength(2048);
+
+  expect(await chosenModels.read()).toBeUndefined();
+  await chosenModels.write({});
+  expect(await chosenModels.read()).toEqual({});
+  await chosenModels.write({ fixture: ['a'], other: [] });
+  expect(await chosenModels.read()).toEqual({ fixture: ['a'], other: [] });
+  await expect(chosenModels.write({ fixture: ['a', 'a'] })).rejects.toThrow();
+  await expect(chosenModels.write({ 'bad/provider': [] })).rejects.toThrow();
+  expect(await chosenModels.read()).toEqual({ fixture: ['a'], other: [] });
 });
 
 it('drops sidebar views this build doesn’t know rather than refusing the settings', () => {

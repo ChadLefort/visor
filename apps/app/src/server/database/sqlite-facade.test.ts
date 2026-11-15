@@ -166,11 +166,9 @@ it('serializes auth and settings/favorite writes behind a held SDK transaction w
       return value;
     });
 
-  const favorite = settings.favorites
-    .write('personal', [{ key: 'fixture/model', favorite: true }])
-    .then(() => {
-      completed++;
-    });
+  const favorite = settings.favorites.set('fixture/model', true).then(() => {
+    completed++;
+  });
 
   // Each is waiting its turn behind the held transaction.
   await eventually(() => admissions.mock.calls.length >= 3);
@@ -184,9 +182,7 @@ it('serializes auth and settings/favorite writes behind a held SDK transaction w
 
   expect(response.status).toBe(200);
   expect(saved.revision).toBe(2);
-  expect(await settings.favorites.read('personal')).toEqual([
-    { key: 'fixture/model', favorite: true },
-  ]);
+  expect(await settings.favorites.read()).toEqual(['fixture/model']);
   expect(completed).toBe(3);
   await sdk.close();
 });

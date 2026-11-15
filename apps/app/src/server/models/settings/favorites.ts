@@ -1,52 +1,80 @@
-import { eq } from 'drizzle-orm';
+import { ModelReferenceSchema } from '@visor/shared/models/model-preferences';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { count, eq } from 'drizzle-orm';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import { favorites } from '@/server/database/schema';
 
-import { type FavoriteOverride, readFavoriteOverrides } from './model-preferences';
+const LIMIT = 2048;
 
 export type FavoriteRepository = {
-  read: (profile: 'personal' | 'work') => Promise<FavoriteOverride[]>;
-  write: (profile: 'personal' | 'work', values: FavoriteOverride[]) => Promise<void>;
+  /** Every model the owner starred, as `provider/modelId`. */
+  read: () => Promise<string[]>;
+  /** Stars or unstars one model and answers with every favorite now. */
+  set: (reference: string, favorite: boolean) => Promise<string[]>;
 };
 
-/** The models the owner starred or unstarred in the picker, per profile, kept in the database. */
+const full = () =>
+  new WorkflowControlError('invalid-request', 'The favorite limit has been reached.');
+
+/** The models the owner starred in a picker, kept in the database. */
 export const createFavoriteRepository = ({
   db,
   access,
-}: Pick<OwnedStore, 'db' | 'access'>): FavoriteRepository => ({
-  read: (profile) =>
-    access.run(() =>
-      readFavoriteOverrides(
-        db
-          .select({ key: favorites.reference, favorite: favorites.favorite })
-          .from(favorites)
-          .where(eq(favorites.profile, profile))
-          .all(),
-      ),
-    ),
-  write: (profile, values) =>
-    access.run(() => {
-      const next = readFavoriteOverrides(values);
-
-      db.transaction((tx) => {
-        tx.delete(favorites).where(eq(favorites.profile, profile)).run();
-
-        for (const value of next)
-          tx.insert(favorites)
-            .values({ profile, reference: value.key, favorite: value.favorite })
-            .run();
-      });
-    }),
-});
-
-export const createMemoryFavorites = (): FavoriteRepository => {
-  const values: Record<'personal' | 'work', FavoriteOverride[]> = { personal: [], work: [] };
+}: Pick<OwnedStore, 'db' | 'access'>): FavoriteRepository => {
+  const read = () =>
+    db
+      .select({ reference: favorites.reference })
+      .from(favorites)
+      .orderBy(favorites.reference)
+      .all()
+      .map((row) => row.reference);
 
   return {
-    read: async (profile) => structuredClone(values[profile]),
-    write: async (profile, next) => {
-      values[profile] = readFavoriteOverrides(next);
+    read: () => access.run(read),
+    set: (reference, favorite) =>
+      access.run(() => {
+        z.parse(ModelReferenceSchema, reference);
+        db.transaction((tx) => {
+          if (!favorite) {
+            tx.delete(favorites).where(eq(favorites.reference, reference)).run();
+
+            return;
+          }
+
+          const starred = tx
+            .select({ reference: favorites.reference })
+            .from(favorites)
+            .where(eq(favorites.reference, reference))
+            .get();
+
+          if (starred) return;
+
+          if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= LIMIT)
+            throw full();
+
+          tx.insert(favorites).values({ reference }).run();
+        });
+
+        return read();
+      }),
+  };
+};
+
+export const createMemoryFavorites = (): FavoriteRepository => {
+  const values = new Set<string>();
+
+  return {
+    read: async () => [...values],
+    set: async (reference, favorite) => {
+      z.parse(ModelReferenceSchema, reference);
+
+      if (!favorite) values.delete(reference);
+      else if (values.size >= LIMIT && !values.has(reference)) throw full();
+      else values.add(reference);
+
+      return [...values];
     },
   };
 };

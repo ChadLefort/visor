@@ -11,6 +11,10 @@ import * as z from 'zod/mini';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { settings } from '@/server/database/schema';
 import {
+  type ChosenModelRepository,
+  createChosenModelRepository,
+} from '@/server/models/settings/chosen-models';
+import {
   createFavoriteRepository,
   type FavoriteRepository,
 } from '@/server/models/settings/favorites';
@@ -22,6 +26,7 @@ export type SettingsRepository = {
   read: () => Promise<SettingsSnapshot>;
   update: (input: SettingsUpdate) => Promise<SettingsSnapshot>;
   favorites: FavoriteRepository;
+  chosenModels: ChosenModelRepository;
   /** The Projects folder the file still holds from before projects, until settings are saved. */
   retiredProjectsFolder: () => Promise<string | undefined>;
 };
@@ -72,6 +77,7 @@ export const createSettingsRepository = async (
         return snapshot();
       }),
     favorites: createFavoriteRepository(store),
+    chosenModels: createChosenModelRepository(store),
     retiredProjectsFolder: () => access.run(async () => (await file.read()).projectsFolder),
   };
 };
