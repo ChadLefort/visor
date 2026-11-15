@@ -638,6 +638,7 @@ const createInstanceServices = (
       owner: core.options.owner,
       onMoved: followMovedEvents(core.crons),
     }),
+    onLinked: core.tools.applyLink,
   });
 
   const push = createPushService({

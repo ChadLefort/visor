@@ -15,6 +15,7 @@ import {
   MemoryStorage,
   type TaskId,
 } from '@earendil-works/pi-durable';
+import { startedChat } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import {
   LINK_CHAT_PATH,
@@ -25,6 +26,7 @@ import {
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { toolOutputText } from '@visor/shared/tool-output';
 import { type LinkedWaiting, needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -41,6 +43,7 @@ import {
   settleChat,
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { offeredIn, parametersOf } from '@/server/runtime/model-request.fixture';
 import { createTaskClock } from '@/server/runtime/task-clock.fixture';
 import { createSettingsRepository } from '@/server/settings/repository';
 
@@ -63,25 +66,7 @@ const BRIEF = 'Run the migration audit.';
 const THEN = 'then add a to-do for each table';
 
 type Transcript = {
-  messages: {
-    role: string;
-    content: unknown;
-    toolsAdded?: { name: string }[];
-    toolsRemoved?: { name: string }[];
-  }[];
-};
-
-// The tools a request offers: what its system entries added, less what they took away.
-const toolsOf = ({ messages }: Transcript) => {
-  const tools = new Set<string>();
-
-  for (const message of messages) {
-    for (const { name } of message.toolsAdded ?? []) tools.add(name);
-
-    for (const { name } of message.toolsRemoved ?? []) tools.delete(name);
-  }
-
-  return tools;
+  messages: ({ role: string; content: unknown } & Parameters<typeof offeredIn>[0][number])[];
 };
 
 // A request's last word, past the system entries that record a change to the tools.
@@ -132,7 +117,7 @@ const linkedGroup = () => {
 
 type Sent = { url: string; headers: Headers; body: unknown };
 
-type ModelRequest = { said: string; tools: Set<string> };
+type ModelRequest = { said: string } & ReturnType<typeof offeredIn>;
 
 // A report that wakes the agent, as the model reads it.
 const WAKE = /^The chat you handed \S+, ".*" \(\S+\), reports below\. (.+)$/m;
@@ -149,9 +134,10 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
       const first = said(transcript.messages.find((message) => message.role === 'user'));
       const last = lastOf(transcript);
 
-      requests.push({ said: said(last), tools: toolsOf(transcript) });
+      requests.push({ said: said(last), ...offeredIn(transcript.messages) });
 
-      const handTo = /^Hand it to (\S+)$/.exec(said(last))?.[1];
+      // A cron's prompt comes with notes around it, so the request can stand on a line of its own.
+      const handTo = /^Hand it to (\S+)$/m.exec(said(last))?.[1];
       const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
       const wake = WAKE.exec(said(last))?.[1];
 
@@ -190,6 +176,11 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
         );
 
       if (said(last) === 'And the views?') return fauxAssistantMessage('Views are fine.');
+
+      if (said(last) === 'Split it off')
+        return fauxAssistantMessage(fauxToolCall('start_chat', { prompt: 'Look at the logs.' }), {
+          stopReason: 'toolUse',
+        });
 
       return fauxAssistantMessage(
         first.startsWith(BRIEF) ? 'Audit done: 3 tables need indexes.' : 'Noted.',
@@ -691,6 +682,103 @@ test('a conversation handed off before nothing_to_add was held back gets it as t
 
   expect(offersNothingToAdd(wakeRequest(requests))).toBe(true);
   expect(afterReports(await app.conversations.snapshot(chat.key))).toEqual([]);
+});
+
+// What a request says about other instances: the hand-off's parameters, and any text naming them.
+const HAND_OFF_PARAMETERS = new Set(['instance', 'chat']);
+
+const aboutInstances = ({ tools, prompt }: ModelRequest) => {
+  const startChat = tools.get(TOOL_NAMES.start_chat);
+
+  return {
+    parameters: parametersOf(startChat).filter((name) => HAND_OFF_PARAMETERS.has(name)),
+    described: /instance/i.test(startChat?.description ?? ''),
+    listed: /instance/i.test(prompt),
+  };
+};
+
+const LINKED = { parameters: ['instance', 'chat'], described: true, listed: true };
+const UNLINKED = { parameters: [], described: false, listed: false };
+
+test('a linked instance offers the hand-off with no mention, and still starts chats here', async () => {
+  const { app, owner, requests, results } = await fixture(() => undefined);
+
+  const chat = await app.chats.createChat({ content: 'Split it off', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+
+  const [first] = requests;
+
+  if (!first) throw new Error('The chat made no request.');
+
+  expect(aboutInstances(first)).toEqual(LINKED);
+  expect(first.prompt).toContain('Linked Visor instances for start_chat');
+  expect(results[0]).toStartWith('Started the chat');
+  expect(results[0]).not.toContain('on Mac');
+});
+
+test("a cron's chat hands work to a linked instance it names in words", async () => {
+  const { app, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const cron = await app.crons.createCron({
+    name: 'Nightly audit',
+    prompt: 'Hand it to mac',
+    schedule: { kind: 'weekly', days: [0], times: ['03:00'] },
+    timeZone: 'UTC',
+    enabled: true,
+  });
+
+  const [run] = (await app.crons.runCron(cron.id)).runs;
+
+  if (!run?.chat) throw new Error('The cron started no chat.');
+
+  await settleChat(app, run.chat);
+
+  expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toMatchObject({
+    prompt: BRIEF,
+    origin: { key: run.chat },
+  });
+});
+
+test('unlinking takes the hand-off away once, refuses one asked for anyway, and old calls still draw', async () => {
+  const { app, owner, requests, results } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Hand it to mac', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+  expect(results[0]).toContain('on Mac');
+
+  // The last other member leaves, so this instance stands alone.
+  await app.link.remove({ url: MAC });
+  await app.link.remove({ url: STUDIO });
+
+  const before = requests.length;
+
+  await app.conversations.message(chat.key, 'Hand it to mac', 'followUp', 'request-again');
+  await settleChat(app, chat.key);
+  await app.conversations.message(chat.key, 'And the views?', 'followUp', 'request-views');
+  await settleChat(app, chat.key);
+
+  const after = requests.slice(before);
+
+  expect(after.map(aboutInstances)).toEqual(after.map(() => UNLINKED));
+  // The same declaration every turn since, so the provider's cached prompt changed once.
+  expect(
+    new Set(after.map(({ tools }) => JSON.stringify(tools.get(TOOL_NAMES.start_chat)))).size,
+  ).toBe(1);
+  expect(results[1]).toContain("This instance isn't linked to another one now");
+
+  const drawn = (await app.conversations.snapshot(chat.key)).messages.flatMap((message) =>
+    message.toolName === TOOL_NAMES.start_chat && message.toolPhase === 'result'
+      ? (startedChat(toolOutputText(message.text)) ?? [])
+      : [],
+  );
+
+  expect(drawn).toEqual([expect.objectContaining({ key: 'chat-remote' })]);
 });
 
 test('a message that mentions an instance starts the chat there as it is sent, once', async () => {
