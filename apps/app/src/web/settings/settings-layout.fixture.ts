@@ -42,6 +42,7 @@ const capabilities: Capabilities = {
     description: `Handle fixture workflow ${index + 1}.`,
     path: `/fixture/skills/skill-${index + 1}`,
     manualOnly: false,
+    bundled: false,
     tokens: 50,
   })),
   mcpServers: Array.from({ length: 40 }, (_, index) => ({

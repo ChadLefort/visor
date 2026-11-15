@@ -62,7 +62,8 @@ const FilterTrigger: FC<FilterTriggerProps> = ({ ref, label, placeholder, chosen
 
 type FilterOptionContentProps = { option: MenuOption; selected: boolean };
 
-const FilterOptionContent: FC<FilterOptionContentProps> = ({
+/** An option's icon, label, count and check, as every filter menu draws it. */
+export const FilterOptionContent: FC<FilterOptionContentProps> = ({
   option: { label, icon: Icon, count },
   selected,
 }) => (

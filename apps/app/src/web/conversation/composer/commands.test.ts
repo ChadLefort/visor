@@ -14,6 +14,7 @@ const skills = [
     description: 'Write PR descriptions.',
     path: '/s',
     manualOnly: false,
+    bundled: true,
     tokens: 30,
   },
 ];

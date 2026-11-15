@@ -52,12 +52,13 @@ const render = async (root: string, disabledSkills: string[], tools: string[]) =
 it('lists the skills folder in name order with manual-only skills marked', async () => {
   const root = await skillsFolder();
 
-  expect(readSkills(root).map(skillInfo)).toEqual([
+  expect(readSkills(root).map((skill) => skillInfo(skill))).toEqual([
     {
       name: 'bug-hunter',
       description: 'Use bug-hunter for its task.',
       path: join(root, 'bug-hunter/SKILL.md'),
       manualOnly: true,
+      bundled: false,
       // Kept out of the list, so it costs nothing.
       tokens: 0,
     },

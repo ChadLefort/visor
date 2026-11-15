@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import type { Capabilities } from '@visor/shared/capabilities';
 import { offeredByVisor, TOOL_CATALOG } from '@visor/shared/tool-catalog';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
 
+import { capabilitiesFixture } from './capabilities.fixture';
 import { settingsFixture } from './fixtures.test-utils';
 import {
   expectSectionStill,
@@ -10,228 +11,291 @@ import {
   openSettings,
   rememberCounts,
 } from './settings-layout.fixture';
+import { fakeSettings } from './settings-server.fixture';
 
-const tool = (name: string, more: Partial<Capabilities['tools'][number]> = {}) => ({
-  name,
-  description: `The ${name} tool.`,
-  required: false,
-  deferred: false,
-  tokens: 100,
-  ...more,
-});
-
-const capabilities: Capabilities = {
-  tools: [
-    tool('bash'),
-    tool('read'),
-    tool('screen_open', { deferred: true }),
-    tool('screen_click', { deferred: true }),
-    tool('stage_report', { required: true }),
-  ],
-  skills: [
-    { name: 'pr-babysit', description: 'Drive a PR.', path: '/s/a', manualOnly: false, tokens: 30 },
-  ],
-  mcpServers: [],
-  webKeys: { brave: false, firecrawl: false },
-};
-
-// Vim is off on narrow screens.
-test.use({ viewport: { width: 1280, height: 1400 } });
-
-// The choices and switches are in CapabilitySettings.test.tsx; Vim finds its targets by layout.
-test('Vim h and l step through the tool choices', async ({ page, openFixture }) => {
-  const choices = page.locator('[aria-label="Show tools"]');
-  const selected = choices.locator('.segment[data-selected] input');
-
-  await openSettings(page, openFixture, '/settings/tools', (request) => {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === '/api/settings')
-      return Response.json({
-        ...settingsFixture,
-        restartRequired: false,
-        settings: { ...settingsFixture.settings, disabledTools: ['bash', 'screen_open'] },
-      });
-
-    if (pathname.endsWith('/capabilities')) return Response.json(capabilities);
-
-    return undefined;
+// The groups, menu, picking and switches are in CapabilitySettings.test.tsx; these need a layout.
+// Settings are kept as the backend keeps them, with bash off, so a switch's save holds.
+const openTools = async (
+  page: Page,
+  openFixture: Parameters<typeof openSettings>[1],
+  fixture = capabilitiesFixture,
+) => {
+  const settings = fakeSettings({
+    ...settingsFixture,
+    settings: { ...settingsFixture.settings, disabledTools: ['bash'] },
   });
-  await expect(page.locator('[aria-label="Tools"] .capability-name')).toHaveText([
-    'bash',
-    'read',
-    'screen_open',
-    'screen_click',
-    'stage_report',
-  ]);
-  await page.evaluate('setVimMode(true)');
-  await choices.locator('input').first().focus();
-  await page.keyboard.press('l');
-  await expect(selected).toHaveAccessibleName('On, 3');
-  await page.keyboard.press('h');
-  await expect(selected).toHaveAccessibleName('All, 5');
 
-  // Space still picks a choice rather than starting a leader key.
-  await choices.locator('input[value="Off"]').focus();
-  await page.keyboard.press(' ');
-  await expect(selected).toHaveAccessibleName('Off, 2');
-});
+  await openSettings(page, openFixture, '/settings/tools', (request) =>
+    new URL(request.url).pathname.endsWith('/capabilities')
+      ? Response.json(fixture)
+      : settings.handleRequest(request),
+  );
 
-// The on demand tools last, where Visor's own are and where their bones put their tags.
-const onDemandLast: Capabilities = {
-  ...capabilities,
-  tools: capabilities.tools.toSorted((a, b) => Number(a.deferred) - Number(b.deferred)),
+  return settings;
 };
 
-// On a phone a row's tags wrap under its name by the name's length, which bones can't know, so the
-// bench checks that width on the demo's tools.
-for (const width of [1440])
-  test(`the tools, skills and MCP servers load into their bones without a shift at ${width}px`, async ({
+const tools = (page: Page) => page.getByRole('treegrid', { name: 'Tools' });
+const row = (page: Page, name: string) => tools(page).locator(`[role="row"][data-name="${name}"]`);
+const detail = (page: Page) => page.locator('section.capability-detail');
+
+// The focused row's name, or a group head's title.
+const focusedRow = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.activeElement?.getAttribute('data-name') ??
+      document.activeElement?.querySelector('.capability-group-title')?.textContent ??
+      document.activeElement?.getAttribute('aria-label') ??
+      null,
+  );
+
+test.describe('on a wide screen', () => {
+  // Vim is off on narrow screens.
+  test.use({ viewport: { width: 1280, height: 1400 } });
+
+  test('the arrow keys move through rows across groups, and the switch is its own stop', async ({
     page,
     openFixture,
   }) => {
-    await rememberCounts(page, { tools: 5, 'tools:onDemand': 2, skills: 1, mcpServers: 0 });
+    await openTools(page, openFixture);
+    await expect(row(page, 'cron_list')).toBeVisible();
+    await row(page, 'memory').focus();
 
-    const release = await openHeldSection(
-      page,
-      openFixture,
-      'tools',
-      (request) =>
-        new URL(request.url).pathname.endsWith('/capabilities')
-          ? Response.json(onDemandLast)
-          : undefined,
-      { width },
-    );
+    // Down from the last row of one group reaches the next group's head, then its first row.
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => focusedRow(page)).toBe('screen_open');
 
-    // A bone for each row the lists had, and a line where no MCP servers will say so.
-    await expect(page.locator('[aria-label="Reading tools"] .capability-list > li')).toHaveCount(5);
-    await expect(page.locator('[aria-label="Reading skills"] .capability-list > li')).toHaveCount(
-      1,
-    );
-    await expect(page.locator('p[aria-label="Reading mcp servers"]')).toHaveCount(1);
-    await expect(page.getByText(/^No servers in/)).toHaveCount(0);
+    // Enter opens it; Escape closes it and leaves focus on the row.
+    await page.keyboard.press('Enter');
+    await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
+    await expect(detail(page)).toContainText('On demand, once an agent asks for it');
+    await page.keyboard.press('Escape');
+    await expect(detail(page)).toHaveCount(0);
+    await expect.poll(() => focusedRow(page)).toBe('screen_open');
 
-    const rows = page.locator('.capability-list > li');
+    // Right reaches the row's switch, whose Space switches it without opening the row.
+    await page.keyboard.press('ArrowRight');
+    await expect(row(page, 'screen_open').getByRole('switch')).toBeFocused();
+    await page.keyboard.press(' ');
+    await expect(row(page, 'screen_open').getByRole('switch')).not.toBeChecked();
+    await expect(detail(page)).toHaveCount(0);
 
-    const bones = await rows.evaluateAll((items) =>
-      items.map((item) => item.getBoundingClientRect().top),
-    );
+    // Space on a row opens it too, and the list narrows beside the panel.
+    await row(page, 'read').focus();
+    await page.keyboard.press(' ');
+    await expect(detail(page).getByRole('heading', { name: 'read' })).toBeVisible();
+    await expect(row(page, 'read').locator('.capability-row-brief')).toBeHidden();
 
-    await expectSectionStill(page, release, ['.settings-section', '.settings-panel']);
-    await expect(page.getByText(/^No servers in/)).toBeVisible();
-    expect(
-      await rows.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top)),
-    ).toEqual(bones);
+    // Left on a group head folds it.
+    await row(page, 'bash').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => focusedRow(page)).toBe('Sent with every chat');
+    await page.keyboard.press('ArrowLeft');
+    await expect(row(page, 'read')).toHaveCount(0);
   });
 
-// Every tool Visor lists, as many as the owner has, so the counts and rows are as wide as his.
-const visorTools: Capabilities = {
-  ...capabilities,
-  tools: Object.entries(TOOL_CATALOG)
-    .filter(([name]) => !offeredByVisor(name))
-    .map(([name, info]) =>
-      tool(name, {
-        description: `The ${name} tool, described at about the length a real one is. More here.`,
-        required: 'required' in info && info.required,
-        deferred: 'deferred' in info && info.deferred,
-      }),
-    ),
+  test('with Vim, Ctrl+J and Ctrl+K reach the filter, the list and the panel, and j and k move', async ({
+    page,
+    openFixture,
+  }) => {
+    await openTools(page, openFixture);
+    await expect(row(page, 'cron_list')).toBeVisible();
+    await page.evaluate('setVimMode(true)');
+
+    const filter = page.getByRole('searchbox', { name: 'Filter tools' });
+
+    await filter.focus();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+j');
+    await expect.poll(() => focusedRow(page)).toBe('Sent with every chat');
+
+    for (const name of [
+      'bash',
+      'read',
+      'stage_report',
+      'memory',
+      'Loaded on demand',
+      'screen_open',
+    ])
+      await page.keyboard.press('j').then(() => expect.poll(() => focusedRow(page)).toBe(name));
+
+    await page.keyboard.press('k');
+    await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
+    await page.keyboard.press('j');
+    await page.keyboard.press('Enter');
+    await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
+
+    // The panel is a pane beside the list.
+    await page.keyboard.press('Control+l');
+    await expect
+      .poll(() =>
+        page.evaluate(() => Boolean(document.activeElement?.closest('.capability-detail'))),
+      )
+      .toBe(true);
+    await page.keyboard.press('Control+h');
+    await expect
+      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('.capability-tree'))))
+      .toBe(true);
+
+    await page.keyboard.press('Control+k');
+    await expect(filter).toBeFocused();
+  });
+
+  test('the close button shuts the panel and hands focus back to the row', async ({
+    page,
+    openFixture,
+  }) => {
+    await openTools(page, openFixture);
+    await row(page, 'stage_report').locator('.capability-row-name').click();
+    await expect(detail(page)).toContainText('Always on: Visor needs it.');
+    await detail(page).getByRole('button', { name: 'Close' }).click();
+    await expect(detail(page)).toHaveCount(0);
+    await expect(row(page, 'stage_report')).toBeFocused();
+    await expect(row(page, 'stage_report').locator('.capability-row-brief')).toBeVisible();
+  });
+});
+
+// The on demand tools last, where Visor's own are and where their bones put their group.
+const onDemandLast: Capabilities = {
+  ...capabilitiesFixture,
+  tools: capabilitiesFixture.tools.toSorted((a, b) => Number(a.deferred) - Number(b.deferred)),
+  mcpServers: [],
 };
 
-// What a phone shows of the choices and the rows: options a line tall, apart from their counts.
+test('the tools, skills and MCP servers load into their bones without a shift at 1440px', async ({
+  page,
+  openFixture,
+}) => {
+  await rememberCounts(page, {
+    tools: 6,
+    'tools:onDemand': 2,
+    skills: 4,
+    'skills:bundled': 2,
+    mcpServers: 0,
+  });
+
+  const release = await openHeldSection(page, openFixture, 'tools', (request) =>
+    new URL(request.url).pathname.endsWith('/capabilities')
+      ? Response.json(onDemandLast)
+      : undefined,
+  );
+
+  // A head for each group and a bone for each row, and a line where no MCP servers will say so.
+  await expect(page.locator('[aria-label="Reading tools"] .capability-tree > *')).toHaveCount(8);
+  await expect(page.locator('[aria-label="Reading skills"] .capability-tree > *')).toHaveCount(6);
+  await expect(page.locator('p[aria-label="Reading mcp servers"]')).toHaveCount(1);
+
+  const rows = page.locator('.capability-tree > *');
+
+  const bones = await rows.evaluateAll((items) =>
+    items.map((item) => Math.round(item.getBoundingClientRect().top)),
+  );
+
+  await expectSectionStill(page, release, ['.settings-section', '.settings-panel']);
+  await expect(page.getByText(/^No servers in/)).toBeVisible();
+  expect(
+    await rows.evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().top)),
+    ),
+  ).toEqual(bones);
+});
+
+// Every tool Visor lists, as many as the owner has, so the rows are as long as his.
+const visorTools: Capabilities = {
+  ...capabilitiesFixture,
+  tools: Object.entries(TOOL_CATALOG)
+    .filter(([name]) => !offeredByVisor(name))
+    .map(([name, info]) => ({
+      name,
+      description: `The ${name} tool, described at about the length a real one is. More here.`,
+      required: 'required' in info && info.required,
+      deferred: 'deferred' in info && info.deferred,
+      tokens: 100,
+    })),
+};
+
+// What a phone shows: how far the page runs sideways, and the controls under 44px tall.
 const phoneLayout = (page: Page) =>
   page.evaluate(() => {
-    const box = (element: Element | null | undefined) => {
-      if (!element) throw new Error('A part is missing.');
-
-      return element.getBoundingClientRect();
-    };
-
-    const options = [...document.querySelectorAll('[aria-label="Show tools"] .segment')].map(
-      (segment) => {
-        const label = document.createRange();
-        const count = box(segment.querySelector('.segment-count'));
-
-        label.selectNodeContents(
-          [...segment.childNodes].find((node) => node.nodeType === Node.TEXT_NODE) ?? segment,
-        );
-
-        return {
-          lines: label.getClientRects().length,
-          tall: box(segment).height >= 44,
-          apart: count.left - label.getBoundingClientRect().right >= 4,
-        };
-      },
-    );
-
-    // The rows whose name, tags, tokens or description reach the switch, or whose description wraps.
-    const crowded = [...document.querySelectorAll('[aria-label="Tools"] .capability-switch')]
-      .filter((row) => {
-        const track = box(row.querySelector('.switch-track'));
-
-        const parts = [...row.querySelectorAll('.settings-switch-label *')].map((part) =>
-          box(part),
-        );
-
-        const detail = row.querySelector('.settings-switch-label > span');
-
-        return (
-          parts.some((part) => part.right > track.left) ||
-          box(detail).height >= 2 * parseFloat(getComputedStyle(detail as Element).lineHeight)
-        );
-      })
-      .map((row) => row.querySelector('.capability-name')?.textContent);
+    const targets = [
+      ...document.querySelectorAll(
+        '.settings-panel :is([role="row"], .capability-row-switch, .capability-lock, .capability-menu-trigger, .settings-panel-filter)',
+      ),
+    ];
 
     return {
-      options,
-      crowded,
       sideways: document.documentElement.scrollWidth - innerWidth,
+      small: targets
+        .filter((target) => target.getBoundingClientRect().height < 44)
+        .map((target) => target.className || target.getAttribute('role')),
+      narrow: targets
+        .filter(
+          (target) =>
+            target.matches('.capability-row-switch, .capability-menu-trigger') &&
+            target.getBoundingClientRect().width < 44,
+        )
+        .map((target) => target.className),
     };
   });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
 
-  test('the tool choices stay a line tall, slide sideways and leave the rows clear', async ({
+  test('rows open in place, targets are 44px and nothing runs sideways', async ({
     page,
     openFixture,
   }) => {
-    await openSettings(page, openFixture, '/settings/tools', (request) => {
-      const { pathname } = new URL(request.url);
-
-      if (pathname === '/api/settings')
-        return Response.json({ ...settingsFixture, restartRequired: false });
-
-      return pathname.endsWith('/capabilities') ? Response.json(visorTools) : undefined;
-    });
-    await expect(page.locator('[aria-label="Tools"] .capability-name')).toHaveCount(
-      visorTools.tools.length,
-    );
+    await openTools(page, openFixture, visorTools);
+    await expect(tools(page).locator('.capability-row')).toHaveCount(visorTools.tools.length);
     await page.evaluate(() => document.fonts.ready);
 
-    const strip = page.locator('[aria-label="Show tools"]');
-    const last = strip.locator('.segment').last();
+    // The menu is an icon button with a name, and opens as a sheet.
+    const sheet = page.getByRole('dialog', { name: 'Show' });
+
+    const choose = async (from: string, choice: string) => {
+      await page.getByRole('button', { name: `Show tools: ${from}` }).click();
+      await expect(sheet).toContainText('Applies to');
+      await sheetSettled(page);
+      await page.getByRole('menuitemradio', { name: new RegExp(`^${choice}`) }).click();
+      await expect(sheet).toHaveCount(0);
+    };
+
+    await choose('All tools', 'General chats');
+    await expect(row(page, 'read')).toHaveCount(0);
+    await choose('General chats', 'General chats');
+    await expect(page.getByRole('button', { name: 'Show tools: All tools' })).toBeVisible();
+
+    const longest = visorTools.tools.toSorted((a, b) => b.name.length - a.name.length)[0];
+
+    if (!longest) throw new Error('No tools.');
+
+    await row(page, longest.name).locator('.capability-row-name').tap();
+    await expect(row(page, longest.name).locator('.capability-inline-detail')).toContainText(
+      'More here.',
+    );
+    await expect(detail(page)).toHaveCount(0);
 
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
 
       const layout = await phoneLayout(page);
 
-      expect(layout.options, `${width}px`).toEqual(
-        Array.from({ length: 5 }, () => ({ lines: 1, tall: true, apart: true })),
-      );
-      expect(layout.crowded, `${width}px`).toEqual([]);
       expect(layout.sideways, `${width}px`).toBeLessThanOrEqual(0);
+      expect(layout.small, `${width}px`).toEqual([]);
+      expect(layout.narrow, `${width}px`).toEqual([]);
     }
 
-    // Always on is past the edge at 320px; the arrow keys bring it into view as they pick it.
-    await page.setViewportSize({ width: 320, height: 844 });
-    await expect(last).not.toBeInViewport({ ratio: 1 });
-    await strip.locator('input').first().focus();
-
-    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowRight');
-
-    await expect(last).toHaveAttribute('data-selected', 'true');
-    await expect(last).toBeInViewport({ ratio: 1 });
+    // Tapping the switch saves without opening that row; tapping the open row again closes it.
+    await row(page, 'read').locator('.capability-row-switch').tap();
+    await expect(row(page, 'read').getByRole('switch')).not.toBeChecked();
+    await expect(row(page, 'read').locator('.capability-inline-detail')).toHaveCount(0);
+    await row(page, longest.name).locator('.capability-row-name').tap();
+    await expect(row(page, longest.name).locator('.capability-inline-detail')).toHaveCount(0);
   });
 });

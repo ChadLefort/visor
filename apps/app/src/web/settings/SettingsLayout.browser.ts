@@ -59,7 +59,7 @@ test('capture Settings layouts', async ({ page, openFixture }) => {
   for (const section of ['keyboard', 'tools', 'projects']) {
     await navigate(page, `/settings/${section}`);
     await expect(
-      page.locator('.keybind-groups, .capability-list, .repository-list').first(),
+      page.locator('.keybind-groups, .capability-tree, .repository-list').first(),
     ).toBeAttached();
 
     for (const width of [1280, 1920, 2560]) {
@@ -91,7 +91,7 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'tools', 1920, 1000);
-  await expect(page.locator('.capability-list')).toHaveCount(3);
+  await expect(page.locator('.capability-tree')).toHaveCount(3);
 
   const navTop = () =>
     page.locator('.settings-nav').evaluate((nav) => nav.getBoundingClientRect().top);
@@ -489,19 +489,21 @@ test('Keyboard fills the viewport with one scrolling list and keeps Vim rows', a
   await expectSettingsDocumentStill(page);
 });
 
-for (const section of ['tools', 'projects']) {
+// Each section's lists and their rows.
+for (const [section, list, row] of [
+  ['tools', '.capability-tree', '[role="row"]'],
+  ['projects', '.settings-panel > ul', 'li'],
+] as const) {
   test(`${section} lists use the content pane without inner scroll boxes`, async ({
     page,
     openFixture,
   }) => {
     await openSettingsLayout(page, openFixture, section, 1920, 1000);
-    await expect
-      .poll(() => page.locator('.settings-panel > ul li').count())
-      .toBeGreaterThanOrEqual(40);
+    await expect.poll(() => page.locator(`${list} ${row}`).count()).toBeGreaterThanOrEqual(40);
     expect(await scrollingBoxes(page)).toEqual(['settings-main']);
     expect(
       await page
-        .locator('.settings-panel > ul')
+        .locator(list)
         .evaluateAll((lists) => lists.every((list) => list.scrollHeight === list.clientHeight)),
     ).toBe(true);
     await page.locator('.settings-main').evaluate((main) => main.scrollTo(0, 100000));

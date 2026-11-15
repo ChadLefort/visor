@@ -49,11 +49,12 @@ const listedTokens = (skill: Skill) =>
           4,
       );
 
-export const skillInfo = (skill: Skill): SkillInfo => ({
+export const skillInfo = (skill: Skill, bundled = false): SkillInfo => ({
   name: skill.name,
   description: skill.description,
   path: skill.filePath,
   manualOnly: skill.disableModelInvocation,
+  bundled,
   tokens: listedTokens(skill),
 });
 
