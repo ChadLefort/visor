@@ -133,7 +133,6 @@ const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsag
     .toSorted((a, b) => usagePeak(b) - usagePeak(a));
 
   const reading = providers.filter((provider) => !results.some(({ id }) => id === provider.id));
-  const notSetUp = results.filter((result) => result.status === 'not-configured');
   // A column for the scrollbar.
   const width = usePane().width - 1;
   const columns = usageColumns(shown, width, showMore);
@@ -163,8 +162,8 @@ const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsag
           </Fragment>
         ))}
       </box>
-      {notSetUp.length > 0 && (
-        <text fg={hex.muted}>{`Not set up: ${notSetUp.map(({ name }) => name).join(', ')}`}</text>
+      {shown.length + reading.length === 0 && providers.length > 0 && (
+        <text fg={hex.muted}>No provider is signed in.</text>
       )}
       {providers.length === 0 && (
         <text fg={hex.muted}>Every provider is switched off in config.json.</text>
