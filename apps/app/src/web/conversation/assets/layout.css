@@ -123,12 +123,6 @@
   }
 }
 
-/* A skeleton's stand-ins for the run's controls at the end of the heading. */
-.conversation-skeleton-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
 /* Messages still to come above the first: their shapes, fading out toward where they come from. */
 .earlier-placeholder {
   pointer-events: none;

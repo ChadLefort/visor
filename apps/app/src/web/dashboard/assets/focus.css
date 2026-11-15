@@ -14,9 +14,7 @@
   min-height: 0;
 }
 /* The run's toolbar takes the top bar's place, and so does its skeleton while it loads. */
-.zen-mode:has(.conversation-panel :is(.run-toolbar, .conversation-skeleton-actions))
-  .workspace-main
-  > .topbar {
+.zen-mode:has(.conversation-panel .run-toolbar) .workspace-main > .topbar {
   display: none;
 }
 .zen-mode .mobile-sheet-trigger {
