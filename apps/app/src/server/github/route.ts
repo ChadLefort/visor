@@ -15,7 +15,7 @@ import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.s
 import { fetchImage } from '@/server/images/remote-image';
 import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
 
-import { GITHUB_READ_FAILED } from './panel';
+import { GITHUB_READ_FAILED } from './failures';
 
 const PULL = '/github/pulls/:owner/:name/:number';
 

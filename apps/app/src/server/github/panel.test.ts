@@ -1,6 +1,9 @@
-import { expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { chmod, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import type { GhCommand } from './commands';
+import { ghAt, type GhCommand } from './commands';
 import { createGithubPanel } from './panel';
 
 const node = (number: number, repository = 'example/site', state = 'SUCCESS') => ({
@@ -886,13 +889,166 @@ test('runs come from the repositories of open pull requests, triggered by the ow
   ]);
 });
 
-test('a failed read never repeats what gh printed', async () => {
-  const panel = createGithubPanel(async () => {
-    throw new Error('HTTP 401 token ghp_secret');
-  });
+// A stand-in gh that prints what the real one does for a failure and exits as it would.
+const failingGh = async (stderr: string, code = 1) => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-gh-failure-'));
+  const gh = join(folder, 'gh');
 
-  await expect(panel.readPulls()).rejects.toThrow('gh auth status');
-  await expect(panel.readPulls()).rejects.not.toThrow('ghp_secret');
+  folders.push(folder);
+  await Bun.write(gh, `#!/bin/sh\ncat >&2 <<'GH'\n${stderr}\nGH\nexit ${code}\n`);
+  await chmod(gh, 0o755);
+
+  return createGithubPanel(ghAt(gh));
+};
+
+const folders: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
+const NOT_FOUND =
+  "GitHub couldn't find that pull request or repository. A private one the signed-in account can't see looks the same.";
+
+const SIGNED_OUT =
+  "gh isn't signed in to GitHub, or its token was refused. Check `gh auth status`.";
+
+const OFFLINE = "Couldn't reach GitHub. Check the network connection.";
+
+test.each([
+  {
+    case: 'a pull request that does not exist',
+    stderr: 'gh: Could not resolve to a PullRequest with the number of 999.',
+    code: 1,
+    message: NOT_FOUND,
+  },
+  {
+    case: 'a repository that does not exist or the account cannot see',
+    stderr: "gh: Could not resolve to a Repository with the name 'example/gone'.",
+    code: 1,
+    message: NOT_FOUND,
+  },
+  {
+    case: 'no sign-in at all',
+    stderr:
+      'To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.',
+    code: 4,
+    message: SIGNED_OUT,
+  },
+  {
+    case: 'a token GitHub refused',
+    stderr: 'gh: Bad credentials (HTTP 401)\nTry authenticating with:  gh auth login',
+    code: 1,
+    message: SIGNED_OUT,
+  },
+  {
+    case: 'a rate limit',
+    stderr: 'gh: API rate limit exceeded for user ID 1. (HTTP 403)',
+    code: 1,
+    message: 'GitHub is rate limiting this account. Try again in a few minutes.',
+  },
+  {
+    case: 'no network',
+    stderr:
+      'Post "https://api.github.com/graphql": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused',
+    code: 1,
+    message: OFFLINE,
+  },
+  {
+    case: 'no DNS',
+    stderr:
+      'error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com',
+    code: 1,
+    message: OFFLINE,
+  },
+  {
+    case: 'anything else, with GitHub its own reason and no address or token',
+    stderr: 'gh: Server Error ghp_secret0123 (https://api.github.com/graphql?x=1) (HTTP 502)',
+    code: 1,
+    message: 'GitHub read failed: Server Error',
+  },
+])('opening a pull request says what gh reported: $case', async ({ stderr, code, message }) => {
+  const panel = await failingGh(stderr, code);
+  const failure = panel.readPull('example/site', 999);
+
+  await expect(failure).rejects.toThrow(message);
+  // The whole message, so nothing gh printed beyond the reason comes along.
+  await expect(failure).rejects.toEqual(expect.objectContaining({ message }));
+});
+
+test('an answer with no pull request in it says it was not found', async () => {
+  const { panel } = fake(() => ({ data: { repository: { pullRequest: null } } }));
+
+  await expect(panel.readPull('example/site', 999)).rejects.toThrow(NOT_FOUND);
+});
+
+test('a run that does not exist says so, not to check the sign-in', async () => {
+  const panel = await failingGh(
+    'failed to get run: HTTP 404: Not Found (https://api.github.com/repos/example/site/actions/runs/7?exclude_pull_requests=true)',
+  );
+
+  await expect(panel.readRun('example/site', 7)).rejects.toThrow(
+    "GitHub couldn't find that run or repository.",
+  );
+});
+
+test('a change GitHub refuses shows its reason', async () => {
+  const panel = await failingGh('gh: Pull Request is not mergeable (HTTP 405)');
+
+  await expect(panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
+    /^GitHub said no: Pull Request is not mergeable$/,
+  );
+});
+
+test('a missing gh says to install it', async () => {
+  const panel = createGithubPanel(ghAt(join(tmpdir(), 'visor-no-gh', 'gh')));
+
+  await expect(panel.readPull('example/site', 4)).rejects.toThrow(
+    "The GitHub CLI, gh, isn't installed. Install it and run `gh auth login`.",
+  );
+});
+
+test.each([
+  {
+    case: 'not found',
+    answer: () => new Response('{"message":"Not Found"}', { status: 404 }),
+    message: "GitHub couldn't find that job or repository.",
+  },
+  {
+    case: 'a refused token',
+    answer: () => new Response('{}', { status: 401 }),
+    message: SIGNED_OUT,
+  },
+  {
+    case: 'a rate limit',
+    answer: () =>
+      new Response('{"message":"API rate limit exceeded"}', {
+        status: 403,
+        headers: { 'x-ratelimit-remaining': '0' },
+      }),
+    message: 'GitHub is rate limiting this account.',
+  },
+  {
+    case: 'anything else',
+    answer: () => new Response('{"message":"Server Error"}', { status: 500 }),
+    message: 'GitHub read failed: Server Error',
+  },
+  {
+    case: 'no network',
+    answer: () => {
+      throw new TypeError('fetch failed');
+    },
+    message: OFFLINE,
+  },
+])('a job log says what GitHub answered: $case', async ({ answer, message }) => {
+  const panel = createGithubPanel(
+    async () => '',
+    async (path) => (path.endsWith('/logs') ? answer() : Response.json({ name: 'verify' })),
+  );
+
+  await expect(panel.readJobLog('example/site', 7)).rejects.toThrow(message);
 });
 
 test('the job log reads one job through the REST API, grouped by step, without color codes', async () => {

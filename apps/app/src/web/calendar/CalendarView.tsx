@@ -82,6 +82,8 @@ type CalendarAgendaItemProps = Pick<CalendarAgendaProps, 'timeZone' | 'onOpen'> 
   item: CalendarItem;
 };
 
+// The title has the row's whole width and the time leads the line under it, so a narrow day panel
+// keeps whole words.
 const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpen }) => {
   const look = externalLook(item);
 
@@ -100,16 +102,19 @@ const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpe
         </span>
         <span className="calendar-item-copy">
           <strong>{item.title}</strong>
-          <span>
-            {item.kind === 'home' || item.kind === 'google'
-              ? item.event.calendar.name
-              : ITEM_LABELS[item.kind]}
-            {isEventItem(item) && item.event.location ? ` · ${item.event.location}` : ''}
-            {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} />}
-            {item.kind === 'run' && item.times && ` · ${runsLabel(item.cron, item.times)}`}
+          <span className="calendar-item-meta">
+            <time dateTime={item.at ?? item.day}>{itemTime(item, timeZone)}</time>
+            <span className="calendar-item-details">
+              {' · '}
+              {item.kind === 'home' || item.kind === 'google'
+                ? item.event.calendar.name
+                : ITEM_LABELS[item.kind]}
+              {isEventItem(item) && item.event.location ? ` · ${item.event.location}` : ''}
+              {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} />}
+              {item.kind === 'run' && item.times && ` · ${runsLabel(item.cron, item.times)}`}
+            </span>
           </span>
         </span>
-        <time dateTime={item.at ?? item.day}>{itemTime(item, timeZone)}</time>
       </Button>
       {item.kind === 'run' && item.times && (
         <CalendarRunTimes times={item.times} timeZone={timeZone} />
@@ -138,9 +143,8 @@ const CalendarAgendaBones: FC = () => {
             </span>
             <span className="calendar-item-copy">
               <Bone width={lineWidth(row)} />
-              <Bone width="40%" />
+              <Bone width="60%" />
             </span>
-            <Bone width="4em" />
           </span>
         </li>
       ))}

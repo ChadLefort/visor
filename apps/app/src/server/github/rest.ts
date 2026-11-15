@@ -4,21 +4,24 @@ import { CI_LOG_MAX_BYTES } from '@visor/shared/ci/view';
 import { memoPromise } from '@/server/cache/promises';
 import { capture } from '@/server/processes/capture';
 
+import { fetchFailure, GithubFailure, httpFailure, startFailure } from './failures';
+
 /** A GET against GitHub's REST API as the owner, returning the response. */
 export type GithubFetch = (path: string, signal?: AbortSignal) => Promise<Response>;
 
 const readToken = async () => {
+  // Its stderr is never read, since it can carry credentials.
   const result = await capture(['gh', 'auth', 'token', '--hostname', 'github.com'], {
     env: process.env,
     timeout: 10_000,
-  }).catch(
-    () =>
-      /* The generic sign-in failure below keeps credential-bearing stderr private. */ undefined,
-  );
+    stderr: 'ignore',
+  }).catch((error: unknown) => {
+    throw startFailure(error);
+  });
 
-  const token = result?.stdout.trim();
+  const token = result.stdout.trim();
 
-  if (!result?.ok || !token) throw new Error('No GitHub login. Run `gh auth login`.');
+  if (!result.ok || !token) throw new GithubFailure('signed-out');
 
   return token;
 };
@@ -112,9 +115,13 @@ export const readJobLog = async (
   const [metadata, log] = await Promise.all([
     github(`repos/${repository}/actions/jobs/${job}`, signal),
     github(`repos/${repository}/actions/jobs/${job}/logs`, signal),
-  ]);
+  ]).catch((error: unknown) => {
+    throw fetchFailure(error);
+  });
 
-  if (!metadata.ok || !log.ok) throw new Error('GitHub has no log for this job.');
+  const failed = [metadata, log].find((response) => !response.ok);
+
+  if (failed) throw await httpFailure(failed);
 
   const { name, steps } = (await metadata.json()) as { name?: unknown; steps?: unknown };
 
