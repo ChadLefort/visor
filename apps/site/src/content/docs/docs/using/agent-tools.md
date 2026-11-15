@@ -75,7 +75,7 @@ On macOS, launchd refuses to load a job from a sandboxed process. So a sandboxed
 
 Staged work never merges, deploys or pushes the default branch, and Research and Branch are read-only. Within those rules, agents use their tools:
 
-- Outside read-only stages, in chats and in a ticket's stages after Branch, `psql` runs any query, `docker` any subcommand and `curl` any method, flags or output, variables included. Visor still refuses a curl to GitHub's API that deploys or merges.
+- Outside read-only stages, in chats and in a ticket's stages after Branch, `psql` runs any query, `docker` any subcommand and `curl` any method, flags or output, variables included. The only curl Visor still refuses is one to GitHub's API that deploys or merges.
 - Read-only stages can redirect output into the temporary folder, run `psql` with `-c` queries that only read, list containers with `docker ps`, and fetch with `curl` when it sends nothing and writes no file. A quoted variable inside such a URL, like `curl -s "http://localhost:$PORT/health"`, is fine.
 - In a read-only stage a shell command runs only when Visor knows every command in it only reads. That covers git's reads, plumbing such as `git merge-base`, `git ls-tree`, `git rev-list`, `git cat-file` and `git show-ref`, and the read forms of commands that also write: `git symbolic-ref` with one name, `git config --get`, `git tag --list`, `git stash list` and `show`, and `git worktree list`. It covers the plain file and text tools too, `test` and `[`, `nl`, `readlink`, `realpath`, `printf` without `-v`, `du`, `date` without setting the clock, `column`, `tac`, `comm` and `shasum`, and `env` or `xargs` in front of one of them.
 - `$(…)` and backticks are fine when the command inside reads too, and so is a variable set first with plain words, like `base=main; git diff "$base"...HEAD`. A variable whose name is all capitals, like `PATH`, `HOME` or `GIT_DIR`, can change what a program runs. Visor refuses one unless it only picks colours, a time zone, a locale or a database connection, or sets the pager to `cat`. It also refuses arithmetic, a subscript or `test -v`, since bash can run a command hidden in the value they read. For a tool whose options decide whether it writes, like `git log "$x"`, Visor still refuses an argument that's only known when the command runs.
@@ -138,7 +138,7 @@ Both live in the transcript as the tool call's input, so they survive a restart.
 Agents search with `web_search` and read pages with `web_fetch`.
 
 - Search uses Brave if `BRAVE_SEARCH_API_KEY` exists. Otherwise it uses Firecrawl with `FIRECRAWL_API_KEY`.
-- Page reads use Firecrawl's Markdown scrape when its key exists, and a direct fetch otherwise.
+- Page reads use Firecrawl's Markdown scrape when its key exists, and fall back to a direct fetch.
 
 Both keys come from your shell profile, like `JIRA_API_TOKEN`. Visor never stores them and the demo clears them. Settings can pin search to Brave or Firecrawl and page reads to Firecrawl or direct fetch.
 
@@ -200,7 +200,7 @@ See [To-dos and calendar](/docs/using/planning/) for linking, completion and sch
 
 Sign in under Settings, Image generation. The next request offers the tool without restarting. The sign-in redirect goes to `localhost:1455`. On a remote machine that page won't load. Paste its address into Visor instead.
 
-Agents load it through `tool_search` and call it only when asked. Visor doesn't retry a failed call, since it may already have used quota. Pass paths to edit or match existing images.
+Agents load it through `tool_search` and call it only when asked. The agent doesn't retry a failed call, since it may already have used quota. Pass paths to edit or match existing images.
 
 Originals are saved under `generated-images` beside the database, in one folder per conversation. Chats keep a smaller copy in the transcript.
 

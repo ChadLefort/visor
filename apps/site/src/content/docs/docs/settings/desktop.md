@@ -115,7 +115,7 @@ Development pages also give the element's React, Vue, Svelte or Angular componen
 
 A message takes four picks, which count toward its six image limit.
 
-The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next. A conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when you remove the conversation. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
+The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next. A conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when the conversation is removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 
 The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project, that signs out every ticket and chat in it.
 

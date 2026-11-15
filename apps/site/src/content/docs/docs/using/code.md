@@ -109,7 +109,7 @@ Trash closes tabs and uses the system Trash: Finder on macOS 15 or newer, or the
 
 Move, rename, new file, new folder and trash notices offer Undo for 15 seconds where supported. Undo runs the same checks as the original action. Undoing a move also applies import edits. A newly created file or folder is trashed only if it is still empty and has no pending unsaved edits.
 
-Linux restores trash using its info file, only to the original path and never over an existing item. macOS's `/usr/bin/trash` can't restore, so macOS offers no Undo. The notice points you to the Trash.
+Linux restores trash using its info file, only to the original path and never over an existing item. macOS's `/usr/bin/trash` can't restore, so on macOS the trash notice offers no Undo. It points you to the Trash.
 
 Tree mutations never replace existing items, leave the folder, enter `.git`, or touch or create Git-ignored paths. Undo has the same restrictions.
 

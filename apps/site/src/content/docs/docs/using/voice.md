@@ -22,7 +22,7 @@ Spoken replies start off in every app conversation. Once Piper is set up:
 
 While it's on, replies to voice messages come with speech and other replies offer Listen. Visor generates speech once for each voice and wording and caches it beside the recordings. Switching voices never replays the other voice's clips.
 
-In a projectless chat, the agent can choose to speak with `voice_note`, which it loads through `tool_search`. A briefing is one use. The clip plays below the reply in the app and goes along with it to Discord as a voice message.
+In a projectless chat, the agent can choose to speak with `voice_note`, which it loads through `tool_search`. A briefing is one use. The clip plays below the reply in the app, and on Discord it follows the reply as a voice message.
 
 ### Choose a voice
 
