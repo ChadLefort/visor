@@ -23,8 +23,10 @@ test('each step keeps its first time since the launch started', () => {
   now = 1300;
   clock.mark('window');
   clock.loginShell(640);
+  clock.environment({ from: 'last launch' });
   now = 1400;
   clock.mark('window');
+  clock.environment({ from: 'login shell' });
 
   expect(clock.timing()).toEqual({
     steps: [
@@ -33,5 +35,6 @@ test('each step keeps its first time since the launch started', () => {
     ],
     loginShell: 640,
     launchedAt: 1000,
+    environment: { from: 'last launch' },
   });
 });

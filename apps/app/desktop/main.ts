@@ -3,11 +3,19 @@ import { resolve } from 'node:path';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
 import { demoHome } from '../src/demo/desktop-home';
+import { readKeepEnvironment } from '../src/desktop/environment-setting';
 import type { DesktopWindowSetup } from '../src/desktop/host';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
+import { keychain } from '../src/server/local-backend/environment-copy';
 import { ensureBackend, readBackendEnvironment } from '../src/server/local-backend/launch';
-import { resolveOwnerHome } from '../src/server/local-backend/owner-environment';
+import {
+  resolveOwnerAccount,
+  resolveOwnerHome,
+} from '../src/server/local-backend/owner-environment';
+import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
+import type { LaunchEnvironment } from '../src/server/runtime/launch-timing';
 import { startDesktopClient } from './client';
+import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 import { createLaunchClock } from './launch-clock';
 import { verifyBundledRuntime } from './runtime-integrity';
 import { desktopResourcesPath, startDesktop } from './startup';
@@ -24,24 +32,51 @@ const root = (async () =>
 void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
+
+// No Keychain for a demo's throwaway profile, or when the owner turned the copy off in Settings.
+const store = launcherStore(
+  async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
+  keychain,
+);
+
 // Awaited when the backend starts; one that fails leaves the login shell to its first process.
 let environment: Promise<NodeJS.ProcessEnv | undefined> | undefined;
+// Once the login shell, read behind the backend, has answered and the copy is kept: how it went.
+let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
 
 /**
- * The owner's login shell, which can take most of a second, runs while the window opens rather
- * than in the backend's first process, and is only read when no backend is running already.
+ * The backend's environment, only when no backend is running already: the copy the last launch
+ * kept, with the login shell read behind it, or the login shell itself, which can take a second or
+ * two and then runs while the window opens rather than in the backend's first process.
  */
 const readEnvironment = async (running: boolean) => {
   // Without --no-env-file the start is refused below, so there's nothing to read it for.
   if (running || !process.execArgv.includes('--no-env-file')) return undefined;
 
-  const started = performance.now();
-  const read = await readBackendEnvironment({ resourcesPath });
+  const account = await resolveOwnerAccount();
 
-  clock.loginShell(performance.now() - started);
-  clock.mark('login shell');
+  const launch = launchEnvironment({
+    store: await store.get(),
+    home: account.home,
+    values: bundleEnvironment(appBundle(resourcesPath)),
+    readShell: () => readBackendEnvironment({ resourcesPath }, async () => account),
+    onCopy: () => clock.mark('environment from the last launch'),
+    onShell: (ms) => {
+      clock.loginShell(ms);
+      clock.mark('login shell');
+    },
+  });
 
-  return read;
+  environmentSettled = launch.settled.then(
+    (settled) => {
+      clock.environment(settled);
+
+      return settled;
+    },
+    () => undefined,
+  );
+
+  return launch.environment;
 };
 
 // The window opens first; the runtime check and the backend run behind its launch page.
@@ -71,7 +106,7 @@ const startApplication = async (setup: DesktopWindowSetup) => {
     throw new Error('The backend answered at another address than the window opened for.');
   }
 
-  return application;
+  return forgetOnStop(application, store.forget, () => environmentSettled);
 };
 
 const started = await startDesktop({
@@ -92,9 +127,12 @@ const started = await startDesktop({
   onLaunchShown: () => clock.mark('first frame'),
   onPageLoaded: (application) => {
     clock.mark('page loaded');
-    void application.reportLaunch?.(clock.timing()).catch(() => {
-      console.error('Visor could not hand its launch times to the backend.');
-    });
+    // Once the login shell read behind the backend has answered too, so the line says how it went.
+    void environmentSettled
+      .then(() => application.reportLaunch?.(clock.timing()))
+      .catch(() => {
+        console.error('Visor could not hand its launch times to the backend.');
+      });
   },
   onStarted: (lifecycle) => {
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {

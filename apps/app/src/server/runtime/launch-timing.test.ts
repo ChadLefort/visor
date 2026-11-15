@@ -41,3 +41,52 @@ test("the line says how long after the backend's control socket answered the lau
     ).phases,
   ).toBe("backend seen at 2100 ms, seen 60 ms after the backend's control socket answered");
 });
+
+// From the last launch's copy the backend starts at once, and the login shell ends behind it.
+test('a launch from the copy says so, with the login shell read behind the backend', () => {
+  expect(
+    launchSummary({
+      steps: [
+        ['app code', 160],
+        ['environment from the last launch', 210],
+        ['backend spawned', 230],
+        ['backend seen', 1400],
+        ['page loaded', 1900],
+        ['login shell', 2250],
+      ],
+      loginShell: 2050,
+      environment: { from: 'last launch' },
+    }),
+  ).toEqual({
+    total: 1900,
+    phases:
+      'app code at 160 ms, environment from the last launch at 210 ms, backend spawned at 230 ms, backend seen at 1400 ms, page loaded at 1900 ms, login shell at 2250 ms behind the backend (took 2050 ms)',
+  });
+});
+
+test('what the login shell changed crosses as names only', () => {
+  const report = (environment: unknown) =>
+    LaunchTimingSchema.safeParse({ steps: [], environment }).success;
+
+  expect(
+    report({
+      from: 'last launch',
+      changes: { added: ['JIRA_API_TOKEN'], removed: [], changed: [] },
+    }),
+  ).toBe(true);
+  expect(
+    report({
+      from: 'login shell',
+      copy: { problem: 'unreadable', code: 'ERR_SECRETS_AUTH_FAILED' },
+    }),
+  ).toBe(true);
+  expect(
+    report({ from: 'last launch', changes: { added: ['TOKEN=secret'], removed: [], changed: [] } }),
+  ).toBe(false);
+  expect(report({ from: 'last launch', values: { TOKEN: 'secret' } })).toBe(false);
+  expect(report({ from: 'last launch', shell: 'timed out' })).toBe(true);
+  expect(report({ from: 'last launch', shell: 'zsh: secret-token not found' })).toBe(false);
+  expect(report({ from: 'login shell', copy: { problem: 'unreadable', code: 'no secret' } })).toBe(
+    false,
+  );
+});

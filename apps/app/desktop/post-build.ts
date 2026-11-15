@@ -1,8 +1,15 @@
 import { chmodSync, copyFileSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
+import { RELEASE_VERSION } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, type DesktopPlatform } from '@visor/shared/desktop-runtime';
 
+import {
+  BUILD_COMMIT_VARIABLE,
+  handedCommit,
+  recordBuildVersion,
+  versionKeys,
+} from './build-version';
 import { compileLauncher, compileNotifier } from './compile-launcher';
 import { signMacFramework } from './framework-signing';
 import { finishMacHelperBundles } from './helper-bundles';
@@ -45,6 +52,14 @@ verifyRuntimeBytes(readFileSync(runtime), record);
 if ((await readBuild(resources)).mainProcess !== 'bun')
   throw new Error('Native build does not select Bun.');
 
+// The release's version and the commit staging read, which the About window and the backend's log show.
+const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+
+if (typeof version !== 'string' || !RELEASE_VERSION.test(version))
+  throw new Error("The app's package.json has no release version.");
+
+const visorBuild = { version, commit: handedCommit(process.env[BUILD_COMMIT_VARIABLE]) };
+
 // macOS only allows these with a reason on file. Voice messages record from the microphone, and
 // the backend reaches services on the local network, like Home Assistant; without a reason,
 // macOS refuses those connections without asking.
@@ -63,15 +78,18 @@ const finishMacBundle = async () => {
   if (!info || typeof identifier !== 'string' || !identifier)
     throw new Error('Native build has no bundle identifier.');
 
-  // What Electrobun already wrote wins, so only what's missing is added.
-  await writeInfoPlist(infoPlist, {
+  // What Electrobun already wrote wins, so only what's missing is added; the version keys are ours.
+  const finished = {
     ...USAGE_REASONS,
     NSBonjourServices: ['_http._tcp'],
     ...info,
-  });
+    ...versionKeys(visorBuild),
+  };
+
+  await writeInfoPlist(infoPlist, finished);
 
   await signMacFramework(app);
-  await finishMacHelperBundles(app, info);
+  await finishMacHelperBundles(app, finished);
 
   await compileNotifier(
     join(project, 'desktop/notifier.m'),
@@ -94,5 +112,6 @@ chmodSync(join(binaries, 'launcher'), 0o755);
 
 if (platform === 'macos-arm64') await finishMacBundle();
 
+await recordBuildVersion(resources, visorBuild);
 await recordRuntime(resources, record);
 verifyRuntimeBytes(readFileSync(join(binaries, 'bun')), record);
