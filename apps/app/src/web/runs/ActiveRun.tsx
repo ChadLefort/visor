@@ -28,6 +28,7 @@ import { useFramedInstance } from '@/web/instances/frame';
 import { useConversationSeen } from '@/web/notifications/useConversationSeen';
 import { useDetailsHidden } from '@/web/preferences/layout';
 import { isChatKey, useTerminalLayout } from '@/web/router/workspace-state';
+import { useRememberRunShape } from '@/web/runs/run-shape';
 import { RunHeader, RunTitle } from '@/web/runs/RunHeader';
 import { SidePaneContext, useRunSpace, useSidePanes } from '@/web/runs/side-panes/layout';
 import { SidePaneToggle } from '@/web/runs/side-panes/SidePane';
@@ -430,6 +431,8 @@ export const ActiveRun = (props: ActiveRunProps) => {
   // Behind another instance's frame nobody's reading it, so it waits until the frame closes.
   const seenRoot = useConversationSeen(useFramedInstance() !== null ? undefined : snapshot.data);
   const ticket = snapshot.data?.ticket ?? run.listed;
+
+  useRememberRunShape(seenRoot, ticketKey, ticket && isChat(ticket));
 
   if (!ticket && snapshot.isPending)
     return (

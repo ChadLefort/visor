@@ -48,7 +48,7 @@ export const LinkedPlanning: FC<LinkedPlanningProps> = ({ conversation }) => {
   if (!linked.error && !linked.data?.todos.length && !linked.data?.events.length) return null;
 
   return (
-    <details className="context-section context-disclosure" open>
+    <details className="context-section context-disclosure" open data-details-section="planning">
       <summary className="section-title">
         <ListTodo size={15} />
         <h2>To-dos and events</h2>

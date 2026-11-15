@@ -90,7 +90,8 @@ const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceConte
   if (view === 'board') return <BoardSkeleton />;
 
   // Development opens the newest ticket, so it's that run on its way.
-  if (view === 'conversation') return <RunSkeleton label="Opening the newest ticket" zen={zen} />;
+  if (view === 'conversation')
+    return <RunSkeleton label="Opening the newest ticket" chat={false} zen={zen} />;
 
   return null;
 };

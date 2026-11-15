@@ -2,10 +2,27 @@ import { useParams } from '@tanstack/react-router';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
-import { ChevronRight, ClipboardList, Cpu, MessageSquare, Plus, SquareKanban } from 'lucide-react';
+import {
+  ChevronRight,
+  ClipboardList,
+  Cpu,
+  FileCheck2,
+  ListTodo,
+  type LucideIcon,
+  MessageSquare,
+  Plus,
+  Presentation,
+  SquareKanban,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
+import {
+  type DetailsSection,
+  type DetailsSectionId,
+  opensFolded,
+  useRunShape,
+} from '@/web/runs/run-shape';
 import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
 import { useRememberedUsageWarning } from '@/web/runs/statusline/usage-warning';
 
@@ -147,59 +164,140 @@ const TitleSkeleton = ({ chat }: { chat?: boolean }) => (
   </span>
 );
 
+type StageSkeletonProps = {
+  /** The banner's and the checklist's heights as the run last showed them: 0 for none. */
+  stage?: number;
+  progress?: number;
+};
+
 // A ticket's stage banner, with the button that starts it, and its folded checklist and agents.
-// Which of them a ticket has depends on where it stands, so these hold the room the usual one takes:
-// one waiting on the owner to start its next stage, with a checklist and its agents.
-const StageSkeleton = () => (
+// Which of them a run has depends on where it stands, so these hold the room the run took last time
+// on this device, or for one never shown here, the usual one: waiting on the owner to start its
+// next stage, with a checklist and its agents.
+const StageSkeleton = ({ stage, progress }: StageSkeletonProps) => (
   <>
-    <section className="stage-activity" aria-hidden="true">
-      <div className="stage-activity-row">
-        <div className="stage-activity-label">
-          <Bone width={16} height={16} className="bone-round" />
-          <Bone width={180} />
-        </div>
-        <Bone className="bone-box stage-skeleton-button" />
-      </div>
-    </section>
-    <div className="conversation-progress" aria-hidden="true">
-      {[88, 72].map((width) => (
-        <div key={width} className="progress-group">
-          <div className="progress-heading">
-            <span className="progress-toggle">
-              <ChevronRight size={14} />
-              <Bone width={width} />
-            </span>
+    {stage !== 0 && (
+      <section
+        className="stage-activity"
+        aria-hidden="true"
+        style={stage ? { blockSize: stage } : undefined}
+      >
+        <div className="stage-activity-row">
+          <div className="stage-activity-label">
+            <Bone width={16} height={16} className="bone-round" />
+            <Bone width={180} />
           </div>
+          <Bone className="bone-box stage-skeleton-button" />
         </div>
-      ))}
-    </div>
+      </section>
+    )}
+    {progress !== 0 && (
+      <div
+        className="conversation-progress"
+        aria-hidden="true"
+        style={progress ? { blockSize: progress } : undefined}
+      >
+        {[88, 72].map((width) => (
+          <div key={width} className="progress-group">
+            <div className="progress-heading">
+              <span className="progress-toggle">
+                <ChevronRight size={14} />
+                <Bone width={width} />
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
   </>
 );
 
-const DETAILS = [
-  { icon: ClipboardList, title: 'Details' },
-  { icon: Cpu, title: 'Session' },
+/** Over the composer: what the run showed there last time, or a ticket's usual stage. */
+const BottomSkeleton = ({ chat }: { chat?: boolean }) => {
+  const shape = useRunShape(chat);
+
+  if (shape?.stage === undefined) return chat ? null : <StageSkeleton />;
+
+  return <StageSkeleton stage={shape.stage} progress={shape.progress ?? 0} />;
+};
+
+const SECTION_TITLES: Record<DetailsSectionId, { icon: LucideIcon; title: string } | undefined> = {
+  details: { icon: ClipboardList, title: 'Details' },
+  planning: { icon: ListTodo, title: 'To-dos and events' },
+  results: { icon: FileCheck2, title: 'Stage results' },
+  artifacts: { icon: Presentation, title: 'Artifacts' },
+  session: { icon: Cpu, title: 'Session' },
+  setup: undefined,
+};
+
+/** The sections of a run never shown here, folded, since their contents can't be known. */
+const FIRST_SECTIONS: DetailsSection[] = [
+  { id: 'details', height: 0 },
+  { id: 'session', height: 0 },
 ];
 
-/** The run's details, folded as they open: their section titles are fixed, so they show for real. */
-export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boolean }) => (
-  <aside className="evidence-panel" {...(label ? skeleton(label) : {})}>
-    {DETAILS.map(({ icon: Icon, title }) => (
-      // Folded sections, as the real ones open, that stay shut until their content arrives.
-      <details key={title} className="context-section context-disclosure">
-        <summary
-          className="section-title"
-          tabIndex={-1}
-          onClick={(event) => event.preventDefault()}
-        >
-          <Icon size={15} />
-          <h2>{title === 'Details' ? `${chat ? 'Chat' : 'Ticket'} details` : title}</h2>
-          <ChevronRight size={14} />
-        </summary>
-      </details>
-    ))}
-  </aside>
-);
+/** A summary row's height, under which an open section has nothing but its title. */
+const SUMMARY_HEIGHT = 44;
+
+/** How many lines of bones fill an open section `height` pixels tall. */
+const linesFor = (height: number) =>
+  Math.min(8, Math.max(1, Math.floor((height - SUMMARY_HEIGHT) / 32)));
+
+const SectionSkeleton = ({ id, height, chat }: DetailsSection & { chat?: boolean }) => {
+  const heading = SECTION_TITLES[id];
+  const open = height > 0 && !opensFolded(id);
+  const style = height ? { blockSize: height } : undefined;
+
+  if (!heading)
+    return (
+      <section className="context-section evidence-skeleton-section" style={style}>
+        <Lines count={linesFor(height + SUMMARY_HEIGHT)} />
+      </section>
+    );
+
+  const { icon: Icon, title } = heading;
+
+  return (
+    // Folded or open as the real one opens, and shut to the hand until its content arrives.
+    <details
+      className="context-section context-disclosure evidence-skeleton-section"
+      open={open}
+      style={style}
+    >
+      <summary className="section-title" tabIndex={-1} onClick={(event) => event.preventDefault()}>
+        <Icon size={15} />
+        <h2>{id === 'details' ? `${chat ? 'Chat' : 'Ticket'} details` : title}</h2>
+        {(id === 'results' || id === 'artifacts') && (
+          <span className="subtle-count">
+            <Bone width={12} />
+          </span>
+        )}
+        <ChevronRight size={14} />
+      </summary>
+      {open && (
+        <div className="evidence-skeleton-lines">
+          <Lines count={linesFor(height)} />
+        </div>
+      )}
+    </details>
+  );
+};
+
+/**
+ * The run's details: the sections it showed last time on this device, each as tall as it was, or
+ * for a run never shown here, its section titles, which are fixed, folded.
+ */
+export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boolean }) => {
+  const sections = useRunShape(chat)?.details ?? FIRST_SECTIONS;
+
+  return (
+    <aside className="evidence-panel" {...(label ? skeleton(label) : {})}>
+      {sections.map((section) => (
+        <SectionSkeleton key={section.id} {...section} chat={chat} />
+      ))}
+    </aside>
+  );
+};
 
 type ConversationSkeletonProps = {
   label: string;
@@ -238,7 +336,7 @@ export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeleto
         </div>
       </div>
       <div className="conversation-bottom">
-        {!chat && <StageSkeleton />}
+        <BottomSkeleton chat={chat} />
         <ComposerSkeleton />
       </div>
     </section>
@@ -249,11 +347,24 @@ export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeleto
 );
 
 /**
- * The links at the header's end: a chat's "Link", and a Jira ticket's chip with its key and a bone
- * for where it stands. Anything else has none to hold room for until it loads.
+ * The links at the header's end: as many as the run showed last time on this device, each as wide.
+ * For a run never shown here, a chat's "Link", and a Jira ticket's chip with its key and a bone for
+ * where it stands. Anything else has none to hold room for until it loads.
  */
 const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   const { key }: { key?: string } = useParams({ strict: false });
+  const links = useRunShape(chat)?.links;
+
+  if (links)
+    return links.length ? (
+      <nav className="ticket-links" aria-hidden="true">
+        {links.map((width, index) => (
+          <span key={index} className="button header-link" style={{ inlineSize: width }}>
+            <Bone width="70%" />
+          </span>
+        ))}
+      </nav>
+    ) : null;
 
   if (chat)
     return (

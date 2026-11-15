@@ -22,7 +22,7 @@ const PARTS = [
 type Boxes = Record<string, number[][]>;
 
 // Where each part and each of its matches sits, rounded to the pixel.
-const boxes = (page: Page): Promise<Boxes> =>
+const boxes = (page: Page, parts = PARTS): Promise<Boxes> =>
   page.evaluate(
     (selectors) =>
       Object.fromEntries(
@@ -35,7 +35,7 @@ const boxes = (page: Page): Promise<Boxes> =>
           }),
         ]),
       ),
-    PARTS,
+    parts,
   );
 
 // Within a pixel, as the browser rounds a row that centres its title rather than sitting on it.
@@ -157,6 +157,40 @@ test("the owner's messages take their side in the skeleton, as Appearance puts t
   await expect(page.locator('[data-timeline-content][data-message-sides]')).toBeAttached();
   expectSameBoxes(loading, loaded);
 });
+
+// Coming back, the skeleton draws the run as it showed last time on this device: as many links,
+// each as wide, the stage banner and checklist it had or none, and its details' sections, each open
+// and as tall as it was, so even a ticket without a checklist lands without a move.
+for (const [item, search] of [
+  ['ticket', '?item=ticket&bare'],
+  ['chat', '?item=chat'],
+] as const)
+  test(`a ${item} opens on the shape it showed last time, down to its details' sections`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, openFixture, { search });
+    await release(page);
+    // The run keeps its shape once it goes still.
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('visor:runs:shapes') ?? ''))
+      .toContain('"details"');
+
+    const parts = [...PARTS, '.ticket-links > *', '.evidence-panel > *'];
+
+    await open(page, openFixture, { search });
+    await expect(page.locator('.evidence-panel details[open]').first()).toBeAttached();
+
+    const loading = await boxes(page, parts);
+
+    await release(page);
+
+    const loaded = await boxes(page, parts);
+
+    expect(loading['.evidence-panel > *']?.length).toBeGreaterThan(1);
+    expectSameBoxes(loading, loaded, parts);
+  });
 
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });

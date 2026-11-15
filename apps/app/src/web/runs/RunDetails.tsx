@@ -90,7 +90,11 @@ const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
   if (worktrees && chrome) return null;
 
   return (
-    <section className="context-section setup-notices" aria-label="Setup">
+    <section
+      className="context-section setup-notices"
+      aria-label="Setup"
+      data-details-section="setup"
+    >
       {!worktrees && (
         <p>
           <TriangleAlert size={15} aria-hidden="true" />
@@ -199,7 +203,7 @@ const TicketWorkspace = ({ ticket }: TicketDetailsProps) => (
 );
 
 const TicketDetails = ({ ticket }: TicketDetailsProps) => (
-  <details className="context-section context-disclosure" open>
+  <details className="context-section context-disclosure" open data-details-section="details">
     <summary className="section-title">
       <ClipboardList size={15} />
       <h2>{isChat(ticket) ? 'Chat details' : 'Ticket details'}</h2>
@@ -223,7 +227,10 @@ const TicketDetails = ({ ticket }: TicketDetailsProps) => (
 type StageResultsProps = { ticket: Ticket };
 
 const StageResults = ({ ticket: { results, stages } }: StageResultsProps) => (
-  <details className="context-section context-disclosure evidence-section">
+  <details
+    className="context-section context-disclosure evidence-section"
+    data-details-section="results"
+  >
     <summary className="section-title">
       <FileCheck2 size={15} />
       <h2>Stage results</h2>
@@ -295,7 +302,7 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
 type ArtifactsSectionProps = { artifacts: ConversationSnapshot['artifacts'] };
 
 const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
-  <details className="context-section context-disclosure" open>
+  <details className="context-section context-disclosure" open data-details-section="artifacts">
     <summary className="section-title">
       <Presentation size={15} />
       <h2>Artifacts</h2>

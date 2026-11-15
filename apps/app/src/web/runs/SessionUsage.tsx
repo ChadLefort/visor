@@ -173,7 +173,7 @@ export const SessionUsage: FC<SessionUsageProps> = ({ usage, ticket, context }) 
   const misses = useCacheMisses(ticket);
 
   return (
-    <details className="context-section context-disclosure" open>
+    <details className="context-section context-disclosure" open data-details-section="session">
       <summary className="section-title">
         <Cpu size={15} />
         <h2>Session</h2>
