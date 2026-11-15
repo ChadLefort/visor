@@ -116,7 +116,11 @@ Only linked instances can ask for a chat, carry one on, ask how their chats are,
 
 ## Enable tools and skills
 
-Settings, Tools, skills and MCP lists tools and skills with switches. Each list has a text filter and choices for All, On and Off, plus On demand and Always on for tools, each with its count. The choices combine with the text filter and reset when you leave the page. A row you switch stays in view until the filter or choice changes, so it doesn't vanish from under the pointer. Disabling a tool removes it from the next agent reply in every task, chat and subagent. `stage_report`, `prepare_workspace` and `list_services` stay enabled because stages need them. The list leaves out `nothing_to_add`, and you can't turn it off, because without it an agent restates every report from another instance. You don't need to restart.
+Settings, Tools, skills and MCP lists tools and skills with switches. Each list has a text filter and choices for All, On and Off, plus On demand and Always on for tools, each with its count. On a phone the choices stay on one line, and you slide them sideways to reach the rest. The choices combine with the text filter and reset when you leave the page. A row you switch stays in view until the filter or choice changes, so it doesn't vanish from under the pointer.
+
+A tool that loads only when an agent asks for it shows **On demand** on its row. A tool that only some conversations get shows where it applies: **General chats** for chats outside every project, including voice, the heartbeat, and Discord chats and crons without a project, or **Project chats, tickets** for chats in a project and every ticket. Subagents get what the conversation that started them gets. Rows without a tag reach every conversation. Type a tag's words, like `general chats`, into the filter to list only those tools.
+
+Disabling a tool removes it from the next agent reply in every task, chat and subagent. There's one switch per tool, so turning off a tool marked **General chats** affects only general chats, since the others never had it. `stage_report`, `prepare_workspace` and `list_services` stay enabled because stages need them. The list leaves out `nothing_to_add`, and you can't turn it off, because without it an agent restates every report from another instance. You don't need to restart.
 
 Agents see enabled skills' descriptions and `SKILL.md` paths and read a skill when they need it. Skills with `disable-model-invocation` in frontmatter never appear in that list.
 

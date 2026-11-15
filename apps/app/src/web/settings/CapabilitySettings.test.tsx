@@ -81,6 +81,10 @@ it('shows each tool and skill with a switch, and the web key status', () => {
   expect(html).toContain('2 of 3 on');
   expect(html.match(/1 of 2 on/g)).toHaveLength(1);
   expect(html.match(/On demand<\/span>/g)).toHaveLength(1);
+  // stage_report reaches project chats and tickets only; bash and screen_open reach every one.
+  expect(html.match(/capability-scope">([^<]*)</g)).toEqual([
+    'capability-scope">Project chats, tickets<',
+  ]);
   expect(html).toContain('Run a command.');
   expect(html).not.toContain('It streams output.');
   expect(html).toContain('Always on: Visor needs it.');
@@ -107,6 +111,7 @@ const toolChoices: Capabilities = {
     tool('screen_open', { deferred: true }),
     tool('screen_click', { deferred: true }),
     tool('stage_report', { required: true }),
+    tool('memory'),
   ],
   skills: [
     { name: 'pr-babysit', description: 'Drive a PR.', path: '/s/a', manualOnly: false, tokens: 30 },
@@ -141,13 +146,27 @@ const openTools = async () => {
 
   const shown = (names: string) => waitFor(() => expect(shownTools()).toBe(names));
 
+  // Each choice as a screen reader names it, its label and then its count.
   const choices = (list: string) =>
-    [...document.querySelectorAll(`[aria-label="Show ${list}"] .segment`)]
-      .map((segment) => segment.textContent)
-      .join(',');
+    page
+      .getAllByRole('radio')
+      .filter((radio) => radio.closest(`[aria-label="Show ${list}"]`))
+      .map((radio) => radio.getAttribute('aria-label'))
+      .join('|');
 
-  const pick = (choice: string) =>
-    page.clickText('[aria-label="Show tools"] .segment', `${choice} `);
+  const pick = async (choice: string) => {
+    const radio = page
+      .getAllByRole('radio')
+      .find(
+        (each) =>
+          each.closest('[aria-label="Show tools"]') &&
+          each.getAttribute('aria-label')?.startsWith(`${choice}, `),
+      );
+
+    if (!radio) throw new Error(`No tool choice reads ${choice}.`);
+
+    await page.user.click(radio);
+  };
 
   const focus = (selector: string) => act(() => page.element(selector).focus());
 
@@ -157,8 +176,8 @@ const openTools = async () => {
 it('the tool choices narrow the list and combine with the text filter', async () => {
   const { user, element, shown, choices, pick, focus } = await openTools();
 
-  await shown('bash,read,screen_open,screen_click,stage_report');
-  expect(choices('tools')).toBe('All 5,On 3,Off 2,On demand 2,Always on 1');
+  await shown('bash,read,screen_open,screen_click,stage_report,memory');
+  expect(choices('tools')).toBe('All, 6|On, 4|Off, 2|On demand, 2|Always on, 1');
 
   await pick('Off');
   await shown('bash,screen_open');
@@ -172,18 +191,37 @@ it('the tool choices narrow the list and combine with the text filter', async ()
   expect(element('.capability-empty').textContent).toBe('Nothing matches “screen”.');
 
   // Skills are never on demand or always on, so those choices stay off their list.
-  expect(choices('skills')).toBe('All 1,On 1,Off 0');
+  expect(choices('skills')).toBe('All, 1|On, 1|Off, 0');
+});
+
+it('marks the tools that reach only some conversations, and the filter finds them by it', async () => {
+  const { user, shown, focus } = await openTools();
+
+  await shown('bash,read,screen_open,screen_click,stage_report,memory');
+
+  const scope = (name: string) =>
+    [...document.querySelectorAll('[aria-label="Tools"] li')]
+      .find((row) => row.querySelector('.capability-name')?.textContent === name)
+      ?.querySelector('.capability-scope')?.textContent;
+
+  expect(scope('memory')).toBe('General chats');
+  expect(scope('stage_report')).toBe('Project chats, tickets');
+  expect(scope('bash')).toBeUndefined();
+
+  focus('[aria-label="Filter tools"]');
+  await user.keyboard('general chats');
+  await shown('memory');
 });
 
 it('a row switched under Off stays, with focus, until the view changes', async () => {
   const { user, shown, choices, pick, focus } = await openTools();
 
-  await shown('bash,read,screen_open,screen_click,stage_report');
+  await shown('bash,read,screen_open,screen_click,stage_report,memory');
   await pick('Off');
   await shown('bash,screen_open');
   focus('[aria-label="Tools"] li input[role="switch"]');
   await user.keyboard(' ');
-  await waitFor(() => expect(choices('tools')).toContain('Off 1'));
+  await waitFor(() => expect(choices('tools')).toContain('Off, 1'));
   await shown('bash,screen_open');
   expect(
     document.activeElement?.closest('li')?.querySelector('.capability-name')?.textContent,
