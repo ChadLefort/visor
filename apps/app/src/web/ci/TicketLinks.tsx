@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { isChat, type Ticket } from '@visor/shared/types';
 import { GithubIcon } from '@visor/ui/BrandIcons';
+import { Bone } from '@visor/ui/Skeleton';
 import { GitPullRequest, Hand, SquareArrowOutUpRight, SquareKanban } from 'lucide-react';
 import type * as React from 'react';
 
@@ -24,14 +25,27 @@ import './assets/ci.css';
 
 // Jira, the pull requests and their checks, wherever the ticket has them. Each opens its in-app
 // page, which links on to Jira or GitHub, and says where it stands, in the colors those pages use.
+// Where a chip's ticket or pull request stands, as a bone while it's read, so the chip doesn't widen
+// and push the title back once it lands.
+const StatusBone: React.FC = () => (
+  <span className="status-label" aria-hidden="true">
+    <Bone width={7} height={7} className="bone-round" />
+    <Bone width={62} />
+  </span>
+);
+
 const JiraKeyLink: React.FC<{ jiraKey: string }> = ({ jiraKey }) => {
-  const issue = useQuery(issueOptions(jiraKey)).data;
+  const issue = useQuery(issueOptions(jiraKey));
 
   return (
     <Link className="button header-link" to="/jira/$key" params={{ key: jiraKey }}>
       <SquareKanban size={15} aria-hidden="true" />
       {jiraKey}
-      {issue && <JiraStatus status={issue.status} category={issue.statusCategory} inline />}
+      {issue.data ? (
+        <JiraStatus status={issue.data.status} category={issue.data.statusCategory} inline />
+      ) : (
+        issue.isPending && <StatusBone />
+      )}
     </Link>
   );
 };
@@ -53,10 +67,12 @@ const JiraLink: React.FC<{ url: string }> = ({ url }) => {
 const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
   const target = pullOf(url);
 
-  const pull = useQuery({
+  const read = useQuery({
     ...pullOptions(`${target?.owner}/${target?.repo}`, Number(target?.number)),
     enabled: Boolean(target),
-  }).data?.pull;
+  });
+
+  const pull = read.data?.pull;
 
   if (!target)
     return (
@@ -74,7 +90,7 @@ const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
     <Link className="button header-link" to="/github/$owner/$repo/pull/$number" params={target}>
       <GitPullRequest size={15} aria-hidden="true" />
       {label}
-      {pull && <PullStatus pull={pull} />}
+      {pull ? <PullStatus pull={pull} /> : read.isPending && <StatusBone />}
     </Link>
   );
 };
@@ -124,7 +140,11 @@ const ChatJiraLink: React.FC<{ ticket: Ticket; links: ChatLinkChanges }> = ({ ti
 };
 
 const RunJiraLink: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
-  const jira = useQuery(ticketLinksOptions(ticket)).data?.jira;
+  const links = useQuery(ticketLinksOptions(ticket));
+  const jira = links.data?.jira;
+
+  // A Jira ticket's chip is its own key, so it shows while the read says where it opens.
+  if (links.isPending && ticket.source === 'jira') return <JiraKeyLink jiraKey={ticket.key} />;
 
   return jira?.state === 'available' ? <JiraLink url={jira.url} /> : null;
 };
