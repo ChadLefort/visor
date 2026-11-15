@@ -13,11 +13,17 @@ Start with the backend's log. A running backend writes `~/.config/visor/backend.
 
 **The window opens but stays on "Connection failed".** The backend isn't answering. Open Visor again, which starts it, or run `bun run backend:status` from a checkout. Check `backend.log` for why it stopped.
 
-**A variable you added to your shell profile isn't in Visor.** Quitting the app leaves the backend running. When the Mac app starts the backend again, it starts it with the environment it last read and reads your shell afterwards. Choose **Stop Backend** or **Restart Backend** from the Visor menu, or **Restart backend** in Settings, Background. A backend you stop or restart from the app reads your shell fresh. If Settings, Background says Visor couldn't read your shell, fix your shell profile first. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
-
 **Linked instances show as away, or Home Assistant or Beszel don't answer, while the internet works.** macOS isn't letting Visor reach your local network. In System Settings, Privacy & Security, Local Network, turn Visor on. If it's on and the trouble began after you quit and reopened Visor, choose **Restart Backend** from the Visor menu once. A backend that an older Visor or a checkout started doesn't have Visor's access. See [Local Network](/docs/settings/desktop/#local-network).
 
 **macOS asks for permissions again after every update.** macOS sees each ad hoc signed build as a new app, so your approvals stay with the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update). A build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
+
+## Tokens and your shell
+
+**A token or variable you added to your shell isn't picked up.** This covers a new `JIRA_API_TOKEN`, a model provider's key, a changed `PATH` or a tool you just installed. Choose **Restart Backend** from the Visor menu, or choose **Stop Visor's backend** in Settings, Background and open Visor again. Quitting and reopening Visor doesn't apply it.
+
+Here's why. Visor's backend is a separate program that keeps running after you quit the window, so crons, Discord and your other devices can still reach it. It read your shell once, when it started, the way a terminal does when it opens. Like a terminal that's already open, it doesn't see what you change afterwards. The Mac app also keeps a copy of that environment, so the next launch doesn't have to wait for your shell. Restarting the backend from the app throws that copy away and reads your shell fresh.
+
+If Settings, Background says Visor couldn't read your shell, fix your shell profile first. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
 
 ## Signing in
 
@@ -63,6 +69,8 @@ If the GitHub page is missing from the rail, Visor can't find `gh`. Install it a
 | Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.              | Run `jira me`. Make sure the token is current and belongs to the CLI's login.                                                         |
 | Could not read assigned Jira tickets. Check Jira CLI sign-in and try again. | Run `jira me`, then `jira init` if it fails.                                                                                          |
 | Jira didn't accept that status change. Check the issue's workflow.          | Your Jira workflow doesn't allow that move from the current status.                                                                   |
+
+**Jira isn't in the rail after you set up the CLI and the token.** The backend started before the token was in your shell. Choose **Restart Backend** from the Visor menu. See [tokens and your shell](#tokens-and-your-shell).
 
 See [Jira](/docs/connect/jira/).
 
