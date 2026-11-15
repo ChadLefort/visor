@@ -74,7 +74,8 @@ ignorePatterns = [
 "react-doctor/no-autofocus" = "off"
 # The lists it flags are short, so a Set or Map buys nothing.
 "react-doctor/js-set-map-lookups" = "off"
-# A value worked out once at load is frozen for the server's life. Scripts and tests are off below.
+# In the app's pages, a value worked out at load is frozen for every server render. Scripts,
+# servers and tests are off below.
 "react-doctor/no-impure-call-at-module-scope" = "warn"
 # The lists are short, and 164 two-step chains read plainer than the reduce each would become.
 "react-doctor/js-combine-iterations" = "off"
@@ -134,6 +135,8 @@ files = [
 
 [lint.overrides.rules]
 "max-lines-per-function" = "off"
+# A test takes its values when it loads, which is when it wants them.
+"react-doctor/no-impure-call-at-module-scope" = "off"
 
 # A test never works out a path from the home folder: run from a folder that doesn't load the test
 # home, it would write to or delete the real one. A test makes its own folder with mkdtemp and hands
@@ -220,6 +223,7 @@ files = [
   "apps/app/src/demo/**",
   "apps/app/src/desktop/**",
   "apps/app/src/dev-demo.ts",
+  "apps/frame/dev.ts",
   "apps/app/e2e/**",
   "playwright.config.ts",
   "playwright.e2e.config.ts",
@@ -232,22 +236,7 @@ files = [
 [lint.overrides.rules]
 "react-doctor/async-await-in-loop" = "off"
 "react-doctor/server-sequential-independent-await" = "off"
-
-# Scripts and tests run once and exit, so a value taken when they load is the one they want.
-[[lint.overrides]]
-files = [
-  "**/*.test.{ts,tsx}",
-  "**/*.fixture.{ts,tsx}",
-  "**/*.bench.ts",
-  "**/*.e2e.ts",
-  "**/*.visual.ts",
-  "**/*.browser.ts",
-  "apps/app/src/build/**",
-  "apps/frame/dev.ts",
-  "tooling/**",
-]
-
-[lint.overrides.rules]
+# A script runs once, and a server's load is its start, so a value taken then is the one meant.
 "react-doctor/no-impure-call-at-module-scope" = "off"
 
 # The whole editor package loads lazily, so its imports are already split from the app.
