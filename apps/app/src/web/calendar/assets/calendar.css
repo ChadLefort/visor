@@ -222,8 +222,12 @@
   .calendar-page > :not(.calendar-content) {
     flex-shrink: 0;
   }
+  /*
+   * Room for a title's few words to a line beside the month, which gives up the least it can. It
+   * follows the page's own width, so an open sidebar on a narrow window leaves the month its room.
+   */
   .calendar-content:not([data-view='agenda']) {
-    grid-template-columns: minmax(0, 1fr) clamp(200px, 17vw, 300px);
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 27cqi, 280px);
   }
   .calendar-content[data-day-hidden] {
     grid-template-columns: minmax(0, 1fr);
@@ -495,14 +499,22 @@
   overflow-wrap: anywhere;
 }
 .calendar-item-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
   font-weight: 500;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.calendar-item-copy > span,
-.calendar-agenda-item time {
+/* The time, then the calendar, place and reminder, cut short rather than wrapped. */
+.calendar-item-meta {
+  overflow: hidden;
   color: var(--muted);
-}
-.calendar-item-copy > span {
   font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.calendar-item-meta time {
+  font-variant-numeric: tabular-nums;
 }
 .calendar-empty-day {
   color: var(--dim);
@@ -518,9 +530,6 @@
   border-radius: var(--radius-lg);
   color: var(--muted);
   text-align: center;
-}
-.calendar-agenda-item time {
-  flex-shrink: 0;
 }
 /* Under the row's copy, past the kind's icon. */
 .calendar-run-times {
@@ -607,8 +616,12 @@
 .calendar-week-columns .calendar-empty,
 .calendar-week-columns .calendar-empty-day,
 .calendar-week-columns .calendar-item-symbol,
-.calendar-week-columns .calendar-item-copy > span {
+.calendar-week-columns .calendar-item-details {
   display: none;
+}
+/* A week's blocks put the time beside the dot and the title under both. */
+.calendar-week-columns :is(.calendar-item-copy, .calendar-item-meta) {
+  display: contents;
 }
 .calendar-week-columns li,
 .calendar-week-columns li + li {
@@ -647,9 +660,6 @@
 .calendar-week-columns .calendar-agenda-item time {
   grid-area: time;
 }
-.calendar-week-columns .calendar-item-copy {
-  grid-area: copy;
-}
 .calendar-week-columns .calendar-agenda-item[data-hovered] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calendar-kind) 55%, transparent);
 }
@@ -657,9 +667,7 @@
   font-size: var(--text-xs);
 }
 .calendar-week-columns .calendar-item-copy strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
+  grid-area: copy;
   -webkit-line-clamp: 3;
 }
 .calendar-event-time {

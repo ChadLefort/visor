@@ -186,6 +186,34 @@ test('busy days stay the same size and retain all items in the selected-day pane
   await expect(dayPanel(page).locator('.calendar-agenda-item')).toHaveCount(10);
 });
 
+test("the day panel gives each title the row's width and its time, calendar and place one line", async ({
+  page,
+  openCalendar,
+}) => {
+  await openCalendar();
+  await waitText(page, 'Design review');
+  await page.evaluate(() => document.fonts.ready);
+
+  const rows = await dayPanel(page)
+    .locator('.calendar-agenda-item')
+    .evaluateAll((items) =>
+      items.map((row) => {
+        const title = row.querySelector('strong')?.getBoundingClientRect();
+        const meta = row.querySelector('.calendar-item-meta');
+        const line = meta && parseFloat(getComputedStyle(meta).fontSize) * 2;
+
+        return {
+          time: meta?.firstElementChild?.tagName,
+          below: Boolean(title && meta && meta.getBoundingClientRect().top >= title.bottom - 1),
+          oneLine: Boolean(line && meta && meta.getBoundingClientRect().height < line),
+        };
+      }),
+    );
+
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows).toEqual(rows.map(() => ({ time: 'TIME', below: true, oneLine: true })));
+});
+
 test('view switch stays fixed when the view and date title change', async ({
   page,
   openCalendar,
@@ -574,13 +602,13 @@ test('an hourly cron takes one agenda row a day that opens to its 24 times', asy
     await rows.evaluateAll((items) =>
       items.map((row) => [
         row.closest('.calendar-agenda-day')?.getAttribute('aria-label'),
-        row.querySelector('.calendar-item-copy > span')?.textContent,
+        row.querySelector('.calendar-item-meta')?.textContent,
       ]),
     ),
   ).toEqual(
     Array.from({ length: 7 }, (_, index) => [
       `${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index]}, April ${15 + index}`,
-      'Agent run · Every hour, 24 runs',
+      '12:46 AM · Agent run · Every hour, 24 runs',
     ]),
   );
   await times.locator('button').click();

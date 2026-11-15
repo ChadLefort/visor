@@ -383,7 +383,7 @@ it('Home Assistant events show in the month with their own kind and open read-on
     kind: calendarLook(HOME_CALENDAR, (color) => color).color,
     tip: '2:00 PM · Dentist · Family',
     notice: true,
-    agenda: 'DentistFamily · Main Street2:00 PM',
+    agenda: 'Dentist2:00 PM · Family · Main Street',
   });
   await page.user.click(one('.calendar-agenda-item[data-kind="home"]'));
   await waitText('Bring the insurance card.');
