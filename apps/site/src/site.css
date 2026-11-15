@@ -1192,8 +1192,31 @@ a.button-quiet:hover {
     padding: var(--space-3) var(--space-4);
   }
 
-  .nav a:not(.nav-brand, .nav-github) {
+  /* The section links only jump down this page, so a phone drops them. Docs is another page, and
+     the only way there from the top, so it stays. */
+  .nav a:not(.nav-brand, .nav-github, .nav-docs) {
     display: none;
+  }
+
+  .nav .nav-docs,
+  .nav .nav-github {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* The picker shows only its swatch here, to leave room for Docs. Its name stays for screen readers. */
+  .nav .theme-picker .react-aria-SelectValue > span:not(.theme-swatch) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .nav .theme-picker-fallback {
+    width: 62px;
   }
 
   .band {
@@ -1239,5 +1262,12 @@ a.button-quiet:hover {
 
   .bento {
     grid-template-columns: 1fr;
+  }
+}
+
+/* On the narrowest phones the mark stands for the name, which the hero spells out just below. */
+@media (max-width: 360px) {
+  .nav .nav-brand span {
+    display: none;
   }
 }

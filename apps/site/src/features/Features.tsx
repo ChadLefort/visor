@@ -79,8 +79,8 @@ const FEATURES = [
   {
     span: 4,
     src: frame,
-    title: 'On the wall, too',
-    text: 'An Android photo frame shows your photos, then your day, home and servers at a tap.',
+    title: 'And at a glance',
+    text: 'An Android tablet app shows your photos, then your day, home and servers at a tap.',
   },
 ];
 
