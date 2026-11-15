@@ -30,11 +30,11 @@ Download the app from the [latest release](../../releases/latest): a DMG for mac
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install the package with your distro's package manager, then open Visor from your app menu.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): each release also has `Visor-Frame-<version>.apk`, the Android app for a wall photo frame. Install it with `adb install -r`, then pair it from Settings, Frame.
 
-First launch walks you through your profile, model sign-in, theme, tools, skills and folders. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
+You need `git`; `gh` and `jira` are optional. First launch walks you through your profile, theme, model sign-in, tools, Jira, skills and folders. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
 
 ## Run from a checkout
 
-Visor needs Bun's canary until Bun 1.4.4 ships: install Bun, then run `bun upgrade --canary`.
+You need `git`, and Bun's canary until Bun 1.4.4 ships: install [Bun](https://bun.sh), then run `bun upgrade --canary`. On Linux, run `bun run setup` first: a browser there always signs in with a password, and setup creates the owner account.
 
 ```sh
 bun install --frozen-lockfile
@@ -42,9 +42,9 @@ bun run cli:build
 bun run dev --open
 ```
 
-On macOS, `--open` opens http://127.0.0.1:3141 and signs in with this Mac's device key. On Linux, set the owner password with `bun run setup` first, then open that address and sign in.
+On macOS, `--open` opens http://127.0.0.1:3141 and signs in with this Mac's device key. On Linux, leave out `--open`, then open that address and sign in.
 
-First-run setup asks for your projects and worktree folder. Change them later in Settings, Projects. Visor uses its own built or bundled `visor`, plus your existing `jira`, `gh` and Visor logins.
+First-run setup asks for your projects and worktree folder. Change them later in Settings, Projects. Visor uses its own built or bundled `visor`, plus your existing `jira` and `gh` logins and the model sign-ins Pi keeps in `~/.pi/agent/auth.json`.
 
 For a safe demo with fixture data and no real services, run `bun run dev:demo`. See [run from source](https://visor.chadlefort.com/docs/install/from-source/) for services and LAN sharing.
 
