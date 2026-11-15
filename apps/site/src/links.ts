@@ -6,4 +6,4 @@ export const LATEST_RELEASE = `${GITHUB}/releases/latest`;
 export const DOCS = `${SITE}/docs/`;
 export const INSTALL_STEPS = `${DOCS}install/macos/`;
 export const FROM_CHECKOUT = `${DOCS}install/from-source/`;
-export const TOUR = 'https://www.youtube.com/watch?v=r4G1Brdft5w';
+export const TOUR = 'https://www.youtube.com/watch?v=DRUyw0sQ750';
