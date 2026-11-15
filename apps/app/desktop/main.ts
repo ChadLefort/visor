@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
@@ -79,6 +79,14 @@ const readEnvironment = async (running: boolean) => {
   return launch.environment;
 };
 
+// On a Mac the app's launcher keeps the backend, so it keeps Visor's permissions after the window
+// quits. A build without one, as from a checkout, spawns it as before.
+const backendKeeper = async () => {
+  const keeper = join(dirname(process.execPath), 'launcher');
+
+  return process.platform === 'darwin' && (await Bun.file(keeper).exists()) ? { keeper } : {};
+};
+
 // The window opens first; the runtime check and the backend run behind its launch page.
 const startApplication = async (setup: DesktopWindowSetup) => {
   if (!process.execArgv.includes('--no-env-file')) {
@@ -94,8 +102,12 @@ const startApplication = async (setup: DesktopWindowSetup) => {
       root: await root,
       daemonPath: resolve(resourcesPath, DESKTOP_RUNTIME.daemon),
     },
-    (options) =>
-      ensureBackend(options, { environment, onSpawned: () => clock.mark('backend spawned') }),
+    async (options) =>
+      ensureBackend(options, {
+        environment,
+        ...(await backendKeeper()),
+        onSpawned: () => clock.mark('backend spawned'),
+      }),
   );
 
   clock.mark('backend seen');

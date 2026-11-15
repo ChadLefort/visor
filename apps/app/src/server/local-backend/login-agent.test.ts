@@ -69,6 +69,26 @@ test('the agent starts the backend as the app does, and only a crash brings it b
   }
 });
 
+test.skipIf(!existsSync('/usr/bin/plutil'))(
+  'the agent runs its backend with no more limits than the app gives one',
+  async () => {
+    const path = join(await mkdtemp(join(tmpdir(), 'pi-login-agent-')), 'agent.plist');
+
+    homes.push(join(path, '..'));
+    await writeFile(path, loginAgentPlist(launch, { HOME: '/Users/owner' }));
+
+    // launchd's own reading of the file, as data.
+    const json = Bun.spawnSync(['/usr/bin/plutil', '-convert', 'json', '-o', '-', path]);
+    const agent = JSON.parse(json.stdout.toString());
+
+    // Background or the default would throttle the backend the window and linked instances wait on.
+    expect(agent.ProcessType).toBe('Interactive');
+    expect(agent.KeepAlive).toEqual({ Crashed: true });
+    // launcher.c knows its keeper is the agent's by this label.
+    expect(agent.Label).toBe('dev.visor.desktop.backend');
+  },
+);
+
 test('turning it on writes the agent, off removes it, and a refresh only keeps one already on', async () => {
   const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
 

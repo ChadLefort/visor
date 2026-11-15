@@ -34,6 +34,11 @@ type LaunchDependencies = {
   onSpawned?: () => void;
   /** The owner's environment, read while the window opened; the backend then skips its login shell. */
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
+  /**
+   * The Mac app's launcher, which keeps the backend as its child so macOS judges the backend as the
+   * app, with its Local Network and other permissions, after the window that started it quits.
+   */
+  keeper?: string;
 };
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
@@ -130,7 +135,7 @@ const ownerEnvironment = async (environment: LaunchDependencies['environment']) 
 const spawnDaemon = async (
   options: BackendLaunchOptions & { log: number },
   resolveAccount: () => Promise<OwnerAccount>,
-  read?: LaunchDependencies['environment'],
+  { environment: read, keeper }: Pick<LaunchDependencies, 'environment' | 'keeper'>,
 ) => {
   try {
     const executable = options.executable ?? process.execPath;
@@ -145,10 +150,14 @@ const spawnDaemon = async (
         appBundle(options.resourcesPath),
       );
 
+    // The keeper runs the Bun beside it with the rest, and stays as the backend's parent.
+    const [program, ...keeping] = keeper ? [keeper, '--backend'] : [executable];
+
     await new Promise<void>((resolve, reject) => {
       const child = spawn(
-        executable,
+        program,
         [
+          ...keeping,
           '--no-env-file',
           options.daemonPath,
           ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
@@ -203,7 +212,7 @@ const launchWithPrivateLog = async (
 
     await (dependencies.spawn
       ? dependencies.spawn(daemon)
-      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount, dependencies.environment));
+      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount, dependencies));
   } finally {
     await log.close();
   }

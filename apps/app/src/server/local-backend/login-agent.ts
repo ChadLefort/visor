@@ -14,7 +14,8 @@ import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { backendEnvironment } from './launch';
 import { type OwnerAccount, resolveOwnerAccount } from './owner-environment';
 
-// Not dev.visor.backend, which `bun run setup --service` uses for a checkout's backend.
+// Not dev.visor.backend, which `bun run setup --service` uses for a checkout's backend. launcher.c
+// knows the agent's keeper by this label.
 const LABEL = `${BUNDLE_ID}.backend`;
 
 const DESKTOP_PLATFORMS = new Set(['darwin', 'linux']);
@@ -66,6 +67,9 @@ export const loginAgentPlist = (
   const log = join(root, 'backend.log');
   const program = [runner, '--no-env-file', script, '--root', root, '--resources', resources];
 
+  // Interactive runs it with no more limits than an app: the backend answers the window, browsers
+  // and linked instances, and an agent with no ProcessType gets launchd's light limits on CPU and
+  // disk.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -81,6 +85,7 @@ export const loginAgentPlist = (
   <key>StandardOutPath</key>${string(log)}
   <key>StandardErrorPath</key>${string(log)}
   <key>Umask</key><integer>63</integer>
+  <key>ProcessType</key>${string('Interactive')}
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key>
   <dict><key>Crashed</key><true/></dict>
@@ -184,7 +189,8 @@ const exists = (path: string) =>
 const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: DaemonLaunch) => {
   const path = format.path(account);
 
-  // The app's Visor program runs its bun under the app's name, which macOS shows for the item.
+  // The app's Visor program, the name macOS shows for the item, has the app's launcher keep its bun,
+  // so the backend has the app's permissions.
   const named = join(dirname(launch.executable), DESKTOP_RUNTIME.helpers.background);
   const runner = (await exists(named)) ? named : launch.executable;
 
