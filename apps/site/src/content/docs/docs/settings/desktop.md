@@ -7,7 +7,7 @@ The desktop app is a window onto Visor's backend, which keeps running when the w
 
 ## Update the app
 
-The backend runs inside the app bundle. Stop it and quit Visor before replacing the app: on macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains running work first.
+The backend runs inside the app bundle. Stop it and quit Visor before replacing the app. On macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains running work first.
 
 **About Visor** in the Visor menu shows the version and the commit the app was built from, like **Version 0.1.0 (abc123def)**. `-dirty` after the commit means the checkout had uncommitted changes, and `no-commit` that it was built without git, as from a source archive. The backend's log names the same build each time it starts.
 
@@ -21,9 +21,9 @@ Settings, Background controls the backend on this computer: **Start Visor when y
 
 ## Your shell environment
 
-The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two, so on macOS the app keeps a copy of what it last read and starts the backend with it at once, then reads your shell behind it and keeps that fresh read for next time.
+The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two. So on macOS the app keeps a copy of what it last read and starts the backend with it at once. Then it reads your shell behind it and keeps that fresh read for next time.
 
-**Stop or restart the backend from the app and it reads your shell fresh.** Stop Backend and Restart Backend, from the Visor menu or Settings, forget the copy, so the next backend waits for your shell, as a terminal does after `source ~/.zshrc`. `bun run backend:stop` from a checkout stops it without forgetting the copy.
+**Stop or restart the backend from the app and it reads your shell fresh.** Stop Backend and Restart Backend, from the Visor menu or Settings, forget the copy. The next backend then waits for your shell, as a terminal does after `source ~/.zshrc`. `bun run backend:stop` from a checkout stops it without forgetting the copy.
 
 Quitting the app leaves the backend running, so a change to your profile doesn't reach it until the backend starts again. When it starts again without being stopped from the app, as after a reboot, Visor starts it with what it last read and reads your shell behind it. If your shell changed, `backend.log` and Settings, Background name the variables that were added, changed or removed, never their values, and Background offers **Restart backend** to apply them.
 
@@ -33,13 +33,13 @@ The first launch, starting at login and a backend started from a checkout read y
 
 ### The copy in the Keychain
 
-The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the build of Bun that made it. It holds exactly the environment the backend gets, nothing more. Visor never lets macOS ask about it: if reading it would show a dialog, or the keychain is locked, refuses or doesn't answer within two seconds, Visor waits for your shell and says why in `backend.log`.
+The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the build of Bun that made it. It holds exactly the environment the backend gets, nothing more. Visor never lets macOS ask about it. If reading it would show a dialog, or the keychain is locked, refuses or doesn't answer within two seconds, Visor waits for your shell and says why in `backend.log`.
 
-macOS lets the program that made the item read it without asking. That's the Bun inside Visor.app, which is the Bun Visor was built with, byte for byte, so your own `bun` of the same build reads it without asking too, as does anything that runs under it. For a Bun its makers signed, any Bun they signed matches. Other programs get macOS's dialog, and agents running in [the sandbox](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
+macOS lets the program that made the item read it without asking. That's the Bun inside Visor.app, which is the Bun Visor was built with, byte for byte. So your own `bun` of the same build reads it without asking too, as does anything that runs under it. For a Bun its makers signed, any Bun they signed matches. Other programs get macOS's dialog, and agents running in [the sandbox](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
 
 If your shell profile asks before giving out a secret, like `op read` behind Touch ID, `security find-generic-password` on a protected item or `pass` behind pinentry, the copy holds the answer, and that Bun reads it without asking. If you rely on that prompt, turn off **Start with the environment from the last launch** in Settings, Background. Off, Visor forgets the copy, never opens the Keychain again and waits for your shell at every start, as it did before.
 
-Stopping or restarting the backend from the app forgets the copy, and so does signing out of the Mac app's backend from any browser or window. A backend you run from a checkout doesn't touch the Keychain. Forgetting leaves the item with only a mark in it, and no environment. To remove the item itself, open Keychain Access, search for `dev.visor.desktop` and delete it. A Visor update that brings a new build of Bun starts a new item, since macOS won't let the new Bun read the old one without asking; delete the old one in Keychain Access.
+Stopping or restarting the backend from the app forgets the copy, and so does signing out of the Mac app's backend from any browser or window. A backend you run from a checkout doesn't touch the Keychain. Forgetting leaves the item with only a mark in it, and no environment. To remove the item itself, open Keychain Access, search for `dev.visor.desktop` and delete it. A Visor update that brings a new build of Bun starts a new item, since macOS won't let the new Bun read the old one without asking. Delete the old one in Keychain Access.
 
 ## macOS permissions
 
@@ -56,7 +56,7 @@ macOS only reports the notifications answer directly. Opening the section, retur
 | Permission       | Check                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Full Disk Access | The backend tries to open a protected file.                                                                                                             |
-| Local Network    | Visor contacts this Mac's router. Any reply confirms access; a connection failure from macOS means **Off**. The first check can trigger macOS's prompt. |
+| Local Network    | Visor contacts this Mac's router. Any reply confirms access. A connection failure from macOS means **Off**. The first check can trigger macOS's prompt. |
 | App Management   | Visor reads its own row from the permission database. This needs Full Disk Access.                                                                      |
 
 Anything else says **Can't confirm** and explains how to turn it on. A missing check doesn't necessarily mean access is off.
@@ -69,7 +69,7 @@ Settings, Editor detects editors on the computer running the desktop app. Choice
 
 Editor changes save with the rest of Settings and count as unsaved when you leave. Choices and SSH mappings stay on that computer, not in linked settings. Browsers and the installed web app explain that the desktop app is needed instead of trying to launch an editor.
 
-Editor actions appear on conversations, code files and diff files, with the saved editor's name and logo. Project actions open the project; file actions can go to a line. Launches only happen when you click.
+Editor actions appear on conversations, code files and diff files, with the saved editor's name and logo. Project actions open the project. File actions can go to a line. Visor launches an editor only when you click.
 
 ### Remote projects
 
@@ -87,9 +87,9 @@ Visor doesn't open VS Code workspace files as selected files, because that would
 
 ## Conversation browser
 
-The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it; the next pane opens on a new tab, still signed in. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
+The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
 
-The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. Without one, the agent is told to open the chat in the window or set an address.
+The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. Without one, Visor tells the agent to open the chat in the window or set an address.
 
 ### Sign-in popups
 
@@ -98,7 +98,7 @@ Sign-in pages that use popups, like Firebase's, work in the pane. A page's `wind
 - The opening page gets a window handle. Its `closed` turns true once the tab closes, and its `close()` and `postMessage` reach the tab.
 - Pages in the popup tab get a `window.opener` whose `postMessage` reaches the opening page. Setting `window.opener` to null cuts the link.
 - The popup sees the opening page's frames from its own site, as they were when the popup opened. A sign-in page can read such a frame's address and post it a message with one message port, which is how Firebase hands the result to its hidden frame. Frames from other sites throw when read and take no messages.
-- Messages carry plain JSON data and arrive only at the origin the sender named. Visor checks the sender's origin with the browser itself, so a page can't claim to be another site, and a page its site serves sandboxed speaks for no site. A message to a frame is delivered only when the popup's page and the frame have the same origin.
+- Messages carry plain JSON data and arrive only at the origin the sender named. Visor checks the sender's origin with the browser itself, so a page can't claim to be another site. A page its site serves sandboxed speaks for no site. A message to a frame is delivered only when the popup's page and the frame have the same origin.
 - The link lasts until either tab closes. Other tabs, links with `target="_blank"`, `noopener` windows and pages whose security policy blocks Visor's script open plain tabs.
 
 The browser keeps each site's storage apart as Chrome does, so a sign-in that only hands its result over through storage still fails.
@@ -115,9 +115,9 @@ Development pages also give the element's React, Vue, Svelte or Angular componen
 
 A message takes four picks, which count toward its six image limit.
 
-The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next, and a conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when it's removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
+The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next. A conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when you remove the conversation. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 
-The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project that signs out every ticket and chat in it.
+The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project, that signs out every ticket and chat in it.
 
 ## Licenses
 
