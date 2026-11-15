@@ -437,6 +437,28 @@ const admit = async (
   return harness.commit((tx) => readTicket(tx, id, workflow), context);
 };
 
+// What the model reads after the owner's message about the state it's sent in, after the sender's
+// own asides. They go in the send note so the transcript shows only what the owner typed.
+const withEngineAsides = (
+  note: SendNote | undefined,
+  ticket: Pick<Ticket, 'status' | 'stage'>,
+  servicesFailed: string | undefined,
+): SendNote | undefined => {
+  const asides = [
+    ...(note?.asides ?? []),
+    ...(ticket.status === 'approval'
+      ? [`(The ${ticket.stage} stage is not approved yet. Answer without starting it.)`]
+      : []),
+    ...(servicesFailed
+      ? [
+          `(The worktree's dev services didn't start again: ${servicesFailed} Don't rely on them; tell the owner if the work needs them.)`,
+        ]
+      : []),
+  ];
+
+  return asides.length ? { ...note, asides } : note;
+};
+
 const message = async (
   options: EngineOptions,
   key: string,
@@ -477,21 +499,14 @@ const message = async (
           )
       : undefined;
 
-  const notes = [
-    ticket.status === 'approval' &&
-      `(The ${ticket.stage} stage is not approved yet. Answer without starting it.)`,
-    servicesFailed &&
-      `(The worktree's dev services didn't start again: ${servicesFailed} Don't rely on them; tell the owner if the work needs them.)`,
-  ].filter(Boolean);
-
   await send(
     options,
     conversation,
-    [content, ...notes].join('\n\n'),
+    content,
     requestId,
     whenBusy,
     images,
-    note,
+    withEngineAsides(note, ticket, servicesFailed),
   );
 
   return ticket;

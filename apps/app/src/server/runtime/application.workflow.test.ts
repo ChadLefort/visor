@@ -1171,7 +1171,17 @@ describe('links', () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-links-'));
     const { options, faux } = createFixtureModels();
 
-    faux.setResponses([fauxAssistantMessage('Reading it.')]);
+    const requests: string[] = [];
+
+    faux.setResponses([
+      (transcript: TranscriptContext) => {
+        requests.push(
+          transcript.messages.filter(({ role }) => role === 'user').map(textOf)[0] ?? '',
+        );
+
+        return fauxAssistantMessage('Reading it.');
+      },
+    ]);
 
     const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
 
@@ -1193,11 +1203,15 @@ describe('links', () => {
 
     await settle(app, chat.key);
     expect(chat).toMatchObject({ summary: 'What is left here?', linkedTicket: { key: 'PROJ-7' } });
+    // The agent reads the link right after the message, which shows as the owner wrote it.
     expect(
       (await app.conversations.snapshot(chat.key)).messages.find(
         (message) => message.role === 'user',
       )?.text,
-    ).toContain('This chat is about Jira PROJ-7.');
+    ).toBe('What is left here?');
+    expect(requests).toEqual([
+      'What is left here?\n\nThis chat is about Jira PROJ-7. Read it with the jira CLI when you need details.',
+    ]);
 
     const url = 'https://github.com/example/site/pull/9';
 

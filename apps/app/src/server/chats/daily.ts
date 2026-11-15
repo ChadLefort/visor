@@ -1,3 +1,4 @@
+import type { SendNote } from '@visor/shared/send-notes';
 import type { AgentSettings, ChatOrigin } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -10,6 +11,8 @@ type DailyChat = {
   /** The owner's day, like 2026-10-24. */
   day: string;
   description: string;
+  /** What the model reads with the first message and the chat doesn't show. */
+  sendNote?: SendNote;
   agent: AgentSettings;
   origin: ChatOrigin;
 };
@@ -21,7 +24,7 @@ export const dailyTitle = (name: string, day: string) =>
 /** A chat without a project that something starts once a day, titled for that day. */
 export const startDailyChat = async (
   engine: Engine,
-  { key, name, day, description, agent, origin }: DailyChat,
+  { key, name, day, description, sendNote, agent, origin }: DailyChat,
   owner: OwnerPrincipal,
 ) => {
   await engine.admit(
@@ -31,6 +34,7 @@ export const startDailyChat = async (
       kind: 'chat',
       summary: dailyTitle(name, day),
       description,
+      ...(sendNote ? { sendNote } : {}),
       workspaceMode: 'folder',
       agent,
       origin,

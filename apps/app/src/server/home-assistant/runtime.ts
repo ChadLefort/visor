@@ -16,7 +16,7 @@ import { type HomeAssistantConfigStore } from '@/server/home-assistant/config';
 import { openHomeAssistantFrame } from '@/server/home-assistant/frame/runtime';
 import { createHomeAssistantLive, type HomeAssistantLive } from '@/server/home-assistant/live';
 import { createHomeAssistantService, type LanAddress } from '@/server/home-assistant/service';
-import { createVoice } from '@/server/home-assistant/voice';
+import { createVoice, type HeardRequest } from '@/server/home-assistant/voice';
 import { createVoicePeSync } from '@/server/home-assistant/voice-pe';
 import { createHomeWeather } from '@/server/home-assistant/weather';
 import { type ApplicationModelState } from '@/server/models/application-models';
@@ -41,7 +41,7 @@ const createVoiceAgent =
 
 const startVoiceChat =
   (engine: Engine, voiceAgent: VoiceAgent, owner?: OwnerPrincipal) =>
-  async (key: string, text: string, day: string) => {
+  async (key: string, { text, asides }: HeardRequest, day: string) => {
     if (!owner) throw new WorkflowControlError('unavailable', 'Sign in to Visor first.');
 
     const { agent, note } = await voiceAgent();
@@ -53,6 +53,7 @@ const startVoiceChat =
         name: 'Home Assistant',
         day,
         description: note ? `${note}\n\n${text}` : text,
+        sendNote: { asides },
         agent,
         origin: 'voice',
       },
@@ -124,8 +125,8 @@ export const openHomeAssistant = (
     harness: dependencies.harness,
     root: dependencies.root,
     startChat: startVoiceChat(engine, voiceAgent, dependencies.owner),
-    message: (chat, content, requestId, mode = 'followUp') =>
-      engine.message(chat, content, mode, requestId, []),
+    message: (chat, { text, asides }, requestId, mode = 'followUp') =>
+      engine.message(chat, text, mode, requestId, [], { asides }),
     readTurn: dependencies.readTurn,
     context: dependencies.context,
     onExchange: frame.voice.exchange,

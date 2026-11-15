@@ -299,7 +299,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
 };
 
 test("a linked instance's agent hands work here, and the chat's answer goes back to it", async () => {
-  const { app, request, sent } = await fixture((url) =>
+  const { app, request, sent, requests } = await fixture((url) =>
     url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
   );
 
@@ -322,17 +322,22 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   expect(snapshot.ticket.origin).toBe('agent');
   expect(snapshot.agent.thinkingLevel).toBe('high');
 
-  const brief = snapshot.messages.find((message) => message.role === 'user')?.text;
-
-  expect(brief).toContain(`Mac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`);
-  // Its answer is the report, shown there as it is, so it isn't asked to sum it up for there too.
-  expect(brief).toContain('Your last answer is shown there to the owner as it is');
-  expect(brief).toContain("Don't add a summary of it or a note to that conversation.");
-  expect(brief).not.toContain('end with what that conversation needs to know');
+  // The chat shows the brief as it was handed; where it came from is for the model.
+  expect(snapshot.messages.find((message) => message.role === 'user')?.text).toBe(BRIEF);
 
   await eventually(() => sent.some((item) => item.url === `${MAC}${LINK_REPORT_PATH}`), {
     message: 'Timed out waiting for the report to go back.',
   });
+
+  const brief = requests.find(({ said }) => said.startsWith(BRIEF))?.said;
+
+  expect(brief).toStartWith(
+    `${BRIEF}\n\nMac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`,
+  );
+  // Its answer is the report, shown there as it is, so it isn't asked to sum it up for there too.
+  expect(brief).toContain('Your last answer is shown there to the owner as it is');
+  expect(brief).toContain("Don't add a summary of it or a note to that conversation.");
+  expect(brief).not.toContain('end with what that conversation needs to know');
 
   const reports = () => sent.filter((item) => item.url === `${MAC}${LINK_REPORT_PATH}`);
 

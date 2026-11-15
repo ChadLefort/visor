@@ -16,8 +16,8 @@ const finished: ChatTurn = {
   messages: [{ id: 'reply', role: 'assistant', text: 'The lights are on.' }],
 };
 
-// A request as it reaches the chat, with the time it was asked after it.
-const asked = (text: string) => expect.stringMatching(new RegExp(`^${text}\\n\\n\\(Asked `));
+// The time a request was asked, which goes to the model beside it.
+const asked = [expect.stringMatching(/^\(Asked /)];
 
 const fixture = async (
   readTurn: () => Promise<ChatTurn>,
@@ -53,11 +53,11 @@ const fixture = async (
     harness: () => harness,
     root: () => root,
     context: BACKGROUND_CONTEXT,
-    startChat: async (chat, text) => {
-      sent.push(['start', chat, text]);
+    startChat: async (chat, { text, asides }) => {
+      sent.push(['start', chat, text, asides]);
     },
-    message: async (chat, content, _requestId, mode) => {
-      sent.push(['message', chat, content, mode]);
+    message: async (chat, { text, asides }, _requestId, mode) => {
+      sent.push(['message', chat, text, mode, asides]);
     },
     readTurn,
     waitMs,
@@ -145,18 +145,18 @@ test('voice tells the frame what it heard, then what it said', async () => {
 });
 
 test('voice tells the model when each request was asked, since it has no clock', async () => {
-  const sent: string[] = [];
+  const sent: string[][] = [];
 
   const f = await fixture(async () => finished, 2000, undefined, [], {
     now: () => Date.parse('2026-11-13T07:42:00Z'),
     timeZone: 'America/Chicago',
-    startChat: async (_key, text) => void sent.push(text),
-    message: async (_chat, text) => void sent.push(text),
+    startChat: async (_key, { text, asides }) => void sent.push([text, ...asides]),
+    message: async (_chat, { text, asides }) => void sent.push([text, ...asides]),
   });
 
   try {
     await f.voice.ask({ text: 'What time is it?' });
-    expect(sent).toEqual(['What time is it?\n\n(Asked Friday, November 13, 2026, 1:42 AM.)']);
+    expect(sent).toEqual([['What time is it?', '(Asked Friday, November 13, 2026, 1:42 AM.)']]);
   } finally {
     await f.close();
   }
@@ -172,8 +172,8 @@ test('voice sends the next request to the chat the frame follows, mid-turn', asy
     // Only the one request: the next goes to the day's chat again.
     await f.voice.ask({ text: 'And the garage' });
     expect(sent).toEqual([
-      ['message', 'chat-frame', asked('Also check the porch'), 'steer'],
-      ['start', expect.stringMatching(/^chat-/), asked('And the garage')],
+      ['message', 'chat-frame', 'Also check the porch', 'steer', asked],
+      ['start', expect.stringMatching(/^chat-/), 'And the garage', asked],
     ]);
   } finally {
     await f.close();
@@ -187,7 +187,7 @@ test('voice goes back to the day chat once the frame takes its follow back', asy
   try {
     f.voice.follow('chat-frame')();
     await f.voice.ask({ text: 'Turn on the lights' });
-    expect(sent).toEqual([['start', expect.stringMatching(/^chat-/), asked('Turn on the lights')]]);
+    expect(sent).toEqual([['start', expect.stringMatching(/^chat-/), 'Turn on the lights', asked]]);
   } finally {
     await f.close();
   }
