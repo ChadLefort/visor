@@ -9,7 +9,7 @@ Visor has one owner: you. Every way in signs in as that owner, either with this 
 
 The desktop app signs in with a device key that belongs to this machine and your user account on it. There's no sign-in page. The key lives in `~/.config/visor/credentials/`, and it only works for the profile it was made for, on the machine it was made on.
 
-When you run from source on macOS, `bun run dev --open` uses the same key to open http://127.0.0.1:3141 already signed in. On Linux, a browser always signs in with a password.
+When you run from source on macOS, `bun run dev --open` uses the same key to open http://127.0.0.1:3141 already signed in. On Linux, a browser always signs in with a password, which `bun run setup` asks for on a new profile.
 
 A profile copied from another machine doesn't carry that machine's key. `bun run setup` asks you to trust the new machine as the owner's device and backs up the database first.
 
@@ -19,12 +19,12 @@ Browsers and phones sign in with a username and password. Set the password on se
 
 The sign-in page asks for **Username** and **Password**. What it can say:
 
-| Message                                                       | What it means                                                        |
-| ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Invalid username or password.                                 | Check both. The username is the one setup or `owner:setup` created.  |
-| Too many attempts. Try again in a minute.                     | Sign-in is rate-limited. Wait a minute.                              |
-| Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs. |
-| Connection failed                                             | The browser can't reach the backend. Check that it's running.        |
+| Message                                                       | What it means                                                               |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Invalid username or password.                                 | Check both. The username is the one setup or `bun run owner:setup` created. |
+| Too many attempts. Try again in a minute.                     | Sign-in is rate-limited. Wait a minute.                                     |
+| Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
+| Connection failed                                             | The browser can't reach the backend. Check that it's running.               |
 
 Changing the password signs out other password sessions but keeps device sign-in. If you forget it, see [password recovery](/docs/settings/machines/#change-or-recover-the-password).
 

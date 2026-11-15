@@ -13,9 +13,11 @@ Visor needs Bun's canary build until Bun 1.4.4 ships. Install [Bun](https://bun.
 bun upgrade --canary
 ```
 
-You also need `git`, and on Linux the WebKitGTK and GTK libraries if you want the desktop app.
+You also need `git`. On Linux, a checkout runs in your browser; `desktop:install` below builds the desktop app on a Mac only, so for the Linux desktop app use the [packages](/docs/install/linux/).
 
 ## Build and run
+
+On Linux, a browser always signs in with a password, so create the owner account first: after cloning, run `bun run setup` ([below](#set-up-a-machine)) before `bun run dev`, and leave out `--open`, which only works on macOS.
 
 ```sh
 git clone https://github.com/ChadLefort/visor.git
@@ -30,9 +32,11 @@ bun run dev --open
 `bun run dev` serves Visor at http://127.0.0.1:3141. In its terminal, type `r` and Enter to reload the backend.
 
 - On macOS, `--open` opens that address and signs in with this Mac's device key.
-- On Linux, set an owner password first with `bun run setup` (below), then open the address and sign in.
+- On Linux, open the address and sign in with the username and password setup asked for.
 
 The first visit opens the [setup page](/docs/install/first-launch/).
+
+`bun run dev` won't share a backend that's already running, such as the desktop app's or one from `bun run backend:start`, since that would serve old code. Stop it first with `bun run backend:stop`.
 
 ## Set up a machine
 
@@ -42,7 +46,7 @@ The first visit opens the [setup page](/docs/install/first-launch/).
 bun run setup
 ```
 
-Setup installs dependencies, builds the app and the CLI, creates your private profile in `~/.config/visor`, and installs voice tools where it can. For a new profile it asks for the owner password other devices sign in with: a username, display name, email (stored locally, never sent) and a password of 12 to 128 characters. For a profile copied from another machine, it stops the backend, backs up the database and asks you to trust this machine as the owner's device.
+Setup installs dependencies, builds the app and the CLI, creates your private profile in `~/.config/visor`, and installs the [voice tools](/docs/connect/voice/) where it can: with Homebrew when you have it, otherwise with `apt-get` on Ubuntu, which asks for your password. Elsewhere it says what to install. For a new profile it asks for the owner password other devices sign in with: a username, display name, email (stored locally, never sent) and a password of 12 to 128 characters. For a profile copied from another machine, it stops the backend, backs up the database and asks you to trust this machine as the owner's device.
 
 | Option            | What it does                                                        |
 | ----------------- | ------------------------------------------------------------------- |

@@ -10,7 +10,7 @@ This walkthrough assumes you've finished the [setup page](/docs/install/first-la
 ## Ask something
 
 1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your to-dos above the composer.
-2. Type in **Write a message** and press Enter. Shift+Enter adds a line.
+2. Type your message in the composer, the box with a question like "What are you working on today?", and press Enter. Shift+Enter adds a line.
 3. The status line under the composer shows the model the chat runs on. Select it to pick another model or a thinking level before you send. The choice applies to the next request.
 
 While Visor works, you can keep typing. A message you send then steers it after the current step, and its card offers **Send now** to interrupt, or **Cancel** to take it back. The stop button ends the response; your next message continues the same conversation.

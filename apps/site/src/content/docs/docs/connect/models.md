@@ -37,7 +37,7 @@ Uses a device code.
 
 **Use your Claude subscription** runs Claude through Claude Code's own sign-in, with Pi's `pi-claude-code` extension:
 
-1. Install the Pi command-line tool.
+1. Install the Pi command-line tool, as [Pi's README](https://github.com/earendil-works/pi) describes, and Claude Code.
 2. Add the extension with **Copy command**, then run it:
 
    ```sh

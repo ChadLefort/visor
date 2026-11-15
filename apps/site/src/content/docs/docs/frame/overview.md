@@ -5,7 +5,7 @@ description: Turn an Android photo frame into a wall dashboard for Visor, and se
 
 The wall frame started with Wes Bos's [photo frame dashboard](https://github.com/wesbos/photo-frame-dashboard), his guide to getting adb, root and your own apps onto locked-down Android photo frames. His [video](https://youtu.be/ZLycoUMltNI) shows the whole hack. Visor's frame app runs on a frame opened up that way.
 
-**The frame we use** is the AiMOR PF1007L, a 10.1-inch frame with Android 6.0.1 on an Allwinner A33. [This Amazon listing](https://www.amazon.com/dp/B0GHR65YYX) ships it, though it has shipped other boards too, so check for `PF1007L` in the frame's Settings, About before you start. To get adb and root on it and set it up as a kiosk, follow Wes's [PF1007L start-here guide](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/pf1007l-start-here.md), reading its warning about the stock app before the frame goes online. Then Visor's own steps take over: [install the app](#install-the-app) and [pair it](#pair-a-frame).
+**The frame we use** is the AiMOR PF1007L, a 10.1-inch frame with Android 6.0.1 on an Allwinner A33. [This Amazon listing](https://www.amazon.com/dp/B0GHR65YYX) ships it, though it has shipped other boards too, so check for `PF1007L` in the frame's Settings, About before you start. To get adb and root on it and set it up as a kiosk, follow Wes Bos's [PF1007L start-here guide](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/pf1007l-start-here.md), reading its warning about the stock app before the frame goes online. Then Visor's own steps take over: [install the app](#install-the-app) and [pair it](#pair-a-frame).
 
 ![The wall frame idle: a black forest cake with cherries, cream swirls and one lit candle, the clock at the bottom left, the weather now at the top right and the day's events under it, with Cake, as promised at 11:00](../../../../assets/screenshots/frame-photos.webp)
 
@@ -46,7 +46,7 @@ adb install -r Visor-Frame-<version>.apk
 
 `-r` installs over an older version and keeps its pairing. Android installs an update only over an app signed with the same key: every release is signed with the frame's release key, so a release updates a release. An APK you built yourself is signed with your own key; to switch between the two, uninstall the app first with `adb uninstall com.visor.frame` and pair again.
 
-From a checkout, `bun run --cwd apps/frame build:apk` builds it instead, with a JDK 17 and the Android SDK; `apps/frame/android/README.md` has the details.
+From a checkout, `bun run --cwd apps/frame build:apk` builds it instead, with a JDK 17 and the Android SDK, as `apps/frame/android/build/visor-frame.apk`; install that the same way. `apps/frame/android/README.md` has the details.
 
 ## Pair a frame
 
