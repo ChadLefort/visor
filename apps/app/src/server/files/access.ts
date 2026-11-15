@@ -26,6 +26,8 @@ import {
   nativeRewind,
 } from './native';
 
+// Callers hold handles by inference, as `using file = directory.open(name)`, which Fallow's
+// syntactic analysis doesn't follow, so the members only they use carry an unused-member marker.
 export class Handle {
   constructor(
     private descriptor: number,
@@ -40,6 +42,7 @@ export class Handle {
 
   stat = async () => fstatSync(this.fd);
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   bytes = async (limit: number) => {
     // Bun slices still read from the descriptor's current offset.
     nativeRewind(this.fd);
@@ -52,6 +55,7 @@ export class Handle {
     return bytes;
   };
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   write = (bytes: Uint8Array, mode?: number) => {
     nativeRewind(this.fd);
     writeFileSync(this.fd, bytes);
@@ -62,6 +66,7 @@ export class Handle {
     fsyncSync(this.fd);
   };
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   copyTo = async (destination: Handle) => {
     nativeRewind(this.fd);
     await Bun.write(Bun.file(destination.fd), Bun.file(this.fd).slice(0, fstatSync(this.fd).size));
@@ -130,6 +135,7 @@ export class Handle {
 
   remove = (name: string, directory = false) => nativeRemove(this.fd, name, directory);
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   discard = (name: string) => {
     try {
       this.remove(name);

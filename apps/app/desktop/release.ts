@@ -1,9 +1,9 @@
-// Builds the app for release. On a Mac: signed with a Developer ID, notarized, stapled and in a
-// DMG. On Linux x64, in the image desktop/linux.Dockerfile builds: a .deb, an .rpm and an Arch
-// package.
+// Builds the app for release. On a Mac: in a DMG, signed ad hoc, or with a Developer ID and then
+// notarized and stapled when VISOR_SIGN_IDENTITY names one. On Linux x64, in the image
+// desktop/linux.Dockerfile builds: a .deb, an .rpm and an Arch package.
 //
 // VISOR_SIGN_IDENTITY       "Developer ID Application: Name (TEAMID)"; without it the app is signed
-//                        ad hoc and nothing is notarized, for a local dry run.
+//                        ad hoc and nothing is notarized, as releases are today.
 // APPLE_NOTARY_PROFILE   A notarytool keychain profile (`xcrun notarytool store-credentials`), for
 //                        building on the owner's Mac.
 // APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID

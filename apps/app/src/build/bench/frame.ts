@@ -3,10 +3,10 @@ import * as z from 'zod/mini';
 
 import { root } from './build';
 import { type Kind, measured, type Metric } from './metrics';
-import { ownChild } from './process';
+import { runChild } from './process';
 
 /** The line the frame's bench prints once it has timed everything. */
-export const TIMINGS_LINE = 'frame timings: ';
+export const FRAME_TIMINGS_LINE = 'frame timings: ';
 
 /**
  * Each of the frame's timings, on a CPU slowed six times as on its board: its kind, and for the
@@ -31,11 +31,11 @@ const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
 /** The frame's timings as metrics; each named timing must be there, and nothing else. */
 export const frameMetrics = (output: string): Metric[] => {
-  const line = output.split('\n').find((candidate) => candidate.startsWith(TIMINGS_LINE));
+  const line = output.split('\n').find((candidate) => candidate.startsWith(FRAME_TIMINGS_LINE));
 
   if (!line) throw new Error(`The frame's bench printed no timings:\n${output.slice(-2000)}`);
 
-  const timings = TimingsSchema.parse(JSON.parse(line.slice(TIMINGS_LINE.length)));
+  const timings = TimingsSchema.parse(JSON.parse(line.slice(FRAME_TIMINGS_LINE.length)));
   const timed = new Set(timings.map(({ name }) => name));
   const untimed = Object.keys(FRAME_TIMINGS).filter((name) => !timed.has(name));
 
@@ -57,7 +57,8 @@ export const frameMetrics = (output: string): Metric[] => {
 export const measureFrame = async (): Promise<Metric[]> => {
   const chrome = chromeExecutable();
 
-  const child = Bun.spawn(
+  const output = await runChild(
+    "The frame's bench",
     [
       process.execPath,
       'run',
@@ -66,28 +67,8 @@ export const measureFrame = async (): Promise<Metric[]> => {
       'bench',
       ...(chrome === undefined ? [] : ['--chrome', chrome]),
     ],
-    {
-      cwd: root,
-      env: { ...process.env, NO_COLOR: '1' },
-      stdout: 'pipe',
-      stderr: 'pipe',
-      detached: true,
-    },
+    { cwd: root, env: { ...process.env, NO_COLOR: '1' } },
   );
 
-  const stop = ownChild(child);
-
-  try {
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    if (code !== 0) throw new Error(`The frame's bench failed:\n${(stdout + stderr).slice(-4000)}`);
-
-    return frameMetrics(stdout);
-  } finally {
-    await stop();
-  }
+  return frameMetrics(output);
 };

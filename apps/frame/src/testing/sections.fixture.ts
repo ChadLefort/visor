@@ -216,6 +216,14 @@ export const fixtureChat = (): FrameChat => ({
     },
     { id: 'm3', from: 'owner', text: 'Weekdays only.' },
     { id: 'm4', from: 'visor', text: 'Setting it up for Monday to Friday now.' },
+    { id: 'm5', from: 'owner', text: '@glados can the porch camera still see the steps then?' },
+    {
+      id: 'm6',
+      from: 'visor',
+      // A chat handed to a linked instance, answering, as Visor sends its report.
+      text: 'Yes. With the porch lights at 80%, the porch camera picks out every step, and its night mode stays off until **11 PM**.',
+      instance: { name: 'GLaDOS', color: '#4ec9b0', ink: '#1b1f24', icon: 'server' },
+    },
   ],
 });
 
@@ -680,7 +688,7 @@ export const fixtureMediaQueue = (): FrameMediaQueue => ({
  * The default layout as Visor sends it once the fixture's entities are pinned: Home holds them as
  * cards four cells by two, a thermostat or speaker twice as wide.
  */
-export const fixtureHomeLayout = (): FrameLayout => {
+const fixtureHomeLayout = (): FrameLayout => {
   const entities = fixtureHome().entities;
 
   const wide = new Set(
@@ -833,7 +841,7 @@ export const fixtureServer = (
 };
 
 /** Beszel's five homelab systems and their busiest containers, as Visor's `servers` section sends them. */
-export const fixtureServers = (now = Date.now()): FrameServers => ({
+const fixtureServers = (now = Date.now()): FrameServers => ({
   connected: true,
   systems: (
     [

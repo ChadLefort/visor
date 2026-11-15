@@ -629,7 +629,11 @@ const createInstanceServices = (
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(
-        { dashboard, messages: async (chat) => (await snapshot(chat)).messages },
+        {
+          dashboard,
+          messages: async (chat) => (await snapshot(chat)).messages,
+          instances: () => mentionInstances(link.view()),
+        },
         Date.now(),
         key,
       ),
@@ -638,6 +642,7 @@ const createInstanceServices = (
       owner: core.options.owner,
       onMoved: followMovedEvents(core.crons),
     }),
+    onLinked: core.tools.applyLink,
   });
 
   const push = createPushService({
@@ -978,6 +983,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const frame = openFrame(opened, {
       secrets: core.secrets,
       lan: () => options.frameLan?.(),
+      appFolder: profilePaths(options.config.database).frameApp,
     });
 
     return {

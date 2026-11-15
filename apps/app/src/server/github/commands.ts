@@ -10,6 +10,7 @@ import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { capture } from '@/server/processes/capture';
 import { gitCommand, gitEnvironment } from '@/server/processes/git';
 
+import { ghFailure, startFailure } from './failures';
 import { boundJobLog } from './rest';
 
 /** gh never prompts or pages when the server runs it. */
@@ -50,31 +51,36 @@ export type GhCommand = (
 const GH_STDOUT_LIMIT = 16 * 1024 * 1024;
 
 /**
- * gh in Visor's own process, for the GitHub view. Its stderr is dropped, since it can echo request
- * details; a failure's cause says how gh ended instead.
+ * gh at `executable` in Visor's own process, for the GitHub view. Its stderr is read only to tell
+ * why it failed, since it can echo request details; a failure's cause says how gh ended instead.
  */
-export const runGh: GhCommand = async (args, { signal, input } = {}) => {
-  const result = await capture(['gh', ...args], {
-    env: { ...process.env, ...GH_ENVIRONMENT },
-    input,
-    stderr: 'ignore',
-    signal,
-    timeout: 30_000,
-    maxBuffer: GH_STDOUT_LIMIT,
-  });
-
-  if (!result.ok)
-    throw new CommandError('gh failed.', {
-      cause: {
-        command: args.slice(0, 2),
-        code: result.code,
-        signal: result.signal,
-        overLimit: result.overLimit,
-      },
+export const ghAt =
+  (executable: string): GhCommand =>
+  async (args, { signal, input } = {}) => {
+    const result = await capture([executable, ...args], {
+      env: { ...process.env, ...GH_ENVIRONMENT },
+      input,
+      signal,
+      timeout: 30_000,
+      maxBuffer: GH_STDOUT_LIMIT,
+    }).catch((error: unknown) => {
+      throw startFailure(error);
     });
 
-  return result.stdout;
-};
+    if (!result.ok)
+      throw ghFailure(result, {
+        cause: {
+          command: args.slice(0, 2),
+          code: result.code,
+          signal: result.signal,
+          overLimit: result.overLimit,
+        },
+      });
+
+    return result.stdout;
+  };
+
+export const runGh = ghAt('gh');
 
 /** gh's options with its environment, so it never waits on a prompt or a pager. */
 export const withGhEnvironment = (

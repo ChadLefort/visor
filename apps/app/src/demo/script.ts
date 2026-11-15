@@ -577,7 +577,18 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
 
   return reply(
     scenario
-      ? `Fixed: \`redirectAfterLogin\` now falls back to \`/\`. The pull request is ${CHAT_PR}, linked to ${scenario.key} so its checks and diff show up here.`
+      ? [
+          `Fixed: \`redirectAfterLogin\` now falls back to \`/\`. The pull request is ${CHAT_PR}, linked to ${scenario.key} so its checks and diff show up here.`,
+          '',
+          '```ts',
+          "export const redirectAfterLogin = (next: string | null) => next ?? '/';",
+          '```',
+          '',
+          '| Signed in from | Before | After |',
+          '| -------------- | ------ | ----- |',
+          '| `/chambers` | `/chambers` | `/chambers` |',
+          '| No `next` | `/login` | `/` |',
+        ].join('\n')
       : [
           'Here is a first draft:',
           '',

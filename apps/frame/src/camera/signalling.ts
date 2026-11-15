@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/frame-camera';
 
 /** Where a camera's view lives: `/frame/camera/<entity>`. */
-export const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
+const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
 
 /** The camera a `/frame/camera/<entity>` path names, if it names one. */
 export const cameraFromPath = (path: string) => {

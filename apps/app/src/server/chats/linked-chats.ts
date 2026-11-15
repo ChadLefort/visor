@@ -13,6 +13,7 @@ import {
 } from '@visor/shared/link';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
 import type { IdleChatWait } from '@/server/chats/read-turn';
@@ -206,11 +207,15 @@ type LinkAccess = {
   ask: (url: string, path: typeof LINK_CHAT_PATH, body: unknown) => Promise<unknown>;
 };
 
-/** A report the conversation reads like a background subagent's. */
+/**
+ * A report the conversation reads like a background subagent's. Only one that `wake`s it starts a
+ * turn; the rest join its context quietly.
+ */
 type LinkedReportMessage = {
   content: string;
   requestId: string;
   entry: { kind: typeof AGENT_REPORT_ENTRY; data: { agent: string; name: string } };
+  wake: boolean;
 };
 
 type LinkedChatsOptions = {
@@ -243,19 +248,46 @@ const handOffKey = (caller: LinkMember, request: LinkedChatRequest) => {
   return `chat-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
 };
 
-// The chat's first message: the brief, then where it came from and where its answer goes.
+// The chat's first message: the brief, then where it came from and where its answer goes. The
+// answer is the report, shown there word for word, so a summary written for that conversation
+// would only say it twice.
 const briefFrom = (caller: LinkMember, { prompt, origin }: LinkedChatRequest) =>
-  `${prompt}\n\n${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer goes back there as a report, so end with what that conversation needs to know.`;
+  `${prompt}\n\n${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
+
+const names = (list: readonly string[]) =>
+  list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
+
+// What the agent is told as the last report it waited on wakes it. The owner already reads every
+// report, so it speaks only to add to them, and otherwise ends its turn with nothing to show.
+const wakeNote = (round: readonly string[]) =>
+  [
+    round.length > 1
+      ? `The reports from ${names(round)} are all in.`
+      : 'No other chat this conversation handed off is still working.',
+    "The owner reads each report as it is, under its instance's name with its own link, so don't restate, summarize, introduce or link to one.",
+    round.length > 1
+      ? 'Reply only to add something across them, like where they disagree, or to do what the owner asked you to do with them, or to say what went wrong.'
+      : 'Reply only to do what the owner asked you to do with it, to take a follow-up it needs, or to say what went wrong.',
+    `Otherwise call ${TOOL_NAMES.nothing_to_add} and write nothing.`,
+  ].join(' ');
 
 // The first paragraph is for the model; the transcript shows the rest under the instance's name.
-const reportMessage = (caller: LinkMember, { chat, state, report }: LinkedReport) => {
+// The last report of those the conversation waits on wakes its agent, with what to do about it.
+const reportMessage = (
+  caller: LinkMember,
+  { chat, state, report }: LinkedReport,
+  round: readonly string[] | undefined,
+): LinkedReportMessage => {
   const url = `${caller.url}/chat/${chat.key}`;
+  const summary = chat.summary.replace(/\s+/g, ' ');
+  const lead = `The chat you handed ${caller.name}, "${summary}" (${url}), reports below.`;
 
   return {
-    content: `The chat you handed ${caller.name}, "${chat.summary}" (${url}), reports:\n\n${report}\n\n[Open it on ${caller.name}](${url})`,
+    content: `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report}\n\n[Open it on ${caller.name}](${url})`,
     requestId: `linked-report:${url}:${state}`,
     entry: { kind: AGENT_REPORT_ENTRY, data: { agent: url, name: caller.name } },
-  } as const;
+    wake: Boolean(round),
+  };
 };
 
 // Asks the instance an agent or a mention names to start the chat, or carry one on, and keeps it
@@ -372,10 +404,10 @@ export const createLinkedChats = ({
 
     const report = parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
 
-    await remote.note(caller, report);
+    const round = await remote.note(caller, report);
 
     // A chat that's gone there only clears what waited on it; the conversation has nothing to read.
-    if (!report.removed) await deliver(report.origin, reportMessage(caller, report));
+    if (!report.removed) await deliver(report.origin, reportMessage(caller, report, round));
 
     return { reported: true };
   };

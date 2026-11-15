@@ -74,6 +74,33 @@ ignorePatterns = [
 "react-doctor/no-autofocus" = "off"
 # The lists it flags are short, so a Set or Map buys nothing.
 "react-doctor/js-set-map-lookups" = "off"
+# In the app's pages, a value worked out at load is frozen for every server render. Scripts,
+# servers and tests are off below.
+"react-doctor/no-impure-call-at-module-scope" = "warn"
+# The lists are short, and 164 two-step chains read plainer than the reduce each would become.
+"react-doctor/js-combine-iterations" = "off"
+# Its four hooks hand out a small store whose callers read all of it.
+"react-doctor/zustand-no-whole-store-destructure" = "off"
+# Matching the wanted channels with every() is the comparison; a length check first changes it.
+"react-doctor/js-length-check-first" = "off"
+# Its one hit is a build script reading a config three times, once per build environment.
+"react-doctor/js-cache-property-access" = "off"
+# A map then filter(Boolean) over a few lines reads plainer than a flatMap returning [] for blanks.
+"react-doctor/js-flatmap-filter" = "off"
+# These don't fire under Bun's lint with the 0.9 plugin, even on a file written to trip them, so
+# turning them on would enforce nothing. The standalone `react-doctor` scan still reports them.
+# Its hits: copies spread from Maps and NodeLists, which need the copy.
+"react-doctor/js-tosorted-immutable" = "off"
+# Its hits: small components that share a file with the one that uses them.
+"react-doctor/no-multi-comp" = "off"
+# Its hits: browser tests seeding persistedStore, which versions and validates what it keeps.
+"react-doctor/client-localstorage-no-version" = "off"
+# Its hits: the agent's tools, which are the product; each checks the owner or the sandbox first.
+"react-doctor/agent-tool-capability-risk" = "off"
+# Its hit: the migrator running the migrations that ship with the app.
+"react-doctor/raw-sql-injection-risk" = "off"
+# Its hit: the recovery page's own check that a resumed page is safe.
+"react-doctor/url-prefilled-privileged-action" = "off"
 "react/rules-of-hooks" = "error"
 "react/exhaustive-deps" = "error"
 "react/static-components" = "error"
@@ -108,6 +135,8 @@ files = [
 
 [lint.overrides.rules]
 "max-lines-per-function" = "off"
+# A test takes its values when it loads, which is when it wants them.
+"react-doctor/no-impure-call-at-module-scope" = "off"
 
 # A test never works out a path from the home folder: run from a folder that doesn't load the test
 # home, it would write to or delete the real one. A test makes its own folder with mkdtemp and hands
@@ -194,6 +223,7 @@ files = [
   "apps/app/src/demo/**",
   "apps/app/src/desktop/**",
   "apps/app/src/dev-demo.ts",
+  "apps/frame/dev.ts",
   "apps/app/e2e/**",
   "playwright.config.ts",
   "playwright.e2e.config.ts",
@@ -206,6 +236,8 @@ files = [
 [lint.overrides.rules]
 "react-doctor/async-await-in-loop" = "off"
 "react-doctor/server-sequential-independent-await" = "off"
+# A script runs once, and a server's load is its start, so a value taken then is the one meant.
+"react-doctor/no-impure-call-at-module-scope" = "off"
 
 # The whole editor package loads lazily, so its imports are already split from the app.
 [[lint.overrides]]

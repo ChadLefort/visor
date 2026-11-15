@@ -69,3 +69,40 @@ export const useFrameAlbums = (enabled: boolean) =>
     enabled,
     staleTime: 60_000,
   });
+
+// The APK goes as the request's body, which Visor streams to disk, as a build machine's curl sends it.
+export const useUploadFrameApp = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: (file: Blob) =>
+      call(
+        frameApi.app.$post(undefined, {
+          init: {
+            body: file,
+            headers: { 'Content-Type': 'application/vnd.android.package-archive' },
+          },
+        }),
+      ),
+    onSuccess: (view) => client.setQueryData(FRAME_KEY, view),
+  });
+};
+
+export const useSendFrameUpdate = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ id, reinstall }: { id: string; reinstall: boolean }) =>
+      call(
+        frameApi.devices[':id'].update.$post({
+          param: { id },
+          json: reinstall ? { reinstall } : {},
+        }),
+      ),
+    onSuccess: (view) => client.setQueryData(FRAME_KEY, view),
+  });
+};

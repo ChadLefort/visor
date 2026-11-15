@@ -1,89 +1,73 @@
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import type * as React from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { MarkdownBlocks, StreamCursor } from '@/web/shared/markdown/Markdown';
 import { withCursor } from '@/web/shared/markdown/stream-cursor';
 
 import { splitStreaming } from './streaming-markdown';
 import type { LiveReply } from './useLiveReplies';
-import { STEP_MS, useRevealedText } from './useRevealedText';
+import { useRevealedText } from './useRevealedText';
 
-/** How long the cursor takes to fade once the whole reply shows, before the stored message does. */
-const CURSOR_OUT_MS = 350;
+/** Whether a typing reply draws the block cursor after its newest letter. Without it, it types the same. */
+const REPLY_CURSOR = true;
+
+/**
+ * How long the cursor takes to go once the whole reply shows: it blinks and goes as the greeting's
+ * caret does (`typed-caret` in typed-text.css: lit, dark, lit for 0.4 s each, then dark for good),
+ * and then the stored message takes its place.
+ */
+const CURSOR_END_MS = 1200;
 
 type LiveReplyMessageProps = {
   text: string;
   /** Whether the reply reveals as it arrives; a message that doesn't is only `children`. */
   live?: LiveReply;
+  /** Draws the block cursor while it types. */
+  cursor?: boolean;
   /** The stored message, which shows once all of the reply does. */
   children?: React.ReactNode;
 };
 
-type RevealingReplyProps = { text: string; fresh: boolean; children?: React.ReactNode };
-
-/**
- * Words a step lets out start fading one after another across the step, in reading order, rather
- * than together. Only new spans are timed; those already there keep the timing they had, and
- * those there when a reply that was already streaming first shows don't fade at all.
- */
-const useStaggeredWords = (fresh: boolean) => {
-  const body = useRef<HTMLDivElement>(null);
-  const fading = useRef(fresh);
-
-  useLayoutEffect(() => {
-    const arrived = body.current?.querySelectorAll<HTMLElement>('.stream-word:not([data-timed])');
-
-    if (!arrived?.length) return;
-
-    const gap = STEP_MS / arrived.length;
-
-    for (const [index, word] of arrived.entries()) {
-      if (fading.current) word.style.animationDelay = `${Math.round(index * gap)}ms`;
-      else word.style.animation = 'none';
-
-      word.dataset.timed = '';
-    }
-
-    fading.current = true;
-  });
-
-  return body;
+type RevealingReplyProps = {
+  text: string;
+  fresh: boolean;
+  cursor: boolean;
+  children?: React.ReactNode;
 };
 
-// Once all of the stored message shows, the cursor fades before the message takes its place.
-const useCursorOut = (done: boolean, still: boolean) => {
-  const [out, setOut] = useState(false);
+// Once all of the stored message shows, the cursor ends before the message takes its place.
+const useCursorEnd = (done: boolean, cursor: boolean) => {
+  const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    if (!done || out) return;
+    if (!done || gone) return;
 
-    const timer = setTimeout(() => setOut(true), still ? 0 : CURSOR_OUT_MS);
+    const timer = setTimeout(() => setGone(true), cursor ? CURSOR_END_MS : 0);
 
     return () => clearTimeout(timer);
-  }, [done, out, still]);
+  }, [done, gone, cursor]);
 
-  return out;
+  return gone;
 };
 
-// The settled head keeps the same text as the reply grows, so only the tail renders again. A
-// block joins the head once its words are done fading, so none of them stops partway. Both share
-// one body, so the gap between them is the one the whole reply has once it's done.
-const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }) => {
-  const { shown, settled, still } = useRevealedText(text, fresh);
-  const body = useStaggeredWords(fresh);
-  const done = Boolean(children) && shown.length === text.length;
-  const out = useCursorOut(done, still);
+// The head, the reply's blocks before its last blank line, keeps the same text as the reply grows,
+// so only the tail renders again. Both share one body, so the gap between them is the one the
+// whole reply has once it's done.
+const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, children }) => {
+  const ended = Boolean(children);
+  const { shown, still } = useRevealedText(text, fresh, ended);
+  const drawn = cursor && !still;
+  const done = ended && shown.length === text.length;
+  const gone = useCursorEnd(done, drawn);
 
-  if (done && (out || still)) return children;
+  if (done && (gone || !drawn)) return children;
 
-  const split = splitStreaming(shown.slice(0, settled)).head.length;
-  const head = shown.slice(0, split);
-  const tail = shown.slice(split);
-  const marked = still ? tail : withCursor(tail);
+  const { head, tail } = splitStreaming(shown);
+  const marked = drawn ? withCursor(tail) : tail;
 
   return (
-    <div className="message message-assistant message-partial stream-reply">
+    <div className="message message-assistant message-partial">
       <span className="message-avatar agent-avatar">
         <SentinelMark />
       </span>
@@ -93,11 +77,11 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }
           <span>streaming</span>
           <span className="streaming-dot" />
         </div>
-        <div className="message-text" data-cursor-out={done ? '' : undefined}>
-          <div className="markdown-body" ref={body}>
+        <div className="message-text" data-cursor-end={done ? '' : undefined}>
+          <div className="markdown-body">
             {head && <MarkdownBlocks text={head} />}
             {tail && <MarkdownBlocks text={marked ?? tail} streaming />}
-            {!still && marked === undefined && <StreamCursor />}
+            {drawn && marked === undefined && <StreamCursor />}
           </div>
         </div>
       </div>
@@ -105,9 +89,14 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }
   );
 };
 
-export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({ text, live, children }) =>
+export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({
+  text,
+  live,
+  cursor = REPLY_CURSOR,
+  children,
+}) =>
   live ? (
-    <RevealingReply text={text} fresh={live.fresh}>
+    <RevealingReply text={text} fresh={live.fresh} cursor={cursor}>
       {children}
     </RevealingReply>
   ) : (

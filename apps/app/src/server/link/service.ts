@@ -315,7 +315,7 @@ const NOW_MS = 10_000;
 /** How long another instance has to say what it has on now: the sidebar polls, and waits on it. */
 const NOW_CALL_MS = 2500;
 /** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
-export const AWAY_MS = 30_000;
+export const NOW_AWAY_MS = 30_000;
 
 type Instance = LinkedNow[number]['instance'];
 
@@ -375,7 +375,7 @@ const cachedNow = (state: LinkState) => {
   });
 
   const away = createAwayWatch({
-    retryMs: AWAY_MS,
+    retryMs: NOW_AWAY_MS,
     ask: async (url) => {
       const instance = otherInstance(state, url);
 

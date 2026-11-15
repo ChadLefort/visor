@@ -17,7 +17,7 @@ const PER_PAGE = 500;
 const MAX_PAGES = 4;
 
 /** PocketBase's record ids; anything else never reaches a filter. */
-export const BESZEL_ID = /^[a-z0-9]{1,32}$/;
+const BESZEL_ID = /^[a-z0-9]{1,32}$/;
 
 const number = z.number().catch(0);
 const optionalNumber = z.number().optional().catch(undefined);
@@ -27,7 +27,7 @@ const pair = z.tuple([z.number(), z.number()]).optional().catch(undefined);
 const ClaimsSchema = z.object({ id: z.string().regex(BESZEL_ID), exp: z.number().optional() });
 
 /** The user a token acts as and when it expires, read from it without checking it. */
-export const tokenClaims = (token: string) => {
+const tokenClaims = (token: string) => {
   try {
     const payload = token.split('.')[1] ?? '';
     const parsed = ClaimsSchema.safeParse(JSON.parse(Buffer.from(payload, 'base64url').toString()));
@@ -144,7 +144,7 @@ export type ContainerRecord = { system: string; created: string; stats: Containe
 export type RecordType = '1m' | '10m' | '20m' | '120m' | '480m';
 
 /** PocketBase's own date format, which its filters compare as text. */
-export const pocketTime = (at: number) => new Date(at).toISOString().replace('T', ' ');
+const pocketTime = (at: number) => new Date(at).toISOString().replace('T', ' ');
 
 /** A PocketBase date as epoch milliseconds. */
 export const pocketInstant = (value: string) => Date.parse(value.replace(' ', 'T'));
@@ -337,5 +337,3 @@ export const createBeszelClient = (
       ).map((record) => ({ ...record, stats: each(record.stats, ContainerSchema) })),
   };
 };
-
-export type BeszelClient = ReturnType<typeof createBeszelClient>;

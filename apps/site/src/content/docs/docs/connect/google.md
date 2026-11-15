@@ -29,11 +29,11 @@ Configure it under **Bot**, **Connectors**, **Google**. Like every connector, it
 3. In Visor, open Bot, Connectors, Google and paste the output into **Login**. It looks like `{"type": "authorized_user", …}`, with a client ID, client secret and refresh token.
 4. Choose **Save changes**.
 
-On a headless machine, open the sign-in link on another device. Its final `localhost` address won't load there; run `curl` with that address on the machine to finish signing in.
+On a headless machine, open the sign-in link on another device. Its final `localhost` address won't load there. Run `curl` with that address on the machine to finish signing in.
 
-The card then says "Signed in as" the agent's account and lists the services it granted, like gmail, calendar, drive. Visor never shows the saved login again: the field says "Saved. Paste a new one to replace it."
+The card then says "Signed in as" the agent's account and lists the services it granted, like gmail, calendar, drive. Visor never shows the saved login again. The field says "Saved. Paste a new one to replace it."
 
-Visor turns the saved login into short-lived access tokens and passes only those to `gws`. The `google_workspace` tool refuses `gws auth` and `gws config`, and a sandboxed chat can use it for mail, calendar, tasks and contacts, without files. An ordinary chat isn't sandboxed and has a shell, so if you also signed `gws` in on this machine yourself, an agent can run it there like any other program.
+Visor turns the saved login into short-lived access tokens and passes only those to `gws`. The `google_workspace` tool refuses `gws auth` and `gws config`. A sandboxed chat can use it for mail, calendar, tasks and contacts, without files. An ordinary chat isn't sandboxed and has a shell, so if you also signed `gws` in on this machine yourself, an agent can run it there like any other program.
 
 ## Calendar
 
@@ -41,7 +41,7 @@ With Google connected, Calendar shows the events from every calendar the agent's
 
 Settings, Calendars lists each Google calendar with a **Show** switch, and says which are read-only. **New events go to** picks where a new event goes by default: Visor, or a Google calendar the agent's account can add to. See [to-dos and calendar](/docs/using/planning/#google-calendars).
 
-![Calendar's month view for March 2036, with today's release check, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
+![Calendar's month view for March 2036, with today's hourly triage run, release go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
 
 ## Disconnect
 

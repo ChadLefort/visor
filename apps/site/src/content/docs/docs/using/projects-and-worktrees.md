@@ -11,23 +11,23 @@ A project is a Git repository you've added once, wherever it is on your computer
 
 1. Open **Projects** in the sidebar rail, or **Settings, Projects**.
 2. Choose **Add a project**, then **Choose a repository**.
-3. In the Mac app, pick the repository's folder in the folder dialog. Elsewhere, type its path, like `~/homelab`; folders in your home folder are suggested as you type. Press Enter to add it.
+3. In the Mac app, pick the repository's folder in the folder dialog. Elsewhere, type its path, like `~/homelab`. Visor suggests folders in your home folder as you type. Press Enter to add it.
 
-A folder that isn't a Git repository is refused with "~/notes isn't a Git repository." A path that isn't there says it doesn't exist. Changes apply to new tasks right away, with no restart.
+If the folder isn't a Git repository, Visor refuses it with "~/notes isn't a Git repository." A path that isn't there says it doesn't exist. Changes apply to new tasks right away, with no restart.
 
-A project follows the same rules as a chat's folder, so no task works where settings, secrets or Visor's own data live. Visor refuses your home folder, a hidden folder or `~/Library`, a system folder like `/etc`, Visor's own data folder and any folder that holds it, such as a dotfiles repository at `~/.config`. A link to one of those is refused too, and a project is kept by its real path.
+A project follows the same rules as a chat's folder, so no task works where settings, secrets or Visor's own data live. Visor refuses your home folder, a hidden folder or `~/Library`, a system folder like `/etc`, Visor's own data folder and any folder that holds it, such as a dotfiles repository at `~/.config`. Visor refuses a link to one of those too, and keeps a project by its real path.
 
-A project added before these rules, like a Jira repository in a hidden folder, isn't removed for you, since removing a project removes its chats. Each start, Visor checks your projects and their worktree folders against the rules. One it refuses stays listed in **Settings, Projects** under **Not used**, with the reason and a remove button, and no chat, ticket, Board task, cron or the Code view works in it until you remove it. A refused worktree folder of a project's own is ignored, so its worktrees go in the default folder, and the project's row says why.
+Visor doesn't remove a project added before these rules, like a Jira repository in a hidden folder, because removing a project removes its chats. Each start, Visor checks your projects and their worktree folders against the rules. One it refuses stays listed in **Settings, Projects** under **Not used**, with the reason and a remove button. No chat, ticket, Board task, cron or the Code view works in it until you remove it. If Visor refuses a project's own worktree folder, it ignores it and puts that project's worktrees in the default folder. The project's row says why.
 
 ### Add repositories from a folder
 
-If your repositories sit together, like in `~/development`, choose **Add a project**, then **Add repositories from a folder** and pick or type that folder. Visor lists every Git repository directly inside it that isn't a project yet, all checked. Uncheck any you don't want, then choose **Add 3 projects**. Worktrees, hidden folders and folders a project can't be aren't offered. One add takes up to 200 projects: in a folder with more, the first 200 are checked, and the rest are offered when you add from the folder again.
+If your repositories sit together, like in `~/development`, choose **Add a project**, then **Add repositories from a folder** and pick or type that folder. Visor lists every Git repository directly inside it that isn't a project yet, all checked. Uncheck any you don't want, then choose **Add 3 projects**. Worktrees, hidden folders and folders a project can't be aren't offered. One add takes up to 200 projects. In a folder with more, the first 200 are checked, and Visor offers the rest when you add from the folder again.
 
-Nothing stays tied to that folder afterwards. A repository you clone there later isn't added on its own; add it the same way. When every repository there is already a project, Visor says so.
+Nothing stays tied to that folder afterwards. A repository you clone there later isn't added on its own. Add it the same way. When every repository there is already a project, Visor says so.
 
 ### From a Projects folder
 
-Before projects could come from anywhere, Visor found repositories in one **Projects folder**. On the first start after updating, every repository directly inside it becomes a project, worktree checkouts there included, along with the one Jira tickets start in. A folder the rules above refuse is left out, and if that's the Jira one, **Jira tickets start in** asks you to choose again. After that the Projects folder is forgotten, so a project you remove stays removed.
+Before projects could come from anywhere, Visor found repositories in one **Projects folder**. On the first start after updating, every repository directly inside it becomes a project, worktree checkouts there included, along with the one Jira tickets start in. Visor leaves out a folder the rules above refuse, and if that's the Jira one, **Jira tickets start in** asks you to choose again. After that Visor forgets the Projects folder, so a project you remove stays removed.
 
 ## Project appearance
 
@@ -35,7 +35,7 @@ Choose **Edit project** from the project's ellipsis or context menu. The page ha
 
 Colors use the theme palette. The automatic icon is the project's own favicon when Visor finds one in the repository, preferring the root over nested app and package folders. Missing, unsafe, oversized or SVG-only icons fall back to the folder icon. You can choose Folder, Code, Globe, Terminal or Book instead.
 
-The page also has a **Worktree folder**: where this project's worktrees go, in place of the default one. Leave it empty to use the default.
+The page also has a **Worktree folder**, where this project's worktrees go instead of the default one. Leave it empty to use the default.
 
 Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A new display name never renames the repository folder or changes its Git identity, chats or pins.
 
@@ -55,7 +55,7 @@ A Board task without a project works read-only, outside your projects, and ends 
 
 Set the default **Worktree folder** in **Settings, Projects**. Each worktree goes in it, named for its branch, like `~/worktrees/PROJ-123-fix-login`. If that name is taken by another repository or branch, Visor adds `-2`, `-3` and so on.
 
-A project can keep its worktrees somewhere else: set its own **Worktree folder** under **Edit project**. Its worktrees go there, and every other project's in the default.
+A project can keep its worktrees somewhere else. Set its own **Worktree folder** under **Edit project**. Its worktrees go there, and every other project's in the default.
 
 Both worktree folders follow the project rules above, so neither can be a hidden folder, your home folder or Visor's own data. They needn't exist yet.
 
@@ -63,7 +63,7 @@ Without either folder, preparing fails with "Set a worktree folder in Settings b
 
 Two items can't share a branch's worktree. If another conversation already has it, preparing stops and names that conversation and the branch: "<conversation> already has <branch> checked out in its worktree. Pick another branch, or remove <conversation> first."
 
-A worktree can run on your computer or in a container; see [dev containers](/docs/using/dev-containers/).
+A worktree can run on your computer or in a container. See [dev containers](/docs/using/dev-containers/).
 
 ![The Board, with Backlog, Ready, In progress, Review and Blocked columns and two tickets in Review waiting for approval](../../../../assets/screenshots/board.webp)
 
@@ -71,7 +71,7 @@ A worktree can run on your computer or in a container; see [dev containers](/doc
 
 The Board holds local tasks in columns: Backlog, Ready, In progress, Review, Blocked and Done. A task sits in Backlog or Ready until you start it. Once it runs, its column follows the agent: In progress while it works, Review while it waits for your approval or answer, Blocked when it's stopped or blocked, and Done when it completes. Moving or reprioritizing cards never starts agent work.
 
-An [archived](/docs/using/sidebar-and-needs-you/#archive) ticket leaves the columns. **Archived** under them counts those tickets; open it to list them 50 at a time, with **Show more** for the rest, and open or unarchive one from there.
+An [archived](/docs/using/sidebar-and-needs-you/#archive) ticket leaves the columns. **Archived** under them counts those tickets. Open it to list them 50 at a time, with **Show more** for the rest, and open or unarchive one from there.
 
 ## Remove work and clean up
 

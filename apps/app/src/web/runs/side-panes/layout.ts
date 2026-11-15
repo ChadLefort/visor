@@ -1,6 +1,6 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
-import { createContext, type CSSProperties, useCallback, useContext, useState } from 'react';
+import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
 
 import { desktopBrowserSupport } from '@/web/browser/views';
 import { useBrowserVisibility } from '@/web/browser/visibility';
@@ -36,19 +36,18 @@ export const useRunSpace = () => {
   const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
 
-  const observe = useCallback((element: HTMLDivElement | null) => {
-    setWorkspace(element);
+  useEffect(() => {
+    if (!workspace) return;
 
-    if (!element) return;
+    const observer = new ResizeObserver(() => setWidth(workspace.clientWidth));
 
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
-
-    observer.observe(element);
+    observer.observe(workspace);
 
     return () => observer.disconnect();
-  }, []);
+  }, [workspace]);
 
-  return { observe, workspace, width, narrow: width > 0 && width < NARROW };
+  // A plain setter, so React hands it null when the workspace goes and nothing keeps the old one.
+  return { observe: setWorkspace, workspace, width, narrow: width > 0 && width < NARROW };
 };
 
 // A pane's column: its width, or half of what's left until the owner drags it.

@@ -86,6 +86,27 @@ const SHOTS: Shot[] = [
     },
   },
   settings('models', 'Default model'),
+  {
+    name: 'settings-models-picker',
+    demo: 'seeded',
+    path: () => '/settings/models',
+    // Anthropic narrowed to the models chosen, with Haiku turned off. React Aria hides the inputs,
+    // so this clicks their labels.
+    prepare: async (page) => {
+      await page
+        .getByRole('radiogroup', { name: 'anthropic models in the picker' })
+        .locator('label', { hasText: 'Only chosen' })
+        .click();
+
+      const haiku = 'Show Claude Haiku 5.5 (anthropic) in the picker';
+
+      await page.locator('label', { has: page.getByRole('switch', { name: haiku }) }).click();
+      await page.getByRole('switch', { name: haiku, checked: false }).waitFor();
+      await page
+        .locator('[data-setting-id="models.picker"]')
+        .evaluate((section) => section.scrollIntoView({ block: 'start' }));
+    },
+  },
   settings('github', 'Only mine'),
   settings('projects', 'Worktree folder'),
   settings('workflow', 'Default mode for new tasks'),
@@ -344,6 +365,10 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
       await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 
     await shot.prepare?.(page, demo);
+    // Skeletons hold the place of what's still loading, like a chip's Jira status.
+    await page.waitForFunction(
+      () => ![...document.querySelectorAll('.bone')].some((bone) => bone.checkVisibility()),
+    );
     // Event streams keep the network busy, so wait for the pictures and fonts instead.
     await page.waitForFunction(() => [...document.images].every((image) => image.complete));
     await page.evaluate(() => document.fonts.ready);

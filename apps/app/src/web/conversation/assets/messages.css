@@ -58,6 +58,18 @@
   color: var(--red);
 }
 
+/* A linked instance's badge fills the avatar tile, so it's the size of the avatars beside it. */
+.instance-avatar > .instance-badge {
+  width: 100%;
+  height: 100%;
+  font-size: var(--text-sm);
+}
+
+.instance-avatar > .instance-badge > svg {
+  width: 60%;
+  height: 60%;
+}
+
 .conversation-welcome {
   text-align: center;
   padding: 50px 20px;

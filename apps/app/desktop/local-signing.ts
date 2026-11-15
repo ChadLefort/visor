@@ -17,7 +17,7 @@ import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
 
 export const LOCAL_SIGNING_NAME = 'Visor Local Signing';
-export const LOCAL_SIGNING_COMMAND = 'bun run desktop:signing';
+const LOCAL_SIGNING_COMMAND = 'bun run desktop:signing';
 
 const SECURITY = '/usr/bin/security';
 // macOS's LibreSSL, whose PKCS #12 defaults `security import` reads.
@@ -156,7 +156,7 @@ const createKeychain = async (run: CommandRun, keychain: string, password: strin
 };
 
 /** Removes the identity and its keychain; builds after it are signed ad hoc again. */
-export const removeLocalIdentity = async (home: string, run: CommandRun) => {
+const removeLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain } = localSigningPaths(home);
 
   if (!(await exists(folder))) return false;
@@ -170,7 +170,7 @@ export const removeLocalIdentity = async (home: string, run: CommandRun) => {
 };
 
 /** Makes the identity once; `false` when it already exists. */
-export const createLocalIdentity = async (home: string, run: CommandRun) => {
+const createLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain, password: passwordFile } = localSigningPaths(home);
 
   if (await exists(folder)) return false;
@@ -267,7 +267,7 @@ export const unlockLocalIdentity = async (
 };
 
 /** The certificate's subject, SHA-1 fingerprint (the hash codesign records) and expiry. */
-export const describeLocalIdentity = async (home: string, run: CommandRun) => {
+const describeLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain } = localSigningPaths(home);
 
   if (!(await exists(keychain))) return undefined;

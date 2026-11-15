@@ -76,8 +76,67 @@ const late = { before: chat('late', 40), after: chat('late', 170) };
 // A long chat's latest page, with older messages still to read in.
 const paged = { ...chat('paged', 40), earlier: true as const };
 
-for (const snapshot of [chat('a', 40), chat('b', 170), short, long, late.before, paged])
+const CAKE = 'https://cake.example.test';
+
+// A question handed to Cake, a linked instance with a server badge, whose answer came back as a
+// report the agent had nothing to add to, then a subagent's report, which keeps its own icon.
+const reports = {
+  ...chat('reports', 0),
+  messages: [
+    { id: 'reports-ask', role: 'user' as const, text: '@cake which carry-on bag?' },
+    {
+      id: 'reports-passed',
+      role: 'assistant' as const,
+      text: "I've passed your carry-on bag question to Cake.",
+    },
+    {
+      id: 'reports-cake',
+      role: 'user' as const,
+      source: 'agent' as const,
+      agent: 'Cake',
+      instance: CAKE,
+      text: `Cake picks the Away Carry-On.\n\n[Open it on Cake](${CAKE}/chat/chat-bags)`,
+    },
+    {
+      id: 'reports-quiet',
+      role: 'tool' as const,
+      text: '',
+      toolName: 'nothing_to_add',
+      toolCallId: 'call-quiet',
+      toolPhase: 'call' as const,
+      toolArguments: '{}',
+    },
+    {
+      id: 'reports-quiet-result',
+      role: 'tool' as const,
+      text: JSON.stringify([{ type: 'text', text: 'Nothing shown. Stop here.' }]),
+      toolName: 'nothing_to_add',
+      toolCallId: 'call-quiet',
+      toolPhase: 'result' as const,
+    },
+    {
+      id: 'reports-reviewer',
+      role: 'user' as const,
+      source: 'agent' as const,
+      agent: 'Reviewer',
+      text: 'The checkout changes look right.',
+    },
+  ],
+};
+
+for (const snapshot of [chat('a', 40), chat('b', 170), short, long, late.before, paged, reports])
   client.setQueryData(snapshotKey(snapshot.ticket.key), snapshot);
+
+client.setQueryData(['link'], {
+  linked: true,
+  self: 'https://tower.example.test',
+  master: 'https://tower.example.test',
+  members: [
+    { url: 'https://tower.example.test', name: 'Tower' },
+    { url: CAKE, name: 'Cake', color: '#c586c0', icon: 'server' },
+  ],
+  sync: { todos: false, calendar: false },
+});
 
 client.setQueryData(DASHBOARD_KEY, dashboard);
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
@@ -185,6 +244,7 @@ const Fixture = () => {
         <Button onPress={() => open('short')}>Short reply chat</Button>
         <Button onPress={() => open('long')}>Long reply chat</Button>
         <Button onPress={() => open('paged')}>Paged chat</Button>
+        <Button onPress={() => open('reports')}>Reports chat</Button>
         <output>
           {status} {search}
         </output>

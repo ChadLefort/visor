@@ -11,7 +11,7 @@ import { sizeOf } from '@/web/shared/remembered-heights';
 // sections in its details, each as tall as it was, and the run lands without moving.
 
 /** The details panel's sections, as `data-details-section` names them. */
-export const DETAILS_SECTIONS = [
+const DETAILS_SECTIONS = [
   'details',
   'planning',
   'results',
@@ -40,7 +40,7 @@ const RunShapeSchema = z.object({
   details: z.optional(z.array(SectionSchema)),
 });
 
-export type RunShape = z.infer<typeof RunShapeSchema>;
+type RunShape = z.infer<typeof RunShapeSchema>;
 
 export type DetailsSection = z.infer<typeof SectionSchema>;
 
@@ -58,7 +58,7 @@ const runShapes = persistedStore<RunShapes>({
 });
 
 /** Keeps what showed of a run, over what it showed before; stores only when something changed. */
-export const rememberRun = (shape: RunShape) => {
+const rememberRun = (shape: RunShape) => {
   const { runs } = runShapes.getState();
   const earlier = runs.find(({ key }) => key === shape.key);
   const next = { ...earlier, ...shape };

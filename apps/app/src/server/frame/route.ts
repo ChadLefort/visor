@@ -14,6 +14,13 @@ import {
 } from '@visor/shared/frame';
 import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
 import { FrameSensorDaysSchema } from '@visor/shared/frame-devices';
+import {
+  FRAME_BUILD_HEADER,
+  FRAME_SIGNER_HEADER,
+  FRAME_UPDATE_EVENT,
+  FrameUpdateReportSchema,
+  FrameUpdateSendSchema,
+} from '@visor/shared/frame-update';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TODO_ID } from '@visor/shared/todo-list';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
@@ -61,7 +68,7 @@ const MAX_IN_FLIGHT = 32;
  * A comment keeps the connection open each heartbeat without waking the page; every sixth, about
  * 30 seconds, a named ping lets it tell a dead link from a quiet one.
  */
-export const NAMED_PING = { text: 'event: ping\ndata: {}\n\n', every: 6 };
+const NAMED_PING = { text: 'event: ping\ndata: {}\n\n', every: 6 };
 const PHOTO_ID = /^[A-Za-z0-9-]{1,64}$/;
 const VACUUM_ID = /^vacuum\.[a-z0-9_]{1,200}$/;
 const SENSOR_ID = /^sensor\.[a-z0-9_]{1,200}$/;
@@ -87,6 +94,21 @@ type Streams = Map<string, Set<() => void>>;
 const appVersion = (header: string | undefined) =>
   header && /^[0-9A-Za-z.+-]{1,20}$/.test(header) ? header : undefined;
 
+// What the native app says of its build: its version code and its signing certificate's SHA-256.
+const appReport = (c: Context<FrameEnv>) => {
+  const app = appVersion(c.req.header(FRAME_APP_HEADER));
+  const build = c.req.header(FRAME_BUILD_HEADER);
+  const signer = c.req.header(FRAME_SIGNER_HEADER);
+
+  return {
+    ...(app ? { app } : {}),
+    ...(build && /^[1-9]\d{0,9}$/.test(build) && Number(build) <= 2_100_000_000
+      ? { build: Number(build) }
+      : {}),
+    ...(signer && /^[0-9a-f]{64}$/.test(signer) ? { signer } : {}),
+  };
+};
+
 // A paired frame's stream of every section, ended at once if the frame is revoked. Each one renews
 // the frame's cookie.
 const frameStream =
@@ -99,7 +121,7 @@ const frameStream =
 
     if (!owner) void frame.pairings.seen(device).catch(() => {});
 
-    const app = owner ? undefined : appVersion(c.req.header(FRAME_APP_HEADER));
+    const app = owner ? undefined : appReport(c);
 
     const response = ownedEventStream(
       c.req.raw,
@@ -119,9 +141,19 @@ const frameStream =
 
         const offline = owner ? undefined : frame.presence.open(device, app);
 
+        // An update is for one frame: only its own streams hear it, and never the owner's browser.
+        const stopUpdates = owner
+          ? undefined
+          : frame.appUpdates.updates.listen(device, (push) =>
+              events.send(FRAME_UPDATE_EVENT, JSON.stringify(push)),
+            );
+
+        if (app?.build !== undefined) frame.appUpdates.updates.built(device, app.build);
+
         return () => {
           unsubscribe();
           stopRings();
+          stopUpdates?.();
           offline?.();
           open.delete(events.close);
 
@@ -242,6 +274,7 @@ export const createFrameClientRoutes = (
         return c.json({ ok: true as const });
       },
     )
+    .route('/update', createFrameUpdateRoutes(frame, paired))
     .route('/chats', createFrameChatRoutes(frame, paired))
     .route('/home', createFrameHomeRoutes(frame, paired))
     .get(
@@ -262,6 +295,25 @@ export const createFrameClientRoutes = (
     )
     .all('*', notFound);
 };
+
+// Only a paired frame takes part in an update; the owner's browser can't install anything.
+const frameOnly = createMiddleware<FrameEnv>(async (c, next) => {
+  if (c.get('device').startsWith(OWNER))
+    return json(403, { error: 'Only a paired frame downloads the frame app.' });
+
+  await next();
+});
+
+/** A frame's side of an update: the APK, for its own pairing only, and how the update went. */
+const createFrameUpdateRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
+  new Hono<FrameEnv>()
+    .use('*', paired, frameOnly)
+    .get('/apk', () => frame.appUpdates.apk())
+    .post('/', jsonBody(FrameUpdateReportSchema, { limit: 512 }), (c) => {
+      frame.appUpdates.report(c.get('device'), c.req.valid('json'));
+
+      return c.json({ ok: true as const });
+    });
 
 /** A frame's quick controls: the photo sources to choose from, and the one chosen. */
 const createFramePhotoSourceRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
@@ -399,6 +451,23 @@ export const createFrameOwnerRoutes = (frame: Frame) =>
 
         return c.json({ ok: true as const });
       },
+    )
+    .post('/app', async (c) =>
+      // The APK's bytes as the body, streamed to disk: a browser's file or a build machine's curl.
+      c.json(await frame.owner.uploadApp(c.req.raw.body, c.req.raw.signal, c.var.authorized)),
+    )
+    .post(
+      '/devices/:id/update',
+      paramOf(z.object({ id: z.uuid() })),
+      jsonBody(FrameUpdateSendSchema, { limit: 256 }),
+      stillSignedIn(signedOut),
+      async (c) =>
+        c.json(
+          await frame.owner.sendUpdate(
+            c.req.valid('param').id,
+            c.req.valid('json').reinstall ?? false,
+          ),
+        ),
     )
     .get('/entities', async (c) => c.json(await frame.owner.entities(c.req.raw.signal)))
     .get('/albums', async (c) => c.json({ albums: await frame.owner.albums(c.req.raw.signal) }));

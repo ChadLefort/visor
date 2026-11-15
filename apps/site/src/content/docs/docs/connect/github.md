@@ -24,7 +24,7 @@ Choose GitHub.com, HTTPS, and sign in in the browser. The scopes `gh auth login`
 gh auth status --active
 ```
 
-It should say you're logged in to github.com. In Visor, setup's Tools step, or Settings, Account, **Run setup again**, shows **GitHub CLI** as **Ready**; **Check again** reads it afresh. **GitHub** then appears in the rail (⌘6).
+It should say you're logged in to github.com. In Visor, setup's Tools step shows **GitHub CLI** as **Ready**. After setup, **Run setup again** in Settings, Account brings you back to it. **Check again** reads it afresh. **GitHub** then appears in the rail (⌘6).
 
 Visor runs `gh` from the backend's environment, the same PATH your shell has. If you sign in again or refresh a token with `gh auth refresh`, Visor picks it up without a restart.
 
@@ -32,11 +32,11 @@ Visor runs `gh` from the backend's environment, the same PATH your shell has. If
 
 ## Choose whose pull requests show
 
-Settings, GitHub, **Repositories** decides whose pull requests and runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. It doesn't change what agents can do with `gh`, and linked instances don't share it, so a work machine and a personal one can show different things.
+Settings, GitHub, **Repositories** decides whose pull requests and runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. It doesn't change what agents can do with `gh`. Linked instances don't share it, so a work machine and a personal one can show different things.
 
 ## Repositories and projects
 
-Visor works in repositories on disk, not on GitHub. Any Git repository on your computer can become a project; see [projects and worktrees](/docs/using/projects-and-worktrees/). A pull request links to a conversation when an agent opens it at Publish, or when you link one from the pull request's page.
+Visor works in repositories on disk, not on GitHub. Any Git repository on your computer can become a project. See [projects and worktrees](/docs/using/projects-and-worktrees/). A pull request links to a conversation when an agent opens it at Publish, or when you link one from the pull request's page.
 
 ## What agents do with it
 
@@ -44,10 +44,13 @@ At Publish, an agent commits, pushes its branch and opens the pull request with 
 
 ## When it fails
 
-| Message                                                                           | What to do                                                                                      |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| GitHub read failed. Check `gh auth status` on this Mac.                           | Run `gh auth status`. Sign in again with `gh auth login --web` if it says you're logged out.    |
-| No GitHub login. Run `gh auth login`.                                             | Visor couldn't get a token from `gh` for Actions logs. Sign in to github.com with `gh`.         |
-| GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub. | A review, comment or merge was refused. Check your access to the repository and the PR's state. |
+| Message                                                                                                             | What to do                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub couldn't find that pull request or repository. A private one the signed-in account can't see looks the same. | Check the number and the repository's name. For a private repository, check `gh auth status` names an account that can see it. |
+| gh isn't signed in to GitHub, or its token was refused. Check `gh auth status`.                                     | Run `gh auth status`. Sign in again with `gh auth login --web` if it says you're logged out.                                   |
+| GitHub is rate limiting this account. Try again in a few minutes.                                                   | Wait a few minutes. Another tool signed in as the same account can use up its limit.                                           |
+| Couldn't reach GitHub. Check the network connection.                                                                | Check the backend's machine can reach github.com.                                                                              |
+| The GitHub CLI, gh, isn't installed. Install it and run `gh auth login`.                                            | Install `gh` where the backend runs, then sign in.                                                                             |
+| GitHub read failed: _reason_, or GitHub said no: _reason_                                                           | The reason is GitHub's own. A refused review, comment or merge usually means your access or the pull request's state.          |
 
 If the GitHub page is missing, `gh` isn't on the backend's PATH. Install it, then **Check again** in setup's Tools step or restart the backend.

@@ -388,5 +388,3 @@ export const createDemoBeszel = ({
     },
   };
 };
-
-export type DemoBeszel = ReturnType<typeof createDemoBeszel>;

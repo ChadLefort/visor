@@ -10,7 +10,7 @@ import './assets/jira.css';
 import './assets/skeletons.css';
 
 /** A board's columns, by title, with what each heading shows before its count. */
-export type SkeletonColumn = { title: string; heading: ReactNode };
+type SkeletonColumn = { title: string; heading: ReactNode };
 
 /** A card's bone, as tall as the card was last time when that's known. */
 const JiraCardSkeleton = ({ index, height }: { index: number; height?: number }) => (

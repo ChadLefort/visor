@@ -16,7 +16,7 @@ type Held = {
 };
 
 /** How long a camera stays connected after its last view goes, so a swipe back finds it live. */
-export const LINGER_MS = 10_000;
+const LINGER_MS = 10_000;
 
 /**
  * Opens and shares one connection per camera between its views, and closes it `lingerMs` after

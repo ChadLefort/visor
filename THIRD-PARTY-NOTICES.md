@@ -49,7 +49,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 ### No licence (1)
 
-- **Working pets art**: The repository records no source, author or licence for the pet art, and the characters are other companies’ mascots and trademarks. Confirm they were drawn for Visor, or get permission, before publishing.
+- **Working pets art**: The characters are other companies’ mascots and trademarks, shown as fan art with no licence from their owners and no affiliation with them. The Codex pet is OpenAI’s own artwork and isn’t covered by this repository’s MIT licence. Any of them will be removed at its owner’s request.
 
 ### Unusual licences or terms (1)
 

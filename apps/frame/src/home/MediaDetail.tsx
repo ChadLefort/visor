@@ -7,6 +7,7 @@ import { useFrame } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
 import { canDo, groupCall, mediaLine, mediaPosition, nextRepeat, playOn, trackTime } from './media';
+import { PlayPause } from './PlayPause';
 import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 import { useThrottled } from './useThrottled';
@@ -199,19 +200,13 @@ const Transport = ({
       >
         <Icon name="previous" size={22} />
       </button>
-      <button
-        type="button"
+      <PlayPause
+        id={entity.id}
+        playing={playing}
+        send={send}
         className="step round is-primary"
-        aria-label={playing ? 'Pause' : 'Play'}
-        onClick={() =>
-          void send(
-            { entity: entity.id, service: 'media_play_pause' },
-            playing ? 'paused' : 'playing',
-          )
-        }
-      >
-        <Icon name={playing ? 'pause' : 'play'} size={36} />
-      </button>
+        size={36}
+      />
       <button
         type="button"
         className="round"

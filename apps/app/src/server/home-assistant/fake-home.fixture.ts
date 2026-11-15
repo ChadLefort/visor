@@ -261,8 +261,6 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
   };
 };
 
-export type FakeHome = ReturnType<typeof startFakeHome>;
-
 /**
  * Resolves once `live` has told its listeners of a change to `entityId`. Listeners hear a change in
  * the order they subscribed and at once, so whatever subscribed first has handled it by then: the

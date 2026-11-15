@@ -18,7 +18,7 @@
 
 Each item stays in one conversation. Manual mode pauses after each stage for your approval; Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
 
-Visor also has plain chats, projects, crons, a Board, a code editor, and GitHub and Jira pages. Everything runs on your machine.
+Visor also has plain chats, projects, crons, a Board, a code editor, and GitHub and Jira pages.
 
 Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/) for the workflow and its limits.
 

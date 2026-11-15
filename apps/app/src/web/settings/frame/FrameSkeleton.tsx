@@ -1,11 +1,12 @@
 import { FRAME_PHOTO_ORDERS } from '@visor/shared/frame';
 import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/Skeleton';
-import { Image, LayoutGrid, Moon, Sun } from 'lucide-react';
+import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useRememberedCount } from '@/web/settings/remembered-counts';
 import { TextBones } from '@/web/settings/SettingsBones';
 
+import { FRAME_APP_INTRO, heldText } from './frame-app-text';
 import { FrameStage } from './FrameStage';
 import { SCALES } from './layout-editor';
 import { Browser } from './WhereItShows';
@@ -192,9 +193,58 @@ const NightBones: FC = () => (
   </section>
 );
 
+// The frame app: what Visor holds, its button, and a row for each paired frame with its own button.
+const AppBones: FC = () => {
+  const frames = useRememberedCount('frame:devices', 0);
+
+  return (
+    <section className="sp-card sp-app">
+      <h2 className="sp-h2">
+        <Smartphone size={20} aria-hidden="true" />
+        Frame app
+      </h2>
+      <p className="sp-text">
+        <TextBones text={FRAME_APP_INTRO} />
+      </p>
+      <div className="sp-row sp-wrap">
+        <ControlBone width={150} />
+        <span className="sp-mono">
+          <TextBones text={heldText(undefined)} />
+        </span>
+      </div>
+      {frames > 0 && (
+        <ul className="sp-app-frames">
+          {range(frames).map((index) => (
+            <li key={index} className="sp-where">
+              <div className="sp-where-text">
+                <div className="sp-where-name">
+                  <span>
+                    <TextBones text="Wall frame" />
+                  </span>
+                </div>
+                <div className="sp-where-meta">
+                  <span>
+                    <TextBones text="Runs 2.0.2 · build 20002 · signed 430F70E2…050B" />
+                  </span>
+                </div>
+                <div className="sp-where-meta">
+                  <span>
+                    <TextBones text="Ready to update to 2.1.0." />
+                  </span>
+                </div>
+              </div>
+              <ControlBone width={150} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
 /**
- * Settings, Frame while its settings load: the frame now and where it shows, then Photos, Screens
- * and Night, each card in its place with its controls as bones.
+ * Settings, Frame while its settings load: the frame now and where it shows, then Photos, Screens,
+ * Night and the frame app, each card in its place with its controls as bones.
  */
 export const FrameBones: FC = () => (
   <div className="settings-bones" {...skeleton('Loading frame settings')}>
@@ -203,6 +253,7 @@ export const FrameBones: FC = () => (
       <PhotosBones />
       <ScreensBones />
       <NightBones />
+      <AppBones />
     </div>
   </div>
 );

@@ -135,7 +135,7 @@ export const scheduleDailyReload = (
 };
 
 /** How long the dashboard waits untouched by default before going back to the photos. */
-export const IDLE_AFTER_DEFAULT = 60;
+const IDLE_AFTER_DEFAULT = 60;
 
 const IDLE_AFTER_CHOICES = new Set([0, 30, 60, 120, 300, 600]);
 

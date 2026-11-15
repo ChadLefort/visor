@@ -8,7 +8,7 @@ const PREFIX = 'device:';
 
 export const isDeviceScreen = (screen: string) => screen.startsWith(PREFIX);
 
-export const deviceScreen = (id: string) => `${PREFIX}${id}`;
+const deviceScreen = (id: string) => `${PREFIX}${id}`;
 
 const deviceId = (screen: string) => screen.slice(PREFIX.length);
 

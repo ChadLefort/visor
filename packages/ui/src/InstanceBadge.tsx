@@ -1,13 +1,10 @@
-import { luminance, ONE_DARK } from '@visor/shared/appearance/themes';
+import { badgeInk } from '@visor/shared/appearance/themes';
 import { type Instance, instanceColor } from '@visor/shared/instances';
 import type { FC } from 'react';
 
 import { InstanceGlyph } from './instance-icons';
 
 import './assets/instances.css';
-
-// Dark text on a light badge, white on a dark one, whatever the theme.
-const textOn = (hex: string) => (luminance(hex) > 0.18 ? ONE_DARK.bg : '#ffffff');
 
 type InstanceBadgeProps = Pick<Instance, 'name' | 'color' | 'icon'>;
 
@@ -18,7 +15,7 @@ export const InstanceBadge: FC<InstanceBadgeProps> = (instance) => {
   return (
     <span
       className="instance-badge"
-      style={{ background: color, color: textOn(color) }}
+      style={{ background: color, color: badgeInk(color) }}
       aria-hidden="true"
     >
       {instance.icon ? (

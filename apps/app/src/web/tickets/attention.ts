@@ -32,7 +32,7 @@ export const useWorking = (dashboard?: Dashboard) => {
 /** A linked instance's row in a list: it opens there, but can't be picked here. */
 export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.key}`;
 
-export const remotePath = (item: RemoteItem) =>
+const remotePath = (item: RemoteItem) =>
   TICKET_KINDS[item.kind ?? 'coding'].route.replace('$key', encodeURIComponent(item.key));
 
 /**

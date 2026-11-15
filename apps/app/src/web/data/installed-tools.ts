@@ -1,5 +1,4 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import type { CliCapability } from '@visor/shared/cli-capabilities';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -19,7 +18,3 @@ export const installedToolsOptions = queryOptions({
  * sandbox. Unknown while the backend answers, so nothing appears and then vanishes.
  */
 export const useInstalledTools = () => useQuery(installedToolsOptions).data;
-
-/** Whether the app's visor offers `capability`, like deploys; false until the backend answers. */
-export const useCliOffers = (capability: CliCapability) =>
-  useInstalledTools()?.cli.includes(capability) === true;

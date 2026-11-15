@@ -7,7 +7,7 @@ import * as z from 'zod/mini';
 
 import { root } from './build';
 import { measured, type Metric } from './metrics';
-import { ownChild } from './process';
+import { runChild } from './process';
 
 /**
  * The most each request may take, in milliseconds of the backend's own time, on a profile with 300
@@ -38,17 +38,17 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
 };
 
 /** The line the backend prints once it has timed every request. */
-export const TIMINGS_LINE = 'endpoint timings: ';
+export const ENDPOINT_TIMINGS_LINE = 'endpoint timings: ';
 
 const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
 /** The backend's timings as metrics with their budgets; each budget needs a timing, and each timing one. */
 export const endpointMetrics = (output: string): Metric[] => {
-  const line = output.split('\n').find((candidate) => candidate.startsWith(TIMINGS_LINE));
+  const line = output.split('\n').find((candidate) => candidate.startsWith(ENDPOINT_TIMINGS_LINE));
 
   if (!line) throw new Error(`The endpoint backend printed no timings:\n${output.slice(-2000)}`);
 
-  const timings = TimingsSchema.parse(JSON.parse(line.slice(TIMINGS_LINE.length)));
+  const timings = TimingsSchema.parse(JSON.parse(line.slice(ENDPOINT_TIMINGS_LINE.length)));
   const timed = new Set(timings.map(({ name }) => name));
   const untimed = Object.keys(ENDPOINT_BUDGETS).filter((name) => !timed.has(name));
 
@@ -70,39 +70,25 @@ export const endpointMetrics = (output: string): Metric[] => {
 export const measureEndpoints = async (): Promise<Metric[]> => {
   const home = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-'));
 
-  const child = Bun.spawn(
-    [process.execPath, '--no-env-file', join(import.meta.dir, 'endpoint-backend.ts')],
-    {
-      cwd: root,
-      env: {
-        ...testEnvironment(home, refusingTools(home)),
-        PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
-        CLAUDE_CONFIG_DIR: join(home, '.claude'),
-        // The same temporary folder as the bench's, which the backend checks its home is in.
-        TMPDIR: tmpdir(),
-        NO_COLOR: '1',
-      },
-      stdout: 'pipe',
-      stderr: 'pipe',
-      detached: true,
-    },
-  );
-
-  const stop = ownChild(child);
-
   try {
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+    const output = await runChild(
+      'The endpoint backend',
+      [process.execPath, '--no-env-file', join(import.meta.dir, 'endpoint-backend.ts')],
+      {
+        cwd: root,
+        env: {
+          ...testEnvironment(home, refusingTools(home)),
+          PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
+          CLAUDE_CONFIG_DIR: join(home, '.claude'),
+          // The same temporary folder as the bench's, which the backend checks its home is in.
+          TMPDIR: tmpdir(),
+          NO_COLOR: '1',
+        },
+      },
+    );
 
-    if (code !== 0)
-      throw new Error(`The endpoint backend failed:\n${(stdout + stderr).slice(-4000)}`);
-
-    return endpointMetrics(stdout);
+    return endpointMetrics(output);
   } finally {
-    await stop();
     await rm(home, { recursive: true, force: true });
   }
 };

@@ -13,7 +13,7 @@ test('PR description and review screenshots load, reflow and recover after a fai
   const sources: string[] = [];
 
   const image = await Bun.file(
-    new URL('../../../../site/src/assets/images/development.webp', import.meta.url),
+    new URL('../../../../site/src/assets/screenshots/review.webp', import.meta.url),
   ).arrayBuffer();
 
   await fakeBackend(page, async (request) => {

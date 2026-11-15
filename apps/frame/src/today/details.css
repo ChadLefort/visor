@@ -257,6 +257,26 @@
   margin-top: 2px;
 }
 
+/* A linked instance's badge beside its report, as the app draws it, at the mark's size. */
+.chat-badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 2px;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.chat-from {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .chat-quiet {
   color: var(--muted);
   font-size: 20px;

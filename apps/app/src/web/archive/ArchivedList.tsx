@@ -37,7 +37,7 @@ const Unarchive: FC<{ item: Ticket }> = ({ item }) => {
 };
 
 /** Whether a section is folded away, and how to fold or open it. */
-export type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
+type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
 
 type ArchivedListProps = {
   /** How many there are, from the dashboard, which the heading shows before any is read. */

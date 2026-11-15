@@ -84,7 +84,7 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
 };
 
 /** Nothing answered at the browser's own address, so it isn't running there. */
-export class BrowserUnreachable extends Error {
+class BrowserUnreachable extends Error {
   constructor(endpoint: URL, options: ErrorOptions) {
     super(
       `The browser at ${endpoint.origin} isn't answering, so it's closed or listens elsewhere. Ask the owner to open the Visor desktop app, or to start Chrome with remote debugging at the address set in Settings under Advanced, then try again.`,
@@ -178,7 +178,7 @@ export class ResponseTooLarge extends Error {
 }
 
 /** The DevTools socket closed or broke under a command. */
-export class ConnectionClosed extends Error {
+class ConnectionClosed extends Error {
   constructor() {
     super('Chrome connection closed.');
   }

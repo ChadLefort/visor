@@ -1,7 +1,8 @@
 /**
  * The pets a working conversation shows in place of the spinner. Clawd and Copilot's helmet are
- * pixel art drawn by the owner's Herdr pets mod (`make-clawd.mjs`); the Codex buddy is cut from the
- * Mascotti Codex Buddies sheet the owner supplied.
+ * pixel art drawn by the owner's Herdr pets mod (`make-clawd.mjs`); the Codex buddy is OpenAI's own
+ * Codex companion art, cropped from the sprite sheet the Codex app downloads. None is licensed by
+ * its owner: THIRD-PARTY-NOTICES.md says so.
  */
 const PETS = {
   claude: {
@@ -56,20 +57,6 @@ const PET_FAMILIES = Object.keys(PETS) as PetFamily[];
 
 const familyOf = (provider: string | undefined) =>
   PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
-
-// Clawd and Codex walk; Copilot only flies.
-const PACING: { [F in PetFamily]: Extract<Pet, { family: F }>['variant'] } = {
-  claude: 'walking',
-  codex: 'walking',
-  copilot: 'flying',
-};
-
-/** The pet that paces over a conversation's heading while its model thinks: the family's walker. */
-export const pacingPet = (provider: string | undefined): Pet | undefined => {
-  const family = familyOf(provider);
-
-  return family && ({ family, variant: PACING[family] } as Pet);
-};
 
 /**
  * The pet for a working conversation, the same one each time for the same key so a row doesn't

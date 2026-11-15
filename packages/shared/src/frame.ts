@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { FrameCamerasSchema } from './frame-camera';
 import { FRAME_ICON_NAMES } from './frame-icon-names';
+import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
 
 /**
  * The frame: a wall photo frame (Android 6, WebView 106, 1280 by 800) that shows photos while idle,
@@ -41,6 +42,8 @@ export const FRAME_ROUTES = {
   cameraSession: '/camera/sessions/:session',
   cameraEvents: '/camera/sessions/:session/events',
   cameraCandidates: '/camera/sessions/:session/candidates',
+  update: '/update',
+  updateApk: '/update/apk',
 } as const;
 
 export type FrameRoute = keyof typeof FRAME_ROUTES;
@@ -220,9 +223,28 @@ export const FrameWorkSchema = z.object({
 });
 
 /**
- * A chat's latest messages for the frame's read-only view: what the owner said and Visor's answers
- * as their markdown, which the frame draws, without tools, code blocks or anything that looks like
- * a secret.
+ * The frame's icons a linked instance's badge may show: the machines', which are Lucide's. The
+ * systems' logos aren't, so those badges show the name's first letter, as one without an icon does.
+ */
+export const FRAME_INSTANCE_GLYPHS = ['laptop', 'monitor', 'server', 'house', 'cloud'] as const;
+
+// As instances' colors are; not imported from there, which would bring URL parsing the frame lacks.
+const hexColor = z.string().check(z.regex(/^#[\da-f]{6}$/i));
+
+/** A linked instance as its badge shows it: its color, the text on it and its icon. */
+export const FrameInstanceSchema = z.object({
+  name: text,
+  color: hexColor,
+  ink: hexColor,
+  icon: z.optional(z.enum(FRAME_INSTANCE_GLYPHS)),
+});
+
+export type FrameInstance = z.infer<typeof FrameInstanceSchema>;
+
+/**
+ * A chat's latest messages for the frame's read-only view: what the owner said, Visor's answers and
+ * linked instances' reports as their markdown, which the frame draws, without tools, code blocks or
+ * anything that looks like a secret.
  */
 export const FrameChatSchema = z.object({
   title: text,
@@ -235,6 +257,11 @@ export const FrameChatSchema = z.object({
         id,
         from: z.enum(['owner', 'visor']),
         text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)),
+        /**
+         * The linked instance whose report this is, drawn under its own name and badge. A report is
+         * `visor` as well, so a frame from before reports reads it as one of Visor's answers.
+         */
+        instance: z.optional(FrameInstanceSchema),
       }),
     )
     .check(z.maxLength(FRAME_LIMITS.chatMessages)),
@@ -1102,6 +1129,11 @@ export const FrameDeviceSchema = z.object({
   model: z.optional(text),
   /** Its app's version, from `FRAME_APP_HEADER` on its stream. */
   app: z.optional(text),
+  /** Its app's version code and signing certificate, from `FRAME_BUILD_HEADER` and `FRAME_SIGNER_HEADER`. */
+  build: z.optional(z.int()),
+  signer: z.optional(text),
+  /** The last update Visor sent it, and where that stands. */
+  update: z.optional(FrameUpdateStatusSchema),
   /** Whether it has a stream open now. */
   online: z.boolean(),
   /** The screen it said it shows, while online: `idle`, `night` or a tab's id. */
@@ -1132,6 +1164,8 @@ export const FrameSettingsViewSchema = z.object({
   /** Whether LAN sharing is on, which the frame needs. */
   lan: z.boolean(),
   layout: FrameLayoutSchema,
+  /** The frame app's APK Visor holds to send to frames, if the owner gave it one. */
+  app: z.optional(FrameAppSchema),
 });
 
 export type FrameSettingsView = z.infer<typeof FrameSettingsViewSchema>;

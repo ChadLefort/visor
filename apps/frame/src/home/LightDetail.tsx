@@ -1,11 +1,11 @@
 import { FRAME_LIGHT_STEPS, type FrameEntity } from '@visor/shared/frame';
-import { bulbColor, whitesFor } from '@visor/shared/frame-lights';
+import { bulbColor, shade, whitesFor } from '@visor/shared/frame-lights';
 
 import { useFrame } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { dragLevel, tapLevel } from './brightness';
 import { DetailHeader } from './DetailHeader';
-import { shade, stateText, tint } from './entity';
+import { stateText, tint } from './entity';
 import { StepButtons, StepMarks } from './LevelSteps';
 import { useBrightness } from './useBrightness';
 import { useHomeCall } from './useHomeCall';

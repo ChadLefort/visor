@@ -38,16 +38,18 @@ const concat = (chunks: Uint8Array[], size: number) => {
 };
 
 /**
- * A body's bytes, up to `limit`. One past the limit, still arriving at `deadline` or whose `signal`
- * aborts is cancelled and refused with a `BoundedBodyError`; a missing body is empty.
+ * Hands each chunk of a body to `take`, in order, up to `limit` bytes in all, without keeping them.
+ * One past the limit, still arriving at `deadline` or whose `signal` aborts is cancelled and refused
+ * with a `BoundedBodyError`; a missing body takes nothing. Answers the bytes read.
  */
-export const readBounded = async (
+export const pumpBounded = async (
   body: ReadableStream<Uint8Array> | null | undefined,
   { limit, deadline, signal }: BoundedBodyOptions,
-): Promise<Uint8Array<ArrayBuffer>> => {
+  take: (chunk: Uint8Array) => unknown,
+): Promise<number> => {
   const reader = body?.getReader();
 
-  if (!reader) return new Uint8Array();
+  if (!reader) return 0;
 
   const cancel = () => {
     void reader.cancel().catch(() => {
@@ -69,7 +71,6 @@ export const readBounded = async (
 
   if (signal?.aborted) cancel();
 
-  const chunks: Uint8Array[] = [];
   let size = 0;
 
   try {
@@ -91,13 +92,30 @@ export const readBounded = async (
         throw new BoundedBodyError('too-large');
       }
 
-      chunks.push(value);
+      await take(value);
     }
+  } catch (error) {
+    cancel();
+    throw error;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);
     reader.releaseLock();
   }
+
+  return size;
+};
+
+/**
+ * A body's bytes, up to `limit`. One past the limit, still arriving at `deadline` or whose `signal`
+ * aborts is cancelled and refused with a `BoundedBodyError`; a missing body is empty.
+ */
+export const readBounded = async (
+  body: ReadableStream<Uint8Array> | null | undefined,
+  options: BoundedBodyOptions,
+): Promise<Uint8Array<ArrayBuffer>> => {
+  const chunks: Uint8Array[] = [];
+  const size = await pumpBounded(body, options, (chunk) => chunks.push(chunk));
 
   return concat(chunks, size);
 };

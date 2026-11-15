@@ -5,10 +5,10 @@ import { list, record, text } from '@visor/shared/json-shape';
 
 import {
   createJiraPanel,
+  JIRA_READ_FAILED,
   JiraError,
   JiraNotFound,
   type JiraRest,
-  READ_FAILED,
   type ReadJiraBoard,
 } from './panel';
 
@@ -194,13 +194,13 @@ const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<Jir
     };
   } catch {
     // Why it failed can carry request details, so the page says what to check.
-    return { connected: false, ...(site ? { site } : {}), error: READ_FAILED };
+    return { connected: false, ...(site ? { site } : {}), error: JIRA_READ_FAILED };
   }
 };
 
 const failed = <T>(load: Promise<T>) =>
   load.catch((error: unknown) => {
-    throw error instanceof JiraError ? error : new JiraError(READ_FAILED, { cause: error });
+    throw error instanceof JiraError ? error : new JiraError(JIRA_READ_FAILED, { cause: error });
   });
 
 /** The Jira view's reads and actions, with the boards the owner can pick from. */

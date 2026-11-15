@@ -18,7 +18,7 @@ Visor keeps everything on your machine. Its private profile is `~/.config/visor/
 | `AGENTS.md`, `APPEND_SYSTEM.md` | Your global instructions, from Settings, Instructions     |
 | `backend.log`                   | The backend's log, rotated to `backend.log.1` after 10 MB |
 
-Pictures attached in a composer go with the message. Other files are saved in `uploads/` as soon as you attach them, up to 25 MB each and ten per message, and the message gives Visor their paths. Removing a conversation deletes its files.
+Pictures attached in a composer go with the message. Visor saves other files in `uploads/` as soon as you attach them, up to 25 MB each and ten per message. The message gives Visor their paths. Removing a conversation deletes its files.
 
 Ordinary conversations run without a sandbox, so an agent can read your files like any program you run. A cron with **Run in a sandbox** on can't see the profile folder or model sign-ins. See [the sandbox](/docs/using/agent-tools/#sandbox).
 
@@ -32,9 +32,9 @@ Ordinary conversations run without a sandbox, so an agent can read your files li
 | `~/.agents/skills/`       | Skills, including the ones setup installs                    |
 | `~/.local/bin/visor`      | The `visor` link, if you chose **Use in Terminal too**       |
 
-On macOS the desktop app also keeps a copy of your shell environment, which can hold tokens, as one `dev.visor.desktop` item in your login keychain. It starts the backend with it while it reads your shell again. Settings, Background turns it off. See [your shell environment](/docs/settings/desktop/#your-shell-environment) for how a change applies and how to remove it.
+On macOS the desktop app also keeps a copy of your shell environment, which can hold tokens, as one `dev.visor.desktop` item in your login keychain. The app starts the backend with that copy while it reads your shell again. Settings, Background turns it off. See [your shell environment](/docs/settings/desktop/#your-shell-environment) for how a change applies and how to remove it.
 
-`PI_CODING_AGENT_DIR` moves Pi's folder. Visor stores no GitHub or Jira credentials: it uses your `gh` and `jira` logins, and a `JIRA_API_TOKEN` from your shell profile. See [where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live).
+`PI_CODING_AGENT_DIR` moves Pi's folder. Visor stores no GitHub or Jira credentials. It uses your `gh` and `jira` logins, and a `JIRA_API_TOKEN` from your shell profile. See [where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live).
 
 ## Ports
 
@@ -49,4 +49,4 @@ Settings, Advanced also has the **Listen address**, **Port** and **Browser addre
 
 ## Back up and move
 
-Stop the backend before copying the profile, so the database isn't mid-write. On the new machine, run `bun run setup` from a checkout; it backs up the copied database and asks you to trust the machine as the owner's device. Copy `~/.pi/agent/auth.json` too if you want your model sign-ins.
+Stop the backend before copying the profile, so the database isn't mid-write. On the new machine, run `bun run setup` from a checkout. It backs up the copied database and asks you to trust the machine as the owner's device. Copy `~/.pi/agent/auth.json` too if you want your model sign-ins.

@@ -493,7 +493,7 @@ const HOME_TAB: FrameScreen = {
 };
 
 /** The Enrichment Center's screens: Today as a new frame has it, Home, Weather and Servers. */
-export const shotLayout = (): FrameLayout => {
+const shotLayout = (): FrameLayout => {
   const [today, , weather] = DEFAULT_FRAME_LAYOUT.tabs;
 
   return {
@@ -535,7 +535,15 @@ export const shotSections = (now: number, timeZone?: string) => ({
   cameras: shotCameras(now),
 });
 
-/** Settings, Frame as the Enrichment Center left it: two frames, its album and a voice satellite. */
+// The Enrichment Center's made-up signing key, and the next APK it signed.
+const SHOT_SIGNER = '1d19d931387c20b5d991dd9a8df20669b8a17f28872719001f143e835838ada1';
+const SHOT_BUILD = 20_200;
+const SHOT_APP = { versionCode: 20_300, versionName: '2.0.300' };
+
+/**
+ * Settings, Frame as the Enrichment Center left it: two frames, its album, a voice satellite, and
+ * the next APK, which the wall frame waits to install.
+ */
 export const shotSettings = (now: number): FrameSettingsView => ({
   devices: [
     {
@@ -543,6 +551,9 @@ export const shotSettings = (now: number): FrameSettingsView => ({
       name: 'Wall frame',
       model: 'Aperture Frame 10',
       app: '2.0.200',
+      build: SHOT_BUILD,
+      signer: SHOT_SIGNER,
+      update: { ...SHOT_APP, state: 'waiting', at: at(now, 0) },
       online: true,
       showing: 'home',
       pairedAt: at(now, -24 * 9),
@@ -553,6 +564,8 @@ export const shotSettings = (now: number): FrameSettingsView => ({
       name: 'Relaxation Vault frame',
       model: 'Aperture Frame 8',
       app: '2.0.200',
+      build: SHOT_BUILD,
+      signer: SHOT_SIGNER,
       online: false,
       pairedAt: at(now, -24 * 30),
       seenAt: at(now, -14),
@@ -566,6 +579,13 @@ export const shotSettings = (now: number): FrameSettingsView => ({
   voice: [{ name: 'Observation Deck Voice' }],
   lan: true,
   layout: shotLayout(),
+  app: {
+    ...SHOT_APP,
+    size: Math.round(2.1 * MIB),
+    sha256: 'b54821d20b07f63690ae77e5b4c04a85a148e708954820fc6f515aac59074bd4',
+    signer: SHOT_SIGNER,
+    uploadedAt: at(now, -2),
+  },
 });
 
 export const SHOT_ALBUMS: FrameAlbum[] = [
@@ -687,7 +707,7 @@ const testChamber = (portals: boolean, cube = { y: 700, scale: 0.42 }) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#d6dbe0"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop offset="0" stop-color="#a7aeb6"/><stop offset="1" stop-color="#6c747d"/></linearGradient><linearGradient id="ceiling" x2="0" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset="1" stop-color="#5a6169"/></linearGradient><radialGradient id="light" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>${CUBE_FACE}</defs>${ceiling()}${backWall()}${floor()}${sideWall(false)}${sideWall(true)}${portals ? `${portal(165, '#2f9bff', 25)}${portal(1115, '#ff8a1f', -25)}` : ''}<ellipse cx="640" cy="${cube.y}" rx="${360 * cube.scale}" ry="${62 * cube.scale}" fill="#000" opacity=".3"/><g transform="translate(640 ${cube.y}) scale(${cube.scale}) translate(-640 -630)">${CUBE}</g><rect width="1280" height="800" fill="url(#light)"/></svg>`;
 
 /** The album, in its order, opening on the cake. */
-export const SHOT_PHOTOS = ['cake', 'test-chamber', 'companion-cube'];
+const SHOT_PHOTOS = ['cake', 'test-chamber', 'companion-cube'];
 
 const ALBUM: Record<string, () => string> = {
   cake,

@@ -16,15 +16,15 @@ TypeScript and JavaScript use the bundled TypeScript 7 language server. Other la
 
 Visor looks on the login shell's PATH, captured when the backend starts, then in Homebrew, Cargo and Go install locations. It does not bundle these optional servers.
 
-Without a server, the file stays plain without an error. **Language server status** in the palette, or a key requiring the server, explains what to install. Files without a server can suggest words from the file with insert-mode Ctrl-N or Ctrl-Space.
+Without a server, the file stays plain and shows no error. **Language server status** in the palette, or a key requiring the server, explains what to install. Files without a server can suggest words from the file with insert-mode Ctrl-N or Ctrl-Space.
 
-The page names a language; the backend selects the program and settings. Requests cannot choose an executable. Servers get a small environment with only what they need, plus relocated Rust or Go toolchain paths when needed, never a token.
+The page names a language, and the backend selects the program and settings. Requests cannot choose an executable. Servers get a small environment with only what they need, plus relocated Rust or Go toolchain paths when needed. They never get a token.
 
 Language servers can execute project code like a normal editor. For example, rust-analyzer reads `rust-analyzer.toml` and runs `cargo check` on save, including build scripts and macros.
 
 ### Indexed-file boundary
 
-Servers accept questions only about indexed files inside their folder. Definitions in ignored files such as `node_modules` are named in the status line rather than opened; references there are excluded. An indexed file's hover and diagnostics can still show types imported from an ignored file.
+Servers accept questions only about indexed files inside their folder. For a definition in an ignored file such as `node_modules`, the status line names it instead of opening it. References there are left out. An indexed file's hover and diagnostics can still show types imported from an ignored file.
 
 ## Suggestions and navigation
 
@@ -64,11 +64,11 @@ Alt-o or Ctrl-Space outside insert mode expands the selection. Alt-i or Backspac
 
 Space `c s`, the status-line button or the palette opens a nested symbol tree at the code's right edge. Its width and open state persist per device. It starts closed and is omitted on phones.
 
-The panel marks and follows the current symbol, refreshes after typing pauses and on file switches, and makes no requests unless it or breadcrumbs are enabled. Opening it with editing off starts the language server. If none is available, the panel says so.
+The panel marks and follows the current symbol, and refreshes after typing pauses and on file switches. It makes no requests unless it or breadcrumbs are enabled. Opening it with editing off starts the language server. If none is available, the panel says so.
 
 Click or Enter jumps to a symbol. Ctrl+L reaches the list from the code. In the list, `j`, `k`, `h`, `l`, `gg` and `G` navigate, `/` or another letter filters, and Esc returns to the code.
 
-Breadcrumbs above the code show the path and enclosing symbols from the same server response. With editing off and no running server, they show no symbols. A symbol crumb jumps to it; a folder crumb reveals it in the tree. Settings, Editor or the palette disables breadcrumbs per device.
+Breadcrumbs above the code show the path and enclosing symbols from the same server response. With editing off and no running server, they show no symbols. A symbol crumb jumps to the symbol, and a folder crumb reveals the folder in the tree. Settings, Editor or the palette disables breadcrumbs per device.
 
 ## Rename, code actions and undo
 
@@ -83,11 +83,11 @@ These actions require editing to be on:
 
 Actions edit the open file in place. Changes to other files save immediately through normal save checks, together with the open file unless it already had unsaved edits. An affected other file with unsaved edits blocks the action until saved.
 
-After a cross-file action, the status line offers Undo as long as the open file stays unchanged. Undo restores other files' previous text with revision checks and undoes the open file's part as one ordinary edit. It names files changed since or containing unsaved edits and continues with the others. Tree moves use [their own undo](/docs/using/code/#trash-undo-and-path-safety).
+After a cross-file action, the status line offers Undo as long as the open file stays unchanged. Undo restores other files' previous text with revision checks and undoes the open file's part as one ordinary edit. It names any file that changed since or has unsaved edits, and continues with the others. Tree moves use [their own undo](/docs/using/code/#trash-undo-and-path-safety).
 
 ## Lint diagnostics
 
-Visor runs `bun lint` for JavaScript and TypeScript after typing pauses, including unsaved edits, only when the project has `[lint]` in `bunfig.toml`, `.oxlintrc.json` or an ESLint config. Biome config does not qualify. Projects without lint settings are not linted.
+Visor runs `bun lint` for JavaScript and TypeScript after typing pauses, including unsaved edits, only when the project has `[lint]` in `bunfig.toml`, `.oxlintrc.json` or an ESLint config. Biome config doesn't count. Visor doesn't lint projects without lint settings.
 
 Lint marks share TypeScript's diagnostic display and include the rule name. `]d`, `[d`, Space `x x` and `gA` handle them too. Lint does not run with editing off, even if a language server has started.
 
@@ -95,7 +95,7 @@ A project's `eslint.config.js` and lint plugins are code. Linting executes them 
 
 ## Copilot suggestions
 
-Copilot suggestions are on by default. The bundled Copilot language server shows dim inline text after a typing pause, in insert mode when Vim is enabled. They send what you type to GitHub. It uses an existing Copilot sign-in from `~/.config/github-copilot`, including one left by another editor.
+Copilot suggestions are on by default. The bundled Copilot language server shows dim inline text after a typing pause, in insert mode when Vim is enabled. Suggestions send what you type to GitHub. The server uses an existing Copilot sign-in from `~/.config/github-copilot`, including one left by another editor.
 
 - Tab accepts the whole suggestion, unless the suggestions menu is open and owns Tab.
 - Alt+→ accepts the next word.
@@ -103,16 +103,16 @@ Copilot suggestions are on by default. The bundled Copilot language server shows
 
 Settings, Keyboard changes the first two keys. **Copilot suggestions** in Settings, Editor turns it on or off per device, as **Toggle Copilot suggestions** in the palette does. The status line reports when it is signed out.
 
-Copilot runs alongside language servers, one process for each of up to two folders, and only receives indexed files. The backend starts it as Visor in the file's folder; page requests cannot change its sign-in location or settings.
+Copilot runs alongside language servers, one process for each of up to two folders, and only receives indexed files. The backend starts it as Visor in the file's folder. Page requests can't change its sign-in location or settings.
 
 ## Server lifetime and failures
 
-With editing enabled, opening a file starts its language server on demand. With editing off, reading alone does not start one; navigation, hover, symbol search or opening the symbol panel does. Once started, it follows the same lifetime rules.
+With editing enabled, opening a file starts its language server on demand. With editing off, reading alone doesn't start one. Navigation, hover, symbol search or opening the symbol panel does. Once started, it follows the same lifetime rules.
 
 A server stops one minute after its last file closes or after the page has been hidden for a minute. TypeScript, Rust, Python and Go can each use most of a gigabyte on a large repository, so only one of those runs at a time. Another folder, window or language takes it over.
 
 JSON, CSS and HTML keep only open files and allow up to three servers beside the larger one.
 
-If a server exits, its diagnostics and keys disappear and Language server status explains why. Three exits soon after starting prevent another start for five minutes. Returning to a window starts the server again, subject to that failure delay.
+If a server exits, its diagnostics and keys disappear and Language server status explains why. After three exits soon after starting, Visor waits five minutes before starting it again. Returning to a window starts the server again, subject to that failure delay.
 
 Diagnostics refresh after edits, when the window returns and every 15 seconds, so agent edits and `git pull` changes appear.

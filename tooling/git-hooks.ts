@@ -6,26 +6,45 @@ const MARKER = 'Installed by tooling/git-hooks.ts';
 // Before the apps/ move the installer lived in src/build, and checkouts still carry its hook.
 const MARKERS = [MARKER, 'Installed by src/build/git-hooks.ts'];
 
-// Bun formats and restages the staged files before checking them. A Git GUI may run hooks without
-// the shell's PATH, so it falls back to where Bun installs itself.
-const HOOK = `#!/bin/sh
+// A Git GUI may run hooks without the shell's PATH, so it falls back to where Bun installs itself.
+// The whole of `bun run check` runs on the working tree, quiet when it passes and with its report
+// when it fails.
+const gate = (before: string) => `#!/bin/sh
 # ${MARKER} on bun install.
 set -e
 root="$(git rev-parse --show-toplevel)"
 bun="$(command -v bun || echo "$HOME/.bun/bin/bun")"
-# Spacing first, then Bun's formatter, the order AGENTS.md gives; both restage what they fix.
-"$bun" "$root/tooling/statement-spacing.ts" --staged
-"$bun" fmt --staged
-# Quiet when it passes; everything the checks printed when one fails.
-log="$(mktemp)"
+cd "$root"
+${before}log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
-if ! "$bun" run check:staged >"$log" 2>&1; then
+if ! "$bun" run check >"$log" 2>&1; then
   cat "$log"
   exit 1
 fi
+# What it skipped on this machine, and a health score close to its floor, still show.
+grep -E 'skipped:|above the floor' "$log" || true
 `;
 
-/** Writes the pre-commit hook for the checkout at `cwd`; a hook someone wrote by hand stays. */
+/** The hooks Visor installs, by name. */
+export const HOOKS = {
+  // Bun formats and restages the staged files before the check. Spacing first, then Bun's
+  // formatter, the order AGENTS.md gives; both restage what they fix.
+  'pre-commit': gate(`"$bun" tooling/statement-spacing.ts --staged
+"$bun" fmt --staged
+# The check builds and tests no Kotlin, so a change to the frame's Android app says what to run.
+if git diff --cached --name-only | grep -q '^apps/frame/android/'; then
+  echo "The frame's Android app changed: bun run check doesn't build it. Run bun run frame:test:kotlin, which needs a JDK and the Android SDK."
+fi
+`),
+  // Git runs this, not pre-commit, for a merge that commits by itself, so the merged result is
+  // checked like any other commit. A merge stopped on conflicts ends with git commit, which runs
+  // pre-commit instead, and a fast-forward makes no commit at all.
+  'pre-merge-commit': gate(''),
+} as const;
+
+type HookName = keyof typeof HOOKS;
+
+/** Writes Visor's hooks for the checkout at `cwd`; a hook someone wrote by hand stays. */
 export const installGitHooks = async (cwd: string) => {
   const found = Bun.spawnSync(['git', 'rev-parse', '--git-path', 'hooks'], {
     cwd,
@@ -35,24 +54,35 @@ export const installGitHooks = async (cwd: string) => {
   // A packaged app or a copy without .git has nothing to hook.
   if (found.exitCode !== 0) return 'skipped';
 
-  const path = join(resolve(cwd, found.stdout.toString().trim()), 'pre-commit');
+  const folder = resolve(cwd, found.stdout.toString().trim());
+  const results: Partial<Record<HookName, 'installed' | 'kept'>> = {};
 
-  const existing = await Bun.file(path)
-    .text()
-    .catch(() => undefined);
+  for (const [name, hook] of Object.entries(HOOKS) as [HookName, string][]) {
+    const path = join(folder, name);
 
-  if (existing !== undefined && !MARKERS.some((marker) => existing.includes(marker))) return 'kept';
+    const existing = await Bun.file(path)
+      .text()
+      .catch(() => undefined);
 
-  await mkdir(dirname(path), { recursive: true });
-  await Bun.write(path, HOOK);
-  await chmod(path, 0o755);
+    if (existing !== undefined && !MARKERS.some((marker) => existing.includes(marker))) {
+      results[name] = 'kept';
+      continue;
+    }
 
-  return 'installed';
+    await mkdir(dirname(path), { recursive: true });
+    await Bun.write(path, hook);
+    await chmod(path, 0o755);
+    results[name] = 'installed';
+  }
+
+  return results;
 };
 
 if (import.meta.main) {
-  const result = await installGitHooks(process.cwd());
+  const results = await installGitHooks(process.cwd());
 
-  if (result === 'kept')
-    console.warn("Kept an existing pre-commit hook; Visor's staged checks are not installed.");
+  if (results !== 'skipped')
+    for (const [name, result] of Object.entries(results))
+      if (result === 'kept')
+        console.warn(`Kept an existing ${name} hook; Visor's checks are not installed there.`);
 }

@@ -437,10 +437,7 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
         }
       />
       {snapshot.responseActivity && !partial && tools.length === 0 && (
-        <WorkingMessage
-          activity={snapshot.responseActivity}
-          provider={snapshot.agent.model.provider}
-        />
+        <WorkingMessage activity={snapshot.responseActivity} />
       )}
     </div>
   );

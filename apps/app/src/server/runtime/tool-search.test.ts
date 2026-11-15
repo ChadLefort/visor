@@ -12,6 +12,7 @@ import { obj } from '@earendil-works/pi-schema';
 
 import { createConnectedTabExtension } from '@/server/browser-extension/tools';
 import { createBrowserTools } from '@/server/browser/tools';
+import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
 
 import { toolSearchExtension, toolSearchTool, withFamilies } from './tool-search';
 import { installExtensions } from './tool-settings';
@@ -137,6 +138,17 @@ describe('tool search', () => {
     expect(textOf(await search('container', conversation([], ['bash'])))).not.toContain(
       'prepare_workspace',
     );
+  });
+
+  it('never loads nothing_to_add, which Visor offers once a conversation hands work off', async () => {
+    const api = {
+      agent: async () => ({ deferred: [nothingToAddTool], tools: [] }),
+    } as unknown as ToolExecutionApi;
+
+    const result = await search('nothing to add end turn without a reply', api);
+
+    expect(result.control).toBeUndefined();
+    expect(textOf(result)).toStartWith('No matching tools found.');
   });
 
   it('keeps tools outside families, and the best match when only strays matched', () => {

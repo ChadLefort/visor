@@ -7,7 +7,7 @@ Visor has packages for x86-64 Linux. Each one installs the desktop app, its own 
 
 ## Install
 
-Download the package for your distro from the [latest release](https://github.com/ChadLefort/visor/releases/latest). Each file has a `.sha256` beside it; check it with `sha256sum -c <file>.sha256`.
+Download the package for your distro from the [latest release](https://github.com/ChadLefort/visor/releases/latest). Each file has a `.sha256` beside it. Check it with `sha256sum -c <file>.sha256`.
 
 | Distro                     | Command                                                       |
 | -------------------------- | ------------------------------------------------------------- |
@@ -21,7 +21,7 @@ The package manager brings WebKitGTK, GTK, AppIndicator and `git` with it. On Ub
 sudo pacman -S bubblewrap
 ```
 
-Open Visor from your app menu. Linux has no Gatekeeper and no per-app permissions tied to a signature, so the macOS signing steps don't apply here. The packages aren't signed with a GPG key either; the `.sha256` is what ties a download to the release.
+Open Visor from your app menu. Linux has no Gatekeeper and no per-app permissions tied to a signature, so the macOS signing steps don't apply here. The packages aren't signed with a GPG key either. The `.sha256` is what ties a download to the release.
 
 ## First launch
 
@@ -33,7 +33,7 @@ Closing the window quits the desktop app, since Linux has no Dock to restore a h
 
 ## Update and uninstall
 
-Install the newer package with the same command; your package manager replaces the old one. Remove it with your package manager: `sudo apt remove visor-desktop`, `sudo dnf remove visor-desktop` or `sudo pacman -R visor-desktop`. Stop the backend first, in Settings, Background. Your profile stays in `~/.config/visor` until you delete it. See [where your data lives](/docs/install/data/).
+Install the newer package with the same command. Your package manager replaces the old one. Remove it with your package manager: `sudo apt remove visor-desktop`, `sudo dnf remove visor-desktop` or `sudo pacman -R visor-desktop`. Stop the backend first, in Settings, Background. Your profile stays in `~/.config/visor` until you delete it. See [where your data lives](/docs/install/data/).
 
 ## Voice tools
 

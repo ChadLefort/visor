@@ -2,14 +2,10 @@ import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { type RefObject, useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { sizeOf } from '@/web/shared/remembered-heights';
+import { isHeights, sizeOf } from '@/web/shared/remembered-heights';
 
 /** The first day's events as they last showed, by height in CSS pixels; 0 unmeasured. */
 type AgendaShape = { rows: number[] };
-
-const isHeights = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
 
 // Before the calendar has shown here: a few events, at the usual one line under each title.
 const agendaShape = persistedStore<AgendaShape>({

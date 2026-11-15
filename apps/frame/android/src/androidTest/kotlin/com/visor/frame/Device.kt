@@ -49,6 +49,19 @@ object Fake {
   /** The app version the frame last sent Visor, or null. */
   fun app(): String? = JSONObject(call("/app")).optString("app").takeIf { it.isNotEmpty() && it != "null" }
 
+  /** The version code and signer the frame last sent Visor, as Visor's update needs them. */
+  fun build(): Pair<String?, String?> = JSONObject(call("/app")).let { it.optString("build").takeIf { b -> b.isNotEmpty() && b != "null" } to it.optString("signer").takeIf { s -> s.isNotEmpty() && s != "null" } }
+
+  /**
+   * Offers the frame an update on its stream: Visor's test APK `file` (`frame`, `other`) or `self`,
+   * this app's own debug build, announced as `versionCode` and with its real hash unless `sha256`.
+   */
+  fun update(file: String, versionCode: Int, reinstall: Boolean = false, sha256: String? = null) = call(
+    "/update",
+    JSONObject().put("file", file).put("versionCode", versionCode).put("versionName", "9.$versionCode").put("reinstall", reinstall)
+      .apply { sha256?.let { put("sha256", it) } },
+  )
+
   /** Each screen the frame said it shows, in order. */
   fun showings(): List<String> = calls().let { list ->
     (0 until list.length()).map { list.getJSONObject(it) }.filter { it.optString("path") == "/showing" }.map { it.getJSONObject("body").getString("screen") }

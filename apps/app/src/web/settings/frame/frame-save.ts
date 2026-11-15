@@ -27,7 +27,7 @@ type FrameChange = z.infer<typeof FrameChangeSchema>;
 const UNDO_TOAST = 'frame-change';
 
 /** The view with an update applied, as the server will answer it. */
-export const applyUpdate = (
+const applyUpdate = (
   view: FrameSettingsView,
   { source, ...update }: FrameSettingsUpdate,
 ): FrameSettingsView => {
@@ -44,7 +44,7 @@ const shownView = (view: FrameSettingsView, pending: readonly FrameChange[]) =>
   pending.reduce((shown, change) => applyUpdate(shown, change.update), view);
 
 /** The update that puts back what `update` changes. */
-export const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate) => {
+const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate) => {
   const undo: FrameSettingsUpdate = {};
 
   if (update.source !== undefined) undo.source = view.immich.source ?? null;

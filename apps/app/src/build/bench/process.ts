@@ -33,6 +33,33 @@ export const ownChild = (child: Bun.Subprocess, grace = 15_000) => {
   return stop;
 };
 
+/**
+ * Runs `command` as an owned child and answers what it printed once it exits, stopping its process
+ * group either way. A failed exit throws with the end of its output, naming it `name`.
+ */
+export const runChild = async (
+  name: string,
+  command: string[],
+  options: { cwd: string; env: Record<string, string | undefined> },
+) => {
+  const child = Bun.spawn(command, { ...options, stdout: 'pipe', stderr: 'pipe', detached: true });
+  const stop = ownChild(child);
+
+  try {
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    if (code !== 0) throw new Error(`${name} failed:\n${(stdout + stderr).slice(-4000)}`);
+
+    return stdout;
+  } finally {
+    await stop();
+  }
+};
+
 /** Has `close` run with the owned children's cleanup, until the returned function lets it go. */
 export const ownCleanup = (close: () => Promise<void>) => {
   owned.add(close);

@@ -10,9 +10,10 @@ import { type FrameSensorDays, type FrameSensorHistory } from '@visor/shared/fra
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { RequestError } from '@visor/shared/responses';
 
+import { decodePng } from '@/server/images/png';
+
 import type { HomeAssistantClient } from '../client';
 import type { HomeAssistantLive, LiveChange } from '../live';
-import { decodePng } from '../png';
 import { areaIcon, mdiIcon } from './area-icons';
 import { checkCall, createConfirmations, homeServiceCall } from './call';
 import { kindOf, needsConfirm, optionKindOf } from './domains';
@@ -342,5 +343,3 @@ export const createFrameHome = (options: FrameHomeOptions) => {
     close: watch.close,
   };
 };
-
-export type FrameHomeService = ReturnType<typeof createFrameHome>;

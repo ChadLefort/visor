@@ -4,13 +4,10 @@ import type { RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { useCardHeights } from '@/web/board/card-heights';
+import { isHeights } from '@/web/shared/remembered-heights';
 
 /** Each lane's cards as they last showed, by height in CSS pixels; 0 for one not measured. */
 type Lanes = { cards: Partial<Record<BoardColumn, number[]>> };
-
-const isHeights = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
 
 const unmeasured = (count: number) => Array.from({ length: count }, () => 0);
 

@@ -28,7 +28,7 @@ const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 const chat: Ticket = { ...generalTicket, kind: 'chat', status: 'completed' };
 
 /** What needs the owner: a chat waiting on GLaDOS, one GLaDOS asked for, and a Jira ticket. */
-export const waiting: Ticket[] = [
+const waiting: Ticket[] = [
   {
     ...chat,
     key: 'chat-audit',
@@ -64,7 +64,7 @@ export const waiting: Ticket[] = [
 ];
 
 /** GLaDOS's own chat, waiting on the owner there. */
-export const linked: RemoteItem[] = [
+const linked: RemoteItem[] = [
   {
     key: 'chat-cart',
     kind: 'chat',

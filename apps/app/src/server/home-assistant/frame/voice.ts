@@ -19,7 +19,7 @@ const REPLY_LIMIT = 2000;
 export type VoiceExchange = { heard: string; reply?: string };
 
 /** The busy satellite that changed last, or none when every satellite is idle. */
-export const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
+const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   let active: { id: string; phase: FrameVoice['phase']; name: string; at: number } | undefined;
 
   for (const [id, entity] of live.entities()) {
@@ -110,5 +110,3 @@ export const createFrameVoice = ({
     close: watch.close,
   };
 };
-
-export type FrameVoiceService = ReturnType<typeof createFrameVoice>;

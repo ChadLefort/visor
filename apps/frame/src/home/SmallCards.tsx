@@ -22,6 +22,7 @@ import {
   unavailable,
 } from './entity';
 import { Switch } from './LightDetail';
+import { PlayPause } from './PlayPause';
 import { useHomeCall } from './useHomeCall';
 
 const ICONS: Partial<Record<FrameEntity['kind'], IconName>> = {
@@ -269,19 +270,7 @@ export const MediaCard = ({ entity, icon, tab, onView }: SmallProps) => {
       />
       <div className="card-control is-end">
         {entity.mediaTitle && <span className="media-title">{entity.mediaTitle}</span>}
-        <button
-          type="button"
-          className="round is-primary"
-          aria-label={playing ? 'Pause' : 'Play'}
-          onClick={() =>
-            void send(
-              { entity: entity.id, service: 'media_play_pause' },
-              playing ? 'paused' : 'playing',
-            )
-          }
-        >
-          <Icon name={playing ? 'pause' : 'play'} size={22} />
-        </button>
+        <PlayPause id={entity.id} playing={playing} send={send} />
       </div>
     </div>
   );

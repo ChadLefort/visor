@@ -55,8 +55,11 @@ const planned = (switches: Dashboard['reminderNotices']): Dashboard => ({
   reminderNotices: switches,
 });
 
+// Opening a notice goes nowhere here.
+const stay = () => {};
+
 const Notices = ({ dashboard }: { dashboard: Dashboard }) => {
-  useNotifications(dashboard, () => {});
+  useNotifications(dashboard, stay);
 
   return null;
 };

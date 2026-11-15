@@ -51,7 +51,7 @@ const VIEWS = [
     x: 50,
     y: 88,
     look: { x: 0, y: 3 },
-    alt: 'The ticket’s conversation, where Visor reports the review and the next step',
+    alt: "The ticket's conversation, where Visor reports the review and the next step",
   },
 ];
 const CENTRE = { x: 50, y: 38 };
@@ -75,10 +75,10 @@ export const Thesis = () => {
       aria-labelledby="thesis-title"
     >
       <h2 id="thesis-title" className="display thesis-title">
-        <TypedLine text="One conversation drives everything" elapsed={typing - 0.3} />
+        <TypedLine text="One conversation per item" elapsed={typing - 0.3} />
       </h2>
       <p className="lede">
-        The ticket, the code, the review and the pull request all hang off one chat per item.
+        The ticket, the code, the review and the pull request all link to that one chat.
       </p>
       <div className="constellation">
         <svg className="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

@@ -345,8 +345,24 @@
   background: var(--panel);
 }
 
-.sp-night {
+.sp-night,
+.sp-app {
   grid-column: 1 / -1;
+}
+
+.sp-app-frames {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-app-frames .sp-where-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .sp-select-button {

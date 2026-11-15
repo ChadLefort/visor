@@ -34,8 +34,8 @@ type MarkdownProps = {
   /** Keeps single line breaks, the way people type messages. */
   breaks?: boolean;
   /**
-   * Still arriving, so a heading, quote or list item with nothing in it yet stays hidden, and each
-   * word fades in as it comes.
+   * Still arriving, so a heading, quote or list item with nothing in it yet stays hidden, and the
+   * cursor's mark draws as the cursor.
    */
   streaming?: boolean;
   /** Draws `@` mentions with `Chip`, with these files attached, as the owner's messages do. */
@@ -102,35 +102,20 @@ const COMPONENTS = {
 
 const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 
-/** The streaming reply's cursor, where its mark is: after the newest word, in that word's block. */
+/** The streaming reply's cursor, where its mark is: after the newest letter, in its block. */
 export const StreamCursor = () => <span className="stream-cursor" aria-hidden="true" />;
 
-const word = (part: string, key: string) => (
-  <span key={key} className="stream-word">
-    {part}
-  </span>
-);
+// A streaming reply's text with the cursor drawn where its mark is.
+const marked = (children: React.ReactNode) =>
+  Children.map(children, (child) => {
+    if (typeof child !== 'string' || !child.includes(CURSOR_MARK)) return child;
 
-/**
- * A streaming reply's text with each word in a span of its own. React keeps the spans already
- * there as the reply grows, so only the words that just arrived are new elements, and those fade
- * in (`.stream-word` in markdown.css). Code keeps its own elements, so it shows as it comes.
- */
-const words = (children: React.ReactNode) =>
-  Children.map(children, (child, index) =>
-    typeof child === 'string'
-      ? child.split(/(\s+)/).flatMap((part, at): React.ReactNode[] => {
-          if (!part.includes(CURSOR_MARK))
-            return part.trim() ? [word(part, `${index}:${at}`)] : [part];
+    const [before, after] = child.split(CURSOR_MARK);
 
-          const rest = withoutCursor(part);
+    return [before, <StreamCursor key="cursor" />, after];
+  });
 
-          return [...(rest ? [word(rest, `${index}:${at}`)] : []), <StreamCursor key="cursor" />];
-        })
-      : child,
-  );
-
-const WORD_TAGS = [
+const CURSOR_TAGS = [
   'p',
   'li',
   'h1',
@@ -146,18 +131,18 @@ const WORD_TAGS = [
   'del',
 ];
 
-type WordsProps = { children?: React.ReactNode };
+type MarkedProps = { children?: React.ReactNode };
 
-/** The elements a reply's words sit in, each drawing its words one span apiece. */
-const STREAMING_WORDS = {
+/** The elements the cursor can follow a letter in, each drawing it where its mark is. */
+const STREAMING_CURSOR = {
   ...Object.fromEntries(
-    WORD_TAGS.map((tag) => [
+    CURSOR_TAGS.map((tag) => [
       tag,
-      ({ children, ...props }: WordsProps) => createElement(tag, props, words(children)),
+      ({ children, ...props }: MarkedProps) => createElement(tag, props, marked(children)),
     ]),
   ),
   a: ({ href, children }: React.ComponentProps<'a'>) => (
-    <MarkdownLink href={href && withoutCursor(href)}>{words(children)}</MarkdownLink>
+    <MarkdownLink href={href && withoutCursor(href)}>{marked(children)}</MarkdownLink>
   ),
   // The cursor goes after the code, so what's in it stays as written.
   code: ({ className, children }: CodeProps) => {
@@ -189,7 +174,7 @@ export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
 }) => {
   const options = parseOptions({ breaks, streaming, html, mentions: mentions?.files });
   const blocks = highlightCode ? HIGHLIGHTED_COMPONENTS : COMPONENTS;
-  const shown = streaming ? { ...blocks, ...STREAMING_WORDS } : blocks;
+  const shown = streaming ? { ...blocks, ...STREAMING_CURSOR } : blocks;
   const components = mentions ? { ...shown, 'pi-mention': mentions.Chip } : shown;
 
   return (

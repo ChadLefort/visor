@@ -14,6 +14,7 @@ import { CardIcon } from '../ui/OwnerIcon';
 import { climateReading, climateStatus } from './climate';
 import { stateText, TOGGLES } from './entity';
 import { FanCard } from './FanCard';
+import { PlayPause } from './PlayPause';
 import {
   AlarmCard,
   DoorCard,
@@ -139,19 +140,7 @@ const MediaTile = ({
         >
           <Icon name="previous" size={20} />
         </button>
-        <button
-          type="button"
-          className="round is-primary"
-          aria-label={playing ? 'Pause' : 'Play'}
-          onClick={() =>
-            void send(
-              { entity: entity.id, service: 'media_play_pause' },
-              playing ? 'paused' : 'playing',
-            )
-          }
-        >
-          <Icon name={playing ? 'pause' : 'play'} size={22} />
-        </button>
+        <PlayPause id={entity.id} playing={playing} send={send} />
         <button
           type="button"
           className="round"

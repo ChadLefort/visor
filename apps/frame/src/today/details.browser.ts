@@ -134,8 +134,8 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   // The conversation's own items, not those of a reply's lists.
   const messages = page.getByRole('log', { name: 'Conversation' }).locator(':scope > li');
 
-  await expect(messages).toHaveCount(4);
-  await expect(messages.last()).toContainText('Setting it up for Monday to Friday now.');
+  await expect(messages).toHaveCount(6);
+  await expect(messages.nth(3)).toContainText('Setting it up for Monday to Friday now.');
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByText('Read only here')).toBeVisible();
   expect(await targetsFit(page, '.active')).toBe(true);
@@ -148,6 +148,44 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   await page.getByRole('button', { name: 'Stop listening' }).tap();
   await expect(page.getByRole('button', { name: 'Talk about it' })).toBeVisible();
   await expect.poll(() => frame.calls.at(-1)?.path).toBe(`/chats/${FIXTURE_CHAT}/stop`);
+});
+
+test("a linked instance's report shows in its place, under its name and badge", async ({
+  page,
+  openFrame,
+}) => {
+  await openFrame();
+  await openToday(page);
+  await page
+    .locator('.card.working')
+    .getByRole('button', { name: /Porch lights at sunset/ })
+    .tap();
+
+  const messages = page.getByRole('log', { name: 'Conversation' }).locator(':scope > li');
+  const report = messages.last();
+
+  await expect(messages.nth(4)).toHaveText(
+    '@glados can the porch camera still see the steps then?',
+  );
+  await expect(report.locator('.chat-from')).toHaveText('GLaDOS');
+  await expect(report.locator('strong', { hasText: '11 PM' })).toBeVisible();
+  // Its badge where Visor's mark goes: the server's icon on GLaDOS's color, left of its words.
+  await expect(report.locator('.chat-mark')).toHaveCount(0);
+
+  const badge = report.locator('.chat-badge');
+
+  await expect(badge.locator('svg')).toHaveCount(1);
+  expect(await badge.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    'rgb(78, 201, 176)',
+  );
+
+  const [mark, name] = await Promise.all([
+    badge.boundingBox(),
+    report.locator('.chat-from').boundingBox(),
+  ]);
+
+  expect((mark?.x ?? 0) + (mark?.width ?? 0)).toBeLessThanOrEqual(name?.x ?? 0);
+  expect(await targetsFit(page, '.active')).toBe(true);
 });
 
 test('a reply shows its markdown, and a tapped link its address on a card, going nowhere', async ({

@@ -59,6 +59,7 @@
     "./frame-icon-names": "./src/frame-icon-names.ts",
     "./frame-icons": "./src/frame-icons.ts",
     "./frame-layout": "./src/frame-layout.ts",
+    "./frame-update": "./src/frame-update.ts",
     "./frame-lights": "./src/frame-lights.ts",
     "./frame-servers": "./src/frame-servers.ts",
     "./frame-vacuum": "./src/frame-vacuum.ts",

@@ -40,25 +40,43 @@ class PinnedTrust(private val pin: String) : X509TrustManager {
 fun Throwable.isPinMismatch(): Boolean = generateSequence(this) { it.cause }.take(10).any { it is PinMismatch }
 
 /**
+ * What the app says of itself on every request, for Visor's Settings, Frame: its version, its
+ * Android version code, and the SHA-256 of the certificate it's signed with, which Visor compares
+ * with an APK's before it offers it as an update.
+ */
+data class AppBuild(val version: String?, val code: Int? = null, val signer: String? = null)
+
+/**
  * Refuses every request off Visor's origin, the native side of the WebView's origin lock, and names
  * that origin the way Visor's own page would: LAN sharing refuses a write that carries no `Origin`.
  */
-class OriginLock(private val origin: String, app: String? = null) : Interceptor {
-  /** The app's version, as `x-visor-frame-app` carries it to Visor's Settings, or none if it isn't one. */
-  private val app = app?.takeIf { APP.matches(it) }
+class OriginLock(private val origin: String, app: AppBuild? = null) : Interceptor {
+  /** Each part of the app's build only if Visor would take it as it is. */
+  private val version = app?.version?.takeIf { APP.matches(it) }
+  private val code = app?.code?.takeIf { it in 1..2_100_000_000 }?.toString()
+  private val signer = app?.signer?.takeIf { SIGNER.matches(it) }
 
   override fun intercept(chain: Interceptor.Chain): Response {
     val request = chain.request()
     if (!FrameSetup.sameOrigin(origin, request.url.toString())) throw IOException("Blocked a request away from Visor")
     val builder = request.newBuilder().header("Origin", origin).header("Sec-Fetch-Site", "same-origin")
-    app?.let { builder.header(APP_HEADER, it) }
+    version?.let { builder.header(APP_HEADER, it) }
+    code?.let { builder.header(BUILD_HEADER, it) }
+    signer?.let { builder.header(SIGNER_HEADER, it) }
     return chain.proceed(builder.build())
   }
 
   companion object {
     /** `FRAME_APP_HEADER`. */
     const val APP_HEADER = "x-visor-frame-app"
+
+    /** `FRAME_BUILD_HEADER`. */
+    const val BUILD_HEADER = "x-visor-frame-build"
+
+    /** `FRAME_SIGNER_HEADER`. */
+    const val SIGNER_HEADER = "x-visor-frame-signer"
     private val APP = Regex("^[0-9A-Za-z.+-]{1,20}$")
+    private val SIGNER = Regex("^[0-9a-f]{64}$")
   }
 }
 
@@ -73,7 +91,7 @@ object VisorHttp {
    * connections and threads, so two caches never share the folder.
    */
   @Synchronized
-  fun shared(origin: String, pin: String, cookies: CookieJar, cacheDir: File, app: String? = null): OkHttpClient {
+  fun shared(origin: String, pin: String, cookies: CookieJar, cacheDir: File, app: AppBuild? = null): OkHttpClient {
     val key = "$origin $pin"
     shared?.let { (kept, client) -> if (kept == key) return client else close(client) }
     return client(origin, pin, cookies, cacheDir, app).also { shared = key to it }
@@ -94,7 +112,7 @@ object VisorHttp {
    * development, which FrameSetup already enforces), no redirects, the origin lock, the frame's
    * cookie and a disk cache that keeps photos.
    */
-  fun client(origin: String, pin: String, cookies: CookieJar, cacheDir: File?, app: String? = null): OkHttpClient {
+  fun client(origin: String, pin: String, cookies: CookieJar, cacheDir: File?, app: AppBuild? = null): OkHttpClient {
     val builder = OkHttpClient.Builder()
       .connectTimeout(10, TimeUnit.SECONDS)
       .readTimeout(20, TimeUnit.SECONDS)

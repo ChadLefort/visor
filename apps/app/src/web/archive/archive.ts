@@ -33,7 +33,7 @@ export const archiveApi = hc<ArchiveApp>('/api').conversations;
 export const ARCHIVED_KEY = ['archived'] as const;
 
 /** The Board's Archived list, which holds tickets only. */
-export const ARCHIVED_TICKETS_KEY = ['archived', 'tickets'] as const;
+const ARCHIVED_TICKETS_KEY = ['archived', 'tickets'] as const;
 
 type ArchivedPages = InfiniteData<ArchivedPage, string>;
 
@@ -106,7 +106,7 @@ export const useArchivedLookup = (dashboard: Dashboard | undefined, keys: readon
   });
 
 /** Every answer about which conversations the board still has sits under this. */
-export const EXIST_KEY = ['conversations', 'exist'] as const;
+const EXIST_KEY = ['conversations', 'exist'] as const;
 
 const askExist = async (keys: string[], signal: AbortSignal) => {
   const asked = Date.now();

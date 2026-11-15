@@ -27,7 +27,7 @@ Visor runs `bw` in its own folder, separate from your own Bitwarden CLI data, an
 
 ### What agents can do
 
-Chats without a project get three tools. `vault_logins` lists names, usernames and sites, never passwords. `screen_fill_login` fills a username, password or one-time code only on the login's own site, over HTTPS or a local address. `vault_save_login` signs up with a generated password, saves it to the shared collection and fills it in. Filled values are left out of every later page read.
+Chats without a project get three tools. `vault_logins` lists names, usernames and sites, never passwords. `screen_fill_login` fills a username, password or one-time code only on the login's own site, over HTTPS or a local address. `vault_save_login` signs up with a generated password, saves it to the shared collection and fills it in. Visor leaves filled values out of every later page read.
 
 ## Homepage
 
@@ -51,4 +51,4 @@ widget:
     - { field: chatsToday, label: Chats today }
 ```
 
-Homepage calls Visor server to server, so the key never reaches a browser, and the status address accepts only this key. **New key** replaces it; **Turn off widget** removes it.
+Homepage calls Visor server to server, so the key never reaches a browser. The status address accepts only this key. **New key** replaces it, and **Turn off widget** removes it.

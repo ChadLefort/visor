@@ -3,19 +3,19 @@ title: Troubleshooting
 description: Common problems with installing, signing in, models, GitHub, Jira and connectors, with the messages Visor shows and what to do.
 ---
 
-Start with the backend's log. A running backend writes `~/.config/visor/backend.log`; set `VISOR_LOG_LEVEL=debug` in your shell profile and restart for more detail. When you run from source, logs go to the terminal. Visor never logs secrets or file contents.
+Start with the backend's log. A running backend writes `~/.config/visor/backend.log`. For more detail, set `VISOR_LOG_LEVEL=debug` in your shell profile and restart. When you run from source, logs go to the terminal. Visor never logs secrets or file contents.
 
 ## Visor won't open
 
 **macOS says the app can't be opened, can't be checked for malware, or is damaged.** Visor's downloads aren't signed with an Apple Developer ID or notarized, so Gatekeeper blocks the first launch. See [open it the first time](/docs/install/macos/#open-it-the-first-time).
 
-**"Visor could not start."** The profile may already be in use by another backend, port 3141 may be taken, or the app's files are incomplete. Check for another Visor with `lsof -i :3141`, stop it with **Stop Backend** in the Visor menu or `bun run backend:stop` from a checkout, and open Visor again. Reinstall the app if it still fails.
+**"Visor could not start."** Another backend may already be using the profile, something else may hold port 3141, or the app's files are incomplete. Check for another Visor with `lsof -i :3141`, stop it with **Stop Backend** in the Visor menu or `bun run backend:stop` from a checkout, and open Visor again. Reinstall the app if it still fails.
 
 **The window opens but stays on "Connection failed".** The backend isn't answering. Open Visor again, which starts it, or run `bun run backend:status` from a checkout. Check `backend.log` for why it stopped.
 
-**A variable you added to your shell profile isn't in Visor.** Quitting the app leaves the backend running, and when the Mac app starts it again it starts with the environment it last read, then reads your shell behind it. Choose **Stop Backend** or **Restart Backend** from the Visor menu, or **Restart backend** in Settings, Background: a backend stopped or restarted from the app reads your shell fresh. If Settings, Background says Visor couldn't read your shell, fix your shell profile first. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
+**A variable you added to your shell profile isn't in Visor.** Quitting the app leaves the backend running. When the Mac app starts the backend again, it starts it with the environment it last read and reads your shell afterwards. Choose **Stop Backend** or **Restart Backend** from the Visor menu, or **Restart backend** in Settings, Background. A backend you stop or restart from the app reads your shell fresh. If Settings, Background says Visor couldn't read your shell, fix your shell profile first. See [your shell environment](/docs/settings/desktop/#your-shell-environment), which also says how to remove the copy Visor keeps in the Keychain.
 
-**macOS asks for permissions again after every update.** Each ad hoc signed build looks like a new app to macOS, so its approvals belong to the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update); a build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
+**macOS asks for permissions again after every update.** macOS sees each ad hoc signed build as a new app, so your approvals stay with the old one. See [permissions after an update](/docs/install/macos/#permissions-after-an-update). A build from source keeps them with a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds). If a switch looks on but doesn't work, remove Visor from the list in System Settings with **−**, add it again, and choose **Check again** in Settings, macOS permissions.
 
 ## Signing in
 
@@ -33,7 +33,7 @@ A phone that can't load https://visor.local:3141 usually doesn't trust the certi
 
 **A model says Unavailable.** Its provider is signed out, no longer offers it, or refused it for your plan. Sign in again from setup's Models step, or pick another model. A refused model has **Try it again**. See [unavailable models](/docs/connect/models/#unavailable-models).
 
-**Send says "Pick another model to send".** The chat's model is unavailable and chats never switch on their own. Pick another in the picker that opens.
+**Send says "Pick another model to send".** The chat's model is unavailable, and chats never switch models on their own. Pick another in the picker that opens.
 
 **A cron says "Didn't run: no default model is set."** Pick a **Default model** in Settings, Models. A cron whose model and default are both unavailable stops with "Didn't run:" and both reasons.
 
@@ -43,11 +43,13 @@ A phone that can't load https://visor.local:3141 usually doesn't trust the certi
 
 ## GitHub
 
-| Message                                                                           | What to do                                                            |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| GitHub read failed. Check `gh auth status` on this Mac.                           | Run `gh auth status`, and `gh auth login --web` if you're logged out. |
-| No GitHub login. Run `gh auth login`.                                             | Sign in to github.com with `gh`.                                      |
-| GitHub didn't accept that. Check `gh auth status` and the pull request on GitHub. | Check your access to the repository and the pull request's state.     |
+| Message                                                                                                             | What to do                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub couldn't find that pull request or repository. A private one the signed-in account can't see looks the same. | Check the number and the repository's name. For a private repository, check `gh auth status` names an account that can see it. |
+| gh isn't signed in to GitHub, or its token was refused. Check `gh auth status`.                                     | Run `gh auth status`, and `gh auth login --web` if you're logged out.                                                          |
+| GitHub is rate limiting this account. Try again in a few minutes.                                                   | Wait a few minutes. Another tool using the same account can use up its limit.                                                  |
+| Couldn't reach GitHub. Check the network connection.                                                                | Check the backend's machine can reach github.com.                                                                              |
+| GitHub read failed: _reason_, or GitHub said no: _reason_                                                           | The reason is GitHub's own. A refused change usually means your access or the pull request's state.                            |
 
 If the GitHub page is missing from the rail, Visor can't find `gh`. Install it and choose **Check again** in setup's Tools step, or restart the backend. See [GitHub](/docs/connect/github/).
 
@@ -90,8 +92,8 @@ See [Jira](/docs/connect/jira/).
 | Chrome didn't allow access to 127.0.0.1.      | Choose **Allow access to 127.0.0.1** again and approve Chrome's prompt.                 |
 | Visor did not confirm the desktop connection. | Check the desktop app is open and its backend running, then **Connect**.                |
 
-A capture that doesn't arrive needs the destination instance open in the desktop app; a running backend alone can't receive it. See [the extension's troubleshooting](/docs/using/browser-extension/#troubleshooting).
+If a capture doesn't arrive, open the destination instance in the desktop app. A running backend alone can't receive it. See [the extension's troubleshooting](/docs/using/browser-extension/#troubleshooting).
 
 ## Still stuck
 
-Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to see whether a problem is your setup or Visor itself, and open an issue on [GitHub](https://github.com/ChadLefort/visor/issues) with what you did, what you expected and the relevant lines from `backend.log`.
+Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to see whether a problem is your setup or Visor itself. Then open an issue on [GitHub](https://github.com/ChadLefort/visor/issues) with what you did, what you expected and the relevant lines from `backend.log`.

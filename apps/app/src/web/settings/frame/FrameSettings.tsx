@@ -9,6 +9,7 @@ import { useRememberCounts } from '@/web/settings/remembered-counts';
 
 import { BrightnessCard } from './BrightnessCard';
 import { useFrameChange, useShownFrame } from './frame-save';
+import { FrameAppCard } from './FrameAppCard';
 import { FrameBones } from './FrameSkeleton';
 import { NightCard } from './NightCard';
 import { PhotosCard } from './PhotosCard';
@@ -41,6 +42,7 @@ const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {
         <PhotosCard view={view} live={live} change={change} />
         <ScreensCard view={view} live={live} change={change} />
         <NightCard view={view} change={change} />
+        <FrameAppCard view={view} />
       </div>
     </>
   );
@@ -48,7 +50,7 @@ const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {
 
 /**
  * Settings, Frame: what the wall shows now, where the frame shows and its brightness, then Photos,
- * Screens and Night. Every choice saves as it's made, with Undo, and the frame follows at once.
+ * Screens, Night and the frame's app. Every choice saves as it's made, with Undo, and the frame follows at once.
  */
 export const FrameSettings: FC = () => {
   const { settings, view } = useShownFrame();

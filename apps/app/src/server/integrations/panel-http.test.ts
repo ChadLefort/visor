@@ -70,7 +70,7 @@ const fixture = () => {
         readLabels,
         readImage,
         readPulls: async () => {
-          throw new GithubError('GitHub read failed. Check `gh auth status` on this Mac.');
+          throw new GithubError('GitHub read failed.');
         },
       },
       jira: () => ({
@@ -198,7 +198,7 @@ test('a GitHub failure it has no message for answers with the GitHub hint, not J
 
   expect(failed.status).toBe(502);
   expect(await failed.json()).toEqual({
-    error: 'GitHub read failed. Check `gh auth status` on this Mac.',
+    error: 'GitHub read failed.',
   });
 });
 
@@ -486,7 +486,7 @@ test('GitHub failures answer with the safe message and avatars fall back to not 
 
   expect(pulls?.status).toBe(502);
   expect(await pulls?.json()).toEqual({
-    error: 'GitHub read failed. Check `gh auth status` on this Mac.',
+    error: 'GitHub read failed.',
   });
 
   const avatar = await routes.fetch(

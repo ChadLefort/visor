@@ -39,7 +39,7 @@ Chad's local development dashboard. One TanStack Start app on Bun, with React, T
 
 ## Validation
 
-- Run checks relevant to the change. `bun run check` covers types, formatting, spacing, lint, health and the React Compiler for the app and the CLI. See [testing guidance](docs/internal/testing.md) for focused checks and CI concurrency.
+- Run checks relevant to the change. `bun run check` covers types, formatting, spacing, generated files, lint, fallow's health score and dead code, the React Compiler, the page size budgets and the commands the docs name, for the app and the CLI. The commit and merge hooks run all of it. See [testing guidance](docs/internal/testing.md) for focused checks, the gates and CI concurrency.
 - Validate a change with `bun run test:affected` and `bun run test:browser:affected`, which run only the bun tests and the browser tests the change reaches. Don't run the whole suite, `bun run test` or a bare `bun run test:browser`, unless the owner asks or a release is being prepared.
 - Run `bun run format:spacing` before `bun run format`.
 - Lint fails functions over 80 lines of code (blank lines and comments don't count), and `bun run health` fails functions past the complexity limits or a score under 92. Don't split a function just to make it shorter; split it when its parts do separate jobs.

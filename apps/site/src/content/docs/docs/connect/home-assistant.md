@@ -3,13 +3,13 @@ title: Home Assistant
 description: Let Visor read and control Home Assistant, show its calendars, and talk to its voice assistants.
 ---
 
-With Home Assistant connected, chats without a project can read states and call services, Calendar shows Home Assistant's calendars, and Home shows a line of weather. Home Assistant's voice assistants can also talk to Visor; that's a separate step, under [voice](/docs/connect/voice/#connect-home-assistant-voice).
+With Home Assistant connected, chats without a project can read states and call services, Calendar shows Home Assistant's calendars, and Home shows a line of weather. Home Assistant's voice assistants can also talk to Visor. That's a separate step, under [voice](/docs/connect/voice/#connect-home-assistant-voice).
 
 Configure it under **Bot**, **Connectors**, **Home Assistant**.
 
 ## Before you start
 
-Make a long-lived access token in Home Assistant: open your profile, go to the **Security** tab, and choose **Create token** at the bottom under Long-lived access tokens. Copy it; Home Assistant shows it once.
+Make a long-lived access token in Home Assistant: open your profile, go to the **Security** tab, and choose **Create token** at the bottom under Long-lived access tokens. Copy it now, because Home Assistant shows it once.
 
 ## Connect
 
@@ -20,7 +20,7 @@ Make a long-lived access token in Home Assistant: open your profile, go to the *
 
 The card then says "Connected to" your Home Assistant's location, with its version and whether voice is on. The Bot page's header shows **Home Assistant connected**.
 
-Changing the address later needs the token again; Visor never sends a saved token to a different server.
+Changing the address later needs the token again. Visor never sends a saved token to a different server.
 
 ## What agents can do
 

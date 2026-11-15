@@ -257,5 +257,3 @@ export const createHomeCamera = ({ live }: { live: HomeAssistantLive }) => ({
     };
   },
 });
-
-export type HomeCamera = ReturnType<typeof createHomeCamera>;

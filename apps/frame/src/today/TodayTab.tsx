@@ -190,7 +190,7 @@ export const NeedsSection = ({ opens, ...label }: CardLabel & { opens?: CardOpen
 type DayLine = ReturnType<typeof dayLine>;
 
 /** The rest of the day: its events as blocks, now in the accent, the night darker, every other hour. */
-export const DayLineBar = ({ line, label }: { line: DayLine; label: string }) => (
+const DayLineBar = ({ line, label }: { line: DayLine; label: string }) => (
   <div className="day-line" role="img" aria-label={label}>
     <div className="day-track">
       {line.nights.map((night) => (
