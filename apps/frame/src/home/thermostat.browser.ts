@@ -13,7 +13,7 @@ test("follows the thermostat's action and mode, with every choice whole", async 
   await page.getByRole('button', { name: 'Show today' }).tap();
   await page.getByRole('button', { name: 'Home' }).tap();
 
-  // The owner's: cooling mode, idle.
+  // Cooling mode, idle.
   const tile = page.locator('.tile').filter({ has: page.getByText(/^Thermostat$/) });
 
   await expect(tile).toContainText('Idle, cool at 71°');
@@ -76,7 +76,7 @@ test('draws a desk lift as a plain cover, not a garage door', async ({ page, ope
       .first()
       .getAttribute('d');
 
-  expect(await icon("Pig's Desk")).toBe(FRAME_GLYPHS.arrowUpDown[0][1].d);
+  expect(await icon('Study Desk')).toBe(FRAME_GLYPHS.arrowUpDown[0][1].d);
   expect(await icon('Garage door')).toBe(FRAME_GLYPHS.garage[0][1].d);
 });
 
@@ -101,17 +101,17 @@ test("draws a cover's up, stop and down as Home Assistant does, whatever its sta
 
   const calls = () => frame.calls.map(({ body }) => body);
 
-  await expect.poll(() => labels("Pig's Desk")).toEqual(['Open', 'Stop', 'Close']);
+  await expect.poll(() => labels('Study Desk')).toEqual(['Open', 'Stop', 'Close']);
   await expect.poll(() => labels('Garage door')).toEqual(['Open', 'Stop', 'Close']);
 
-  // Pig's Desk says closed, a guess its template makes, yet Close is there and goes as asked, its
+  // Study Desk says closed, a guess its template makes, yet Close is there and goes as asked, its
   // state left to Home Assistant.
-  const close = card("Pig's Desk").getByRole('button', { name: 'Close' });
+  const close = card('Study Desk').getByRole('button', { name: 'Close' });
 
   await expect(close).toBeEnabled();
   await close.tap();
-  await expect.poll(calls).toEqual([{ entity: 'cover.pigs_desk', service: 'close_cover' }]);
-  await expect(card("Pig's Desk").locator('.card-status')).toHaveText('Closed');
+  await expect.poll(calls).toEqual([{ entity: 'cover.study_desk', service: 'close_cover' }]);
+  await expect(card('Study Desk').locator('.card-status')).toHaveText('Closed');
 
   // The garage door's Stop goes at once; its Open asks first.
   await card('Garage door').getByRole('button', { name: 'Stop' }).tap();

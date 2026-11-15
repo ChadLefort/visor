@@ -15,7 +15,7 @@ class LayoutTest {
       """{"scale":"compact","photoFit":"fill","later":1,
         "tabs":[{"id":"home","title":"Home","areaChips":true,"pages":[{"cards":[
           {"id":"t","kind":"entity","entity":"climate.thermostat","x":0,"y":1,"w":6,"h":9},
-          {"id":"door","kind":"camera","entity":"camera.front_door_doorbell","x":6,"y":1,"w":6,"h":4,"extra":true}]}]},
+          {"id":"door","kind":"camera","entity":"camera.front_gate_doorbell","x":6,"y":1,"w":6,"h":4,"extra":true}]}]},
           {"id":"tab-1","title":"Mine","areaChips":false,"center":true,"pages":[{"cards":[]}]}],
         "idle":[{"id":"c","kind":"clock","x":0,"y":7,"w":5,"h":3},{"id":"h","kind":"weather-hourly","x":0,"y":0,"w":4,"h":2}]}""",
     ) ?: error("unparsed")
@@ -26,7 +26,7 @@ class LayoutTest {
     // Centering is optional: unset, as older layouts have it, is off.
     assertEquals(listOf(false, true), layout.tabs.map { it.center })
     assertEquals(Card("t", "entity", "climate.thermostat", 0, 1, 6, 9), layout.tabs[0].cards[0])
-    assertEquals("camera.front_door_doorbell", layout.tabs[0].cards[1].entity)
+    assertEquals("camera.front_gate_doorbell", layout.tabs[0].cards[1].entity)
     // Only clock, weather-now, events, todos and needs sit over the photos.
     assertEquals(listOf("c"), layout.idle.map { it.id })
     assertTrue(layout.sent)
@@ -107,10 +107,10 @@ class LayoutTest {
         {"id":"a","kind":"entity","entity":"light.desk","x":0,"y":1,"w":4,"h":2,"title":"  Desk lamp  ","icon":"lamp-desk","steps":[5,20,30,60,90]},
         {"id":"b","kind":"entity","entity":"light.hall","x":4,"y":1,"w":4,"h":2,"title":"","icon":"not-an-icon","steps":[10,30]},
         {"id":"c","kind":"todos","x":8,"y":1,"w":4,"h":4,"title":"Chores","icon":"list-checks"},
-        {"id":"d","kind":"entity","entity":"vacuum.doretta","x":12,"y":1,"w":4,"h":2,"controls":true}]}]},
+        {"id":"d","kind":"entity","entity":"vacuum.scooter","x":12,"y":1,"w":4,"h":2,"controls":true}]}]},
         {"id":"tab-1","title":"Day","icon":"no-such-icon","areaChips":false,"pages":[{"cards":[]}]}]}""",
     )!!
-    val (desk, hall, chores, doretta) = layout.tabs[0].cards
+    val (desk, hall, chores, scooter) = layout.tabs[0].cards
     assertEquals("Desk lamp", desk.title)
     assertEquals("lamp-desk", desk.icon)
     assertEquals(listOf(5, 20, 30, 60, 90), desk.steps)
@@ -120,7 +120,7 @@ class LayoutTest {
     assertNull(hall.steps)
     assertEquals("Chores" to "list-checks", chores.title to chores.icon)
     // A vacuum's buttons instead of its routines; unset, its routines.
-    assertEquals(true to false, doretta.controls to desk.controls)
+    assertEquals(true to false, scooter.controls to desk.controls)
     assertEquals("house", layout.tabs[0].icon)
     assertNull(layout.tabs[1].icon)
   }

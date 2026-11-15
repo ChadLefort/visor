@@ -1,7 +1,12 @@
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
-import { markStartup, readyFlagWithTiming, takeReadyFlag } from '@/server/runtime/startup-timing';
+import {
+  markStartup,
+  noteStartupBuild,
+  readyFlagWithTiming,
+  takeReadyFlag,
+} from '@/server/runtime/startup-timing';
 
 import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
@@ -49,24 +54,25 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     { prepareSharedProfile },
     { startDesktopApplication },
     { keepBackendLogRotated },
+    { builtFrom },
   ] = await Promise.all([
     import('@/server/database/profile-paths'),
     import('../auth/profiles/shared-profile'),
     import('./application'),
     import('./log-file'),
+    import('@/server/runtime/build-version'),
   ]);
 
   markStartup('daemon code');
 
   const profilePath = options.root ?? sharedProfilePaths().root;
+  const resourcesPath = options.resourcesPath ?? defaultBackendResources();
 
   keepBackendLogRotated(profilePath);
+  noteStartupBuild(await builtFrom(resourcesPath));
 
   const application = await startDesktopApplication(
-    {
-      resourcesPath: options.resourcesPath ?? defaultBackendResources(),
-      profilePath,
-    },
+    { resourcesPath, profilePath },
     {
       prepareProfile: ({ profilePath, onCompromised }) =>
         prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),

@@ -20,12 +20,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * What the owner found on the real frame: pairing behind LAN sharing (writes need an Origin, which
- * the fake Visor now checks), pairing twice, photo fit and swipes, the thermostat's choices, the
+ * What a frame on the wall needs: pairing behind LAN sharing (writes need an Origin, which the
+ * fake Visor now checks), pairing twice, photo fit and swipes, the thermostat's choices, the
  * desk lift's icon, and the dashboard layout applied live.
  */
 @RunWith(AndroidJUnit4::class)
-class OwnerTest {
+class DashboardTest {
   @Before
   fun pair() {
     Fake.reset()
@@ -44,7 +44,7 @@ class OwnerTest {
 
   @Test
   fun pairsOnceEvenWhenTheSetupArrivesWhileAway() {
-    // The real frame paired, then a second request for the same code came back 400.
+    // A frame once paired, then a second request for the same code came back 400.
     assertEquals(1, Fake.pairs())
     Fake.reset()
     Device.shell("input keyevent 3")
@@ -111,7 +111,7 @@ class OwnerTest {
   fun drawsADeskLiftAsUpAndDownArrows() {
     wake()
     tapText("Home")
-    waitFor("Pig's Desk with arrows") { iconIn(described("Pig's Desk"))?.name == "arrowUpDown" }
+    waitFor("Study Desk with arrows") { iconIn(described("Study Desk"))?.name == "arrowUpDown" }
     waitFor("the garage door still a garage") { iconIn(described("Garage door"))?.name == "garage" }
   }
 
@@ -121,16 +121,16 @@ class OwnerTest {
     tapText("Home")
     // The desk says it's open (a template cover's guess), and up still opens it: one call each,
     // stop between them as it can stop, and nothing shown ahead of Home Assistant.
-    waitFor("the desk's buttons") { described("Open Pig's Desk")?.isEnabled == true && described("Stop Pig's Desk") != null }
+    waitFor("the desk's buttons") { described("Open Study Desk")?.isEnabled == true && described("Stop Study Desk") != null }
     fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
       .mapNotNull { it.optJSONObject("body") }
       // The default Home's desk is the web fixture's own.
-      .filter { it.optString("entity") == "cover.pigs_desk" }
+      .filter { it.optString("entity") == "cover.study_desk" }
       .map { it.getString("service") }
-    tapDescribed("Open Pig's Desk")
+    tapDescribed("Open Study Desk")
     Device.waitOff("the open call") { calls() == listOf("open_cover") }
-    tapDescribed("Stop Pig's Desk")
-    tapDescribed("Close Pig's Desk")
+    tapDescribed("Stop Study Desk")
+    tapDescribed("Close Study Desk")
     Device.waitOff("stop and close") { calls() == listOf("open_cover", "stop_cover", "close_cover") }
   }
 
@@ -151,7 +151,7 @@ class OwnerTest {
           tab(
             "home", "House",
             card("dial", "entity", 0, 1, 6, 9, "climate.thermostat"),
-            card("light", "entity", 6, 1, 3, 5, "light.office_lights_template"),
+            card("light", "entity", 6, 1, 3, 5, "light.office_lights_group"),
             card("temp", "entity", 9, 1, 7, 2, "sensor.living_temperature"),
             card("humidity", "entity", 9, 3, 7, 2, "sensor.living_humidity"),
             card("small", "entity", 9, 5, 3, 2, "sensor.living_temperature"),
@@ -168,8 +168,8 @@ class OwnerTest {
   fun followsTheLayoutLive() {
     wake()
     Fake.layout(custom())
-    // The owner's tabs, in order: no Today, House first.
-    waitFor("the owner's tabs") { text("House") != null && text("Day") != null && text("Today") == null }
+    // The layout's tabs, in order: no Today, House first.
+    waitFor("the layout's tabs") { text("House") != null && text("Day") != null && text("Today") == null }
     waitFor("the dial, the light's bar and two graphs") {
       Device.views(Device.rootView()).filterIsInstance<com.visor.frame.ui.DialView>().any { it.isShown } &&
         described("Office lights brightness")?.isShown == true &&
@@ -235,12 +235,12 @@ class OwnerTest {
   /** Office lights as a small 4 by 2 card on the first of two tabs. */
   private fun smallLight() = JSONObject()
     .put("scale", "standard")
-    .put("tabs", JSONArray(listOf(tab("home", "House", card("light", "entity", 0, 1, 4, 2, "light.office_lights_template")), tab("tab-1", "Day", card("needs", "needs", 0, 1, 8, 9)))))
+    .put("tabs", JSONArray(listOf(tab("home", "House", card("light", "entity", 0, 1, 4, 2, "light.office_lights_group")), tab("tab-1", "Day", card("needs", "needs", 0, 1, 8, 9)))))
 
   /** The brightness of each call Office lights got, in order. */
   private fun brightnesses() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
     .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == "light.office_lights_template" && it.optString("service") == "turn_on" }
+    .filter { it.optString("entity") == "light.office_lights_group" && it.optString("service") == "turn_on" }
     .mapNotNull { it.optJSONObject("data")?.takeIf { data -> data.has("brightness") }?.getInt("brightness") }
 
   /** The small light's slider on screen: its left edge, width and middle. */
@@ -311,7 +311,7 @@ class OwnerTest {
         JSONArray(
           listOf(
             JSONObject().put("id", "home").put("title", "House").put("areaChips", false)
-              .put("pages", JSONArray(listOf(JSONObject().put("cards", page("a", "entity", "light.office_lights_template")), JSONObject().put("cards", page("b", "entity", "cover.pigs_desk"))))),
+              .put("pages", JSONArray(listOf(JSONObject().put("cards", page("a", "entity", "light.office_lights_group")), JSONObject().put("cards", page("b", "entity", "cover.study_desk"))))),
             tab("tab-1", "Day", card("needs", "needs", 0, 1, 8, 9)),
           ),
         ),
@@ -325,7 +325,7 @@ class OwnerTest {
     waitFor("two dots, the first lit") { dots().size == 2 && dots()[0].isSelected && text("House")?.isSelected == true }
     waitFor("the light on screen") { onScreen("Office lights brightness") }
     Device.swipe(1000f, 300f, 500f)
-    waitFor("the second page") { dots().getOrNull(1)?.isSelected == true && onScreen("Pig's Desk") && text("House")?.isSelected == true }
+    waitFor("the second page") { dots().getOrNull(1)?.isSelected == true && onScreen("Study Desk") && text("House")?.isSelected == true }
     Device.swipe(1000f, 300f, 500f)
     waitFor("the next tab") { text("Day")?.isSelected == true }
     // Back from the next tab: the last page of the one before.
@@ -336,8 +336,8 @@ class OwnerTest {
   @Test
   fun packsTheHomeRoomsThermostatAndCamera() {
     wake()
-    Fake.ownerLayout("standard", 2)
-    waitFor("the owner's cards") { described("Pig's Desk")?.isShown == true }
+    Fake.homeLayout("standard", 2)
+    waitFor("the home's cards") { described("Study Desk")?.isShown == true }
     // The Home chip: the lower of the two "Home"s, as the tab is called Home too.
     Device.tap {
       Device.views(Device.rootView())
@@ -352,6 +352,6 @@ class OwnerTest {
       .map { Triple(it.entity, it.x, it.y) }
       .toList()
     // Only the room's thermostat and camera, packed from the top left at their own sizes.
-    waitFor("the Home room packed") { shown() == listOf(Triple("climate.thermostat", 0, 1), Triple("camera.front_door_doorbell", 6, 1)) }
+    waitFor("the Home room packed") { shown() == listOf(Triple("climate.thermostat", 0, 1), Triple("camera.front_gate_doorbell", 6, 1)) }
   }
 }

@@ -35,11 +35,10 @@ export const buildExtension = async (outdir = resolve(import.meta.dir, 'dist')) 
     ...[16, 32, 48, 128].map((size) =>
       Bun.write(resolve(outdir, `icon-${size}.png`), sentinelIconPng(size)),
     ),
-    ...['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt'].map((name) =>
-      Bun.write(
-        resolve(outdir, name),
-        Bun.file(resolve(import.meta.dir, '../../packages/ui/src/assets/fonts', name)),
-      ),
+    // `bun run notices` writes the licences of everything the extension carries, its fonts included.
+    Bun.write(
+      resolve(outdir, 'THIRD-PARTY-NOTICES.md'),
+      Bun.file(resolve(import.meta.dir, 'THIRD-PARTY-NOTICES.md')),
     ),
     // The package's version is the extension's, so Chrome's copy is written with it.
     Bun.write(

@@ -51,6 +51,8 @@ export type StartupTiming = {
   beforeExec?: number;
   /** Or, started by the launcher with its environment, from its spawn to this process's start. */
   spawned?: number;
+  /** Which build is starting, like `0.1.0 (abc123def)`, so a log always says what wrote it. */
+  build?: string;
   logged: boolean;
 };
 
@@ -64,6 +66,11 @@ const timing: StartupTiming = (globalThis.__visorStartupTiming ??= {
   parts: {},
   logged: false,
 });
+
+/** Which build is starting, for the start's line. */
+export const noteStartupBuild = (build: string) => {
+  timing.build ??= build;
+};
 
 /** Marks the end of a step; only a start's first mark of each counts. */
 export const markStartup = (step: Step) => {
@@ -170,7 +177,11 @@ export const startupSummary = (recorded: StartupTiming) => {
     ...steps,
   ];
 
-  return { total: Math.round(before + previous), phases: phases.join(', ') };
+  return {
+    total: Math.round(before + previous),
+    build: recorded.build ? `, build ${recorded.build}` : '',
+    phases: phases.join(', '),
+  };
 };
 
 /** When this start's control socket answered, in milliseconds since the epoch. */
@@ -185,5 +196,5 @@ export const logStartupTiming = () => {
   if (timing.logged) return;
 
   timing.logged = true;
-  logger.info('Visor started in {total} ms: {phases}', startupSummary(timing));
+  logger.info('Visor started in {total} ms{build}: {phases}', startupSummary(timing));
 };

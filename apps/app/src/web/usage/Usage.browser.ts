@@ -112,6 +112,29 @@ for (const [width, isMobile] of [
         release();
       }
     });
+
+    test('coming back, a Claude Code card keeps the room its Fable window took', async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(page, usageBackend({ fable: true }));
+      await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+      await loaded(page);
+      await expect(page.getByText('Fable Weekly', { exact: true })).toBeVisible();
+
+      const release = await openHeld(page, openFixture, { fable: true });
+
+      try {
+        const loading = await boxes(page);
+
+        await expect(page.locator('.usage-card .limits-window')).toHaveCount(6);
+        release();
+        await loaded(page);
+        expect(await boxes(page)).toEqual(loading);
+      } finally {
+        release();
+      }
+    });
   });
 
 test('with no account signed in, the bones leave and nothing claims a limit', async ({

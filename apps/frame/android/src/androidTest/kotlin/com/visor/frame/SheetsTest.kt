@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class SheetsTest {
-  private val ids = listOf("switch.coffee", "binary_sensor.mudroom_door", "scene.movie_night", "alarm.home", "cover.garage", "person.chad")
+  private val ids = listOf("switch.coffee", "binary_sensor.mudroom_door", "scene.movie_night", "alarm.home", "cover.garage", "person.resident")
 
   @Before
   fun pair() {

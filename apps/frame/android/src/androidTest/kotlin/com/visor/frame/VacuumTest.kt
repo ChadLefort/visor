@@ -7,6 +7,7 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
+import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.PhotosView
 import com.visor.frame.ui.VacuumMapView
 import org.json.JSONArray
@@ -18,14 +19,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The owner's Roborock: a routine or its buttons from its card, and rooms, a drawn area, suction
+ * A Roborock: a routine or its buttons from its card, and rooms, a drawn area, suction
  * and mode from its screen.
  */
 @RunWith(AndroidJUnit4::class)
 class VacuumTest {
-  private val doretta = "vacuum.roborock_qrevo_edge_series"
+  private val scooter = "vacuum.roborock_s8_maxv_ultra"
 
-  private fun card(controls: Boolean = false) = JSONObject().put("id", "vac").put("kind", "entity").put("entity", doretta)
+  private fun card(controls: Boolean = false) = JSONObject().put("id", "vac").put("kind", "entity").put("entity", scooter)
     .put("x", 0).put("y", 1).put("w", 5).put("h", 2).apply { if (controls) put("controls", true) }
 
   private fun showCard(card: JSONObject) {
@@ -43,25 +44,25 @@ class VacuumTest {
     }
     showCard(card())
     tapDescribed("Show today")
-    waitFor("Doretta's routines") { described("Poopy Scoopy")?.isShown == true }
+    waitFor("Scooter's routines") { described("Feeding Area")?.isShown == true }
   }
 
   private fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
     .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == doretta }
+    .filter { it.optString("entity") == scooter }
     .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") }
 
   @Test
   fun runsARoutineFromItsCard() {
-    tapDescribed("Poopy Scoopy")
-    Device.waitOff("the routine's press") { calls() == listOf("press{\"part\":\"button.doretta_poopy_scoopy\"}") }
+    tapDescribed("Feeding Area")
+    Device.waitOff("the routine's press") { calls() == listOf("press{\"part\":\"button.scooter_feeding_area\"}") }
   }
 
   @Test
   fun cleansThePickedRoomsAndSetsSuctionAndMode() {
-    tapDescribed("Doretta settings")
+    tapDescribed("Scooter settings")
     // Its map, the fixture home's: the rooms are picked where their names are drawn.
-    waitFor("Doretta's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
+    waitFor("Scooter's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
     for (name in listOf("Kitchen", "Office")) {
       val (x, y) = checkNotNull(onMain { Device.find<VacuumMapView>()?.nameAt(name) })
       Device.tapAt(x, y)
@@ -72,7 +73,7 @@ class VacuumTest {
     val expected = listOf(
       "clean_area{\"areas\":[\"kitchen\",\"office\"]}",
       "set_fan_speed{\"mode\":\"turbo\"}",
-      "select_option{\"mode\":\"mop\",\"part\":\"select.pantry_doretta_cleaning_mode\"}",
+      "select_option{\"mode\":\"mop\",\"part\":\"select.studio_scooter_cleaning_mode\"}",
     )
     runCatching { Device.waitOff("the three calls") { calls().size >= expected.size } }
     assertEquals(expected, calls())
@@ -81,19 +82,19 @@ class VacuumTest {
   @Test
   fun aCardSetToItsButtonsStartsStopsAndFindsTheRobot() {
     showCard(card(controls = true))
-    waitFor("Doretta's buttons") { described("Locate Doretta")?.isShown == true }
-    tapDescribed("Locate Doretta")
-    tapDescribed("Start Doretta")
-    waitFor("Pause in Start's place") { described("Pause Doretta")?.isShown == true }
-    tapDescribed("Stop Doretta")
+    waitFor("Scooter's buttons") { described("Locate Scooter")?.isShown == true }
+    tapDescribed("Locate Scooter")
+    tapDescribed("Start Scooter")
+    waitFor("Pause in Start's place") { described("Pause Scooter")?.isShown == true }
+    tapDescribed("Stop Scooter")
     runCatching { Device.waitOff("the three calls") { calls().size >= 3 } }
     assertEquals(listOf("locate", "start", "stop"), calls())
   }
 
   @Test
   fun aDragOnItsMapMarksAnAreaToClean() {
-    tapDescribed("Doretta settings")
-    waitFor("Doretta's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
+    tapDescribed("Scooter settings")
+    waitFor("Scooter's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
     tapText("Draw an area")
     // The hint shown and the screen laid out again around it, so the map is where it'll be dragged.
     waitFor("the hint, laid out") {
@@ -114,10 +115,23 @@ class VacuumTest {
   }
 
   @Test
+  fun itsButtonsKeepTheirSidesWhenTheThemeChanges() {
+    tapDescribed("Scooter settings")
+    waitFor("Scooter's screen") { text("Upkeep") != null && text("Pick all") != null }
+    fun sides() = onMain { listOf("Upkeep", "Pick all", "Clear").map { label -> checkNotNull(text(label)).let { it.paddingLeft to it.paddingRight } } }
+    val before = sides()
+    assertTrue("sides $before", before.all { (left, right) -> left > 0 && right > 0 })
+    Fake.theme("github-light")
+    val light = Tokens.parse(Fake.section("theme").getJSONObject("tokens").getString("text")) ?: 0
+    waitFor("the light theme's text") { text("Upkeep")?.currentTextColor == light }
+    assertEquals(before, sides())
+  }
+
+  @Test
   fun upkeepShowsItsPartsDockAndHistoryAndSetsDoNotDisturb() {
-    tapDescribed("Doretta settings")
+    tapDescribed("Scooter settings")
     tapText("Upkeep")
-    waitFor("Doretta's upkeep") { text("Upkeep and history") != null && described("Main brush, 212 h left") != null }
+    waitFor("Scooter's upkeep") { text("Upkeep and history") != null && described("Main brush, 212 h left") != null }
     assertTrue(described("Sensors, Clean soon") != null)
     assertTrue(text("None right now") != null)
     assertTrue(text("10:00 PM to 8:00 AM") != null)
@@ -127,10 +141,10 @@ class VacuumTest {
 
     // Do Not Disturb goes to the vacuum's own switch.
     tapDescribed("Do Not Disturb")
-    Device.waitOff("the switch's call") { calls() == listOf("turn_off{\"part\":\"switch.doretta_do_not_disturb\"}") }
+    Device.waitOff("the switch's call") { calls() == listOf("turn_off{\"part\":\"switch.scooter_do_not_disturb\"}") }
 
     // Back goes to the vacuum's screen.
-    tapDescribed("Back to Doretta")
-    waitFor("Doretta's screen") { text("Upkeep") != null && text("Upkeep and history") == null }
+    tapDescribed("Back to Scooter")
+    waitFor("Scooter's screen") { text("Upkeep") != null && text("Upkeep and history") == null }
   }
 }

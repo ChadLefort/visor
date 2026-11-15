@@ -334,6 +334,39 @@ describe('read-only usage JSON', () => {
     expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
   });
 
+  it("reports Claude Code's Fable window by name, numbers other models', and banks nothing", async () => {
+    auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
+
+    const scoped = (name: string, percent: number) => ({
+      kind: 'weekly_scoped',
+      percent,
+      resets_at: '2026-10-28T00:00:00Z',
+      scope: { model: { id: null, display_name: name }, surface: null },
+    });
+
+    const fetch = mock().mockResolvedValue(
+      Response.json({
+        seven_day: { utilization: 40 },
+        limits: [scoped('Fable', 63), scoped('Opus', 7)],
+      }),
+    );
+
+    const result = await queryUsageJson(
+      { protocolVersion: 2, family: 'claude-code' },
+      { signal: signal(), fetch },
+    );
+
+    if (!result.ok) throw new Error('Expected result');
+
+    expect(result.account?.limits.map(({ label, percentage }) => [label, percentage])).toEqual([
+      ['Weekly limit', 40],
+      ['Fable Weekly limit', 63],
+      ['Limit 3', 7],
+    ]);
+    expect(result.account?.limits[1]?.resetLabel).toEqual(expect.any(String));
+    expect(result.account).not.toHaveProperty('banked');
+  });
+
   it("reads Claude Code's Keychain entry on macOS when it has no credentials file, without refreshing", async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 

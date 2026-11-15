@@ -47,6 +47,19 @@ describe('AI usage limit visibility', () => {
     expect(getVisibleUsageLimits(result, false)).toEqual(result.limits);
     expect(hasHiddenUsageLimits([result])).toBe(false);
   });
+
+  it("shows Claude Code's Fable window with the rest, and adds no note without banked resets", () => {
+    const result = createResult('anthropic');
+
+    result.limits = [
+      ...result.limits,
+      { label: 'Fable Weekly limit', percentage: 63, resetAt: null },
+    ];
+
+    expect(getVisibleUsageLimits(result, false)).toEqual(result.limits);
+    expect(windowLabel('Fable Weekly limit')).toBe('Fable Weekly');
+    expect(usageNote(result)).toBeUndefined();
+  });
 });
 
 const limit = (label: string, percentage: number | null, resetAt: string | null = null) => ({

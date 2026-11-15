@@ -1,6 +1,6 @@
 ---
 title: Desktop app
-description: How the desktop app runs, closing versus quitting, macOS permissions, opening projects in your editor and the conversation browser.
+description: How the desktop app runs, closing versus quitting, your shell environment, macOS permissions, opening projects in your editor, the conversation browser and the licenses it carries.
 ---
 
 The desktop app is a window onto Visor's backend, which keeps running when the window closes. To install it, see [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build and install it from your own checkout, see [run from source](/docs/install/from-source/).
@@ -9,6 +9,8 @@ The desktop app is a window onto Visor's backend, which keeps running when the w
 
 The backend runs inside the app bundle. Stop it and quit Visor before replacing the app: on macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains running work first.
 
+**About Visor** in the Visor menu shows the version and the commit the app was built from, like **Version 0.1.0 (abc123def)**. `-dirty` after the commit means the checkout had uncommitted changes, and `no-commit` that it was built without git, as from a source archive. The backend's log names the same build each time it starts.
+
 ## Close versus quit
 
 On macOS, the close button or ⌘W hides the window. Visor keeps running and notifications still arrive. Click its Dock icon to return, or quit with ⌘Q.
@@ -16,6 +18,28 @@ On macOS, the close button or ⌘W hides the window. Visor keeps running and not
 On Linux, closing the window quits the desktop app because there is no Dock to restore a hidden window. The backend keeps running. Open Visor again from the app menu.
 
 Settings, Background controls the backend on this computer: **Start Visor when you log in** and a stop control. On macOS, the Visor menu also has Restart Backend and Stop Backend. A restart stops the backend, drains running work and opens the app again on a fresh backend.
+
+## Your shell environment
+
+The backend runs with your login shell's environment, as a terminal does: your `PATH`, tokens like `JIRA_API_TOKEN` and whatever else your shell profile exports. Reading the shell can take a second or two, so on macOS the app keeps a copy of what it last read and starts the backend with it at once, then reads your shell behind it and keeps that fresh read for next time.
+
+**Stop or restart the backend from the app and it reads your shell fresh.** Stop Backend and Restart Backend, from the Visor menu or Settings, forget the copy, so the next backend waits for your shell, as a terminal does after `source ~/.zshrc`. `bun run backend:stop` from a checkout stops it without forgetting the copy.
+
+Quitting the app leaves the backend running, so a change to your profile doesn't reach it until the backend starts again. When it starts again without being stopped from the app, as after a reboot, Visor starts it with what it last read and reads your shell behind it. If your shell changed, `backend.log` and Settings, Background name the variables that were added, changed or removed, never their values, and Background offers **Restart backend** to apply them.
+
+If Visor can't read your shell at all, for example because it takes longer than 15 seconds while you're offline, the backend keeps the environment Visor last read. Each launch that starts the backend says so in `backend.log` and Settings, Background, with the reason, until a read succeeds. While that's so, stopping or restarting the backend keeps the copy rather than reading fresh, since it's the only environment that works. Fix your shell profile, then restart the backend.
+
+The first launch, starting at login and a backend started from a checkout read your shell first. On Linux, Visor reads your shell each time it starts the backend and keeps no copy.
+
+### The copy in the Keychain
+
+The copy is one item in your login keychain, `dev.visor.desktop`, named "login environment" with the build of Bun that made it. It holds exactly the environment the backend gets, nothing more. Visor never lets macOS ask about it: if reading it would show a dialog, or the keychain is locked, refuses or doesn't answer within two seconds, Visor waits for your shell and says why in `backend.log`.
+
+macOS lets the program that made the item read it without asking. That's the Bun inside Visor.app, which is the Bun Visor was built with, byte for byte, so your own `bun` of the same build reads it without asking too, as does anything that runs under it. For a Bun its makers signed, any Bun they signed matches. Other programs get macOS's dialog, and agents running in [the sandbox](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
+
+If your shell profile asks before giving out a secret, like `op read` behind Touch ID, `security find-generic-password` on a protected item or `pass` behind pinentry, the copy holds the answer, and that Bun reads it without asking. If you rely on that prompt, turn off **Start with the environment from the last launch** in Settings, Background. Off, Visor forgets the copy, never opens the Keychain again and waits for your shell at every start, as it did before.
+
+Stopping or restarting the backend from the app forgets the copy, and so does signing out of the Mac app's backend from any browser or window. A backend you run from a checkout doesn't touch the Keychain. Forgetting leaves the item with only a mark in it, and no environment. To remove the item itself, open Keychain Access, search for `dev.visor.desktop` and delete it. A Visor update that brings a new build of Bun starts a new item, since macOS won't let the new Bun read the old one without asking; delete the old one in Keychain Access.
 
 ## macOS permissions
 
@@ -94,3 +118,7 @@ A message takes four picks, which count toward its six image limit.
 The pane saves sign-ins on this machine, so they last through a closed pane and a restart. All the tickets and chats in one project share a profile, so you sign in to a site once per project and every ticket after that is signed in too. Tickets running side by side share those cookies, so signing out in one signs out all of them. Removing the project clears its profile. General chats share one profile of their own, so a sign-in in one carries to the next, and a conversation that's neither, like a chat in a folder that isn't a project, gets a profile of its own that goes when it's removed. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 
 The toolbar's sign-out button, **Sign out of this browser**, clears the profile the pane is using after you confirm, and reloads its pages. In a project that signs out every ticket and chat in it.
+
+## Licenses
+
+The app carries the licenses of the third-party code in it, from Bun and the Chromium Embedded Framework to every npm package and font, in `THIRD-PARTY-NOTICES.md` in its `licenses` folder: `Visor.app/Contents/Resources/app/licenses` on macOS, and `Resources/app/licenses` in the Linux install. The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) sum up every download's.

@@ -33,11 +33,9 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
     expect(css).not.toContain('Nerd Glyphs');
     expect(css).not.toContain('.app-shell');
 
-    for (const name of ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt']) {
-      expect(await Bun.file(join(directory, name)).text()).toBe(
-        await Bun.file(join(import.meta.dir, '../../packages/ui/src/assets/fonts', name)).text(),
-      );
-    }
+    expect(await Bun.file(join(directory, 'THIRD-PARTY-NOTICES.md')).text()).toBe(
+      await Bun.file(join(import.meta.dir, 'THIRD-PARTY-NOTICES.md')).text(),
+    );
 
     expect(copiedManifest).toEqual({ ...manifest, version: extensionPackage.version });
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);

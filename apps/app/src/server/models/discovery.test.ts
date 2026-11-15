@@ -27,9 +27,9 @@ afterEach(removeChildHomes);
 const child = (home: string, source: string) =>
   runBun(['--eval', source], { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC', PI_OFFLINE: '1' });
 
-const catalogProbe = `
+// `cached` says whether the test wrote its own models-store.json fixture into the child's home.
+const catalogProbe = (cached: boolean) => `
   import assert from 'node:assert/strict';
-  import { existsSync } from 'node:fs';
   import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};
   let network = 0;
   ${WRITE_CHECK}
@@ -37,7 +37,7 @@ const catalogProbe = `
   const app = await createApplicationModels({provider:'anthropic',model:'unknown-fixture'});
   const models = app.models;
   assert.ok(models.getModels('anthropic').length > 1);
-  if (existsSync(process.env.HOME + '/.pi/agent/models-store.json')) assert.ok(models.getModel('anthropic','cached-fixture'));
+  assert.equal(models.getModel('anthropic','cached-fixture')?.contextWindow, ${cached ? 1234 : undefined});
   await models.refresh({allowNetwork:true});
   await models.getAvailable();
   await models.getAllAvailable();
@@ -76,7 +76,7 @@ it('uses the real SDK catalog with zero helper, network, or Pi-file effects, inc
   const agentDir = join(home, '.pi/agent');
   const marker = join(home, 'helper-called');
 
-  const missing = await child(home, catalogProbe);
+  const missing = await child(home, catalogProbe(false));
 
   expect(missing.status).toBe(0);
   expect(missing.stderr).toBe('');
@@ -95,7 +95,7 @@ it('uses the real SDK catalog with zero helper, network, or Pi-file effects, inc
 
   writeFileSync(join(agentDir, 'models-store.json'), cache, { mode: 0o400 });
 
-  const configured = await child(home, catalogProbe);
+  const configured = await child(home, catalogProbe(true));
 
   expect(configured.status).toBe(0);
   expect(configured.stderr).toBe('');

@@ -135,8 +135,8 @@ describe('the camera page signalling', () => {
   });
 
   test('reads the camera from the page path', () => {
-    expect(cameraFromPath('/frame/camera/camera.front_door_doorbell')).toBe(
-      'camera.front_door_doorbell',
+    expect(cameraFromPath('/frame/camera/camera.front_gate_doorbell')).toBe(
+      'camera.front_gate_doorbell',
     );
     expect(cameraFromPath('/frame/camera/light.kitchen')).toBeUndefined();
     expect(cameraFromPath('/frame/camera/camera.a%2F..')).toBeUndefined();

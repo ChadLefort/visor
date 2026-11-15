@@ -167,7 +167,7 @@ data class Entity(
   val dimmable: Boolean? = null,
   /** Whether a cover can stop where it is; unsent by an older Visor, which reads as no. */
   val canStop: Boolean? = null,
-  /** A shorter name Visor offers for a card's header, like "Temperature" for "Office Temp Sensor Temperature". */
+  /** A shorter name Visor offers for a card's header, like "Temperature" for "Office Multisensor Temperature". */
   val shortName: String? = null,
   /** A vacuum's or a lock's battery percent. */
   val battery: Double? = null,

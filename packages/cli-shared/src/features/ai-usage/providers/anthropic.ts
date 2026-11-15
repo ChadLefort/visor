@@ -1,3 +1,5 @@
+import { isRecord } from '@visor/shared/json-shape';
+
 import {
   getClaudeKeychainToken,
   readClaudeCodeFileToken,
@@ -62,6 +64,14 @@ const windowOrder = new Map<string, number>([
 const formatLabel = (key: string): string =>
   labelMap[key] ?? `${key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} limit`;
 
+type AnthropicBucket = {
+  key: string;
+  label: string;
+  order: number;
+  pct: number;
+  resetsAt: string | null;
+};
+
 const createAnthropicError = (errorMessage: string): ProviderResult => ({
   id: 'anthropic',
   family: 'anthropic',
@@ -88,7 +98,7 @@ const getBucketResetAt = (bucket: Record<string, unknown>): string | null =>
   typeof bucket.resets_at === 'string' ? bucket.resets_at : null;
 
 const extractAnthropicBuckets = (data: Record<string, unknown>) => {
-  const buckets: { key: string; pct: number; resetsAt: string | null }[] = [];
+  const buckets: AnthropicBucket[] = [];
 
   for (const [key, value] of Object.entries(data)) {
     if (!validBuckets.has(key) || !value || typeof value !== 'object' || Array.isArray(value))
@@ -103,6 +113,8 @@ const extractAnthropicBuckets = (data: Record<string, unknown>) => {
 
     buckets.push({
       key,
+      label: formatLabel(key),
+      order: windowOrder.get(key) ?? 999,
       pct: bucket.utilization,
       resetsAt: getBucketResetAt(bucket),
     });
@@ -111,18 +123,42 @@ const extractAnthropicBuckets = (data: Record<string, unknown>) => {
   return buckets;
 };
 
-const sortAnthropicBuckets = (buckets: { key: string; pct: number; resetsAt: string | null }[]) => {
-  buckets.sort((left, right) => {
-    const leftOrder = windowOrder.get(left.key) ?? 999;
-    const rightOrder = windowOrder.get(right.key) ?? 999;
+const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,30}$/;
 
-    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+// The model a scoped limit counts alone, such as Fable, and not a limit scoped to a surface.
+const scopedModel = (scope: unknown) => {
+  if (!isRecord(scope) || !isRecord(scope.model) || (scope.surface ?? null) !== null) return null;
 
-    return left.key.localeCompare(right.key);
+  const name = scope.model.display_name;
+
+  return typeof name === 'string' && MODEL_NAME.test(name.trim()) ? name.trim() : null;
+};
+
+/**
+ * A model's own weekly window, such as Fable's, from the newer `limits` list, named after the
+ * model and listed right after the account's weekly window. Absent when the account has none.
+ */
+const extractScopedBuckets = (data: Record<string, unknown>) =>
+  (Array.isArray(data.limits) ? data.limits : []).flatMap((entry): AnthropicBucket[] => {
+    if (!isRecord(entry) || entry.kind !== 'weekly_scoped') return [];
+
+    const model = scopedModel(entry.scope);
+
+    if (!model || typeof entry.percent !== 'number' || !Number.isFinite(entry.percent)) return [];
+
+    return [
+      {
+        key: `seven_day ${model}`,
+        label: `${model} Weekly limit`,
+        order: (windowOrder.get('seven_day') ?? 999) + 0.5,
+        pct: entry.percent,
+        resetsAt: getBucketResetAt(entry),
+      },
+    ];
   });
 
-  return buckets;
-};
+const sortAnthropicBuckets = (buckets: AnthropicBucket[]) =>
+  buckets.toSorted((left, right) => left.order - right.order || left.key.localeCompare(right.key));
 
 const failedAnthropicResponse = (response: Response): ProviderResult => {
   if (response.status === 429) {
@@ -167,7 +203,7 @@ export const fetchAnthropicUsage = async (
       return createAnthropicError(apiError);
     }
 
-    const buckets = extractAnthropicBuckets(data);
+    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data)];
 
     if (buckets.length === 0) {
       return {
@@ -181,7 +217,7 @@ export const fetchAnthropicUsage = async (
     }
 
     const limits: UsageLimit[] = sortAnthropicBuckets(buckets).map((bucket) => ({
-      label: formatLabel(bucket.key),
+      label: bucket.label,
       percentage: Math.round(bucket.pct * 10) / 10,
       resetAt: formatResetDate(bucket.resetsAt),
     }));

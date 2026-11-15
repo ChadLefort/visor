@@ -252,7 +252,7 @@ export const fixtureHome = (): FrameHome => ({
       kind: 'climate',
       name: 'Thermostat',
       area: 'living',
-      // The owner's: cooling mode, idle, Honeywell's presets.
+      // Cooling mode, idle, with hold presets in CamelCase.
       state: 'cool',
       current: 72,
       target: 71,
@@ -329,9 +329,9 @@ export const fixtureHome = (): FrameHome => ({
     }),
     // A desk lift: a cover with no device class.
     entity({
-      id: 'cover.pigs_desk',
+      id: 'cover.study_desk',
       kind: 'cover',
-      name: "Pig's Desk",
+      name: 'Study Desk',
       area: 'office',
       state: 'closed',
       canStop: true,
@@ -458,7 +458,7 @@ export const fixtureSheetEntities = (now = Date.now()): FrameEntity[] => {
       codeToArm: false,
     }),
     entity({
-      id: 'person.chad',
+      id: 'person.resident',
       kind: 'person',
       name: 'Chad',
       state: 'home',
@@ -955,32 +955,32 @@ export const fixtureVacuumMap = (): FrameVacuumMap => ({
   zones: true,
 });
 
-/** Doretta's upkeep: four parts, the sensors due a clean, the mop on, no errors, and three cleans. */
+/** Scooter's upkeep: four parts, the sensors due a clean, the mop on, no errors, and three cleans. */
 export const fixtureVacuumUpkeep = (now = Date.now()): FrameVacuumUpkeep => ({
   parts: [
     {
-      id: 'sensor.doretta_main_brush_time_left',
+      id: 'sensor.scooter_main_brush_time_left',
       name: 'Main brush',
       kind: 'brush',
       hours: 212,
       percent: 71,
     },
     {
-      id: 'sensor.doretta_side_brush_time_left',
+      id: 'sensor.scooter_side_brush_time_left',
       name: 'Side brush',
       kind: 'brush',
       hours: 98,
       percent: 49,
     },
     {
-      id: 'sensor.doretta_filter_time_left',
+      id: 'sensor.scooter_filter_time_left',
       name: 'Filter',
       kind: 'filter',
       hours: 64,
       percent: 43,
     },
     {
-      id: 'sensor.doretta_sensor_time_left',
+      id: 'sensor.scooter_sensor_time_left',
       name: 'Sensors',
       kind: 'sensor',
       hours: 3.9,
@@ -989,22 +989,22 @@ export const fixtureVacuumUpkeep = (now = Date.now()): FrameVacuumUpkeep => ({
   ],
   dock: [
     {
-      id: 'binary_sensor.doretta_water_box_attached',
+      id: 'binary_sensor.scooter_water_box_attached',
       name: 'Water tank',
       on: true,
       problem: false,
     },
-    { id: 'binary_sensor.doretta_mop_attached', name: 'Mop', on: true, problem: false },
+    { id: 'binary_sensor.scooter_mop_attached', name: 'Mop', on: true, problem: false },
     {
-      id: 'binary_sensor.doretta_water_shortage',
+      id: 'binary_sensor.scooter_water_shortage',
       name: 'Water shortage',
       on: false,
       problem: true,
     },
   ],
   errors: [],
-  quiet: { id: 'switch.doretta_do_not_disturb', on: true, from: '22:00', to: '08:00' },
-  volume: { id: 'number.doretta_volume', value: 60, min: 0, max: 100, step: 1 },
+  quiet: { id: 'switch.scooter_do_not_disturb', on: true, from: '22:00', to: '08:00' },
+  volume: { id: 'number.scooter_volume', value: 60, min: 0, max: 100, step: 1 },
   totals: { cleans: 212, hours: 187, area: 6240, areaUnit: 'm²' },
   cleans: [
     { at: new Date(now - 3 * 3_600_000).toISOString(), minutes: 46 },

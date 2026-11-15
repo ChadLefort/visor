@@ -169,6 +169,8 @@ type AuthRouteContext = {
   auth: ProfileAuthentication;
   authenticated: (request: Request) => Promise<boolean>;
   closeStreams: () => void;
+  /** After a session signed out, for what Visor keeps beside the profile. */
+  signedOut?: () => void;
   attempts: Attempts;
 };
 
@@ -190,7 +192,7 @@ const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, ad
 };
 
 const signOut = async (
-  { auth, authenticated, closeStreams }: AuthRouteContext,
+  { auth, authenticated, closeStreams, signedOut }: AuthRouteContext,
   request: Request,
 ) => {
   const input = await readBody(request);
@@ -200,7 +202,10 @@ const signOut = async (
   const signedIn = await authenticated(request);
   const response = await auth.signOut(request.headers, request.signal);
 
-  if (signedIn) closeStreams();
+  if (signedIn) {
+    closeStreams();
+    signedOut?.();
+  }
 
   return authResponse(response);
 };
@@ -267,8 +272,16 @@ export const createAuthRoutes = (
   auth: ProfileAuthentication,
   authenticated: (request: Request) => Promise<boolean>,
   closeStreams: () => void,
+  signedOut?: () => void,
 ) => {
-  const context: AuthRouteContext = { auth, authenticated, closeStreams, attempts: new Map() };
+  const context: AuthRouteContext = {
+    auth,
+    authenticated,
+    closeStreams,
+    ...(signedOut ? { signedOut } : {}),
+    attempts: new Map(),
+  };
+
   const app = createAuthApp(context);
 
   return {

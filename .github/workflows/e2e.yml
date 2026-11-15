@@ -1,8 +1,15 @@
-# The end-to-end and visual suites, by hand only: each run spends Actions minutes. Both run in the
-# pinned Playwright container through apps/app/e2e/container.ts, the same image the baselines come from.
+# The end-to-end flows on every push to main, and the visual suite with them when a run is started
+# by hand: a change to the UI has to renew its baselines, so comparing them on every push would fail
+# more often than it would find anything. Both run in the pinned Playwright container through
+# apps/app/e2e/container.ts, the same image the baselines come from.
+#
+# The owner runs no paid CI, so like Checks it runs by itself only where runners cost nothing, on a
+# public repository. On a private one it is skipped unless the run was started by hand.
 name: E2E
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +21,7 @@ concurrency:
 
 jobs:
   e2e:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     # arm64, the platform apps/app/e2e/container.ts pins, so the baselines made on a Mac match.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
@@ -41,7 +49,7 @@ jobs:
 
       - name: Visual
         id: visual
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         run: bun apps/app/e2e/container.ts --project=visual
 
       # The report shows each failing capture beside its baseline and the difference.

@@ -213,10 +213,10 @@ class SectionsTest {
         {"id":"switch.coffee","kind":"switch","name":"Coffee","state":"on","sensitive":false,"since":"2026-11-12T14:30:00Z","power":{"value":1200,"unit":"W"}},
         {"id":"scene.movie","kind":"scene","name":"Movie","state":"scening","sensitive":false,"members":[{"name":"Lights","state":"on"}]},
         {"id":"alarm_control_panel.home","kind":"alarm","name":"Alarm","state":"disarmed","sensitive":true,"armModes":["home","away"],"code":"number","codeToArm":true},
-        {"id":"person.chad","kind":"person","name":"Chad","state":"home","sensitive":false,"battery":76},
+        {"id":"person.resident","kind":"person","name":"Chad","state":"home","sensitive":false,"battery":76},
         {"id":"valve.garden","kind":"valve","name":"Garden","state":"closed","sensitive":false}]}""",
     ) as Home
-    assertEquals(listOf("switch.coffee", "scene.movie", "alarm_control_panel.home", "person.chad"), home.entities.map { it.id })
+    assertEquals(listOf("switch.coffee", "scene.movie", "alarm_control_panel.home", "person.resident"), home.entities.map { it.id })
     val (coffee, movie, alarm, chad) = home.entities
     assertEquals(1_794_493_800_000L, coffee.since)
     assertEquals(Power(1200.0, "W"), coffee.power)

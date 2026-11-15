@@ -69,7 +69,7 @@ it('opens a screen only for a fan or a cover that does more than its card', () =
   expect(fanHasView(plainFan)).toBe(false);
   expect(fanHasView({ ...plainFan, oscillating: false })).toBe(true);
   expect(coverHasView(byId('cover.living_blinds'))).toBe(true);
-  expect(coverHasView(byId('cover.pigs_desk'))).toBe(false);
+  expect(coverHasView(byId('cover.study_desk'))).toBe(false);
 });
 
 it('fits the speeds on a fan card only with 48 px for each beside the switch', () => {
@@ -81,7 +81,7 @@ it('fits the speeds on a fan card only with 48 px for each beside the switch', (
 });
 
 it("words a cover's directions, position and tilt", () => {
-  expect(coverWords(byId('cover.pigs_desk'))).toEqual({ up: 'Up', down: 'Down' });
+  expect(coverWords(byId('cover.study_desk'))).toEqual({ up: 'Up', down: 'Down' });
   expect(coverWords(byId('cover.living_blinds'))).toEqual({ up: 'Open', down: 'Close' });
   expect([0, 40, 100].map(positionText)).toEqual(['Closed', '40% open', 'Open']);
   expect([10, 40, 80].map(tiltAt)).toEqual([0, 50, 100]);

@@ -8,9 +8,21 @@ import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export const resolveOwnerHome = async () => homedir();
 
-// The owner's login shell and backend are the real launch's; the fixture reads and starts neither.
+// The owner's account, login shell, Keychain and backend are the real launch's; the fixture reads,
+// opens and starts none of them.
+export const resolveOwnerAccount = async () => {
+  throw new Error('Fixture must not read the owner account.');
+};
+
 export const readBackendEnvironment = async () => {
   throw new Error('Fixture must not read the login shell.');
+};
+
+// The launcher catches a store that fails to open, so this says so where the test looks: its stderr.
+export const keychain = () => {
+  console.error('Fixture must not open the Keychain.');
+
+  return undefined;
 };
 
 export const ensureBackend = async () => {

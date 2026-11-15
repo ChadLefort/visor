@@ -43,7 +43,7 @@ const buildNativeEntry = (bunDirectory: string) => {
         name: 'injected-native-entry-boundaries',
         setup(build) {
           build.onResolve(
-            { filter: /(?:client|electrobun-host|owner-environment|launch)$/ },
+            { filter: /(?:client|electrobun-host|owner-environment|environment-copy|launch)$/ },
             (args) => {
               if (args.importer === main)
                 return {

@@ -8,11 +8,11 @@ import { fixtureHome } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
 
-const DOOR = 'camera.front_door_doorbell';
+const DOOR = 'camera.front_gate_doorbell';
 
 const OFFICE = [
   'light.kitchen_ceiling',
-  'cover.pigs_desk',
+  'cover.study_desk',
   'sensor.living_temperature',
   'sensor.living_humidity',
 ];
@@ -34,17 +34,17 @@ const card = (
   h,
 });
 
-// The owner's Home tab, area chips on, at the standard scale: 79 by 72 cells under the chips.
+// A full Home tab, area chips on, at the standard scale: 79 by 72 cells under the chips.
 const CARDS = [
   card('thermostat', 0, 1, 6, 9, 'climate.thermostat'),
   card('light', 6, 1, 5, 2, 'light.kitchen_ceiling'),
-  card('cover', 11, 1, 5, 2, 'cover.pigs_desk'),
+  card('cover', 11, 1, 5, 2, 'cover.study_desk'),
   card('camera', 6, 3, 5, 7, DOOR),
   card('temperature', 11, 3, 5, 2, 'sensor.living_temperature'),
   card('humidity', 11, 5, 5, 2, 'sensor.living_humidity'),
 ];
 
-test("lays the owner's Home tab out with one header on every card and the controls 12 px under it", async ({
+test('lays a full Home tab out with one header on every card and the controls 12 px under it', async ({
   page,
   frame,
   openFrame,
@@ -53,14 +53,14 @@ test("lays the owner's Home tab out with one header on every card and the contro
     ...DEFAULT_FRAME_LAYOUT,
     tabs: [{ id: 'home', title: 'Home', areaChips: true, pages: [{ cards: CARDS }] }],
   });
-  frame.push('cameras', [{ id: DOOR, name: 'Front Door Doorbell' }]);
+  frame.push('cameras', [{ id: DOOR, name: 'Front Gate Doorbell' }]);
 
   // Readings as Home Assistant sends them, more precise than the frame shows.
   const home = fixtureHome();
 
   frame.push('home', {
     ...home,
-    // As in the owner's house: the light, the desk and both sensors in the office.
+    // The light, the desk and both sensors in the office.
     entities: home.entities.map((entity) => {
       const office = OFFICE.includes(entity.id) ? { ...entity, area: 'office' } : entity;
 
@@ -128,7 +128,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
 
   const byId = Object.fromEntries(CARDS.map(({ id }, index) => [id, measured[index]]));
 
-  console.log(`Owner Home measurements: ${JSON.stringify(byId)}`);
+  console.log(`Full Home measurements: ${JSON.stringify(byId)}`);
 
   // The 5 by 2 cards: 72 px rows less the margins and the 1 px borders.
   for (const id of ['light', 'cover', 'temperature', 'humidity'])
@@ -149,7 +149,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
   // inside the box's 48 px.
   // With none, the name centres on the box: the thermostat's and the camera's.
   for (const [index, card] of measured.entries()) {
-    console.log(`Owner Home ${CARDS[index]?.id} head: ${JSON.stringify(card.head)}`);
+    console.log(`Full Home ${CARDS[index]?.id} head: ${JSON.stringify(card.head)}`);
 
     if (card.head?.statusLeft === undefined) {
       expect(['thermostat', 'camera']).toContain(CARDS[index]?.id);
@@ -199,7 +199,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
   );
 
   for (const { id, shape } of sensors) {
-    console.log(`Owner Home ${id}: ${JSON.stringify(shape)}`);
+    console.log(`Full Home ${id}: ${JSON.stringify(shape)}`);
 
     const graph = shape.graph;
 
@@ -225,7 +225,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
   // Inside the card's 1 px border.
   const bottomGap = (byId.cover?.coverBottom ?? 0) - 1 - (covers[0]?.box?.bottom ?? 0);
 
-  console.log(`Owner Home cover bottom gap: ${bottomGap} px`);
+  console.log(`Full Home cover bottom gap: ${bottomGap} px`);
   expect(bottomGap).toBeGreaterThanOrEqual(12);
 
   for (const [index, cover] of covers.entries()) {
@@ -255,7 +255,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
     .locator('.light-track-bar')
     .evaluate((bar) => bar.getBoundingClientRect().top);
 
-  console.log(`Owner Home light track top ${trackTop}, cover buttons top ${covers[0]?.box?.top}`);
+  console.log(`Full Home light track top ${trackTop}, cover buttons top ${covers[0]?.box?.top}`);
   expect(trackTop).toBe(covers[0]?.box?.top);
 
   const surface = await coverCard
@@ -268,7 +268,7 @@ test("lays the owner's Home tab out with one header on every card and the contro
 
   if (folder) {
     await mkdir(folder, { recursive: true });
-    await page.screenshot({ path: join(folder, 'owner-home.png') });
+    await page.screenshot({ path: join(folder, 'home-layout.png') });
   }
 });
 
@@ -282,7 +282,7 @@ test("packs the office's cards from the first cell when its chip is picked", asy
     tabs: [{ id: 'home', title: 'Home', areaChips: true, pages: [{ cards: CARDS }] }],
   });
   // The doorbell camera and the thermostat in a room called Home.
-  frame.push('cameras', [{ id: DOOR, name: 'Front Door Doorbell', area: 'home' }]);
+  frame.push('cameras', [{ id: DOOR, name: 'Front Gate Doorbell', area: 'home' }]);
 
   const home = fixtureHome();
 
@@ -317,13 +317,13 @@ test("packs the office's cards from the first cell when its chip is picked", asy
     }),
   );
 
-  console.log(`Owner Home office packed: ${JSON.stringify(places)}`);
+  console.log(`Full Home office packed: ${JSON.stringify(places)}`);
 
   // In reading order from the first cell under the chips, 79 by 72 cells, each 8 px in: three
   // across the first two rows, the fourth starting the next.
   expect(places).toEqual([
     ['Kitchen ceiling', 16, 152, 379, 128],
-    ["Pig's Desk", 16 + 5 * 79, 152, 379, 128],
+    ['Study Desk', 16 + 5 * 79, 152, 379, 128],
     ['Temperature', 16 + 10 * 79, 152, 379, 128],
     ['Humidity', 16, 152 + 2 * 72, 379, 128],
   ]);
@@ -342,9 +342,9 @@ test("packs the office's cards from the first cell when its chip is picked", asy
     }),
   );
 
-  console.log(`Owner Home home packed: ${JSON.stringify(homePlaces)}`);
+  console.log(`Full Home home packed: ${JSON.stringify(homePlaces)}`);
   expect(homePlaces).toEqual([
     ['Thermostat', 16, 152, 6 * 79 - 16, 9 * 72 - 16],
-    ['Front Door Doorbell', 16 + 6 * 79, 152, 5 * 79 - 16, 7 * 72 - 16],
+    ['Front Gate Doorbell', 16 + 6 * 79, 152, 5 * 79 - 16, 7 * 72 - 16],
   ]);
 });

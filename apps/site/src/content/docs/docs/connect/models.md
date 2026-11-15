@@ -39,7 +39,7 @@ Uses a device code.
 
 **Use your Claude subscription** runs Claude through Claude Code's own sign-in, with Pi's `pi-claude-code` extension:
 
-1. Install the Pi command-line tool.
+1. Install the Pi command-line tool, as [Pi's README](https://github.com/earendil-works/pi) describes, and Claude Code.
 2. Add the extension with **Copy command**, then run it:
 
    ```sh
@@ -110,3 +110,5 @@ Settings, Image generation lets agents make images with your ChatGPT subscriptio
 ## Usage
 
 The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. While it's open, Visor reads them again about every five minutes. A reading it couldn't refresh stays in view, marked out of date. A Codex CLI login and Claude Code's credentials file are refreshed before they expire.
+
+A Claude subscription that limits Fable on its own shows Fable's weekly window beside the account's weekly one, and a Codex account with banked resets shows how many it has and when the next expires. Each appears only when the account has it.

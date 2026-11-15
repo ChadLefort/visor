@@ -3,7 +3,7 @@ title: Install on macOS
 description: Download the DMG for Apple silicon, check it, open it past Gatekeeper, and know how it's signed and what quitting does.
 ---
 
-Visor's Mac app runs on Apple silicon. It carries its own Bun, its own `visor` CLI and the backend that runs your conversations, so you don't need a checkout or any developer tools beyond `git`.
+Visor's Mac app runs on Apple silicon. It carries its own Bun, its own `visor` CLI and the backend that runs your conversations, so you don't need a checkout or any developer tools beyond `git`. If `git --version` in Terminal asks you to install the command line developer tools, accept, or run `xcode-select --install`.
 
 ## Install
 
@@ -18,10 +18,11 @@ Visor's downloads aren't signed with an Apple Developer ID or notarized: the pro
 
 On macOS Sequoia 15 and later:
 
-1. Open Visor once and close the message.
-2. Open System Settings, Privacy & Security, and scroll to Security.
-3. Choose **Open Anyway** beside Visor. Apple keeps the button there for about an hour after you try to open the app.
-4. Enter your login password, then choose **Open** when macOS asks again.
+1. Open Visor once. When macOS says Visor wasn't opened, choose **Done**, not **Move to Trash**.
+2. Open System Settings, Privacy & Security, and scroll down to Security, where it says Visor was blocked.
+3. Choose **Open Anyway** there. Apple keeps the button for about an hour after you try to open the app.
+4. If macOS asks once more whether to open Visor, choose **Open Anyway**.
+5. Enter your login password, or use Touch ID, and choose **OK**. Visor opens.
 
 On macOS Sonoma 14 and earlier, the same steps work, and so does Control-clicking Visor in Applications, choosing **Open**, then **Open** again. From Sequoia on, [Control-click no longer gets past Gatekeeper](https://developer.apple.com/news/?id=saqachfa). Apple describes the steps in [open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
@@ -72,8 +73,8 @@ Quitting the app doesn't stop the backend. Crons, Discord and your other devices
 
 ## Update
 
-Download the new DMG and drag Visor to Applications again, replacing the old copy. Quit Visor and stop its backend first. macOS then [asks for Visor's permissions again](#permissions-after-an-update): if a switch in System Settings looks on but doesn't work, remove Visor with **−** and add it again.
+Stop Visor's backend and quit Visor, then download the new DMG and drag Visor to Applications again, replacing the old copy. Gatekeeper treats the new download as an app it hasn't seen, so [open it the first time](#open-it-the-first-time) again. macOS then [asks for Visor's permissions again](#permissions-after-an-update): if a switch in System Settings looks on but doesn't work, remove Visor with **−** and add it again.
 
 ## Uninstall
 
-Stop the backend, quit Visor and delete `/Applications/Visor.app`. Your profile stays in `~/.config/visor`; delete it too to remove your conversations, settings and saved connector secrets. See [where your data lives](/docs/install/data/).
+Stop the backend, quit Visor and delete `/Applications/Visor.app`. Your profile stays in `~/.config/visor`; delete it too to remove your conversations, settings and saved connector secrets. See [where your data lives](/docs/install/data/). In Keychain Access, search for `dev.visor.desktop` and delete the copy of your shell environment Visor kept there.

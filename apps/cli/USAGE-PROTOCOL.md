@@ -109,9 +109,9 @@ All adapters report used percentages, not task tokens or context-window usage: A
 
 Missing percentages stay `null`; zero means a reported zero. The machine layer preserves adapter values above 100.
 
-Unrecognized limit labels become numbered limits. Anthropic paid monthly credits appear as `Extra usage` only when enabled. Machine mode does not invent their reset dates.
+Unrecognized limit labels become numbered limits. Anthropic paid monthly credits appear as `Extra usage` only when enabled. Machine mode does not invent their reset dates. A Claude subscription that counts Fable's use in a weekly window of its own reports it as `Fable Weekly limit`, after `Weekly limit`; an account without one has no such limit. Other models' own windows become numbered limits. The usage API reports no banked resets for Claude subscriptions, so their accounts never carry `banked`.
 
-`resetLabel` is the adapter's human-formatted time in the process timezone, or null. `resetAt` is always null because adapters do not retain the absolute timestamp. Do not parse the label into an invented ISO instant. Optional Codex `banked: {count, expiresLabel}` reports banked rate-limit resets and the next expiry label, or null when no expiry is available.
+`resetLabel` is the adapter's human-formatted time in the process timezone, or null. `resetAt` is always null because adapters do not retain the absolute timestamp. Do not parse the label into an invented ISO instant. Optional Codex `banked: {count, expiresLabel}` reports banked rate-limit resets and the next expiry label, or null when no expiry is available. It is absent when the account has none; there is no zero count.
 
 ### Freshness
 

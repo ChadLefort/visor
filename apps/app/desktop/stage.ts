@@ -11,6 +11,7 @@ import { FRAME_APP } from '@/server/frame/page-root';
 
 import { stageAgentDesktop } from './agent-desktop';
 import { signingFromEnvironment, signMacApp } from './app-signing';
+import { BUILD_COMMIT_VARIABLE, readBuildCommit, recordedBuildVersion } from './build-version';
 import { firstLoadOverages } from './first-load-budget';
 import { createDesktopIcon, createLinuxIcon } from './icon';
 import { SYSTEM_PATH } from './identity';
@@ -99,6 +100,8 @@ const fingerprint = async () => {
 };
 
 const before = await fingerprint();
+// Read from the repository itself: the copy the build runs in has no git.
+const commit = await readBuildCommit(repository, callerEnv.HOME);
 
 for (const name of await stageInputs(repository)) {
   await cp(join(repository, name), join(workspace, name), { recursive: true });
@@ -116,6 +119,7 @@ const env = {
   LANG: 'en_US.UTF-8',
   TZ: 'UTC',
   NO_COLOR: '1',
+  [BUILD_COMMIT_VARIABLE]: commit,
 };
 
 for (const key of Object.keys(process.env)) delete process.env[key];
@@ -230,35 +234,10 @@ await build({
 
 await mkdir(join(project, STAGED.licenses), { recursive: true });
 
-const fonts = join(workspace, 'packages/ui/src/assets/fonts');
-
-// Each font sits beside its licence, so a new font brings its own.
-for (const name of (await readdir(fonts)).filter((file) => file.endsWith('.txt'))) {
-  await cp(join(fonts, name), join(project, STAGED.licenses, name));
-}
-
+// `bun run notices` writes every licence and notice the app carries, by platform, into this one file.
 await cp(
-  join(repository, 'node_modules/electrobun/LICENSE'),
-  join(project, STAGED.licenses, 'Electrobun-MIT.txt'),
-);
-
-// The device hub ships whole in node_modules, which keeps its notices; these make them easy to find.
-for (const [from, name] of [
-  ['LICENSE', 'ExpoDeviceHub-MIT.txt'],
-  ['vendor/serve-sim/LICENSE', 'ServeSim-Apache-2.0.txt'],
-  ['vendor/serve-sim/NOTICE', 'ServeSim-NOTICE.txt'],
-  ['vendor/serve-emu/LICENSE', 'ServeEmu-Apache-2.0.txt'],
-]) {
-  await cp(
-    join(repository, 'node_modules/expo-device-hub', from),
-    join(project, STAGED.licenses, name),
-  );
-}
-
-// Pi and Pi Durable's packages are MIT but ship without the license text, so the app carries it.
-await cp(
-  join(project, 'desktop/licenses/Pi-MIT.txt'),
-  join(project, STAGED.licenses, 'Pi-MIT.txt'),
+  join(project, 'desktop/licenses/THIRD-PARTY-NOTICES.md'),
+  join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
 );
 
 const runtimeRoots = await runtimePackages(repository, platform);
@@ -268,10 +247,6 @@ await mkdir(join(project, STAGED.bin), { recursive: true });
 
 if (mac) {
   await stageAgentDesktop(output);
-  await cp(
-    join(project, 'desktop/licenses/AgentDesktop-Apache-2.0.txt'),
-    join(project, STAGED.licenses, 'AgentDesktop-Apache-2.0.txt'),
-  );
 }
 
 const shipped = new Set(
@@ -370,6 +345,11 @@ verifyRuntimeBytes(await Bun.file(join(binaries, 'bun')).bytes(), runtime);
 
 if (!Bun.deepEquals(await recordedRuntime(join(app, layout.resources)), runtime))
   throw new Error("The app's build.json doesn't record the Bun it ships.");
+
+// The native build gets the commit through its environment; a build that lost it on the way would
+// say no-commit in the About window and the log.
+if ((await recordedBuildVersion(join(app, layout.resources)))?.commit !== commit)
+  throw new Error("The app's build.json doesn't record the commit it was built from.");
 
 const files = await inspectResources(app, [repository, workspace]);
 

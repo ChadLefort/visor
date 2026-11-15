@@ -123,9 +123,9 @@
     },
     {
       "sensitive": false,
-      "id": "cover.pigs_desk",
+      "id": "cover.study_desk",
       "kind": "cover",
-      "name": "Pig's Desk",
+      "name": "Study Desk",
       "area": "office",
       "state": "closed",
       "canStop": true

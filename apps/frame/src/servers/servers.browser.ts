@@ -14,7 +14,7 @@ const keep = async (page: Page, name: string) => {
   if (folder) await page.screenshot({ path: join(folder, `${name}.png`) });
 };
 
-// A Servers tab like Chad's canvas: three systems across, two under, and the busiest containers.
+// A Servers tab like the owner's canvas: three systems across, two under, and the busiest containers.
 const SERVERS_TAB = {
   id: 'servers',
   title: 'Servers',

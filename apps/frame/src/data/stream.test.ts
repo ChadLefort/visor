@@ -226,7 +226,7 @@ it('reconnects after a long silence once Visor has pinged', async () => {
 it('hands each doorbell ring to the store with when it was heard, even the same one twice', () => {
   const { store, deps, source, tick } = harness();
   const stop = startStream(store, deps);
-  const ring = { camera: 'camera.front_door_doorbell', at: '2026-11-12T20:00:00.000Z' };
+  const ring = { camera: 'camera.front_gate_doorbell', at: '2026-11-12T20:00:00.000Z' };
 
   source()?.send('ring', ring);
   expect(store.get('ring')).toEqual({ ...ring, heard: 1_000 });

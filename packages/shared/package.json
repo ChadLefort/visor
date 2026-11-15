@@ -18,6 +18,7 @@
     "./browser-extension-client": "./src/browser-extension-client.ts",
     "./browser-extension-control": "./src/browser-extension-control.ts",
     "./browser-pick": "./src/browser-pick.ts",
+    "./build-version": "./src/build-version.ts",
     "./calendar": "./src/calendar.ts",
     "./calendar-sources": "./src/calendar-sources.ts",
     "./capabilities": "./src/capabilities.ts",

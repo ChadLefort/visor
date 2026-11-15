@@ -6,7 +6,7 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-const DOOR = 'camera.front_door_doorbell';
+const DOOR = 'camera.front_gate_doorbell';
 
 /**
  * A stand-in for the browser's `RTCPeerConnection`: it offers, takes any answer, connects and plays
@@ -119,7 +119,7 @@ const openWithCamera = async (
     ],
   });
   frame.push('cameras', [
-    { id: DOOR, name: 'Front Door Doorbell', motion: new Date(Date.now() - 600_000).toISOString() },
+    { id: DOOR, name: 'Front Gate Doorbell', motion: new Date(Date.now() - 600_000).toISOString() },
     ...others.map(({ entity }) => ({ id: entity, name: 'Garage' })),
   ]);
   await openFrame();
@@ -210,7 +210,7 @@ test('a small camera card shows its last motion and never connects', async ({
   ]);
   await page.getByRole('button', { name: 'Show today' }).tap();
 
-  const card = page.getByRole('region', { name: 'Front Door Doorbell' });
+  const card = page.getByRole('region', { name: 'Front Gate Doorbell' });
 
   await expect(card.getByText(/^Motion /)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Garage' }).locator('video')).toHaveJSProperty(
@@ -258,7 +258,7 @@ test('a ring goes back on its own after a minute', async ({ page, frame, openFra
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 3, h: 2 }));
 
   frame.ring(DOOR);
-  await expect(page.getByRole('dialog', { name: 'Front Door Doorbell' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Front Gate Doorbell' })).toBeVisible();
   await page.clock.runFor(61_000);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -446,7 +446,7 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
   frame.push('cameras', [
     {
       id: DOOR,
-      name: 'Front Door Doorbell',
+      name: 'Front Gate Doorbell',
       quiet: new Date(Date.now() + 3_600_000).toISOString(),
     },
   ]);

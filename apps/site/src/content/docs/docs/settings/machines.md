@@ -51,7 +51,7 @@ For a systemd service, stop it with `systemctl --user stop visor` first and star
 
 ## Where accounts and secrets live
 
-Visor stores no Jira or GitHub credentials. Agents run `jira` and `gh` with your normal shell environment and use those CLIs' own accounts. Model sign-ins are stored by Pi, in `auth.json` in Pi's agent folder, `~/.pi/agent` by default. See [model providers](/docs/connect/models/).
+Visor stores no Jira or GitHub credentials. Agents run `jira` and `gh` with your normal shell environment and use those CLIs' own accounts. On macOS the desktop app keeps a copy of that environment, tokens included, in your login keychain so the backend starts without waiting for your shell; see [your shell environment](/docs/settings/desktop/#your-shell-environment). Model sign-ins are stored by Pi, in `auth.json` in Pi's agent folder, `~/.pi/agent` by default. See [model providers](/docs/connect/models/).
 
 Connector secrets saved under Bot, Connectors live in `state.sqlite` and never go back to the browser. These include the Discord bot token, Home Assistant access token, Vaultwarden API key and master password, Google login, [Immich](/docs/connect/immich/) API key and [Beszel](/docs/connect/beszel/) API token. The Home Assistant voice key is stored only as a hash.
 

@@ -4,10 +4,22 @@ import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { finished } from 'node:stream/promises';
 
+import { SHELL_PROBLEMS, type ShellProblem } from '@visor/shared/background';
+
 import { capture } from '@/server/processes/capture';
 
-const failure = () =>
-  new Error('Owner shell environment could not be loaded. Check login shell configuration.');
+const failure = (problem: ShellProblem = 'failed') =>
+  Object.assign(
+    new Error('Owner shell environment could not be loaded. Check login shell configuration.'),
+    { problem },
+  );
+
+/** The reason a read of the login shell failed, when it's one of ours. */
+export const shellProblem = (error: unknown): ShellProblem =>
+  (error instanceof Error &&
+    'problem' in error &&
+    SHELL_PROBLEMS.find((problem) => problem === error.problem)) ||
+  'failed';
 
 export type OwnerAccount = { username: string; home: string; shell?: string };
 
@@ -150,14 +162,14 @@ const watchEnvironmentShell = (
   let size = 0;
   let failed = false;
 
-  const stop = () => {
+  const stop = (problem?: ShellProblem) => {
     failed = true;
     clearTimeout(timer);
     killShell(child);
-    reject(failure());
+    reject(failure(problem));
   };
 
-  const timer = setTimeout(stop, options.timeoutMs ?? 15000);
+  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? 15000);
   const output = child.stdio[3];
 
   if (!output || !('on' in output)) {
@@ -170,7 +182,7 @@ const watchEnvironmentShell = (
   output.on('data', (chunk: Buffer) => {
     size += chunk.length;
 
-    if (size > (options.maxBytes ?? 1024 * 1024)) stop();
+    if (size > (options.maxBytes ?? 1024 * 1024)) stop('too large');
     else chunks.push(chunk);
   });
   // Bun can say the shell closed before the last of descriptor 3 arrives, so this waits for both.
@@ -186,7 +198,7 @@ const watchEnvironmentShell = (
 
       const env = parseOwnerEnvironment(bytes, home);
 
-      if (!env) return reject(failure());
+      if (!env) return reject(failure('unusable'));
 
       resolve(env);
     },

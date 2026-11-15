@@ -36,7 +36,7 @@ Boxery's shape is the one that fits Visor.
 Boxery can't customize its base image build without forking it, and it has no first-boot hook or host folder mounts. A configured VM saved as a snapshot does the same job:
 
 1. Create a `small` VM and grant it read-only GitHub access.
-2. With `boxery run`, clone `~/homelab`, stow the dotfile packages a VM should have (shell, git config, editor; not machine-specific ones), and clone any repos to bake in.
+2. With `boxery run`, clone your dotfiles and install the parts a VM should have (shell, git config, editor; not machine-specific ones), and clone any repos to bake in.
 3. Snapshot it: `boxery snap golden ready`.
 4. Start each task from it with `boxery new t1 --from golden@ready`, or put it in the pool. Throw the VM away afterwards.
 

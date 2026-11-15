@@ -300,7 +300,7 @@ const at = (id: string, x: number, y: number, w: number, h: number): PackBox => 
  */
 export const FRAME_PACK_CASES: readonly { name: string; cards: PackBox[]; pages: PackBox[][] }[] = [
   {
-    name: "the owner's Home with Office picked packs into row 1 from the left, with no gaps",
+    name: 'a full Home with Office picked packs into row 1 from the left, with no gaps',
     cards: [
       at('lights', 6, 1, 5, 2),
       at('desk', 6, 3, 5, 2),
@@ -336,7 +336,7 @@ export const FRAME_CENTER_CASES: readonly {
   offset: { x: number; y: number };
 }[] = [
   {
-    name: "the owner's six servers, 15 columns by 8 rows, move half a cell right and down",
+    name: 'a tab of six servers, 15 columns by 8 rows, move half a cell right and down',
     cards: [
       at('a', 0, 1, 5, 4),
       at('b', 5, 1, 5, 4),

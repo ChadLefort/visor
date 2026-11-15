@@ -42,8 +42,8 @@ object Fake {
   fun push(name: String, data: JSONObject) = call("/push", JSONObject().put("name", name).put("data", data))
   fun layout(layout: JSONObject) = push("layout", layout)
 
-  /** The owner's Home tab as on their frame (`ownerLayout` in the fake), at a scale and with its small cards `h` high. */
-  fun ownerLayout(scale: String = "standard", h: Int = 2) = call("/owner-layout", JSONObject().put("scale", scale).put("h", h))
+  /** A full Home tab (`homeLayout` in the fake), at a scale and with its small cards `h` high. */
+  fun homeLayout(scale: String = "standard", h: Int = 2) = call("/home-layout", JSONObject().put("scale", scale).put("h", h))
   fun pairs() = JSONObject(call("/pairs")).getInt("pairs")
 
   /** The app version the frame last sent Visor, or null. */

@@ -19,6 +19,7 @@ The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/c
 | [Shared](shared.md)                       | `@visor/shared`'s layout and adding an agent tool                     |
 | [Brand](brand.md)                         | `@visor/brand`'s files, changing the mark and its build and check     |
 | [Browser extension](browser-extension.md) | Building, testing and validating the Chrome extension                 |
+| [Third-party notices](notices.md)         | The licences each download carries and how they're generated          |
 | [Pane popups](pane-popups.md)             | How the browser pane stands in for popups and their frames            |
 | [Improvements](improvements.md)           | Planned improvements                                                  |
 | [Experiments](experiments/)               | Notes from past experiments                                           |

@@ -7,11 +7,11 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-// The owner's Roborock: routines as buttons, a cleaning-mode select, rooms mapped to areas.
-const DORETTA: FrameEntity = {
-  id: 'vacuum.doretta',
+// A Roborock: routines as buttons, a cleaning-mode select, rooms mapped to areas.
+const SCOOTER: FrameEntity = {
+  id: 'vacuum.scooter',
   kind: 'vacuum',
-  name: 'Doretta',
+  name: 'Scooter',
   area: 'kitchen',
   state: 'docked',
   sensitive: false,
@@ -24,24 +24,24 @@ const DORETTA: FrameEntity = {
     { id: 'office', name: 'Office' },
   ],
   routines: [
-    { id: 'button.doretta_after_meals', name: 'After Meals', icon: 'utensils' },
-    { id: 'button.doretta_poopy_scoopy', name: 'Poopy Scoopy', icon: 'cat' },
+    { id: 'button.scooter_after_lunch', name: 'After Lunch', icon: 'utensils' },
+    { id: 'button.scooter_feeding_area', name: 'Feeding Area', icon: 'cat' },
   ],
   choices: [
     {
-      id: 'select.doretta_cleaning_mode',
+      id: 'select.scooter_cleaning_mode',
       name: 'Cleaning mode',
       option: 'vac_and_mop',
       options: ['vacuum', 'vac_and_mop', 'mop', 'custom'],
     },
     {
-      id: 'select.doretta_mop_mode',
+      id: 'select.scooter_mop_mode',
       name: 'Mop mode',
       option: 'standard',
       options: ['standard', 'deep', 'deep_plus', 'fast', 'smart_mode', 'custom'],
     },
     {
-      id: 'select.doretta_mop_intensity',
+      id: 'select.scooter_mop_intensity',
       name: 'Mop intensity',
       option: 'medium',
       options: ['off', 'low', 'medium', 'high', 'custom_water_flow', 'smart_mode', 'custom'],
@@ -58,18 +58,18 @@ const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise
         title: 'Home',
         areaChips: false,
         pages: [
-          { cards: [{ id: 'vac', kind: 'entity', entity: DORETTA.id, x: 0, y: 1, w: 5, h: 2 }] },
+          { cards: [{ id: 'vac', kind: 'entity', entity: SCOOTER.id, x: 0, y: 1, w: 5, h: 2 }] },
         ],
       },
     ],
   });
-  frame.push('home', { ...fixtureHome(), entities: [DORETTA] });
+  frame.push('home', { ...fixtureHome(), entities: [SCOOTER] });
   await openFrame();
   await photoShown(page);
   // One tab has no tab bar: waking shows it.
   await page.getByRole('button', { name: 'Show today' }).tap();
 
-  return page.locator('.tile').filter({ has: page.getByText('Doretta', { exact: true }) });
+  return page.locator('.tile').filter({ has: page.getByText('Scooter', { exact: true }) });
 };
 
 const homeCalls = (frame: FrameServer) =>
@@ -79,13 +79,13 @@ test('a docked vacuum offers its routines and runs one', async ({ page, frame, o
   const card = await showHome(page, frame, openFrame);
 
   await expect(card).toContainText('Docked, 100%');
-  await expect(card.locator('.card-control button')).toHaveText(['After Meals', 'Poopy Scoopy']);
+  await expect(card.locator('.card-control button')).toHaveText(['After Lunch', 'Feeding Area']);
 
-  await card.getByRole('button', { name: 'Poopy Scoopy' }).tap();
+  await card.getByRole('button', { name: 'Feeding Area' }).tap();
   await expect
     .poll(() => homeCalls(frame))
     .toEqual([
-      { entity: DORETTA.id, service: 'press', data: { part: 'button.doretta_poopy_scoopy' } },
+      { entity: SCOOTER.id, service: 'press', data: { part: 'button.scooter_feeding_area' } },
     ]);
 });
 
@@ -96,7 +96,7 @@ test('its screen cleans the rooms picked and sets its suction and mode', async (
 }) => {
   const card = await showHome(page, frame, openFrame);
 
-  await card.getByRole('button', { name: 'Doretta settings' }).tap();
+  await card.getByRole('button', { name: 'Scooter settings' }).tap();
 
   const suction = page.getByRole('group', { name: 'Suction' });
   const mode = page.getByRole('group', { name: 'Cleaning mode' });
@@ -134,12 +134,12 @@ test('its screen cleans the rooms picked and sets its suction and mode', async (
   await expect
     .poll(() => homeCalls(frame))
     .toEqual([
-      { entity: DORETTA.id, service: 'clean_area', data: { areas: ['kitchen', 'office'] } },
-      { entity: DORETTA.id, service: 'set_fan_speed', data: { mode: 'turbo' } },
+      { entity: SCOOTER.id, service: 'clean_area', data: { areas: ['kitchen', 'office'] } },
+      { entity: SCOOTER.id, service: 'set_fan_speed', data: { mode: 'turbo' } },
       {
-        entity: DORETTA.id,
+        entity: SCOOTER.id,
         service: 'select_option',
-        data: { part: 'select.doretta_cleaning_mode', mode: 'mop' },
+        data: { part: 'select.scooter_cleaning_mode', mode: 'mop' },
       },
     ]);
 });
@@ -157,16 +157,16 @@ test('its map draws the home and picks the rooms whose names are tapped', async 
         title: 'Home',
         areaChips: false,
         pages: [
-          { cards: [{ id: 'vac', kind: 'entity', entity: DORETTA.id, x: 0, y: 1, w: 5, h: 2 }] },
+          { cards: [{ id: 'vac', kind: 'entity', entity: SCOOTER.id, x: 0, y: 1, w: 5, h: 2 }] },
         ],
       },
     ],
   });
-  frame.push('home', { ...fixtureHome(), entities: [{ ...DORETTA, mapVersion: 'map-1' }] });
+  frame.push('home', { ...fixtureHome(), entities: [{ ...SCOOTER, mapVersion: 'map-1' }] });
   await openFrame();
   await photoShown(page);
   await page.getByRole('button', { name: 'Show today' }).tap();
-  await page.getByRole('button', { name: 'Doretta settings' }).tap();
+  await page.getByRole('button', { name: 'Scooter settings' }).tap();
 
   const map = page.locator('.vacuum-map');
 
@@ -184,7 +184,7 @@ test('its map draws the home and picks the rooms whose names are tapped', async 
   await expect
     .poll(() => homeCalls(frame))
     .toEqual([
-      { entity: DORETTA.id, service: 'clean_area', data: { areas: ['kitchen', 'office'] } },
+      { entity: SCOOTER.id, service: 'clean_area', data: { areas: ['kitchen', 'office'] } },
     ]);
 });
 
@@ -194,8 +194,8 @@ test('a drag on its map marks an area, and Clean this area cleans just that', as
   openFrame,
 }) => {
   await showHome(page, frame, openFrame);
-  frame.push('home', { ...fixtureHome(), entities: [{ ...DORETTA, mapVersion: 'map-1' }] });
-  await page.getByRole('button', { name: 'Doretta settings' }).tap();
+  frame.push('home', { ...fixtureHome(), entities: [{ ...SCOOTER, mapVersion: 'map-1' }] });
+  await page.getByRole('button', { name: 'Scooter settings' }).tap();
   await page.getByRole('button', { name: 'Draw an area' }).tap();
   await expect(page.getByText('Drag across the map to mark an area')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pick all' })).toHaveCount(0);
@@ -250,7 +250,7 @@ test('a card set to show its buttons starts, stops, docks and finds the robot', 
               {
                 id: 'vac',
                 kind: 'entity',
-                entity: DORETTA.id,
+                entity: SCOOTER.id,
                 x: 0,
                 y: 1,
                 w: 5,
@@ -263,12 +263,12 @@ test('a card set to show its buttons starts, stops, docks and finds the robot', 
       },
     ],
   });
-  frame.push('home', { ...fixtureHome(), entities: [DORETTA] });
+  frame.push('home', { ...fixtureHome(), entities: [SCOOTER] });
   await openFrame();
   await photoShown(page);
   await page.getByRole('button', { name: 'Show today' }).tap();
 
-  const card = page.locator('.tile').filter({ has: page.getByText('Doretta', { exact: true }) });
+  const card = page.locator('.tile').filter({ has: page.getByText('Scooter', { exact: true }) });
 
   await expect
     .poll(() =>
@@ -287,9 +287,9 @@ test('a card set to show its buttons starts, stops, docks and finds the robot', 
   await expect
     .poll(() => homeCalls(frame))
     .toEqual([
-      { entity: DORETTA.id, service: 'locate' },
-      { entity: DORETTA.id, service: 'start' },
-      { entity: DORETTA.id, service: 'stop' },
+      { entity: SCOOTER.id, service: 'locate' },
+      { entity: SCOOTER.id, service: 'start' },
+      { entity: SCOOTER.id, service: 'stop' },
     ]);
 });
 
@@ -302,7 +302,7 @@ test('while it cleans the card shows the robot at work, with Pause and Dock', as
 
   frame.push('home', {
     ...fixtureHome(),
-    entities: [{ ...DORETTA, state: 'cleaning', battery: 72 }],
+    entities: [{ ...SCOOTER, state: 'cleaning', battery: 72 }],
   });
 
   await expect(card).toContainText('Cleaning, 72%');
@@ -311,7 +311,7 @@ test('while it cleans the card shows the robot at work, with Pause and Dock', as
 
   await card.getByRole('button', { name: 'Pause' }).tap();
   await expect(card).toContainText('Paused, 72%');
-  await expect.poll(() => homeCalls(frame)).toEqual([{ entity: DORETTA.id, service: 'pause' }]);
+  await expect.poll(() => homeCalls(frame)).toEqual([{ entity: SCOOTER.id, service: 'pause' }]);
 });
 
 test("Upkeep opens the vacuum's parts, dock, errors, settings and history", async ({
@@ -321,7 +321,7 @@ test("Upkeep opens the vacuum's parts, dock, errors, settings and history", asyn
 }) => {
   const card = await showHome(page, frame, openFrame);
 
-  await card.getByRole('button', { name: 'Doretta settings' }).tap();
+  await card.getByRole('button', { name: 'Scooter settings' }).tap();
   await page.getByRole('button', { name: 'Upkeep' }).tap();
   await expect(page.getByText('Upkeep and history')).toBeVisible();
 
@@ -359,20 +359,20 @@ test("Upkeep opens the vacuum's parts, dock, errors, settings and history", asyn
     .poll(() => homeCalls(frame))
     .toEqual([
       {
-        entity: DORETTA.id,
+        entity: SCOOTER.id,
         service: 'turn_off',
-        data: { part: 'switch.doretta_do_not_disturb' },
+        data: { part: 'switch.scooter_do_not_disturb' },
       },
       {
-        entity: DORETTA.id,
+        entity: SCOOTER.id,
         service: 'set_value',
-        data: { part: 'number.doretta_volume', value: 30 },
+        data: { part: 'number.scooter_volume', value: 30 },
       },
     ]);
   await expect(page.locator('.upkeep-volume-value')).toHaveText('30');
 
   // Back to the vacuum, then Home.
-  await page.getByRole('button', { name: 'Back to Doretta' }).tap();
+  await page.getByRole('button', { name: 'Back to Scooter' }).tap();
   await expect(page.getByRole('button', { name: 'Upkeep' })).toBeVisible();
 });
 
@@ -381,8 +381,8 @@ test('a vacuum that reports nothing of its upkeep says so', async ({ page, frame
 
   const card = await showHome(page, frame, openFrame);
 
-  await card.getByRole('button', { name: 'Doretta settings' }).tap();
+  await card.getByRole('button', { name: 'Scooter settings' }).tap();
   await page.getByRole('button', { name: 'Upkeep' }).tap();
-  await expect(page.getByText("Doretta doesn't report its parts or history.")).toBeVisible();
+  await expect(page.getByText("Scooter doesn't report its parts or history.")).toBeVisible();
   await expect(page.getByRole('region', { name: 'Parts' })).toHaveCount(0);
 });

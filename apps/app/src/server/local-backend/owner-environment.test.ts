@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { loadOwnerEnvironment } from './owner-environment';
+import { loadOwnerEnvironment, shellProblem } from './owner-environment';
 
 const roots: string[] = [];
 
@@ -72,19 +72,24 @@ test("starts the account's login shell from SHELL when no shell is given", async
 });
 
 test('fails clearly without returning shell output for exit, malformed transfer, timeout and overflow', async () => {
-  for (const body of [
-    "console.error('private-secret'); process.exit(7);",
-    "fs.writeFileSync(3, 'HOME=private-secret');",
-    "fs.writeFileSync(3, 'HOME=x\\0PATH=relative\\0');",
-    'setInterval(() => {}, 1000);',
-    "fs.writeFileSync(3, 'private-secret'.repeat(1000));",
-  ]) {
+  for (const [body, problem] of [
+    ["console.error('private-secret'); process.exit(7);", 'failed'],
+    ["fs.writeFileSync(3, 'HOME=private-secret');", 'failed'],
+    ["fs.writeFileSync(3, 'HOME=x\\0PATH=relative\\0');", 'unusable'],
+    ['setInterval(() => {}, 1000);', 'timed out'],
+    ["fs.writeFileSync(3, 'private-secret'.repeat(1000));", 'too large'],
+  ] as const) {
     const f = await fixture(body);
+    const read = loadOwnerEnvironment({ ...f, timeoutMs: 200, maxBytes: 1024 });
 
-    await expect(loadOwnerEnvironment({ ...f, timeoutMs: 200, maxBytes: 1024 })).rejects.toThrow(
+    await expect(read).rejects.toThrow(
       'Owner shell environment could not be loaded. Check login shell configuration.',
     );
+    // The reason, for the log and Settings, never what the shell printed.
+    expect(shellProblem(await read.catch((error: unknown) => error))).toBe(problem);
   }
+
+  expect(shellProblem(new Error('anything else'))).toBe('failed');
 });
 
 test('starts with the owner environment before imports capture it, preserving the process and dependency store', async () => {

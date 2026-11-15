@@ -11,7 +11,7 @@ test.use(FRAME_SCREEN);
 
 const CARDS = [
   'cover.living_blinds',
-  'cover.pigs_desk',
+  'cover.study_desk',
   'cover.garage',
   'lock.front_door',
   'fan.bedroom',
@@ -78,7 +78,7 @@ test('only the covers, locks and fans that do more than their card have an arrow
 
   for (const [name, arrow] of [
     ['Living room blinds', 1],
-    ["Pig's Desk", 0],
+    ['Study Desk', 0],
     // A garage door's arrow opens its sheet, which asks before it moves.
     ['Garage door', 1],
     ['Front door', 1],

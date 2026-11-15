@@ -61,15 +61,15 @@ type Kind = {
 
 // A robot vacuum with two routines, which the fixture home doesn't have.
 const VACUUM: FrameEntity = {
-  id: 'vacuum.doretta',
+  id: 'vacuum.scooter',
   kind: 'vacuum',
-  name: 'Doretta',
+  name: 'Scooter',
   state: 'docked',
   sensitive: false,
   battery: 100,
   routines: [
-    { id: 'button.doretta_after_meals', name: 'After Meals', icon: 'utensils' },
-    { id: 'button.doretta_poopy_scoopy', name: 'Poopy Scoopy', icon: 'cat' },
+    { id: 'button.scooter_after_lunch', name: 'After Lunch', icon: 'utensils' },
+    { id: 'button.scooter_feeding_area', name: 'Feeding Area', icon: 'cat' },
   ],
 };
 
@@ -103,7 +103,7 @@ const KINDS: readonly Kind[] = [
   entity('sensor', 'sensor.living_temperature'),
   entity('binary-sensor', 'binary_sensor.back_door'),
   sheetKind('alarm', 'alarm.home'),
-  sheetKind('person', 'person.chad'),
+  sheetKind('person', 'person.resident'),
   { ...entity('vacuum', VACUUM.id), adds: VACUUM },
   {
     name: 'vacuum-buttons',
