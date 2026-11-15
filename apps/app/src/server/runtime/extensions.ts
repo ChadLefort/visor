@@ -1,6 +1,11 @@
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
+import {
+  createRegistry,
+  defineExtension,
+  type Extension,
+  type ToolRegistration,
+} from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
@@ -16,7 +21,7 @@ import { type LinkedReportTask } from '@/server/chats/linked-chats';
 import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
 import { type ChatPruner } from '@/server/chats/prune';
 import {
-  createStartChatTool,
+  createStartChatTools,
   type StartChat,
   type StartChatOn,
 } from '@/server/chats/start-chat-tool';
@@ -149,7 +154,9 @@ type ExtensionDependencies = {
 
 const workflowOf = (readSettings: ReadSettings) => async () => (await readSettings()).workflow;
 
-const createWorkflowExtension = (dependencies: ExtensionDependencies) =>
+type StartChatTools = ReturnType<typeof createStartChatTools>;
+
+const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat: StartChatTools) =>
   defineExtension({
     name: 'durable.workflow',
     tools: [
@@ -164,11 +171,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies) =>
       linkTool,
       createListAgentsTool(dependencies.readSettings),
       createDelegateTool(dependencies.readSettings),
-      createStartChatTool(
-        dependencies.startChat,
-        dependencies.startChatOn,
-        workflowOf(dependencies.readSettings),
-      ),
+      startChat.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
         workflowOf(dependencies.readSettings),
@@ -181,7 +184,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies) =>
     hooks: [suggestRepliesHook, repeatedBlocksHook],
   });
 
-const createExtensions = (dependencies: ExtensionDependencies) => {
+const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
   const { config, readSettings, desktopBrowsers, mcp, codeFinders, rules } = dependencies;
 
   return [
@@ -199,7 +202,7 @@ const createExtensions = (dependencies: ExtensionDependencies) => {
     dependencies.fast.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
-    createWorkflowExtension(dependencies),
+    createWorkflowExtension(dependencies, startChat),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createCronToolsExtension(dependencies.crons),
     createPlanningExtension(dependencies.planning),
@@ -250,6 +253,17 @@ const createExtensions = (dependencies: ExtensionDependencies) => {
   ];
 };
 
+// The extensions with one tool swapped for another of the same name.
+const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
+  extensions.map((extension) =>
+    extension.tools?.some((item) => item.name === tool.name)
+      ? {
+          ...extension,
+          tools: extension.tools.map((item) => (item.name === tool.name ? tool : item)),
+        }
+      : extension,
+  );
+
 type ToolServices = Pick<
   ExtensionDependencies,
   'desktopBrowsers' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
@@ -272,15 +286,27 @@ export const createToolRegistry = async (
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
   const codeFinders = createCodeFinders(codeFinderOptions);
   const services: ToolServices = { desktopBrowsers, mcp, codemodeSandbox, codeFinders };
-  const extensions = createExtensions({ ...dependencies, ...services });
+
+  const startChat = createStartChatTools(
+    dependencies.startChat,
+    dependencies.startChatOn,
+    workflowOf(readSettings),
+  );
+
+  const extensions = createExtensions({ ...dependencies, ...services }, startChat);
 
   // MCP tools live in their own extension, installed again as servers connect or Settings change.
   let disabledTools = (await readSettings()).disabledTools;
+  // Whether this instance is linked to another, so start_chat can hand chats to it.
+  let linked = false;
 
   const install = () =>
     installExtensions(
       registry,
-      [...extensions, mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode))],
+      [
+        ...(linked ? withTool(extensions, startChat.linked) : extensions),
+        mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode)),
+      ],
       disabledTools,
     );
 
@@ -295,6 +321,16 @@ export const createToolRegistry = async (
       disabledTools = settings.disabledTools;
       install();
       void mcp.sync(settings.disabledMcpServers);
+    },
+    /**
+     * Offers the hand-off to other instances from each conversation's next request on, once this
+     * instance is linked to another, and takes it away once it isn't.
+     */
+    applyLink: (next: boolean) => {
+      if (next === linked) return;
+
+      linked = next;
+      install();
     },
   };
 };

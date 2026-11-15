@@ -43,6 +43,8 @@ type ApplicationLinkInput = FeatureContext & {
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
   /** The to-dos and calendar events the group can sync. */
   records?: Parameters<typeof createLinkService>[0]['records'];
+  /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
+  onLinked?: (linked: boolean) => void;
 };
 
 // Undefined while a value is still the default, so a default nobody chose never wins over one set.
@@ -115,7 +117,11 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
         ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
       };
     },
-    setInstances: instanceList(input.settings),
+    // Every change to the group's members comes through here, leaving included.
+    setInstances: async (members) => {
+      input.onLinked?.(members.length > 0);
+      await instanceList(input.settings)(members);
+    },
     nowItems: input.nowItems,
     ...(input.frameChat ? { frameChat: input.frameChat } : {}),
     records: input.records,
@@ -125,6 +131,13 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
 
   return {
     ...link,
+    start: async () => {
+      await link.start();
+
+      const view = link.view();
+
+      input.onLinked?.(view.linked && view.members.some((member) => member.url !== view.self));
+    },
     /** Whether a request carries a linked instance's key, checked before its body is read. */
     fromLinkedInstance: (headers: Headers) => link.sender(headers) !== undefined,
   };

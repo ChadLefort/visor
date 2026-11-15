@@ -5,10 +5,16 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
 import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+} from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { offeredIn, parametersOf } from '@/server/runtime/model-request.fixture';
 import { BoardDoc, ItemDoc, requireItem } from '@/server/workflow/documents';
 import type { StoredItem } from '@/server/workflow/documents';
 
@@ -190,4 +196,44 @@ test("a chat a cron's or the heartbeat's chat starts is unattended too, and the 
   });
   expect(inheritedBy({ kind: 'chat' } as StoredItem)).toEqual({});
   expect(inheritedBy({ kind: 'chat', origin: 'discord' } as StoredItem)).toEqual({});
+});
+
+test('a conversation on an instance linked to no other hears nothing about instances', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-unlinked-'));
+  const { options, faux } = createFixtureModels();
+  const requests: ReturnType<typeof offeredIn>[] = [];
+
+  faux.setResponses(
+    Array.from({ length: 5 }, () => (transcript: { messages: Parameters<typeof offeredIn>[0] }) => {
+      requests.push(offeredIn(transcript.messages));
+
+      return fauxAssistantMessage('Noted.');
+    }),
+  );
+
+  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const app = await openFixtureApplication({ config, modelOptions: options });
+
+  cleanup.push(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const chat = await app.chats.createChat({ content: 'Hello', mode: 'folder' }, FIXTURE_OWNER);
+
+  await (await conversationOf(app, chat.key)).waitForIdle(BACKGROUND_CONTEXT);
+
+  const [request] = requests;
+
+  if (!request) throw new Error('The chat made no request.');
+
+  // Starting a chat here is offered, with nothing about handing one elsewhere.
+  expect(parametersOf(request.tools.get(TOOL_NAMES.start_chat)).sort()).toEqual([
+    'model',
+    'prompt',
+    'workspace',
+  ]);
+  expect(request.tools.has(TOOL_NAMES.nothing_to_add)).toBe(false);
+  expect(JSON.stringify([...request.tools.values()])).not.toMatch(/instance/i);
+  expect(request.prompt).not.toMatch(/instance/i);
 });

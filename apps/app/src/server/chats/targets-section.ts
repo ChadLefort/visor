@@ -29,7 +29,7 @@ const capped = (items: string[]) => {
  * conversation, as tool descriptions can't change.
  */
 export const targetsSection = (targets: Targets) =>
-  section('instances-and-models', async ({ agent }) => {
+  section('targets', async ({ agent }) => {
     const { instances, models } = await targets();
     const own = agent.model && `${agent.model.provider}/${agent.model.modelId}`;
 

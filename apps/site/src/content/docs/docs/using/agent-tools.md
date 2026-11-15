@@ -88,7 +88,7 @@ A refused call shows in the conversation like any failed one. When Visor refuses
 
 ## Chats on other instances
 
-`start_chat` takes an optional `instance`, a linked instance by name, and an optional `model`, as `provider/model` or `provider/model:level`. The owner's [`@` mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files) use the same format. An instance mention starts the chat as the message is sent, so agents use `start_chat` for requests in plain words.
+`start_chat` takes an optional `model`, as `provider/model` or `provider/model:level`. On an instance linked to at least one other, it also takes an optional `instance`, a linked instance by name. An instance that isn't linked tells its agents nothing about other instances. The owner's [`@` mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files) use the same format. An instance mention starts the chat as the message is sent, so agents use `start_chat` for requests in plain words.
 
 - Without `instance`, the chat starts here, on the chosen model.
 - With `instance`, Visor asks that instance over the link to start a chat there. When that instance has a project of the same repository, matched by its origin remote rather than its path, the chat works in that project. Otherwise it's a general chat. It gets the prompt, the model and the asking conversation's limits, so a ticket's rules and the sandbox carry over. Its first message links back to the conversation that asked. Without a model, it runs on that instance's own default. It refuses a model it can't use and says why in plain words.
