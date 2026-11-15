@@ -57,6 +57,7 @@ The terminal UI wears the theme you chose in Visor, custom themes included, and 
 | `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                |
 | `fresh`                                                      | Remove `node_modules` and build output, then reinstall        |
 | `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions      |
+| `licenses`                                                   | Print the licenses of the third-party code visor carries      |
 
 `visor gh` works in the current checkout's repository, or one you pick from your own. New worktrees go in a `<repo>.worktrees` folder beside the current repository unless you set `worktree` in the config, which `visor config` opens.
 

@@ -11,6 +11,7 @@ await runVisor({
   definition: async () => (await import('./definition')).definition,
   loadConfig,
   status: (_config, root) => ({ agentDirs: [], envFiles: rootEnvFiles(root) }),
+  commands: async () => ({ licenses: (await import('./licenses')).licensesCommand }),
   providers: {
     generic: async () =>
       (await import('@visor/cli-shared/managed/generic-provider')).genericProvider,

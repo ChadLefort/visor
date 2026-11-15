@@ -230,35 +230,10 @@ await build({
 
 await mkdir(join(project, STAGED.licenses), { recursive: true });
 
-const fonts = join(workspace, 'packages/ui/src/assets/fonts');
-
-// Each font sits beside its licence, so a new font brings its own.
-for (const name of (await readdir(fonts)).filter((file) => file.endsWith('.txt'))) {
-  await cp(join(fonts, name), join(project, STAGED.licenses, name));
-}
-
+// `bun run notices` writes every licence and notice the app carries, by platform, into this one file.
 await cp(
-  join(repository, 'node_modules/electrobun/LICENSE'),
-  join(project, STAGED.licenses, 'Electrobun-MIT.txt'),
-);
-
-// The device hub ships whole in node_modules, which keeps its notices; these make them easy to find.
-for (const [from, name] of [
-  ['LICENSE', 'ExpoDeviceHub-MIT.txt'],
-  ['vendor/serve-sim/LICENSE', 'ServeSim-Apache-2.0.txt'],
-  ['vendor/serve-sim/NOTICE', 'ServeSim-NOTICE.txt'],
-  ['vendor/serve-emu/LICENSE', 'ServeEmu-Apache-2.0.txt'],
-]) {
-  await cp(
-    join(repository, 'node_modules/expo-device-hub', from),
-    join(project, STAGED.licenses, name),
-  );
-}
-
-// Pi and Pi Durable's packages are MIT but ship without the license text, so the app carries it.
-await cp(
-  join(project, 'desktop/licenses/Pi-MIT.txt'),
-  join(project, STAGED.licenses, 'Pi-MIT.txt'),
+  join(project, 'desktop/licenses/THIRD-PARTY-NOTICES.md'),
+  join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
 );
 
 const runtimeRoots = await runtimePackages(repository, platform);
@@ -268,10 +243,6 @@ await mkdir(join(project, STAGED.bin), { recursive: true });
 
 if (mac) {
   await stageAgentDesktop(output);
-  await cp(
-    join(project, 'desktop/licenses/AgentDesktop-Apache-2.0.txt'),
-    join(project, STAGED.licenses, 'AgentDesktop-Apache-2.0.txt'),
-  );
 }
 
 const shipped = new Set(
