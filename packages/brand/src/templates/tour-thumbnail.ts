@@ -50,7 +50,7 @@ h1 {
 </style>
 </head>
 <body>
-<h1>One conversation<br>drives everything<span class="cursor"></span></h1>
+<h1>One conversation<br>per item<span class="cursor"></span></h1>
 </body>
 </html>
 `;
