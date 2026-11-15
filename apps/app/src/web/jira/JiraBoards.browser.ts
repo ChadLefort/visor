@@ -205,6 +205,50 @@ test.describe('the board picker with Vim on', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.jira-board-popover')).toHaveCount(0);
   });
+
+  // The mode's ring is drawn on Find a board, across the popover's top, so the field takes the
+  // popover's curve inside its border or the ring's square corners stick out of the round ones.
+  test('Find a board rings in the popover’s top corners and squares off at the boards', async ({
+    page,
+    openFixture,
+  }) => {
+    await openJira(page, openFixture, true);
+    await page.locator('.jira-board-chip').click();
+
+    const prompt = page.locator('.jira-board-dialog .picker-search');
+
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
+
+    const corners = await page.locator('.jira-board-popover').evaluate((popover) => {
+      const field = popover.querySelector('.picker-search');
+      const outer = getComputedStyle(popover);
+      const style = field && getComputedStyle(field);
+      const border = parseFloat(outer.borderTopWidth);
+      const inner = parseFloat(outer.borderTopLeftRadius) - border;
+
+      return {
+        inner: `${inner}px`,
+        // At the popover's edge, just inside its border.
+        touches:
+          field?.getBoundingClientRect().top === popover.getBoundingClientRect().top + border,
+        ring: style?.outlineStyle,
+        field: [
+          style?.borderTopLeftRadius,
+          style?.borderTopRightRadius,
+          style?.borderBottomRightRadius,
+          style?.borderBottomLeftRadius,
+        ],
+      };
+    });
+
+    expect(corners.inner).not.toBe('0px');
+    expect(corners).toEqual({
+      inner: corners.inner,
+      touches: true,
+      ring: 'solid',
+      field: [corners.inner, corners.inner, '0px', '0px'],
+    });
+  });
 });
 
 // Settings, Jira loads the mapping's styles, and they stay loaded when the board opens after it.

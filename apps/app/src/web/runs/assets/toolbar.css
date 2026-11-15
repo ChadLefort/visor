@@ -105,6 +105,12 @@
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
 }
+/* Across the top of a popover, the search meets its rounded corners. Its focus ring is drawn on the
+   field, so the field takes the popover's curve inside its 1px border, and stays square where it
+   meets the list. A phone's sheet has its heading above, so the search there is no edge. */
+.run-actions-popover > .picker-dialog > .picker-search:first-child {
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+}
 .picker-search input {
   flex: 1;
   min-width: 0;
