@@ -11,7 +11,7 @@ import '@visor/ui/assets/styles/components.css';
 import { RunHeader, RunTitle } from './RunHeader';
 
 /** A chat GLaDOS asked for, with a long title of its own. */
-export const linkedChat: Ticket = {
+const linkedChat: Ticket = {
   ...generalTicket,
   key: 'chat-release',
   kind: 'chat',

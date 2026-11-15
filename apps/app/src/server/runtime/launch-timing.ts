@@ -15,7 +15,7 @@ const logger = getLogger(['visor', 'runtime']);
  * What the desktop launcher does before its window shows the app. Several run side by side, so
  * each is the time since the launcher started when it ended, not since the step before.
  */
-export const LAUNCH_STEPS = [
+const LAUNCH_STEPS = [
   'app code',
   'window setup',
   'native code',
@@ -37,7 +37,7 @@ const Milliseconds = z.number().min(0).max(10_000_000);
  * Where the backend's environment came from: the copy the last launch kept, with the login shell
  * read behind it, or the login shell itself. Names and short codes only, never a value.
  */
-export const LaunchEnvironmentSchema = z.strictObject({
+const LaunchEnvironmentSchema = z.strictObject({
   from: z.enum(['last launch', 'login shell']),
   /** How the login shell, read behind the backend, differs from the copy it started with. */
   changes: z.optional(EnvironmentChangesSchema),

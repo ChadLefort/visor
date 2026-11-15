@@ -68,7 +68,7 @@ export const frameView: FrameSettingsView = {
   },
 };
 
-export const frameCatalog: FrameEntityCatalog = {
+const frameCatalog: FrameEntityCatalog = {
   connected: true,
   areas: [
     { id: 'home', name: 'Home' },
@@ -289,7 +289,7 @@ const servers: FrameServers = {
  * rename, revoke and setup with that error.
  */
 /** A signing certificate's SHA-256, the frame's and the APK's alike unless a test says otherwise. */
-export const frameSigner = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
+const frameSigner = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
 
 /** The frame app's APK the fake Visor holds once one is uploaded: newer than the frame's build. */
 export const frameApp: FrameApp = {

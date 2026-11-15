@@ -47,5 +47,3 @@ export const createLaunchClock = (started = launchStart(), now = () => Date.now(
     }),
   };
 };
-
-export type LaunchClock = ReturnType<typeof createLaunchClock>;

@@ -29,7 +29,7 @@ export const record = (value: unknown): Record<string, unknown> =>
 
 export const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
-export const websocketUrl = (url: string) => {
+const websocketUrl = (url: string) => {
   const address = new URL('/api/websocket', url);
 
   address.protocol = address.protocol === 'https:' ? 'wss:' : 'ws:';

@@ -20,7 +20,7 @@ import './assets/github.css';
 import './assets/skeletons.css';
 
 /** The state pill's outline, quiet, at the size an open pull request's menu has. */
-export const StatusPillBone: FC = () => (
+const StatusPillBone: FC = () => (
   <span className="pull-state-pill pull-state-button pill-bone" aria-hidden="true">
     <Bone width={16} height={16} className="bone-round" />
     <TextBone text="Open" />

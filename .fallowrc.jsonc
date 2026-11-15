@@ -35,11 +35,27 @@
     // Tests run these in a Bun process of their own, by path.
     "apps/app/desktop/backend-smoke.fixture.ts",
     "apps/app/src/build/bench/cli.fixture.ts",
+    "apps/cli/src/containers-driver.fixture.tsx",
+    "apps/cli/src/shell-driver.fixture.tsx",
+    "packages/cli-shared/src/cli/visor.fixture.ts",
+    "packages/testing/src/owner-cli.fixture.ts",
+    // The CLI's build test compiles and bundles these by path.
+    "apps/cli/tooling/progress-bar.fixture.tsx",
+    "apps/cli/tooling/shared-react.fixture.ts",
+    // The end-to-end demo preloads it, the site's screenshots run the frame's, and the Android
+    // tests run the fake Visor, each by path.
+    "packages/testing/src/isolation-preload.ts",
+    "apps/frame/shots.ts",
+    "apps/frame/android/tools/fake-visor.fixture.ts",
     // Playwright's config runs these global setups, and the first loads a page's own plugins by path.
     "packages/testing/src/browser-setup.fixture.ts",
     "apps/site/src/browser-setup.ts",
     "apps/frame/browser-setup.ts",
     "**/*.plugins.fixture.ts",
+    // Playwright's tests: Fallow's plugin reads playwright.config.ts's testDir but not its
+    // testMatch, and not the end-to-end config at all.
+    "**/*.browser.ts",
+    "apps/app/e2e/**/*.{e2e,visual}.ts",
   ],
   // What visors built outside this repository import, which packages/cli-shared/README.md calls their
   // public surface: kept whether or not anything here still uses it, and
@@ -285,6 +301,9 @@
   "rules": {
     // tooling/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.
     "boundary-violation": "off",
+    // No rule packs: the lint lanes and tooling/package-boundaries.ts hold the banned imports and
+    // calls, so Fallow's policy check has nothing to run.
+    "policy-violation": "off",
   },
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.

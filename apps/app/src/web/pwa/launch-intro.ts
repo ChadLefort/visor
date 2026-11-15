@@ -6,7 +6,7 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 // shows whole from the first frame, and the eye lights and scans.
 // Fine enough to land on every step of the eye's look.
 const SAMPLE_MS = 5;
-export const FADE_MS = 200;
+const FADE_MS = 200;
 
 const frames = Array.from({ length: Math.floor(INTRO_MS / SAMPLE_MS) + 1 }, (_, step) => ({
   at: ((step * SAMPLE_MS) / INTRO_MS) * 100,

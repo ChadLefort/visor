@@ -94,10 +94,7 @@ const parseStored = (stored: unknown): FrameSettings => {
 };
 
 /** Applies an update: what it leaves out keeps its value, `source: null` clears the source. */
-export const applyFrameSettings = (
-  current: FrameSettings,
-  update: FrameSettingsUpdate,
-): FrameSettings => {
+const applyFrameSettings = (current: FrameSettings, update: FrameSettingsUpdate): FrameSettings => {
   const source = update.source === undefined ? current.source : (update.source ?? undefined);
 
   return {
@@ -111,11 +108,7 @@ export const applyFrameSettings = (
 };
 
 /** The layout with each of a camera's cards ringing or not; ringing is the default, so unset. */
-export const withCameraRing = (
-  layout: FrameLayout,
-  camera: string,
-  ring: boolean,
-): FrameLayout => ({
+const withCameraRing = (layout: FrameLayout, camera: string, ring: boolean): FrameLayout => ({
   ...layout,
   tabs: layout.tabs.map((tab) => ({
     ...tab,

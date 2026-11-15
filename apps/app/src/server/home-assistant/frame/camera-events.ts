@@ -342,5 +342,3 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
     },
   };
 };
-
-export type CameraEvents = ReturnType<typeof createCameraEvents>;

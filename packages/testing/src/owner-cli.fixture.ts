@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file -- Run with bun test by isolation.test.ts, through the preload.
 import { expect, test } from 'bun:test';
 
 test('sees none of the owner visor variables its parent had', () => {

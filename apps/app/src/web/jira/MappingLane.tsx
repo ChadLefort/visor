@@ -27,14 +27,14 @@ const isMapping = (key: unknown): key is JiraMapping =>
   JIRA_MAPPINGS.some((place) => place === key);
 
 /** A place's mark: its stage's dot, or a hollow one for Ignored. */
-export const PlaceMark: FC<{ place: JiraMapping }> = ({ place }) =>
+const PlaceMark: FC<{ place: JiraMapping }> = ({ place }) =>
   place === 'ignore' ? (
     <span className="status-label-dot jira-ignored-dot" aria-hidden="true" />
   ) : (
     <StatusMark stage={place} />
   );
 
-export const OptionalTag: FC = () => <span className="jira-optional">Optional</span>;
+const OptionalTag: FC = () => <span className="jira-optional">Optional</span>;
 
 type MoveMenuProps = {
   card: MappingCard;

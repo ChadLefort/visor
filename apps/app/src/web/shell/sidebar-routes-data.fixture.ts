@@ -195,7 +195,7 @@ export const expectedRows = [
 ];
 
 /** Two coloured projects, one with two chats running, for Working and the Projects banners. */
-export const sidebarWorkingProjects: Required<Pick<Dashboard, 'projects' | 'chats'>> = {
+const sidebarWorkingProjects: Required<Pick<Dashboard, 'projects' | 'chats'>> = {
   projects: [
     { path: '/fixture/bookshop', name: 'bookshop', color: 'blue', icon: 'code' },
     { path: '/fixture/scripts', name: 'scripts', color: 'orange', icon: 'terminal' },
@@ -258,7 +258,7 @@ const LONG = 'a long run of words that keeps going well past the width of any ph
  * Every kind of sidebar row at its widest: projects with a very long name and with 0, 1 and 12
  * chats running, pinned rows, a Needs you row with a long key, and long snoozed and archived rows.
  */
-export const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> = {
+const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> = {
   projects: [
     {
       path: '/fixture/marmalade',
@@ -303,14 +303,14 @@ export const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pi
 };
 
 /** The crowded page's archived chat, which the archived list serves rather than the dashboard. */
-export const sidebarCrowdedArchived = crowdedChat({
+const sidebarCrowdedArchived = crowdedChat({
   key: 'chat-crowded-archived',
   summary: `Archived answer about ${LONG}`,
   archivedAt: '2026-01-02T00:00:00.000Z',
 });
 
 /** A Jira ticket waiting on approval, with a long project key and a long title. */
-export const sidebarCrowdedTicket: Ticket = {
+const sidebarCrowdedTicket: Ticket = {
   ...generalTicket,
   key: 'MARMALADEX-12345',
   source: 'jira',

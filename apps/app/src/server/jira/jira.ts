@@ -88,7 +88,7 @@ const isPartOrContainer = (issuetype: unknown) => {
 const heldBack = new WeakSet<CreateTicket>();
 
 /** Whether the Jira watcher starts this ticket by itself; sub-tasks and epics start only by hand. */
-export const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
+const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
 
 export const parseJiraIssues = (raw: string): CreateTicket[] => {
   const value: unknown = JSON.parse(raw);

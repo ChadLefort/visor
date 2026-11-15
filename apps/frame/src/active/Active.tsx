@@ -17,7 +17,6 @@ import { cardAreas, useLayout } from '../data/layout';
 import { NOTICE_MS, store, useFrame } from '../data/store';
 import { HomeDetail } from '../home/HomeDetail';
 import { HomeSheet } from '../home/HomeSheet';
-import { loadQuick } from '../lazy';
 import { useMinute } from '../time/clock';
 import { clockText, dateText } from '../time/format';
 import { ItemModal } from '../today/ItemModal';
@@ -41,6 +40,9 @@ export { Widgets } from '../idle/Widgets';
 
 // And so do the voice screens, whose docked panel draws as those cards' panels do.
 export { VoiceOverlay } from '../voice/VoiceOverlay';
+
+/** The quick controls' sheet, from the dashboard's header. */
+const loadQuick = () => import('../quick/QuickControls');
 
 const HeaderClock = () => {
   const minute = useMinute();

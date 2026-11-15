@@ -33,7 +33,7 @@ export const workflowDraft = (workflow: WorkflowConfig): WorkflowDraft => ({
 });
 
 /** The draft in the shape a workflow file and the setting have, whether or not it's valid yet. */
-export const workflowValue = (draft: WorkflowDraft) => ({
+const workflowValue = (draft: WorkflowDraft) => ({
   stages: draft.stages.map(({ commands, ...stage }) => ({ ...stage, commands: lines(commands) })),
   jira: { moveTo: [...draft.moveTo] },
   pullRequests: { draft: draft.draft },

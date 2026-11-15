@@ -680,7 +680,7 @@ export const fixtureMediaQueue = (): FrameMediaQueue => ({
  * The default layout as Visor sends it once the fixture's entities are pinned: Home holds them as
  * cards four cells by two, a thermostat or speaker twice as wide.
  */
-export const fixtureHomeLayout = (): FrameLayout => {
+const fixtureHomeLayout = (): FrameLayout => {
   const entities = fixtureHome().entities;
 
   const wide = new Set(
@@ -833,7 +833,7 @@ export const fixtureServer = (
 };
 
 /** Beszel's five homelab systems and their busiest containers, as Visor's `servers` section sends them. */
-export const fixtureServers = (now = Date.now()): FrameServers => ({
+const fixtureServers = (now = Date.now()): FrameServers => ({
   connected: true,
   systems: (
     [

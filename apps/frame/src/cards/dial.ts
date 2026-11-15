@@ -44,7 +44,7 @@ export const dialPaths = (target: number, range: { min: number; max: number }, m
 const MARGIN = 8;
 
 /** A card's size in px on the 1280 by 800 frame, from its cells, at the owner's scale. */
-export const cardPixels = (size: CardSize, scale: number) => {
+const cardPixels = (size: CardSize, scale: number) => {
   const box = cardBox(size);
 
   return {
@@ -57,7 +57,7 @@ export const cardPixels = (size: CardSize, scale: number) => {
  * The dial card's parts, in px at scale 1, as `cards.css` draws them: its padding, the title, the
  * modes row and the footer, each with the space above it, and the steps' buttons and gaps.
  */
-export const DIAL_PARTS = {
+const DIAL_PARTS = {
   padTop: 14,
   padSide: 18,
   padBottom: 12,
@@ -71,7 +71,7 @@ export const DIAL_PARTS = {
 } as const;
 
 /** The dial's box is this tall for its width, from its view box. */
-export const DIAL_RATIO = DIAL.height / DIAL.width;
+const DIAL_RATIO = DIAL.height / DIAL.width;
 
 // The open gap at the bottom runs between the arc's round ends, as a share of the diameter.
 const GAP_WIDTH = (2 * DIAL.r * Math.SQRT1_2 - 12) / DIAL.width;

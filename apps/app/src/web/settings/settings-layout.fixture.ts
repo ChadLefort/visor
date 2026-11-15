@@ -141,7 +141,7 @@ export const rememberCounts = (page: Page, counts: Record<string, number>) =>
   );
 
 /** The nav, the section's heading and its body's blocks, and any `more`, each box to the pixel. */
-export const sectionBoxes = (page: Page, more: readonly string[] = []) =>
+const sectionBoxes = (page: Page, more: readonly string[] = []) =>
   page.evaluate(
     (selectors) =>
       Object.fromEntries(

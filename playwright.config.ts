@@ -14,7 +14,8 @@ const agentFiles = new RegExp(`^${RegExp.escape(resolve('.claude'))}/`);
 
 export default defineConfig({
   ...shared,
-  testDir: '.',
+  // Tests are found from this folder, Playwright's default testDir. Naming it makes Fallow count
+  // every file under it as a test, which hides unused files and exports.
   testMatch: '**/*.browser.ts',
   testIgnore: ['**/node_modules/**', agentFiles, '.cache/**', '**/dist/**'],
   // The fixture pages and the site, built once a run for every worker before any test runs.

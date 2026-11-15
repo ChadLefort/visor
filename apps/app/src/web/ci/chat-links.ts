@@ -13,7 +13,7 @@ import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticCha
 import { ticketPulls } from './pulls';
 
 /** A chat's Jira ticket or one of its pull requests, linked or taken off. */
-export const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
+const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('ticket'),
     key: z.string(),

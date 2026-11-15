@@ -1,5 +1,5 @@
 /** The frame's screen: every layout is drawn for 1280 by 800. */
-export const STAGE = { width: 1280, height: 800 } as const;
+const STAGE = { width: 1280, height: 800 } as const;
 
 const KIOSK_KEY = 'visor-frame-kiosk';
 

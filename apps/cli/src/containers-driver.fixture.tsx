@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file -- Launched with Bun by dev-containers-render.test.ts to load OpenTUI's native renderer.
 // Usage: bun driver.tsx '<json script>' — prints one JSON line with the frames it captured and the
 // managed commands the view ran, which fixture runners answer so no Docker is involved.
 

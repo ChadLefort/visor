@@ -6,7 +6,7 @@ const event = (name: string, data: unknown) =>
   encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 
 // H.264 alone, as Nest answers.
-export const FAKE_ANSWER =
+const FAKE_ANSWER =
   'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nm=video 9 UDP/TLS/RTP/SAVPF 100\r\na=rtpmap:100 H264/90000\r\na=rtcp-fb:100 transport-cc\r\n';
 
 type Session = { id: string; camera: string; closed: boolean; candidates: number };

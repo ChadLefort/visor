@@ -10,15 +10,10 @@ import { vacuumStatus } from './vacuum';
 /** Entities a tap turns on and off. */
 export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
 
-export const isOn = (entity: FrameEntity) => entity.state === 'on';
+const isOn = (entity: FrameEntity) => entity.state === 'on';
 
 export const unavailable = (entity: FrameEntity) =>
   entity.state === 'unavailable' || entity.state === 'unknown';
-
-const hex = (value: number) =>
-  Math.max(0, Math.min(255, Math.round(value)))
-    .toString(16)
-    .padStart(2, '0');
 
 /** `#rrggbb` at `alpha`, as rgba(), which the frame's WebView draws where it won't 8-digit hex. */
 export const tint = (color: string, alpha: number) => {
@@ -26,10 +21,6 @@ export const tint = (color: string, alpha: number) => {
 
   return `rgba(${channels.join(', ')}, ${alpha})`;
 };
-
-/** `#rrggbb` taken toward black, for text that reads on a light's own color. */
-export const shade = (color: string, share: number) =>
-  `#${[1, 3, 5].map((start) => hex(Number.parseInt(color.slice(start, start + 2), 16) * share)).join('')}`;
 
 /** A tile's second line: "On, 80%", "Locked", "Heating to 70°, 68° now". */
 export const stateText = (entity: FrameEntity) => {

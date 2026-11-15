@@ -493,7 +493,7 @@ const HOME_TAB: FrameScreen = {
 };
 
 /** The Enrichment Center's screens: Today as a new frame has it, Home, Weather and Servers. */
-export const shotLayout = (): FrameLayout => {
+const shotLayout = (): FrameLayout => {
   const [today, , weather] = DEFAULT_FRAME_LAYOUT.tabs;
 
   return {
@@ -687,7 +687,7 @@ const testChamber = (portals: boolean, cube = { y: 700, scale: 0.42 }) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#d6dbe0"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop offset="0" stop-color="#a7aeb6"/><stop offset="1" stop-color="#6c747d"/></linearGradient><linearGradient id="ceiling" x2="0" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset="1" stop-color="#5a6169"/></linearGradient><radialGradient id="light" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>${CUBE_FACE}</defs>${ceiling()}${backWall()}${floor()}${sideWall(false)}${sideWall(true)}${portals ? `${portal(165, '#2f9bff', 25)}${portal(1115, '#ff8a1f', -25)}` : ''}<ellipse cx="640" cy="${cube.y}" rx="${360 * cube.scale}" ry="${62 * cube.scale}" fill="#000" opacity=".3"/><g transform="translate(640 ${cube.y}) scale(${cube.scale}) translate(-640 -630)">${CUBE}</g><rect width="1280" height="800" fill="url(#light)"/></svg>`;
 
 /** The album, in its order, opening on the cake. */
-export const SHOT_PHOTOS = ['cake', 'test-chamber', 'companion-cube'];
+const SHOT_PHOTOS = ['cake', 'test-chamber', 'companion-cube'];
 
 const ALBUM: Record<string, () => string> = {
   cake,

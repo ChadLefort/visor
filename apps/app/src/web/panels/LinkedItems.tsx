@@ -42,7 +42,7 @@ const linkedThrough = (item: Ticket, target: LinkTarget) => {
   return item.linkedTicket?.key === target.key ? 'link' : undefined;
 };
 
-export const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
+const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
   conversationsOf(dashboard).filter((item) => linkedThrough(item, target));
 
 /**

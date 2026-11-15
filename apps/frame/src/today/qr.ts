@@ -31,7 +31,7 @@ const LEVEL_M = 0;
 const MAX_VERSION = 40;
 
 /** UTF-8, a lone surrogate as U+FFFD, as both frames write it. */
-export const utf8 = (text: string) => {
+const utf8 = (text: string) => {
   const bytes: number[] = [];
 
   for (let at = 0; at < text.length; at++) {
@@ -79,7 +79,7 @@ const blocksOf = (version: number) => BLOCKS[version - 1] ?? 1;
 const eccOf = (version: number) => ECC_PER_BLOCK[version - 1] ?? 0;
 
 /** The data codewords a version holds at level M. */
-export const dataCodewords = (version: number) =>
+const dataCodewords = (version: number) =>
   Math.floor(rawModules(version) / 8) - eccOf(version) * blocksOf(version);
 
 const countBits = (version: number) => (version < 10 ? 8 : 16);
@@ -183,7 +183,7 @@ const dataOf = (bytes: readonly number[], version: number) => {
 };
 
 /** The data split into blocks, each with its error correction, interleaved as they're placed. */
-export const interleave = (data: readonly number[], version: number) => {
+const interleave = (data: readonly number[], version: number) => {
   const count = blocksOf(version);
   const ecc = eccOf(version);
   const raw = Math.floor(rawModules(version) / 8);
@@ -464,7 +464,7 @@ const penaltyOf = (grid: Grid) => {
 };
 
 /** The smallest version that holds `count` bytes, or undefined past version 40. */
-export const versionFor = (count: number) => {
+const versionFor = (count: number) => {
   for (let version = 1; version <= MAX_VERSION; version++)
     if (byteCapacity(version) >= count) return version;
 

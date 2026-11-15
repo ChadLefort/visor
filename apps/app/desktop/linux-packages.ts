@@ -45,7 +45,7 @@ const DEPENDS: Record<Packager, string[]> = {
   ],
 };
 
-export const LINUX_PACKAGE = 'visor-desktop';
+const LINUX_PACKAGE = 'visor-desktop';
 
 const desktopEntry = (title: string, name: string) => `[Desktop Entry]
 Type=Application

@@ -111,7 +111,8 @@ export const localDateKey = (date: Date) =>
     .map((part, index) => String(part).padStart(index ? 2 : 4, '0'))
     .join('-');
 
-const fromKey = (key: string) => {
+/** A local `YYYY-MM-DD` date as that day's local midnight. */
+export const fromKey = (key: string) => {
   const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
 
   return new Date(year, month - 1, day);

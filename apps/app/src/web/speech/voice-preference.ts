@@ -5,10 +5,7 @@ import { choose, preferences } from '@/web/preferences/store';
 
 import { useSpeechReady } from './hooks';
 
-/** What `/voice` last chose for one conversation, if it ever ran here. */
-export const voiceChoice = (key: string): boolean | undefined => preferences.getState().voices[key];
-
-export const setVoiceChoice = (key: string, enabled: boolean) => choose('voices', key, enabled);
+const setVoiceChoice = (key: string, enabled: boolean) => choose('voices', key, enabled);
 
 /**
  * Visor's voice in one conversation: what `/voice` chose here, or else the Bot, Voice setting, which

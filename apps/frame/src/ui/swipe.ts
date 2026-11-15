@@ -1,5 +1,5 @@
 /** How far a finger travels sideways, in CSS pixels, before it counts as a swipe. */
-export const SWIPE_PX = 60;
+const SWIPE_PX = 60;
 
 /**
  * Where a finger's travel points as a swipe: 1 for the next (moved left), -1 for the previous

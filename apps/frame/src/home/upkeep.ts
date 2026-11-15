@@ -12,7 +12,7 @@ export const fetchVacuumUpkeep = (id: string, signal: AbortSignal): Promise<Fram
   read(framePath('vacuumUpkeep', { id }), FrameVacuumUpkeepSchema, signal);
 
 /** At or under this much of its life left, a part says it's due. */
-export const DUE_PERCENT = 15;
+const DUE_PERCENT = 15;
 
 /** Whether a part is due a clean or a new one. */
 export const partDue = (part: FrameVacuumPart) =>

@@ -11,7 +11,7 @@ import { FACES_FILE } from './faces';
 const logger = getLogger(['visor', 'immich', 'photos']);
 
 /** The frame's screen is 1280 by 800, so a photo fits inside it and is never enlarged. */
-export const PHOTO_BOX = { width: 1280, height: 800 } as const;
+const PHOTO_BOX = { width: 1280, height: 800 } as const;
 const SIZE = `${PHOTO_BOX.width}x${PHOTO_BOX.height}`;
 const QUALITY = 80;
 const MAX_PIXELS = 64_000_000;
@@ -27,7 +27,7 @@ const SUFFIX = `-${SIZE}.jpg`;
 const fileName = (assetId: string) => `${assetId}${SUFFIX}`;
 
 /** A preview shrunk to fit inside the frame's screen as a JPEG; smaller photos keep their size. */
-export const framePhoto = (preview: Uint8Array) =>
+const framePhoto = (preview: Uint8Array) =>
   new Bun.Image(preview, { maxPixels: MAX_PIXELS })
     .resize(PHOTO_BOX.width, PHOTO_BOX.height, { fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: QUALITY })

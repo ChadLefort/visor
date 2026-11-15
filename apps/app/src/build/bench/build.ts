@@ -3,36 +3,15 @@ import { join, resolve } from 'node:path';
 import * as z from 'zod/mini';
 
 import { measured, type Metric } from './metrics';
-import { ownChild } from './process';
+import { runChild } from './process';
 
 export const root = resolve(import.meta.dir, '../../..');
 /** Git-ignored, so a bench never leaves output in tracked paths or the checkout's own dist. */
 export const BUILD = join(root, 'perf/build');
 export const VISOR = join(BUILD, 'visor');
 
-const run = async (command: string[], env: Record<string, string | undefined> = process.env) => {
-  const child = Bun.spawn(command, {
-    cwd: root,
-    env,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    detached: true,
-  });
-
-  const stop = ownChild(child);
-
-  try {
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    if (code !== 0) throw new Error(`${command.join(' ')} failed:\n${stdout}${stderr}`);
-  } finally {
-    await stop();
-  }
-};
+const run = (command: string[], env: Record<string, string | undefined> = process.env) =>
+  runChild(command.join(' '), command, { cwd: root, env });
 
 /**
  * The environment visor's build runs in: the bench's, without the owner's own visor. With

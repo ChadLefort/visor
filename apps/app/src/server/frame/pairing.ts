@@ -30,7 +30,7 @@ export type FrameLan = { url: string; fingerprint: string };
 const SEEN_EVERY = 60 * 60_000;
 
 /** The kiosk app's adb-only setup entry, which takes the setup code as `--es setup`. */
-export const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
+const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
 
 /** A frame's cookie value: 32 random bytes, base64url. */
 export const FRAME_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -60,10 +60,9 @@ const invalidCode = () =>
   new WorkflowControlError('invalid-request', 'This setup code is invalid, used or expired.');
 
 /** The kiosk's fingerprint form: SHA-256 as lowercase hex without separators. */
-export const plainFingerprint = (fingerprint: string) =>
-  fingerprint.replaceAll(':', '').toLowerCase();
+const plainFingerprint = (fingerprint: string) => fingerprint.replaceAll(':', '').toLowerCase();
 
-export const encodeFrameSetup = (setup: FrameSetup) =>
+const encodeFrameSetup = (setup: FrameSetup) =>
   Buffer.from(JSON.stringify(setup)).toString('base64url');
 
 type Device = State['devices'][number];
@@ -277,5 +276,3 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
     },
   };
 };
-
-export type FramePairings = ReturnType<typeof createFramePairings>;

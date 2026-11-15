@@ -1,4 +1,4 @@
-import { decodePng, type Pixels } from './png';
+import { decodePng, type Rgba } from '@/server/images/png';
 
 /** The long side a photo is shrunk to before its subject is looked for. */
 const SIDE = 64;
@@ -27,7 +27,7 @@ const FULL = { difference: 120, sharp: 0.25, vivid: 0.4 };
  * At most this spread counts as one subject. Spread is the weight's standard deviation along the
  * wider of the two sides, against that of weight spread evenly over the whole picture.
  */
-export const SUBJECT_SPREAD = 0.75;
+const SUBJECT_SPREAD = 0.75;
 
 // A uniform spread over 0 to 1 has this standard deviation.
 const EVEN = Math.sqrt(1 / 12);
@@ -45,14 +45,14 @@ const median = (values: number[]) => rank(values, 0.5);
 const scaled = (values: Float32Array, full: number) =>
   values.map((value) => Math.min(value / full, 1));
 
-const colorAt = ({ rgb }: Pixels, at: number): Color => [
-  rgb[at * 3],
-  rgb[at * 3 + 1],
-  rgb[at * 3 + 2],
+const colorAt = ({ pixels }: Rgba, at: number): Color => [
+  pixels[at * 4],
+  pixels[at * 4 + 1],
+  pixels[at * 4 + 2],
 ];
 
 // The pixels of the picture's border, a ring `BORDER` of its short side wide.
-const ringOf = ({ width, height }: Pixels) => {
+const ringOf = ({ width, height }: Rgba) => {
   const ring = Math.max(1, Math.round(Math.min(width, height) * BORDER));
 
   const inside = (x: number, y: number) =>
@@ -68,11 +68,11 @@ const ringOf = ({ width, height }: Pixels) => {
  * border has, so both stripes of a striped sofa count, and a tail reaching the edge doesn't. The
  * border's median when no color is that common.
  */
-const backgroundColors = (pixels: Pixels, ring: number[]): Color[] => {
+const backgroundColors = (image: Rgba, ring: number[]): Color[] => {
   const bins = new Map<number, { count: number; sum: Color }>();
 
   for (const at of ring) {
-    const color = colorAt(pixels, at);
+    const color = colorAt(image, at);
     const key = ((color[0] >> 5) << 6) | ((color[1] >> 5) << 3) | (color[2] >> 5);
     const bin = bins.get(key) ?? { count: 0, sum: [0, 0, 0] };
 
@@ -87,7 +87,7 @@ const backgroundColors = (pixels: Pixels, ring: number[]): Color[] => {
 
   if (common.length) return common;
 
-  const channel = (index: number) => median(ring.map((at) => pixels.rgb[at * 3 + index]));
+  const channel = (index: number) => median(ring.map((at) => image.pixels[at * 4 + index]));
 
   return [[channel(0), channel(1), channel(2)]];
 };
@@ -118,15 +118,15 @@ const distance = (color: Color, background: Color[]) => {
 };
 
 // Each pixel's lightness, saturation and how sharply its lightness changes, from 0 to 1.
-const tones = (pixels: Pixels) => {
-  const { width, height } = pixels;
+const tones = (image: Rgba) => {
+  const { width, height } = image;
   const count = width * height;
   const lightness = new Float32Array(count);
   const saturation = new Float32Array(count);
   const edges = new Float32Array(count);
 
   for (let at = 0; at < count; at++) {
-    const [red, green, blue] = colorAt(pixels, at);
+    const [red, green, blue] = colorAt(image, at);
     const most = Math.max(red, green, blue);
 
     lightness[at] = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
@@ -171,11 +171,11 @@ const eroded = (values: Float32Array, width: number) => {
 // Three cues to where a subject is, each scaled 0 to 1 and each measured against the border: how
 // far each pixel's color is from the background's, and how much sharper and more saturated it is
 // than most of the border.
-const cues = (pixels: Pixels) => {
-  const count = pixels.width * pixels.height;
-  const ring = ringOf(pixels);
-  const background = backgroundColors(pixels, ring);
-  const { saturation, edges } = tones(pixels);
+const cues = (image: Rgba) => {
+  const count = image.width * image.height;
+  const ring = ringOf(image);
+  const background = backgroundColors(image, ring);
+  const { saturation, edges } = tones(image);
 
   const usualSaturation = rank(
     ring.map((at) => saturation[at]),
@@ -192,7 +192,7 @@ const cues = (pixels: Pixels) => {
   const vivid = new Float32Array(count);
 
   for (let at = 0; at < count; at++) {
-    const [red, green, blue] = colorAt(pixels, at);
+    const [red, green, blue] = colorAt(image, at);
 
     difference[at] = distance([red, green, blue], background);
     sharp[at] = Math.max(0, edges[at] - usualEdge);
@@ -200,7 +200,7 @@ const cues = (pixels: Pixels) => {
   }
 
   return {
-    difference: scaled(eroded(difference, pixels.width), FULL.difference),
+    difference: scaled(eroded(difference, image.width), FULL.difference),
     sharp: scaled(sharp, FULL.sharp),
     vivid: scaled(vivid, FULL.vivid),
   };
@@ -213,9 +213,9 @@ const cues = (pixels: Pixels) => {
  * when it's spread evenly over the picture, as detail is in a landscape. Undefined when nothing
  * stands out at all.
  */
-export const subjectCenter = (pixels: Pixels) => {
-  const { width, height } = pixels;
-  const { difference, sharp, vivid } = cues(pixels);
+export const subjectCenter = (image: Rgba) => {
+  const { width, height } = image;
+  const { difference, sharp, vivid } = cues(image);
   const score = difference.map((value, at) => 0.5 * value + 0.3 * sharp[at] + 0.2 * vivid[at]);
   const mean = score.reduce((sum, value) => sum + value, 0) / score.length;
   let total = 0;

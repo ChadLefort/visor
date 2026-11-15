@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file -- build.test.ts compiles this into a standalone executable.
 import { testRender } from '@opentui/react/test-utils';
 import { ProgressBar } from '@visor/cli-shared/views/ai-usage/ProgressBar';
 

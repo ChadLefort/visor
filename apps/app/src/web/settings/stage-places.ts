@@ -6,7 +6,7 @@ import type { StageDraft } from './workflow-draft';
 // stages' page can keep the canvas's place while that code loads.
 
 /** How wide a stage sits on the canvas: its circle, with its name and tags beneath. */
-export const NODE_WIDTH = 96;
+const NODE_WIDTH = 96;
 
 /** From one stage's left edge to the next one's on the rail. */
 const SLOT = 104;

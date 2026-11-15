@@ -84,7 +84,7 @@ export const Sparkline: FC<SparklineProps> = ({ values, label }) => (
   />
 );
 
-export type ChartSeries = {
+type ChartSeries = {
   name: string;
   /** Which of the two series colors it wears; the first is the only one a single series needs. */
   tone: 'first' | 'second';

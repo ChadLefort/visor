@@ -1,6 +1,6 @@
 import { type FC, type FormEvent, type ReactNode, useId } from 'react';
 
-export type RangeEnd = 'start' | 'end';
+type RangeEnd = 'start' | 'end';
 
 type RangeFieldProps = {
   /** Names the range, like "Port range"; each field keeps its own name for screen readers. */
