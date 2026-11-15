@@ -3,7 +3,7 @@
  * the top left, so the row there leaves them room, and the top rows drag the window.
  */
 :root[data-desktop-frame] {
-  /* The buttons and their 20px inset, as FRAME_BUTTONS in desktop/electrobun-host.ts puts them. */
+  /* The buttons and their 20px inset, as FRAME_BUTTONS in src/desktop/interactions.ts puts them. */
   --frame-buttons: 94px;
 
   /* How far the buttons reach into a row that covers the whole window. */
@@ -132,6 +132,14 @@
    and a phone-width window's section heading starts after them. */
 :root[data-desktop-frame] .settings-nav {
   padding-top: calc(48px + var(--space-3));
+}
+
+/* Settings keeps the buttons in its nav's heading, so its collapsed rail stays as wide as they are,
+   where the workspace's rail moves them beside it instead. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame] .settings-sidebar:has(.settings-nav[data-collapsed]) {
+    width: var(--frame-buttons);
+  }
 }
 
 @media (max-width: 760px) {
