@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // The repository root, where the Playwright config and the lockfile live.
 const root = resolve(import.meta.dir, '../../..');
-const IMAGE = 'visor-e2e:playwright-1.65.0-bun-1.4.4';
+const IMAGE = 'visor-e2e:playwright-1.65.1-bun-1.4.4';
 const PLATFORM = 'linux/arm64';
 const BASELINES = 'apps/app/e2e/visual/__screenshots__';
 
