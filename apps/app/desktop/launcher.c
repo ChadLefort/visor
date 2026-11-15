@@ -76,8 +76,10 @@ static char *executable_path(void) {
 extern char **environ;
 
 // Private, as Chromium uses it: a process that disclaims responsibility is judged as itself by
-// macOS's privacy checks, and its children as it, rather than as the app that started it.
-int responsibility_spawnattrs_setdisclaim(posix_spawnattr_t *attributes, int disclaim);
+// macOS's privacy checks, and its children as it, rather than as the app that started it. Weak, so
+// a macOS without it still opens the app.
+int responsibility_spawnattrs_setdisclaim(posix_spawnattr_t *attributes, int disclaim)
+    __attribute__((weak_import));
 
 // `launcher --backend <Bun's arguments>` keeps the backend: it runs the bundled Bun with them as its
 // child and stays its parent. Local Network privacy, Full Disk Access and Accessibility judge a
@@ -95,7 +97,7 @@ static void disclaim(char *self, char **argv) {
 
     argv[1] = BACKEND_DISCLAIMED;
 
-    if (posix_spawnattr_init(&attributes) != 0 ||
+    if (responsibility_spawnattrs_setdisclaim == NULL || posix_spawnattr_init(&attributes) != 0 ||
         posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETEXEC) != 0 ||
         responsibility_spawnattrs_setdisclaim(&attributes, 1) != 0) {
         fputs("launcher: could not disclaim the backend\n", stderr);
