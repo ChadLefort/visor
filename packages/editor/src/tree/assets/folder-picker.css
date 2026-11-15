@@ -16,6 +16,22 @@
   white-space: nowrap;
 }
 
+/* The name it showed last time, unseen under a bone, so the bone is exactly as wide. */
+.code-folder-name-bone {
+  position: relative;
+  color: transparent;
+  user-select: none;
+}
+.code-folder-name-bone::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 0.7em;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  translate: 0 -50%;
+}
+
 /* Name over detail, beside the shared popover's option layout. */
 .popover .code-folder-option,
 .bottom-sheet-content .code-folder-option {

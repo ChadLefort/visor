@@ -1,8 +1,10 @@
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
+import { useStore } from 'zustand';
 
 import { CodeLinesSkeleton, TreeSkeleton } from '../code-view/DiffSkeleton';
+import { workspace } from '../workspace/store';
 import { CodeSidebar } from './CodeSidebar';
 
 import './assets/code.css';
@@ -14,17 +16,24 @@ export const CodeFileSkeleton: FC<{ label: string }> = ({ label }) => (
   </div>
 );
 
-/** The folder picker before the folders are known: its box, with a bone for the name. */
-export const FolderPickerBone: FC = () => (
-  <div className="code-folder-select" aria-hidden="true">
-    <span className="select-trigger code-folder-trigger">
-      <span className="code-folder-name">
-        <Bone width="14em" />
+/**
+ * The folder picker before the folders are known: its box, with a bone for the name, as wide as the
+ * name it showed last time.
+ */
+export const FolderPickerBone: FC = () => {
+  const label = useStore(workspace, (state) => state.folderLabel);
+
+  return (
+    <div className="code-folder-select" aria-hidden="true">
+      <span className="select-trigger code-folder-trigger">
+        <span className="code-folder-name">
+          {label ? <span className="code-folder-name-bone">{label}</span> : <Bone width="14em" />}
+        </span>
+        <ChevronDown size={16} />
       </span>
-      <ChevronDown size={16} />
-    </span>
-  </div>
-);
+    </div>
+  );
+};
 
 type CodeContentSkeletonProps = {
   label: string;

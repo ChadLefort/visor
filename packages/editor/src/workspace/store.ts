@@ -39,6 +39,8 @@ type Workspace = {
   splits: Record<string, CodeSplit>;
   /** The folder last browsed, for views that have no folder of their own. */
   folder?: string;
+  /** The folder picker's words as they last showed, so its bone is as wide while folders load. */
+  folderLabel?: string;
 };
 
 const isTabs = (value: unknown): value is FolderTabs => {
@@ -70,5 +72,6 @@ export const workspace = persistedStore<Workspace>({
       recent: isLists,
       splits: (field) => isRecordOf(field, isSplit),
       folder: (field) => typeof field === 'string',
+      folderLabel: (field) => typeof field === 'string',
     }),
 });
