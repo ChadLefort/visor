@@ -21,7 +21,6 @@ import '@visor/ui/assets/styles/components.css';
 import { BotLayout } from './BotLayout';
 import { ConnectorsPanel } from './connectors/ConnectorsPanel';
 import { HeartbeatPanel } from './HeartbeatPanel';
-import { MemoryPanel } from './MemoryPanel';
 import { PersonaPanel } from './PersonaPanel';
 import { VoicePanel } from './VoicePanel';
 
@@ -29,7 +28,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-// Bot and its six tabs, at the route ids the app gives them, opened at `?route=`.
+// Bot and its five tabs, at the route ids the app gives them, opened at `?route=`.
 const root = createRootRoute();
 const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 const bot = createRoute({ getParentRoute: () => workspace, path: 'bot', component: BotLayout });
@@ -47,7 +46,6 @@ const tabs = [
   createRoute({ getParentRoute: () => bot, path: 'heartbeat', component: HeartbeatPanel }),
   createRoute({ getParentRoute: () => bot, path: 'persona', component: PersonaPanel }),
   createRoute({ getParentRoute: () => bot, path: 'voice', component: VoicePanel }),
-  createRoute({ getParentRoute: () => bot, path: 'memory', component: MemoryPanel }),
   createRoute({ getParentRoute: () => bot, path: 'connectors', component: ConnectorsPanel }),
 ];
 

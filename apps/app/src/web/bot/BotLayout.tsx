@@ -1,16 +1,14 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { entriesOf } from '@visor/shared/memory';
 import { DiscordIcon, HomeAssistantIcon } from '@visor/ui/BrandIcons';
 import { Bone } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { AudioLines, Brain, CalendarClock, HeartPulse, Plug, Sparkles } from 'lucide-react';
+import { AudioLines, CalendarClock, HeartPulse, Plug, Sparkles } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useDashboard } from '@/web/data/dashboard';
 import type { DashboardSearch } from '@/web/router/search';
 
-import { useMemory } from './memory-hooks';
 import './assets/bot.css';
 
 const discordState = (discord: Dashboard['discord']) => {
@@ -34,7 +32,6 @@ const homeState = (home: Dashboard['homeAssistant']) => {
 
 const useBotSummary = () => {
   const dashboard = useDashboard().data;
-  const memory = useMemory().data;
   const crons = dashboard?.crons ?? [];
 
   return {
@@ -43,7 +40,6 @@ const useBotSummary = () => {
     home: homeState(dashboard?.homeAssistant),
     crons: dashboard ? crons.length : undefined,
     on: crons.filter((cron) => cron.enabled).length,
-    memories: memory ? entriesOf(memory.user).length + entriesOf(memory.memory).length : undefined,
   };
 };
 
@@ -80,13 +76,6 @@ const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
         </li>
       )}
       <li>{summary.loaded ? cronLabel(summary) : <Bone width={93} />}</li>
-      <li>
-        {summary.memories === undefined ? (
-          <Bone width={74} />
-        ) : (
-          `${summary.memories} ${summary.memories === 1 ? 'memory' : 'memories'}`
-        )}
-      </li>
     </ul>
   </header>
 );
@@ -109,7 +98,6 @@ const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
     { to: '/bot/heartbeat', label: 'Heartbeat', icon: HeartPulse },
     { to: '/bot/persona', label: 'Persona', icon: Sparkles },
     { to: '/bot/voice', label: 'Voice', icon: AudioLines },
-    { to: '/bot/memory', label: 'Memory', icon: Brain, count: summary.memories },
     { to: '/bot/connectors', label: 'Connectors', icon: Plug },
   ] as const;
 
@@ -136,7 +124,7 @@ const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
   );
 };
 
-// Visor as a bot: what it runs on a schedule, who it is, what it remembers and where it talks.
+// Visor as a bot: what it runs on a schedule, who it is and where it talks.
 export const BotLayout: FC = () => {
   const summary = useBotSummary();
 

@@ -21,6 +21,8 @@ const yours = origin('yours', 'Yours', (chat) => !chat.origin);
 const crons = origin('cron', 'Crons', (chat) => chat.origin === 'cron');
 // Split off from another conversation by Visor's `start_chat`.
 const fromPi = origin('agent', 'From Visor', (chat) => chat.origin === 'agent');
+// A scheduled or asked-for memory review, one chat per memory it checked.
+const memoryReviews = origin('memory', 'Memory reviews', (chat) => chat.origin === 'memory');
 
 // Chats without a project, by what they're doing and what started them.
 export const CHAT_FILTERS: FilterDef<Ticket>[] = [
@@ -30,10 +32,12 @@ export const CHAT_FILTERS: FilterDef<Ticket>[] = [
   origin('discord', 'Discord', (chat) => chat.origin === 'discord'),
   origin('voice', 'Voice', (chat) => chat.origin === 'voice'),
   origin('heartbeat', 'Heartbeat', (chat) => chat.origin === 'heartbeat'),
+  memoryReviews,
   fromPi,
 ];
 
-// Project chats can link a ticket or pull request; crons and Visor start them on their own.
+// Project chats can link a ticket or pull request; crons, memory reviews and Visor start them on
+// their own.
 export const PROJECT_CHAT_FILTERS: FilterDef<Ticket>[] = [
   working,
   {
@@ -44,5 +48,6 @@ export const PROJECT_CHAT_FILTERS: FilterDef<Ticket>[] = [
   },
   yours,
   crons,
+  memoryReviews,
   fromPi,
 ];
