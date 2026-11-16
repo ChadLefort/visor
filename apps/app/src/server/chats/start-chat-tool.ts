@@ -64,6 +64,9 @@ const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
   if (item.origin === 'agent')
     return 'A chat Visor started cannot start more; ask the owner instead.';
 
+  // A chat it started would work in the project without the review's limits.
+  if (item.readOnly) return 'A memory review only reads, so it cannot start chats.';
+
   // Worktrees share branches, so a new chat could push the fix that's waiting on the owner.
   return (
     pushHoldRefusal(item, 'startChat') ??

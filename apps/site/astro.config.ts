@@ -107,6 +107,7 @@ export default defineConfig({
             'docs/using/code-review',
             'docs/using/planning',
             'docs/using/bot',
+            'docs/using/memory',
             'docs/using/agent-tools',
             'docs/using/browser-extension',
             'docs/using/devices',

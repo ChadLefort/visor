@@ -25,7 +25,7 @@ import { createFlowActions } from '@/server/chats/flow';
 import { createLinkedChatServices } from '@/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '@/server/chats/project-runtime';
 import { checkProjectSettings } from '@/server/chats/project-settings';
-import { readProjectFolders } from '@/server/chats/projects';
+import { readNamedProjects, readProjectFolders } from '@/server/chats/projects';
 import { carryOverProjectsFolder } from '@/server/chats/projects-folder';
 import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
@@ -78,6 +78,9 @@ import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createMemoryActions } from '@/server/memory/actions';
 import { createMemoryFiles } from '@/server/memory/files';
+import { createMemoryReview } from '@/server/memory/review/runtime';
+import { createMemoryReviewService } from '@/server/memory/review/service';
+import { giveProjectChatsMemory } from '@/server/memory/startup';
 import { type ApplicationModelState, harnessModels } from '@/server/models/application-models';
 import { createFastMode } from '@/server/models/fast-mode';
 import { createModelAvailability } from '@/server/models/model-availability';
@@ -299,6 +302,31 @@ const createStartedChats = (
   return { scheduled, linked, orchestration };
 };
 
+type ReviewParts = Parameters<typeof createMemoryReview>;
+
+// The persona and memory files live beside the database, in the profile's own folder, and the
+// review checks the memories on its own schedule.
+const createMemory = (
+  { options, late }: Pick<BackgroundDependencies, 'options' | 'late'>,
+  agent: ReviewParts[0]['agent'],
+  readTurn: ReviewParts[1],
+  gate: ReviewParts[2],
+) => {
+  const memory = {
+    files: createMemoryFiles(profilePaths(options.config.database).memory),
+    search: createChatSearch(late.harness, late.root),
+    root: () => late.root().id,
+  };
+
+  const memoryReviewTask = createMemoryReview(
+    { late, files: memory.files, projects: readNamedProjects(late), agent },
+    readTurn,
+    gate,
+  );
+
+  return { memory, memoryReviewTask };
+};
+
 const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const { options, late, readSettings, modelState, local } = dependencies;
   const { config } = options;
@@ -342,11 +370,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     store: late,
   });
 
-  // The persona and memory files live beside the database, in the profile's own folder.
-  const memory = {
-    files: createMemoryFiles(profilePaths(config.database).memory),
-    search: createChatSearch(late.harness, late.root),
-  };
+  const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
 
   const instructions = createInstructions(profilePaths(config.database).root);
 
@@ -377,6 +401,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     unattendedAgent: agent,
     ...scheduled,
     heartbeatTask,
+    memoryReviewTask,
     chatPruner,
     readChatTurn,
     discordReplyTask,
@@ -587,10 +612,18 @@ const openConnectors = (
     now: options.now ?? Date.now,
   });
 
+  const memoryReview = createMemoryReviewService({
+    ...late,
+    task: services.memoryReviewTask,
+    checkModel: (model) => requireAgentSettings(modelState, model),
+    owner: options.owner,
+    now: options.now ?? Date.now,
+  });
+
   const vault = createVaultService({ config: services.vaultConfig, vault: services.vault });
   const google = openGoogle(services.googleConfig, services.google, services.calendarSources.clear);
 
-  return { discord, homeAssistant, heartbeat, vault, google };
+  return { discord, homeAssistant, heartbeat, memoryReview, vault, google };
 };
 
 const openApplicationCore = async (
@@ -630,6 +663,11 @@ const openApplicationCore = async (
   await timeStartupAsync('chat setup', async () => {
     await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
     await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
+    await giveProjectChatsMemory(
+      runtime.harness,
+      runtime.root,
+      createChatScopes(services.tools.extensions).work,
+    );
     await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
   });
 
@@ -874,7 +912,12 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     instances: parts.instanceStatus,
     homepage: parts.homepage,
     speech: createSpeechActions(core.speech),
-    memory: createMemoryActions(core.memory.files),
+    memory: createMemoryActions({
+      ...core.late,
+      files: core.memory.files,
+      projects: parts.projects.readProjects,
+      review: core.memoryReview,
+    }),
     instructions: core.instructions,
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
@@ -1001,6 +1044,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       reviveCutOffTasks(core.harness, async () => {
         await core.crons.reviveCrons();
         await core.heartbeat.revive();
+        await core.memoryReview.revive();
       }),
     );
 

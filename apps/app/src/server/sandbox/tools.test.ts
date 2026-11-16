@@ -131,6 +131,27 @@ test('a hidden path reads as private whether it exists, and as missing outside t
   );
 });
 
+test('a memory review reads files and writes none', async () => {
+  const { root } = await setup();
+  const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
+
+  const api = {
+    env: new NodeExecutionEnv({ cwd: root }),
+    conversationId: 'chat',
+    snapshot: async () => ({ item: { sandboxed: true, readOnly: [] } }),
+  } as unknown as ToolExecutionApi;
+
+  const run = (name: string, args: Record<string, unknown>) =>
+    tools.find((tool) => tool.name === name)?.execute(args as never, api, BACKGROUND_CONTEXT);
+
+  const refused = 'A memory review only reads. Report what you found in your reply.';
+
+  await expect(run('read', { path: 'notes.md' })).resolves.toBeDefined();
+  await expect(run('write', { path: 'notes.md', content: 'x' })).rejects.toThrow(refused);
+  await expect(run('edit', { path: 'notes.md', edits })).rejects.toThrow(refused);
+  expect(await Bun.file(join(root, 'notes.md')).text()).toBe('open note');
+});
+
 test('other failures keep their own text', async () => {
   const { failure } = await setup();
 

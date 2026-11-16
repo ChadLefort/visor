@@ -54,7 +54,8 @@ export const createChatSearch =
       const chat = await harness().commit(async (tx) => {
         const { item } = await tx.doc(ItemDoc, id);
 
-        if (!item || !isChat(item)) return undefined;
+        // A memory review's reply is its verdicts and reasons, written from what a repository holds.
+        if (!item || !isChat(item) || item.origin === 'memory') return undefined;
 
         const { messages } = await readTranscript(tx, id);
 

@@ -231,6 +231,19 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
   expect(run.mock.calls.some(([, args]) => args[0] === 'stop')).toBe(false);
 });
 
+it('publishes port 80 on every interface on Kiri, which cannot bind it to loopback alone', async () => {
+  const run = mock<ContainerRun>(async (_command, args) => ({
+    stdout: args[0] === 'info' ? 'Kiri\n' : '',
+    exitCode: 0,
+  }));
+
+  await ensureProxy(run);
+
+  const create = run.mock.calls.find(([, args]) => args[0] === 'create')?.[1] ?? [];
+
+  expect(create[create.indexOf('--publish') + 1]).toBe('80:80');
+});
+
 describe('the proxy from before the rename', () => {
   const legacy = (listing: string) => {
     const run = mock<ContainerRun>(async (_command, args) => {

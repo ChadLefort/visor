@@ -127,6 +127,20 @@ test('a ticket in a read-only stage cannot split work into a chat', async () => 
   expect((await app.dashboard()).chats ?? []).toEqual([]);
 });
 
+test('a memory review starts no chat, which would work in the project without its limits', async () => {
+  const { app, replies } = await openApp();
+  const ticket = await conversationOf(app, 'PROJ-1');
+
+  await ticket.waitForIdle(BACKGROUND_CONTEXT);
+  await ticket.commit(async (tx) => {
+    Object.assign(await requireItem(tx, ticket.id), { stage: 'implement', readOnly: [] });
+  }, BACKGROUND_CONTEXT);
+  await splitOff(app);
+
+  expect(replies.at(-1)).toContain('A memory review only reads, so it cannot start chats.');
+  expect((await app.dashboard()).chats ?? []).toEqual([]);
+});
+
 test("a ticket's split-off chat works in a worktree under the ticket's rules, and can't split further", async () => {
   const { app, replies } = await openApp();
   const ticket = await conversationOf(app, 'PROJ-1');

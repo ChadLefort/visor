@@ -16,22 +16,23 @@ import { syncDesktopBrowsers } from './views';
 
 const browser = hc<BrowserApp>('/api');
 
-// A proxy name on the default port doesn't say which local server it reaches, so it matches none.
-const portOf = (origin: string) => {
+// A service is the server at its proxy name, or the one on its port when it has no proxy name.
+const serves = (origin: string, server: DevServer) => {
   try {
-    const { port } = new URL(origin);
+    const { host, port } = new URL(origin);
 
-    return port ? Number(port) : undefined;
+    return host === new URL(server.url).host || (port !== '' && Number(port) === server.port);
   } catch {
-    return undefined;
+    return false;
   }
 };
 
-// A server a ticket's workspace started says which ticket, so the card reads as more than a port.
+// A server a ticket's workspace started says which ticket, so the card reads as more than an
+// address: every worktree's client has the same title.
 const withOwners = (servers: DevServer[], items: Ticket[]): StartServer[] =>
   servers.map((server) => {
     const owner = items.find((item) =>
-      item.services?.some((service) => portOf(service.origin) === server.port),
+      item.services?.some((service) => serves(service.origin, server)),
     );
 
     return { ...server, ...(owner ? { owner: `${owner.key} · ${owner.summary}` } : {}) };

@@ -70,7 +70,7 @@ const TicketPhoneSchema = z.object({
 });
 
 /** What starts a chat when the owner doesn't, from the app. */
-export const CHAT_ORIGINS = ['cron', 'discord', 'voice', 'heartbeat', 'agent'] as const;
+export const CHAT_ORIGINS = ['cron', 'discord', 'voice', 'heartbeat', 'agent', 'memory'] as const;
 
 export type ChatOrigin = (typeof CHAT_ORIGINS)[number];
 
@@ -350,7 +350,8 @@ export const isChat = (item: Partial<Kind>) => isChatKind(item.kind);
 
 /**
  * A chat outside every project and repository: the bot's side of Visor, where Discord, voice and
- * crons without a project talk. Persona, memory and the home belong here and nowhere else.
+ * crons without a project talk. The persona, the bot's memory and the home belong here and nowhere
+ * else.
  */
 export const isGeneralChat = (
   item: Pick<Ticket, 'kind' | 'repository' | 'workspace'> & { sourceRepo?: string },

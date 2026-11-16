@@ -97,7 +97,7 @@ Visor doesn't open VS Code workspace files as selected files, because that would
 
 The globe button or ⌘B toggles a conversation's browser pane. It opens at half the conversation's width and keeps its page, sign-ins and scroll while hidden. The toolbar's X closes it. The next pane opens on a new tab, still signed in. To use a tab in your own Chrome instead, see the [browser extension](/docs/using/browser-extension/).
 
-The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. Without one, Visor tells the agent to open the chat in the window or set an address.
+The pane has tabs with page icons. **+** opens one, as does a link that asks for a new window. As in Chrome, a page calling `window.close()` closes its tab only when a page opened that tab. Visor's browser tools see every tab and open pages in the visible one. When an agent opens a page and the pane isn't showing, as when the chat isn't open in the window, the tools use the Chrome debugging address from Settings, Browser until the conversation has a pane. If that Chrome isn't running, the agent hears that neither browser answered, and its next page tries the pane again. Without an address, Visor tells the agent to open the chat in the window or set one.
 
 ### Sign-in popups
 
@@ -111,7 +111,7 @@ Sign-in pages that use popups, like Firebase's, work in the pane. A page's `wind
 
 The browser keeps each site's storage apart as Chrome does, so a sign-in that only hands its result over through storage still fails.
 
-A new tab lists web servers running on this Mac, with each server's icon and the ticket that started it. While the proxy that serves worktrees' `.localhost` addresses runs, it also lists **Proxy dashboard**, the proxy's own status page. The address bar suggests pages the pane actually showed. The code button opens developer tools for the visible tab.
+A new tab lists web servers running on this Mac, with each server's icon and the ticket that started it. While the proxy that serves worktrees' `.localhost` addresses runs, it lists every address the proxy serves whose server answers, APIs included, and **Proxy dashboard**, the proxy's own status page. A server behind the proxy appears under its `.localhost` address only. When servers on plain `localhost` ports run too, the two sit on **Proxied** and **Localhost** tabs, with Proxied first. The address bar suggests pages the pane actually showed. The code button opens developer tools for the visible tab.
 
 ### Send a screenshot or element to Visor
 

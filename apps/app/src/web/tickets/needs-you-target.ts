@@ -8,15 +8,19 @@ import type { NeedsYouTarget } from '@visor/shared/needs-you';
 export const useOpenTarget = (onNavigate?: () => void) => {
   const navigate = useNavigate();
 
-  // Where the owner picks another model: the cron, the heartbeat, voice, or the default in Settings.
+  // Where the owner picks another model: the cron, the heartbeat, voice, the memory review, or the
+  // default in Settings.
   const openModel = ({ view, label }: Extract<NeedsYouTarget, { kind: 'model' }>) => {
     if (view === 'cron') return navigate({ to: '/bot', search: { q: label } });
 
     if (view === 'heartbeat') return navigate({ to: '/bot/heartbeat' });
 
-    return view === 'voice'
-      ? navigate({ to: '/bot/connectors' })
-      : navigate({ to: '/settings/$section', params: { section: 'models' } });
+    if (view === 'voice') return navigate({ to: '/bot/connectors' });
+
+    return navigate({
+      to: '/settings/$section',
+      params: { section: view === 'memory' ? 'memory' : 'models' },
+    });
   };
 
   const go = (target: NeedsYouTarget) => {

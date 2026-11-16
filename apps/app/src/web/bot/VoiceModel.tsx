@@ -86,7 +86,13 @@ const VoiceFast: FC<VoiceFastProps> = ({ isSelected, onChange, without, disabled
 );
 
 /** What the model is for, and what the field says with a model chosen and without one. */
-type ModelPurpose = { purpose: string; chosen: string; fallback: string };
+type ModelPurpose = {
+  purpose: string;
+  chosen: string;
+  fallback: string;
+  /** The picker's words with no model chosen. */
+  placeholder?: string;
+};
 
 type VoiceModelPickerProps = ModelPurpose & {
   value: AgentSettings | null;
@@ -114,6 +120,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
   purpose,
   chosen,
   fallback,
+  placeholder = 'Use default model',
 }) => (
   <div className="voice-model-picker">
     <span className="voice-model-label" data-setting-label>
@@ -128,7 +135,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
         registered ??
         (value ? { provider: value.provider, id: value.modelId, name: value.modelId } : undefined)
       }
-      placeholder="Use default model"
+      placeholder={placeholder}
       preferences={preferences}
       unavailable={unavailable}
       marks={marks}
@@ -156,9 +163,10 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
 
 type VoiceModelProps = ModelPurpose & {
   value: AgentSettings | null;
-  fast: boolean;
+  /** Fast mode's switch, left out where there's nowhere to keep it. */
+  fast?: boolean;
   onChange: (model: AgentSettings | null) => void;
-  onFastChange: (fast: boolean) => void;
+  onFastChange?: (fast: boolean) => void;
   disabled: boolean;
 };
 
@@ -209,12 +217,14 @@ export const VoiceModel: FC<VoiceModelProps> = ({
           disabled={disabled}
         />
       )}
-      <VoiceFast
-        isSelected={fast}
-        onChange={onFastChange}
-        without={registered && !registered.fast ? registered.name : undefined}
-        disabled={disabled}
-      />
+      {onFastChange && (
+        <VoiceFast
+          isSelected={fast ?? false}
+          onChange={onFastChange}
+          without={registered && !registered.fast ? registered.name : undefined}
+          disabled={disabled}
+        />
+      )}
     </div>
   );
 };

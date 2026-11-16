@@ -31,7 +31,7 @@ export const ModelMarkSchema = z.object({
 export type ModelMark = z.infer<typeof ModelMarkSchema>;
 
 /** Where the owner picks another model for something that runs on its own. */
-export const FALLBACK_VIEWS = ['cron', 'heartbeat', 'voice', 'models'] as const;
+export const FALLBACK_VIEWS = ['cron', 'heartbeat', 'voice', 'memory', 'models'] as const;
 
 const ModelNameSchema = z.object({ provider: z.string(), modelId: z.string(), name: z.string() });
 
@@ -94,9 +94,12 @@ export const fallbackNote = (
 export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'label'>) => {
   if (view === 'cron') return `/bot?q=${encodeURIComponent(label)}`;
 
-  return { heartbeat: '/bot/heartbeat', voice: '/bot/connectors', models: '/settings/models' }[
-    view
-  ];
+  return {
+    heartbeat: '/bot/heartbeat',
+    voice: '/bot/connectors',
+    memory: '/settings/memory',
+    models: '/settings/models',
+  }[view];
 };
 
 // The reason is part of the id, so a new reason is news again and the same one isn't.

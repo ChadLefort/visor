@@ -25,7 +25,7 @@ const SpendDoc = defineDoc<{ chats: Record<string, { since: number; cost: number
   initial: () => ({ chats: {} }),
 });
 
-const AUTOMATIC = new Set(['cron', 'heartbeat']);
+const AUTOMATIC = new Set(['cron', 'heartbeat', 'memory']);
 
 /**
  * A chat nobody started by hand, whose cost counts toward the day's cap and whose own cron runs

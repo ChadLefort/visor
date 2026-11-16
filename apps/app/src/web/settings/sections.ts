@@ -169,6 +169,19 @@ const SECTION_LIST = [
     ownForms: true,
   },
   {
+    id: 'memory',
+    group: 'AI',
+    title: 'Memory',
+    settings: [
+      { id: 'memory.enabled', label: 'Memory' },
+      { id: 'memory.review', label: 'Review on a schedule' },
+      { id: 'memory.list', label: 'Memories' },
+    ],
+    terms: ['USER.md', 'MEMORY.md', 'notes', 'remember', 'review', 'outdated', 'flagged'],
+    heading: true,
+    ownForms: true,
+  },
+  {
     id: 'image-generation',
     group: 'AI',
     title: 'Image generation',

@@ -126,6 +126,11 @@ type Admission = {
   sandboxed?: true;
   /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
   unattended?: true;
+  /**
+   * A memory review's chat: its file tools write nothing, and its commands can read these folders,
+   * the project and its worktrees, and change nothing in them.
+   */
+  readOnly?: string[];
 };
 
 /** Runs inside the commit that creates a new item, so whatever it records exists only with it. */

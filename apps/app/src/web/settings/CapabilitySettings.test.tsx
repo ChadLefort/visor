@@ -114,9 +114,9 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
     'All tools6',
     'On4',
     'Off2',
-    'Every chat3',
+    'Every chat4',
     'Project chats and tickets1',
-    'General chats2',
+    'General chats1',
   ]);
   await user.keyboard('{Escape}');
 
@@ -124,11 +124,11 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
   await shown('bash,screen_open');
   await choose('All tools');
   await choose('General chats');
-  await shown('memory,cron_list');
+  await shown('cron_list');
   expect(getByRole('button', { name: 'Show tools: General chats' })).toBeTruthy();
 
   await choose('On');
-  await shown('memory,cron_list');
+  await shown('cron_list');
   expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
 
   // Picking the scope again lets go of it.
@@ -181,7 +181,7 @@ it('picking a row opens its detail, and picking it again, Escape or Close shut i
   expect(document.activeElement).toBe(row('stage_report'));
 
   await user.click(row('memory').querySelector('.capability-row-name') as Element);
-  await waitFor(() => expect(detail()?.textContent).toContain('General chats'));
+  await waitFor(() => expect(detail()?.textContent).toContain('Every chat'));
   await user.keyboard('{Escape}');
   await waitFor(() => expect(detail()).toBeNull());
 });

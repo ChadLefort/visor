@@ -90,3 +90,35 @@ test('changes saved at once all land, one after another', async () => {
   await files.update('user', (text) => joinEntries([...entriesOf(text), 'Reads at night.']));
   expect(entriesOf(await files.read('user'))).toHaveLength(4);
 });
+
+test("every project's memory has its own file, apart from the bot's and the shared one", async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'pi-memory-projects-'));
+
+  folders.push(folder);
+
+  const files = createMemoryFiles(folder);
+
+  await files.update('projects', () => 'Never push the default branch.');
+  await files.update('/work/turret', () => 'Tests run with bun.');
+  await files.update('/home/turret', () => 'Deploys from main.');
+
+  expect(await files.read('projects')).toBe('Never push the default branch.');
+  expect(await files.read('/work/turret')).toBe('Tests run with bun.');
+  expect(await files.read('/home/turret')).toBe('Deploys from main.');
+  expect(await files.read('memory')).toBe('');
+  expect(await readFile(join(folder, 'PROJECTS.md'), 'utf8')).toBe(
+    'Never push the default branch.\n',
+  );
+
+  // Two projects of one name stay apart, each in a folder named for it.
+  const kept = await readdir(join(folder, 'projects'));
+
+  expect(kept).toHaveLength(2);
+  expect(kept.every((name) => /^turret-[0-9a-f]{8}$/.test(name))).toBe(true);
+  expect(files.path('/work/../etc')).toStartWith(join(folder, 'projects'));
+
+  await expect(files.update('/work/turret', () => 'x'.repeat(2201))).rejects.toThrow(
+    "turret's memory is limited to 2200 characters",
+  );
+  expect(() => files.path('elsewhere')).toThrow('No memory has that name.');
+});

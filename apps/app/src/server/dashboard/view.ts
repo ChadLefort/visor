@@ -26,6 +26,7 @@ import { type Integrations } from '@/server/integrations/runtime';
 import { JiraDoc } from '@/server/jira/jira';
 import { readKeybindings, readVim } from '@/server/keybindings/keybindings';
 import { readLocalTasks } from '@/server/local-tasks/read';
+import { MemoryDoc } from '@/server/memory/documents';
 import {
   createModelAvailability,
   liveFallbacks,
@@ -109,13 +110,15 @@ type SavedModels = {
   crons: readonly Pick<Cron, 'id' | 'model'>[];
   heartbeat?: ModelRef;
   voice?: ModelRef;
+  /** The memory review's. */
+  memory?: ModelRef;
   settings: Pick<SettingsValues, 'provider' | 'model'>;
 };
 
 // The model each source would run on now: its own, else the owner's default when Settings names
 // one. A cron that's gone is null, so its fallback goes with it.
 const savedModel = (
-  { crons, heartbeat, voice, settings }: SavedModels,
+  { crons, heartbeat, voice, memory, settings }: SavedModels,
   source: string,
 ): ModelRef | null | undefined => {
   const fallback =
@@ -127,6 +130,8 @@ const savedModel = (
 
   if (source === 'voice') return voice ?? fallback;
 
+  if (source === 'memory') return memory ?? fallback;
+
   if (!source.startsWith('cron:')) return fallback;
 
   const cron = crons.find((item) => `cron:${item.id}` === source);
@@ -136,11 +141,12 @@ const savedModel = (
 
 const modelAvailability = async (
   core: DashboardSources,
-  saved: Omit<SavedModels, 'heartbeat' | 'voice'>,
+  saved: Omit<SavedModels, 'heartbeat' | 'voice' | 'memory'>,
 ) => {
-  const [availability, heartbeat] = await Promise.all([
+  const [availability, heartbeat, memory] = await Promise.all([
     readModelAvailability(core.late),
     core.harness.snapshot(HeartbeatDoc, core.root.id, context),
+    core.harness.snapshot(MemoryDoc, core.root.id, context),
   ]);
 
   // Home Assistant's settings are read only for a voice fallback to check.
@@ -148,7 +154,12 @@ const modelAvailability = async (
     ? await core.homeConfig.read().catch(() => undefined)
     : undefined;
 
-  const models = { ...saved, heartbeat: heartbeat?.settings?.model, voice: home?.model };
+  const models = {
+    ...saved,
+    heartbeat: heartbeat?.settings?.model,
+    voice: home?.model,
+    memory: memory?.review.settings?.model,
+  };
 
   const fallbacks = liveFallbacks(availability.fallbacks, (fallback) =>
     // Home Assistant's settings that can't be read leave voice's fallback as it is.

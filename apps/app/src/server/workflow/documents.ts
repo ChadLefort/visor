@@ -76,6 +76,11 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   sandboxed?: true;
   /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
   unattended?: true;
+  /**
+   * A memory review's chat: its file tools write nothing, and its commands can read these folders,
+   * the project and its worktrees, and change nothing in them.
+   */
+  readOnly?: string[];
   /** The stages the work runs through, in order, set when its first stage reports. */
   stagePlan?: Stage[];
   /** Every stage the plan was made from, in order, including the ones it left out. */
