@@ -54,6 +54,10 @@ The primary agent decides whether to use subagents. They share its worktree and 
 
 Work that needs its own conversation can split off into a new chat linked to the same ticket.
 
+### Splitting work
+
+With Orchestrator on, a ticket, Board task or chat can split into runs that work at the same time. The conversation that splits is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. The orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
+
 ## What the owner sees
 
 The current stage, what the agent is doing, any blocker and the owner's next action. Logs, tool output and evidence stay one disclosure away.
@@ -90,7 +94,7 @@ The owner can explicitly schedule a new agent conversation once or repeatedly th
 
 ## Non-goals
 
-- A generic agent queue or orchestration framework.
+- A generic agent queue or orchestration framework. Splitting work is one conversation the owner steers, and its runs are ordinary conversations.
 - A second recovery or permission system on top of Pi Durable. Pi Durable owns execution state, checkpoints and cancellation.
 - Proof bookkeeping, such as receipts, evidence lineage or attestations, beyond what the owner needs to see.
 - Ticket creation as the main workflow. Jira is the primary source.

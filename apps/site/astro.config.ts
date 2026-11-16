@@ -100,6 +100,7 @@ export default defineConfig({
             'docs/using/projects-and-worktrees',
             'docs/using/conversations',
             'docs/using/sidebar-and-needs-you',
+            'docs/using/orchestration',
             'docs/using/github-and-jira',
             'docs/using/code',
             'docs/using/code-editing',

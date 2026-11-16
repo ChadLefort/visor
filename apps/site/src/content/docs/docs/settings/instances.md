@@ -3,7 +3,7 @@ title: Instances and LAN sharing
 description: Share Visor with your phone over the local network, switch between instances, link them and get notifications on an iPhone.
 ---
 
-An instance is one Visor backend with its own profile. Each keeps its own chats, crons, projects and connectors, even when linked to others. Linked instances can also [share to-dos and the calendar](#sync-to-dos-and-the-calendar).
+An instance is one Visor backend with its own profile. Each keeps its own chats, crons, projects and connectors, even when linked to others. Linked instances can also [start chats for each other](/docs/using/agent-tools/#chats-on-other-instances), run the parts of a [split](/docs/using/orchestration/#runs-on-other-instances) and [share to-dos and the calendar](#sync-to-dos-and-the-calendar).
 
 ## Share over LAN
 
@@ -57,7 +57,7 @@ Run a cron or Discord bot on only one instance. Two instances using the same bot
 
 ## Link instances
 
-Linking shares your name and photo, password, keys and Vim mode, theme, Mac window appearance and instance list. Chats, crons, projects, models and connectors stay on each instance.
+Linking shares your name and photo, password, keys and Vim mode, theme, Mac window appearance and instance list. Chats, crons, projects, workflows, models and connectors stay on each instance. So does the [clone folder](/docs/using/orchestration/#the-clone-folder), which only that instance's owner sets. Another instance only ever makes Visor clone a repository into it, for a run it sends.
 
 1. Under Settings, Instances, fill in **This instance's address** on each instance: the HTTPS address the others can reach, such as its reverse proxy address.
 2. On the instance that should lead, choose **Or start a group here** and copy its invite code.

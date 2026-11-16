@@ -14,7 +14,7 @@ Settings is one page per section, at `/settings/<section>`, grouped down the sid
 | Work        | Workflow, Workflow stages, Projects, GitHub, Jira                        |
 | Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)    |
 | This Mac    | Mac app window, Background, macOS permissions, Simulators                |
-| Advanced    | Advanced (listen address, ports and browser address)                     |
+| Advanced    | Advanced (listen address, ports, browser address and Orchestrator)       |
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 
@@ -60,7 +60,9 @@ A missing file says saving creates it. A file Visor can't read or write shows a 
 | Agents directory, under Tools | Global subagent definitions offered by `@` and `list_agents`                            |
 | Ports, under Advanced         | The range assigned to dev servers                                                       |
 
-Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in. See [Jira](/docs/connect/jira/#intake).
+Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder and a workflow of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in and the workflow they follow. See [Jira](/docs/connect/jira/#intake).
+
+**Clone folder**, under the project list, is where this instance clones a repository it hasn't got, when another of your linked instances sends it a run. It's empty by default, which refuses. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
 
 Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. A project's `.pi/agents` definitions are added to the global ones and override any with the same name.
 
@@ -85,15 +87,32 @@ The cleanup task checks every hour. Setting changes take effect on its next chec
 
 ## Workflow stages
 
-Settings, Workflow stages sets the stages that tickets and coding tasks go through, in order. Visor ships a plain workflow, Research to Babysit, that suits any repository. Change it to fit your team, then choose **Save workflow**.
+Settings, Workflow stages sets the stages that tickets and coding tasks go through, in order. Visor ships two workflows. **Default** runs Research to Babysit and suits any repository. **Research only** has one read-only stage, Research, which answers what was asked and changes no files. Change them to fit your team, then choose **Save workflow**.
 
-The canvas draws each stage as a numbered circle in the order it runs, with its name and tags for its rules: **Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, and **Worktree** on the first stage that can change files, where the worktree is made. A stage that's off has a dashed ring. Click a stage, or focus it and press Enter, to pick it and change it below, or **Add stage** at the end of the rail. Its lines, as the legend under it says:
+### Workflows
+
+The row at the top lists **Default** first, then your other workflows. Pick one to show its stages below.
+
+- **New workflow** adds a workflow named "New workflow" with Default's stages.
+- **Duplicate** copies the shown workflow, like "Research only copy".
+- **Rename** names the shown workflow. Its id stays the same, so work that follows it keeps following it.
+- **Remove** asks first. Projects and work that follow the workflow follow Default instead, and so do the tickets of any Jira key that picked it. The confirmation names those keys.
+
+Default can't be renamed or removed. Research only can, like any workflow you made.
+
+One **Save workflow** saves every workflow, and a removed workflow goes when you save. Visor keeps up to 10 workflows beside Default. They share a limit of about 24,000 characters, so long instructions in one leave less room for the others. Past either limit, the row says so and Save stays off. While another section has unsaved changes, the page says "Save or discard your other changes to edit the workflow."
+
+A Jira ticket follows the workflow its project key picks in [Settings, Jira](/docs/connect/jira/#intake). Board tasks and chats in a project follow the workflow the project picks under [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow). Anything else follows Default. A conversation can also [name a workflow](/docs/using/conversations/#workflows) with `@workflow:`.
+
+### Stages
+
+The canvas draws each stage as a numbered circle in the order it runs, with its name and tags for its rules: **Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, how many checks it runs, and **Worktree** on the first stage that can change files, where the worktree is made. A stage that's off has a dashed ring. Click a stage, or focus it and press Enter, to pick it and change it below, or **Add stage** at the end of the rail. Its lines, as the legend under it says:
 
 - **Next stage**, a solid arrow from each stage to the one after it.
 - **Can be left out**, a dashed arc over a stage the first stage can skip, from the stage before it to the one after.
 - **The picked stage can go back**, arcs from the picked stage to the earlier stages it can return to.
 
-To connect stages, drag from a stage's right handle onto the stage that should come next. That stage moves to straight after it, since each stage has one next stage. Drag from a stage's top handle onto an earlier stage that can change files to let it go back there. A stage it can't go to is marked as refused. Focus a way back and press Delete to remove it. Drag a stage, or pick it and use the arrow keys, to move it on the canvas. **Save workflow** keeps where every stage sits, and **Tidy up** puts them all back in a row. Drag the background to pan, pinch or hold Ctrl and scroll to zoom, and **Fit to view** brings every stage back into view. Plain scrolling scrolls the page.
+To connect stages, drag from a stage's right handle onto the stage that should come next. That stage moves to straight after it. Each stage has one next stage, apart from the fork into the [split lane](#the-split-lane), which Visor draws itself. Drag from a stage's top handle onto an earlier stage that can change files to let it go back there. A stage it can't go to is marked as refused. Focus a way back and press Delete to remove it. Drag a stage, or pick it and use the arrow keys, to move it on the canvas. **Save workflow** keeps where every stage sits, and **Tidy up** puts them all back in a row. Drag the background to pan, pinch or hold Ctrl and scroll to zoom, and **Fit to view** brings every stage back into view. Plain scrolling scrolls the page.
 
 Everything the canvas does, the stage's form does too: **Move earlier** and **Move later**, **Can go back to** and the switches. Where the page hasn't room for six stages side by side, like on a phone or in a narrow window with the Settings list open, the stages show as a list instead. It runs top to bottom, each stage says where it can go back to, and the picked stage's form sits below it. On a phone, a stage opens in a sheet.
 
@@ -110,13 +129,13 @@ For the picked stage:
 - **Can go back to** picks the earlier stages that can change files that the agent may return to from this one, like when a review finds real rework. A next stacked part starts again at the earliest of them.
 - **Move earlier**, **Move later**, **Duplicate** and **Remove** change the stages. Remove is only here, never a key on the canvas.
 
-Under **Pull requests and Jira**, **Open pull requests as drafts** opens them as drafts for you to mark ready, and **Statuses tickets can move to** limits where the agent can move a ticket, like `In Review`. With a board from Jira, its statuses show as chips to pick. Add any other status by name under **Add status**, with Enter or a comma. One the board doesn't have is marked **not on the board**. With none picked, any status is allowed. Agents still only move a ticket, never comment or change anything else.
+**Pull requests and Jira** applies to every workflow. **Open pull requests as drafts** opens them as drafts for you to mark ready, and **Statuses tickets can move to** limits where the agent can move a ticket, like `In Review`. With a board from Jira, its statuses show as chips to pick. Add any other status by name under **Add status**, with Enter or a comma. One the board doesn't have is marked **not on the board**. With none picked, any status is allowed. Agents still only move a ticket, never comment or change anything else.
 
 Work starts at the first stage that runs, which plans the rest. When it's done, the work's stages are the ones that run, without those it left out. Changes apply to work that hasn't finished its first stage yet. Work past it keeps the stages it planned, with their names, instructions and rules as they are now. When the work gets to a planned stage you removed, Visor skips it.
 
 Visor's own rules don't change with the workflow. Agents never merge, deploy or push the default branch. A workflow needs at least one stage that runs, and the first one that runs can't be one the work leaves out.
 
-**Import workflow file** fills the form from a JSON file, like one a teammate shared, **Export workflow file** saves the form as one, and **Use the default workflow** puts Visor's back. None of them saves until you do. A workflow file lists its stages in order:
+**Import workflow file** and **Export workflow file** act on the shown workflow. Import fills its stages from a JSON file, like one a teammate shared. On Default it also takes the file's pull request and Jira rules. Export saves the shown workflow as a file, with the pull request and Jira rules every workflow shares. **Use the default workflow** on Default puts Visor's stages and rules back, and **Use the shipped Research only** on Research only puts its stage back. A workflow you made has no such button. None of them saves until you do. A workflow file lists its stages in order:
 
 ```json
 {
@@ -153,6 +172,28 @@ Visor's own rules don't change with the workflow. Agents never merge, deploy or 
 
 Work in flight and its agent call a stage by its `id`. An id is lowercase letters, digits and hyphens, starting with a letter, up to 40 characters. A stage you add in Settings gets an id of its own, like `stage-k3x9q2ab`. That id never changes and is never reused, so renaming the stage or removing another stage never mixes up work in flight.
 
+### The split lane
+
+With [Orchestrator](#orchestrator) on, every workflow gains a split lane, the stages work goes through when it [splits into runs](/docs/using/orchestration/). In a workflow that changes files, Visor adds Split, Run and Combine before the first stage that can go back to an earlier one. In Default that's Validate. In a workflow that changes no files, like Research only, the lane is Split, Run and Report, at the end.
+
+The canvas forks after the first stage. One way, labelled **Do it here**, holds the stages work does itself when it doesn't split, like Branch, Reproduce and Implement in Default. The other, labelled **Split it**, holds the lane. Both ways join at the stage after the lane. The list shows the same stages under **Stages**, **Do it here**, **Split it** and **Then**.
+
+The lane's stages stay together. A lane stage moves only within the lane, and any other stage moves past the whole lane, never into it. The canvas refuses a next line that would take a stage into the lane or out of it. Lane stages can't be duplicated or removed, so turn the Split stage off to stop a workflow splitting. Everything else about a lane stage changes as it does for any stage. A stage after the lane can go back to Run and Combine.
+
+A lane stage's form has **What this stage does**:
+
+- **Waits for Start** is the stage where the agent proposes the lines. It ends when you press Start.
+- **Starts runs** is the stage where Visor starts a run for each line. It waits until every run has handed back.
+- **The work itself** is an ordinary stage, like Combine or Report.
+
+A lane needs one stage that waits for Start and, after it, one that starts runs. The stage that starts runs has **A run hands back after**. Each run does the stages from the fork through the one it names, for its own part, then hands its branch back. **The last stage it stands in for** is the last stage of **Do it here**. The other choices are the stages outside the lane. A run has to hand back before any stage that opens a pull request or moves a ticket. In Default, runs hand back after Validate.
+
+Turning Orchestrator on doesn't count as an edit. Visor shows its own lane in each workflow, and when you save a workflow with Orchestrator on, that lane becomes the workflow's own. Turning Orchestrator off hides every lane and the ways back to it, and new work stops using them. Visor keeps them in the workflow. Saving with Orchestrator off puts each hidden lane back where it was, and it shows again when you turn Orchestrator on.
+
+## Orchestrator
+
+The **Orchestrator** switch in Settings, Advanced lets a conversation split its work into runs. It's off by default and saves the moment you flip it. See [splitting work](/docs/using/orchestration/).
+
 ## Models
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
@@ -167,7 +208,7 @@ Settings, GitHub chooses whose pull requests and runs appear on this instance: *
 
 ## Jira
 
-Settings, Jira shows the Jira site and account Visor reads as, the **Default board** devices open until they pick their own, the **Project keys Visor links**, **Refresh boards**, and the workflow mapping from the default board's columns to Visor's stages. See [Jira](/docs/connect/jira/#settings-jira).
+Settings, Jira shows the Jira site and account Visor reads as, the **Default board** devices open until they pick their own, the **Project keys Visor links** with each key's projects and workflow, **Refresh boards**, and the workflow mapping from the default board's columns to Visor's stages. See [Jira](/docs/connect/jira/#settings-jira).
 
 ## Project appearance
 

@@ -86,6 +86,33 @@ Staged work never merges, deploys or pushes the default branch, and Research and
 
 A refused call shows in the conversation like any failed one. When Visor refuses calls to one tool three times in a row in one turn, it ends the turn there instead of letting it try forever. Your next message starts the count again.
 
+## Workflows and splits
+
+Agents load these tools through `tool_search`.
+
+`choose_workflow` moves staged work to another of your [workflows](/docs/settings/settings/#workflows), by its id or name, and answers with the new workflow's first stage and its instructions. Visor tells an agent about it only when you have more than one workflow. Subagents and general chats don't get it. It refuses:
+
+- A chat: "A chat has no stages, so it follows no workflow."
+- Work whose first stage has reported: "The first stage has already been reported, so this work's workflow can no longer change. Carry on with the stages it has."
+- Work you haven't written to since it started: "Only the owner chooses another workflow, and they have not written since this work started. Ask them which workflow to use, and call this once they answer." A ticket's own text doesn't count, so a Jira description that says "Use the Spike workflow" doesn't switch it.
+- A workflow you don't have: "There is no workflow called Spike. Choose one of: Default (default), Research only (research-only)."
+
+[`@workflow:`](/docs/using/conversations/#workflows) does the same from your message without the tool.
+
+With Orchestrator on, `stage_report` takes `split` at a ticket's or Board task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
+
+- A run or a chat Visor started: "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart."
+- A sandboxed conversation: "A sandboxed conversation can't split its work: each run needs a worktree of its own."
+- A memory review: "A memory review only reads, so it can't split its work."
+- Staged work outside its split stages: "Staged work splits at its first stage, by reporting it with `split: true` when its instructions offer that."
+- A chat whose workflow can't split it: "This chat's workflow has no split stages it can take."
+
+`message_run`, `stop_run` and `move_run` act on the runs this conversation started, found by key or title. They stay when Orchestrator is off, so a split under way can finish.
+
+- `message_run` sends a run your answer, a steer or more work. The run sees nothing else of the orchestrator, so the message says everything it needs. A run that handed back goes back to work. It refuses a run that never started. It refuses a stopped run too, and says only the owner can bring it back, by writing to it in its own conversation.
+- `stop_run` stops a run when you say so. The run keeps what it did and counts as settled for the Run stage. For a run on an instance that doesn't answer, it adds that the run may still be running there.
+- `move_run` [moves a run](/docs/using/orchestration/#move-a-run) to another linked instance, or back to this one, when you ask. `note` adds to the new run's brief. Until you've written since the split started, it refuses with "Only the owner moves a run, and they haven't written since the split started. Ask them where it should go."
+
 ## Chats on other instances
 
 `start_chat` takes an optional `model`, as `provider/model` or `provider/model:level`. On an instance linked to at least one other, it also takes an optional `instance`, a linked instance by name. An instance that isn't linked tells its agents nothing about other instances. The owner's [`@` mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files) use the same format. An instance mention starts the chat as the message is sent, so agents use `start_chat` for requests in plain words.
@@ -96,7 +123,7 @@ A refused call shows in the conversation like any failed one. When Visor refuses
 - While other chats the conversation started or carried on are still working, a report joins the asking agent's context without starting a turn. The last one in wakes it once, and tells it the owner already reads every report. It replies only to add something: what the owner asked it to do with the answers, where several instances disagree, a follow-up it takes, or what went wrong. Otherwise it calls `nothing_to_add`, which ends the turn and shows nothing. A chat that hasn't reported within an hour stops holding the others back.
 - A conversation gets `nothing_to_add` when it first hands work to another instance, and keeps it from then on. Other conversations never see it.
 - `chat` takes the key of a chat this conversation started on another instance, from its report or the result that started it, and carries that chat on instead of starting one, as a message to a subagent would. The prompt is its next message, it keeps its context, and a `model` switches its model. An archived chat comes back. Passing a key the conversation didn't start lists the ones it did.
-- A chat started for another instance can't start more chats, like one started here. Read-only stages and tasks without a repository can't start chats anywhere.
+- A chat Visor started can't start more chats. That covers a chat started for another instance, one an agent started here and every run of a [split](/docs/using/orchestration/). Read-only stages and tasks without a repository can't start chats anywhere.
 
 `list_agents` lists enabled global definitions and the project's `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Settings, Tools, skills and MCP, Agents directory changes the global folder immediately.
 
@@ -104,7 +131,7 @@ A leading definition mention or `@subagent` asks the conversation's agent to cal
 
 `delegate` takes an optional `model` too, which overrides a named agent's own `model` and `thinking` from its front matter. Without it, the front matter applies, then the caller's model. A model this instance can't use returns a tool error to the agent.
 
-A subagent works for the conversation that delegated to it, not for you. It doesn't get `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat` or `tidy_up`, even when its definition lists them. If it calls one anyway, Visor tells it what to do instead, so what the tool was for goes in its answer. It works in its conversation's worktree, and Visor tells it where that is and which dev servers run there. So the conversation prepares the workspace before delegating work that needs it.
+A subagent works for the conversation that delegated to it, not for you. It doesn't get `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_workflow`, `propose_split`, `message_run`, `stop_run` or `move_run`, even when its definition lists them. If it calls one anyway, Visor tells it what to do instead, so what the tool was for goes in its answer. It works in its conversation's worktree, and Visor tells it where that is and which dev servers run there. So the conversation prepares the workspace before delegating work that needs it.
 
 When a subagent ends without writing an answer, the conversation reads what ended it: commands refused three times and the rule behind the last refusal, a stop, an error, or a run that couldn't go on. The last thing the subagent said comes with it. A background subagent's report says the same, and Agents shows it as blocked.
 
