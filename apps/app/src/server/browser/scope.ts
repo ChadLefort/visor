@@ -6,6 +6,7 @@ import { isGeneralChat } from '@visor/shared/types';
 import type { Vault } from '@/server/vault/bitwarden';
 import { readOwnedItem } from '@/server/workflow/documents';
 
+import { BrowserUnreachable } from './cdp';
 import { chromePages, openChromePage } from './context';
 import { type DesktopBrowsers, PaneMissing } from './desktop';
 import type { BrowserScopeResolver } from './tools';
@@ -14,7 +15,8 @@ import type { BrowserScopeResolver } from './tools';
  * The browser a conversation's tools drive: the desktop app's pane, or configured Chrome. Any site
  * is open to every conversation; general chats browse in Chrome's own profile, keeping sign-ins,
  * with the agent's vault logins, while others get a private context each. A conversation whose pane
- * never appeared, as when it isn't open in the window, uses configured Chrome until it has one.
+ * never appeared, as when it isn't open in the window, uses configured Chrome until it has one,
+ * once that Chrome has opened a page for it.
  */
 export const resolveBrowserScope = (
   desktopBrowsers: DesktopBrowsers,
@@ -70,9 +72,22 @@ export const resolveBrowserScope = (
             } catch (error) {
               if (!chrome || !(error instanceof PaneMissing)) throw error;
 
+              // A Chrome that isn't running leaves the next call to try the pane again, and the
+              // agent hears that neither browser was there, not only the one it never asked for.
+              const page = await chrome.owned
+                .open(openApi, url, openContext)
+                .catch((failure: unknown) => {
+                  if (!(failure instanceof BrowserUnreachable)) throw failure;
+
+                  throw new Error(
+                    `The browser pane didn't appear, and the Chrome at ${endpoint} set in Settings isn't answering. Ask the owner to open this chat in the Visor window, or to start that Chrome with remote debugging, then try again.`,
+                    { cause: failure },
+                  );
+                });
+
               inChrome.add(ownerKey);
 
-              return chrome.owned.open(openApi, url, openContext);
+              return page;
             }
           },
         },
