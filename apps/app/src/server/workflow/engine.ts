@@ -149,11 +149,16 @@ const SPLIT_GUIDANCE =
   'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
 
 // A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
-// and never one Visor started or a sandboxed one, which can't.
+// and never one Visor started, a sandboxed one or a memory review that only reads, which can't.
 const splitsHere = (
   workflowOf: WorkflowOf,
-  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf'>,
-) => Boolean(splitStage(workflowOf())) && chat.origin !== 'agent' && !chat.sandboxed && !chat.runOf;
+  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>,
+) =>
+  Boolean(splitStage(workflowOf())) &&
+  chat.origin !== 'agent' &&
+  !chat.sandboxed &&
+  !chat.readOnly &&
+  !chat.runOf;
 
 // A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>

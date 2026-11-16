@@ -54,7 +54,10 @@ const rememberFig = (): Reply =>
   );
 
 // `respond` answers a chat by its first message.
-const openMemoryApp = async (respond: (chat: string) => Reply = rememberFig) => {
+const openMemoryApp = async (
+  respond: (chat: string) => Reply = rememberFig,
+  orchestrator = false,
+) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-memory-'));
   const { options, faux } = createFixtureModels();
   const prompts: { chat: string; system: string }[] = [];
@@ -85,6 +88,7 @@ const openMemoryApp = async (respond: (chat: string) => Reply = rememberFig) => 
     ...loadConfig({}),
     jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
+    orchestrator,
   };
 
   const app = await openFixtureApplication({
@@ -164,8 +168,18 @@ const projectReplies = (chat: string) => {
     : fauxAssistantMessage('Hello.');
 };
 
+// With Orchestrator on, the project's chats hear they can split, and the review, which only reads,
+// never does.
+const expectReviewNeverSplits = (prompts: readonly { chat: string; system: string }[]) => {
+  const reviewing = prompts.filter((prompt) => prompt.chat.includes('Memory review of'));
+
+  expect(reviewing.length).toBeGreaterThan(0);
+  expect(reviewing.some((prompt) => prompt.system.includes('propose_split'))).toBe(false);
+  expect(prompts.some((prompt) => prompt.system.includes('propose_split'))).toBe(true);
+};
+
 test('a project keeps its own memory, which a switch turns off and a review flags without changing', async () => {
-  const { app, root, prompts } = await openMemoryApp(projectReplies);
+  const { app, root, prompts } = await openMemoryApp(projectReplies, true);
 
   const ask = async (content: string, folder?: string) => {
     const chat = await app.chats.createChat(
@@ -217,6 +231,8 @@ test('a project keeps its own memory, which a switch turns off and a review flag
     sandboxed: true,
     readOnly: [root, `${root}.worktrees`],
   });
+
+  expectReviewNeverSplits(prompts);
 
   // Chat search passes over it, so its reasons never land in another chat.
   const found = await createChatSearch(

@@ -5,8 +5,8 @@ import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
 
 import { SplitDoc } from './documents';
-import type { Peer } from './peer-clones';
 import type { PeerRunDependencies } from './peer-runs';
+import type { Peer } from './peer-starts';
 import { bundleReply } from './run-bundle';
 
 /**

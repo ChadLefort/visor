@@ -35,6 +35,8 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     workflow: z.optional(z.string().check(z.maxLength(40))),
     guarded: z.optional(z.literal(true)),
     sandboxed: z.optional(z.literal(true)),
+    /** An automatic run, like a cron's, is behind it: it counts toward that instance's spend cap. */
+    unattended: z.optional(z.literal(true)),
     /**
      * A branch to carry on from, which this instance fetches from the caller first: the work of a
      * run that moved here. `from` names that run, which the caller moves.
@@ -66,6 +68,8 @@ export const LinkedRunLookSchema = z.object({
   stage: z.optional(z.string().check(z.maxLength(200))),
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
+  /** The latest move it was asked to wrap up for, by the line the move gave its new run. */
+  heard: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))),
   /** Its worktree has changes not committed, which a move would leave behind. */
   dirty: z.optional(z.literal(true)),
   note: z.optional(z.string().check(z.maxLength(2000))),

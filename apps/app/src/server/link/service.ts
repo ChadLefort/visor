@@ -431,13 +431,13 @@ const peerCalls = (state: LinkState) => ({
   /** Asks another linked instance to start, look at, message or stop a run of a split there. */
   askRun: (url: string, body: LinkedRunRequest) =>
     call(state, member(state, url).url, LINK_RUN_PATH, body),
+  /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
+  askRepository: (url: string, body: { repository: string }) =>
+    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),
   /**
    * Saves a run's branch from another linked instance to `dest` as a Git bundle; false when it
    * had no commits to send.
    */
-  /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
-  askRepository: (url: string, body: { repository: string }) =>
-    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),
   fetchRunBundle: (url: string, body: LinkedRunBundleRequest, dest: string) =>
     callToFile(state, member(state, url).url, LINK_RUN_BUNDLE_PATH, body, dest, {
       limit: RUN_BUNDLE_BYTES,

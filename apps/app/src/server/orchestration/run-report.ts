@@ -65,6 +65,8 @@ export type RunLook = {
   landed?: string;
   /** Its worktree has changes not committed, for a run on another instance. */
   dirty?: true;
+  /** The latest move it was asked to wrap up for, by the line the move gave its new run. */
+  heard?: string;
   /** What stands in its way, in plain words. */
   note?: string;
   /** What changes each time it has something new to say. */
@@ -99,6 +101,21 @@ const stateOf = (
   return messages.length ? { state: 'waiting', waiting: 'question' } : { state: 'working' };
 };
 
+/** The line that names a move in the message asking a run to wrap up for it. */
+export const moveLine = (line: string) => `Move: ${line}`;
+
+// The latest move a run was asked to wrap up for. A settled run has handled every message it was
+// sent, that one included.
+const heardOf = (messages: RunRead['messages']) => {
+  for (const message of messages.toReversed()) {
+    const found = message.role === 'user' && /^Move: ([a-z0-9-]{1,40})$/m.exec(message.text);
+
+    if (found) return found[1];
+  }
+
+  return undefined;
+};
+
 /** How a run here stands, from its ticket and its latest messages. */
 export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
   const { ticket, messages } = read;
@@ -116,6 +133,7 @@ export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
     ...(ticket.branch ? { branch: ticket.branch } : {}),
     ...(question ? { question } : {}),
     ...(lastAssistantText(messages) ? { answer: lastAssistantText(messages) } : {}),
+    ...(heardOf(messages) ? { heard: heardOf(messages) } : {}),
     mark: `${state}:${waiting ?? ''}:${ticket.status}:${ticket.stage}:${messages.at(-1)?.id ?? ''}`,
   };
 };
@@ -331,6 +349,26 @@ const settled = async ({ dependencies, input, orchestrator, look, context }: Wat
  * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
  * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
  */
+// A run asked to wrap up for a move goes on elsewhere once it settled after handling that message;
+// a settle from a turn that began before it doesn't count. Kept where it is, it reports once as it
+// stands, with why it didn't move.
+const moveStep = async (
+  dependencies: RunReportDependencies,
+  input: RunWatchInput,
+  run: StoredRun,
+  look: RunLook,
+): Promise<RunLook | 'waiting' | 'moved'> => {
+  const pending = run.move && !run.move.done ? run.move : undefined;
+
+  if (!pending) return look;
+
+  if (look.heard !== pending.line) return 'waiting';
+
+  const moved = await dependencies.finishMove(input, run, look);
+
+  return moved === 'moved' ? moved : { ...look, note: moved.kept };
+};
+
 export const createRunReportTask = (dependencies: RunReportDependencies) => {
   const poll = dependencies.pollMs ?? 3000;
   const idlePoll = dependencies.idlePollMs ?? 30_000;
@@ -373,21 +411,11 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           return sleep(runtime.now() + (instance ? idlePoll : idle ? poll : 0));
         }
 
-        // A run asked to wrap up for a move goes on elsewhere once it settled.
-        const pending = stored.run.move && !stored.run.move.done ? stored.run.move : undefined;
+        const seen = await moveStep(dependencies, task.input, stored.run, look);
 
-        // A run asked to wrap up for a move has said nothing new until its wrap-up turn settles.
-        if (pending && look.mark === pending.from) return sleep(now + idlePoll);
+        if (seen === 'waiting') return sleep(now + idlePoll);
 
-        // Its wrap-up turn has settled, which moves it past what it last reported.
-        const moved = pending
-          ? await dependencies.finishMove(task.input, stored.run, look)
-          : undefined;
-
-        if (moved === 'moved') return finish('moved');
-
-        // Kept where it is, it reports once as it stands, with why it didn't move.
-        const seen = moved ? { ...look, note: moved.kept } : look;
+        if (seen === 'moved') return finish('moved');
 
         // Nothing new: a run that handed back already said so, and its watch is over.
         if (stored.run.reported === seen.mark)

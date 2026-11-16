@@ -32,8 +32,6 @@ export type StoredRun = Run & {
     line: string;
     branch?: string;
     note?: string;
-    /** The state it last reported before it was asked to wrap up, which a settled turn moves past. */
-    from?: string;
     done?: true;
   };
 };

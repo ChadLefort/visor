@@ -43,13 +43,18 @@ const propose = (item: Record<string, unknown>, line: Record<string, unknown> = 
   );
 };
 
-test("a run, or a sandboxed conversation, can't propose a split", async () => {
+test("a run, a sandboxed conversation or a read-only review can't propose a split", async () => {
   await expect(propose({ runOf: { key: 'PROJ-1', summary: 'Split' } })).rejects.toThrow(
     "A run, or a chat Visor started, can't split its work.",
   );
   await expect(propose({ origin: 'agent' })).rejects.toThrow("can't split its work");
   await expect(propose({ sandboxed: true })).rejects.toThrow(
     "A sandboxed conversation can't split its work",
+  );
+
+  // A read-only chat outside the sandbox still only reads: its runs would change the project.
+  await expect(propose({ origin: 'memory', readOnly: ['/fixture/site'] })).rejects.toThrow(
+    "A memory review only reads, so it can't split its work.",
   );
 });
 

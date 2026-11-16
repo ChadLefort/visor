@@ -1,0 +1,259 @@
+import { defineDoc, defineTask, type TaskId } from '@earendil-works/pi-durable';
+import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/linked-runs';
+
+import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { checkOwnerFolder, type FolderRules } from '@/server/folders/owner-folders';
+import { abortTask, ensureTask } from '@/server/runtime/harness';
+
+import { type CloneRepository, createCloner, repositoryAddress } from './clone';
+import { carryBranch } from './peer-carry';
+import type { PeerRunDependencies } from './peer-runs';
+
+/** The linked instance a request came from, as this one keeps it. */
+export type Peer = { url: string; name: string };
+
+type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
+
+/**
+ * A run another instance started that can't start within the call: it waits on a clone, or on the
+ * branch it carries on from. Kept by the run's key here until it starts, fails or is called off.
+ */
+type PendingStart = { repository: string; task?: string; failed?: string; cancelled?: true };
+
+/** The starts runs wait on, on the root conversation. */
+const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
+  kind: 'durable.peer-clones',
+  version: 1,
+  ...LATEST_DOC_OPTIONS,
+  initial: () => ({ clones: {} }),
+});
+
+export type CloneDependencies = PeerRunDependencies & {
+  clone: CloneRepository;
+  folderRules: () => FolderRules;
+  addProject: (path: string) => Promise<unknown>;
+};
+
+/** Starts the run once its checkout and branch are here, and stops one that was called off. */
+type Starter = {
+  start: (caller: Peer, request: StartRequest, project?: string) => Promise<LinkedRunReply>;
+  stop: (key: string) => Promise<void>;
+};
+
+const pendingLook = (request: StartRequest, cloning: boolean) => ({
+  state: 'working' as const,
+  note: cloning
+    ? `Cloning ${request.repository} here before the run starts.`
+    : `Bringing ${request.carry?.branch ?? 'its branch'} here before the run starts.`,
+  mark: `pending:${request.repository ?? ''}`,
+});
+
+const CANCELLED = { state: 'stopped' as const, mark: 'cancelled' };
+
+type StartInput = { key: string; caller: Peer; request: StartRequest };
+
+const reasonOf = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
+// The pending starts as the root conversation keeps them.
+const startsStore = (dependencies: CloneDependencies) => {
+  const root = () => dependencies.root();
+
+  return {
+    read: async (key: string) =>
+      (await dependencies.harness().snapshot(PeerStartsDoc, root().id, dependencies.context))
+        ?.clones[key],
+    note: (key: string, change: (clones: Record<string, PendingStart>) => void) =>
+      root().commit(async (tx) => {
+        change((await tx.doc(PeerStartsDoc, root().id)).clones);
+      }, dependencies.context),
+  };
+};
+
+type StartsStore = ReturnType<typeof startsStore>;
+
+type Preparing = {
+  dependencies: CloneDependencies;
+  store: StartsStore;
+  starter: Starter;
+  cloneOnce: ReturnType<typeof createCloner>;
+};
+
+// The checkout the run works in, cloned when this instance hasn't got it yet.
+const checkout = async ({ dependencies, cloneOnce }: Preparing, identity: string) =>
+  (await dependencies.projectFor(identity)) ??
+  cloneOnce({
+    identity,
+    cloneFolder: (await dependencies.readSettings()).cloneFolder ?? '',
+    rules: dependencies.folderRules(),
+    clone: dependencies.clone,
+    addProject: dependencies.addProject,
+  });
+
+// Gets the run ready and starts it, unless it was called off meanwhile. Answers why it couldn't,
+// or nothing once it started.
+const prepareThenStart = async (preparing: Preparing, { key, caller, request }: StartInput) => {
+  const { dependencies, store, starter } = preparing;
+  let project: string | undefined;
+
+  try {
+    project = request.repository ? await checkout(preparing, request.repository) : undefined;
+  } catch (error) {
+    return `Cloning failed: ${reasonOf(error, 'it stopped.')}`;
+  }
+
+  const carried =
+    project && (await carryBranch(dependencies.fetchBundle, caller, request, project));
+
+  if (carried) return carried;
+
+  if ((await store.read(key))?.cancelled) return undefined;
+
+  const started = await starter.start(caller, request, project).catch((error: unknown) => ({
+    refused: `The run didn't start: ${reasonOf(error, 'it stopped.')}`,
+  }));
+
+  // Stopped while it started: it stops at once rather than run with nothing watching it.
+  if ((await store.read(key))?.cancelled) await starter.stop(key);
+
+  return 'refused' in started ? started.refused : undefined;
+};
+
+// Why this instance can't clone the repository, or nothing when it can.
+const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
+  if (!(await dependencies.readSettings()).cloneFolder)
+    return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
+
+  return repositoryAddress(repository) ? undefined : `${repository} isn't an address Visor clones.`;
+};
+
+// How a run waiting to start answers a look: why it failed, stopped, or still getting ready.
+const pendingReply = (key: string, pending: PendingStart): LinkedRunReply => {
+  if (pending.failed) return { refused: pending.failed };
+
+  const look = pending.cancelled
+    ? CANCELLED
+    : {
+        state: 'working' as const,
+        note: 'Getting ready to start here.',
+        mark: `pending:${pending.repository}`,
+      };
+
+  return { key, look };
+};
+
+const startTask = (preparing: Preparing) =>
+  defineTask<StartInput, { phase: 'start' }, string>({
+    name: 'durable.peer-clone',
+    version: 2,
+    initial: () => ({ phase: 'start' }),
+    phases: {
+      start: async ({ input }, runtime, context) => {
+        const { store } = preparing;
+
+        const failed = (await store.read(input.key))?.cancelled
+          ? undefined
+          : await prepareThenStart(preparing, input);
+
+        await store.note(input.key, (clones) => {
+          if (clones[input.key]?.cancelled) return;
+
+          if (failed) clones[input.key] = { repository: input.request.repository ?? '', failed };
+          else delete clones[input.key];
+        });
+
+        return runtime.commit(
+          () =>
+            ({ status: 'terminal', outcome: { status: 'completed', result: 'started' } }) as const,
+          context,
+        );
+      },
+    },
+    abort: abortTask,
+  });
+
+/**
+ * Runs other instances start here that wait on something first: a repository this one hasn't got,
+ * cloned into the owner's clone folder, or the branch a moved run carries on from. A background
+ * task does it, since either outlasts the call that asked, then starts the run unless it was
+ * stopped or released meanwhile.
+ */
+export const createPeerStarts = (dependencies: CloneDependencies, starter: Starter) => {
+  const root = () => dependencies.root();
+  const store = startsStore(dependencies);
+  const { read, note } = store;
+  const task = startTask({ dependencies, store, starter, cloneOnce: createCloner() });
+
+  return {
+    task,
+    /** Starts the work a run waits on, or refuses in plain words when this instance can't. */
+    begin: async (
+      key: string,
+      caller: Peer,
+      request: StartRequest,
+      cloning: boolean,
+    ): Promise<LinkedRunReply> => {
+      const repository = request.repository ?? '';
+      const refused = cloning ? await cloneRefusal(dependencies, repository) : undefined;
+
+      if (refused) return { refused };
+
+      await root().commit(async (tx) => {
+        const { clones } = await tx.doc(PeerStartsDoc, root().id);
+        const started = await ensureTask(tx, clones[key]?.task, task, { key, caller, request });
+        const running = started ?? clones[key]?.task;
+
+        clones[key] = { repository, ...(running ? { task: running } : {}) };
+      }, dependencies.context);
+
+      return { key, look: pendingLook(request, cloning) };
+    },
+    /** How a run waiting to start stands, or nothing when it isn't waiting. */
+    lookFor: async (key: string): Promise<LinkedRunReply | undefined> => {
+      const pending = await read(key);
+
+      return pending && pendingReply(key, pending);
+    },
+    /**
+     * Calls off a run still waiting to start, stopped or released: it never starts, and answers
+     * as stopped from then on, even to a clone already under way. False when none was waiting.
+     */
+    cancel: async (key: string) => {
+      const pending = await read(key);
+
+      if (!pending) return false;
+
+      await note(key, (clones) => {
+        clones[key] = { repository: pending.repository, cancelled: true };
+      });
+
+      // Not awaited: the abort lands once a clone under way returns, and the mark already keeps
+      // the run from starting.
+      if (pending.task)
+        void dependencies
+          .harness()
+          .abortTask(Number(pending.task) as TaskId, dependencies.context)
+          .catch(() => undefined);
+
+      return true;
+    },
+  };
+};
+
+export type PeerStarts = ReturnType<typeof createPeerStarts>;
+
+/** Whether this instance has a checkout of a repository, or could clone one for a run. */
+export const repositoryAnswer = async (dependencies: CloneDependencies, repository: string) => {
+  const has = Boolean(await dependencies.projectFor(repository));
+  const { cloneFolder } = await dependencies.readSettings();
+
+  // The clone folder has to pass the rules a project folder does, or nothing clones there.
+  const allowed =
+    cloneFolder &&
+    (await checkOwnerFolder(cloneFolder, dependencies.folderRules()).then(
+      () => true,
+      () => false,
+    ));
+
+  return { has, canClone: Boolean(allowed) && Boolean(repositoryAddress(repository)) };
+};

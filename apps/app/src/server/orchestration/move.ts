@@ -8,7 +8,7 @@ import { noteRuns, runKey, SplitDoc, type StoredRun } from './documents';
 import { lineIds } from './lines';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
-import type { RunLook } from './run-report';
+import { moveLine, type RunLook } from './run-report';
 import { findRun, sendToRun, stopHere } from './runs';
 import {
   admitHere,
@@ -74,8 +74,14 @@ const checkTarget = async (
     );
 };
 
-const WRAP_UP = (to: string) =>
-  `The owner is moving your part to ${to}, where a new run carries it on. Stop where you are: commit everything on your branch, then say where you got to: what is done, what is left, and anything you decided or ruled out. Don't start anything new.`;
+// One move at a time: a second would overwrite the first while it finishes.
+const refuseMoving = (run: StoredRun) => {
+  if (run.move && !run.move.done)
+    throw refuse(`"${run.title}" is already moving to ${run.move.name}. Wait for that to finish.`);
+};
+
+const WRAP_UP = (to: string, line: string) =>
+  `The owner is moving your part to ${to}, where a new run carries it on. Stop where you are: commit everything on your branch, then say where you got to: what is done, what is left, and anything you decided or ruled out. Don't start anything new.\n\n${moveLine(line)}`;
 
 /**
  * Moves a run to another instance, or back here, on the owner's word. The run is asked to commit
@@ -98,6 +104,8 @@ export const moveRun = async (
   if (run.state !== 'working' && run.state !== 'waiting')
     throw refuse(`"${run.title}" isn't working or waiting, so there's nothing to move.`);
 
+  refuseMoving(run);
+
   const target = targetOf(dependencies, instance);
   const current = run.instance?.url ?? dependencies.self()?.url;
 
@@ -116,18 +124,20 @@ export const moveRun = async (
 
     if (!stored) return;
 
+    // Checked again here, so two moves asked at once can't both begin.
+    refuseMoving(stored);
+
     stored.move = {
       url: target.url,
       name: target.name,
       line,
       ...(note ? { note } : {}),
-      ...(stored.reported ? { from: stored.reported } : {}),
     };
     split.used.push(line);
   }, dependencies.context);
 
   // A run whose instance doesn't take the message isn't moving: nothing changes.
-  await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name)).catch(
+  await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name, line)).catch(
     async (error: unknown) => {
       await conversation.commit(async (tx) => {
         const split = await tx.doc(SplitDoc, conversation.id);
@@ -232,7 +242,8 @@ const carriedBranch = async (
 ) => {
   const repository = run.project ?? item.sourceRepo;
 
-  if (!look.branch || !repository || !isRemote(run)) return { branch: look.branch };
+  // A run that handed back has its branch here already, landed under this instance's name for it.
+  if (!look.branch || !repository || !isRemote(run) || look.landed) return { branch: look.branch };
 
   const landed = await fetchAndLand(dependencies.landing, {
     input,

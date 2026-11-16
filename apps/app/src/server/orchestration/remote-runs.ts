@@ -7,7 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { type ModelChoice, TICKET_KINDS } from '@visor/shared/types';
 
 import { repositoryIdentity } from '@/server/chats/repository-identity';
-import { limitsOf } from '@/server/chats/start-chat-tool';
+import { inheritedBy } from '@/server/chats/start-chat-tool';
 import type { LinkService } from '@/server/link/service';
 import type { StoredItem } from '@/server/workflow/documents';
 
@@ -108,7 +108,7 @@ export const startRemote = async (
     ...(repository ? { repository } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
     ...(carry ? { carry } : {}),
-    ...limitsOf(item),
+    ...inheritedBy(item),
   });
 };
 

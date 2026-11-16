@@ -42,14 +42,14 @@ import type { Engine } from '@/server/workflow/engine';
 
 import { runKey } from './documents';
 import { movingBundle } from './move-bundle';
-import { carryBranch, type FetchBundle } from './peer-carry';
+import type { FetchBundle } from './peer-carry';
 import {
   type CloneDependencies,
-  createPeerClones,
+  createPeerStarts,
   type Peer,
-  type PeerClones,
+  type PeerStarts,
   repositoryAnswer,
-} from './peer-clones';
+} from './peer-starts';
 import { bundleReply } from './run-bundle';
 import { lookOf, type RunRead } from './run-report';
 import { reopen, stopHere } from './runs';
@@ -147,6 +147,7 @@ const startStaged = async (
       origin: 'agent',
       guarded: true,
       ...(request.sandboxed ? { sandboxed: true } : {}),
+      ...(request.unattended ? { unattended: true } : {}),
       ...(request.model ? { agent: await dependencies.agentFor(request.model) } : {}),
     },
     owner,
@@ -172,7 +173,11 @@ const startPlain = async (
       mode: project ? 'worktree' : 'folder',
       ...(project ? { folder: project } : {}),
     },
-    { guarded: true, ...(request.sandboxed ? { sandboxed: true } : {}) },
+    {
+      guarded: true,
+      ...(request.sandboxed ? { sandboxed: true } : {}),
+      ...(request.unattended ? { unattended: true } : {}),
+    },
     request.model,
     key,
   );
@@ -186,32 +191,37 @@ const startPlain = async (
   return { key };
 };
 
-// A run in a repository works in this instance's checkout of it, cloned first when this one
-// hasn't got it and may clone it. One that moved here brings its branch before it starts.
+// A run in a repository works in this instance's checkout of it. One whose checkout has to be
+// cloned first, or that moved here and brings its branch, starts in the background: either can
+// take longer than the call that asked.
 const start = async (
   dependencies: PeerRunDependencies,
-  clones: PeerClones,
+  starts: PeerStarts,
   caller: Peer,
   request: Extract<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
-  const project = request.repository && (await dependencies.projectFor(request.repository));
-
-  if (request.repository && !project)
-    return clones.begin(peerRunKey(caller, request), caller, request);
-
   const started = await ownRun(dependencies, caller, request);
 
   if (started) return { key: started.key };
 
-  const carried =
-    project && (await carryBranch(dependencies.fetchBundle, caller, request, project));
+  const project = request.repository && (await dependencies.projectFor(request.repository));
+  const cloning = Boolean(request.repository && !project);
 
-  if (carried) return refused(carried);
+  if (cloning || request.carry)
+    return starts.begin(peerRunKey(caller, request), caller, request, cloning);
 
-  return request.chat
-    ? startPlain(dependencies, caller, request, project || undefined)
-    : startStaged(dependencies, caller, request, project || undefined);
+  return startNow(dependencies, caller, request, project || undefined);
 };
+
+const startNow = (
+  dependencies: PeerRunDependencies,
+  caller: Peer,
+  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  project: string | undefined,
+) =>
+  request.chat
+    ? startPlain(dependencies, caller, request, project)
+    : startStaged(dependencies, caller, request, project);
 
 // The run this caller started, by the key it re-derives, or nothing when it isn't one.
 const ownRun = async (
@@ -286,6 +296,7 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
     ...(seen.stage ? { stage: seen.stage } : {}),
     ...(seen.branch ? { branch: seen.branch } : {}),
     ...(head ? { head } : {}),
+    ...(seen.heard ? { heard: seen.heard } : {}),
     ...((await dirtyAt(item)) ? { dirty: true as const } : {}),
   };
 
@@ -308,19 +319,31 @@ const release = async (dependencies: PeerRunDependencies, key: string) => {
   return { key };
 };
 
+// A run still waiting to start isn't a conversation yet: a look says how it stands, and stopping
+// or releasing it calls its start off.
+const actPending = async (
+  starts: PeerStarts,
+  key: string,
+  request: Exclude<LinkedRunRequest, { action: 'start' }>,
+): Promise<LinkedRunReply | undefined> => {
+  if (request.action === 'look') return starts.lookFor(key);
+
+  if (request.action === 'stop' || request.action === 'release')
+    return (await starts.cancel(key)) ? { key } : undefined;
+
+  return undefined;
+};
+
 const act = async (
   dependencies: PeerRunDependencies,
-  clones: PeerClones,
+  starts: PeerStarts,
   caller: Peer,
   request: Exclude<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
   const own = await ownRun(dependencies, caller, request);
+  const pending = !own && (await actPending(starts, peerRunKey(caller, request), request));
 
-  // One still waiting on its clone isn't a conversation yet.
-  const cloning =
-    !own && request.action === 'look' && (await clones.lookFor(peerRunKey(caller, request)));
-
-  if (cloning) return cloning;
+  if (pending) return pending;
 
   if (!own) return refused(`That isn't a run ${caller.name} started here.`);
 
@@ -383,13 +406,16 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
  * instance's own, which only the instance that started it can look at, message or stop.
  */
 export const createPeerRuns = (dependencies: CloneDependencies) => {
-  const clones = createPeerClones(dependencies, (caller, request) =>
-    start(dependencies, clones, caller, request),
-  );
+  const starts = createPeerStarts(dependencies, {
+    start: (caller, request, project) => startNow(dependencies, caller, request, project),
+    stop: async (key) => {
+      await stopHere(dependencies, key);
+    },
+  });
 
   return {
-    /** The task that clones a repository a run here waits on. */
-    cloneTask: clones.task,
+    /** The task that gets a run ready here, cloning or bringing its branch, and starts it. */
+    cloneTask: starts.task,
     /** Answers a run request; undefined for an unknown caller. */
     runFor: async (headers: Headers, input: unknown) => {
       const caller = dependencies.caller(headers);
@@ -399,8 +425,8 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
       const request = parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
 
       const reply = await (request.action === 'start'
-        ? start(dependencies, clones, caller, request)
-        : act(dependencies, clones, caller, request).catch((error: unknown) => {
+        ? start(dependencies, starts, caller, request)
+        : act(dependencies, starts, caller, request).catch((error: unknown) => {
             if (error instanceof RequestError && error.code === 'not-found')
               return refused('That run is gone from this instance.');
 

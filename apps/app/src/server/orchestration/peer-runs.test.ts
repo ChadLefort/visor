@@ -157,7 +157,7 @@ test('a part counts as stopped here when its instance can not be reached', async
   });
 }, 30_000);
 
-test("the Run stage stays closed while a part's branch can't come home", async () => {
+test('a part whose branch can never come home fails, saying why', async () => {
   const { folder, tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);
   const tower = await openTower(home);
@@ -191,6 +191,5 @@ test("the Run stage stays closed while a part's branch can't come home", async (
     (await tower.split.readSplit('PROJ-1'))?.runs[0]?.note?.includes('another repository'),
   );
 
-  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.state).toBe('working');
-  expect((await tower.conversations.snapshot('PROJ-1')).ticket.stage).toBe('run');
+  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
 }, 60_000);

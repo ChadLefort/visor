@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 
-import type { Peer } from './peer-clones';
+import type { Peer } from './peer-starts';
 import { landBundle } from './run-bundle';
 
 /** Saves a run's branch from another instance to `dest`; false when it had nothing to send. */
@@ -42,8 +42,9 @@ export const carryBranch = async (
 
   try {
     for (const full of [false, true]) {
+      // No commits past the base is nothing to carry: the new run starts the branch afresh.
       if (!(await fetchBundle(caller.url, full ? { ...asked, full } : asked, file)))
-        return `${caller.name} had no commits on ${carry.branch} to send.`;
+        return full ? `${caller.name} sent nothing for ${carry.branch}.` : undefined;
 
       const landing = await landBundle({
         repository: project,

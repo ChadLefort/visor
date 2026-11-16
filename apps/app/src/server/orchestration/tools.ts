@@ -43,6 +43,9 @@ const proposalRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
   if (item.sandboxed)
     return "A sandboxed conversation can't split its work: each run needs a worktree of its own.";
 
+  // Its runs would work in the project without the review's limits.
+  if (item.readOnly) return "A memory review only reads, so it can't split its work.";
+
   if (isChat(item)) return undefined;
 
   const kind = findStage(workflow, item.stage)?.kind;

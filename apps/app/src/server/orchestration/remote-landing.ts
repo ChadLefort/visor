@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
+import { WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '@/server/processes/git';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
@@ -81,14 +82,17 @@ export const fetchAndLand = async (
 
   try {
     for (const full of [false, true]) {
-      if (
-        !(await dependencies.fetchBundle(
-          input.instance ?? '',
-          { ...request, ...(full ? { full } : {}) },
-          file,
-        ))
-      )
-        return { empty: true as const };
+      const sent = await dependencies.fetchBundle(
+        input.instance ?? '',
+        { ...request, ...(full ? { full } : {}) },
+        file,
+      );
+
+      // Nothing past the base is no commits; nothing at all for the whole branch is wrong.
+      if (!sent)
+        return full
+          ? { refused: 'It sent nothing for the whole branch.' }
+          : { empty: true as const };
 
       const landing = await landBundle({ repository, file, branch, local });
 
@@ -108,10 +112,20 @@ const unlanded = (look: RunLook, note: string): RunLook => ({
   mark: `${look.mark}:unlanded`,
 });
 
+// A branch that can never come, like one too large or from another repository, fails the hand-back
+// with the reason, rather than be fetched again on every look.
+const refusedLook = (look: RunLook, reason: string): RunLook => ({
+  ...look,
+  state: 'failed',
+  note: `Its branch can't come here: ${reason}`,
+  mark: `${look.mark}:refused`,
+});
+
 /**
  * A run on another instance counts as handed back only once its branch is in this repository:
  * landed as a new branch under the orchestrator's key, once for each commit at its tip. Until
- * then it stays working, with a plain note while its branch can't come home.
+ * then it stays working with a plain note while the branch may yet come, and fails once it never
+ * can.
  */
 export const landRemote = async (
   dependencies: LandingDependencies,
@@ -141,8 +155,12 @@ export const landRemote = async (
 
     return 'landed' in landing
       ? { ...look, branch: landing.landed, landed: look.head }
-      : unlanded(look, `Its branch can't come here: ${landing.refused}`);
+      : refusedLook(look, landing.refused);
   } catch (error) {
+    // The other instance refused it, as one too large to take, rather than being slow or away.
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+      return refusedLook(look, error.message);
+
     return unlanded(
       look,
       `Its branch hasn't come here yet${error instanceof Error ? `: ${error.message}` : ''}. Visor keeps trying.`,

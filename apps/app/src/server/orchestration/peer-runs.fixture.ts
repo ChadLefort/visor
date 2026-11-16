@@ -39,6 +39,7 @@ export const closePeers = async () => {
 
   peers.clear();
   owners.clear();
+  delete runGate.held;
   mock.restore();
 };
 
@@ -105,9 +106,17 @@ const isRun = (transcript: Transcript) =>
     (message) => message.role === 'user' && said(message).includes('one part of'),
   );
 
+/** While set, every run's turn waits for it, so a test can act while a run is working. */
+export const runGate: { held?: Promise<void> } = {};
+
 /** Runs on either instance ask once and report; Tower's ticket splits as `lines` say. */
-const agentFor = (lines?: readonly JsonObject[]) => (transcript: Transcript) =>
-  isRun(transcript) ? macAgent(transcript) : towerAgent(transcript, lines);
+const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
+  if (!isRun(transcript)) return towerAgent(transcript, lines);
+
+  await runGate.held;
+
+  return macAgent(transcript);
+};
 
 // The ticket on Tower splits one part off to Mac, passes the owner's "Tell API part: …" to it,
 // and reports the Run stage whenever a report wakes it.

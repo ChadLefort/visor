@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { Application } from '@/server/runtime/application';
@@ -19,6 +20,7 @@ import {
   openMac,
   openTower,
   peers,
+  runGate,
   settle,
   TOWER,
 } from './peer-runs.fixture';
@@ -178,6 +180,9 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
 
   expect(old).toMatchObject({ state: 'moved', movedTo: { url: MAC } });
   expect(next).toMatchObject({ title: 'API part', instance: { url: MAC } });
+
+  // Mac brings the branch over before it starts the run, after it answered.
+  await eventually(async () => (await itemOf(mac, next?.instance?.key ?? '')).item);
   expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 
   expect(next?.instance?.path).toBe(`/development/${next?.instance?.key}`);
@@ -354,4 +359,171 @@ test('without a clone folder, Mac refuses a run in a repository it has not got',
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
 
   expect(run).toMatchObject({ state: 'failed', note: expect.stringContaining('clone folder') });
+}, 30_000);
+
+// A gate a test opens when it is ready.
+const gate = () => {
+  let open = () => {};
+
+  const held = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  return { held, open };
+};
+
+const runsOf = async (app: Application) => (await app.split.readSplit('PROJ-1'))?.runs ?? [];
+
+test('a run moved while working moves only once it has handled the wrap-up', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, HERE);
+  const run = await waitingRun(tower);
+  const turns = gate();
+
+  // The owner's answer starts a turn that stays under way until the gate opens.
+  runGate.held = turns.held;
+  await tower.conversations.message(run.key, 'Use v2.', 'followUp', 'owner-2', []);
+  await eventually(
+    async () => (await tower.conversations.snapshot(run.key)).ticket.status === 'running',
+  );
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await Bun.sleep(1000);
+  expect(await runsOf(tower)).toHaveLength(1);
+
+  delete runGate.held;
+  turns.open();
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+
+  const { messages } = await tower.conversations.snapshot(run.key);
+
+  const asked = messages.findLastIndex(
+    (message) => message.role === 'user' && message.text.includes('Move: api-part-moved'),
+  );
+
+  expect(asked).toBeGreaterThan(-1);
+  expect(messages.slice(asked + 1).some((message) => message.role === 'assistant')).toBe(true);
+}, 60_000);
+
+test('a run already moving refuses a second move', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, HERE);
+
+  await waitingRun(tower);
+
+  const turns = gate();
+
+  runGate.held = turns.held;
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await expect(tower.split.moveRun('PROJ-1', 'API part', MAC)).rejects.toThrow(
+    'is already moving to',
+  );
+  delete runGate.held;
+  turns.open();
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+  expect(await runsOf(tower)).toHaveLength(2);
+}, 60_000);
+
+test('a branch slow to come keeps the move going rather than losing the run', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home, HERE);
+  const run = await waitingRun(tower);
+  const head = await commitOnBranch(tower, run.key, home, 'PROJ-1-api');
+  const serve = peers.get(TOWER);
+  const bundle = gate();
+
+  if (!serve) throw new Error('Tower is not open.');
+
+  // Tower holds the branch back, as a large one over a slow link would be.
+  peers.set(TOWER, async (request) => {
+    if (request.url.endsWith(LINK_RUN_BUNDLE_PATH)) await bundle.held;
+
+    return serve(request);
+  });
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+
+  const next = await eventually(async () => (await runsOf(tower))[1]);
+  const key = next.instance?.key ?? '';
+
+  expect(next.state).toBe('working');
+  expect((await itemOf(mac, key)).item).toBeUndefined();
+
+  bundle.open();
+  await eventually(async () => (await itemOf(mac, key)).item);
+  expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
+}, 60_000);
+
+// Mac, set to clone into its clone folder, with a clone that waits until the test lets it go.
+const cloningMac = async (folder: string, home: string) => {
+  const cloneFolder = join(folder, 'clones');
+  const cloning = gate();
+
+  await mkdir(cloneFolder);
+
+  const clone: CloneRepository = async (_address, target) => {
+    await cloning.held;
+    git(folder, 'clone', '-q', home, target);
+    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+  };
+
+  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+
+  // Done once the clone is a project there, with time for a start that must not happen.
+  const cloned = async () => {
+    cloning.open();
+    await eventually(() => Bun.file(join(cloneFolder, 'site', '.git', 'HEAD')).exists());
+    await eventually(async () =>
+      JSON.stringify(await mac.projects.readProjects()).includes(join(cloneFolder, 'site')),
+    );
+    await Bun.sleep(1000);
+  };
+
+  return { mac, cloned };
+};
+
+test('a part stopped while Mac clones for it never starts there', async () => {
+  const { folder, tower: home } = await checkouts();
+  const { mac, cloned } = await cloningMac(folder, home);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  await tower.split.stopRun('PROJ-1', 'API part');
+  expect((await runsOf(tower))[0]).toMatchObject({ state: 'stopped' });
+  expect((await runsOf(tower))[0]?.note ?? '').not.toContain("didn't stop it");
+
+  await cloned();
+  expect((await itemOf(mac, run?.instance?.key ?? '')).item).toBeUndefined();
+}, 60_000);
+
+test('a part released while Mac clones for it never starts there', async () => {
+  const { folder, tower: home } = await checkouts();
+  const { mac, cloned } = await cloningMac(folder, home);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  await tower.chats.remove('PROJ-1');
+  await cloned();
+  expect((await itemOf(mac, run?.instance?.key ?? '')).item).toBeUndefined();
+}, 60_000);
+
+test('a part of an automatic run counts as one on Mac too', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const { id } = await itemOf(tower, 'PROJ-1');
+
+  await tower.harness.commit(async (tx) => {
+    (await requireItem(tx, id ?? ('' as never))).unattended = true;
+  }, context);
+
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+
+  expect((await eventually(async () => (await itemOf(mac, key)).item))?.unattended).toBe(true);
 }, 30_000);
