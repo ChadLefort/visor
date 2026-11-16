@@ -12,6 +12,7 @@ import {
   LINK_INSTANCE_HEADER,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
+  LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
   LinkClaimSchema,
@@ -21,8 +22,8 @@ import {
   type LinkSync,
   type LinkView,
 } from '@visor/shared/link';
+import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import { instanceHandle } from '@visor/shared/mentions';
-import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -434,6 +435,9 @@ const peerCalls = (state: LinkState) => ({
    * Saves a run's branch from another linked instance to `dest` as a Git bundle; false when it
    * had no commits to send.
    */
+  /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
+  askRepository: (url: string, body: { repository: string }) =>
+    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),
   fetchRunBundle: (url: string, body: LinkedRunBundleRequest, dest: string) =>
     callToFile(state, member(state, url).url, LINK_RUN_BUNDLE_PATH, body, dest, {
       limit: RUN_BUNDLE_BYTES,

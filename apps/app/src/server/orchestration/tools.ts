@@ -24,11 +24,11 @@ import { canSplit } from '@/server/workflow/transitions';
 
 import { SplitDoc } from './documents';
 import { checkLines, lineIds, parseLines } from './lines';
+import { type MoveDependencies, moveRun } from './move';
 import type { Peers } from './remote-runs';
 import { messageRun, stopRun } from './runs';
-import type { SplitDependencies } from './split';
 
-type OrchestrationToolDependencies = SplitDependencies;
+type OrchestrationToolDependencies = MoveDependencies;
 
 const MODEL_FORMAT =
   'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
@@ -268,9 +268,48 @@ const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
+/**
+ * Moves a run to another instance, or back here, on the owner's word: the run commits and says
+ * where it got to, and a new run there carries the part on from its branch.
+ */
+const createMoveRunTool = (dependencies: OrchestrationToolDependencies) =>
+  defineTool({
+    ...toolRegistration('move_run'),
+    description:
+      "Move one of this conversation's runs to another linked instance, or back to this one, when the owner asks. The run commits its work and says where it got to; a new run on that instance carries the part on from its branch. `note` adds to the new run's brief.",
+    parameters: obj({
+      run,
+      instance: str({
+        minLength: 1,
+        maxLength: 300,
+        description: 'The instance by name or address.',
+      }),
+      note: opt(str({ minLength: 1, maxLength: 2000 })),
+    }),
+    // A rerun after a crash would ask the run to wrap up twice; the model sees the call was cut off.
+    replay: 'unsafe',
+    execute: async (args, api, context) => {
+      await refuseSubagent(api, api.conversationId, 'move_run', context);
+
+      const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
+
+      if (!item?.ownerReplied)
+        throw new Error(
+          "Only the owner moves a run, and they haven't written since the split started. Ask them where it should go.",
+        );
+
+      await moveRun(dependencies, item.key, args.run, args.instance, args.note);
+
+      return textOutput(
+        `Asked it to commit and say where it got to. Once it has, a new run on ${args.instance} carries the part on, and reports here.`,
+      );
+    },
+  });
+
 /** The tools that split work and keep track of its runs, offered only with Orchestrator on. */
 export const createOrchestrationTools = (dependencies: OrchestrationToolDependencies) => [
   createProposeSplitTool(dependencies),
+  createMoveRunTool(dependencies),
   createMessageRunTool(dependencies),
   createStopRunTool(dependencies),
 ];

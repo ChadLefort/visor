@@ -8,6 +8,7 @@ import {
   LINK_NOW_PATH,
   LINK_RECORDS_PATH,
   LINK_REPORT_PATH,
+  LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
@@ -100,4 +101,9 @@ export const createLinkedServerRoutes = (
       const bundle = await app.peerRuns.bundleFor(c.req.raw.headers, await readBody(c.req.raw));
 
       return bundle ?? c.json(UNKNOWN_INSTANCE, 401);
+    })
+    .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) => {
+      const answer = await app.peerRuns.repositoryFor(c.req.raw.headers, await readBody(c.req.raw));
+
+      return answer ? c.json(answer) : c.json(UNKNOWN_INSTANCE, 401);
     });

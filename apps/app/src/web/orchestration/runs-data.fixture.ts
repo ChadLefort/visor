@@ -11,6 +11,19 @@ const orchestrator: Ticket = {
   status: 'waiting',
   lane: 'split',
   runsWaiting: [{ key: 'chat-loader-tests', summary: 'Update the loader tests', kind: 'question' }],
+  runs: [
+    {
+      key: 'chat-loader-notes',
+      title: 'Write the migration notes',
+      state: 'working',
+      instance: {
+        url: 'https://tower.example.test',
+        name: 'Tower',
+        key: 'chat-remote-notes',
+        path: '/chat/chat-remote-notes',
+      },
+    },
+  ],
 };
 
 const runOf = { key: orchestrator.key, summary: orchestrator.summary };
@@ -25,7 +38,10 @@ const run = (key: string, summary: string, change: Partial<Ticket>): Ticket => (
   ...change,
 });
 
-/** An orchestrator waiting on one of its three runs, one of which works in another project. */
+/**
+ * An orchestrator waiting on one of its three runs here, one of which works in another project,
+ * with a fourth on another instance.
+ */
 export const orchestratorChats: Ticket[] = [
   orchestrator,
   run('chat-loader-tests', 'Update the loader tests', {

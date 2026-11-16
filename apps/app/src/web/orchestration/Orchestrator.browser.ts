@@ -65,7 +65,11 @@ for (const width of [1280, 390]) {
 
       const runs = page.getByRole('group', { name: /^Runs/ });
 
-      await expect(runs.getByRole('link')).toHaveText(['Remove the old cache', 'Write the notes']);
+      await expect(runs.getByRole('link')).toHaveText([
+        'Remove the old cache',
+        'Write the notes',
+        'Write the migration notes',
+      ]);
       await expect(runs.getByText('Implement · asks a question')).toBeVisible();
       await page.getByRole('button', { name: 'Add a run' }).click();
       await expect(page.locator('.cm-content')).toHaveText('Add a run: ');

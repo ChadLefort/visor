@@ -170,3 +170,30 @@ it.each([
 
   expect(screen.getByRole('status').textContent).toContain(problem);
 });
+
+it('shows the folder clones go to, and unsets it once emptied', async () => {
+  const changes: unknown[] = [];
+
+  const { user } = await renderWebComponent(
+    <ProjectSettings
+      value={{ ...settingsFixture.settings, cloneFolder: '/home/owner/clones' }}
+      onChange={(change) => changes.push(change)}
+      disabled={false}
+    />,
+    { dashboard: { ...dashboard, projects: [site] } },
+  );
+
+  const field = screen.getByRole('textbox', { name: 'Clone folder' });
+
+  expect(field).toHaveProperty('value', '/home/owner/clones');
+  // Emptied, it's unset, so this instance refuses work it would have to clone.
+  await user.clear(field);
+  expect(changes.at(-1)).toEqual({ cloneFolder: undefined });
+});
+
+it('setup leaves the clone folder out', async () => {
+  await renderProjects([site], false);
+  await screen.findByText('1 project');
+
+  expect(screen.queryByRole('textbox', { name: 'Clone folder' })).toBeNull();
+});

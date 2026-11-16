@@ -29,7 +29,7 @@ import { MentionText } from '../mentions/MentionText';
 import { sentMessage } from '../mentions/sent-mentions';
 import { stageContext } from '../presentation';
 import { MessageComment } from './MessageComment';
-import { HandOffCards, SwitchNote } from './SendNotes';
+import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';
 import { skillInvocation } from './skill-presentation';
 import { StartedChatCard } from './StartedChatCard';
@@ -91,6 +91,7 @@ const MessageText = ({ message }: { message: Message }) => {
   return (
     <>
       {sent.switched && <SwitchNote model={sent.switched} />}
+      {sent.workflow && <WorkflowNote workflow={sent.workflow} />}
       <Markdown
         text={sent.text}
         highlightCode

@@ -7,6 +7,7 @@ import { ChevronRight, GitFork, Plus, X } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Disclosure, DisclosurePanel, Heading, TextField } from 'react-aria-components';
 
+import { InstancePicker } from './InstancePicker';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
 import { startLabel } from './runs';
 import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';
@@ -66,6 +67,7 @@ const LineRow: FC<LineRowProps> = ({
       <ProjectChoice line={line} orchestrator={orchestrator} onChange={onChange} />
       <WorkflowChoice line={line} onChange={onChange} />
       <ModelChoiceChips line={line} onChange={onChange} />
+      <InstancePicker line={line} orchestrator={orchestrator} onChange={onChange} />
     </div>
   </li>
 );

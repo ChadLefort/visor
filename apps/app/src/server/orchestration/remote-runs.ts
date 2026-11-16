@@ -2,11 +2,13 @@ import {
   type LinkedRunLook,
   LinkedRunReplySchema,
   type LinkedRunRequest,
-} from '@visor/shared/orchestration';
+} from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type ModelChoice, TICKET_KINDS } from '@visor/shared/types';
 
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { limitsOf } from '@/server/chats/start-chat-tool';
+import type { LinkService } from '@/server/link/service';
 import type { StoredItem } from '@/server/workflow/documents';
 
 import type { StoredRun } from './documents';
@@ -20,6 +22,8 @@ export type Peers = {
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
   /** A checkout's repository by its origin remote, which another instance finds its own by. */
   identity: (path: string) => Promise<string | undefined>;
+  /** Asks another instance whether it has a repository or could clone it. */
+  repository: (url: string, repository: string) => Promise<unknown>;
 };
 
 /**
@@ -27,7 +31,7 @@ export type Peers = {
  * words, or that it didn't answer, which only means no news.
  */
 type PeerAnswer =
-  | { kind: 'answered'; key: string; look?: LinkedRunLook }
+  | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook }
   | { kind: 'refused'; reason: string }
   | { kind: 'away'; reason: string };
 
@@ -67,6 +71,16 @@ const asked = async (
   }
 };
 
+/** The run's instance with its key and page there, from what that instance answered. */
+export const placedOn = (
+  instance: RemoteRun['instance'],
+  answer: { key: string; path?: string },
+): RemoteRun['instance'] => ({
+  ...instance,
+  key: answer.key,
+  ...(answer.path ? { path: answer.path } : {}),
+});
+
 const reference = (origin: string, run: RemoteRun) => ({
   origin,
   run: run.key,
@@ -79,6 +93,7 @@ export const startRemote = async (
   item: StoredItem,
   run: RemoteRun,
   model: ModelChoice | undefined,
+  carry?: { branch: string; from: string },
 ) => {
   const repository = run.project && (await peers.identity(run.project));
 
@@ -92,6 +107,7 @@ export const startRemote = async (
     ...(model ? { model } : {}),
     ...(repository ? { repository } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...(carry ? { carry } : {}),
     ...limitsOf(item),
   });
 };
@@ -101,7 +117,11 @@ export const askRemote = (
   peers: Peers,
   origin: string,
   run: RemoteRun,
-  action: { action: 'look' } | { action: 'stop' } | { action: 'message'; message: string },
+  action:
+    | { action: 'look' }
+    | { action: 'stop' }
+    | { action: 'release' }
+    | { action: 'message'; message: string },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
 /**
@@ -131,4 +151,26 @@ export const lookRemote = async (
     return { state: 'failed', note: answer.reason, mark: `refused:${answer.reason}` };
 
   return answer.look;
+};
+
+// The other linked instances, as a split reaches them.
+export const peersOf = (link: () => LinkService): Peers => ({
+  other: (name) => {
+    const found = link().other(name);
+
+    return found && { url: found.url, name: found.name };
+  },
+  ask: (url, request) => link().askRun(url, request),
+  repository: (url, repository) => link().askRepository(url, { repository }),
+  identity: repositoryIdentity,
+});
+
+/**
+ * Tells the instances that hold a split's runs that its conversation is gone: each stops a run
+ * still working and lets every one stand on its own. One that doesn't answer is left as it is.
+ */
+export const releaseRemote = async (peers: Peers, origin: string, runs: readonly StoredRun[]) => {
+  await Promise.all(
+    runs.filter(isRemote).map((run) => askRemote(peers, origin, run, { action: 'release' })),
+  );
 };

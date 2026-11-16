@@ -22,6 +22,20 @@ export type StoredRun = Run & {
   waitingSince?: string;
   /** The commit at the tip of a branch from another instance that landed here, to land it once. */
   landed?: string;
+  /**
+   * Its move to another instance: where to, the line its new run takes, the branch that carries its
+   * work, which the instance it moves to may fetch, and the owner's or agent's note for the brief.
+   */
+  move?: {
+    url: string;
+    name: string;
+    line: string;
+    branch?: string;
+    note?: string;
+    /** The state it last reported before it was asked to wrap up, which a settled turn moves past. */
+    from?: string;
+    done?: true;
+  };
 };
 
 /**
@@ -58,6 +72,8 @@ export const runCopy = (run: StoredRun): StoredRun => ({
   ...run,
   ...(run.model ? { model: { ...run.model } } : {}),
   ...(run.instance ? { instance: { ...run.instance } } : {}),
+  ...(run.movedTo ? { movedTo: { ...run.movedTo } } : {}),
+  ...(run.move ? { move: { ...run.move } } : {}),
 });
 
 /** A plain copy of a split, for what the owner sees. */
@@ -78,6 +94,7 @@ export const publicSplit = (split: {
         started: _started,
         waitingSince: _waitingSince,
         landed: _landed,
+        move: _move,
         ...run
       }) => runCopy(run),
     ),

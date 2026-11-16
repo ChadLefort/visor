@@ -6,22 +6,38 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Ellipsis, ExternalLink, Plus, Square } from 'lucide-react';
-import type { FC } from 'react';
+import { ArrowRightLeft, Ellipsis, ExternalLink, Plus, Square } from 'lucide-react';
+import { type FC, useState } from 'react';
 import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { ProgressSection } from '@/web/conversation/ProgressSection';
-import { useSelectedTicket } from '@/web/router/workspace-state';
+import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
+import { MoveRunDialog } from './MoveRunDialog';
+import { RunInstanceBadge } from './RunInstanceBadge';
 import { canStopRun, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
+import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
 
-type RunActions = { open: (run: Run) => void; stop: (run: Run) => void };
+type RunActions = {
+  open: (run: Run) => void;
+  move: (run: Run) => void;
+  stop: (run: Run) => void;
+};
 
-const runMenu = (run: Run, { open, stop }: RunActions): ContextMenuSections => [
-  [{ id: 'open', label: 'Open', icon: ExternalLink, onAction: () => open(run) }],
+// A run that moved is done here, so it only opens.
+const runMenu = (run: Run, { open, move, stop }: RunActions): ContextMenuSections => [
+  [
+    { id: 'open', label: 'Open', icon: ExternalLink, onAction: () => open(run) },
+    canStopRun(run) && {
+      id: 'move',
+      label: 'Move to another instance',
+      icon: ArrowRightLeft,
+      onAction: () => move(run),
+    },
+  ],
   [
     canStopRun(run) && {
       id: 'stop',
@@ -72,10 +88,12 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
     <li className={run.state === 'working' ? 'progress-active' : undefined}>
       <div
         className="run-panel-row"
+        data-state={run.state}
         data-context-menu
         onContextMenu={(event) => openMenu?.(event, sections)}
       >
         <StatusIcon status={status} label={label} />
+        {run.instance && <RunInstanceBadge url={run.instance.url} name={run.instance.name} />}
         <span className="run-panel-text">
           <Link
             className="run-panel-title"
@@ -86,6 +104,7 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
             {run.title}
           </Link>
           {detail && <span className="run-panel-detail">{detail}</span>}
+          {run.note && <span className="run-panel-note">{run.note}</span>}
         </span>
         <RunMore run={run} sections={sections} />
       </div>
@@ -93,17 +112,20 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
   );
 };
 
-const useRunActions = (key: string): RunActions => {
-  const [, select] = useSelectedTicket();
+const useRunActions = (key: string, move: (run: Run) => void) => {
+  const opener = useOpenRun();
   const stop = useStopRun(key);
 
-  return {
-    open: (run) => select(run.key),
+  const actions: RunActions = {
+    open: opener.open,
+    move,
     stop: (run) =>
       stop.mutate(run.key, {
         onError: (error) => toast.error(`Couldn't stop ${run.title}`, { error }),
       }),
   };
+
+  return { actions, unanswered: opener.unanswered };
 };
 
 type RunsPanelProps = {
@@ -115,7 +137,8 @@ type RunsPanelProps = {
 
 /** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
-  const actions = useRunActions(orchestrator.key);
+  const [moving, setMoving] = useState<Run>();
+  const { actions, unanswered } = useRunActions(orchestrator.key, setMoving);
   const waiting = runs.filter((run) => run.state === 'waiting').length;
 
   if (!runs.length) return null;
@@ -146,6 +169,12 @@ export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) 
           <RunItem key={run.key} run={run} home={orchestrator.repository} actions={actions} />
         ))}
       </ul>
+      <InstanceUnanswered name={unanswered} />
+      <MoveRunDialog
+        orchestrator={orchestrator}
+        run={moving}
+        onClose={() => setMoving(undefined)}
+      />
     </ProgressSection>
   );
 };

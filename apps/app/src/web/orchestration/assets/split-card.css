@@ -1,8 +1,9 @@
-/* The split above the composer: a card like the suggested replies, its parts split by hairlines. */
+/* The split above the composer: a card like the suggested replies, its parts split by hairlines.
+   Beside the runs and the composer it keeps to a share of the height and scrolls. */
 .split-card {
   display: grid;
   gap: var(--space-2);
-  max-height: min(40dvh, 560px);
+  max-height: min(32dvh, 560px);
   margin-bottom: var(--space-3);
   padding: var(--space-3);
   overflow-y: auto;
@@ -134,11 +135,6 @@
 }
 
 @media (max-width: 760px) {
-  /* Beside the runs and the composer, it keeps to a share of a phone's height and scrolls. */
-  .split-card {
-    max-height: 36dvh;
-  }
-
   .split-card
     :is(.icon-button, .split-chip, .settings-model-trigger, .split-line-brief-toggle, .button) {
     min-height: 44px;
@@ -198,4 +194,12 @@
   .split-line-choices .settings-model-trigger {
     min-height: 44px;
   }
+}
+
+/* Under a line that runs elsewhere: its workflow and model are only what this instance suggests. */
+.split-line-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }

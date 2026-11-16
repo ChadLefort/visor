@@ -19,6 +19,8 @@ export const PRIMARY_ONLY = {
     'Only the primary splits the work. End your turn and say in your answer how it comes apart.',
   message_run:
     'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
+  move_run:
+    'Only the primary moves its runs. End your turn and say in your answer where the owner wants it to go.',
   stop_run:
     'Only the primary stops its runs. End your turn and say in your answer which run to stop.',
   choose_workflow:

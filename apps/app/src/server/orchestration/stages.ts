@@ -38,6 +38,10 @@ export const splitWait = async (
 const runLine = (run: StoredRun, repository: string | undefined, combines: boolean) => {
   const title = `"${run.title}"`;
 
+  // Its work goes on in the run that took its place, listed with the rest.
+  if (run.state === 'moved')
+    return `- ${title} moved to ${run.movedTo?.name ?? 'another instance'}: the run that took it over is the one to combine.`;
+
   if (run.state === 'stopped' || run.state === 'failed')
     return `- ${title} ${run.state === 'stopped' ? 'was stopped' : 'never started'}: leave it out, and say so in your report.`;
 

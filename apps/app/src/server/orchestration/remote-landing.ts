@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkedRunBundleRequest } from '@visor/shared/orchestration';
+import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 
 import { captureGit } from '@/server/processes/git';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
@@ -56,7 +56,7 @@ const stored = async (dependencies: LandingDependencies, input: RunWatchInput) =
 };
 
 // Fetches the bundle, and the full one when this repository lacks the base it was cut against.
-const fetchAndLand = async (
+export const fetchAndLand = async (
   dependencies: LandingDependencies,
   context: {
     input: RunWatchInput;

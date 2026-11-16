@@ -3,17 +3,21 @@ import { StatusIcon } from '@visor/ui/ui';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
-import { useSelectedTicket } from '@/web/router/workspace-state';
+import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
-import { runStatus } from './runs';
+import { runStatus, runTitle } from './runs';
+import { useOpenRun } from './useOpenRun';
 import './assets/run-report.css';
 
 type RunReportProps = { message: Message; run: NonNullable<Message['run']> };
 
-/** A run's report in its orchestrator's transcript, under the run's title, with the way to it. */
+/**
+ * A run's report in its orchestrator's transcript, under the run's title and the instance it's on
+ * when that isn't this one, with the way to it.
+ */
 export const RunReport: FC<RunReportProps> = ({ message, run }) => {
-  const [, select] = useSelectedTicket();
+  const opener = useOpenRun();
   const { status, label } = runStatus(run);
 
   return (
@@ -23,15 +27,16 @@ export const RunReport: FC<RunReportProps> = ({ message, run }) => {
       </span>
       <div className="message-body">
         <div className="message-heading">
-          <strong>{run.title}</strong>
+          <strong>{runTitle(run)}</strong>
           <span className="badge">Run</span>
         </div>
         <div className="message-text">
           <Markdown text={message.text} highlightCode />
         </div>
-        <Link className="run-report-open" onPress={() => select(run.key)}>
+        <Link className="run-report-open" onPress={() => opener.open(run)}>
           Open this run
         </Link>
+        <InstanceUnanswered name={opener.unanswered} />
       </div>
     </div>
   );

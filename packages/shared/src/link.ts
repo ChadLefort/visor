@@ -65,6 +65,8 @@ export const LINK_FRAME_CHAT_PATH = '/api/link/peer/frame-chat';
 export const LINK_RUN_PATH = '/api/link/peer/run';
 /** A run's branch from the instance it ran on, as a Git bundle. */
 export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
+/** Whether an instance has a repository, or could clone it, to take a run in it. */
+export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
 
 /** What a linked instance sends to `LINK_FRAME_CHAT_PATH`: the chat there it wants. */
 export const FrameChatAskSchema = z.object({

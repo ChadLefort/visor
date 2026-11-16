@@ -1,0 +1,84 @@
+import type { SplitLine } from '@visor/shared/orchestration';
+import type { Ticket } from '@visor/shared/types';
+import { Button } from '@visor/ui/controls';
+import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { ChevronDown, Monitor } from 'lucide-react';
+import type { FC } from 'react';
+import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+
+import { type InstanceChoice, useInstanceChoices } from './instances';
+import './assets/instances.css';
+
+/** An instance as a list offers it: its badge, its name, and what it can do with the work. */
+export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
+  <>
+    <InstanceBadge name={choice.name} color={choice.color} icon={choice.icon} />
+    <span className="instance-option-text">
+      <span>{choice.name}</span>
+      <span className="instance-option-status">{choice.status}</span>
+    </span>
+  </>
+);
+
+const HERE = 'here';
+
+type InstancePickerProps = {
+  line: SplitLine;
+  orchestrator: Pick<Ticket, 'repository'>;
+  onChange: (change: Pick<SplitLine, 'instance'>) => void;
+};
+
+/**
+ * Where a line runs: this instance, or one of the owner's linked ones that can take its project.
+ * Shown only while this instance is linked. Another instance follows its own workflow there.
+ */
+export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, onChange }) => {
+  const { choices } = useInstanceChoices(line.project ?? orchestrator.repository);
+  const chosen = choices.find((choice) => choice.url === line.instance);
+
+  if (!choices.length) return null;
+
+  return (
+    <>
+      <Select
+        aria-label="Instance"
+        className="split-choice"
+        selectedKey={chosen ? chosen.url : HERE}
+        disabledKeys={choices.filter((choice) => !choice.pickable).map((choice) => choice.url)}
+        onSelectionChange={(key) => {
+          if (key !== null) onChange({ instance: key === HERE ? undefined : String(key) });
+        }}
+      >
+        <Button className="filter-chip split-chip">
+          {chosen ? (
+            <InstanceBadge name={chosen.name} color={chosen.color} icon={chosen.icon} />
+          ) : (
+            <Monitor size={14} aria-hidden="true" />
+          )}
+          <SelectValue>{chosen?.name ?? 'This instance'}</SelectValue>
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+        <Popover className="popover instance-options">
+          <ListBox aria-label="Instances">
+            <ListBoxItem id={HERE} textValue="This instance">
+              This instance
+            </ListBoxItem>
+            {choices.map((choice) => (
+              <ListBoxItem
+                key={choice.url}
+                id={choice.url}
+                textValue={choice.name}
+                className="instance-option"
+              >
+                <InstanceOption choice={choice} />
+              </ListBoxItem>
+            ))}
+          </ListBox>
+        </Popover>
+      </Select>
+      {chosen && (
+        <p className="split-line-hint">{chosen.name} uses its own workflow for this project.</p>
+      )}
+    </>
+  );
+};

@@ -141,7 +141,7 @@ type ExtensionDependencies = {
   targets: Targets;
   linkedReportTask: LinkedReportTask;
   /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
-  orchestration: Pick<Orchestration, 'tools' | 'runReportTask'>;
+  orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -196,6 +196,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ...subagentTasks,
       dependencies.linkedReportTask,
       dependencies.orchestration.runReportTask,
+      dependencies.orchestration.cloneTask,
     ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
     hooks: [suggestRepliesHook, repeatedBlocksHook],

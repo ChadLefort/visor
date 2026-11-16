@@ -52,7 +52,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
   const openMenu = useContextMenu();
   const press = useRowPress(ticket.key, onSelect);
   const fold = useRunFold(ticket);
-  const end = fold.runs.length ? <RunsPill fold={fold}>{trailing}</RunsPill> : trailing;
+  const end = fold.count ? <RunsPill fold={fold}>{trailing}</RunsPill> : trailing;
 
   return (
     <>

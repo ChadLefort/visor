@@ -10,8 +10,11 @@ import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { currentRow, useRowPress } from '@/web/conversation-list/row';
 import { usePrefetchSnapshot } from '@/web/data/snapshots';
+import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
-import { runRowStatus } from './runs';
+import { RunInstanceBadge } from './RunInstanceBadge';
+import { runRowStatus, runStatus, runTitle } from './runs';
+import { useOpenRun } from './useOpenRun';
 import type { useRunFold } from './useRunFold';
 import './assets/run-fold.css';
 
@@ -21,7 +24,7 @@ type RunsPillProps = { fold: RunFold; children?: ReactNode };
 
 /** The orchestrator row's end: how many runs it has, which shows or folds them. */
 export const RunsPill: FC<RunsPillProps> = ({ fold, children }) => {
-  const count = fold.runs.length;
+  const { count } = fold;
 
   return (
     <span className="row-trailing run-fold-end">
@@ -78,17 +81,53 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
   );
 };
 
+type RemoteRunRowProps = { run: NonNullable<Ticket['runs']>[number]; orchestrator: Ticket };
+
+/**
+ * A run on another instance: not a conversation here, so it takes no pick and no bulk action, and
+ * pressing it opens it on its instance once it has started there.
+ */
+const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
+  const opener = useOpenRun();
+  const { status, label } = runStatus(run);
+  const instance = run.instance;
+
+  return (
+    <GridListItem
+      id={`run:${run.key}`}
+      textValue={`${runTitle(run)}, a run of ${orchestrator.summary}`}
+      className="ticket-item run-row run-row-remote"
+      {...{ [VIM.item]: true }}
+      isDisabled
+      onAction={() => {
+        if (!opener.opening) opener.open(run);
+      }}
+    >
+      <StatusIcon status={status} label={label} />
+      <span className="ticket-summary">{run.title}</span>
+      {instance && <RunInstanceBadge url={instance.url} name={instance.name} />}
+      <InstanceUnanswered name={opener.unanswered} />
+    </GridListItem>
+  );
+};
+
 type RunRowsProps = { orchestrator: Ticket; fold: RunFold; onSelect: (key: string) => void };
 
-/** The runs under their orchestrator's row, while they show. */
+/** The runs under their orchestrator's row while they show, those here first. */
 export const RunRows: FC<RunRowsProps> = ({ orchestrator, fold, onSelect }) =>
-  fold.unfolded &&
-  fold.runs.map((run) => (
-    <RunRow
-      key={run.key}
-      run={run}
-      orchestrator={orchestrator}
-      open={fold.open}
-      onSelect={onSelect}
-    />
-  ));
+  fold.unfolded && (
+    <>
+      {fold.runs.map((run) => (
+        <RunRow
+          key={run.key}
+          run={run}
+          orchestrator={orchestrator}
+          open={fold.open}
+          onSelect={onSelect}
+        />
+      ))}
+      {fold.remote.map((run) => (
+        <RemoteRunRow key={run.key} run={run} orchestrator={orchestrator} />
+      ))}
+    </>
+  );

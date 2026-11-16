@@ -1,8 +1,18 @@
 import { expect, test } from 'bun:test';
 
 import type { Run } from '@visor/shared/orchestration';
+import type { Ticket } from '@visor/shared/types';
 
-import { orchestratorReason, runDetail, startLabel } from './runs';
+import { generalTicket } from '@/web/local-tasks/test-fixtures';
+
+import {
+  orchestratorReason,
+  runDetail,
+  runOfLabel,
+  runRowStatus,
+  runTitle,
+  startLabel,
+} from './runs';
 
 test('Needs you says which run waits and how many more do', () => {
   const run = (summary: string) => ({ key: summary, summary, kind: 'question' as const });
@@ -39,4 +49,45 @@ test("a run's line names its stage, a project apart from the orchestrator's, and
     'Studio · needs your approval',
   );
   expect(runDetail({ ...run, state: 'handed-back' }, undefined)).toBe('Handed back');
+});
+
+test('a run elsewhere is named with its instance where it waits and where it shows', () => {
+  const studio = { url: 'https://studio.example.test', name: 'Studio' };
+
+  expect(
+    orchestratorReason({
+      runsWaiting: [
+        {
+          key: 'chat-fixtures',
+          summary: 'Port the chamber fixtures',
+          kind: 'question',
+          instance: studio,
+        },
+      ],
+    }),
+  ).toBe('Port the chamber fixtures on Studio asks a question');
+  expect(runTitle({ title: 'Port the chamber fixtures', instance: studio })).toBe(
+    'Port the chamber fixtures on Studio',
+  );
+  expect(
+    runOfLabel({ runOf: { key: 'chat-loader', summary: 'Rework the loader', instance: studio } }),
+  ).toBe('a run of Rework the loader on Studio');
+});
+
+test("a run's own row shows how it ended as a run, not just that its chat went quiet", () => {
+  const run: Ticket = {
+    ...generalTicket,
+    kind: 'chat',
+    status: 'waiting',
+    runOf: { key: 'chat-loader', summary: 'Rework the loader' },
+  };
+
+  expect(runRowStatus(run)).toEqual({ status: 'completed', label: 'Finished' });
+
+  for (const [state, label] of [
+    ['handed-back', 'Handed back'],
+    ['stopped', 'Stopped'],
+    ['failed', 'Failed'],
+  ] as const)
+    expect(runRowStatus({ ...run, runOf: { ...run.runOf!, state } }).label).toBe(label);
 });

@@ -28,6 +28,7 @@ export const useSaveSplit = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
+// What the split routes answer: the split as it stands after the change.
 const StartedSchema = z.object({ split: z.optional(SplitSchema) });
 
 /** Whether the server refused because the split changed since the card read it. */
@@ -50,6 +51,15 @@ export const useStartSplit = (key: string) => {
     },
   });
 };
+
+/** Moves a run that works or waits to another instance, this one bringing a remote run home. */
+export const useMoveRun = (key: string) =>
+  useMutation({
+    retry: false,
+    mutationFn: ({ run, instance }: { run: string; instance: string }) =>
+      post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/move`, StartedSchema, { instance }),
+    onSuccess: useShowSplit(key),
+  });
 
 /** Stops one run of the split, by its conversation's key. */
 export const useStopRun = (key: string) =>

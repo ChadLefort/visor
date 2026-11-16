@@ -1,4 +1,4 @@
-import { EditSplitSchema } from '@visor/shared/orchestration';
+import { EditSplitSchema, MoveRunSchema } from '@visor/shared/orchestration';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -35,4 +35,21 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
       const { key, run: name } = c.req.valid('param');
 
       return c.json({ split: await app.split.stopRun(key, name) });
-    });
+    })
+    // Moves a run to another linked instance, or back here by this instance's own address.
+    .post(
+      `${RUN}/move`,
+      run,
+      jsonBody(MoveRunSchema, { message: 'Choose the instance to move it to.' }),
+      async (c) => {
+        const { key, run: name } = c.req.valid('param');
+
+        return c.json({
+          split: await app.split.moveRun(key, name, c.req.valid('json').instance),
+        });
+      },
+    )
+    // Which other linked instances could take a run in one of the owner's projects.
+    .get('/link/repository', async (c) =>
+      c.json(await app.split.runInstances(c.req.query('project') ?? '')),
+    );

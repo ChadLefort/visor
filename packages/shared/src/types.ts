@@ -138,9 +138,17 @@ export type LinkedWaiting = z.infer<typeof LinkedWaitingSchema>;
 
 /**
  * Where a run stands: `working`, `waiting` on the owner, `handed-back` once its work is back with
- * the conversation that started it, `stopped` by the owner, or `failed`.
+ * the conversation that started it, `stopped` by the owner, `failed`, or `moved` to another
+ * instance, where a new run carries its work on.
  */
-export const RUN_STATES = ['working', 'waiting', 'handed-back', 'stopped', 'failed'] as const;
+export const RUN_STATES = [
+  'working',
+  'waiting',
+  'handed-back',
+  'stopped',
+  'failed',
+  'moved',
+] as const;
 
 export type RunState = (typeof RUN_STATES)[number];
 
@@ -152,6 +160,8 @@ export const RunPeerSchema = z.object({
   url: z.string(),
   name: z.string(),
   key: z.optional(z.string()),
+  /** The run's page on that instance, which differs for a chat and a ticket. */
+  path: z.optional(z.string()),
 });
 
 /** A run as lists show it, by the instance it works on. */
@@ -269,8 +279,11 @@ export const TicketSchema = z.object({
     z.object({
       key: z.string(),
       summary: z.string(),
-      /** The linked instance the conversation that started it is on, when it isn't this one. */
-      instance: z.optional(LinkedPeerSchema),
+      /**
+       * The linked instance the conversation that started it is on, when it isn't this one, with
+       * that conversation's page there.
+       */
+      instance: z.optional(z.extend(LinkedPeerSchema, { path: z.optional(z.string()) })),
       /** Where it stands as a run, kept in step with the conversation that started it. */
       state: z.optional(z.enum(RUN_STATES)),
     }),

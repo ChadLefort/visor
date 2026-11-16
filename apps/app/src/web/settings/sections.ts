@@ -256,8 +256,9 @@ const SECTION_LIST = [
     settings: [
       { id: 'projects.list', label: 'Projects' },
       { id: 'projects.cli', label: 'Visor CLI' },
+      { id: 'cloneFolder', label: 'Clone folder' },
     ],
-    terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH'],
+    terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH', 'clone'],
   },
   {
     id: 'github',

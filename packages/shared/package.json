@@ -91,6 +91,7 @@
     "./json-shape": "./src/json-shape.ts",
     "./keybindings": "./src/keybindings.ts",
     "./link": "./src/link.ts",
+    "./linked-runs": "./src/linked-runs.ts",
     "./links": "./src/links.ts",
     "./managed-workspace": "./src/managed-workspace.ts",
     "./managed-protocol": "./src/managed-protocol.ts",

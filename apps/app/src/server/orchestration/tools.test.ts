@@ -6,7 +6,7 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
 import { ItemDoc } from '@/server/workflow/documents';
 
-import type { SplitDependencies } from './split';
+import type { MoveDependencies } from './move';
 import { createOrchestrationTools } from './tools';
 
 const propose = (item: Record<string, unknown>, line: Record<string, unknown> = {}) => {
@@ -24,7 +24,7 @@ const propose = (item: Record<string, unknown>, line: Record<string, unknown> = 
     engine: () => {
       throw new Error('Nothing may take on stages.');
     },
-  } as unknown as SplitDependencies;
+  } as unknown as MoveDependencies;
 
   const api = {
     conversationId: 'chat',
@@ -59,5 +59,26 @@ test('a part for another instance names a linked one, in a repository it can fin
   );
   await expect(propose({ sourceRepo: '/fixture/site' }, { instance: 'Mac' })).rejects.toThrow(
     '/fixture/site has no origin remote',
+  );
+});
+
+test('a run moves only once the owner has written since the split started', async () => {
+  const api = () =>
+    ({
+      conversationId: 'ticket',
+      snapshot: async (doc: unknown) =>
+        doc === ItemDoc ? { item: { key: 'PROJ-1', kind: 'coding' } } : undefined,
+    }) as unknown as ToolExecutionApi;
+
+  const tool = createOrchestrationTools({} as MoveDependencies).find(
+    (each) => each.name === 'move_run',
+  );
+
+  if (!tool) throw new Error('No move_run.');
+
+  await expect(
+    tool.execute({ run: 'API part', instance: 'Mac' } as never, api(), BACKGROUND_CONTEXT),
+  ).rejects.toThrow(
+    "Only the owner moves a run, and they haven't written since the split started.",
   );
 });

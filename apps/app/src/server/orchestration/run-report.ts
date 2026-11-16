@@ -38,6 +38,12 @@ type RunReportDependencies = {
     orchestrator: Conversation,
     key: string,
   ) => Promise<{ item?: StoredItem; run?: StoredRun }>;
+  /** Finishes a run's move once it settled after being asked to wrap up. */
+  finishMove: (
+    input: RunWatchInput,
+    run: StoredRun,
+    look: RunLook,
+  ) => Promise<'moved' | { kept: string }>;
   /** Keeps a run here told where it stands as a run. */
   noteRunState: (key: string, state: RunState) => Promise<void>;
   /** How long to wait between looks, which tests shorten. */
@@ -57,6 +63,8 @@ export type RunLook = {
   head?: string;
   /** The tip of a run's branch from another instance once it landed here. */
   landed?: string;
+  /** Its worktree has changes not committed, for a run on another instance. */
+  dirty?: true;
   /** What stands in its way, in plain words. */
   note?: string;
   /** What changes each time it has something new to say. */
@@ -118,6 +126,7 @@ const STATE_WORDS: Record<RunState, string> = {
   'handed-back': 'handed its work back',
   stopped: 'was stopped',
   failed: "couldn't go on",
+  moved: 'moved to another instance',
 };
 
 // The first paragraph is for the model; the transcript shows the rest under the run's title.
@@ -157,7 +166,8 @@ const watching = (item: StoredItem, run: StoredRun) =>
   item.status !== 'completed' &&
   Boolean(item.lane) &&
   run.state !== 'stopped' &&
-  run.state !== 'failed';
+  run.state !== 'failed' &&
+  run.state !== 'moved';
 
 // Keeps the run's record and the runs that wait on the owner in step with what the run is doing.
 // The report wakes the agent when the run needs the owner, or when it leaves no run working.
@@ -215,6 +225,7 @@ const reportMessage = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
       state: look.state,
       ...(look.waiting ? { waiting: look.waiting } : {}),
       ...(look.question ? { question: look.question } : {}),
+      ...(run.instance ? { instance: { ...run.instance } } : {}),
     },
   },
 });
@@ -362,15 +373,31 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           return sleep(runtime.now() + (instance ? idlePoll : idle ? poll : 0));
         }
 
+        // A run asked to wrap up for a move goes on elsewhere once it settled.
+        const pending = stored.run.move && !stored.run.move.done ? stored.run.move : undefined;
+
+        // A run asked to wrap up for a move has said nothing new until its wrap-up turn settles.
+        if (pending && look.mark === pending.from) return sleep(now + idlePoll);
+
+        // Its wrap-up turn has settled, which moves it past what it last reported.
+        const moved = pending
+          ? await dependencies.finishMove(task.input, stored.run, look)
+          : undefined;
+
+        if (moved === 'moved') return finish('moved');
+
+        // Kept where it is, it reports once as it stands, with why it didn't move.
+        const seen = moved ? { ...look, note: moved.kept } : look;
+
         // Nothing new: a run that handed back already said so, and its watch is over.
-        if (stored.run.reported === look.mark)
-          return look.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
+        if (stored.run.reported === seen.mark)
+          return seen.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
 
         const more = await settled({
           dependencies,
           input: task.input,
           orchestrator,
-          look,
+          look: seen,
           context,
         });
 

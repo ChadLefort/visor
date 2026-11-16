@@ -87,6 +87,8 @@ import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
+import { cloneRepository } from '@/server/orchestration/clone';
+import { peersOf, releaseRemote } from '@/server/orchestration/remote-runs';
 import { createOrchestration } from '@/server/orchestration/runtime';
 import { createPiFork } from '@/server/pi-handoff/runtime';
 import { createPinContext } from '@/server/pins/context';
@@ -290,6 +292,8 @@ const createStartedChats = (
     startChat: scheduled.startChat,
     pollMs: options.runPollMs,
     ...(options.owner ? { owner: options.owner } : {}),
+    folderRules: ownerFolderRules(options),
+    clone: options.cloneRepository ?? cloneRepository,
   });
 
   return { scheduled, linked, orchestration };
@@ -525,6 +529,7 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
+    releaseRemote: (origin, runs) => releaseRemote(peersOf(late.link), origin, runs),
   });
 
   const createTicket = createTicketAdmission({

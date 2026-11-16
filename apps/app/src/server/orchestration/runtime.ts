@@ -5,11 +5,12 @@ import type { RunState } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { projectFolders } from '@/server/chats/projects';
+import { createProjectActions, projectFolders } from '@/server/chats/projects';
 import { waitForIdleChat } from '@/server/chats/read-turn';
 import { checkoutOf, repositoryIdentity } from '@/server/chats/repository-identity';
 import type { StartChat } from '@/server/chats/start-chat-tool';
 import { readTicketState } from '@/server/conversations/tickets';
+import type { FolderRules } from '@/server/folders/owner-folders';
 import type { LinkService } from '@/server/link/service';
 import type { ApplicationModelState } from '@/server/models/application-models';
 import { chosenAgentSettings } from '@/server/models/ticket-agent-settings';
@@ -20,13 +21,22 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { ItemDoc, requireItem } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
-import { SplitDoc } from './documents';
+import type { CloneRepository } from './clone';
+import { SplitDoc, type StoredRun } from './documents';
+import { finishMove, type MoveDependencies, type MoveOutcome, moveRun } from './move';
 import { createPeerRuns } from './peer-runs';
-import { landRemote } from './remote-landing';
-import { lookRemote, type Peers } from './remote-runs';
-import { createRunReportTask, type RunRead } from './run-report';
+import { type LandingDependencies, landRemote } from './remote-landing';
+import { lookRemote, peersOf } from './remote-runs';
+import { createRunInstances } from './run-instances';
+import { createRunReportTask, type RunLook, type RunRead } from './run-report';
 import { stopRun } from './runs';
-import { editSplit, readSplit, type SplitDependencies, startSplit } from './split';
+import {
+  editSplit,
+  readSplit,
+  type RunWatchInput,
+  type SplitDependencies,
+  startSplit,
+} from './split';
 import { createOrchestrationTools } from './tools';
 
 const context = BACKGROUND_CONTEXT;
@@ -40,6 +50,10 @@ type OrchestrationOptions = {
   startChat: StartChat;
   /** How long a run's watcher waits between looks, which tests shorten. */
   pollMs?: number;
+  /** What a folder the owner chooses is checked against, a clone folder included. */
+  folderRules: () => FolderRules;
+  /** Clones a repository a run here waits on. */
+  clone: CloneRepository;
 };
 
 // A run, or null once it's gone. The owner's shell commands aren't the run's own turns.
@@ -68,17 +82,6 @@ const runReader =
     );
   };
 
-// The other linked instances, as a split reaches them.
-const peersOf = (link: () => LinkService): Peers => ({
-  other: (name) => {
-    const found = link().other(name);
-
-    return found && { url: found.url, name: found.name };
-  },
-  ask: (url, request) => link().askRun(url, request),
-  identity: repositoryIdentity,
-});
-
 // Tells a run here where it stands as a run, for its own row in the lists.
 const runStateNoter =
   (late: OrchestrationOptions['late']) => async (key: string, state: RunState) => {
@@ -91,35 +94,34 @@ const runStateNoter =
     }, context);
   };
 
-/**
- * Splitting work into runs: the tools the splitting conversation uses, the owner's Start, edits and
- * Stop, the watcher that brings each run's reports back, and the runs other instances start here.
- */
-export const createOrchestration = ({
-  late,
-  modelState,
-  readSettings,
-  startChat,
-  pollMs,
-  owner,
-}: OrchestrationOptions) => {
+// Where a branch from another instance lands, and how this one fetches it.
+const landingOf = (late: OrchestrationOptions['late']): LandingDependencies => ({
+  harness: late.harness,
+  conversationFor: (key) => late.engine().conversationFor(key),
+  context,
+  identity: repositoryIdentity,
+  fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+});
+
+// This instance as its linked group names it, when it is linked.
+const selfOf = (link: () => LinkService) => () => {
+  const view = link().view();
+  const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
+
+  return self && { url: self.url, name: self.name };
+};
+
+const createWatcher = (
+  { late, readSettings, pollMs }: OrchestrationOptions,
+  finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
+) => {
   const peers = peersOf(late.link);
 
-  const runReportTask = createRunReportTask({
+  return createRunReportTask({
     readRun: runReader(late),
     lookRemote: (input) => lookRemote(peers, input),
-    landRemote: (input, look) =>
-      landRemote(
-        {
-          harness: late.harness,
-          conversationFor: (key) => late.engine().conversationFor(key),
-          context,
-          identity: repositoryIdentity,
-          fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
-        },
-        input,
-        look,
-      ),
+    landRemote: (input, look) => landRemote(landingOf(late), input, look),
+    finishMove: finish,
     noteRunState: runStateNoter(late),
     stored: async (orchestrator, key) => {
       const harness = late.harness();
@@ -134,10 +136,43 @@ export const createOrchestration = ({
     readWorkflows: async () => workflowLookup(await readSettings()),
     ...(pollMs === undefined ? {} : { pollMs, idlePollMs: pollMs }),
   });
+};
+
+// Runs other linked instances start here, cloning a repository first when the owner allows it.
+const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
+  const { late, owner, folderRules, clone } = options;
+  const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
+
+  return createPeerRuns({
+    ...dependencies,
+    caller: (headers) => late.link().caller(headers),
+    projectFor: async (repository) =>
+      checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+    readRun: runReader(late),
+    fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+    clone,
+    folderRules,
+    addProject: (path) => projects.addProject({ path }),
+    ...(owner ? { owner } : {}),
+  });
+};
+
+/**
+ * Splitting work into runs: the tools the splitting conversation uses, the owner's Start, edits,
+ * Stop and moves, the watcher that brings each run's reports back, and the runs other instances
+ * start here.
+ */
+export const createOrchestration = (options: OrchestrationOptions) => {
+  const { late, modelState, readSettings, startChat } = options;
+
+  // The watcher only finishes a move once a run is under way, long after `moving` is set below.
+  const runReportTask = createWatcher(options, (input, run, look) =>
+    finishMove(moving, input, run, look),
+  );
 
   const dependencies: SplitDependencies = {
     ...late,
-    peers,
+    peers: peersOf(late.link),
     readSettings,
     projectFolders: () => projectFolders(late.harness(), late.root(), context),
     checkModel: (model) => chosenAgentSettings(modelState, model),
@@ -146,17 +181,19 @@ export const createOrchestration = ({
     watch: (tx, stored, input) => ensureTask(tx, stored, runReportTask, input),
   };
 
+  const moving: MoveDependencies = {
+    ...dependencies,
+    self: selfOf(late.link),
+    landing: landingOf(late),
+  };
+
+  const peerRuns = createReceiver(options, dependencies);
+
   return {
     runReportTask,
-    tools: createOrchestrationTools(dependencies),
-    peerRuns: createPeerRuns({
-      ...dependencies,
-      caller: (headers) => late.link().caller(headers),
-      projectFor: async (repository) =>
-        checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
-      readRun: runReader(late),
-      ...(owner ? { owner } : {}),
-    }),
+    cloneTask: peerRuns.cloneTask,
+    tools: createOrchestrationTools(moving),
+    peerRuns,
     actions: {
       readSplit: (key: string) => readSplit(dependencies, key),
       editSplit: (key: string, input: EditSplit) => editSplit(dependencies, key, input),
@@ -167,6 +204,12 @@ export const createOrchestration = ({
 
         return readSplit(dependencies, key);
       },
+      moveRun: async (key: string, run: string, instance: string) => {
+        await moveRun(moving, key, run, instance);
+
+        return readSplit(dependencies, key);
+      },
+      runInstances: createRunInstances(late.link, dependencies.projectFolders),
     },
   };
 };

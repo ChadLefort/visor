@@ -132,6 +132,11 @@ export const SETTINGS = {
     restart: 'live',
   },
   skillsRoot: { schema: PathSchema, restart: 'required' },
+  /**
+   * Where this instance may clone a repository it hasn't got, for a run another linked instance
+   * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
+   */
+  cloneFolder: { schema: z.optional(PathSchema), restart: 'live' },
   agentsRoot: { schema: PathSchema, restart: 'live' },
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
   model: { schema: z.optional(identifier(200)), restart: 'live' },

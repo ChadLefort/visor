@@ -6,6 +6,7 @@ import {
   LinkedWaitingSchema,
   type Message,
   RUN_STATES,
+  RunPeerSchema,
   WorkflowContextSchema,
 } from '@visor/shared/types';
 import * as z from 'zod/mini';
@@ -95,6 +96,7 @@ const RunReportDataSchema = z.object({
   title: z.string(),
   state: z.enum(RUN_STATES),
   waiting: z.optional(LinkedWaitingSchema),
+  instance: z.optional(RunPeerSchema),
 });
 
 // A report from a chat on a linked instance names that chat by its address there, which starts

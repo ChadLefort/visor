@@ -23,7 +23,7 @@ import { stageInstructions, workflowContext } from '@/server/workflow/transition
 
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
-import { isRemote, type Peers, startRemote } from './remote-runs';
+import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
 
 /** What a run's watcher is started with. */
 export type RunWatchInput = {
@@ -225,8 +225,8 @@ const recordRuns = async (
   }, dependencies.context);
 };
 
-// The model a run starts on: its line's, or the one the conversation that split is on now.
-const modelOf = async (
+/** The model a run starts on: its line's, or the one the conversation that split is on now. */
+export const modelOf = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
   run: StoredRun,
@@ -252,6 +252,7 @@ const admitStaged = async (
   run: StoredRun,
   model: ModelChoice | undefined,
   workflow: WorkflowConfig,
+  carry?: string,
 ) =>
   dependencies.engine().admit(
     {
@@ -263,6 +264,7 @@ const admitStaged = async (
       ...(run.project ? { sourceRepo: run.project } : {}),
       ...(run.workflow ? { workflow: run.workflow } : {}),
       plan: runStages(workflow).map((stage) => stage.id),
+      ...(carry ? { carry } : {}),
       mode: 'auto',
       runOf: { key: item.key, summary: item.summary },
       origin: 'agent',
@@ -280,11 +282,16 @@ const admitChat = async (
   item: StoredItem,
   run: StoredRun,
   model: ModelChoice | undefined,
+  carry?: string,
 ) => {
   await dependencies.startChat(
     {
       content: run.brief ?? run.title,
-      asides: [RUN_CHAT_ASIDE(item)],
+      asides: [
+        carry
+          ? `This chat carries on one part of ${item.key}: ${item.summary}, from the branch \`${carry}\`, where an earlier run of it left its work. Call \`prepare_workspace\` with exactly that branch and build on it. Your answers go back to that conversation as reports.`
+          : RUN_CHAT_ASIDE(item),
+      ],
       mode: run.project ? 'worktree' : 'folder',
       ...(run.project ? { folder: run.project } : {}),
     },
@@ -304,7 +311,7 @@ const admitChat = async (
 type Admitted = {
   failed: Record<string, string>;
   away: Record<string, string>;
-  remote: Record<string, string>;
+  remote: Record<string, { key: string; path?: string }>;
 };
 
 const admitOne = async (
@@ -319,18 +326,30 @@ const admitOne = async (
   if (isRemote(run)) {
     const answer = await startRemote(dependencies.peers, item, run, model);
 
-    if (answer.kind === 'answered') admitted.remote[run.key] = answer.key;
+    if (answer.kind === 'answered') admitted.remote[run.key] = answer;
     else admitted[answer.kind === 'refused' ? 'failed' : 'away'][run.key] = answer.reason;
 
     return;
   }
 
-  if (run.chat) await admitChat(dependencies, item, run, model);
-  else {
-    const workflowOf = workflowLookup(await dependencies.readSettings());
+  await admitHere(dependencies, conversation, item, run);
+};
 
-    await admitStaged(dependencies, item, run, model, workflowOf(run.workflow));
-  }
+/** Starts a run on this instance, carrying on from a branch when it took over a moved one's work. */
+export const admitHere = async (
+  dependencies: SplitDependencies,
+  conversation: Conversation,
+  item: StoredItem,
+  run: StoredRun,
+  carry?: string,
+) => {
+  const model = await modelOf(dependencies, conversation, run);
+
+  if (run.chat) return admitChat(dependencies, item, run, model, carry);
+
+  const workflowOf = workflowLookup(await dependencies.readSettings());
+
+  return admitStaged(dependencies, item, run, model, workflowOf(run.workflow), carry);
 };
 
 // Admits each run of the batch. One that can't start is marked failed; one whose instance is away
@@ -397,7 +416,7 @@ const noteAdmitted = (run: StoredRun, admitted: Admitted) => {
 
   const remote = admitted.remote[run.key];
 
-  if (remote && run.instance) run.instance.key = remote;
+  if (remote && run.instance) run.instance = placedOn(run.instance, remote);
 };
 
 // Watches each run that started, notes the rest, and moves the work out of the stage that waits
@@ -432,6 +451,9 @@ const settleStart = async (
 
     if (running.length && findStage(workflow, item.stage)?.kind === 'split')
       leaveSplitStage(item, running.length);
+
+    // What the owner said before runs started doesn't move one: moving needs their word since.
+    if (running.length) delete item.ownerReplied;
 
     const titled = (keys: Record<string, string>) =>
       batch.filter((run) => keys[run.key]).map((run) => `"${run.title}": ${keys[run.key]}`);

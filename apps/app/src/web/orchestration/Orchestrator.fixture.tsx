@@ -26,6 +26,8 @@ import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { useVimNavigation } from '@/web/vim/useVimNavigation';
 
+import { linkedView, repositoryAnswer } from './instances-data.fixture';
+
 const base = activitySnapshot('waiting', '');
 
 const line = (id: string, title: string) => ({
@@ -62,13 +64,23 @@ const split = (more: boolean, full: boolean): Split => ({
           stage: 'Implement',
         },
         { key: 'chat-notes', line: 'notes', title: 'Write the notes', state: 'working' },
+        {
+          key: 'chat-glados',
+          line: 'migration',
+          title: 'Write the migration notes',
+          state: 'working',
+          instance: { url: 'https://glados.example.test', name: 'GLaDOS', key: 'chat-there' },
+          note: "GLaDOS didn't answer the last look.",
+        },
       ]
     : [],
 });
 
+const PROJECT = '/projects/chambers';
+
 const snapshotFor = (more: boolean, full: boolean): ConversationSnapshot => ({
   ...base,
-  ticket: { ...base.ticket, kind: 'chat', status: 'waiting', lane: 'split' },
+  ticket: { ...base.ticket, kind: 'chat', status: 'waiting', lane: 'split', repository: PROJECT },
   messages: [
     { id: 'ask', role: 'user', text: 'Rework the chamber loader. Split it up.' },
     { id: 'plan', role: 'assistant', text: 'Here is a split into three conversations.' },
@@ -102,6 +114,12 @@ if (root) {
     workspace: { path: null, branch: null },
   });
   setVimMode(search.has('vim'));
+
+  // `linked` has the owner's other instances, and what each has of the project.
+  if (search.has('linked')) {
+    client.setQueryData(['link'], linkedView);
+    client.setQueryData(['link', 'repository', PROJECT], repositoryAnswer);
+  }
 
   const router = createRouter({
     routeTree: createRootRoute({

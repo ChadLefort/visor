@@ -21,11 +21,15 @@ const notARun = (name: string, runs: readonly StoredRun[]) =>
       : "This conversation hasn't started any runs.",
   );
 
-// A run by its key or its title, as the agent or the owner names it.
-const findRun = (runs: readonly StoredRun[], name: string) => {
+// A run by its key or its title, as the agent or the owner names it; by title, the one that carries
+// the part on, not one that moved away.
+export const findRun = (runs: readonly StoredRun[], name: string) => {
   const wanted = name.trim().toLowerCase();
 
-  return runs.find((run) => run.key === name.trim() || run.title.toLowerCase() === wanted);
+  return (
+    runs.find((run) => run.key === name.trim()) ??
+    runs.find((run) => run.title.toLowerCase() === wanted && run.state !== 'moved')
+  );
 };
 
 const orchestrator = async (dependencies: SplitDependencies, key: string) => {
@@ -104,6 +108,9 @@ const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
 
 const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
   changeRun(dependencies, conversation, run.key, (stored) => {
+    // A run that moved meanwhile stays moved.
+    if (stored.state === 'moved') return;
+
     stored.state = 'working';
     delete stored.waiting;
     delete stored.waitingSince;
@@ -177,6 +184,19 @@ export const messageRun = async (
       `"${run.title}" was stopped. Only the owner can bring it back, by writing to it in its own conversation.`,
     );
 
+  await sendToRun(dependencies, key, conversation, run, message);
+
+  return run;
+};
+
+/** Sends a run a message wherever it runs, and watches it again from that message on. */
+export const sendToRun = async (
+  dependencies: SplitDependencies,
+  key: string,
+  conversation: Conversation,
+  run: StoredRun,
+  message: string,
+) => {
   if (isRemote(run)) await sendThere(dependencies, key, run, message);
 
   await restWatcher(dependencies, run);
@@ -185,14 +205,13 @@ export const messageRun = async (
   if (!isRemote(run)) await sendHere(dependencies, run, message);
 
   await watchAgain(dependencies, conversation, run);
-
-  return run;
 };
 
 /** Stops a run here so it reads as stopped, until the owner writes to it there. */
 export const stopHere = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'context'>,
   key: string,
+  state: 'stopped' | 'moved' = 'stopped',
 ) => {
   const engine = dependencies.engine();
   const conversation = await engine.conversationFor(key);
@@ -203,7 +222,7 @@ export const stopHere = async (
 
     item.status = 'stopped';
 
-    if (item.runOf) item.runOf.state = 'stopped';
+    if (item.runOf) item.runOf.state = state;
   }, dependencies.context);
 };
 

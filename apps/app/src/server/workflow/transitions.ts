@@ -247,6 +247,8 @@ export const runKickoffPrompt = (
     description: string;
     kind: 'coding' | 'general';
     runOf: { key: string; summary: string };
+    /** The branch a run that moved carries on from. */
+    carry?: string;
   },
   workflow: WorkflowConfig,
   plan: readonly string[],
@@ -258,9 +260,11 @@ export const runKickoffPrompt = (
     `You are working on "${item.summary}", one part of ${item.runOf.key}: ${item.runOf.summary}. That conversation split its work into parts that run at the same time, each in a conversation of its own like this one, and brings them together once they hand back.`,
     `### Your part\n\n${item.description.trim()}`,
     `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.`,
-    item.kind === 'coding'
-      ? `Name your branch \`${item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
-      : undefined,
+    item.carry
+      ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
+      : item.kind === 'coding'
+        ? `Name your branch \`${item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
+        : undefined,
     workflowRestrictions(workflow),
     ARTIFACT_GUIDANCE,
     TOOLS_GUIDANCE,

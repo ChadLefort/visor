@@ -61,3 +61,16 @@
     min-height: 44px;
   }
 }
+
+.run-panel-note {
+  overflow: hidden;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A run that moved carries on elsewhere; its row stays, faded, to say where. */
+.run-panel-row[data-state='moved'] {
+  opacity: 0.6;
+}

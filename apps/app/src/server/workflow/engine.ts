@@ -46,7 +46,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { FastDoc } from '@/server/models/fast-mode';
-import { SplitDoc } from '@/server/orchestration/documents';
+import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -102,6 +102,8 @@ type Admission = {
   runOf?: Ticket['runOf'];
   /** A run's stages, set from the start: the part of its workflow it does for the split. */
   plan?: string[];
+  /** The branch a run that moved carries on from, instead of naming one of its own. */
+  carry?: string;
   /** The mode it starts in; unset is the owner's default. */
   mode?: WorkflowMode;
   images?: ImageAttachment[];
@@ -202,6 +204,8 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
+  /** Tells other instances a split's runs there have nobody to hand back to. */
+  releaseRemote?: (origin: string, runs: readonly StoredRun[]) => Promise<void>;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -343,6 +347,7 @@ const admissionFields = ({
   projectChoices: _projectChoices,
   workflowChoices: _workflowChoices,
   plan,
+  carry: _carry,
   mode: _mode,
   images: _images,
   agent: _agent,
@@ -476,7 +481,11 @@ const admit = async (
       options,
       conversation,
       input.runOf && input.plan
-        ? runKickoffPrompt({ ...input, kind, runOf: input.runOf }, workflow, input.plan)
+        ? runKickoffPrompt(
+            { ...input, kind, runOf: input.runOf, ...(input.carry ? { carry: input.carry } : {}) },
+            workflow,
+            input.plan,
+          )
         : kickoffPrompt({ ...input, kind }, workflow),
       `kickoff:${id}`,
       workflowContext(first, input),
@@ -727,8 +736,10 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
  * the ones still working stop, having nobody to hand back to, and every one stands on its own,
  * in Needs you and notices like any other work. Its split is cleared.
  */
-const releaseRuns = async (options: EngineOptions, conversation: Conversation) => {
+const releaseRuns = async (options: EngineOptions, key: string, conversation: Conversation) => {
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
+
+  await options.releaseRemote?.(key, split?.runs ?? []);
 
   for (const run of split?.runs ?? []) {
     const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
@@ -760,7 +771,7 @@ const remove = async (options: EngineOptions, key: string) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
 
-  await releaseRuns(options, conversation);
+  await releaseRuns(options, key, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
@@ -805,7 +816,7 @@ const continueAsChat = async (
   const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
-  await releaseRuns(options, conversation);
+  await releaseRuns(options, key, conversation);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
