@@ -1,9 +1,11 @@
 // What the browser pane's start page offers: web servers listening on this machine, like a
-// project's dev server, found from the owner's listening ports and checked over HTTP.
+// project's dev server, found from the owner's listening ports and the managed proxy's routes, and
+// checked over HTTP.
 
 import type { DevServer } from '@visor/shared/dev-servers';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/managed-protocol';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
+import * as z from 'zod/mini';
 
 import { BACKEND_PORT, DEMO_PORT } from '@/lib/ports.server';
 import { fetchImage } from '@/server/images/remote-image';
@@ -107,10 +109,24 @@ export const iconAddress = (html: string, page: string) => {
   }
 };
 
+const servesPage = (response: Response) =>
+  (response.headers.get('content-type') ?? '').includes('html');
+
+// A server that answers with an error, or without a page, still runs; it just has no title to show.
+const describePage = async (response: Response, url: string, signal: AbortSignal) => {
+  const page = response.ok && servesPage(response);
+  const html = page ? (await response.text()).slice(0, TITLE_BYTES) : '';
+  const icon = iconAddress(html, url);
+
+  if (!page) await response.body?.cancel();
+
+  const loads = await fetchImage(icon, AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]));
+
+  return { url, title: pageTitle(html), ...(loads ? { icon } : {}) };
+};
+
 // A page to open counts; an API, a database or a socket that doesn't speak HTTP drops out.
 const probe = async ({ port, command, host }: Listening, signal: AbortSignal) => {
-  const url = `http://localhost:${port}/`;
-
   try {
     const response = await fetch(`http://${host}:${port}/`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
@@ -120,16 +136,13 @@ const probe = async ({ port, command, host }: Listening, signal: AbortSignal) =>
 
     const redirect = response.status >= 300 && response.status < 400;
 
-    if (!redirect && !(response.headers.get('content-type') ?? '').includes('html'))
-      return undefined;
+    if (!redirect && !servesPage(response)) return undefined;
 
-    // A server that answers with an error still runs; it just has no title to show.
-    const html = response.ok ? (await response.text()).slice(0, TITLE_BYTES) : '';
-    const icon = iconAddress(html, url);
-
-    const loads = await fetchImage(icon, AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]));
-
-    return { port, url, title: pageTitle(html), command, ...(loads ? { icon } : {}) };
+    return {
+      port,
+      command,
+      ...(await describePage(response, `http://localhost:${port}/`, signal)),
+    };
   } catch {
     // Only responding local web servers belong in discovery results.
 
@@ -138,6 +151,14 @@ const probe = async ({ port, command, host }: Listening, signal: AbortSignal) =>
 };
 
 type Request = (url: string, init: RequestInit) => Promise<Response>;
+
+// Loopback with the name in the Host header reaches the proxy without resolving `.localhost` names.
+const askProxy = (host: string, path: string, signal: AbortSignal, request: Request) =>
+  request(`http://127.0.0.1${path}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
+    redirect: 'manual',
+    headers: { host, accept: 'text/html' },
+  });
 
 /**
  * The managed proxy's dashboard while the proxy runs. The proxy holds port 80, below the ports
@@ -148,11 +169,7 @@ export const proxyDashboard = async (
   request: Request = fetch,
 ): Promise<DevServer | undefined> => {
   try {
-    const response = await request('http://127.0.0.1/dashboard/', {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
-      redirect: 'manual',
-      headers: { host: PROXY_DASHBOARD_HOST, accept: 'text/html' },
-    });
+    const response = await askProxy(PROXY_DASHBOARD_HOST, '/dashboard/', signal, request);
 
     await response.body?.cancel();
 
@@ -166,6 +183,124 @@ export const proxyDashboard = async (
     };
   } catch {
     // Nothing on port 80, or something that isn't the proxy, has no dashboard to offer.
+
+    return undefined;
+  }
+};
+
+// The part of Traefik's `/api/rawdata` that says which names it routes, and where to.
+const ProxyDataSchema = z.object({
+  routers: z.optional(
+    z.record(
+      z.string(),
+      z.object({
+        rule: z.optional(z.string()),
+        service: z.optional(z.string()),
+        status: z.optional(z.string()),
+      }),
+    ),
+  ),
+  services: z.optional(
+    z.record(
+      z.string(),
+      z.object({
+        loadBalancer: z.optional(
+          z.object({ servers: z.optional(z.array(z.object({ url: z.optional(z.string()) }))) }),
+        ),
+      }),
+    ),
+  ),
+});
+
+type ProxyData = z.infer<typeof ProxyDataSchema>;
+
+/** A name the managed proxy routes. `port` is the local port behind it, for a server on this machine. */
+export type ProxyRoute = { host: string; port?: number };
+
+// Workspace routes match one `.localhost` name each. A rule that matches more has no single address
+// to offer, and a name from a container's label that leaves this machine isn't a local server.
+const HOST_RULE = /^Host\(`([a-z\d.-]+\.localhost)`\)$/;
+
+// Host processes sit behind `host.docker.internal`; a container's own address isn't a local port.
+const localPort = (url: string | undefined) => {
+  try {
+    const { hostname, port } = new URL(url ?? '');
+
+    return hostname === 'host.docker.internal' && port ? Number(port) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// A router names its service without the provider when both come from the same one.
+const serviceOf = (name: string, service: string, { services }: ProxyData) =>
+  services?.[service.includes('@') ? service : `${service}${name.slice(name.lastIndexOf('@'))}`];
+
+/** The names the proxy routes to workspaces, from its `/api/rawdata`, without its own dashboard. */
+export const proxyRoutes = (data: unknown): ProxyRoute[] => {
+  const parsed = ProxyDataSchema.safeParse(data);
+
+  if (!parsed.success) return [];
+
+  const routes = new Map<string, ProxyRoute>();
+
+  for (const [name, { rule = '', service = '', status }] of Object.entries(
+    parsed.data.routers ?? {},
+  )) {
+    const host = HOST_RULE.exec(rule)?.[1];
+
+    // Traefik's own services, like the dashboard's `api@internal`, aren't workspaces.
+    if (!host || status !== 'enabled' || service.endsWith('@internal') || routes.has(host))
+      continue;
+
+    const port = localPort(serviceOf(name, service, parsed.data)?.loadBalancer?.servers?.[0]?.url);
+
+    routes.set(host, { host, ...(port ? { port } : {}) });
+  }
+
+  return [...routes.values()].sort((a, b) => a.host.localeCompare(b.host)).slice(0, MAX_SERVERS);
+};
+
+const readRoutes = async (signal: AbortSignal) => {
+  try {
+    const response = await askProxy(PROXY_DASHBOARD_HOST, '/api/rawdata', signal, fetch);
+
+    return proxyRoutes(response.ok ? await response.json() : undefined);
+  } catch {
+    // Without the proxy there are no routes to list.
+
+    return [];
+  }
+};
+
+/** What Traefik answers for a route whose server is stopped or isn't answering. */
+const UNREACHED = new Set([502, 503, 504]);
+
+/**
+ * A proxied name whose server answers, page or not: the proxy routes it, so it's a workspace's
+ * service, and an API belongs beside its client.
+ */
+export const probeRoute = async (
+  { host }: ProxyRoute,
+  signal: AbortSignal,
+  request: Request = fetch,
+): Promise<DevServer | undefined> => {
+  try {
+    const response = await askProxy(host, '/', signal, request);
+
+    if (UNREACHED.has(response.status)) {
+      await response.body?.cancel();
+
+      return undefined;
+    }
+
+    return {
+      port: 80,
+      command: 'traefik',
+      ...(await describePage(response, `http://${host}/`, signal)),
+    };
+  } catch {
+    // A proxy that stopped since it listed the route has nothing to offer for it.
 
     return undefined;
   }
@@ -190,20 +325,38 @@ const runLsof = async (signal: AbortSignal) => {
   return stdout;
 };
 
-/** The owner's local web servers, by port. Without `lsof` there are none to show. */
+const found = (servers: (DevServer | undefined)[]) =>
+  servers.filter((server): server is DevServer => server !== undefined);
+
+/**
+ * The owner's local web servers: the proxy's names first, in name order, then the rest by port, so
+ * the list holds still between looks. Without the proxy or `lsof`, that part has none to show.
+ */
 export const listDevServers = async (signal: AbortSignal): Promise<DevServer[]> => {
-  const output = await runLsof(signal).catch(
-    () => /* Without lsof there are no verified local listeners to advertise. */ '',
-  );
+  const [output, routes] = await Promise.all([
+    runLsof(signal).catch(
+      () => /* Without lsof there are no verified local listeners to advertise. */ '',
+    ),
+    readRoutes(signal),
+  ]);
 
   const ports = listeningPorts(output).slice(0, MAX_SERVERS);
 
-  const found = await Promise.all([
+  const [dashboard, proxied, direct] = await Promise.all([
     proxyDashboard(signal),
-    ...ports.map((port) => probe(port, signal)),
+    Promise.all(routes.map((route) => probeRoute(route, signal))),
+    Promise.all(ports.map((port) => probe(port, signal))),
   ]);
 
-  return found
-    .filter((server): server is DevServer => server !== undefined)
-    .sort((a, b) => a.port - b.port);
+  // A server the proxy reaches is listed under its proxy name, not again under its port.
+  const behind = new Set(
+    routes.flatMap(({ port }, index) => (port && proxied[index] ? [port] : [])),
+  );
+
+  return [
+    ...found([dashboard, ...proxied]),
+    ...found(direct)
+      .filter(({ port }) => !behind.has(port))
+      .sort((a, b) => a.port - b.port),
+  ];
 };

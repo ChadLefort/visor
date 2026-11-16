@@ -111,7 +111,7 @@ Sign-in pages that use popups, like Firebase's, work in the pane. A page's `wind
 
 The browser keeps each site's storage apart as Chrome does, so a sign-in that only hands its result over through storage still fails.
 
-A new tab lists web servers running on this Mac, with each server's icon and the ticket that started it. While the proxy that serves worktrees' `.localhost` addresses runs, it also lists **Proxy dashboard**, the proxy's own status page. The address bar suggests pages the pane actually showed. The code button opens developer tools for the visible tab.
+A new tab lists web servers running on this Mac, with each server's icon and the ticket that started it. While the proxy that serves worktrees' `.localhost` addresses runs, it lists every address the proxy serves whose server answers, APIs included, and **Proxy dashboard**, the proxy's own status page. A server behind the proxy appears under its `.localhost` address only. When servers on plain `localhost` ports run too, the two sit on **Proxied** and **Localhost** tabs, with Proxied first. The address bar suggests pages the pane actually showed. The code button opens developer tools for the visible tab.
 
 ### Send a screenshot or element to Visor
 
