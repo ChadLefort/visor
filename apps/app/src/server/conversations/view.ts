@@ -10,7 +10,7 @@ import { type ApplicationModelState } from '@/server/models/application-models';
 import { contextBurden } from '@/server/models/context-burden';
 import { type UsageReader } from '@/server/models/runtime';
 import { type CommitCounts } from '@/server/runtime/commits';
-import { homeDirectory } from '@/server/runtime/home';
+import { folderOrHome } from '@/server/runtime/home';
 import { createCacheMissCounter } from '@/server/runtime/snapshot/session-usage';
 import { readEarlier, readSnapshot } from '@/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '@/server/settings/repository';
@@ -58,12 +58,12 @@ export const createConversationViews = (
 
   return {
     conversationId: async (key: string) => (await engine.conversationFor(key)).id,
-    // Where its shell starts: the worktree, else the project, else home.
+    // Where its shell starts: the worktree, else the project, else home, also once that folder is gone.
     workingDirectory: async (key: string) => {
       const conversation = await engine.conversationFor(key);
       const ticket = await harness.commit((tx) => readTicketState(tx, conversation.id), context);
 
-      return ticket.workspace ?? ticket.repository ?? homeDirectory();
+      return folderOrHome(ticket.workspace ?? ticket.repository);
     },
     snapshot: async (key: string): Promise<ConversationSnapshot> => {
       const conversation = await engine.conversationFor(key);

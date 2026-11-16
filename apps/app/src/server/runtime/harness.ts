@@ -21,7 +21,7 @@ import { getLogger } from '@logtape/logtape';
 import { profilePaths } from '@/server/database/profile-paths';
 import { chatShell } from '@/server/processes/environment';
 import type { Config } from '@/server/runtime/config';
-import { homeDirectory } from '@/server/runtime/home';
+import { folderOrHome } from '@/server/runtime/home';
 import { BoardDoc } from '@/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
@@ -68,7 +68,7 @@ export const openHarness = async (
         progress: { partialIntervalMs: 80 },
         compaction: { enabled: true },
       },
-      env: ({ cwd }) => chatShell(cwd ?? homeDirectory()),
+      env: async ({ cwd }) => chatShell(await folderOrHome(cwd)),
       now,
       onReport: (report) => {
         const task = 'task' in report ? report.task : undefined;
