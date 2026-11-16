@@ -22,6 +22,8 @@ export default defineConfig({
       description:
         'Install Visor, connect your models and tools, and walk tickets from research to a green pull request.',
       favicon: '/favicon.svg',
+      // The site's own 404 page, src/pages/404.astro, answers for the docs too.
+      disable404Route: true,
       customCss: ['./src/docs/docs.css'],
       components: {
         Head: './src/docs/Head.astro',

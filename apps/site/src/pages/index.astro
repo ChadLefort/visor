@@ -4,6 +4,9 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '../site.css';
 
+import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
+import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
+
 import { siteThemeScript } from '@visor/ui/themes/site-theme';
 
 import { latestDownloads } from '../download/release';
@@ -11,6 +14,7 @@ import { Factory } from '../factory/Factory';
 import { Features } from '../features/Features';
 import { Themes } from '../features/Themes';
 import { Hero } from '../hero/Hero';
+import { INTRO, TOUR } from '../links';
 import { Machines } from '../machines/Machines';
 import { NeedsYou } from '../needs/NeedsYou';
 import { canonical, softwareLd, TITLE, websiteLd } from '../seo/seo';
@@ -19,7 +23,7 @@ import Agents from '../static/Agents.astro';
 import Footer from '../static/Footer.astro';
 import Install from '../static/Install.astro';
 import Nav from '../static/Nav.astro';
-import Tour from '../static/Tour.astro';
+import VideoBand from '../static/VideoBand.astro';
 import { Thesis } from '../thesis/Thesis';
 
 // The latest release's files, so each download button gets its exact package.
@@ -65,7 +69,14 @@ const description =
         <Machines client:visible />
         <Features client:visible />
         <Themes client:visible />
-        <Tour />
+        <VideoBand
+          id="tour"
+          title="Watch the tour, and why I built Visor"
+          videos={[
+            { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
+            { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
+          ]}
+        />
         <Install downloads={downloads} />
         <Agents />
       </main>

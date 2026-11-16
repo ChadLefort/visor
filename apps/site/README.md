@@ -14,11 +14,11 @@ Astro's native compiler needs a CPU with AVX, so the root `build` leaves the sit
 
 The page is static HTML. The nav, tour, install and footer are Astro components with no JavaScript; the animated scenes are React islands that hydrate as they scroll into view (`client:visible`), the hero at once (`client:load`). The React Compiler runs through `oxc-transform-react`, as in the app, with no Babel.
 
-It builds on the design system: `@visor/ui` for the One Dark tokens, fonts, buttons and `SentinelMark`, `@visor/brand` for the tagline and the tour thumbnail, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` keeps its `.ts`, `.tsx` and `.astro` files off the app, the editor and the CLIs.
+It builds on the design system: `@visor/ui` for the One Dark tokens, fonts, buttons and `SentinelMark`, `@visor/brand` for the tagline and the two video thumbnails, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` keeps its `.ts`, `.tsx` and `.astro` files off the app, the editor and the CLIs.
 
 Each scene's animation is a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `sentinel-look.ts`) that a clock drives only while the scene is in the middle of the screen, so one thing moves at a time and the timelines are tested without a browser. With reduced motion, each scene holds a finished moment.
 
-`src/media` holds web encodes of frames from the tour's recordings; Astro hashes them. The tour's thumbnail is a brand asset, imported from `@visor/brand`. The download buttons link the latest release's files: the build looks them up with `GITHUB_TOKEN`, which the deploy workflow provides, and without it links the release page instead, so tests and offline builds make no network calls. In the browser, the hero's button picks the visitor's system: the DMG on a Mac, the `.deb` on Linux unless the browser names Fedora or Arch. Install steps live in the [docs](#the-docs), and the site links to them so they never drift.
+`src/media` holds web encodes of frames from the tour's recordings; Astro hashes them. The two videos' thumbnails are brand assets, imported from `@visor/brand`. The download buttons link the latest release's files: the build looks them up with `GITHUB_TOKEN`, which the deploy workflow provides, and without it links the release page instead, so tests and offline builds make no network calls. In the browser, the hero's button picks the visitor's system: the DMG on a Mac, the `.deb` on Linux unless the browser names Fedora or Arch. Install steps live in the [docs](#the-docs), and the site links to them so they never drift.
 
 ## For agents
 
@@ -49,7 +49,7 @@ Contributor docs, which aren't published, are in [`docs/internal`](../../docs/in
 
 ## Cloudflare
 
-The site deploys as a Worker with static assets, Cloudflare's way to host a static site now that Pages is part of Workers. `wrangler.jsonc` names it `visor-site` and serves `dist`, docs included, with no code of its own. `public/_headers` ships with the build: Astro names built scripts, styles, fonts and images by content hash under `/_astro/`, so they cache for a year, and the page revalidates.
+The site deploys as a Worker with static assets, Cloudflare's way to host a static site now that Pages is part of Workers. `wrangler.jsonc` names it `visor-site` and serves `dist`, docs included, with no code of its own. `public/_headers` ships with the build: Astro names built scripts, styles, fonts and images by content hash under `/_astro/`, so they cache for a year, and the page revalidates. An address with no page gets `src/pages/404.astro`, the Sentinel watching the pointer as on the home page: `wrangler.jsonc` turns that on with `not_found_handling`, and Starlight's own 404 page is off so the docs share it. There's no page for other errors: a static Worker only answers for missing pages, and replacing Cloudflare's own error pages needs a paid plan.
 
 Deploys are by hand, to save Actions minutes. From a Mac signed in with `bunx wrangler@4.159.0 login`, run `GITHUB_TOKEN=$(gh auth token) bun run site:deploy`; the token lets the build link the latest release's files. Or run the Site workflow (`.github/workflows/site.yml`) from the Actions tab, which deploys `main` with two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Deploy again after the site changes or a release is published.
 

@@ -4,14 +4,21 @@ import { SentinelMark } from '@visor/ui/SentinelMark';
 
 import { GITHUB } from '../links';
 import SiteThemePicker from '../theme/SiteThemePicker.astro';
+
+interface Props {
+  /** On a page other than the home page, where the section links have to go back to it first. */
+  away?: boolean;
+}
+
+const home = Astro.props.away ? '/' : '';
 ---
 
 <nav class="nav" aria-label="Site">
-  <a class="nav-brand" href="#top"><SentinelMark size={32} /><span>VISOR</span></a>
-  <a href="#factory">Workflow</a>
-  <a href="#features">Features</a>
-  <a href="#tour">Tour</a>
-  <a href="#install">Install</a>
+  <a class="nav-brand" href={home || '#top'}><SentinelMark size={32} /><span>VISOR</span></a>
+  <a href={`${home}#factory`}>Workflow</a>
+  <a href={`${home}#features`}>Features</a>
+  <a href={`${home}#tour`}>Tour</a>
+  <a href={`${home}#install`}>Install</a>
   <a class="nav-docs" href="/docs/">Docs</a>
   <SiteThemePicker />
   <a class="nav-github" href={GITHUB} aria-label="Visor on GitHub"><GithubIcon size={20} /></a>

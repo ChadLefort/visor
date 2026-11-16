@@ -15,6 +15,7 @@ Visor's brand, for contributors: Sentinel, its colours and wordmark, and every i
 | `src/image.node.ts`            | The mark as PNG: app, web app, extension and Home Assistant icons, launch images, the iconset                         |
 | `src/templates/`               | The banner, the site's share card, the tour thumbnail, the design system's cover, DMG background and the tour's frame |
 | `media/tour-thumbnail.jpg`     | The tour thumbnail, which the README and the site both use                                                            |
+| `media/intro-thumbnail.jpg`    | The "Why I built Visor" thumbnail, which the README and the site both use. A finished picture, not drawn by the build |
 | `tooling/assets.ts`            | Every committed brand file and how it's made                                                                          |
 | `tooling/build.ts`, `check.ts` | `bun run brand:build` and `bun run brand:check`                                                                       |
 | `renders.json`                 | What each raster was rendered from, for the check                                                                     |
