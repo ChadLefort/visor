@@ -2218,6 +2218,11 @@ body:has(.settings-page),
     margin: 0;
   }
 
+  /* A provider's name shares a centered row with its count and choice, so nothing goes under it. */
+  .settings-section-page .settings-page-body .picker-provider-name {
+    margin: 0;
+  }
+
   .settings-page-header[data-named-by-card]
     + .settings-page-body
     > .settings-form
