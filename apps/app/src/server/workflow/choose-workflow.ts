@@ -8,14 +8,42 @@ import {
   type WorkflowChoice,
   workflowChoices,
   workflowLookup,
+  type WorkflowOf,
+  type WorkflowSettings,
 } from '@visor/shared/workflow-config';
 
 import type { ReadSettings } from '@/server/settings/repository';
 import { textOutput } from '@/server/tools/text-output';
 
-import { requireItem } from './documents';
+import { requireItem, type StoredItem } from './documents';
 import { refuseSubagent } from './primary-only';
 import { switchedWorkflowPrompt } from './transitions';
+
+/** Whether the work's first stage has reported and planned it, past which its workflow is fixed. */
+export const workflowFixed = (item: StoredItem, workflowOf: WorkflowOf) =>
+  Boolean(item.stagePlan) || item.stage !== firstStage(workflowOf(item.workflow)).id;
+
+/**
+ * Moves staged work that hasn't planned yet to another workflow, from that workflow's first stage,
+ * and gives what its agent hears: the new workflow's stages and that stage's instructions.
+ */
+export const moveToWorkflow = (
+  item: StoredItem,
+  settings: WorkflowSettings,
+  choice: WorkflowChoice,
+  workflowOf: WorkflowOf,
+) => {
+  const workflow = workflowOf(choice.id);
+  const id = storedWorkflowId(settings, choice.id);
+
+  if (id) item.workflow = id;
+  else delete item.workflow;
+
+  item.stage = firstStage(workflow).id;
+  item.updatedAt = new Date().toISOString();
+
+  return switchedWorkflowPrompt(item, choice.name, workflow);
+};
 
 const named = (choices: readonly WorkflowChoice[]) =>
   choices.map((choice) => `${choice.name} (${choice.id})`).join(', ');
@@ -47,15 +75,13 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings) =>
         );
 
       const workflowOf = workflowLookup(settings);
-      const workflow = workflowOf(choice.id);
 
       const reply = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
 
         if (!hasStages(item)) throw new Error('A chat has no stages, so it follows no workflow.');
 
-        // Once the first stage has planned the work, its plan comes from the workflow it was on.
-        if (item.stagePlan || item.stage !== firstStage(workflowOf(item.workflow)).id)
+        if (workflowFixed(item, workflowOf))
           throw new Error(
             "The first stage has already been reported, so this work's workflow can no longer change. Carry on with the stages it has.",
           );
@@ -66,15 +92,7 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings) =>
             'Only the owner chooses another workflow, and they have not written since this work started. Ask them which workflow to use, and call this once they answer.',
           );
 
-        const id = storedWorkflowId(settings, choice.id);
-
-        if (id) item.workflow = id;
-        else delete item.workflow;
-
-        item.stage = firstStage(workflow).id;
-        item.updatedAt = new Date().toISOString();
-
-        return switchedWorkflowPrompt(item, choice.name, workflow);
+        return moveToWorkflow(item, settings, choice, workflowOf);
       }, context);
 
       return textOutput(reply);

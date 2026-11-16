@@ -93,7 +93,36 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
 // The conversation that splits: it reports its first stage with split, proposes the lines, and in
 // the Run stage tries to report it whenever a run's report wakes it. The owner's "Tell <run>:
 // <message>" goes to that run.
-const orchestratorAgent = (transcript: TranscriptContext, lines: readonly JsonObject[] = LINES) => {
+// With `loop`, it goes on past Combine and, at Review, sends the API part back once.
+const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loaded: boolean) => {
+  const lastText = textOf(
+    transcript.messages.at(-1) ?? { role: 'user', content: '', timestamp: 0 },
+  );
+
+  if (stage === 'run' && lastText.includes('You came back to this stage'))
+    return loaded
+      ? call('message_run', { run: 'API part', message: 'Cover the empty case too.' })
+      : call('tool_search', { query: 'message run' });
+
+  const returned = transcript.messages.some(
+    (message) => message.role === 'toolResult' && message.toolName === 'return_to_stage',
+  );
+
+  if (stage === 'review' && !returned)
+    return call('return_to_stage', { stage: 'run', reason: 'The API part misses the empty case.' });
+
+  if (stage === 'publish') return fauxAssistantMessage('Stopping before publishing.');
+
+  return stage
+    ? call('stage_report', { stage, outcome: 'completed', summary: `Finished ${stage}.` })
+    : undefined;
+};
+
+const orchestratorAgent = (
+  transcript: TranscriptContext,
+  lines: readonly JsonObject[] = LINES,
+  loop = false,
+) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
   const stage = currentStage(transcript);
   const lastText = last ? textOf(last) : '';
@@ -108,12 +137,16 @@ const orchestratorAgent = (transcript: TranscriptContext, lines: readonly JsonOb
     if (lastText.includes('message_run') && told)
       return call('message_run', { run: told[1] ?? '', message: told[2] ?? '' });
 
+    if (lastText.includes('message_run') && loop)
+      return call('message_run', { run: 'API part', message: 'Cover the empty case too.' });
+
     return call('propose_split', { lines: [...lines] });
   }
 
   if (
     last?.role === 'toolResult' &&
-    (last.toolName !== 'stage_report' || lastText.includes('Not recorded'))
+    ((last.toolName !== 'stage_report' && !(loop && last.toolName === 'return_to_stage')) ||
+      lastText.includes('Not recorded'))
   )
     return fauxAssistantMessage('Waiting.');
 
@@ -142,6 +175,13 @@ const orchestratorAgent = (transcript: TranscriptContext, lines: readonly JsonOb
 
   if (lastText.startsWith('Tell ')) return call('tool_search', { query: 'message run' });
 
+  const looped = loop && stage !== 'run' ? loopAgent(transcript, stage, loaded) : undefined;
+
+  if (looped) return looped;
+
+  if (loop && stage === 'run' && lastText.includes('You came back to this stage'))
+    return loopAgent(transcript, stage, loaded) ?? fauxAssistantMessage('Waiting.');
+
   if (stage === 'run')
     return call('stage_report', { stage, outcome: 'completed', summary: 'Every part is in.' });
 
@@ -157,6 +197,7 @@ const openSplitApp = async (
   settings: Partial<SettingsValues>,
   asks?: string,
   lines?: readonly JsonObject[],
+  loop = false,
 ) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-split-'));
   const { options, faux } = createFixtureModels();
@@ -167,7 +208,7 @@ const openSplitApp = async (
     Array.from(
       { length: 300 },
       () => (transcript: TranscriptContext) =>
-        isRun(transcript) ? runAgent(transcript, asks) : orchestratorAgent(transcript, lines),
+        isRun(transcript) ? runAgent(transcript, asks) : orchestratorAgent(transcript, lines, loop),
     ),
   );
 
@@ -313,11 +354,17 @@ test('a ticket splits, waits for Start, starts one run per line once, and its ru
   expect(needsOwner(snapshot.ticket)).toBe(true);
   expect(needsOwner((await app.conversations.snapshot(api.key)).ticket)).toBe(false);
 
-  await eventually(async () =>
-    (await app.conversations.snapshot('PROJ-1')).messages.some(
+  const report = await eventually(async () =>
+    (await app.conversations.snapshot('PROJ-1')).messages.find(
       (message) => message.source === 'agent' && message.text.includes('Which API version?'),
     ),
   );
+
+  // The report says which run it came from, as the transcript shows it.
+  expect(report).toMatchObject({
+    agent: 'API part',
+    run: { key: api.key, title: 'API part', state: 'waiting', waiting: 'question' },
+  });
 
   // The page part hands back meanwhile, but the Run stage can't be reported while one waits.
   await eventually(
@@ -558,9 +605,63 @@ test('a chat hears it can split only with Orchestrator on', async () => {
 
     await settle(app, owners.key);
 
-    return prompts.some((prompt) => prompt.includes('`propose_split`'));
+    // It hears it may propose a split, or suggest one first.
+    return prompts.some(
+      (prompt) => prompt.includes('`propose_split`') && prompt.includes('Split this into 3'),
+    );
   };
 
   expect(await heard(true)).toBe(true);
   expect(await heard(false)).toBe(false);
 });
+
+test('the orchestrator hears what its runs handed back, sends a part back from Review, and combines again', async () => {
+  const { app } = await openSplitApp({ orchestrator: true }, undefined, undefined, true);
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Two parts', description: '' });
+  await settle(app, 'PROJ-1');
+
+  // Going back needs a worktree, which the scripted agent never prepares.
+  const id = await app.conversations.conversationId('PROJ-1');
+
+  await app.harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, id)).item;
+
+    if (stored) stored.workspace = '/fixture/PROJ-1-combined';
+  }, context);
+
+  const [api] = (await app.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  if (!api) throw new Error('No runs.');
+
+  await eventually(
+    async () => (await app.conversations.snapshot('PROJ-1')).ticket.stage === 'publish',
+  );
+
+  const { messages, ticket } = await app.conversations.snapshot('PROJ-1');
+  const texts = messages.map((message) => message.text);
+
+  // Combine named the runs each time it began, and Run told it how to send a part back.
+  expect(texts.filter((text) => text.includes('The runs, as they stand:'))).toHaveLength(2);
+  expect(texts.some((text) => text.includes('API part') && text.includes('handed back'))).toBe(
+    true,
+  );
+  expect(texts.some((text) => text.includes('You came back to this stage'))).toBe(true);
+  expect(ticket.results.map((result) => `${result.stage}:${result.outcome}`)).toEqual([
+    'research:completed',
+    'split:completed',
+    'run:completed',
+    'combine:completed',
+    'validate:completed',
+    'review:returned',
+    'run:completed',
+    'combine:completed',
+    'validate:completed',
+    'review:completed',
+  ]);
+
+  const run = await app.conversations.snapshot(api.key);
+
+  expect(run.ticket.results.some((result) => result.outcome === 'returned')).toBe(true);
+  expect(run.ticket.status).toBe('completed');
+}, 60_000);

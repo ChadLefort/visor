@@ -1,0 +1,87 @@
+/* An orchestrator's runs follow its row, set in from it; no rail, the indent says whose they are.
+   Compact cards set their rows' padding too, so this names the list to win over them. */
+.sidebar .conversation-list .ticket-item.run-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 6px var(--space-3) 6px calc(var(--space-3) + 20px);
+}
+
+.ticket-item.run-row > [role='gridcell'] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ticket-item.run-row .ticket-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-row-project {
+  display: inline-flex;
+  flex: none;
+}
+
+.run-fold-end {
+  gap: var(--space-1);
+}
+
+.run-fold-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.run-fold-pill[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.run-fold-pill[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.run-fold-chevron {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.run-fold-pill[aria-expanded='true'] .run-fold-chevron {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 760px) {
+  .sidebar .conversation-list .ticket-item.run-row {
+    min-height: 44px;
+  }
+
+  /* A phone's tap area reaches past the pill without moving it. */
+  .run-fold-pill::after {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-fold-chevron {
+    transition: none;
+  }
+}

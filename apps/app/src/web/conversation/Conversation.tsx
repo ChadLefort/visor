@@ -15,6 +15,8 @@ import { ConnectedTab } from '@/web/browser/extension/ConnectedTab';
 import { useFolderComments } from '@/web/code/comment-threads';
 import { useEarlierMessages } from '@/web/conversation/useEarlierMessages';
 import { useDashboardPart } from '@/web/data/dashboard';
+import { SplitCard } from '@/web/orchestration/SplitCard';
+import { useAddRun } from '@/web/orchestration/useAddRun';
 import { PiForkButton } from '@/web/pi-handoff/PiForkButton';
 import { runHeaderProps } from '@/web/runs/header-pane';
 import { StageActivity } from '@/web/runs/StageActivity';
@@ -545,6 +547,8 @@ const ConversationBottom = ({
   const withdraw = useWithdrawMessage(ticket.key, draft.restore);
   const folder = conversationFolder(ticket);
   const review = reviewFiles(ticket.key, useFolderComments(folder));
+  const addRun = useAddRun(draft.changeContent);
+  const split = snapshot.split;
 
   return (
     <div className="conversation-bottom">
@@ -571,7 +575,9 @@ const ConversationBottom = ({
         todos={snapshot.todos ?? []}
         agents={snapshot.agents ?? []}
         review={folder ? { folder, files: review } : undefined}
+        runs={split && { orchestrator: ticket, runs: split.runs, onAddRun: addRun }}
       />
+      {split && <SplitCard orchestrator={ticket} split={split} />}
       <SuggestedReplies
         activity={activity}
         status={ticket.status}

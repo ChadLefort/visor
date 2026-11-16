@@ -3,6 +3,7 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { isChat, type Project, type Ticket } from '@visor/shared/types';
 
 import { useArchivedMatches } from '@/web/archive/archive';
+import { withOrchestrators } from '@/web/orchestration/fold';
 import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
 import { applyFilter, countFilters, type FilterDef } from '@/web/shared/filters/filters';
 import { TICKET_FILTERS } from '@/web/tickets/filters';
@@ -50,7 +51,12 @@ export const useGlobalChatSearch = (dashboard: Dashboard | undefined) => {
   const { query, setQuery, filter, setFilter } = useSidebarSearchState('conversations');
 
   const items = conversationsOf(dashboard).filter((item) => !isArchived(item));
-  const typed = searchConversations(items, dashboard?.projects ?? [], query);
+
+  const typed = withOrchestrators(
+    searchConversations(items, dashboard?.projects ?? [], query),
+    items,
+  );
+
   const matches = useArchivedMatches({ q: query }).data ?? [];
   const visible = applyFilter(GLOBAL_CONVERSATION_FILTERS, typed, filter);
 

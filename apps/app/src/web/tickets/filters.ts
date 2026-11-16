@@ -3,6 +3,7 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { isSnoozed } from '@visor/shared/notices';
 import { needsOwner, type Ticket, TICKET_KINDS } from '@visor/shared/types';
 
+import { foldedRuns, foldsUnder, listedKeys } from '@/web/orchestration/fold';
 import type { FilterDef } from '@/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
@@ -36,11 +37,12 @@ const sameTime = (a: Ranked, b: Ranked) =>
 
 /**
  * What needs the owner, longest waiting first, then what's working, newest first. Archived
- * conversations are left to their own list, which reads them a page at a time.
+ * conversations are left to their own list, which reads them a page at a time, and runs to the
+ * rows of the conversations that started them.
  */
 export const priorityItems = <
   T extends Pick<Ticket, 'status' | 'unseenCompletion' | 'snoozedUntil'> &
-    Ranked & { archivedAt?: string },
+    Ranked & { archivedAt?: string; runOf?: Ticket['runOf'] },
 >(
   dashboard: {
     tickets: T[];
@@ -48,7 +50,11 @@ export const priorityItems = <
   },
   now = Date.now(),
 ) => {
-  const all = conversationsOf(dashboard).filter((item) => !isArchived(item));
+  const conversations = conversationsOf(dashboard);
+  const listed = listedKeys(conversations);
+
+  const all = conversations.filter((item) => !isArchived(item) && !foldsUnder(item, listed));
+
   const items = all.filter((item) => !isSnoozed(item, now));
 
   return {
@@ -69,10 +75,12 @@ export const sidebarItems = (dashboard: Dashboard) => {
   const conversations = conversationsOf(dashboard);
   const listed = new Set(conversations.map((item) => item.key));
 
-  // An archived conversation the dashboard still has, while it runs, stays out of every list.
+  // An archived conversation the dashboard still has, while it runs, stays out of every list, and
+  // a run shows under the row of the conversation that started it.
   const claimed = new Set([
     ...[...priority.waiting, ...priority.working, ...priority.snoozed].map((item) => item.key),
     ...conversations.filter(isArchived).map((item) => item.key),
+    ...foldedRuns(conversations),
   ]);
 
   // A pinned conversation that's archived lives in Archived, as the dashboard doesn't list it.

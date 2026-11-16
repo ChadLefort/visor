@@ -3,6 +3,8 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
+import { withSplitNote } from '@/server/orchestration/stages';
+
 import { requireItem, WorkspaceDoc } from './documents';
 import { refuseSubagent } from './primary-only';
 import { backgroundAgentsWorking } from './subagents/documents';
@@ -45,7 +47,13 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows) =>
         if (args.nextBranch)
           (await tx.doc(WorkspaceDoc, api.conversationId)).branch = args.nextBranch;
 
-        return returnToStage(item, args, workflow);
+        return withSplitNote(
+          tx,
+          api.conversationId,
+          item,
+          workflow,
+          returnToStage(item, args, workflow),
+        );
       }, context);
 
       return {

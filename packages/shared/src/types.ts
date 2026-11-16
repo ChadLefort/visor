@@ -136,6 +136,14 @@ export const LinkedWaitingSchema = z.enum(['question', 'approval', 'blocked', 'f
 
 export type LinkedWaiting = z.infer<typeof LinkedWaitingSchema>;
 
+/**
+ * Where a run stands: `working`, `waiting` on the owner, `handed-back` once its work is back with
+ * the conversation that started it, `stopped` by the owner, or `failed`.
+ */
+export const RUN_STATES = ['working', 'waiting', 'handed-back', 'stopped', 'failed'] as const;
+
+export type RunState = (typeof RUN_STATES)[number];
+
 export const RemoteWaitingSchema = z.object({
   instance: LinkedPeerSchema,
   chat: z.object({ key: z.string(), summary: z.string() }),
@@ -475,6 +483,15 @@ export const MessageSchema = z.object({
   agent: z.optional(z.string()),
   /** The linked instance's address, for a report from a chat there rather than a subagent. */
   instance: z.optional(z.string()),
+  /** The run of this conversation's split a report came from, and where it stood then. */
+  run: z.optional(
+    z.object({
+      key: z.string(),
+      title: z.string(),
+      state: z.enum(RUN_STATES),
+      waiting: z.optional(LinkedWaitingSchema),
+    }),
+  ),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });

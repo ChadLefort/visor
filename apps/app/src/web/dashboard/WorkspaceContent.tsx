@@ -7,6 +7,7 @@ import { ProjectEditSkeleton } from '@/web/chats/projects/ProjectEditSkeleton';
 import { ProjectsHome } from '@/web/chats/projects/ProjectsHome';
 import { RunSkeleton } from '@/web/conversation/ConversationSkeleton';
 import { BoardSkeleton } from '@/web/local-tasks/BoardSkeleton';
+import { chatsWithoutRuns } from '@/web/orchestration/fold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { ActiveRun } from '@/web/runs/ActiveRun';
 import { NewChat } from '@/web/views/preload';
@@ -70,7 +71,7 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
     return (
       <ProjectsHome
         projects={dashboard.data?.projects}
-        chats={dashboard.data?.chats ?? []}
+        chats={chatsWithoutRuns(dashboard.data)}
         onSelect={select}
       />
     );

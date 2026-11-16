@@ -10,6 +10,7 @@ import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { orchestratorReason } from '@/web/orchestration/runs';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 
 import { priorityItems } from './filters';
@@ -74,9 +75,13 @@ export const useOpenAttention = () => {
   return { ...instance, open };
 };
 
-/** What it's doing, or who it's waiting on the owner for. */
+/** What it's doing, or who or what it's waiting on the owner for. */
 export const attentionState = (item: AttentionItem) => {
   if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
+
+  const reason = orchestratorReason(item);
+
+  if (reason) return reason;
 
   if (item.question) return 'Asked you';
 

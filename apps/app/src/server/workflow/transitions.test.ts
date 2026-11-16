@@ -645,6 +645,9 @@ test('the first stage hears it may split only when it can', () => {
   } as const;
 
   expect(kickoffPrompt(item, lookup(true)())).toContain('`split: true`');
+  // It may ask first, by suggesting a split, when the owner hasn't asked for one.
+  expect(kickoffPrompt(item, lookup(true)())).toContain('Split this into 3 conversations?');
+  expect(kickoffPrompt(item, lookup(false)())).not.toContain('Split this into');
   expect(kickoffPrompt(item, lookup(false)())).not.toContain('`split: true`');
   expect(kickoffPrompt({ ...item, sandboxed: true }, lookup(true)())).not.toContain(
     '`split: true`',

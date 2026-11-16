@@ -7,6 +7,7 @@ import { ticketLinksOptions } from '@/web/ci/queries';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
+import { orchestratorReason } from '@/web/orchestration/runs';
 
 import { ticketMenuSections } from './ticket-menu';
 
@@ -24,8 +25,10 @@ type TicketItemProps = {
 
 const ticketLabel = (ticket: Ticket) => (ticket.source === 'local' ? 'Local task' : ticket.key);
 
+// What a ticket that split its work waits on, else its stage.
 const stageLabel = (ticket: Ticket) =>
-  ticket.unseenCompletion ? 'Finished' : stageNameOf(ticket, ticket.stage);
+  orchestratorReason(ticket) ??
+  (ticket.unseenCompletion ? 'Finished' : stageNameOf(ticket, ticket.stage));
 
 export const TicketItem = ({
   ticket,

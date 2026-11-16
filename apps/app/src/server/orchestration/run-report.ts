@@ -1,9 +1,15 @@
 import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineTask, type Tx } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { type RunState, runWaitingWords } from '@visor/shared/orchestration';
+import { runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
-import { hasStages, type LinkedWaiting, type Message, type TicketState } from '@visor/shared/types';
+import {
+  hasStages,
+  type LinkedWaiting,
+  type Message,
+  type RunState,
+  type TicketState,
+} from '@visor/shared/types';
 import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/workflow-config';
 
 import { clip } from '@/server/chats/text';

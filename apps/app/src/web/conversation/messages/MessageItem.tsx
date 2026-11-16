@@ -16,6 +16,7 @@ import { useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
 import { PickCards } from '@/web/browser/PickCards';
+import { RunReport } from '@/web/orchestration/RunReport';
 import { useOwnerName } from '@/web/profile/api';
 import { Avatar } from '@/web/profile/Avatar';
 import { linkOptions } from '@/web/settings/instances/link-hooks';
@@ -273,7 +274,12 @@ export const MessageItem = ({ message, liveTool, voice, ticketKey, stages }: Mes
   if (message.role === 'tool')
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
 
-  if (message.source === 'agent') return <AgentReport message={message} />;
+  if (message.source === 'agent')
+    return message.run ? (
+      <RunReport message={message} run={message.run} />
+    ) : (
+      <AgentReport message={message} />
+    );
 
   if (message.role === 'system')
     return (

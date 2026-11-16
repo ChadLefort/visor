@@ -5,6 +5,7 @@ import { type FC, type ReactNode, useRef, useState } from 'react';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
+import { orchestratorReason } from '@/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
 import { projectStyle } from './projects/project-style';
@@ -35,6 +36,10 @@ const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
   if (chat.remoteWaiting)
     return <RowMarks item={chat} status="waiting" label={remoteWaitingLabel(chat.remoteWaiting)} />;
 
+  const reason = orchestratorReason(chat);
+
+  if (reason) return <RowMarks item={chat} status="waiting" label={reason} />;
+
   if (chat.question) return <RowMarks item={chat} status="waiting" label="Asked you" />;
 
   if (chat.unseenCompletion) return <RowMarks item={chat} status="completed" label="Finished" />;
@@ -42,11 +47,13 @@ const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
   return <RowMarks item={chat} />;
 };
 
-// Where a chat another instance asked for came from, or who's waiting on a chat this one started.
-const linkedDetail = ({ linkedFrom, remoteWaiting }: Ticket) => {
-  if (linkedFrom) return `from ${linkedFrom.instance.name} · ${linkedFrom.chat.summary}`;
+// Where a chat another instance asked for came from, or who's waiting on a chat or run this one
+// started.
+const linkedDetail = (chat: Ticket) => {
+  if (chat.linkedFrom)
+    return `from ${chat.linkedFrom.instance.name} · ${chat.linkedFrom.chat.summary}`;
 
-  return remoteWaiting && remoteWaitingLabel(remoteWaiting);
+  return chat.remoteWaiting ? remoteWaitingLabel(chat.remoteWaiting) : orchestratorReason(chat);
 };
 
 export const ChatItem: FC<ChatItemProps> = ({

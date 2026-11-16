@@ -46,6 +46,8 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { FastDoc } from '@/server/models/fast-mode';
+import { SplitDoc } from '@/server/orchestration/documents';
+import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { Workspaces } from '@/server/workspaces/managed';
@@ -136,7 +138,7 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
 };
 
 const SPLIT_GUIDANCE =
-  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. Nothing starts until the owner presses Start.';
+  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
 
 // A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
 // and never one Visor started or a sandboxed one, which can't.
@@ -622,11 +624,14 @@ const approve = async (options: EngineOptions, key: string) => {
   // Every move into approval records a result, so its time names this approval.
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
   const workflow = (await options.workflows())(item.workflow);
+  const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
+  const note = splitStageNote(split?.runs ?? [], item, workflow);
+  const instructions = stageInstructions(stage, workflow, pullRequestsOf(item));
 
   await instruct(
     options,
     conversation,
-    `Approved. ${stageInstructions(stage, workflow, pullRequestsOf(item))}`,
+    `Approved. ${note ? `${instructions}\n\n${note}` : instructions}`,
     `approve:${conversation.id}:${stage}:${since}`,
     workflowContext(stage),
   );

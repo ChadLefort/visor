@@ -9,10 +9,12 @@ import {
   type MentionInstance,
   type MentionSources,
   modelToken,
+  workflowToken,
 } from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
+import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
 /** A row of the @ menu, and the text it puts in place of the query. */
 export type MentionOption =
@@ -21,6 +23,7 @@ export type MentionOption =
   | { kind: 'instance'; instance: MentionInstance; insert: string }
   | { kind: 'conversation'; conversation: MentionConversation; insert: string }
   | { kind: 'agent'; agent: StageAgentProgress; insert: string }
+  | { kind: 'workflow'; workflow: WorkflowChoice; insert: string }
   | {
       kind: 'model';
       model: ModelOption;
@@ -150,13 +153,31 @@ const definitionOptions = (definitions: readonly MentionAgentDefinition[], wante
       insert: `${definitionToken(definition)} `,
     }));
 
+const WORKFLOW = 'workflow';
+
+const workflowOptions = (workflows: readonly WorkflowChoice[], wanted: string) =>
+  workflows
+    .filter((workflow) => searchText(workflow.name, workflow.id, WORKFLOW).includes(wanted))
+    .map((workflow) => ({
+      kind: 'workflow' as const,
+      workflow,
+      insert: `${workflowToken(workflow)} `,
+    }));
+
 /**
  * What the @ menu offers for a query. Once the query is a whole model, like after picking one, it
  * offers that model's thinking levels, which `levelsOf` names.
  */
 export const mentionOptions = (
   query: string,
-  { instances, models, agents = [], definitions = [], conversations = [] }: MentionSources,
+  {
+    instances,
+    models,
+    agents = [],
+    definitions = [],
+    conversations = [],
+    workflows = [],
+  }: MentionSources,
 ): { options: MentionOption[]; levelsOf?: ModelOption } => {
   const colon = query.lastIndexOf(':');
   const level = colon > 0 ? query.slice(colon + 1) : undefined;
@@ -173,6 +194,10 @@ export const mentionOptions = (
 
   if (started) return { options: started };
 
+  // `@workflow:` names only workflows, and `@workflow:re` those it starts.
+  if (name === WORKFLOW && level !== undefined)
+    return { options: workflowOptions(workflows, squash(level)) };
+
   if (level !== undefined) return { options: modelOptions(models, wanted, level) };
 
   return {
@@ -183,6 +208,7 @@ export const mentionOptions = (
       ...(searchText('New subagent', 'general helper').includes(wanted)
         ? [{ kind: 'new-agent' as const, insert: '@subagent ' }]
         : []),
+      ...workflowOptions(workflows, wanted),
       ...modelOptions(models, wanted),
     ],
   };

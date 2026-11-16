@@ -11,12 +11,14 @@ import {
   THINKING_LEVELS,
   type ThinkingLevel,
 } from './types';
+import type { WorkflowChoice } from './workflow-config';
 
 /**
  * `@` mentions stay plain text in a message, so the agent reads the same thing the owner typed:
  * `@tower`, `@anthropic/claude-opus-5-5` or, with a thinking level, `@anthropic/claude-opus-5-5:high`,
  * the way Visor names a model, `@agent:7` for one of the conversation's subagents, `@tower:2` for a
- * chat it started on an instance, and `@src/app.ts` for a file attached from the project.
+ * chat it started on an instance, `@workflow:research-only` for one of the owner's workflows, and
+ * `@src/app.ts` for a file attached from the project.
  */
 export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon'>;
 
@@ -60,6 +62,8 @@ export type MentionSources = {
   definitions?: readonly MentionAgentDefinition[];
   /** The files attached to the message, by path; only those count as file mentions. */
   files?: readonly string[];
+  /** The owner's workflows, by id and name. */
+  workflows?: readonly WorkflowChoice[];
 };
 
 export type Mention =
@@ -69,6 +73,7 @@ export type Mention =
   | { kind: 'agent'; agent: StageAgentProgress }
   | { kind: 'file'; path: string }
   | { kind: 'definition'; definition: MentionAgentDefinition }
+  | { kind: 'workflow'; workflow: WorkflowChoice }
   | { kind: 'new-agent' };
 
 /** An instance as the owner mentions it: its name in lower case, with spaces as dashes. */
@@ -118,6 +123,10 @@ const AGENT = 'agent:';
 
 export const agentToken = (agent: Pick<StageAgentProgress, 'id'>) => `@${AGENT}${agent.id}`;
 
+const WORKFLOW = 'workflow:';
+
+export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) => `@${WORKFLOW}${workflow.id}`;
+
 const resolveToken = (
   token: string,
   {
@@ -127,9 +136,17 @@ const resolveToken = (
     agents = [],
     definitions = [],
     conversations = [],
+    workflows = [],
   }: MentionSources,
 ) => {
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
+
+  // A workflow by its id; one that isn't a workflow stays plain text.
+  if (token.startsWith(WORKFLOW)) {
+    const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW.length));
+
+    return workflow ? ({ kind: 'workflow', workflow } as const) : undefined;
+  }
 
   if (token.startsWith(AGENT)) {
     const agent = agents.find((item) => item.id === token.slice(AGENT.length));
@@ -288,6 +305,8 @@ export type MessageIntent = {
   /** The other models and subagents it mentions, which the agent reads about beside the text. */
   models: MentionedModel[];
   agents: MentionedAgent[];
+  /** The workflow it names, the first if it names several, for the work to follow. */
+  workflow?: WorkflowChoice;
 };
 
 type ModelMention = { model: ModelOption; thinkingLevel?: ThinkingLevel };
@@ -340,6 +359,8 @@ const plainMention = (mention: Mention) => {
   if (mention.kind === 'definition') return mention.definition.name;
 
   if (mention.kind === 'new-agent') return 'a subagent';
+
+  if (mention.kind === 'workflow') return `the ${mention.workflow.name} workflow`;
 
   return `${mention.model.name}${mention.thinkingLevel ? ` (${mention.thinkingLevel} thinking)` : ''}`;
 };
@@ -408,6 +429,10 @@ export const messageIntent = (
   const models = found.flatMap((mention) => (mention.kind === 'model' ? [mention] : []));
   const agents = found.flatMap((mention) => (mention.kind === 'agent' ? [mention.agent] : []));
 
+  const [workflow] = found.flatMap((mention) =>
+    mention.kind === 'workflow' ? [mention.workflow] : [],
+  );
+
   if (instances.length || conversations.length) {
     const prompt = handOffPrompt(text, mentions);
 
@@ -430,6 +455,7 @@ export const messageIntent = (
   const assignment = starting && first ? text.slice(first.to).trim() : '';
 
   return {
+    ...(workflow ? { workflow } : {}),
     ...(definitions.length ? { definitions: [...new Set(definitions)] } : {}),
     ...(starting && assignment
       ? {

@@ -1,12 +1,14 @@
+import type { Run } from '@visor/shared/orchestration';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { ConversationTodo } from '@visor/shared/todos';
-import type { TicketStage } from '@visor/shared/types';
+import type { Ticket, TicketStage } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';
 import type * as React from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
+import { RunsPanel } from '@/web/orchestration/RunsPanel';
 import { StageAgents } from '@/web/runs/agents/StageAgents';
 
 import { ProgressSection } from './ProgressSection';
@@ -131,6 +133,8 @@ type ConversationProgressProps = {
   todos: ConversationTodo[];
   agents: StageAgentProgress[];
   review?: { folder: string; files: ReviewFile[] };
+  /** The runs an orchestrator started, which come first. */
+  runs?: { orchestrator: Pick<Ticket, 'key' | 'repository'>; runs: Run[]; onAddRun: () => void };
 };
 
 export const ConversationProgress: React.FC<ConversationProgressProps> = ({
@@ -139,13 +143,15 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
   todos,
   agents,
   review,
+  runs,
 }) => {
   const reviewing = review && review.files.length > 0;
 
-  if (!todos.length && !agents.length && !reviewing) return null;
+  if (!todos.length && !agents.length && !reviewing && !runs?.runs.length) return null;
 
   return (
     <div className="conversation-progress" aria-label="Conversation progress">
+      {runs && <RunsPanel {...runs} />}
       {todos.length > 0 && <TodoProgress todos={todos} />}
       <StageAgents ticketKey={ticketKey} stages={stages} agents={agents} />
       {reviewing && <ReviewProgress folder={review.folder} files={review.files} />}

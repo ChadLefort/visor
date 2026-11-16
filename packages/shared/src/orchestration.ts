@@ -2,7 +2,7 @@
 // runs it becomes, each a conversation of its own that the one that started it keeps track of.
 import * as z from 'zod/mini';
 
-import { LinkedWaitingSchema, ModelChoiceSchema } from './types';
+import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from './types';
 import { WorkflowIdSchema } from './workflow-config';
 
 /** The most lines one split has, and so the most runs a conversation keeps at once. */
@@ -62,14 +62,6 @@ export const SplitLinesSchema = z
 export const EditSplitSchema = z.strictObject({ lines: SplitLinesSchema });
 
 export type EditSplit = z.infer<typeof EditSplitSchema>;
-
-/**
- * Where a run stands: `working`, `waiting` on the owner, `handed-back` once its work is back with
- * the conversation that started it, `stopped` by the owner, or `failed`.
- */
-export const RUN_STATES = ['working', 'waiting', 'handed-back', 'stopped', 'failed'] as const;
-
-export type RunState = (typeof RUN_STATES)[number];
 
 /** A run as the conversation that started it shows it. */
 export const RunSchema = z.object({

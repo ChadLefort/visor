@@ -9,6 +9,7 @@ import { Ticket as TicketIcon } from 'lucide-react';
 
 import { LinkedFromLink } from '@/web/chats/LinkedFromLink';
 import { TicketLinks } from '@/web/ci/TicketLinks';
+import { OrchestratorBadge, RunOfLink } from '@/web/orchestration/Marks';
 import { runHeaderProps } from '@/web/runs/header-pane';
 
 import { Lifecycle } from './Lifecycle';
@@ -34,6 +35,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
           <h1 title={ticket.summary} data-run-title={ticket.key}>
             {ticket.summary}
           </h1>
+          {ticket.lane === 'split' && <OrchestratorBadge />}
           {key && (
             <span className="mono ticket-key">
               {linked && <TicketIcon size={14} aria-hidden="true" />}
@@ -41,6 +43,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
             </span>
           )}
           {ticket.linkedFrom && <LinkedFromLink from={ticket.linkedFrom} />}
+          {ticket.runOf && <RunOfLink runOf={ticket.runOf} />}
           {supportsRepository(ticket) && <TicketLinks ticket={ticket} />}
         </div>
       </header>
@@ -61,7 +64,8 @@ const currentStage = (ticket: Ticket) => {
 
 /**
  * Focus mode and phones drop the run header, so the conversation's heading names the item and its
- * stage, or for a chat another instance asked for with nothing else to say, where it came from.
+ * stage, or for a chat another instance asked for with nothing else to say, where it came from, and
+ * for a run, always.
  */
 export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
   const linked = isChat(ticket) ? ticket.linkedTicket : undefined;
@@ -74,11 +78,17 @@ export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
         {ticket.summary}
       </span>
       <span className="run-title-meta">
+        {ticket.lane === 'split' && <OrchestratorBadge />}
         {!key && !detail && ticket.linkedFrom ? (
           <LinkedFromLink from={ticket.linkedFrom} />
         ) : (
           <>
-            <span className="mono">{key}</span>
+            {/* A run says where it came from in place of its key. */}
+            {ticket.runOf ? (
+              <RunOfLink runOf={ticket.runOf} />
+            ) : (
+              <span className="mono">{key}</span>
+            )}
             {detail && ` · ${detail}`}
           </>
         )}

@@ -1,0 +1,201 @@
+/* The split above the composer: a card like the suggested replies, its parts split by hairlines. */
+.split-card {
+  display: grid;
+  gap: var(--space-2);
+  max-height: min(40dvh, 560px);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.split-card-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.split-card-heading svg {
+  color: var(--accent);
+}
+
+.split-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-line {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.split-line-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.split-line-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.split-line-title .input {
+  width: 100%;
+}
+
+.split-line-brief-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.split-line-brief-toggle svg {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.split-line-brief-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.split-line-brief h4 {
+  margin: 0;
+}
+
+.split-line-brief-text {
+  width: 100%;
+  resize: vertical;
+}
+
+.split-line-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.split-chip {
+  max-width: 100%;
+}
+
+.split-chip .react-aria-SelectValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-add {
+  justify-self: start;
+}
+
+.split-add-form {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.split-add-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.split-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.split-card-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 760px) {
+  /* Beside the runs and the composer, it keeps to a share of a phone's height and scrolls. */
+  .split-card {
+    max-height: 36dvh;
+  }
+
+  .split-card
+    :is(.icon-button, .split-chip, .settings-model-trigger, .split-line-brief-toggle, .button) {
+    min-height: 44px;
+  }
+
+  .split-card .icon-button {
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-line-brief-toggle svg {
+    transition: none;
+  }
+}
+
+/* The model picker's trigger reads as one more chip beside the others. */
+.split-line-choices .settings-model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.split-line-choices .settings-model-trigger[data-hovered] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.split-line-choices .settings-model-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.split-line-choices .settings-model-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-line-choices .settings-model-trigger svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 760px) {
+  .split-line-choices .settings-model-trigger {
+    min-height: 44px;
+  }
+}

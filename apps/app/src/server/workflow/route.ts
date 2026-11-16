@@ -163,7 +163,14 @@ const sendMessage = async (
     },
   );
 
-  await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], note);
+  // A workflow it names acts as it's sent, and the agent reads what that did beside the message.
+  const workflow = await app.conversations.workflowMention(key, sent.content);
+
+  await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], {
+    ...note,
+    ...(workflow.workflow ? { workflow: workflow.workflow } : {}),
+    ...(workflow.asides ? { asides: [...(note.asides ?? []), ...workflow.asides] } : {}),
+  });
 };
 
 const createMessageRoutes = (app: Conversations) =>

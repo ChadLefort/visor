@@ -28,6 +28,8 @@ type ModelPickerProps = {
   purpose?: string;
   /** What it reads with no model selected, when that isn't Pi's default. */
   placeholder?: string;
+  /** What the picker sets, when it isn't the conversation's model or a default, like a run's. */
+  label?: string;
   onClear?: () => void;
   preferences?: ModelPickerPreferences;
   /** Why the selected model can't run, when it can't. */
@@ -46,6 +48,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   context = 'conversation',
   purpose,
   placeholder,
+  label,
   onClear,
   preferences,
   unavailable,
@@ -72,15 +75,18 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
           : 'runtime-segment runtime-select runtime-model'
       }
       title={
-        context === 'defaults'
-          ? `Default model ${purpose?.toLowerCase() ?? 'for new tasks'} after saving.`
-          : `Model: ${selected?.name ?? placeholder ?? 'Default model'}. Applies to the next request; an in-flight request is not changed.`
+        label
+          ? `${label}: ${selected?.name ?? placeholder ?? 'Default model'}`
+          : context === 'defaults'
+            ? `Default model ${purpose?.toLowerCase() ?? 'for new tasks'} after saving.`
+            : `Model: ${selected?.name ?? placeholder ?? 'Default model'}. Applies to the next request; an in-flight request is not changed.`
       }
     >
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         <ModelPickerTrigger
           selected={selected}
           context={context}
+          label={label}
           placeholder={placeholder}
           unavailable={unavailable}
           isDisabled={isDisabled}
@@ -95,6 +101,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
           preferences={favorites.preferences}
           context={context}
           purpose={purpose}
+          label={label}
           isDisabled={isDisabled}
           onFavoriteChange={favorites.star}
           onChange={onChange}
@@ -108,7 +115,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
 
 type ModelPickerTriggerProps = Pick<
   ModelPickerProps,
-  'selected' | 'placeholder' | 'unavailable' | 'isDisabled'
+  'selected' | 'placeholder' | 'label' | 'unavailable' | 'isDisabled'
 > & {
   context: NonNullable<ModelPickerProps['context']>;
 };
@@ -117,20 +124,22 @@ const ModelPickerTrigger: React.FC<ModelPickerTriggerProps> = ({
   selected,
   context,
   placeholder,
+  label,
   unavailable,
   isDisabled,
 }) => {
   const name = selected?.name ?? placeholder ?? 'Use default model';
   const state = unavailable ? `, unavailable: ${unavailable.reason}` : '';
 
+  const purpose =
+    context === 'defaults'
+      ? `Default model: ${name}`
+      : `Model (applies to next request): ${selected?.name ?? placeholder ?? 'Default model'}`;
+
   return (
     <Button
       className={context === 'defaults' ? 'settings-model-trigger' : 'runtime-control'}
-      aria-label={
-        context === 'defaults'
-          ? `Default model: ${name}${state}`
-          : `Model (applies to next request): ${selected?.name ?? placeholder ?? 'Default model'}${state}`
-      }
+      aria-label={`${label ? `${label}: ${name}` : purpose}${state}`}
       data-unavailable={unavailable ? true : undefined}
       isDisabled={isDisabled}
     >
@@ -156,6 +165,7 @@ type ModelPickerPopoverProps = Pick<
   | 'marks'
   | 'preferences'
   | 'purpose'
+  | 'label'
   | 'isDisabled'
   | 'onChange'
   | 'onClear'
@@ -175,6 +185,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
   preferences,
   context,
   purpose,
+  label,
   isDisabled,
   onFavoriteChange,
   onChange,
@@ -186,7 +197,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
 
   return (
     <ResponsivePopover
-      title={context === 'defaults' ? 'Default model' : 'Model'}
+      title={label ?? (context === 'defaults' ? 'Default model' : 'Model')}
       // Opened because the model can't run, it reads why first.
       describedBy={selected && unavailable ? `${alertIds.title} ${alertIds.reason}` : undefined}
       className="runtime-options model-picker-popover"
@@ -205,6 +216,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
         preferences={preferences}
         context={context}
         purpose={purpose}
+        title={label}
         showHeading={!isMobile}
         onDismiss={onClose}
         onClear={
