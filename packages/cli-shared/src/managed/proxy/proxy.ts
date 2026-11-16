@@ -148,7 +148,14 @@ const startProxy = async (run: ContainerRun) => {
   }
 };
 
-const createProxy = (directory: string, run: ContainerRun) =>
+// Kiri's engine runs as the user, and macOS lets only root bind a port under 1024 to one address, so
+// there the proxy takes port 80 on every interface instead of loopback alone.
+const publishedPort = async (run: ContainerRun) =>
+  (await run('docker', ['info', '--format', '{{.OperatingSystem}}'])).stdout.trim() === 'Kiri'
+    ? '80:80'
+    : '127.0.0.1:80:80';
+
+const createProxy = async (directory: string, run: ContainerRun) =>
   run('docker', [
     'create',
     '--name',
@@ -161,7 +168,7 @@ const createProxy = (directory: string, run: ContainerRun) =>
     '--restart',
     'unless-stopped',
     '--publish',
-    '127.0.0.1:80:80',
+    await publishedPort(run),
     '--network',
     PROXY_NAME,
     '--volume',
