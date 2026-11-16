@@ -58,7 +58,7 @@ import { github, pullDiffOptions, pullOptions, pullParam } from './queries';
 import { quoteMarkdown, selectedIn } from './quote';
 import { ReviewDialog } from './ReviewDialog';
 import { Reviewers } from './Reviewers';
-import { usePullReady } from './usePullReady';
+import { usePullStatus } from './usePullStatus';
 import { useStuck } from './useStuck';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
@@ -239,7 +239,7 @@ const usePullPage = () => {
   const pullNumber = Number(number);
   const client = useQueryClient();
   const detail = useQuery(pullOptions(repository, pullNumber));
-  const ready = usePullReady(repository, pullNumber);
+  const status = usePullStatus(repository, pullNumber);
   const chat = usePullChat(detail.data);
 
   // Read now for this page, then left stale so coming back from GitHub reads what changed there.
@@ -284,7 +284,7 @@ const usePullPage = () => {
     setReviewing,
     expanded,
     setExpanded,
-    ready,
+    status,
     chat,
     openGithub,
   };
@@ -342,14 +342,14 @@ export const PullPage: FC = () => {
     setReviewing,
     expanded,
     setExpanded,
-    ready,
+    status,
     chat,
     openGithub,
   } = usePullPage();
 
   const pending = review.draft.comments.length;
-  // Marking it ready or a draft shows everywhere on the page before GitHub answers.
-  const data = detail.data && ready.show(detail.data);
+  // A status change shows everywhere on the page before GitHub answers.
+  const data = detail.data && status.show(detail.data);
 
   return (
     <section className="page page-wide pull-page" aria-labelledby="pull-title">
@@ -369,7 +369,7 @@ export const PullPage: FC = () => {
           {/* The diff follows the pull request's last update, so reading the details again is enough. */}
           <PullHeader
             data={data}
-            ready={ready}
+            status={status}
             pending={pending}
             refreshing={detail.isFetching || files.isFetching}
             onRefresh={() => {
@@ -387,7 +387,7 @@ export const PullPage: FC = () => {
             chat={chat}
             data={data}
             files={files}
-            ready={ready}
+            status={status}
             review={review}
             expanded={expanded}
             onExpand={setExpanded}
@@ -434,7 +434,7 @@ const MERGE_VERBS = {
 
 type PullHeaderProps = {
   data: GithubPullDetail;
-  ready: PullPageState['ready'];
+  status: PullPageState['status'];
   pending: number;
   refreshing: boolean;
   onRefresh: () => void;
@@ -445,7 +445,7 @@ type PullHeaderProps = {
 
 const PullHeader: FC<PullHeaderProps> = ({
   data: { pull, editable },
-  ready,
+  status,
   pending,
   refreshing,
   onRefresh,
@@ -461,7 +461,7 @@ const PullHeader: FC<PullHeaderProps> = ({
       <div className="pull-header-meta">
         {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
         <div className="pull-status-row">
-          <PullStatusMenu data={{ pull, editable }} ready={ready} />
+          <PullStatusMenu data={{ pull, editable }} status={status} />
           <span className="pull-refresh-phone">
             <RefreshButton
               label="Refresh pull request"
@@ -585,7 +585,7 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, files }) => {
 
 type PullTabPanelProps = Pick<
   PullPageState,
-  'files' | 'review' | 'expanded' | 'ready' | 'arrival' | 'chat'
+  'files' | 'review' | 'expanded' | 'status' | 'arrival' | 'chat'
 > & {
   route: PullRoute;
   tab: PullTab;
@@ -601,7 +601,7 @@ const PullTabPanel: FC<PullTabPanelProps> = ({
   data,
   files,
   review,
-  ready,
+  status,
   expanded,
   onExpand,
 }) => (
@@ -609,7 +609,7 @@ const PullTabPanel: FC<PullTabPanelProps> = ({
     {/* Kept mounted on the other tabs, so an unsent comment or description edit survives them. */}
     <div className="page-columns" hidden={tab !== 'conversation'}>
       <ConversationFeed route={route} data={data} />
-      <PullAside route={route} data={data} ready={ready} />
+      <PullAside route={route} data={data} status={status} />
     </div>
     {tab === 'files' && (
       <PullFiles
@@ -723,7 +723,11 @@ const MergeStatus: FC<{ data: GithubPullDetail }> = ({ data }) => {
   );
 };
 
-const PullAside: FC<PullSectionProps & Pick<PullPageState, 'ready'>> = ({ route, data, ready }) => {
+const PullAside: FC<PullSectionProps & Pick<PullPageState, 'status'>> = ({
+  route,
+  data,
+  status,
+}) => {
   const { owner, repo, number } = route;
   const ticket = pullTicket(data.pull, useLinkedProjectKeys());
   const aside = useRef<HTMLElement>(null);
@@ -770,7 +774,7 @@ const PullAside: FC<PullSectionProps & Pick<PullPageState, 'ready'>> = ({ route,
       <section className="page-aside-section">
         <h2>Merge</h2>
         <MergeStatus data={data} />
-        <PullReadyButton data={data} ready={ready} />
+        <PullReadyButton data={data} status={status} />
         <PullMerge repository={route.repository} pull={data.pull} merge={data.merge} />
       </section>
       {ticket && <PullTicket ticket={ticket} />}

@@ -1,17 +1,12 @@
 import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
-import {
-  GitMerge,
-  GitPullRequest,
-  GitPullRequestClosed,
-  GitPullRequestDraft,
-  Layers,
-} from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { type CSSProperties, type FC, useState } from 'react';
 
 import '@/web/shared/assets/stage.css';
 import { StatusMark } from '@/web/shared/StatusMark';
 
 import {
+  PULL_STATES,
   pullConflicts,
   pullIconStage,
   type PullLike,
@@ -20,17 +15,10 @@ import {
   pullStatusLabel,
 } from './stage';
 
-const STATES = {
-  open: { label: 'Open', icon: GitPullRequest },
-  draft: { label: 'Draft', icon: GitPullRequestDraft },
-  merged: { label: 'Merged', icon: GitMerge },
-  closed: { label: 'Closed', icon: GitPullRequestClosed },
-} as const;
-
 export const PullStateIcon: FC<{ pull: PullLike; size?: number }> = ({ pull, size = 18 }) => {
   const state = pullState(pull);
-  const Icon = STATES[state].icon;
-  const { label } = STATES[state];
+  const Icon = PULL_STATES[state].icon;
+  const { label } = PULL_STATES[state];
 
   return (
     <span
@@ -47,12 +35,12 @@ export const PullStateIcon: FC<{ pull: PullLike; size?: number }> = ({ pull, siz
 
 export const PullStatePill: FC<{ pull: PullLike }> = ({ pull }) => {
   const state = pullState(pull);
-  const Icon = STATES[state].icon;
+  const Icon = PULL_STATES[state].icon;
 
   return (
     <span className="pull-state-pill" data-state={state} data-stage={pullStage(pull)}>
       <Icon size={16} aria-hidden="true" />
-      {STATES[state].label}
+      {PULL_STATES[state].label}
     </span>
   );
 };

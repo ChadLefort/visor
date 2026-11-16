@@ -790,6 +790,26 @@ test('merging goes through the API with the method and the head commit the owner
   );
 });
 
+test('closing and reopening set the state through the API and leave the branch alone', async () => {
+  const calls: { args: string[]; input?: string }[] = [];
+
+  const panel = createGithubPanel(async (args, options) => {
+    calls.push({ args, input: options?.input });
+
+    return '{}';
+  });
+
+  await panel.close('example/site', 4);
+  await panel.reopen('example/site', 4);
+
+  const args = ['api', '--method', 'PATCH', 'repos/example/site/pulls/4', '--input', '-'];
+
+  expect(calls).toEqual([
+    { args, input: JSON.stringify({ state: 'closed' }) },
+    { args, input: JSON.stringify({ state: 'open' }) },
+  ]);
+});
+
 test('a review is pinned to the head commit the owner saw', async () => {
   const calls: { args: string[]; input?: string }[] = [];
 

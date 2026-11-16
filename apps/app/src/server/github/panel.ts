@@ -684,6 +684,20 @@ const ready = async (command: GhCommand, repository: string, number: number, dra
   ]);
 };
 
+// Closing leaves the branch alone. GitHub refuses to close or reopen a merged pull request, and to
+// reopen one whose branch is gone.
+const setState = (
+  command: GhCommand,
+  repository: string,
+  number: number,
+  state: 'open' | 'closed',
+) =>
+  write(
+    command,
+    ['api', '--method', 'PATCH', `repos/${repository}/pulls/${number}`, '--input', '-'],
+    JSON.stringify({ state }),
+  );
+
 const describe = (command: GhCommand, repository: string, number: number, body: string) =>
   write(
     command,
@@ -1064,6 +1078,10 @@ export const createGithubPanel = (
       wrote(repository, () => ready(command, repository, number)),
     draft: (repository: string, number: number) =>
       wrote(repository, () => ready(command, repository, number, true)),
+    close: (repository: string, number: number) =>
+      wrote(repository, () => setState(command, repository, number, 'closed')),
+    reopen: (repository: string, number: number) =>
+      wrote(repository, () => setState(command, repository, number, 'open')),
     describe: (repository: string, number: number, body: string) =>
       wrote(repository, () => describe(command, repository, number, body)),
     review: (repository: string, number: number, input: GithubReviewInput) =>
