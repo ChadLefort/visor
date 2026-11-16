@@ -74,7 +74,12 @@ export const SettingsResults: FC<SettingsResultsProps> = ({ sections, query, onO
                 <Link
                   to="/settings/$section"
                   params={{ section: section.id }}
-                  search={(previous) => ({ ...previous, setting })}
+                  search={(previous) => ({
+                    ...previous,
+                    setting,
+                    memory: undefined,
+                    entries: undefined,
+                  })}
                   {...{ [VIM.item]: true }}
                   onClick={onOpen}
                 >
@@ -115,7 +120,12 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
                   <Link
                     to="/settings/$section"
                     params={{ section: section.id }}
-                    search={(previous) => ({ ...previous, setting: undefined })}
+                    search={(previous) => ({
+                      ...previous,
+                      setting: undefined,
+                      memory: undefined,
+                      entries: undefined,
+                    })}
                     {...{ [VIM.item]: true }}
                   >
                     <span>{section.title}</span>

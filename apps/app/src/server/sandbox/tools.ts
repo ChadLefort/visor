@@ -53,6 +53,9 @@ type SandboxOptions = {
   ) => void | Promise<void>;
 };
 
+// A memory review reads its project to check entries against it, and changes nothing there.
+const REVIEW_ONLY = 'A memory review only reads. Report what you found in your reply.';
+
 export type ShellPreparationApi = Pick<
   ToolExecutionApi,
   'snapshot' | 'snapshotAsOf' | 'conversationId'
@@ -96,6 +99,8 @@ export const conversationEnvironment = async ({
 
       if (write && access === 'read') throw new FileAccessDenied(READ_ONLY);
     }
+
+    if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
 
     if (
       write &&
@@ -245,7 +250,9 @@ export const createSandboxedCodingTools = ({
 export const prepareShellExecution =
   ({ rules, sandbox, prepareWorkspace }: SandboxOptions) =>
   async (execution: BashExecution, api: ShellPreparationApi, context: Context) => {
-    if (!(await sandboxedConversation(api, context))) {
+    const { item } = await readOwnedItem(api, api.conversationId, context);
+
+    if (!item?.sandboxed) {
       await prepareWorkspace?.(execution, api, context);
 
       return;
@@ -254,5 +261,5 @@ export const prepareShellExecution =
     // Without a sandbox the shell could read every secret, so these commands stop instead.
     if (!sandbox) throw new Error(UNCONFINED);
 
-    sandboxExecution(execution, sandbox, rules);
+    sandboxExecution(execution, sandbox, rules, item.readOnly);
   };

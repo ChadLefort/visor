@@ -1,9 +1,76 @@
-import type { MemoryFiles } from '@visor/shared/memory';
+import {
+  defaultMemoryReview,
+  entriesOf,
+  joinEntries,
+  type MemoryEntryChange,
+  type MemoryFiles,
+  type MemoryKeep,
+  type MemoryOverview,
+  type MemoryReviewInput,
+  type MemoryReviewView,
+  type MemorySwitch,
+} from '@visor/shared/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
+import type { Project } from '@visor/shared/types';
 
 import { MEMORY_LIMITS, type MemoryStore } from '@/server/memory/files';
+import type { FeatureContext } from '@/server/runtime/feature-context';
 
-export const createMemoryActions = (files: MemoryStore) => ({
+import { entryHash, entryView, forgetVerdicts, MemoryDoc, type MemoryState } from './documents';
+import { memoriesOf } from './memories';
+
+type MemoryActionOptions = FeatureContext & {
+  files: MemoryStore;
+  /** The owner's projects, each with a memory of its own. */
+  projects: () => Promise<Pick<Project, 'path' | 'name'>[]>;
+  review: {
+    save: (input: MemoryReviewInput) => Promise<unknown>;
+    run: () => Promise<unknown>;
+  };
+};
+
+const invalid = (error: unknown, fallback: string) =>
+  new WorkflowControlError('invalid-request', error instanceof Error ? error.message : fallback);
+
+// This machine's zone until the owner saves one from their browser.
+const reviewView = (state: MemoryState | undefined): MemoryReviewView => ({
+  settings:
+    state?.review.settings ?? defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone),
+  ...(state?.review.nextAt ? { nextAt: new Date(state.review.nextAt).toISOString() } : {}),
+  running: state?.review.running !== undefined,
+  runs: state?.review.runs ?? [],
+});
+
+const memoriesFor = async (options: MemoryActionOptions) => memoriesOf(await options.projects());
+
+// Everything Settings, Memory shows: the switches, each memory with its entries, and the review.
+const readOverview = async (options: MemoryActionOptions): Promise<MemoryOverview> => {
+  const { files } = options;
+  const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
+
+  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- A plain JSON copy of the stored review.
+  const review: MemoryReviewView = JSON.parse(JSON.stringify(reviewView(state)));
+
+  return {
+    enabled: !state?.off,
+    folder: files.folder,
+    memories: await Promise.all(
+      (await memoriesFor(options)).map(async (memory) => ({
+        ...memory,
+        file: files.path(memory.id),
+        limit: files.limit(memory.id),
+        enabled: !state?.disabled.includes(memory.id),
+        entries: entriesOf(await files.read(memory.id)).map((text) =>
+          entryView(state, memory.id, text),
+        ),
+      })),
+    ),
+    review,
+  };
+};
+
+// The persona and the bot's two files as whole texts, which Bot, Persona edits.
+const fileActions = (files: MemoryStore) => ({
   read: async () => ({
     ...(await files.readAll()),
     folder: files.folder,
@@ -17,12 +84,114 @@ export const createMemoryActions = (files: MemoryStore) => ({
         if (text !== undefined) await files.update(file, () => text);
       }
     } catch (error) {
-      throw new WorkflowControlError(
-        'invalid-request',
-        error instanceof Error ? error.message : 'Memory could not be saved.',
-      );
+      throw invalid(error, 'Memory could not be saved.');
     }
 
     return files.readAll();
   },
 });
+
+// The entries with one added, rewritten or removed. The entry is named by its text, so a change
+// made since the page was read, by Visor or in another window, is never written over.
+const changedEntries = (
+  entries: string[],
+  { entry, text }: Pick<MemoryEntryChange, 'entry' | 'text'>,
+) => {
+  const next = text === undefined ? undefined : joinEntries([text]);
+
+  if (entry === undefined) return next && !entries.includes(next) ? [...entries, next] : entries;
+
+  const at = entries.indexOf(joinEntries([entry]));
+
+  if (at === -1)
+    throw new WorkflowControlError('stale', 'That entry changed since this page read it.');
+
+  // Rewritten into an entry that's already there, it leaves one copy.
+  return next && !entries.some((other, index) => other === next && index !== at)
+    ? entries.with(at, next)
+    : entries.toSpliced(at, 1);
+};
+
+const setSwitch = (state: MemoryState, { id, enabled }: MemorySwitch) => {
+  if (id === undefined) {
+    if (enabled) delete state.off;
+    else state.off = true;
+
+    return;
+  }
+
+  state.disabled = state.disabled.filter((other) => other !== id);
+
+  if (!enabled) state.disabled.push(id);
+};
+
+const keepEntry = (state: MemoryState, { id, entry }: MemoryKeep) => {
+  const stored = Object.hasOwn(state.verdicts, id)
+    ? state.verdicts[id]?.[entryHash(entry)]
+    : undefined;
+
+  if (!stored) throw new WorkflowControlError('stale', 'That entry changed since it was reviewed.');
+
+  stored.kept = true;
+};
+
+export const createMemoryActions = (options: MemoryActionOptions) => {
+  const { files } = options;
+  const overview = () => readOverview(options);
+
+  const known = async (id: string) => {
+    if (!(await memoriesFor(options)).some((memory) => memory.id === id))
+      throw new WorkflowControlError('invalid-request', 'Choose one of your memories.');
+  };
+
+  const change = (update: (state: MemoryState) => void) =>
+    options
+      .root()
+      .commit(async (tx) => update(await tx.doc(MemoryDoc, options.root().id)), options.context);
+
+  return {
+    ...fileActions(files),
+    overview,
+    /** Switches one memory, or memory as a whole. Off keeps the files. */
+    switch: async (input: MemorySwitch) => {
+      if (input.id !== undefined) await known(input.id);
+
+      await change((state) => setSwitch(state, input));
+
+      return overview();
+    },
+    /** Adds, rewrites or removes one entry, and forgets the verdict of one that left. */
+    changeEntry: async ({ id, ...entryChange }: MemoryEntryChange) => {
+      await known(id);
+
+      const saved = await files
+        .update(id, (text) => joinEntries(changedEntries(entriesOf(text), entryChange)))
+        .catch((error: unknown) => {
+          if (error instanceof WorkflowControlError) throw error;
+
+          throw invalid(error, 'Memory could not be saved.');
+        });
+
+      await change((state) => forgetVerdicts(state, id, entriesOf(saved)));
+
+      return overview();
+    },
+    /** The owner's answer to a flag: the entry stays, and reviews pass over it. */
+    keep: async (input: MemoryKeep) => {
+      await known(input.id);
+      await change((state) => keepEntry(state, input));
+
+      return overview();
+    },
+    saveReview: async (input: MemoryReviewInput) => {
+      await options.review.save(input);
+
+      return overview();
+    },
+    review: async () => {
+      await options.review.run();
+
+      return overview();
+    },
+  };
+};

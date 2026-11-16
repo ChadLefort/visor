@@ -1,0 +1,330 @@
+.memory-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.memory-settings > p {
+  margin: 0;
+}
+
+/* The bones keep the height the card had, and nothing they hold reaches past it. */
+.memory-settings[data-skeleton] > .memory-card {
+  overflow: hidden;
+}
+
+/* With memory off as a whole, what depends on it rests, though it still works. */
+.memory-card[data-off] > * {
+  opacity: 0.6;
+}
+
+.memory-card-title strong {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.memory-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.memory-review-time {
+  align-self: flex-start;
+}
+
+.memory-review-actions {
+  justify-content: flex-end;
+}
+
+.memory-review-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.memory-review-footer > p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.memory-review-chats {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  order: 1;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.memory-review-chats a {
+  color: var(--accent);
+}
+
+.memory-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Settings' own heading size, on a wide screen, is for a card's title, not a group's. */
+.settings-page-body .memory-groups .memory-group > h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.memory-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.memory-row + .memory-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.memory-row-link {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  min-height: var(--control-height);
+  margin-left: calc(var(--space-2) * -1);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.memory-row-link:hover {
+  background: var(--surface-hover);
+}
+
+.memory-row-link[data-focus-visible],
+.memory-row-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.memory-row-name {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.memory-row-name strong {
+  font-weight: 500;
+}
+
+.memory-row-name > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.memory-row-name > .memory-row-file {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.memory-row[data-off] .memory-row-name strong {
+  color: var(--muted);
+}
+
+.memory-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.memory-row-chevron {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+.memory-back {
+  align-self: flex-start;
+  margin-left: calc(var(--space-3) * -1);
+}
+
+/* A card of its own rather than a settings section, so its parts keep a gap without rows' rules. */
+.memory-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+}
+
+.memory-page > p {
+  margin: 0;
+}
+
+.memory-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.settings-page-body .memory-page-header > h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.memory-page[data-off] .memory-entries {
+  opacity: 0.6;
+}
+
+/* With memory off as a whole, its switch and actions rest as the list's do, though they still work. */
+.memory-page[data-memory-off] :is(.memory-page-header .switch, .memory-entry-actions, .memory-add) {
+  opacity: 0.6;
+}
+
+.memory-off-note a {
+  color: var(--accent);
+}
+
+.memory-page-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.memory-page-facts .memory-meter {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.memory-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.memory-meter-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+}
+
+.memory-meter-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.memory-meter-track > span[data-full] {
+  background: var(--warning);
+}
+
+.memory-meter-count {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.memory-entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.memory-entry + .memory-entry:not([data-flagged]) {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.memory-entry[data-flagged] {
+  background: var(--warning-soft);
+}
+
+.memory-entry-text > :last-child {
+  margin-bottom: 0;
+}
+
+.memory-entry-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.memory-entry-status > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.memory-entry-status[data-flagged] > svg {
+  color: var(--warning);
+}
+
+.memory-entry-status strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.memory-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.memory-entry-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.memory-entry-editor .settings-actions {
+  justify-content: flex-end;
+}
+
+.memory-add {
+  align-self: flex-start;
+}
+
+@media (max-width: 760px) {
+  .memory-page {
+    padding: var(--space-5) var(--space-4);
+  }
+}
