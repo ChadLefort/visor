@@ -1,4 +1,5 @@
 import type { GithubPull } from '@visor/shared/github';
+import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from 'lucide-react';
 
 import type { WorkStage } from '@/web/shared/stage';
 
@@ -7,6 +8,14 @@ export type PullLike = Pick<GithubPull, 'state' | 'draft'> &
 
 export const pullState = (pull: PullLike) =>
   pull.state === 'open' && pull.draft ? 'draft' : pull.state;
+
+/** Each state's name and icon, as GitHub shows them. */
+export const PULL_STATES = {
+  open: { label: 'Open', icon: GitPullRequest },
+  draft: { label: 'Draft', icon: GitPullRequestDraft },
+  merged: { label: 'Merged', icon: GitMerge },
+  closed: { label: 'Closed', icon: GitPullRequestClosed },
+} as const;
 
 // An open pull request reads as its review does on GitHub: pending, changes requested, approved.
 const OPEN_STAGES: Record<GithubPull['review'], WorkStage> = {
@@ -26,13 +35,11 @@ const OPEN_LABELS: Record<GithubPull['review'], string> = {
   approved: 'Approved',
 };
 
-const STATE_LABELS = { draft: 'Draft', merged: 'Merged', closed: 'Closed' } as const;
-
 /** What a pull request's stage says in words: its review while open, or that it's merged or closed. */
 export const pullStatusLabel = (pull: PullLike) => {
   const state = pullState(pull);
 
-  return state === 'open' ? OPEN_LABELS[pull.review ?? 'none'] : STATE_LABELS[state];
+  return state === 'open' ? OPEN_LABELS[pull.review ?? 'none'] : PULL_STATES[state].label;
 };
 
 /** Where a pull request stands, in GitHub's colors, which Jira's lanes share where they agree. */

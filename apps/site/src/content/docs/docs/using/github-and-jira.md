@@ -41,6 +41,8 @@ A PR page shows its conversation, changed files in the diff viewer and checks wi
 
 The Merge section offers the methods the repository allows and asks for confirmation. It merges the head commit the page showed. A newer push makes it fail instead of merging unseen code. Agents never merge.
 
+The status button under a PR's title marks a draft ready for review, converts it back to a draft or closes it. On a closed PR it reopens it, still a draft if it was one. Closing leaves the branch in place, and GitHub won't reopen a PR whose branch was deleted. A merged PR's status can't change.
+
 Job logs come one job at a time through GitHub's REST API. The `gh` login token stays in memory and is never stored. Each step shows its own lines, even when neighbouring steps share a name.
 
 Descriptions, comments and review threads can show GitHub image attachments. Private images resolve through GitHub's rendered content. Signed URLs stay on the backend, and image downloads receive no GitHub credentials. An unavailable image links to the PR on GitHub.

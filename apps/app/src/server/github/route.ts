@@ -180,6 +180,20 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
 
       return c.json(ok);
     })
+    .post(`${PULL}/close`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.close(repository, number);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/reopen`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.reopen(repository, number);
+
+      return c.json(ok);
+    })
     .post(`${PULL}/merge`, pull, jsonBody(GithubMergeInputSchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 

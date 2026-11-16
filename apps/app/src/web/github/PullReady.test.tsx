@@ -9,6 +9,7 @@ import { toastViews } from '@visor/ui/toast';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
+import { pullHistoryOptions } from './queries';
 
 const detail = (): GithubPullDetail => ({
   pull: {
@@ -48,6 +49,9 @@ const detail = (): GithubPullDetail => ({
 
 const DRAFT = 'Status: Draft. Change status';
 const OPEN = 'Status: Open. Change status';
+const CLOSED = 'Status: Closed. Change status';
+
+const STATUS_ACTIONS = ['ready', 'draft', 'close', 'reopen'];
 
 // The lists and tickets a pull shows in, which a change to it refreshes.
 const LISTS = [
@@ -67,13 +71,9 @@ const backend = (data: GithubPullDetail) => {
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
 
-    if (
-      [
-        '/api/github/pulls/fixture/ready/1/ready',
-        '/api/github/pulls/fixture/ready/1/draft',
-      ].includes(path) &&
-      request.method === 'POST'
-    ) {
+    const action = path.match(/^\/api\/github\/pulls\/fixture\/ready\/1\/(\w+)$/)?.[1];
+
+    if (action && STATUS_ACTIONS.includes(action) && request.method === 'POST') {
       writes.push(path);
 
       const outcome = await new Promise<'ok' | 'fail'>((settle) => {
@@ -83,8 +83,12 @@ const backend = (data: GithubPullDetail) => {
       if (outcome === 'fail')
         return Response.json({ error: 'Fixture GitHub refusal' }, { status: 502 });
 
-      data.pull.draft = path.endsWith('/draft');
-      data.merge.status = data.pull.draft ? 'draft' : 'clean';
+      if (action === 'close' || action === 'reopen') {
+        data.pull.state = action === 'close' ? 'closed' : 'open';
+      } else {
+        data.pull.draft = action === 'draft';
+        data.merge.status = data.pull.draft ? 'draft' : 'clean';
+      }
 
       return Response.json({ ok: true });
     }
@@ -161,7 +165,7 @@ const openPull = async (data = detail()) => {
   const merge = () =>
     within(aside()).queryByRole<HTMLButtonElement>('button', { name: 'Squash and merge' });
 
-  // The status menu clicks its one item, as a pointer does.
+  // The status menu clicks one of its items, as a pointer does.
   const choose = async (name: string, option: string) => {
     const trigger = status(name);
 
@@ -304,11 +308,68 @@ it('a merge refreshes the lists and tickets the pull shows in', async () => {
   expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/merge']);
 });
 
+it('closes at once, stopping the merge, and a refusal opens it again', async () => {
+  const data = detail();
+
+  data.pull.draft = false;
+  data.merge.status = 'clean';
+
+  const f = await openPull(data);
+
+  f.queryClient.setQueryData(pullHistoryOptions('closed').queryKey, {
+    login: 'fixture',
+    authored: [],
+    reviewing: [],
+  });
+
+  await f.choose(OPEN, 'Close pull request');
+  expect(f.status(CLOSED)).not.toBeNull();
+  expect(f.merge()).toBeNull();
+  expect(f.aside().textContent).toContain('Closed without merging');
+
+  await f.answer('fail');
+  await refused("Couldn't close #1", 'Fixture GitHub refusal');
+  expect(f.status(OPEN)).not.toBeNull();
+  expect(f.merge()?.disabled).toBe(false);
+
+  await f.choose(OPEN, 'Close pull request');
+  await f.answer();
+  await waitFor(() => expect(f.data.pull.state).toBe('closed'));
+  await waitFor(() => expect(f.invalidated()).toBe(true));
+  expect(f.queryClient.getQueryState(pullHistoryOptions('closed').queryKey)?.isInvalidated).toBe(
+    true,
+  );
+  expect(f.writes.map((path) => path.split('/').at(-1))).toEqual(['close', 'close']);
+});
+
+it('reopens a closed draft as a draft, and marking it ready waits for the reopen', async () => {
+  const data = detail();
+
+  data.pull.state = 'closed';
+
+  const f = await openPull(data);
+
+  await f.choose(CLOSED, 'Reopen pull request');
+  expect(f.status(DRAFT)).not.toBeNull();
+  expect(f.sidebar()).not.toBeNull();
+
+  // GitHub refuses to mark a closed pull ready, so the second change waits for the first.
+  await f.choose(DRAFT, 'Mark ready for review');
+  expect(f.status(OPEN)).not.toBeNull();
+  expect(f.writes.map((path) => path.split('/').at(-1))).toEqual(['reopen']);
+
+  await f.answer();
+  await f.answer();
+  await waitFor(() => expect(f.data.pull.draft).toBe(false));
+  expect(f.data.pull.state).toBe('open');
+  expect(f.writes.map((path) => path.split('/').at(-1))).toEqual(['reopen', 'ready']);
+});
+
 it('unavailable pull states remain non-interactive and never write', async () => {
-  for (const state of ['closed', 'merged', 'readonly'] as const) {
+  for (const state of ['merged', 'readonly'] as const) {
     const data = detail();
 
-    if (state === 'closed' || state === 'merged') data.pull.state = state;
+    if (state === 'merged') data.pull.state = state;
 
     if (state === 'readonly') data.editable = false;
 

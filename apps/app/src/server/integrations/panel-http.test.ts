@@ -32,6 +32,8 @@ const fixture = () => {
   const describe = mock(async (_repository: string, _number: number, _body: string) => {});
   const ready = mock(async (_repository: string, _number: number) => {});
   const draft = mock(async (_repository: string, _number: number) => {});
+  const close = mock(async (_repository: string, _number: number) => {});
+  const reopen = mock(async (_repository: string, _number: number) => {});
 
   const changeReviewer = mock(
     async (_repository: string, _number: number, _change: GithubReviewerChange) => {},
@@ -62,6 +64,8 @@ const fixture = () => {
         merge,
         ready,
         draft,
+        close,
+        reopen,
         describe,
         changeReviewer,
         rerunJob,
@@ -86,6 +90,8 @@ const fixture = () => {
     merge,
     ready,
     draft,
+    close,
+    reopen,
     describe,
     changeReviewer,
     rerunJob,
@@ -156,7 +162,7 @@ test('pull lists validate state before reading GitHub and default to open', asyn
   ).toBe(true);
 });
 
-test.each(['ready', 'draft'] as const)(
+test.each(['ready', 'draft', 'close', 'reopen'] as const)(
   '%s validates the pull identity and returns state and GitHub failures',
   async (action) => {
     const f = fixture();

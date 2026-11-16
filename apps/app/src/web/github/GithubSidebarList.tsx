@@ -18,7 +18,7 @@ import { pullOptions, pullsOptions } from './queries';
 import { githubSidebar } from './sidebar';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
-import { usePendingDrafts } from './usePullReady';
+import { usePendingStatus } from './usePullStatus';
 
 const useGithubSidebar = (handoffs: NeedsYouItem[]) => {
   const params: { owner?: string; repo?: string; number?: string } = useParams({ strict: false });
@@ -33,16 +33,16 @@ const useGithubSidebar = (handoffs: NeedsYouItem[]) => {
   });
 
   const { query, setQuery, filter, setFilter } = useSidebarSearchState('github');
-  // A pull request just marked ready or turned back into a draft shows so here too.
-  const drafts = usePendingDrafts();
+  // A pull request just marked ready, turned back into a draft, closed or reopened shows so here too.
+  const pending = usePendingStatus();
 
   const lists = githubSidebar(
     pulls.data && {
       ...pulls.data,
-      authored: pulls.data.authored.map(drafts),
-      reviewing: pulls.data.reviewing.map(drafts),
+      authored: pulls.data.authored.map(pending),
+      reviewing: pulls.data.reviewing.map(pending),
     },
-    current.data && drafts(current.data.pull),
+    current.data && pending(current.data.pull),
     query,
     filter,
     covered,
