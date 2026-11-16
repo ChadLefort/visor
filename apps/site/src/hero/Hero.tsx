@@ -10,7 +10,7 @@ import { GITHUB, TOUR } from '../links';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock, useReducedMotion } from '../motion/useClock';
-import { useWatchPointer } from './useWatchPointer';
+import { useWatchPointer } from '../motion/useWatchPointer';
 
 /** The first screen: the Sentinel watching the pointer, the name, the tagline typing out. */
 export const Hero = ({ downloads }: { downloads: Downloads }) => {

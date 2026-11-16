@@ -26,9 +26,10 @@ const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }
           const path = normalize(new URL(request.url).pathname);
           const file = Bun.file(join(dist, path.endsWith('/') ? `${path}index.html` : path));
 
+          // An address with no page gets 404.html, as Cloudflare answers it.
           return (await file.exists())
             ? new Response(file)
-            : new Response('Not found', { status: 404 });
+            : new Response(Bun.file(join(dist, '404.html')), { status: 404 });
         },
       });
 
@@ -237,6 +238,34 @@ test('tells search engines and link previews what each page is', async ({ page, 
   expect(await (await page.request.get(`${site}robots.txt`)).text()).toContain(
     'Sitemap: https://visor.chadlefort.com/sitemap-index.xml',
   );
+});
+
+// However deep the address, the page still finds its styles and scripts, and its eye still watches.
+test('answers a missing page with the Sentinel watching the pointer', async ({ page, site }) => {
+  const response = await page.goto(`${site}docs/nope/x/`);
+
+  expect(response?.status()).toBe(404);
+  await hydrated(page, '.hero');
+  await expect(page.locator('.wordmark')).toHaveText('404');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  // The section links go back to the home page first.
+  await expect(page.locator('.nav').getByRole('link', { name: 'Tour' })).toHaveAttribute(
+    'href',
+    '/#tour',
+  );
+
+  // The eye starts watching a moment after the page loads, so the pointer keeps moving until it has.
+  const lookingAt = async (x: number, y: number) => {
+    await page.mouse.move(x + 1, y);
+    await page.mouse.move(x, y);
+
+    return page
+      .locator('.hero .sentinel-pupil')
+      .evaluate((node: SVGGElement) => node.style.transform);
+  };
+
+  await expect.poll(() => lookingAt(40, 40)).toBe('translate(-3px, -1px)');
+  await expect.poll(() => lookingAt(1400, 860)).toBe('translate(2px, 2px)');
 });
 
 test.describe('the docs', () => {

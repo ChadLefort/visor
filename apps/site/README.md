@@ -49,7 +49,7 @@ Contributor docs, which aren't published, are in [`docs/internal`](../../docs/in
 
 ## Cloudflare
 
-The site deploys as a Worker with static assets, Cloudflare's way to host a static site now that Pages is part of Workers. `wrangler.jsonc` names it `visor-site` and serves `dist`, docs included, with no code of its own. `public/_headers` ships with the build: Astro names built scripts, styles, fonts and images by content hash under `/_astro/`, so they cache for a year, and the page revalidates.
+The site deploys as a Worker with static assets, Cloudflare's way to host a static site now that Pages is part of Workers. `wrangler.jsonc` names it `visor-site` and serves `dist`, docs included, with no code of its own. `public/_headers` ships with the build: Astro names built scripts, styles, fonts and images by content hash under `/_astro/`, so they cache for a year, and the page revalidates. An address with no page gets `src/pages/404.astro`, the Sentinel watching the pointer as on the home page: `wrangler.jsonc` turns that on with `not_found_handling`, and Starlight's own 404 page is off so the docs share it. There's no page for other errors: a static Worker only answers for missing pages, and replacing Cloudflare's own error pages needs a paid plan.
 
 Deploys are by hand, to save Actions minutes. From a Mac signed in with `bunx wrangler@4.159.0 login`, run `GITHUB_TOKEN=$(gh auth token) bun run site:deploy`; the token lets the build link the latest release's files. Or run the Site workflow (`.github/workflows/site.yml`) from the Actions tab, which deploys `main` with two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Deploy again after the site changes or a release is published.
 
