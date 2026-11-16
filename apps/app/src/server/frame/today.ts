@@ -2,6 +2,7 @@ import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import {
   FRAME_LIMITS,
+  type FrameInstance,
   type FrameNeed,
   type FrameNeedAction,
   type FrameToday,
@@ -24,6 +25,7 @@ import {
 import { sidebarLayout, viewOn } from '@visor/shared/views';
 
 import { clip } from '@/server/chats/text';
+import { badgeOf } from '@/server/frame/badge';
 import { frameReadable } from '@/server/frame/readable';
 
 /** Where a frame's need came from, so its actions map to the real operation. */
@@ -150,25 +152,33 @@ const itemNeed = (item: NeedsYouItem): TodayNeed => ({
 });
 
 /**
- * A linked instance's conversation, by the name of the instance it's on, and the key the frame
- * opens it by when it's a chat the frame may show.
+ * A linked instance's conversation, by the name and the badge of the instance it's on, and the key
+ * the frame opens it by when it's a chat the frame may show.
  */
-type Linked = { item: LinkedItem; on: string; chat?: string };
+type Linked = { item: LinkedItem; on: string; badge: FrameInstance; chat?: string };
 
 // The linked instances' conversations Today lists, as the sidebar does: none archived or snoozed.
 // One waiting on the owner on a third instance is named by that one, and doesn't open.
-const linkedOf = (linked: LinkedNow, now: number): Linked[] =>
-  linked.flatMap(({ instance, items }) =>
+const linkedOf = (linked: LinkedNow, now: number): Linked[] => {
+  const members = linked.map(({ instance }) => instance);
+
+  return linked.flatMap(({ instance, items }) =>
     items
       .filter((item) => !isSnoozed(item, now))
-      .map((item) => ({
-        item,
-        on: (item.remoteWaiting ?? { instance }).instance.name,
-        ...(item.readable && !item.remoteWaiting
-          ? { chat: linkedChatKey(instance.url, item.key) }
-          : {}),
-      })),
+      .map((item) => {
+        const where = item.remoteWaiting?.instance ?? instance;
+
+        return {
+          item,
+          on: where.name,
+          badge: badgeOf(where.url, where.name, members),
+          ...(item.readable && !item.remoteWaiting
+            ? { chat: linkedChatKey(instance.url, item.key) }
+            : {}),
+        };
+      }),
   );
+};
 
 const linkedDetail = ({ item, on }: Linked) => {
   if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
@@ -204,6 +214,7 @@ const linkedNeed = (linked: Linked): TodayNeed => ({
     at: linked.item.updatedAt,
     actions: [],
     ...(linked.chat ? { chat: linked.chat } : {}),
+    instance: linked.badge,
   },
   source: { kind: 'linked' },
 });
@@ -546,7 +557,7 @@ const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameTod
   // What runs on the linked instances, by the instance it runs on.
   const there = linkedOf(linked, now)
     .filter(({ item }) => item.status === 'running' && !needsOwner(item))
-    .map(({ item, on, chat }) => ({
+    .map(({ item, on, badge, chat }) => ({
       at: item.updatedAt,
       work: {
         id: `linked:${signature(`${on}\n${item.key}`)}`,
@@ -555,6 +566,7 @@ const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameTod
         detail: clip(on, TITLE),
         running: true,
         ...(chat ? { chat } : {}),
+        instance: badge,
       },
     }));
 

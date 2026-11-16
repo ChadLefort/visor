@@ -45,6 +45,7 @@ import { createFrameActions, type FrameOperations } from './actions';
 import { offeredAnswers } from './answers';
 import { createFrameAppFile } from './app-file';
 import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
+import { badgeOf } from './badge';
 import {
   type CameraCard,
   cameraCards,
@@ -705,7 +706,11 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
 
     if (!found || !chat) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
-    return { ...chat, on: clip(found.instance.name, FRAME_LIMITS.title) };
+    return {
+      ...chat,
+      on: clip(found.instance.name, FRAME_LIMITS.title),
+      instance: badgeOf(found.instance.url, found.instance.name, [found.instance]),
+    };
   };
 
   return {

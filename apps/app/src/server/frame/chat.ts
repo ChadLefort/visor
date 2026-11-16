@@ -1,16 +1,13 @@
-import { badgeInk } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { FRAME_LIMITS, type FrameChat, type FrameInstance } from '@visor/shared/frame';
-import { instanceColor, type InstanceIcon } from '@visor/shared/instances';
+import { FRAME_LIMITS, type FrameChat } from '@visor/shared/frame';
 import type { LinkMember } from '@visor/shared/link';
 import type { Message, Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
 import { redactSecrets } from '@/server/logging/redaction';
 
+import { badgeOf } from './badge';
 import { frameChat } from './today';
-
-const CODE_BLOCK = /```[\s\S]*?(?:```|$)/g;
 
 // The link the app puts under a report, to the chat on its instance, which the frame can't open.
 const OPEN_LINK = /\s*\[Open it on [^\]\n]*\]\(([^)\s]+)\)\s*$/;
@@ -34,33 +31,7 @@ const withoutOpenLink = (text: string, instance: string) => {
   return link?.[1]?.startsWith(`${instance}/chat/`) ? text.slice(0, link.index) : text;
 };
 
-// The machines' icons the frame draws; the systems' logos show the name's first letter instead.
-const GLYPHS: Partial<Record<InstanceIcon, FrameInstance['icon']>> = {
-  laptop: 'laptop',
-  desktop: 'monitor',
-  server: 'server',
-  home: 'house',
-  cloud: 'cloud',
-};
-
-// As the app's badge: the instance's color and icon from Settings, or its letter on the color its
-// name gives once it's no longer linked.
-const badgeOf = (instance: string, agent: string | undefined, members: readonly LinkMember[]) => {
-  const member = members.find((item) => item.url === instance);
-  const name = member?.name ?? agent ?? instance;
-  const color = instanceColor(member?.color ? { name, color: member.color } : { name });
-  const icon = member?.icon && GLYPHS[member.icon];
-
-  return {
-    name: clip(name, FRAME_LIMITS.title),
-    color,
-    ink: badgeInk(color),
-    ...(icon ? { icon } : {}),
-  } satisfies FrameInstance;
-};
-
-const shown = (text: string) =>
-  clip(redactSecrets(text.replace(CODE_BLOCK, '(code left out)')).trim(), FRAME_LIMITS.chatText);
+const shown = (text: string) => clip(redactSecrets(text).trim(), FRAME_LIMITS.chatText);
 
 const frameMessage = (message: Message, members: readonly LinkMember[]) => {
   const id = clip(message.id, 200);
@@ -81,9 +52,9 @@ const frameMessage = (message: Message, members: readonly LinkMember[]) => {
 };
 
 /**
- * A chat's latest messages for the frame's read-only view, as their markdown: code blocks, where
- * file contents would show, are left out, and anything that looks like a secret is masked. A linked
- * instance's report comes under that instance's badge, from `members`, without its link.
+ * A chat's latest messages for the frame's read-only view, as their markdown, code blocks included,
+ * with anything that looks like a secret masked. A linked instance's report comes under that
+ * instance's badge, from `members`, without its link.
  */
 export const frameChatView = (
   ticket: Ticket,

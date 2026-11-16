@@ -15,6 +15,7 @@ import { useMinute } from '../time/clock';
 import { clockText, dateText, shortDateText, timeText, untilText } from '../time/format';
 import { startsSoon, todaysEvents } from '../today/agenda';
 import { dueLineText } from '../today/due-line';
+import { InstanceBadge } from '../today/InstanceBadge';
 import { type CardLabel, CardTitle, NextUp } from '../today/TodayTab';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';
 import type { IconName } from '../ui/Icon';
@@ -208,6 +209,7 @@ const NeedRow = ({ need }: { need: Need }) => (
       <div className="need-title">{need.title}</div>
       {(need.ref || need.detail) && (
         <div className="need-meta">
+          {need.instance && <InstanceBadge instance={need.instance} small />}
           {need.ref && <span className="mono">{need.ref}</span>}
           {need.detail && <span>{need.detail}</span>}
         </div>

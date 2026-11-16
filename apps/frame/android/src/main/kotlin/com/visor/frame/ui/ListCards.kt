@@ -156,6 +156,8 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
     if (need.ref != null || need.detail != null) {
       // The ticket and what happened wrap onto more lines in a narrow card.
       val meta = FlowRow(ui.context, ui, 10f)
+      // One waiting on a linked instance, under that instance's badge beside its name.
+      need.instance?.let { meta.addView(ui.instanceBadge(it, small = true)) }
       need.ref?.let { meta.addView(ui.text(15f, "muted", mono = true).name().apply { text = it }) }
       need.detail?.let { meta.addView(ui.text(15f, "muted", lines = 0).apply { text = it }) }
       words.addView(meta)
@@ -278,7 +280,12 @@ class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
     row.addView(if (work.running) ui.dot("accent") else ui.icon("clock", 20f, if (soon) "accent" else "dim"))
     work.ref?.let { row.addView(ui.text(15f, "muted", mono = true).optional(2).apply { text = it }) }
     row.addView(ui.text(18f).name().apply { text = work.stage ?: work.title }, ui.linear(0, ui.wrap(), 1f))
-    end(work, now, today)?.let { row.addView(ui.text(15f, if (soon) "accent" else "muted").optional(1).apply { text = it }) }
+    end(work, now, today)?.let { end ->
+      // What runs on a linked instance, under that instance's badge beside its name; the two step
+      // aside together in a narrow card.
+      if (work.running) work.instance?.let { row.addView(ui.instanceBadge(it, small = true).optional(1)) }
+      row.addView(ui.text(15f, if (soon) "accent" else "muted").optional(1).apply { text = end })
+    }
     return row
   }
 

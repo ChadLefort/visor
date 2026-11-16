@@ -10,12 +10,12 @@
     {
       "id": "m2",
       "from": "visor",
-      "text": "Yes. I can add a **Home Assistant automation** for the porch lights:\n\n1. Turn them *on* at sunset\n2. Turn them off at `23:00`\n   - only on days someone is home\n\n| When | Lights | Brightness |\n| :-- | :-: | --: |\n| Sunset | On | 80% |\n| 11 PM | Off | 0% |\n\n> Sunset moves through the year, so this follows the sun rather than the clock.\n\nSee [the automation docs](https://www.home-assistant.io/docs/automation/) for how it works."
+      "text": "Yes. I can add a **Home Assistant automation** for the porch lights:\n\n1. Turn them *on* at sunset\n2. Turn them off at `23:00`\n   - only on days someone is home\n\n| When | Lights | Brightness |\n| :-- | :-: | --: |\n| Sunset | On | 80% |\n| 11 PM | Off | 0% |\n\n```yaml\ntrigger:\n  - platform: sun\n    event: sunset\naction:\n  - service: light.turn_on\n    target:\n      entity_id: light.porch\n```\n\n> Sunset moves through the year, so this follows the sun rather than the clock.\n\nSee [the automation docs](https://www.home-assistant.io/docs/automation/) for how it works."
     },
     {
       "id": "m3",
       "from": "owner",
-      "text": "Weekdays only."
+      "text": "Weekdays only, with `condition: time`:\n\n```yaml\nweekday: [mon, tue, wed, thu, fri]\n```"
     },
     {
       "id": "m4",

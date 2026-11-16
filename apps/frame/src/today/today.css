@@ -59,6 +59,7 @@
 .need-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 10px;
   margin-top: 4px;
   color: var(--muted);
@@ -302,7 +303,10 @@ button.next-then:active {
 }
 
 .row-end {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
   color: var(--muted);
   font-size: 15px;
