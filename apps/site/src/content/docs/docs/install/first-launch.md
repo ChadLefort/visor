@@ -1,11 +1,11 @@
 ---
 title: First launch and setup
-description: The eight setup steps, what each one asks and saves, and how to run setup again.
+description: The ten setup steps, what each one asks and saves, and how to run setup again.
 ---
 
-A new profile opens on the setup page instead of the workspace. It has eight steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
+A new profile opens on the setup page instead of the workspace. It has ten steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
 
-![Visor's setup on step 1, Welcome to Visor, with the eight stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
+![Visor's setup on step 1, Welcome to Visor, with the ten stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 
 ## 1. You
 
@@ -50,18 +50,34 @@ macOS ties these to the app's signature. A downloaded update, or a new build fro
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 
-## 5. Jira
+## 5. Projects
 
-**Connect Jira.** This step is optional: **Skip Jira** moves on, and everything here is in Settings, Jira later. It has four parts, shown at the top: Connect, Board, Mapping and Ready.
+**Where you work.** Add the repositories coding tasks work in as projects.
+
+- **Add a project** adds one from anywhere on this computer, picked in the Mac app's folder dialog or typed elsewhere, or every repository in a folder like `~/development` at once. You can skip this and add projects later. See [projects and worktrees](/docs/using/projects-and-worktrees/#add-a-project).
+- Each task gets its own worktree in a folder beside its project, like `~/development/site.worktrees` for `~/development/site`, unless the project names a folder of its own. Your checkouts stay as they are.
+
+![Setup step 5, Where you work, with the projects list](../../../../assets/screenshots/setup-work.webp)
+
+## 6. Jira
+
+**Connect Jira.** This step is optional: **Skip Jira** moves on, and everything here is in Settings, Jira later. It has five parts, shown at the top: Connect, Board, Mapping, Projects and Ready.
 
 1. **Connect** shows whether Visor can reach Jira, with your site and account. Visor works through the jira CLI's login and the `JIRA_API_TOKEN` in your environment, so set those up first. See [Jira](/docs/connect/jira/). **Check again** looks once more. Without a connection, **Continue** moves past Jira.
 2. **Board** lists your Jira boards with their project and type. Pick the one Visor should follow. It becomes the default board, and you can switch any time from the Jira page.
 3. **Mapping** puts the board's statuses in Visor's stage lanes where it guesses they go. It goes by the status names first, then by Jira's own status categories, and never puts a status in a stage before one to its left. A guess from the category alone says **not sure**. Drag any that are wrong, or use their **…** menu.
-4. **Ready** sums up what Visor does with the board: which statuses Jira intake starts tickets from, where Needs you asks you to move approved work, and which project keys link tickets in branches and pull request titles.
+4. **Projects** lists the project keys Visor links, each with the projects its tickets work in. A ticket starts in its key's first project, and with more than one, its agent picks the one the work belongs in. A key with no project says so, and its tickets don't start until you link one, but it doesn't hold up **Continue**. See [Jira](/docs/connect/jira/#intake).
+5. **Ready** sums up what Visor does with the board: which statuses Jira intake starts tickets from, where Needs you asks you to move approved work, and which project keys link tickets in branches and pull request titles. When the board has a Building status, **Start assigned Jira tickets automatically** is here too. It's off by default. Turned on, new tickets assigned to you in those statuses start on their own, except sub-tasks and epics, and agents start work on them without asking.
 
-![Setup step 5, Connect Jira, on its Mapping part: TEST Sprint board's statuses in the stage lanes Visor guessed for them](../../../../assets/screenshots/setup-jira.webp)
+![Setup step 6, Connect Jira, on its Mapping part: TEST Sprint board's statuses in the stage lanes Visor guessed for them](../../../../assets/screenshots/setup-jira.webp)
 
-## 6. Skills
+## 7. GitHub
+
+**Connect GitHub.** This step is optional: **Skip GitHub** moves on. Visor shows pull requests, checks and runs through your `gh` sign-in. If the GitHub CLI isn't signed in, the step says so. Run `gh auth login`, then **Check again**, or **Continue** to skip GitHub for now. See [GitHub](/docs/connect/github/).
+
+Once `gh` is signed in, **Whose repositories show** picks **All**, **Only mine** or **Only my organizations'**. Change it any time in Settings, GitHub.
+
+## 8. Skills
 
 **Install skills.** Visor's stages follow a few agent skills, such as writing a pull request description and watching it until it's green. `visor-cli` shows agents how to run the `visor` CLI safely. Setup checks each skill you don't have yet. Uncheck any you don't want. **Continue** copies the checked ones into your skills folder, `~/.agents/skills` by default. There you can edit them, and other agents can use them too. Setup remembers what you unchecked when you run it again. A skill you already have stays as it is. Setup never replaces or changes a skill, or a folder, of the same name in your skills folder.
 
@@ -69,22 +85,17 @@ The app carries six plain, generic skills: `pr-description`, `pr-babysit`, `merg
 
 Add your own skills beside them in the same folder. To layer your team's rules on a bundled skill without editing it, write an add-on skill, like `team-pr-description` with your reviewers and ticket rules. Then name both in the stage's instructions in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages): "Read the `pr-description` skill, then `team-pr-description`, and follow both." Each bundled skill tells the agent to read an add-on the workflow names and apply its rules on top.
 
-## 7. Work
+## 9. Tasks
 
-**Where you work.** These settings decide which repositories coding tasks work in and where they make changes.
+**How tasks run.** In either mode, Visor never merges a pull request or pushes the default branch, and in Jira it only moves a ticket.
 
-- **Projects** lists the repositories you've added. **Add a project** adds one from anywhere on this computer, picked in the Mac app's folder dialog or typed elsewhere, or every repository in a folder like `~/development` at once. You can skip this and add projects later. See [projects and worktrees](/docs/using/projects-and-worktrees/#add-a-project).
-- **Worktree folder** is where each coding task gets its own worktree, unless its project names a folder of its own. Set it before running a ticket or Board task. Preparing a worktree without one fails with "Set a worktree folder in Settings before preparing."
-- **Jira tickets start in** appears once a Jira token is set. See [Jira](/docs/connect/jira/).
 - **Default mode for new tasks** is **Manual**, which pauses after each stage, or **Auto**, which keeps going until Visor needs you.
 - In the desktop app, **Start Visor when you log in** keeps the backend running for crons, Discord and your other devices before you open the app.
 
-![Setup step 7, Where you work, with the projects list, Jira tickets start in, the Worktree folder and Manual or Auto for new tasks](../../../../assets/screenshots/setup-work.webp)
+## 10. Ready
 
-## 8. Ready
-
-**You're all set.** A summary lists your profile, theme, model, tools, Jira board, skills, projects, login behavior and mode, each with **Edit**. **Start using Visor** finishes setup. The desktop app restarts its backend once to pick up your sign-ins.
+**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board, GitHub, skills, login behavior and mode, each with **Edit**. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. The desktop app restarts its backend once to pick up your sign-ins.
 
 ## Run setup again
 
-Settings, Account, **Run setup again** walks through the steps with everything you set before still in place. It's disabled while Settings has unsaved changes. Save or discard them first.
+Settings, Account, **Run setup again** walks through the steps with everything you set before still in place. It's disabled while Settings has unsaved changes. Save or discard them first. **Run setup again** in the command palette does the same.

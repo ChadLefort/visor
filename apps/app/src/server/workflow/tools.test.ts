@@ -46,7 +46,11 @@ const linked = async (calls: Link[]) => {
   ]);
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    },
     storage: new MemoryStorage(),
     modelOptions: options,
   });
@@ -94,6 +98,8 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
     [
       createWorkspaceTools(
         () => workspaces,
+        async () => loadConfig({}),
+        async () => [],
         async () => DEFAULT_WORKFLOW,
       )[0],
       {},
@@ -101,6 +107,8 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
     [
       createWorkspaceTools(
         () => workspaces,
+        async () => loadConfig({}),
+        async () => [],
         async () => DEFAULT_WORKFLOW,
       )[1],
       { branch: 'fix', services: [] },
@@ -111,6 +119,82 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
     );
 
   expect(asked).toEqual([]);
+});
+
+// Loads choose_project, moves the ticket to `to`, then asks for a folder its key doesn't link.
+const choosingAgent =
+  (to: string, unlinked: string, results: string[]) => (transcript: TranscriptContext) => {
+    const last = transcript.messages.findLast((message) => message.role !== 'system');
+
+    if (last?.role === 'toolResult' && last.toolName === 'tool_search')
+      return fauxAssistantMessage(fauxToolCall('choose_project', { path: to }), {
+        stopReason: 'toolUse',
+      });
+
+    if (last?.role === 'toolResult') {
+      results.push(
+        last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
+      );
+
+      return results.length === 1
+        ? fauxAssistantMessage(fauxToolCall('choose_project', { path: unlinked }), {
+            stopReason: 'toolUse',
+          })
+        : fauxAssistantMessage('Moved.');
+    }
+
+    return fauxAssistantMessage(fauxToolCall('tool_search', { query: 'choose project' }), {
+      stopReason: 'toolUse',
+    });
+  };
+
+test('a ticket whose key links several projects starts in the first, and its agent moves it to another it links', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-choose-project-'));
+  const site = join(root, 'site');
+  const api = join(root, 'api');
+  const results: string[] = [];
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+
+  for (const folder of [site, api])
+    await Bun.spawn(['git', 'init', '--quiet', folder], { env: process.env }).exited;
+
+  const { options, faux } = createFixtureModels();
+
+  faux.setResponses(Array.from({ length: 6 }, () => choosingAgent(api, root, results)));
+
+  const app = await openFixtureApplication({
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [site, api] },
+      database: join(root, 'state.sqlite'),
+    },
+    storage: new MemoryStorage(),
+    modelOptions: options,
+  });
+
+  cleanup.push(() => app.close());
+
+  const started = await app.jira.createTicket({
+    key: 'PROJ-1',
+    summary: 'Fix the API',
+    description: '',
+  });
+
+  expect(started.repository).toBe(site);
+
+  const conversation = await app.harness.conversation(
+    await app.conversations.conversationId('PROJ-1'),
+    BACKGROUND_CONTEXT,
+  );
+
+  await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+
+  expect(results[0]).toBe(
+    `PROJ-1 now works in ${api}, which is your working directory until you prepare its worktree.`,
+  );
+  expect(results[1]).toContain(`Choose one of the projects PROJ-1 links: ${site}, ${api}.`);
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.repository).toBe(api);
 });
 
 test('link replaces the Jira ticket and switches current PR while retaining previous PRs', async () => {
@@ -190,7 +274,11 @@ test.each([
   faux.setResponses([fauxAssistantMessage('Ready.')]);
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    },
     storage: new MemoryStorage(),
     modelOptions: options,
   });
@@ -247,6 +335,8 @@ test.each([
   const results: string[] = [];
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
+  // Its worktrees go beside it.
+  cleanup.push(() => rm(`${root}.worktrees`, { recursive: true, force: true }));
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
   await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
@@ -325,8 +415,7 @@ test.each([
   const app = await openFixtureApplication({
     config: {
       ...loadConfig({}),
-      jiraWorkspace: root,
-      worktreeRoot: join(root, 'worktrees'),
+      jiraProjects: { PROJ: [root] },
       database: join(root, 'state.sqlite'),
     },
     storage: new MemoryStorage(),

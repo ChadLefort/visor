@@ -40,7 +40,11 @@ test('chat search leaves out shell commands the owner kept from the agent', asyn
 
   faux.setResponses([fauxAssistantMessage('Sure.')]);
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,

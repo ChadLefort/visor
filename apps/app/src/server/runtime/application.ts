@@ -353,6 +353,17 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   };
 };
 
+// Built once: on Linux, finding the sandbox runs bubblewrap.
+const prepareSandbox = (config: ApplicationOptions['config']) => {
+  const found = findSandbox();
+
+  return {
+    // Where each path really is, found once: a link moved later still leaves what it led to covered.
+    rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
+    sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
+  };
+};
+
 const prepareServices = async (
   options: ApplicationOptions,
   readSettings: ReadSettings,
@@ -361,14 +372,7 @@ const prepareServices = async (
 ) => {
   const { config } = options;
   const local = createLocalServices(options, late);
-  // Built once: on Linux, finding the sandbox runs bubblewrap.
-  const found = findSandbox();
-
-  const sandbox = {
-    // Where each path really is, found once: a link moved later still leaves what it led to covered.
-    rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
-    sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
-  };
+  const sandbox = prepareSandbox(config);
 
   const integrations = createIntegrations(options, readSettings, Boolean(sandbox.sandbox));
 
@@ -419,6 +423,7 @@ const prepareServices = async (
         sendNow,
         fast,
         workspaces: late.workspaces,
+        projectFolders: readProjectFolders(late),
         connectedTabs: late.connectedTabs,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
@@ -784,7 +789,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   const settings = createSettingsFeature(
     core,
     code.forget,
-    checkProjectSettings(readProjectFolders(core.late), ownerFolderRules(core.options)),
+    checkProjectSettings(readProjectFolders(core.late)),
   );
 
   return {

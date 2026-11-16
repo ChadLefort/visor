@@ -52,17 +52,15 @@ A missing file says saving creates it. A file Visor can't read or write shows a 
 
 ## Paths and ports
 
-![Settings, Projects, with the project list and Add a project, the visor CLI panel, Jira tickets start in and the Worktree folder](../../../../assets/screenshots/settings-projects.webp)
+![Settings, Projects, with the project list and Add a project, and the visor CLI panel](../../../../assets/screenshots/settings-projects.webp)
 
-| Setting                       | Used for                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Projects                      | The repositories chats, tickets and Board tasks work in, from anywhere on this computer       |
-| Jira tickets start in         | The project a Jira ticket works in, until its worktree exists. Shown once a Jira token is set |
-| Worktree folder               | Each coding task's worktree, unless its project has a worktree folder of its own              |
-| Agents directory, under Tools | Global subagent definitions offered by `@` and `list_agents`                                  |
-| Ports, under Advanced         | The range assigned to dev servers                                                             |
+| Setting                       | Used for                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| Projects                      | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
+| Agents directory, under Tools | Global subagent definitions offered by `@` and `list_agents`                            |
+| Ports, under Advanced         | The range assigned to dev servers                                                       |
 
-Settings, Projects lists your projects with **Add a project**, and holds Jira tickets start in and the default Worktree folder. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/).
+Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in. See [Jira](/docs/connect/jira/#intake).
 
 Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. A project's `.pi/agents` definitions are added to the global ones and override any with the same name.
 

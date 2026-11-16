@@ -53,7 +53,12 @@ const captureLogs = async () => {
 
 const openApp = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-prune-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,
@@ -398,7 +403,13 @@ test.each(['event', 'snooze', 'todo', 'chat-card'] as const)(
 
 test("the app's hourly pass closes a pruned chat's browser pane too", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-prune-browser-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
+
   const clock = { offset: 0 };
   const stopped: string[] = [];
 

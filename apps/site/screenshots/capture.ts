@@ -67,7 +67,7 @@ const SHOTS: Shot[] = [
     demo: 'fresh',
     path: () => '/',
     prepare: async (page) => {
-      await continueTo(4, 'Connect Jira')(page);
+      await continueTo(5, 'Connect Jira')(page);
       await visible(page, 'Connected to Jira');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.locator('.setup-jira-board', { hasText: 'TEST Sprint board' }).click();
@@ -79,11 +79,7 @@ const SHOTS: Shot[] = [
     name: 'setup-work',
     demo: 'fresh',
     path: () => '/',
-    prepare: async (page) => {
-      await continueTo(4, 'Connect Jira')(page);
-      await page.getByRole('button', { name: 'Skip Jira' }).click();
-      await continueTo(1, 'Where you work')(page);
-    },
+    prepare: continueTo(4, 'Where you work'),
   },
   settings('models', 'Default model'),
   {
@@ -108,7 +104,7 @@ const SHOTS: Shot[] = [
     },
   },
   settings('github', 'Only mine'),
-  settings('projects', 'Worktree folder'),
+  settings('projects', 'Visor CLI'),
   settings('workflow', 'Default mode for new tasks'),
   { ...settings('jira', 'Project keys Visor links'), realClock: true },
   {

@@ -9,7 +9,7 @@ import {
   InstanceSchema,
   MAX_INSTANCES,
 } from './instances';
-import { DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
+import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from './jira-panel';
 import { identifier } from './models/model-preferences';
 import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
 import { ThinkingLevelSchema } from './types';
@@ -101,8 +101,16 @@ export const SETTINGS = {
     default: 'http://127.0.0.1:4310',
     restart: 'required',
   },
-  /** The project Jira tickets start in; a ticket can't start until one is chosen. */
-  jiraWorkspace: { schema: z.optional(PathSchema), restart: 'live' },
+  /**
+   * The projects each Jira project key's tickets work in. A ticket starts in the first, and its
+   * agent may move it to another before its worktree exists. A key with none starts no tickets.
+   */
+  jiraProjects: {
+    schema: z.optional(
+      z.record(JiraProjectKeySchema, z.array(PathSchema).check(z.minLength(1), z.maxLength(20))),
+    ),
+    restart: 'live',
+  },
   skillsRoot: { schema: PathSchema, restart: 'required' },
   agentsRoot: { schema: PathSchema, restart: 'live' },
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
@@ -157,8 +165,6 @@ export const SETTINGS = {
     ),
     restart: 'required',
   },
-  /** Where worktrees go, unless their project names a folder of its own. */
-  worktreeRoot: { schema: z.optional(PathSchema), restart: 'live' },
   managedPortRange: {
     schema: z.optional(SettingsPortRangeSchema),
     default: { min: 45000, max: 45999 },

@@ -48,9 +48,11 @@ it('shows the connection, the default board and the project keys Visor links', a
       document.querySelector('[data-setting-id="jira.defaultBoard"] button')?.textContent,
     ).toContain('TEST Sprint board'),
   );
-  expect(
-    [...document.querySelectorAll('.jira-project-keys li')].map((key) => key.textContent),
-  ).toEqual(['TEST', 'GEL', 'CORE']);
+  expect([...document.querySelectorAll('.jira-key')].map((key) => key.textContent)).toEqual([
+    'TEST',
+    'GEL',
+    'CORE',
+  ]);
 });
 
 it('gives each board its project key as a separate detail that never truncates', async () => {
@@ -185,9 +187,11 @@ it('refreshes the boards and makes another board the default straight away', asy
   await page.user.click(await screen.findByRole('option', { name: 'Core Ops CORE' }));
   await waitFor(() => expect(page.calls).toContain('POST /api/jira/boards/5/default'));
   await screen.findByText('Workflow for Core Ops');
-  expect(
-    [...document.querySelectorAll('.jira-project-keys li')].map((key) => key.textContent),
-  ).toEqual(['CORE', 'TEST', 'GEL']);
+  expect([...document.querySelectorAll('.jira-key')].map((key) => key.textContent)).toEqual([
+    'CORE',
+    'TEST',
+    'GEL',
+  ]);
 });
 
 it('says in a toast when the boards fail to refresh', async () => {

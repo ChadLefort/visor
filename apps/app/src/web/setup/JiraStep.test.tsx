@@ -40,6 +40,11 @@ const open = async (backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setup
 
 const current = () => document.querySelector('.setup-jira-parts [aria-current]')?.textContent;
 
+const keys = () =>
+  [...document.querySelectorAll('.jira-key-projects .jira-key')].map((key) => key.textContent);
+
+const INTAKE = /Start assigned Jira tickets automatically/;
+
 const card = (status: string) =>
   [...document.querySelectorAll<HTMLElement>('.jira-status-card')].find(
     (each) => each.querySelector('.jira-status-name')?.textContent === status,
@@ -74,21 +79,59 @@ test('connects, picks a board, reviews the guessed mapping and saves it', async 
   await waitFor(() => expect(laneOf('Selected for Development')).toBe('building'));
 
   await setup.next();
-  await waitFor(() => expect(current()).toBe('4Ready'));
+  await waitFor(() => expect(current()).toBe('4Projects'));
+  // A key with no project yet doesn't hold up Continue.
+  expect(keys()).toEqual(['GEL']);
+  expect(screen.getByRole('button', { name: 'Continue' }).hasAttribute('disabled')).toBe(false);
+
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('5Ready'));
   expect(document.querySelector('.setup-jira-ready')?.textContent).toContain(
-    'Jira intake starts your tickets from Selected for Development or In Progress',
+    'Your assigned tickets in Selected for Development or In Progress wait in the sidebar, ready to start',
   );
   expect(document.querySelector('.setup-jira-ready')?.textContent).toContain(
     'GEL keys in branches and pull request titles link their tickets',
   );
 
+  const intake = screen.getByRole<HTMLInputElement>('switch', { name: INTAKE });
+
+  expect(intake.checked).toBe(false);
+  expect(intake.closest('label')?.textContent).toContain(
+    'New tickets assigned to you in Selected for Development or In Progress start on their own',
+  );
+  await setup.user.click(intake);
+
   await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
 
-  const saved = (await setup.settings.snapshot()).settings.jiraBoard;
+  const saved = (await setup.settings.snapshot()).settings;
 
-  expect(saved.name).toBe('Gel Kanban');
-  expect(saved.stages['10021']).toBe('building');
+  expect(saved.jiraBoard.name).toBe('Gel Kanban');
+  expect(saved.jiraBoard.stages['10021']).toBe('building');
+  expect(saved.jiraEnabled).toBe(true);
+});
+
+test('without a Building column, Ready offers no automatic start', async () => {
+  const setup = await open();
+
+  await setup.next();
+  await setup.user.click(await screen.findByRole('radio', { name: /Gel Kanban/ }));
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('3Mapping'));
+  await moveTo(setup, 'In Progress', /^In review/);
+  await waitFor(() => expect(laneOf('In Progress')).toBe('review'));
+  await setup.next();
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('5Ready'));
+
+  expect(document.querySelector('.setup-jira-ready')?.textContent).toContain(
+    'No column is Building yet',
+  );
+  expect(screen.queryByRole('switch', { name: INTAKE })).toBeNull();
+
+  await setup.next();
+  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
+  expect((await setup.settings.snapshot()).settings.jiraEnabled).toBe(false);
 });
 
 test('a guess from the Jira category alone is flagged not sure', async () => {
@@ -117,13 +160,13 @@ test('without a connection, Continue goes on past Jira, as Skip does', async () 
 
   await screen.findByText('Jira is not connected');
   await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
   expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
 
   await setup.user.click(screen.getByRole('button', { name: /Jira/ }));
   await waitFor(() => expect(setup.title()).toBe('Connect Jira'));
   await setup.user.click(screen.getByRole('button', { name: 'Skip Jira' }));
-  await waitFor(() => expect(setup.title()).toBe('Install skills'));
+  await waitFor(() => expect(setup.title()).toBe('Connect GitHub'));
 });
 
 test('a Jira with no boards says so on the Board part', async () => {

@@ -79,6 +79,11 @@ type Admission = {
   summary: string;
   description: string;
   sourceRepo?: string;
+  /**
+   * Every project a Jira ticket's key links, `sourceRepo` first, when there's more than one. Its
+   * agent hears them and may move the ticket to another before its worktree exists.
+   */
+  projectChoices?: string[];
   images?: ImageAttachment[];
   sendNote?: SendNote;
   workspaceMode?: Ticket['workspaceMode'];
@@ -299,6 +304,7 @@ const instruct = async (
 
 const admissionFields = ({
   sourceRepo,
+  projectChoices: _projectChoices,
   images: _images,
   agent: _agent,
   sendNote: _sendNote,
@@ -401,9 +407,7 @@ const admit = async (
   if (requiresRepository(input) && !input.sourceRepo)
     throw new WorkflowControlError(
       'unavailable',
-      input.source === 'jira'
-        ? 'Choose the project Jira tickets start in, in Settings, before starting a ticket.'
-        : 'Choose a project before starting a coding task.',
+      'Choose a project before starting a coding task.',
     );
 
   const first = firstStage(workflow).id;

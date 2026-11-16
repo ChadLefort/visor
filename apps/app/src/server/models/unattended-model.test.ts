@@ -59,7 +59,11 @@ const openApp = async (
   models.setProvider(faux.provider);
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), jiraWorkspace: folder, database: join(folder, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [folder] },
+      database: join(folder, 'state.sqlite'),
+    },
     storage: new MemoryStorage(),
     modelOptions: {
       createRuntime: async () =>

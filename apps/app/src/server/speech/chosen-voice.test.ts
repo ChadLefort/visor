@@ -17,7 +17,12 @@ afterEach(async () => {
 
 test('Visor speaks as GLaDOS until the owner picks HAL 9000, and every device sees the choice', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-voice-choice-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,

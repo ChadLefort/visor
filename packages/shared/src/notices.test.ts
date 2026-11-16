@@ -10,7 +10,7 @@ const dashboard = (...tickets: Ticket[]): Dashboard => ({
   archivedTickets: 0,
   doneTodos: 0,
   jira: { enabled: false, baseline: false },
-  capabilities: { worktrees: false, chrome: false },
+  capabilities: { chrome: false },
 });
 
 const coding: Ticket = {

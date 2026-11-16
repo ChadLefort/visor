@@ -635,6 +635,62 @@ test.describe('ports on a phone', () => {
   });
 });
 
+// Each key's center and left edge, and its project chips' row beside it.
+const keyRows = (page: Page) =>
+  page.locator('.jira-key-projects > li').evaluateAll((rows) =>
+    rows.map((row) => {
+      const key = row.querySelector('.jira-key')?.getBoundingClientRect();
+      const chips = row.querySelector('[role="group"]')?.getBoundingClientRect();
+
+      return {
+        key: key && { left: key.left, center: key.top + key.height / 2 },
+        chips: chips && { left: chips.left, center: chips.top + chips.height / 2 },
+      };
+    }),
+  );
+
+test("Jira keys line up in a column beside their projects, and a key's menu links another", async ({
+  page,
+  openFixture,
+}) => {
+  const jira = jiraBackend({
+    jiraBoard: DEMO_JIRA_BOARD,
+    jiraProjects: { TEST: ['/workspace/pi'] },
+  });
+
+  await openSettings(page, openFixture, '/settings/jira', jira.handleRequest);
+
+  const test = page.getByRole('group', { name: 'TEST projects' });
+
+  await expect(test.getByRole('button', { name: 'Remove link to Visor project' })).toBeVisible();
+
+  const rows = await keyRows(page);
+  const [first] = rows;
+
+  expect(rows).toHaveLength(3);
+
+  for (const { key, chips } of rows) {
+    expect(key?.left).toBe(first?.key?.left);
+    expect(chips?.left).toBe(first?.chips?.left);
+    expect(Math.abs((key?.center ?? 0) - (chips?.center ?? 0))).toBeLessThanOrEqual(0.5);
+  }
+
+  const gel = page.getByRole('group', { name: 'GEL projects' });
+
+  await gel.getByRole('button', { name: 'Link a project to GEL' }).click();
+  await page.getByRole('menuitem', { name: 'Visor project' }).click();
+  await expect(gel.getByRole('button', { name: 'Remove link to Visor project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+
+  // On a phone each key heads its own chips, which start where it does.
+  await page.setViewportSize({ width: 390, height: 900 });
+
+  for (const { key, chips } of await keyRows(page)) {
+    expect(chips?.left).toBe(key?.left);
+    expect(chips?.center).toBeGreaterThan(key?.center ?? Infinity);
+  }
+});
+
 const LONG_BOARD =
   'Platform reliability, incident follow-up and on-call handover board for every team across the whole quarter';
 

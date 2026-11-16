@@ -345,7 +345,7 @@ const expectReopenedSettings = async (config: ApplicationConfig, modelOptions: M
 
 const expectWithoutWorkspace = async (config: ApplicationConfig, modelOptions: ModelOptions) => {
   const withoutWorkspace = await openApplication({
-    config: { ...config, jiraWorkspace: undefined },
+    config: { ...config, jiraProjects: undefined },
     modelOptions,
   });
 

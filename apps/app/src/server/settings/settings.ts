@@ -1,6 +1,12 @@
 import { join, resolve } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import {
+  DEFAULT_JIRA_BOARD,
+  type JiraBoard,
+  JiraBoardSchema,
+  linkedProjectKeys,
+} from '@visor/shared/jira-panel';
 import { isLoopbackHost } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import {
@@ -31,8 +37,7 @@ export const parseSettings = (input: unknown): SettingsValues => {
     Object.entries(input).filter(([, value]) => value !== undefined),
   );
 
-  for (const key of ['jiraWorkspace', 'worktreeRoot', 'instanceName'])
-    if (provided[key] === '') delete provided[key];
+  if (provided.instanceName === '') delete provided.instanceName;
 
   if (!Object.hasOwn(provided, 'origin')) {
     if (typeof provided.host === 'string' && !isLoopbackHost(provided.host)) {
@@ -64,8 +69,6 @@ export const parseSettings = (input: unknown): SettingsValues => {
     ...values,
     skillsRoot: resolve(values.skillsRoot),
     agentsRoot: resolve(values.agentsRoot),
-    ...(values.jiraWorkspace ? { jiraWorkspace: resolve(values.jiraWorkspace) } : {}),
-    ...(values.worktreeRoot ? { worktreeRoot: resolve(values.worktreeRoot) } : {}),
   };
 };
 
@@ -82,12 +85,43 @@ export const retiredProjectsFolder = (input: unknown) =>
     ? resolve(input.projectsFolder)
     : undefined;
 
+// The boards a stored profile links keys from, the default one when its own gives way.
+const storedBoards = (values: Record<string, unknown>) =>
+  [
+    values.jiraBoard ?? DEFAULT_JIRA_BOARD,
+    ...(Array.isArray(values.jiraBoards) ? values.jiraBoards : []),
+  ].flatMap((board): JiraBoard[] => {
+    const parsed = JiraBoardSchema.safeParse(board);
+
+    return parsed.success ? [parsed.data] : [];
+  });
+
+/**
+ * One project every Jira ticket started in, from before each project key chose its own. The keys
+ * linked then keep starting there.
+ */
+const retiredJiraWorkspace = (values: Record<string, unknown>) => {
+  const { jiraWorkspace } = values;
+
+  delete values.jiraWorkspace;
+
+  if (typeof jiraWorkspace !== 'string' || !jiraWorkspace.startsWith('/') || values.jiraProjects)
+    return;
+
+  const keys = linkedProjectKeys(storedBoards(values));
+
+  if (keys.length)
+    values.jiraProjects = Object.fromEntries(keys.map((key) => [key, [resolve(jiraWorkspace)]]));
+};
+
 export const readStoredSettings = (input: unknown) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return parseSettings(input);
 
   const values: Record<string, unknown> = { ...input };
 
   delete values.projectsFolder;
+  // Each project's worktrees go beside it now, unless it names a folder of its own.
+  delete values.worktreeRoot;
 
   if (Array.isArray(values.sidebarOrder))
     values.sidebarOrder = values.sidebarOrder.filter(isRailEntry);
@@ -116,6 +150,8 @@ export const readStoredSettings = (input: unknown) => {
 
   if (typeof workflow === 'object' && workflow !== null && !('stages' in workflow))
     delete values.workflow;
+
+  retiredJiraWorkspace(values);
 
   return parseSettings(values);
 };

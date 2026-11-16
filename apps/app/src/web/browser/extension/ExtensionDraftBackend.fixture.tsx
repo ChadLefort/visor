@@ -34,7 +34,7 @@ const createBackend = (origin: string) =>
       archivedCount: 0,
       archivedTickets: 0,
       doneTodos: 0,
-      capabilities: { worktrees: false, chrome: false },
+      capabilities: { chrome: false },
     }),
     link: {
       view: () => ({ linked: false }),

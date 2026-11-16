@@ -156,7 +156,11 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
     }),
   );
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,

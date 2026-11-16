@@ -31,11 +31,7 @@ const openPiForkActions = async ({ config, options, harness, root }: PiForkDepen
     root:
       options.piForkRoot ??
       join(homeDirectory(), '.local', 'share', 'visor', 'pi-sessions', profileId),
-    forbiddenRoots: [
-      process.cwd(),
-      // A folder that does not exist cannot contain the fork storage.
-      ...[config.jiraWorkspace, config.worktreeRoot].filter(isFolder),
-    ],
+    forbiddenRoots: [process.cwd()],
   });
 
   const actions = createPiForkActions({

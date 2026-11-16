@@ -44,7 +44,11 @@ const openRepository = async () => {
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   return { root, config };
 };

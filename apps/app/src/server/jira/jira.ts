@@ -17,12 +17,15 @@ import { abortTask } from '@/server/runtime/harness';
 import { BoardDoc } from '@/server/workflow/documents';
 
 import { rememberJiraSource } from './source-links';
+import { NoTicketProject } from './ticket-projects';
 
 type JiraWatch = {
   baseline: boolean;
   seen: string[];
   lastPoll?: string;
   error?: string;
+  /** Why a ticket the last poll saw waits to start, though the poll read Jira. */
+  waiting?: string;
   candidates?: { key: string; summary: string }[];
   /** The watcher task, while Jira intake is on. */
   task?: string;
@@ -218,6 +221,32 @@ type WatchState = { phase: 'poll'; at: number };
 
 type WatchRuntime = TaskRuntime<Record<string, never>, WatchState, string, object>;
 
+/**
+ * Starts the issues new since the last poll. One whose Jira project links no project yet waits,
+ * unseen, to start once one is linked, and the issues after it start anyway.
+ */
+const startNew = async (
+  issues: CreateTicket[],
+  seen: readonly string[],
+  intake: (input: CreateTicket) => Promise<unknown>,
+) => {
+  const waiting: { key: string; message: string }[] = [];
+
+  for (const issue of issues) {
+    if (seen.includes(issue.key) || !startsOnItsOwn(issue)) continue;
+
+    try {
+      await intake(issue);
+    } catch (error) {
+      if (!(error instanceof NoTicketProject)) throw error;
+
+      waiting.push({ key: issue.key, message: error.message });
+    }
+  }
+
+  return waiting;
+};
+
 const pollJira = async (
   runtime: WatchRuntime,
   context: Context,
@@ -234,21 +263,22 @@ const pollJira = async (
       'Jira result reached the CLI page limit; narrow the query before enabling intake.',
     );
 
-  if (previous?.baseline) {
-    const seen = new Set(previous.seen);
-
-    for (const issue of issues) {
-      if (!seen.has(issue.key) && startsOnItsOwn(issue)) await intake(issue);
-    }
-  }
+  const waiting = previous?.baseline ? await startNew(issues, previous.seen, intake) : [];
 
   await runtime.commit(async (tx) => {
     const watch = await tx.doc(JiraDoc, runtime.conversationId);
+    const [first] = waiting;
 
     delete watch.error;
+
+    if (first) watch.waiting = first.message;
+    else delete watch.waiting;
+
     Object.assign(watch, {
       baseline: true,
-      seen: issues.map((issue) => issue.key),
+      seen: issues
+        .map((issue) => issue.key)
+        .filter((key) => !waiting.some((wait) => wait.key === key)),
       candidates: issues.map(({ key, summary }) => ({ key, summary })),
       lastPoll: new Date().toISOString(),
     });

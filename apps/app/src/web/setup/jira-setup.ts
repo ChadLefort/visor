@@ -4,11 +4,12 @@ import { useState } from 'react';
 
 import { useBoardList, useDefaultBoard, useJiraConnection } from '@/web/jira/board-queries';
 
-export const JIRA_PARTS = ['Connect', 'Board', 'Mapping', 'Ready'] as const;
+export const JIRA_PARTS = ['Connect', 'Board', 'Mapping', 'Projects', 'Ready'] as const;
 
 /**
- * Setup's Jira step in four parts: the connection, a board, its guessed mapping, and what Visor
- * does with it. Without a connection, Continue goes on past Jira, as Skip does.
+ * Setup's Jira step in five parts: the connection, a board, its guessed mapping, the projects its
+ * tickets work in, and what Visor does with it. Without a connection, Continue goes on past Jira,
+ * as Skip does.
  */
 export const useJiraSetup = (
   defaultBoard: number | undefined,

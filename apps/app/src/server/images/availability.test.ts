@@ -60,7 +60,7 @@ test('a real conversation is only offered the tool once this machine has an imag
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
   };
 

@@ -4,7 +4,7 @@ import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
 import { viewById } from '@visor/shared/views';
 import { carriesItem, SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { useCommands } from '@visor/ui/commands/registry';
-import { RotateCw, SquareTerminal } from 'lucide-react';
+import { RotateCcw, RotateCw, SquareTerminal } from 'lucide-react';
 import { useState } from 'react';
 
 import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
@@ -24,6 +24,8 @@ import {
   useTerminalLayout,
   useZenMode,
 } from '@/web/router/workspace-state';
+import { useRerunSetup } from '@/web/settings/rerun-setup';
+import { useSettings } from '@/web/settings/useSettings';
 import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
 import { useThemeSync } from '@/web/themes/apply';
@@ -51,6 +53,8 @@ const useWorkspaceCommands = ({
   useSidebarCommand(sidebar, zen ? () => setTicketsOpen(!ticketsOpen) : undefined);
 
   const restart = useDesktopRestart();
+  const settings = useSettings().data;
+  const rerun = useRerunSetup();
 
   useCommands([
     {
@@ -62,6 +66,17 @@ const useWorkspaceCommands = ({
     },
     ...(restart
       ? [{ id: 'restart-backend', label: 'Restart backend', icon: RotateCw, run: () => restart() }]
+      : []),
+    // Here rather than in the palette, which closes before the save lands and setup opens.
+    ...(settings
+      ? [
+          {
+            id: 'rerun-setup',
+            label: 'Run setup again',
+            icon: RotateCcw,
+            run: () => rerun.start(settings),
+          },
+        ]
       : []),
   ]);
 };

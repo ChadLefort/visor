@@ -62,7 +62,13 @@ const FINISHED_AGENTS = {
 
 test('tidy_up clears done checklist items and finished subagents, and keeps the open ones', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-tidy-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
+
   const { options, faux } = createFixtureModels();
   const results: string[] = [];
 

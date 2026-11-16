@@ -42,7 +42,13 @@ const suggest = (replies: string[]) =>
 
 const openApp = async (respond: (transcript: TranscriptContext) => ReturnType<typeof suggest>) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-suggest-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
+
   const { options, faux } = createFixtureModels();
   const storage = new MemoryStorage();
 

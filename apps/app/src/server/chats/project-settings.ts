@@ -1,27 +1,29 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 
-import { checkOwnerTarget, type FolderRules } from '@/server/folders/owner-folders';
+const linkedPaths = (settings: SettingsValues) =>
+  new Set(Object.values(settings.jiraProjects ?? {}).flat());
 
 /**
- * What a settings save may change about projects: Jira tickets start only in a project, and the
- * default worktree folder follows the rules a project's own one does. Values a save leaves as they
- * were aren't checked again, so an unrelated save still goes through.
+ * What a settings save may change about projects: Jira tickets start only in projects. A path
+ * already linked isn't checked again, so an unrelated save still goes through after its project
+ * is removed.
  */
 export const checkProjectSettings =
-  (projects: () => Promise<string[]>, folderRules: () => FolderRules) =>
+  (projects: () => Promise<string[]>) =>
   async (next: SettingsValues, current: SettingsValues): Promise<SettingsValues> => {
-    if (
-      next.jiraWorkspace &&
-      next.jiraWorkspace !== current.jiraWorkspace &&
-      !(await projects()).includes(next.jiraWorkspace)
-    )
+    const before = linkedPaths(current);
+    const added = [...linkedPaths(next)].filter((path) => !before.has(path));
+
+    if (!added.length) return next;
+
+    const known = await projects();
+
+    if (added.some((path) => !known.includes(path)))
       throw new WorkflowControlError(
         'invalid-request',
-        'Choose one of your projects for Jira tickets to start in.',
+        'Link only your projects to Jira project keys.',
       );
 
-    if (!next.worktreeRoot || next.worktreeRoot === current.worktreeRoot) return next;
-
-    return { ...next, worktreeRoot: await checkOwnerTarget(next.worktreeRoot, folderRules()) };
+    return next;
   };

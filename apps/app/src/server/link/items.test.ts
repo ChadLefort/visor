@@ -29,7 +29,7 @@ test('a chat asking the owner goes to linked instances with its question', () =>
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([
@@ -57,7 +57,7 @@ test("only a chat outside every project and sandbox says another instance's fram
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect(items.map(({ key, readable }) => [key, readable])).toEqual([
@@ -85,7 +85,7 @@ test('a chat another instance asked for shows there only while it works, never a
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect(items.map(({ key }) => key)).toEqual(['chat-working']);
@@ -105,7 +105,7 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([
@@ -137,7 +137,7 @@ test('a reply that reached the owner where they asked goes to linked instances o
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect(LinkedItemsSchema.parse({ items }).items).toEqual([

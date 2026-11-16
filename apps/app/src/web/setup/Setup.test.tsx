@@ -226,7 +226,7 @@ test('skills setup offers are checked, and continuing installs them', async () =
   expect((await choice('gh-stack')).checked).toBe(true);
 
   await user.click(next());
-  await waitFor(() => expect(title()).toBe('Where you work'));
+  await waitFor(() => expect(title()).toBe('How tasks run'));
   expect(installs).toEqual([['gh-stack', 'visor-cli']]);
 });
 
@@ -237,7 +237,7 @@ test('an unchecked skill is saved as declined and not installed', async () => {
   expect((await choice('visor-cli')).checked).toBe(false);
 
   await user.click(next());
-  await waitFor(() => expect(title()).toBe('Where you work'));
+  await waitFor(() => expect(title()).toBe('How tasks run'));
   expect(writes.at(-1)).toMatchObject({ settings: { declinedSkills: ['visor-cli'] } });
   expect(installs).toEqual([['gh-stack']]);
 });

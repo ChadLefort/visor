@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { defaultWorktreeFolder } from '@visor/shared/projects';
 
 import type { Application } from '@/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
@@ -109,9 +110,8 @@ const isFolder = (path: string) =>
 const openApp = async (parent: string, cli: ManagedCli) => {
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: parent,
+    jiraProjects: { PROJ: [parent] },
     database: join(parent, 'profile', 'state.sqlite'),
-    worktreeRoot: join(parent, 'worktrees'),
   };
 
   const app = await openFixtureApplication({
@@ -162,7 +162,7 @@ const openApp = async (parent: string, cli: ManagedCli) => {
 test('a branch another listed item has checked out is refused until that item is removed', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-holder-'));
   const site = await repository('site', parent);
-  const folder = join(parent, 'worktrees', 'PROJ-1-fix-header');
+  const folder = join(defaultWorktreeFolder(site), 'PROJ-1-fix-header');
   const { cli, calls } = fakeCli();
   const { app, config, ticket } = await openApp(parent, cli);
 
@@ -324,7 +324,7 @@ const modeFixture = async (mode: 'host' | 'container') => {
   const starts: Parameters<ManagedCli['start']>[0][] = [];
   const { app, config, ticket } = await openApp(parent, cli);
   const owner = await ticket('PROJ-1', undefined, mode);
-  const folder = join(config.worktreeRoot!, 'change');
+  const folder = join(defaultWorktreeFolder(site), 'change');
 
   const workspaces = createWorkspaces({
     config,
@@ -462,7 +462,7 @@ test('closing during container preparation waits, and a failed one removes what 
   const owner = await ticket('PROJ-1');
   const entered = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();
-  const folder = join(config.worktreeRoot!, 'change');
+  const folder = join(defaultWorktreeFolder(site), 'change');
 
   await app.harness.commit(async (tx) => {
     (await requireItem(tx, owner)).workspaceRuntime = 'container';
@@ -523,8 +523,8 @@ test.each([false, true])(
     const { cli, calls } = fakeCli();
     const { app, config, ticket } = await openApp(parent, cli);
     const owner = await ticket('PROJ-1', undefined, 'container');
-    const first = join(config.worktreeRoot!, 'first');
-    const second = join(config.worktreeRoot!, 'second');
+    const first = join(defaultWorktreeFolder(site), 'first');
+    const second = join(defaultWorktreeFolder(site), 'second');
 
     const workspaces = createWorkspaces({
       config,

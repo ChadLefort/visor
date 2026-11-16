@@ -29,7 +29,12 @@ for (const [when, cut] of [
 ] as const) {
   test(`the heartbeat comes back when its task is cut off ${when} a restart`, async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-heartbeat-'));
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const open = () =>
       openFixtureApplication({ config, modelOptions: createFixtureModels().options });

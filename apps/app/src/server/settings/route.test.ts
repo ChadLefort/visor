@@ -70,8 +70,6 @@ it('clears existing optional overrides through empty strings in settings request
     revision: initial.revision,
     settings: {
       ...initial.settings,
-      jiraWorkspace: '/fixture/jira',
-      worktreeRoot: '/fixture/worktrees',
       instanceName: 'Fixture Visor',
     },
   });
@@ -88,7 +86,7 @@ it('clears existing optional overrides through empty strings in settings request
     }),
   );
 
-  for (const key of ['jiraWorkspace', 'worktreeRoot', 'instanceName'] as const) {
+  for (const key of ['instanceName'] as const) {
     expect(saved.settings[key]).toBeTruthy();
 
     const response = await app.request('/api/settings', {

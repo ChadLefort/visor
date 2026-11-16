@@ -1,3 +1,5 @@
+import { linkedProjectKeys } from '@visor/shared/jira-panel';
+
 import {
   folderRepositories,
   isRepository,
@@ -37,11 +39,29 @@ const detectedJiraRepository = async (
   }
 };
 
+// The repositories outside the folder that Jira keys start in, which become projects too.
+const linkedOutside = async (linked: readonly string[], found: readonly string[]) => {
+  const outside = linked.filter((path) => !found.includes(path));
+  const repositories = await Promise.all(outside.map(isRepository));
+
+  return outside.filter((_, index) => repositories[index]);
+};
+
+// Each key keeps only the projects that were kept, and a key left with none is dropped.
+const keptLinks = (links: Record<string, string[]>, kept: readonly string[]) =>
+  Object.fromEntries(
+    Object.entries(links).flatMap(([key, paths]) => {
+      const left = paths.filter((path) => kept.includes(path));
+
+      return left.length ? [[key, left]] : [];
+    }),
+  );
+
 /**
  * A profile from before projects found its repositories in one Projects folder. Once, at startup,
- * those repositories, worktree checkouts among them as that list had them, and the one Jira tickets
- * start in become projects, unless the folder rules refuse one. The Jira choice is kept only once
- * its repository is a project, and the settings are saved without the folder.
+ * those repositories, worktree checkouts among them as that list had them, and the ones Jira keys
+ * start in become projects, unless the folder rules refuse one. A key keeps only the repositories
+ * that became projects, and the settings are saved without the folder.
  */
 export const carryOverProjectsFolder = async (
   settings: Pick<SettingsRepository, 'read' | 'update' | 'retiredProjectsFolder'>,
@@ -55,15 +75,28 @@ export const carryOverProjectsFolder = async (
 
   const { revision, settings: values } = await settings.read();
   const found = (await folderRepositories(folder, { worktrees: true })).map(({ path }) => path);
-  const chosen = values.jiraWorkspace;
-  const jiraProject = chosen && !found.includes(chosen) && (await isRepository(chosen));
-  const kept = await projects.includeProjects(jiraProject ? [...found, chosen] : found);
-  const jira = chosen ?? (await detectedJiraRepository(kept, providerOf, lookFor));
-  const { jiraWorkspace: _unchecked, ...rest } = values;
+  const linked = [...new Set(Object.values(values.jiraProjects ?? {}).flat())];
+  const kept = await projects.includeProjects([...found, ...(await linkedOutside(linked, found))]);
 
-  // A choice that didn't become a project is dropped, so Settings asks for one.
+  const detected = linked.length
+    ? undefined
+    : await detectedJiraRepository(kept, providerOf, lookFor);
+
+  const links = detected
+    ? Object.fromEntries(
+        linkedProjectKeys([values.jiraBoard, ...(values.jiraBoards ?? [])]).map((key) => [
+          key,
+          [detected],
+        ]),
+      )
+    : (values.jiraProjects ?? {});
+
+  const jiraProjects = keptLinks(links, kept);
+  const { jiraProjects: _unchecked, ...rest } = values;
+
+  // Keys whose repositories didn't become projects are dropped, so Settings asks for them.
   await settings.update({
     revision,
-    settings: { ...rest, ...(jira && kept.includes(jira) ? { jiraWorkspace: jira } : {}) },
+    settings: { ...rest, ...(Object.keys(jiraProjects).length ? { jiraProjects } : {}) },
   });
 };

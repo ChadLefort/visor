@@ -76,7 +76,7 @@ test('an old acknowledgment cannot clear a newer cached answer or another conver
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   expect(

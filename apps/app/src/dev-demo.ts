@@ -238,8 +238,13 @@ try {
       jiraBoard: DEMO_JIRA_BOARD,
       workflowDefaultMode: 'manual',
       // A fresh demo has no projects yet, so Jira tickets have nowhere to start.
-      ...(fresh ? {} : { jiraWorkspace: repository }),
-      worktreeRoot: join(home, 'worktrees'),
+      ...(fresh
+        ? {}
+        : {
+            jiraProjects: Object.fromEntries(
+              DEMO_JIRA_BOARD.projectKeys.map((key) => [key, [repository]]),
+            ),
+          }),
       chromeEndpoint: chrome?.endpoint,
       ...(fresh ? { setupComplete: false } : {}),
     },

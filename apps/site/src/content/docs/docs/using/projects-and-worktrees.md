@@ -17,7 +17,7 @@ If the folder isn't a Git repository, Visor refuses it with "~/notes isn't a Git
 
 A project follows the same rules as a chat's folder, so no task works where settings, secrets or Visor's own data live. Visor refuses your home folder, a hidden folder or `~/Library`, a system folder like `/etc`, Visor's own data folder and any folder that holds it, such as a dotfiles repository at `~/.config`. Visor refuses a link to one of those too, and keeps a project by its real path.
 
-Visor doesn't remove a project added before these rules, like a Jira repository in a hidden folder, because removing a project removes its chats. Each start, Visor checks your projects and their worktree folders against the rules. One it refuses stays listed in **Settings, Projects** under **Not used**, with the reason and a remove button. No chat, ticket, Board task, cron or the Code view works in it until you remove it. If Visor refuses a project's own worktree folder, it ignores it and puts that project's worktrees in the default folder. The project's row says why.
+Visor doesn't remove a project added before these rules, like a Jira repository in a hidden folder, because removing a project removes its chats. Each start, Visor checks your projects and their worktree folders against the rules. One it refuses stays listed in **Settings, Projects** under **Not used**, with the reason and a remove button. No chat, ticket, Board task, cron or the Code view works in it until you remove it. If Visor refuses a project's own worktree folder, it ignores it and puts that project's worktrees beside the project instead. The project's row says why.
 
 ### Add repositories from a folder
 
@@ -27,7 +27,7 @@ Nothing stays tied to that folder afterwards. A repository you clone there later
 
 ### From a Projects folder
 
-Before projects could come from anywhere, Visor found repositories in one **Projects folder**. On the first start after updating, every repository directly inside it becomes a project, worktree checkouts there included, along with the one Jira tickets start in. Visor leaves out a folder the rules above refuse, and if that's the Jira one, **Jira tickets start in** asks you to choose again. After that Visor forgets the Projects folder, so a project you remove stays removed.
+Before projects could come from anywhere, Visor found repositories in one **Projects folder**. On the first start after updating, every repository directly inside it becomes a project, worktree checkouts there included, along with the ones Jira keys start in. Visor leaves out a folder the rules above refuse, and a Jira key linked only to that folder waits until you link another in **Settings, Jira**. After that Visor forgets the Projects folder, so a project you remove stays removed.
 
 ## Project appearance
 
@@ -35,7 +35,7 @@ Choose **Edit project** from the project's ellipsis or context menu. The page ha
 
 Colors use the theme palette. The automatic icon is the project's own favicon when Visor finds one in the repository, preferring the root over nested app and package folders. Missing, unsafe, oversized or SVG-only icons fall back to the folder icon. You can choose Folder, Code, Globe, Terminal or Book instead.
 
-The page also has a **Worktree folder**, where this project's worktrees go instead of the default one. Leave it empty to use the default.
+The page also has a **Worktree folder**, where this project's worktrees go instead of beside it. Leave it empty to keep them beside the project.
 
 Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A new display name never renames the repository folder or changes its Git identity, chats or pins.
 
@@ -53,13 +53,11 @@ A Board task without a project works read-only, outside your projects, and ends 
 
 ## Where worktrees go
 
-Set the default **Worktree folder** in **Settings, Projects**. Each worktree goes in it, named for its branch, like `~/worktrees/PROJ-123-fix-login`. If that name is taken by another repository or branch, Visor adds `-2`, `-3` and so on.
+Each project's worktrees go in a folder beside it, named for the project, as the `visor` CLI puts them. For `~/development/site` that's `~/development/site.worktrees`, and each worktree in it is named for its branch, like `~/development/site.worktrees/PROJ-123-fix-login`. If that name is taken by another repository or branch, Visor adds `-2`, `-3` and so on.
 
-A project can keep its worktrees somewhere else. Set its own **Worktree folder** under **Edit project**. Its worktrees go there, and every other project's in the default.
+A project can keep its worktrees somewhere else. Set its own **Worktree folder** under **Edit project**. That folder follows the project rules above, so it can't be a hidden folder, your home folder or Visor's own data. It needn't exist yet.
 
-Both worktree folders follow the project rules above, so neither can be a hidden folder, your home folder or Visor's own data. They needn't exist yet.
-
-Without either folder, preparing fails with "Set a worktree folder in Settings before preparing."
+A worktree made before each project had a folder of its own stays where it is and keeps working.
 
 Two items can't share a branch's worktree. If another conversation already has it, preparing stops and names that conversation and the branch: "<conversation> already has <branch> checked out in its worktree. Pick another branch, or remove <conversation> first."
 

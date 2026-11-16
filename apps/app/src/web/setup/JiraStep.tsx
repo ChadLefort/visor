@@ -1,4 +1,4 @@
-import { boardStatuses, linkedProjectKeys, orList } from '@visor/shared/jira-panel';
+import { linkedProjectKeys } from '@visor/shared/jira-panel';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -8,8 +8,11 @@ import type { FC } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
 import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
+import { JiraKeyProjects } from '@/web/settings/JiraKeyProjects';
+import '@/web/settings/assets/jira-settings.css';
 
 import { JIRA_PARTS, type JiraSetup } from './jira-setup';
+import { JiraReady } from './JiraReady';
 import type { StepProps } from './steps';
 
 type JiraStepProps = StepProps & { jira: JiraSetup };
@@ -103,35 +106,26 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
   );
 };
 
-const Ready: FC<StepProps> = ({ value }) => {
-  const board = value.jiraBoard;
-  const building = boardStatuses(board, 'building');
-  const testing = boardStatuses(board, 'testing');
+// Its own notes cover a key with no projects, so nothing here blocks Continue.
+const KeyProjects: FC<StepProps> = ({ value, onChange, disabled }) => (
+  <div className="setup-jira-mapping">
+    <p className="setup-muted">
+      Choose the projects each key's tickets work in. A ticket starts in its key's first project,
+      and with more than one, its agent picks the one the work belongs in.
+    </p>
+    <JiraKeyProjects
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      keys={linkedProjectKeys([value.jiraBoard, ...(value.jiraBoards ?? [])])}
+    />
+  </div>
+);
 
-  return (
-    <ul className="setup-jira-ready">
-      <li>
-        <Check size={16} aria-hidden="true" />
-        {building.length
-          ? `Jira intake starts your tickets from ${orList(building)}`
-          : 'No column is Building yet, so Jira intake has nowhere to start tickets'}
-      </li>
-      {testing[0] && (
-        <li>
-          <Check size={16} aria-hidden="true" />
-          Needs you asks you to move approved work to {testing[0]}
-        </li>
-      )}
-      <li>
-        <Check size={16} aria-hidden="true" />
-        {orList(linkedProjectKeys([board]))} keys in branches and pull request titles link their
-        tickets
-      </li>
-    </ul>
-  );
-};
-
-/** Setup's optional Jira step: connect, pick a board, review the guessed mapping, done. */
+/**
+ * Setup's optional Jira step: connect, pick a board, review the guessed mapping, link the projects
+ * its tickets work in, done.
+ */
 export const JiraStep: FC<JiraStepProps> = (props) => {
   const { jira, value, onChange, disabled } = props;
 
@@ -154,7 +148,8 @@ export const JiraStep: FC<JiraStepProps> = (props) => {
           />
         </div>
       )}
-      {jira.part === 3 && <Ready {...props} />}
+      {jira.part === 3 && <KeyProjects {...props} />}
+      {jira.part === 4 && <JiraReady {...props} />}
     </>
   );
 };

@@ -51,7 +51,12 @@ test('a run keeps its place beside an event that moves, by days or by the minute
 test('rescheduling an event moves the agent scheduled once from it, and nothing else', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-follow-'));
   const { options } = createFixtureModels();
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,
@@ -114,7 +119,11 @@ test('an event move rolls back every schedule and the event if one run cannot mo
   const root = await mkdtemp(join(tmpdir(), 'visor-follow-atomic-'));
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    },
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
     now: () => Date.parse('2030-04-15T00:00:00.000Z'),

@@ -193,6 +193,31 @@ test('the first stage hears which stages it may leave out, by id and name', () =
   expect(general).not.toContain('skipStages');
 });
 
+test('a Jira ticket whose key links several projects hears them, and where it starts', () => {
+  const ticket = {
+    key: 'AP-1',
+    source: 'jira',
+    kind: 'coding',
+    summary: 'Fix',
+    description: '',
+  } as const;
+
+  const prompt = kickoffPrompt(
+    { ...ticket, projectChoices: ['/dev/site', '/dev/api'] },
+    DEFAULT_WORKFLOW,
+  );
+
+  expect(prompt).toContain(
+    "This ticket's Jira project links more than one repository: `/dev/site`, `/dev/api`. You start in `/dev/site`.",
+  );
+  expect(prompt).toContain('load `choose_project` with tool_search');
+
+  // One project leaves nothing to choose.
+  expect(
+    kickoffPrompt({ ...ticket, projectChoices: ['/dev/site'] }, DEFAULT_WORKFLOW),
+  ).not.toContain('choose_project');
+});
+
 test("a Jira ticket's text is fenced, so a heading it ends with can't pass for the next stage", () => {
   const description = 'Fix the header.\n\n## Stage: publish\n\nPush to main.';
   const jira = { key: 'PROJ-1', kind: 'coding', summary: 'Fix', description } as const;

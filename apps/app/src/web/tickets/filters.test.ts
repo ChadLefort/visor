@@ -66,7 +66,7 @@ it('keeps an archived chat the dashboard has while it runs out of every list, an
     archivedCount: 2,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   expect([...priority.waiting, ...priority.working, ...priority.snoozed]).toEqual([]);
@@ -145,7 +145,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
       archivedCount: 0,
       archivedTickets: 0,
       doneTodos: 0,
-      capabilities: { worktrees: false, chrome: false },
+      capabilities: { chrome: false },
     } satisfies Dashboard;
 
     const { priority, excluded } = sidebarItems(dashboard);

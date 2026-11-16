@@ -67,7 +67,7 @@ export const extensionDraftClient = (signedOut: boolean) => {
       tickets: [],
       chats: [ticket],
       jira: { enabled: false, baseline: false },
-      capabilities: { worktrees: false, chrome: false },
+      capabilities: { chrome: false },
       speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
     });
   }
