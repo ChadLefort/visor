@@ -91,3 +91,30 @@ test('the connection says what to set when there is no API token', async () => {
     error: 'Set JIRA_API_TOKEN to use the Jira view.',
   });
 });
+
+test('a description saved from its page reads back, and one Jira changed meanwhile is refused', async () => {
+  const app = routes();
+
+  const read = async () =>
+    (await (await get(app, '/jira/issues/GEL-77')).json()) as {
+      description: string;
+      descriptionEditable: boolean;
+    };
+
+  const save = (body: unknown) =>
+    get(app, '/jira/issues/GEL-77/description', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  const before = await read();
+
+  expect(before.descriptionEditable).toBe(true);
+  expect((await save({ body: 'Ship it **today**', base: before.description })).status).toBe(200);
+  expect((await read()).description).toBe('Ship it **today**');
+  expect((await save({ body: 'Mine', base: before.description })).status).toBe(409);
+  expect((await save({ body: 'x'.repeat(32_001), base: 'Ship it **today**' })).status).toBe(400);
+  // The demo keeps its issues in memory, so this one goes back as it was.
+  expect((await save({ body: before.description, base: 'Ship it **today**' })).status).toBe(200);
+});

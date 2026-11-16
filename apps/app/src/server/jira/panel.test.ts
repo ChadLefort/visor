@@ -246,6 +246,83 @@ test('an issue reads its description, people and comments as Markdown', async ()
   });
 });
 
+const described = (description: unknown, editable = true) => ({
+  ...issue('PROJ-8'),
+  fields: { ...issue('PROJ-8').fields, description },
+  ...(editable ? { editmeta: { fields: { description: { required: false } } } } : {}),
+});
+
+const words = (value: string) => ({
+  type: 'doc',
+  version: 1,
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }],
+});
+
+test('an issue says whether the owner can edit its description, and why not', async () => {
+  const image = {
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'a' } }] }],
+  };
+
+  const answers = [
+    described(words('Ship it')),
+    described(image),
+    described(words('Ship it'), false),
+  ];
+
+  const { calls, panel } = fake((path) =>
+    path === '/myself' ? user('me', 'Chad') : answers.shift(),
+  );
+
+  expect(await panel.issue('PROJ-8')).toMatchObject({ descriptionEditable: true });
+  expect((await panel.issue('PROJ-8')).descriptionLocked).toBe(
+    "Visor can't edit this description without losing its images and attachments.",
+  );
+  expect(await panel.issue('PROJ-8')).toMatchObject({ descriptionEditable: false });
+  expect(calls[0]?.path).toEndWith('&expand=editmeta');
+});
+
+test('a description saves as an Atlassian document only over the one the owner started from', async () => {
+  let current: unknown = described(words('Ship it'));
+  const { calls, panel } = fake((path) => (path.startsWith('/issue/PROJ-8?') ? current : {}));
+
+  await panel.describe('PROJ-8', { body: 'Ship it **today**', base: 'Ship it' });
+  expect(calls.map((call) => call.path)).toEqual([
+    '/issue/PROJ-8?fields=description&expand=editmeta',
+    '/issue/PROJ-8',
+  ]);
+  expect(calls[1]).toMatchObject({
+    method: 'PUT',
+    body: {
+      fields: {
+        description: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{}, { marks: [{ type: 'strong' }] }] }],
+        },
+      },
+    },
+  });
+
+  await panel.describe('PROJ-8', { body: '', base: 'Ship it' });
+  expect(calls.at(-1)?.body).toEqual({ fields: { description: null } });
+
+  const refusals: [unknown, string][] = [
+    [described(words('Changed in Jira')), 'The description changed in Jira since you started'],
+    [described({ ...words(''), content: [{ type: 'panel', content: [] }] }), 'losing its panels'],
+    [described(words('Ship it'), false), "Jira doesn't let you edit this description."],
+  ];
+
+  for (const [answer, reason] of refusals) {
+    current = answer;
+    calls.length = 0;
+    await expect(panel.describe('PROJ-8', { body: 'Mine', base: 'Ship it' })).rejects.toThrow(
+      reason,
+    );
+    expect(calls.map((call) => call.method)).toEqual([undefined]);
+  }
+});
+
 test('comments post an Atlassian document and users come from the issue', async () => {
   const { calls, panel } = fake((path) =>
     path.startsWith('/user/') ? [user('cave', 'Cave'), {}] : {},

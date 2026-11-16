@@ -16,6 +16,7 @@ export const scrollIssue: JiraIssueDetail = {
   updated: '2026-10-30T12:00:00Z',
   viewer: 'fixture',
   description,
+  descriptionEditable: false,
   labels: [],
   subtasks: [],
   comments: [],

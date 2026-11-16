@@ -59,3 +59,49 @@ test('links that are neither web addresses nor mentions keep only their text', (
     { type: 'paragraph', content: [{ type: 'text', text: 'run' }] },
   ]);
 });
+
+test('an address in angle brackets is a smart link, while a bare or named one stays a link', () => {
+  expect(
+    markdownToAdf('<https://example.com/a> https://example.com/b [c](https://example.com/c)')
+      .content,
+  ).toEqual([
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'inlineCard', attrs: { url: 'https://example.com/a' } },
+        { type: 'text', text: ' ' },
+        {
+          type: 'text',
+          text: 'https://example.com/b',
+          marks: [{ type: 'link', attrs: { href: 'https://example.com/b' } }],
+        },
+        { type: 'text', text: ' ' },
+        {
+          type: 'text',
+          text: 'c',
+          marks: [{ type: 'link', attrs: { href: 'https://example.com/c' } }],
+        },
+      ],
+    },
+  ]);
+});
+
+test('a numbered list keeps where it starts and an empty item still holds a paragraph', () => {
+  expect(markdownToAdf('3. three\n4. four\n\n-\n').content).toEqual([
+    {
+      type: 'orderedList',
+      attrs: { order: 3 },
+      content: [
+        {
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'three' }] }],
+        },
+        {
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'four' }] }],
+        },
+      ],
+    },
+    { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
+  ]);
+});
