@@ -1,216 +1,238 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  INSTRUCTIONS_LIMIT,
-  type InstructionsFile,
-  type InstructionsName,
-} from '@visor/shared/instructions';
-import { call, errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import type { InstructionsFile } from '@visor/shared/instructions';
+import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
+import type { Project } from '@visor/shared/types';
+import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
-import { hc } from 'hono/client';
-import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type FC, useEffect, useEffectEvent, useState } from 'react';
 
-import type { InstructionsApp } from '@/server/instructions/route';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import { useDashboardPart } from '@/web/data/dashboard';
+import { PageTabs } from '@/web/panels/PageTabs';
 
+import {
+  draftKey,
+  draftProject,
+  instructionsOptions,
+  subagentFileId,
+  subagentFilesOptions,
+} from './instructions/data';
+import { FileEditor } from './instructions/FileEditor';
+import { FileList } from './instructions/FileList';
+import { NewSubagent } from './instructions/SubagentDialogs';
+import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import type { SectionProps } from './sections';
+import './assets/instructions.css';
 
-const api = hc<InstructionsApp>('/api');
+// Unsaved text by file, kept while the page is open, so a look at another file or project loses
+// nothing and any of them holds the page.
+const useDrafts = (onEditingChange: (editing: boolean) => void) => {
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const pageGone = useEffectEvent(() => onEditingChange(false));
 
-const INSTRUCTIONS_KEY = ['instructions'] as const;
+  useEffect(() => () => pageGone(), []);
 
-const ABOUT: Record<InstructionsName, { description: string; placeholder: string }> = {
-  'AGENTS.md': {
-    description: 'Goes first in every conversation. More specific instructions win.',
-    placeholder: 'How you want agents to work, in every project and chat.',
-  },
-  'APPEND_SYSTEM.md': {
-    description: "Added to the end of every conversation's system prompt.",
-    placeholder: 'What goes last in every system prompt.',
-  },
-};
+  const set = (key: string, text: string | undefined) => {
+    const rest = Object.entries(drafts).filter(([kept]) => kept !== key);
+    const next = Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
 
-type EditorProps = {
-  name: InstructionsName;
-  initialText: string;
-  locked: boolean;
-  onEditingChange: (editing: boolean) => void;
-};
-
-// An edit lives outside the settings draft, so it counts as unsaved until it's saved or discarded.
-const InstructionsEditor: FC<EditorProps> = ({ name, initialText, locked, onEditingChange }) => {
-  const client = useQueryClient();
-  const [text, setText] = useState(initialText);
-  const dirty = text !== initialText;
-
-  const save = useMutation({
-    retry: false,
-    mutationFn: () => call(api.instructions.$post({ json: { name, text } })),
-    onSuccess: (next) =>
-      client.setQueryData<InstructionsFile[]>(INSTRUCTIONS_KEY, (files) =>
-        files?.map((file) => (file.name === next.name ? next : file)),
-      ),
-    // The text stays in the editor, so Save is there for another go.
-    onError: (error) => toast.error(`Couldn't save ${name}`, { error }),
-  });
-
-  const edit = (next: string) => {
-    setText(next);
-    onEditingChange(next !== initialText);
+    setDrafts(next);
+    onEditingChange(Object.keys(next).length > 0);
   };
 
-  const editorGone = useEffectEvent(() => onEditingChange(false));
+  return { drafts, set };
+};
 
-  useEffect(() => () => editorGone(), []);
+// Only the link to exactly this page is the router's active one; each names its own state.
+const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
+
+// A tab holding an unsaved edit says so, since its files aren't in the list while another shows.
+const Unsaved: FC<{ shown: boolean }> = ({ shown }) =>
+  shown && <span className="instructions-unsaved" role="img" aria-label="Unsaved edits" />;
+
+type ScopeTabsProps = {
+  projects: readonly Project[];
+  project?: Project;
+  /** The projects holding unsaved text, by path, with '' for every project's files. */
+  unsaved: ReadonlySet<string>;
+};
+
+const ScopeTabs: FC<ScopeTabsProps> = ({ projects, project, unsaved }) => (
+  <PageTabs label="Projects" current={project?.path ?? ''}>
+    <Link
+      to="/settings/$section"
+      params={{ section: 'instructions' }}
+      search={{}}
+      activeOptions={ACTIVE}
+      className="segment"
+      aria-current={project ? undefined : 'page'}
+    >
+      All projects
+      <Unsaved shown={unsaved.has('')} />
+    </Link>
+    {projects.map((it) => (
+      <Link
+        key={it.path}
+        to="/settings/$section"
+        params={{ section: 'instructions' }}
+        search={{ project: it.path }}
+        activeOptions={ACTIVE}
+        className="segment"
+        aria-current={it.path === project?.path ? 'page' : undefined}
+      >
+        {it.name}
+        <Unsaved shown={unsaved.has(it.path)} />
+      </Link>
+    ))}
+  </PageTabs>
+);
+
+// The scope the page's `project` names, once the projects are known, and its files.
+const useScope = () => {
+  const path = useSearch({ strict: false, select: (search) => search.project });
+  const projects = useDashboardPart((dashboard) => dashboard.projects);
+  const project = projects.data?.find((it) => it.path === path);
+  // A named project waits for the list, so every project's files aren't read in its place.
+  const known = !path || !projects.isPending;
+  const instructions = useQuery({ ...instructionsOptions(project?.path), enabled: known });
+  const subagents = useQuery({ ...subagentFilesOptions(project?.path), enabled: known });
+
+  return { projects: projects.data ?? [], project, instructions, subagents };
+};
+
+type FilesProps = {
+  project?: Project;
+  instructions: InstructionsFile[];
+  subagents: SubagentFiles;
+  drafts: Readonly<Record<string, string>>;
+  onDraft: (key: string, text: string | undefined) => void;
+};
+
+// The list beside the file the page's `file` names, or the first instructions file without one.
+const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft }) => {
+  const fileId = useSearch({ strict: false, select: (search) => search.file });
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  const scope = project ? 'project' : 'global';
+
+  const subagent = subagents.files.find(
+    (it) => it.scope === scope && subagentFileId(it) === fileId,
+  );
+
+  const file = instructions.find((it) => it.name === fileId) ?? instructions[0];
+  const current = subagent ? subagentFileId(subagent) : (file?.name ?? '');
+  const key = draftKey(project?.path, current);
+
+  const open = (next?: SubagentFile) =>
+    void navigate({
+      to: '/settings/$section',
+      params: { section: 'instructions' },
+      search: { project: project?.path, file: next && subagentFileId(next) },
+      replace: true,
+    });
 
   return (
-    <>
-      <LazyMarkdownEditor
-        label={name}
-        value={text}
-        onChange={edit}
-        isDisabled={save.isPending || locked}
-        maxLength={INSTRUCTIONS_LIMIT}
-        placeholder={ABOUT[name].placeholder}
+    <div className="instructions-panes" data-setting-id="instructions.files">
+      <FileList
+        project={project}
+        instructions={instructions}
+        subagents={subagents.files}
+        current={current}
+        unsaved={new Set(Object.keys(drafts))}
+        onNew={() => setAdding(true)}
       />
-      <div className="settings-actions">
-        <Button
-          className="button button-quiet"
-          isDisabled={!dirty || save.isPending}
-          onPress={() => edit(initialText)}
-        >
-          Discard
-        </Button>
-        <Button
-          className="button button-primary"
-          isDisabled={!dirty || save.isPending || locked}
-          onPress={() => save.mutate()}
-        >
-          {save.isPending ? 'Saving...' : `Save ${name}`}
-        </Button>
-      </div>
-    </>
+      {subagent && (
+        <SubagentEditor
+          key={key}
+          file={subagent}
+          project={project}
+          draft={drafts[key]}
+          onDraft={(text) => onDraft(key, text)}
+          onMoved={open}
+        />
+      )}
+      {!subagent && file && (
+        <FileEditor
+          key={key}
+          file={file}
+          project={project}
+          draft={drafts[key]}
+          onDraft={(text) => onDraft(key, text)}
+        />
+      )}
+      {adding && (
+        <NewSubagent
+          project={project?.path}
+          folder={
+            subagents.folders.find((it) => it.scope === scope && it.folder === 'visor')?.path ?? ''
+          }
+          onClose={() => setAdding(false)}
+          onCreated={(created) => {
+            setAdding(false);
+            open(created);
+          }}
+        />
+      )}
+    </div>
   );
 };
 
-const Location: FC<{ file: InstructionsFile }> = ({ file }) => {
-  const [location, setLocation] = useState<HTMLParagraphElement | null>(null);
-
-  // Its path can wrap, on a phone, over several lines, which the next visit's bones keep.
-  useRememberHeights(`settings:instructions:${file.name}`, location, { whole: true });
-
-  return (
-    <p ref={setLocation} className="settings-section-description">
-      {ABOUT[file.name].description}
-      <br />
-      <code>{file.path}</code>
-      {file.target && (
-        <>
-          {' → '}
-          <code>{file.target}</code>
-        </>
-      )}
-      {file.state === 'missing' && (
-        <>
-          <br />
-          No file yet; saving creates it.
-        </>
-      )}
-    </p>
-  );
-};
-
-const Problem: FC<{ file: InstructionsFile }> = ({ file }) => {
-  if (file.state === 'unreadable')
-    return (
-      <ErrorNotice>
-        Visor can't read <code>{file.path}</code>. Fix its permissions, or remove it to start over.
-      </ErrorNotice>
-    );
-
-  if (!file.writable)
-    return (
-      <ErrorNotice>
-        Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
-      </ErrorNotice>
-    );
-
-  return null;
-};
-
-const SETTING_IDS: Record<InstructionsName, string> = {
-  'AGENTS.md': 'instructions.agents',
-  'APPEND_SYSTEM.md': 'instructions.append',
-};
-
-/** The owner's AGENTS.md and APPEND_SYSTEM.md, which every conversation reads. */
+/**
+ * The owner's instructions files and subagent definitions, for every project or for one: what's
+ * there on the left, and the open file in the Markdown editor on the right.
+ */
 export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
-  const files = useQuery({
-    queryKey: INSTRUCTIONS_KEY,
-    queryFn: ({ signal }) => call(api.instructions.$get(undefined, { init: { signal } })),
-  });
+  const { projects, project, instructions, subagents } = useScope();
+  const { drafts, set } = useDrafts(onEditingChange);
+  const error = instructions.error ?? subagents.error;
 
   useRememberCounts(
-    files.data &&
-      Object.fromEntries(
-        files.data.map((file) => [
-          `instructions:${file.name}:missing`,
-          Number(file.state === 'missing'),
-        ]),
-      ),
+    instructions.data &&
+      subagents.data && {
+        'instructions:files': instructions.data.length,
+        'instructions:subagents': subagents.data.files.length,
+        ...Object.fromEntries(
+          instructions.data.map((file) => [
+            `instructions:${file.name}:missing`,
+            Number(file.state === 'missing'),
+          ]),
+        ),
+      },
   );
 
-  // Either file's unsaved edit holds the page.
-  const editing = useRef(new Set<InstructionsName>());
-
-  const editingChange = (name: InstructionsName) => (next: boolean) => {
-    if (next) editing.current.add(name);
-    else editing.current.delete(name);
-
-    onEditingChange(editing.current.size > 0);
-  };
-
-  if (files.isPending)
-    return (
-      <InstructionsSkeleton
-        files={Object.keys(SETTING_IDS) as InstructionsName[]}
-        about={(name) => ABOUT[name].description}
-      />
-    );
-
-  const notice = files.error && (
-    <ErrorNotice retry={() => void files.refetch()}>{errorText(files.error)}</ErrorNotice>
+  const notice = error && (
+    <ErrorNotice
+      retry={() => {
+        void instructions.refetch();
+        void subagents.refetch();
+      }}
+    >
+      {errorText(error)}
+    </ErrorNotice>
   );
-
-  // A failed background refetch keeps the editors and their unsaved text.
-  if (!files.data) return notice;
 
   return (
     <>
       {notice}
-      {files.data.map((file) => (
-        <fieldset
-          key={file.name}
-          className="settings-section"
-          data-setting-id={SETTING_IDS[file.name]}
-        >
-          <legend>{file.name}</legend>
-          <Location file={file} />
-          <Problem file={file} />
-          {/* A save, or a change on disk, starts the editor over from the saved text. */}
-          <InstructionsEditor
-            key={file.text}
-            name={file.name}
-            initialText={file.text}
-            locked={file.state === 'unreadable' || !file.writable}
-            onEditingChange={editingChange(file.name)}
-          />
-        </fieldset>
-      ))}
+      <ScopeTabs
+        projects={projects}
+        project={project}
+        unsaved={new Set(Object.keys(drafts).map(draftProject))}
+      />
+      {/* A failed background refetch keeps the editor and its unsaved text. */}
+      {instructions.data && subagents.data ? (
+        <Files
+          project={project}
+          instructions={instructions.data}
+          subagents={subagents.data}
+          drafts={drafts}
+          onDraft={set}
+        />
+      ) : (
+        !error && <InstructionsSkeleton />
+      )}
     </>
   );
 };

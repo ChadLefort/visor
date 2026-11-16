@@ -49,6 +49,7 @@ const fixture = async () => {
   const options = {
     engine: () => ({ admit }) as unknown as Engine,
     settings: async () => ({ skillsRoot: folder, agentsRoot: folder }),
+    profileAgents: join(folder, 'no-fixture-agents'),
     projects: async () => [join(folder, 'project')],
     owner: planningOwner,
     linkAdmittedChat: f.planning.linkAdmittedChat,

@@ -50,7 +50,7 @@ Remove takes an item off the list and stops its services. Files, worktrees and b
 
 Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another.
 
-The primary agent decides whether to use subagents. They share its worktree and use Visor's global agent definitions in `~/.pi/agent/agents` together with the project's `.pi/agents` definitions, with project definitions overriding global ones of the same name. The primary can wait for an answer or let a subagent work in the background and read its report as a message. A stage cannot end until its background subagents report.
+The primary agent decides whether to use subagents. They share its worktree and use Visor's global agent definitions, in the profile's `agents` folder and `~/.pi/agent/agents`, together with the project's `.visor/agents` and `.pi/agents` definitions. Project definitions override global ones of the same name, and Visor's folder overrides Pi's at each level. The primary can wait for an answer or let a subagent work in the background and read its report as a message. A stage cannot end until its background subagents report.
 
 Work that needs its own conversation can split off into a new chat linked to the same ticket.
 

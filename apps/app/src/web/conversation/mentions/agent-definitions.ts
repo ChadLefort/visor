@@ -5,7 +5,7 @@ import * as z from 'zod/mini';
 
 import { conversation, conversations, keyed } from '@/web/data/conversations';
 
-const AGENT_DEFINITIONS_KEY = ['agent-definitions'] as const;
+export const AGENT_DEFINITIONS_KEY = ['agent-definitions'] as const;
 
 export const agentDefinitionsOptions = (key?: string, project?: string) =>
   queryOptions({

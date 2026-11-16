@@ -86,6 +86,45 @@
 .markdown-editor[data-vim^='visual'] .markdown-editor-panel:has(.cm-content:focus) {
   --panel-ring: var(--warning);
 }
+/*
+ * Dragged, the box is as tall as the owner left it, whatever its place sizes it to: a feature's
+ * own minimum or cap on the text gives way, and the text fills the box.
+ */
+.markdown-editor[data-resized] .markdown-editor-panel {
+  flex: none;
+  height: var(--markdown-editor-height);
+  min-height: 0;
+}
+.markdown-editor[data-resized] .markdown-editor-field {
+  flex: 1;
+}
+.markdown-editor[data-resized] .markdown-editor-field .cm-editor,
+.markdown-editor[data-resized] .markdown-editor-field .markdown-editor-stand-in {
+  flex: 1 1 0px;
+  min-height: 0;
+  max-height: none;
+}
+/* Along the bottom edge, over the box's border, so it takes no room of its own. */
+.markdown-editor-resize {
+  position: absolute;
+  inset: auto var(--space-3) -4px;
+  z-index: 4;
+  height: 8px;
+  cursor: row-resize;
+  outline: none;
+  touch-action: none;
+}
+.markdown-editor-resize::after {
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  content: '';
+}
+.markdown-editor-resize:hover::after,
+.markdown-editor-resize:focus-visible::after {
+  background: var(--accent);
+}
 .markdown-toolbar {
   display: flex;
   flex-wrap: wrap;

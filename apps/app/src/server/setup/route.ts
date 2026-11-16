@@ -1,4 +1,5 @@
-import type { Capabilities } from '@visor/shared/capabilities';
+import { type Capabilities, SkillSlashOnlySchema } from '@visor/shared/capabilities';
+import { parseRequest } from '@visor/shared/responses';
 import {
   ModelLoginAnswerSchema,
   ModelLoginStartSchema,
@@ -7,7 +8,7 @@ import {
 } from '@visor/shared/setup';
 import { type Context, Hono } from 'hono';
 
-import { anyBody, type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import { anyBody, type ApiEnv, jsonBody, parsedBody } from '@/lib/http/middleware.server';
 import type { createSetup } from '@/server/setup/setup';
 
 // What went wrong, like a sign-in the provider refused, is the owner's to read and fix.
@@ -58,7 +59,28 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
 
 export type SetupApp = ReturnType<typeof createSetupRoutes>;
 
-export const createCapabilityRoutes = (capabilities: () => Promise<Capabilities>) =>
-  new Hono<ApiEnv>().get('/capabilities', async (c) => c.json(await capabilities()));
+const parseSkillSlashOnly = (input: unknown) =>
+  parseRequest(
+    SkillSlashOnlySchema,
+    input,
+    'Name a skill and whether it runs on its slash command only.',
+  );
+
+type CapabilityActions = {
+  read: () => Promise<Capabilities>;
+  /** Writes the skill's own SKILL.md, for every tool that reads the skills folder. */
+  setSkillSlashOnly: (name: string, slashOnly: boolean) => Promise<void>;
+};
+
+export const createCapabilityRoutes = ({ read, setSkillSlashOnly }: CapabilityActions) =>
+  new Hono<ApiEnv>()
+    .get('/capabilities', async (c) => c.json(await read()))
+    .post('/capabilities/skill-slash-only', parsedBody(parseSkillSlashOnly), async (c) => {
+      const { name, slashOnly } = c.req.valid('json');
+
+      await setSkillSlashOnly(name, slashOnly);
+
+      return c.json(await read());
+    });
 
 export type CapabilitiesApp = ReturnType<typeof createCapabilityRoutes>;

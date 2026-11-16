@@ -47,7 +47,11 @@ import { createHeartbeatRoutes } from '@/server/heartbeat/route';
 import { createHomeAssistantRoutes } from '@/server/home-assistant/route';
 import { createHomepageRoutes } from '@/server/homepage/route';
 import { createImmichRoutes } from '@/server/immich/route';
-import { createInstructionsRoutes } from '@/server/instructions/route';
+import {
+  createInstructionsRoutes,
+  createProjectInstructionsRoutes,
+  createSubagentFileRoutes,
+} from '@/server/instructions/route';
 import { createInstalledToolsRoutes } from '@/server/integrations/installed-tools-route';
 import { createTicketCiRoutes } from '@/server/integrations/ticket-ci-route';
 import { createAssignedRoutes, createTicketAdmissionRoutes } from '@/server/jira/assigned-route';
@@ -191,10 +195,23 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     )
     .route('/', createFolderRoutes(app.folders.rules))
     .route('/', createModelRoutes(app.models))
-    .route('/', createCapabilityRoutes(app.setup.capabilities))
+    .route(
+      '/',
+      createCapabilityRoutes({
+        read: app.setup.capabilities,
+        setSkillSlashOnly: app.setup.setSkillSlashOnly,
+      }),
+    )
     .route('/', createSetupRoutes(app.setup))
     .route('/', createMemoryRoutes(app.memory))
     .route('/', createInstructionsRoutes(app.instructions))
+    .route(
+      '/',
+      createProjectInstructionsRoutes(async () =>
+        (await app.projects.readProjects()).map(({ path }) => path),
+      ),
+    )
+    .route('/', createSubagentFileRoutes(app.subagentFiles))
     .route('/', createPinRoutes(app.pins))
     .route('/', createArchiveRoutes(app.context, app.archived))
     .route('/', createAppearanceRoutes(app.context))

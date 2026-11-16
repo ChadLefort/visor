@@ -34,6 +34,8 @@ type ScheduledChatDependencies = {
   };
   scripts: Scripts;
   readSettings: ReadSettings;
+  /** The `agents` folder in Visor's profile. */
+  profileAgents: string;
   modelState: ApplicationModelState;
   agent: UnattendedAgent;
   owner?: OwnerPrincipal;
@@ -82,6 +84,7 @@ export const createScheduledChats = (
   const startAgentChat = createChatStarter({
     engine: late.engine,
     settings: dependencies.readSettings,
+    profileAgents: dependencies.profileAgents,
     projects,
     owner: dependencies.owner,
     linkAdmittedChat: planningActions.linkAdmittedChat,

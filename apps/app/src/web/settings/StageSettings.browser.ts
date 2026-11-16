@@ -384,3 +384,31 @@ for (const [width, viewHeight] of [
     await expect(statuses(page).getByRole('button')).toHaveText(['In Review', 'Shipped']);
     await settingsScreenshot(page, `statuses-no-board-${width}`);
   });
+
+test("a stage's instructions drag taller than the form caps them, and keep the height", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1280, 900);
+  await expect(stageNode(page, 'research')).toBeVisible();
+
+  const panel = stageForm(page).locator('.markdown-editor-panel').first();
+  const handle = stageForm(page).getByRole('separator', { name: 'Resize editor' }).first();
+  const tall = async () => Math.round((await panel.boundingBox())?.height ?? 0);
+  const capped = await tall();
+
+  await handle.focus();
+
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowDown');
+
+  // Past the form's own cap on the text, which gives way once the owner drags it.
+  await expect.poll(tall).toBe(capped + 288);
+  await expect
+    .poll(async () =>
+      Math.round((await stageForm(page).locator('.cm-editor').first().boundingBox())?.height ?? 0),
+    )
+    .toBeGreaterThan(capped);
+
+  await handle.dblclick();
+  await expect.poll(tall).toBe(capped);
+});

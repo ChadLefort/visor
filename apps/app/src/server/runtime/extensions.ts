@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import {
@@ -33,6 +35,7 @@ import { type ChatSearch } from '@/server/conversations/search';
 import { type CronActions } from '@/server/crons/actions';
 import { type CronTask } from '@/server/crons/task';
 import { createCronToolsExtension } from '@/server/crons/tools';
+import { profilePaths } from '@/server/database/profile-paths';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { createDiscordExtension } from '@/server/discord/extension';
 import { type DiscordReplyTask } from '@/server/discord/reply-task';
@@ -45,11 +48,11 @@ import { createHomeAssistantExtension } from '@/server/home-assistant/tools';
 import { generatedImagesFolder } from '@/server/images/folder';
 import { imageLabelsExtension } from '@/server/images/labels';
 import { createImageExtension } from '@/server/images/tool';
+import { createInstructionsExtension, type Instructions } from '@/server/instructions/instructions';
 import {
-  createAppendSystemExtension,
-  createInstructionsExtension,
-  type Instructions,
-} from '@/server/instructions/instructions';
+  createFolderInstructionsNote,
+  createProjectInstructionsExtension,
+} from '@/server/instructions/project-instructions';
 import { type JiraWatcher } from '@/server/jira/runtime';
 import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
 import { createMemoryExtension } from '@/server/memory/extension';
@@ -64,6 +67,7 @@ import { createOwnerPlanningExtension, type OwnerPlanning } from '@/server/plann
 import { createPlanningExtension } from '@/server/planning/tools';
 import { codemodeGuidanceExtension } from '@/server/runtime/codemode-guidance';
 import type { Config } from '@/server/runtime/config';
+import { homeDirectory } from '@/server/runtime/home';
 import { toolSearchExtension } from '@/server/runtime/tool-search';
 import { installExtensions } from '@/server/runtime/tool-settings';
 import { type SandboxRule } from '@/server/sandbox/rules';
@@ -156,6 +160,11 @@ type ExtensionDependencies = {
 
 const workflowOf = (readSettings: ReadSettings) => async () => (await readSettings()).workflow;
 
+const agentSources = ({ readSettings, config }: ExtensionDependencies) => ({
+  settings: readSettings,
+  profileAgents: profilePaths(config.database).agents,
+});
+
 type StartChatTools = ReturnType<typeof createStartChatTools>;
 
 const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat: StartChatTools) =>
@@ -171,8 +180,8 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,
-      createListAgentsTool(dependencies.readSettings),
-      createDelegateTool(dependencies.readSettings),
+      createListAgentsTool(agentSources(dependencies)),
+      createDelegateTool(agentSources(dependencies)),
       startChat.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
@@ -190,15 +199,23 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
 
 const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
   const { config, readSettings, desktopBrowsers, mcp, codeFinders, rules } = dependencies;
+  const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   return [
     // First, so everything more specific comes after it.
     createInstructionsExtension(dependencies.instructions),
+    // The project's own, after the owner's, so the more specific ones read last.
+    createProjectInstructionsExtension({
+      ...places,
+      globalFile: join(places.profile, 'AGENTS.md'),
+      rules,
+    }),
     // Every conversation's shell and file tools leave the app's own secrets alone.
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
       prepareWorkspace: prepareWorkspaceExecution(dependencies.workspaceExecutable),
+      onFileUse: createFolderInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
     dependencies.sendNow.extension,
@@ -252,8 +269,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       namespaces: mcp.namespaces(),
     }),
     codemodeGuidanceExtension,
-    // Last, the way Pi in the terminal appends its APPEND_SYSTEM.md.
-    createAppendSystemExtension(dependencies.instructions),
   ];
 };
 

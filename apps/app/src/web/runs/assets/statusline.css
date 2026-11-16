@@ -289,6 +289,35 @@
 .burden-items li {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+/* Every item, in a list that scrolls rather than pushing the popover off the screen. */
+.burden-items[data-all] {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.burden-items:has(+ .burden-more) {
+  margin-bottom: 2px;
+}
+.burden-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0 0 0 calc(14px + 8px + 2 * var(--space-2));
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: var(--text-xs) var(--mono);
+  text-align: start;
+  cursor: pointer;
+}
+.burden-more[data-hovered] .burden-label {
+  text-decoration: underline;
+}
+.burden-more[data-focus-visible] {
+  outline: var(--focus-ring);
+}
 .burden-items .burden-label {
   font-family: var(--mono);
   font-size: var(--text-xs);

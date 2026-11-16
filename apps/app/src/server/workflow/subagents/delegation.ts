@@ -39,7 +39,14 @@ type ToolContext = Parameters<Parameters<typeof defineTool>[0]['execute']>[2];
 
 type ReadSettings = () => Promise<Pick<SettingsValues, 'agentsRoot' | 'workflow'>>;
 
-const catalogFor = async (api: ToolApi, context: ToolContext, settings: ReadSettings) => {
+/** The owner's settings, and the `agents` folder in Visor's profile. */
+type AgentSources = { settings: ReadSettings; profileAgents: string };
+
+const catalogFor = async (
+  api: ToolApi,
+  context: ToolContext,
+  { settings, profileAgents }: AgentSources,
+) => {
   const { owner, item } = await readOwnedItem(api, api.conversationId, context);
   const cwd = (await api.snapshot(AgentDoc, api.conversationId, context))?.cwd;
 
@@ -51,7 +58,7 @@ const catalogFor = async (api: ToolApi, context: ToolContext, settings: ReadSett
         workspace: item?.sourceRepo ? (cwd ?? item.workspace ?? item.sourceRepo) : undefined,
         sourceProject: item?.sourceRepo,
       },
-      (await settings()).agentsRoot,
+      { agentsRoot: (await settings()).agentsRoot, profileAgents },
     ),
   };
 };
@@ -320,15 +327,15 @@ const startBackground = (api: ToolApi, context: ToolContext, spec: ChildSpec) =>
     return record;
   }, context);
 
-export const createListAgentsTool = (settings: ReadSettings) =>
+export const createListAgentsTool = (sources: AgentSources) =>
   defineTool({
     ...toolRegistration('list_agents'),
     description:
-      "List the named agents you can delegate to: global agents and the project's .pi/agents together, with project definitions overriding global ones of the same name.",
+      "List the named agents you can delegate to: global agents and the project's .visor/agents and .pi/agents together, with project definitions overriding global ones of the same name.",
     parameters: obj({}),
     replay: 'safe',
     execute: async (_args, api, context) => {
-      const { catalog } = await catalogFor(api, context, settings);
+      const { catalog } = await catalogFor(api, context, sources);
 
       const agents = catalog.definitions
         .filter((definition) => definition.enabled)
@@ -383,7 +390,7 @@ const DELEGATE_PARAMETERS = obj({
   ),
 });
 
-export const createDelegateTool = (settings: ReadSettings) =>
+export const createDelegateTool = (sources: AgentSources) =>
   defineTool({
     ...toolRegistration('delegate'),
     description:
@@ -391,7 +398,7 @@ export const createDelegateTool = (settings: ReadSettings) =>
     parameters: DELEGATE_PARAMETERS,
     replay: 'safe',
     execute: async (args, api, context) => {
-      const { owner, item, catalog } = await catalogFor(api, context, settings);
+      const { owner, item, catalog } = await catalogFor(api, context, sources);
 
       const definition = args.agent
         ? catalog.definitions.find(
@@ -408,7 +415,9 @@ export const createDelegateTool = (settings: ReadSettings) =>
       const spec = {
         args,
         readOnly: Boolean(
-          item && hasStages(item) && stageRefusal(item, 'mutate', (await settings()).workflow),
+          item &&
+          hasStages(item) &&
+          stageRefusal(item, 'mutate', (await sources.settings()).workflow),
         ),
         owner,
         item,

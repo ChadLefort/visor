@@ -34,7 +34,7 @@ const readText = async (path: string) => {
   }
 };
 
-const linkTarget = async (path: string) => {
+export const linkTarget = async (path: string) => {
   try {
     if ((await lstat(path)).isSymbolicLink()) return resolve(dirname(path), await readlink(path));
   } catch (error) {
@@ -45,7 +45,7 @@ const linkTarget = async (path: string) => {
   return undefined;
 };
 
-const canWrite = (path: string) =>
+export const canWrite = (path: string) =>
   access(path, constants.W_OK).then(
     () => true,
     () => false,
@@ -63,9 +63,9 @@ const saveFailure = (error: unknown) => {
 };
 
 /**
- * The owner's AGENTS.md and APPEND_SYSTEM.md in `folder`, which every conversation reads. Either can
- * link to Pi in the terminal's copy or a dotfiles one; saving writes through the link to its target,
- * so the link stays a link.
+ * The owner's AGENTS.md in `folder`, which every conversation reads. It can link to Pi in the
+ * terminal's copy or a dotfiles one; saving writes through the link to its target, so the link stays
+ * a link.
  */
 export const createInstructions = (folder: string) => {
   const read = async (name: InstructionsName): Promise<InstructionsFile> => {
@@ -106,7 +106,7 @@ export const createInstructions = (folder: string) => {
 
 export type Instructions = ReturnType<typeof createInstructions>;
 
-// Both are read each turn, so a save reaches the next reply. Missing or empty, there's no section.
+// Read each turn, so a save reaches the next reply. Missing or empty, there's no section.
 export const createInstructionsExtension = (instructions: Instructions) =>
   defineExtension({
     name: 'durable.instructions',
@@ -116,20 +116,5 @@ export const createInstructionsExtension = (instructions: Instructions) =>
 
         return text ? `${PREFACE}\n\n${text}` : undefined;
       }),
-    ],
-  });
-
-// Appended as is, the way Pi in the terminal appends its APPEND_SYSTEM.md.
-export const createAppendSystemExtension = (instructions: Instructions) =>
-  defineExtension({
-    name: 'durable.append-system',
-    sections: [
-      section(
-        'append_system',
-        async () => (await instructions.text('APPEND_SYSTEM.md')) || undefined,
-        {
-          tag: false,
-        },
-      ),
     ],
   });

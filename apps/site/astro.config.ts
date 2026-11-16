@@ -108,6 +108,7 @@ export default defineConfig({
             'docs/using/planning',
             'docs/using/bot',
             'docs/using/agent-tools',
+            'docs/using/subagents',
             'docs/using/browser-extension',
             'docs/using/devices',
             'docs/using/voice',

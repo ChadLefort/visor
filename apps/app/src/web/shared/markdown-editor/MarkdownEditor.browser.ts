@@ -291,3 +291,47 @@ test('a long text scrolls inside the box rather than growing it', async ({ page 
       .evaluate((scroller) => scroller.scrollHeight > scroller.clientHeight),
   ).toBe(true);
 });
+
+test('the bar along its bottom edge drags the editor taller or shorter, and the place keeps it', async ({
+  page,
+  openFixture,
+}) => {
+  const panel = page.locator('.markdown-editor-panel').first();
+  const handle = page.getByRole('separator', { name: 'Resize editor' });
+  const height = async () => Math.round((await panel.boundingBox())?.height ?? 0);
+  const own = await height();
+
+  await handle.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(height).toBe(own + 48);
+
+  const box = await handle.boundingBox();
+
+  if (!box) throw new Error('The resize bar has no box.');
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(height).toBe(own + 108);
+  // The text fills the taller box.
+  await expect
+    .poll(async () => Math.round((await page.locator('.cm-scroller').boundingBox())?.height ?? 0))
+    .toBeGreaterThan(own);
+
+  // It's kept on this device, so the editor opens that tall next time.
+  await openFixture(new URL('./MarkdownEditor.fixture.tsx', import.meta.url));
+  await expect(text(page)).toBeAttached();
+  await expect.poll(height).toBe(own + 108);
+
+  // Shorter than it started, down to a few lines and no further.
+  await handle.focus();
+
+  for (let press = 0; press < 30; press += 1) await page.keyboard.press('ArrowUp');
+
+  await expect.poll(height).toBe(120);
+
+  await handle.dblclick();
+  await expect.poll(height).toBe(own);
+});

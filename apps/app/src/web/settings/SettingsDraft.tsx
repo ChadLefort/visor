@@ -41,8 +41,11 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const unsaved = dirty || editingTheme;
 
   const navigation = useBlocker({
-    shouldBlockFn: ({ next }) =>
-      saving || editingTheme || (dirty && !next.pathname.startsWith('/settings')),
+    // An edit a page holds itself stays through a move within that page, like opening another file.
+    shouldBlockFn: ({ current, next }) =>
+      saving ||
+      (editingTheme && next.pathname !== current.pathname) ||
+      (dirty && !next.pathname.startsWith('/settings')),
     enableBeforeUnload: unsaved || saving,
     withResolver: true,
   });

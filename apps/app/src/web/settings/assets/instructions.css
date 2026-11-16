@@ -1,0 +1,202 @@
+/* The list of files beside the open one, as one card. */
+.instructions-panes {
+  display: grid;
+  grid-template-columns: minmax(13rem, 2fr) minmax(0, 5fr);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.instructions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-2);
+  border-right: 1px solid var(--border-subtle);
+  background: var(--panel-dark);
+}
+
+/* Settings' pages size every h2 and h3 as a card's title; these head a list and a file. */
+.settings-section-page .settings-page-body .instructions-list h3 {
+  margin: var(--space-2) var(--space-2) 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.instructions-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.instructions-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.settings-section-page .settings-page-body .instructions-list-head h3 {
+  margin-top: 0;
+}
+
+.instructions-new {
+  gap: var(--space-1);
+  min-height: 0;
+  height: 32px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* A dot on a project's tab while one of its files holds an unsaved edit. */
+.instructions-unsaved {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warning);
+}
+
+.instructions-list-empty {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.instructions-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-2);
+  /* Two one-line rows, name over place, the same height as their bones. */
+  height: 48px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+a.instructions-row:hover {
+  background: var(--surface-hover);
+}
+
+.instructions-row[aria-current='page'] {
+  background: var(--panel-light);
+}
+
+.instructions-row-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The glyph spaces itself beside a name; in a row the gap does. */
+.instructions-row-name .agent-glyph {
+  margin-right: 0;
+}
+
+.instructions-row-name[data-replaced] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.instructions-row-note {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--muted);
+  font: var(--text-xs) / 1.5 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructions-row .badge {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.instructions-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+.settings-section-page .settings-page-body .instructions-editor h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.instructions-editor .settings-section-description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.instructions-subagent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.instructions-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.instructions-check svg {
+  color: var(--teal);
+}
+
+.instructions-check[data-checking] svg {
+  visibility: hidden;
+}
+
+.instructions-actions-gap {
+  flex: 1;
+}
+
+.instructions-actions:not(:has(.instructions-actions-gap)) {
+  justify-content: flex-end;
+}
+
+.instructions-delete {
+  color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  .instructions-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .instructions-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .instructions-editor {
+    padding: var(--space-4);
+  }
+}

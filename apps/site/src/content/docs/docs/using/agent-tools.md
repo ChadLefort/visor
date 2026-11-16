@@ -98,7 +98,7 @@ A refused call shows in the conversation like any failed one. When Visor refuses
 - `chat` takes the key of a chat this conversation started on another instance, from its report or the result that started it, and carries that chat on instead of starting one, as a message to a subagent would. The prompt is its next message, it keeps its context, and a `model` switches its model. An archived chat comes back. Passing a key the conversation didn't start lists the ones it did.
 - A chat started for another instance can't start more chats, like one started here. Read-only stages and tasks without a repository can't start chats anywhere.
 
-`list_agents` lists enabled global definitions and the project's `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Settings, Tools, skills and MCP, Agents directory changes the global folder immediately.
+`list_agents` lists enabled global definitions and the project's `.visor/agents` and `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Settings, Tools, skills and MCP, Agents directory changes that global folder immediately. See [subagents](/docs/using/subagents/) for the folders and what a definition sets.
 
 A leading definition mention or `@subagent` asks the conversation's agent to call `delegate` with `background: true`. The message includes the assignment and any model override as structured arguments. A definition mentioned anywhere else is only a reference.
 
@@ -120,13 +120,15 @@ Settings, Tools, skills and MCP lists tools, skills and MCP servers, each with a
 
 Tools are in two groups: **Sent with every chat**, and **Loaded on demand** for tools that load only when an agent asks for them. Skills are in **Bundled with Visor** and **Your own**. MCP servers are one list. Each group's heading shows how many it holds, how many are on, and about how many tokens the ones on add. Select a heading to fold its group.
 
-Each row shows a name, the start of its description and a switch. A lock takes the switch's place on a tool Visor keeps on. Select a row to open its details: the whole description, where a tool applies, when it loads and its size, or where a skill comes from. On a wide screen the details open beside the list, and on a phone they open under the row. Press Escape or select the row again to close them.
+Each row shows a name, the start of its description and a switch. A lock takes the switch's place on a tool Visor keeps on, and on a skill that runs on its slash command only. Select a row to open its details: the whole description, where a tool applies, when it loads and its size, or where a skill comes from. On a wide screen the details open beside the list, and on a phone they open under the row. Press Escape or select the row again to close them.
 
 **General chats** are chats outside every project, including voice, the heartbeat, and Discord chats and crons without a project. **Project chats and tickets** are chats in a project and every ticket. Subagents get what the conversation that started them gets.
 
 Disabling a tool removes it from the next agent reply in every task, chat and subagent. There's one switch per tool, so turning off a tool that applies to **General chats** affects only general chats, since the others never had it. `stage_report`, `prepare_workspace` and `list_services` stay enabled because stages need them. The list leaves out `nothing_to_add`, and you can't turn it off, because without it an agent restates every report from another instance. You don't need to restart.
 
-Agents see enabled skills' descriptions and `SKILL.md` paths and read a skill when they need it. Skills with `disable-model-invocation` in frontmatter never appear in that list.
+Agents see the descriptions and `SKILL.md` paths of the skills that are on, and read a skill when they need it. Turning a skill off here keeps it from Visor's agents only. Other tools that read your skills folder still offer it.
+
+A skill with `disable-model-invocation` in its front matter runs on its slash command only, and its row shows a lock. To change that, open the skill's details. **On slash command only** sets or removes the field in the skill's `SKILL.md`. Visor writes the file, so the change applies in every tool that reads your skills folder.
 
 You can invoke any skill in the folder yourself, including disabled or hidden ones, with `/skill:name` and an optional request. Visor sends its full text with that request. Type part of the name after `/` to find it.
 

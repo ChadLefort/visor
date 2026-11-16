@@ -26,6 +26,7 @@ import type { SettingsGroupProps } from './draft';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
+import { SkillSlashOnly } from './SkillSlashOnly';
 
 const mcpStatus = (server: McpServerInfo) => {
   switch (server.status) {
@@ -169,7 +170,7 @@ const skillFacts = (skill: Skill, on: boolean): Fact[] => [
   {
     label: 'Loaded',
     value: skill.manualOnly
-      ? `Only when you run /skill:${skill.name}, as its own settings keep it from agents`
+      ? `On slash command only: when you run /skill:${skill.name}`
       : 'Its description goes with every chat. The skill itself loads when an agent uses it.',
   },
   {
@@ -183,6 +184,7 @@ const skillFacts = (skill: Skill, on: boolean): Fact[] => [
       </>
     ),
   },
+  { label: 'On slash command only', value: <SkillSlashOnly skill={skill} /> },
 ];
 
 const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGroup[] =>
@@ -201,7 +203,12 @@ const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGr
           description: skill.description,
           on,
           ...(skill.manualOnly
-            ? { lock: { label: 'Kept from agents', note: 'Its own settings keep it from agents.' } }
+            ? {
+                lock: {
+                  label: 'On slash command only',
+                  note: 'Its own file keeps it to its slash command. The switch below changes that.',
+                },
+              }
             : {}),
           tokens: skill.tokens,
           facts: skillFacts(skill, on),
@@ -313,7 +320,11 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
   return (
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
-      <p className="settings-section-description">From your skills folder.</p>
+      <p className="settings-section-description">
+        From your skills folder. A skill that's off here stays out of Visor's agents. One marked
+        with a lock runs on its slash command only, in every tool, until its own file says
+        otherwise.
+      </p>
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
       {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>

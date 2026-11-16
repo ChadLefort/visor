@@ -39,7 +39,7 @@ A blocked stage waits for you. Your reply continues the same stage in the same s
 
 ## Several at once
 
-Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another. The agent can start subagents that share its worktree, using your global agent definitions and the project's `.pi/agents` folder. A stage can't end until its background subagents report.
+Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another. The agent can start subagents that share its worktree, using your global agent definitions and the project's `.visor/agents` and `.pi/agents` folders. A stage can't end until its background subagents report.
 
 ## Chats and projects
 

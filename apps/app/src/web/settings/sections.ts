@@ -160,12 +160,12 @@ const SECTION_LIST = [
   {
     id: 'instructions',
     group: 'AI',
-    title: 'Instructions',
+    title: 'Instructions and subagents',
     settings: [
-      { id: 'instructions.agents', label: 'AGENTS.md' },
-      { id: 'instructions.append', label: 'APPEND_SYSTEM.md' },
+      { id: 'instructions.files', label: 'AGENTS.md' },
+      { id: 'instructions.subagents', label: 'Subagents' },
     ],
-    terms: ['global instructions', 'system prompt', 'rules', 'prompt'],
+    terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
     ownForms: true,
   },
   {

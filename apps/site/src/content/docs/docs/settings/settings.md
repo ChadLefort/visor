@@ -39,16 +39,48 @@ Settings, Sidebar arranges the rail and turns features off. It needs no restart.
 
 GitHub needs the `gh` CLI and Jira needs a Jira token. Without them, those views leave the rail, the palette and the Go menu. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
 
-## Global instructions
+## Instructions and subagents
 
-Settings, Instructions edits two of your own files in the Markdown editor, each with its own Save and Discard. Both live in the profile folder, `~/.config/visor` by default. Visor reads them each turn into every conversation on the instance: chats with and without a project, tasks, crons and subagents. A missing or empty file adds nothing.
+Settings, Instructions and subagents edits your instructions files and your [subagent definitions](/docs/using/subagents/) in the Markdown editor. **All projects** shows what every conversation gets, and each project's tab shows that project's own files. Pick a file in the list and it opens beside it, with its own Save and Discard.
 
-- `AGENTS.md` goes first in the system prompt and tells the agent that more specific instructions win where they disagree: a repository's `AGENTS.md`, the conversation's own instructions, then what you say in it.
-- `APPEND_SYSTEM.md` goes in as written after every other shared section, like `APPEND_SYSTEM.md` for Pi in the terminal. Only the conversation's own instructions come after it.
+An unsaved edit stays while you open another file or another project, and the list marks the file **Unsaved**. Visor asks before you leave the page with one. Edit project links here with its project picked.
 
-Either file can be a symbolic link, for example to `~/.pi/agent/` so Pi in the terminal shares it. Settings shows the path and, for a link, its target. Saving writes through the link and keeps it. Saving through a link to a file that doesn't exist yet creates the file where the link points.
+Drag the bar along the editor's bottom edge to make it taller or shorter. Every Markdown editor in Visor has the bar. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
 
-A missing file says saving creates it. A file Visor can't read or write shows a plain error, and Save stays off, so nothing is overwritten. A sandboxed conversation can't read or change these files, since the sandbox hides the profile. Ordinary conversations run without a sandbox, so an agent there can read them like any program you run. A link's target is only as protected as its own folder.
+### Global instructions
+
+**All projects** has your own `AGENTS.md`. It lives in the profile folder, `~/.config/visor` by default. Visor reads it each turn into every conversation on the instance: chats with and without a project, tasks, crons and subagents. A missing or empty file adds nothing.
+
+It goes first in the system prompt and tells the agent that more specific instructions win where they disagree: a project's `AGENTS.md`, the conversation's own instructions, then what you say in it.
+
+The file can be a symbolic link, for example to `~/.pi/agent/AGENTS.md` so Pi in the terminal shares it. Settings shows the path and, for a link, its target. Saving writes through the link and keeps it. Saving through a link to a file that doesn't exist yet creates the file where the link points.
+
+A missing file says saving creates it. A file Visor can't read or write shows a plain error, and Save stays off, so nothing is overwritten. A sandboxed conversation can't read or change this file, since the sandbox hides the profile. Ordinary conversations run without a sandbox, so an agent there can read it like any program you run. A link's target is only as protected as its own folder.
+
+### A project's AGENTS.md
+
+A project's tab opens the `AGENTS.md` at the project's root. Visor reads it each turn into every conversation that works in the project: chats, tickets, tasks and their subagents. It goes after your global instructions and wins where the two disagree.
+
+- A conversation reads the file in the folder it works in. In a worktree that's the worktree's own copy.
+- Visor reads `AGENTS.md`, or `CLAUDE.md` when a folder has no `AGENTS.md`. For a project with only a `CLAUDE.md`, the page says Visor loads that file. Saving an `AGENTS.md` there replaces it.
+- A folder inside the project can have its own file. Visor adds it once the agent reads, edits or writes a file under that folder, and it stays for the rest of the conversation. Commands, `grep` and `find_files` don't add one.
+- Visor skips a folder that Git ignores, like `node_modules`, so a package's own instructions stay out. An ignored file still loads when its folder isn't ignored.
+- Visor cuts a file at 60,000 characters. It loads up to 120,000 characters of the project's files and another 120,000 of folders' files, from at most 30 folders in one conversation.
+- A chat outside every project loads none. Neither does one that works in your home folder.
+- A sandboxed chat skips a file that links to something the sandbox hides.
+
+Saving changes the file in your checkout, and Visor doesn't commit it. A worktree has its own copy of the repository, so new worktrees get the change once it's committed.
+
+### Subagents
+
+The list shows each definition with its icon and color, and the folder it's in. **New** asks for a name and starts the definition from a short template. The file goes in Visor's folder, which is `agents` in the profile folder under **All projects** and `.visor/agents` in a project. A definition that already exists saves where it is.
+
+- The editor holds the whole file, front matter included. Its heading shows the icon, color, model and thinking level Visor reads from the text as you type.
+- Visor checks the front matter before it saves. With a mistake in it, the page says what's wrong and Save stays off. The list marks a file that already has a mistake **Has a mistake**, and it still opens so you can fix it.
+- **Rename** changes the file's name, which is the name conversations mention. **Delete** removes the file. For a symbolic link, both act on the link and leave the file it points to.
+- A project's tab lists its own definitions first, then the ones from **All projects**. **Replaced** marks a definition that another one of the same name wins over. See [where definitions come from](/docs/using/subagents/#where-definitions-come-from).
+
+A project's definitions are files in your checkout, like its `AGENTS.md`. A worktree with definitions of its own uses those, so new worktrees get a change once it's committed.
 
 ## Paths and ports
 
@@ -62,7 +94,7 @@ A missing file says saving creates it. A file Visor can't read or write shows a 
 
 Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in. See [Jira](/docs/connect/jira/#intake).
 
-Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. A project's `.pi/agents` definitions are added to the global ones and override any with the same name.
+Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
 Project and folder changes apply to new tasks immediately. Network, browser and Jira intake changes need a restart.
 

@@ -7,7 +7,6 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput } from '@earendil-works/pi-durable';
 
 import {
-  createAppendSystemExtension,
   createInstructions,
   createInstructionsExtension,
   type Instructions,
@@ -135,35 +134,12 @@ test('a folder where the file should be reads as unreadable and adds nothing', a
   expect(await render(instructions)).toBeUndefined();
 });
 
-test('APPEND_SYSTEM.md saves through its link and goes into prompts as written', async () => {
-  const profile = await folder();
-  const terminal = await folder();
-  const path = join(profile, 'APPEND_SYSTEM.md');
-  const target = join(terminal, 'APPEND_SYSTEM.md');
-
-  await symlink(target, path);
-
-  const instructions = createInstructions(profile);
-  const append = createAppendSystemExtension(instructions);
-
-  expect(await render(instructions, append)).toBeUndefined();
-
-  await instructions.save('APPEND_SYSTEM.md', 'Sign off with a pun.\n');
-
-  expect((await lstat(path)).isSymbolicLink()).toBe(true);
-  expect(await readFile(target, 'utf8')).toBe('Sign off with a pun.\n');
-  expect(await render(instructions, append)).toBe('Sign off with a pun.');
-  expect(await instructions.readAll()).toMatchObject([
-    { name: 'AGENTS.md', state: 'missing' },
-    { name: 'APPEND_SYSTEM.md', path, target, state: 'ready', text: 'Sign off with a pun.\n' },
-  ]);
-});
-
-test('a change names one of the files and is text within the limit', () => {
-  expect(parseInstructionsChange({ name: 'APPEND_SYSTEM.md', text: '' })).toEqual({
-    name: 'APPEND_SYSTEM.md',
+test('a change names the file and is text within the limit', () => {
+  expect(parseInstructionsChange({ name: 'AGENTS.md', text: '' })).toEqual({
+    name: 'AGENTS.md',
     text: '',
   });
+  expect(() => parseInstructionsChange({ name: 'APPEND_SYSTEM.md', text: 'x' })).toThrow();
   expect(() => parseInstructionsChange({ name: 'AGENTS.md', text: 'x'.repeat(60_001) })).toThrow(
     'up to 60,000',
   );

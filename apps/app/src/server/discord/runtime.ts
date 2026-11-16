@@ -24,6 +24,8 @@ export const openDiscord = (
   dependencies: FeatureContext & {
     engine: () => Engine;
     readSettings: ReadSettings;
+    /** The `agents` folder in Visor's profile. */
+    profileAgents: string;
     owner?: OwnerPrincipal;
     /** What the bot's downloads stay out of. */
     rules: readonly SandboxRule[];
@@ -43,6 +45,7 @@ export const openDiscord = (
   const startChat = createChatStarter({
     engine,
     settings: readSettings,
+    profileAgents: dependencies.profileAgents,
     projects: readProjectFolders(dependencies),
     owner: dependencies.owner,
     linkAdmittedChat: dependencies.linkAdmittedChat,

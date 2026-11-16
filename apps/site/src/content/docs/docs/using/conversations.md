@@ -160,7 +160,7 @@ The chat there shows where it came from, like "from MacBook · Fix the login bug
 
 #### Subagents
 
-The menu offers **New subagent** and named agent definitions alongside running and finished subagents. Definitions show their description and whether they come from the global Agents directory or the project's `.pi/agents`. Project definitions override global definitions of the same name. Plain chats without a project offer only global definitions. A plus icon marks a new subagent; existing ones keep their glyph and status.
+The menu offers **New subagent** and named agent definitions alongside running and finished subagents. Definitions show their description and whether they come from a global folder or the project's `.visor/agents` and `.pi/agents`. Project definitions override global definitions of the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from). Plain chats without a project offer only global definitions. A plus icon marks a new subagent; existing ones keep their glyph and status.
 
 Start a message with a definition, like `@Reviewer review the auth changes`, or use `@subagent inspect the tests` for a general helper. Visor adds a structured instruction asking the conversation's agent to call `delegate` with the rest of the message as its assignment and `background: true`. That goes through the usual delegation tools and the conversation's permissions. The new subagent appears in Agents and its report arrives as a message. A model in the same message, like `@Reviewer use @anthropic/claude-opus-5-5:high to review the changes`, overrides the definition's front-matter model. The conversation keeps its own model. A definition mentioned anywhere else is a reference only.
 
