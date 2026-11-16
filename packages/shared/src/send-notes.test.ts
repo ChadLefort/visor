@@ -191,7 +191,8 @@ test('a workflow the message named reads as a line of the note, and the page kee
   const sent = withSendNote('Use @workflow:research-only', note);
 
   expect(sent).toContain('- [workflow] The owner named the Research only workflow');
-  expect(readSendMessage(sent, sendEntry('Use @workflow:research-only', note)).text).toBe(
-    'Use @workflow:research-only',
-  );
+  expect(readSendMessage(sent, sendEntry('Use @workflow:research-only', note))).toMatchObject({
+    text: 'Use @workflow:research-only',
+    sendOutcome: { workflow: { id: 'research-only', outcome: 'kept' } },
+  });
 });

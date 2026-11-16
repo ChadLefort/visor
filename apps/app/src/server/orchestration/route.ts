@@ -22,8 +22,14 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
       async (c) =>
         c.json({ split: await app.split.editSplit(c.req.param('key'), c.req.valid('json')) }),
     )
-    .post(`${TICKET}/split/start`, async (c) =>
-      c.json({ split: await app.split.startSplit(c.req.param('key')) }),
+    // Start names the lines the owner saw, so a proposal made since then isn't started unseen.
+    .post(
+      `${TICKET}/split/start`,
+      jsonBody(EditSplitSchema, { message: 'Send the parts you are starting.' }),
+      async (c) =>
+        c.json({
+          split: await app.split.startSplit(c.req.param('key'), c.req.valid('json').lines),
+        }),
     )
     .post(`${RUN}/stop`, run, async (c) => {
       const { key, run: name } = c.req.valid('param');

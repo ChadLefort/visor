@@ -190,7 +190,7 @@ const SidebarLists = ({
 
   if (!dashboard) return <ListsSkeleton view={view} />;
 
-  const { priority, pins, excluded } = sidebarItems(dashboard);
+  const { priority, pins, excluded } = sidebarItems(dashboard, view);
 
   return (
     <>

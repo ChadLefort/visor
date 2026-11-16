@@ -31,6 +31,7 @@ import {
   TodosDoc,
   WorkspaceDoc,
 } from './documents';
+import { itemWorkflow } from './item-workflow';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
@@ -63,7 +64,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
-        const workflow = workflowOf(item.workflow);
+        const workflow = itemWorkflow(workflowOf, item);
         const waits = await splitWait(tx, api.conversationId, item, workflow);
 
         if (waits) return { reply: waits, ends: false };
@@ -360,7 +361,7 @@ const prepareWorkspaceTool = (
         throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
 
       const refusal = hasStages(item)
-        ? stageRefusal(item, 'prepareWorkspace', (await readWorkflows())(item.workflow))
+        ? stageRefusal(item, 'prepareWorkspace', itemWorkflow(await readWorkflows(), item))
         : undefined;
 
       if (refusal) throw new Error(refusal);

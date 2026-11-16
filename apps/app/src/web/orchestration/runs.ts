@@ -51,6 +51,10 @@ export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: strin
   return { status: run.status };
 };
 
+/** Whose run a row is, for its name where it isn't under its orchestrator's row. */
+export const runOfLabel = ({ runOf }: Pick<Ticket, 'runOf'>) =>
+  runOf && `a run of ${runOf.summary}`;
+
 /** Whether the owner can still stop it. */
 export const canStopRun = ({ state }: Pick<Run, 'state'>) =>
   state === 'working' || state === 'waiting';

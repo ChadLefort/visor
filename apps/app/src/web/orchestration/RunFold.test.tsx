@@ -2,9 +2,14 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/types';
 
+import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { renderSidebar } from '@/web/conversation-list/SidebarWorkspace.fixture';
 import { clearSelection } from '@/web/conversation-list/store';
+import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '@/web/testing/render.fixture';
+import { TicketItem } from '@/web/tickets/TicketItem';
 
 afterEach(clearSelection);
 
@@ -77,4 +82,24 @@ it('folds and unfolds the runs with the pill, and a run row opens the run', asyn
   await view.user.click(run);
   await waitFor(() => expect(view.path()).toEndWith('/chat-loader-modules'));
   expect(screen.queryAllByRole('row', { name: RUNS[1] })).toHaveLength(1);
+});
+
+it("names a run's own row with whose run it is, where its orchestrator has no row", async () => {
+  const run: Ticket = {
+    ...generalTicket,
+    kind: 'coding',
+    key: 'TEST-461',
+    summary: 'Update the loader tests',
+    runOf: { key: 'chat-loader', summary: 'Rework the chamber loader' },
+  };
+
+  await renderWebComponent(
+    <ConversationList aria-label="Tickets" selected="">
+      <TicketItem ticket={run} selected={false} onSelect={() => {}} />
+    </ConversationList>,
+  );
+
+  expect(screen.getByRole('row').getAttribute('aria-label')).toContain(
+    'a run of Rework the chamber loader',
+  );
 });

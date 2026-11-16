@@ -441,15 +441,31 @@ test('Start makes a chat of a chat line, and runs a line on its own workflow and
   // Through the owner's routes, as the Runs panel starts and stops.
   const routes = mountRoutes('/api', createSplitRoutes(app));
 
-  const post = async (path: string) => {
-    const response = await routes.request(`/api/tickets/PROJ-1/${path}`, { method: 'POST' });
+  const send = (path: string, body: unknown = {}) =>
+    routes.request(`/api/tickets/PROJ-1/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  const post = async (path: string, body?: unknown) => {
+    const response = await send(path, body);
 
     expect(response.status).toBe(200);
 
     return ((await response.json()) as { split?: Split }).split;
   };
 
-  const split = await post('split/start');
+  const lines = (await app.conversations.snapshot('PROJ-1')).split?.proposal?.lines ?? [];
+
+  // Lines other than the ones proposed now, as after the agent proposed again, start nothing.
+  expect(
+    (await send('split/start', { lines: lines.map((line) => ({ ...line, id: `${line.id}-old` })) }))
+      .status,
+  ).not.toBe(200);
+  expect((await app.split.readSplit('PROJ-1'))?.runs).toEqual([]);
+
+  const split = await post('split/start', { lines });
   const [chat, research] = split?.runs ?? [];
 
   if (!chat || !research) throw new Error('No runs.');
@@ -514,6 +530,15 @@ test('a project chat and a chat with no project take on the split lane when they
   ]);
   expect(plain).toMatchObject({ kind: 'general', lane: 'split', workflow: 'research-only' });
   expect(plain.stages.map((stage) => stage.id)).toEqual(['split', 'run', 'report']);
+
+  // Its parts have no project either, so they follow its own workflow, which changes no files.
+  const [part] = (await app.split.startSplit(general.key))?.runs ?? [];
+
+  expect(await item(app, part?.key ?? '')).toMatchObject({
+    kind: 'general',
+    workflow: 'research-only',
+    stagePlan: ['research'],
+  });
 });
 
 test('a Start that stopped halfway starts the rest on retry, and tells the agent once', async () => {
@@ -665,3 +690,102 @@ test('the orchestrator hears what its runs handed back, sends a part back from R
   expect(run.ticket.results.some((result) => result.outcome === 'returned')).toBe(true);
   expect(run.ticket.status).toBe('completed');
 }, 60_000);
+
+// A split with the API part waiting on its question.
+const waitingSplit = async () => {
+  const { app } = await openSplitApp({ orchestrator: true }, 'Change the API.');
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Two parts', description: '' });
+  await settle(app, 'PROJ-1');
+
+  const [api, web] = (await app.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  if (!api || !web) throw new Error('No runs.');
+
+  await eventually(
+    async () => (await app.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
+  );
+
+  return { app, api, web };
+};
+
+test('turning Orchestrator off mid-split keeps the split lane for the work that took it', async () => {
+  const { app } = await waitingSplit();
+  const { revision, settings } = await app.settings.snapshot();
+
+  await app.settings.update({ revision, settings: { ...settings, orchestrator: false } });
+
+  const { ticket } = await settle(app, 'PROJ-1');
+
+  expect(ticket.stage).toBe('run');
+  expect(ticket.stages.map((stage) => stage.id)).toContain('combine');
+}, 30_000);
+
+test('a stopped run reads as stopped, and the agent can not send it more work', async () => {
+  const { app, api } = await waitingSplit();
+
+  await app.split.stopRun('PROJ-1', 'API part');
+  expect((await app.conversations.snapshot(api.key)).ticket.status).toBe('stopped');
+
+  await app.conversations.message('PROJ-1', 'Tell API part: Go on.', 'followUp', 'owner-1', []);
+  await eventually(async () =>
+    (await app.conversations.snapshot('PROJ-1')).messages.some(
+      (message) =>
+        message.toolName === 'message_run' &&
+        message.toolPhase === 'result' &&
+        message.text.includes('was stopped'),
+    ),
+  );
+}, 30_000);
+
+test('removing the conversation that split frees its runs, which then stand on their own', async () => {
+  const { app, api, web } = await waitingSplit();
+
+  await app.chats.remove('PROJ-1');
+
+  const asking = await app.conversations.snapshot(api.key);
+
+  expect(asking.ticket.runOf).toBeUndefined();
+  expect(needsOwner(asking.ticket)).toBe(true);
+  expect((await item(app, web.key))?.runOf).toBeUndefined();
+}, 30_000);
+
+test('continuing split work as a chat leaves the lane, its proposal and its runs', async () => {
+  const { app, api } = await waitingSplit();
+
+  await app.conversations.continueAsChat('PROJ-1');
+
+  const { ticket, split } = await app.conversations.snapshot('PROJ-1');
+
+  expect(ticket.kind).toBe('chat');
+  expect(ticket.lane).toBeUndefined();
+  expect(ticket.runsWaiting).toBeUndefined();
+  expect(split).toBeUndefined();
+  expect((await item(app, api.key))?.runOf).toBeUndefined();
+}, 30_000);
+
+test("a run's watch ends once it hands back", async () => {
+  const { app } = await openSplitApp({ orchestrator: true });
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Two parts', description: '' });
+  await settle(app, 'PROJ-1');
+  await app.split.startSplit('PROJ-1');
+
+  const id = await app.conversations.conversationId('PROJ-1');
+
+  const watchers = async () =>
+    (await app.harness.snapshot(SplitDoc, id, context))?.runs.map((run) => run.watcher) ?? [];
+
+  await eventually(async () => {
+    const statuses = await Promise.all(
+      (await watchers()).map(async (watcher) =>
+        app.harness.commit(
+          async (tx) => (await tx.task(Number(watcher) as never))?.state.status,
+          context,
+        ),
+      ),
+    );
+
+    return statuses.length === 2 && statuses.every((status) => status === 'terminal');
+  });
+}, 30_000);

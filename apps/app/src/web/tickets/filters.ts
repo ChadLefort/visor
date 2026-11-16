@@ -2,8 +2,9 @@ import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { isSnoozed } from '@visor/shared/notices';
 import { needsOwner, type Ticket, TICKET_KINDS } from '@visor/shared/types';
+import type { ViewId } from '@visor/shared/views';
 
-import { foldedRuns, foldsUnder, listedKeys } from '@/web/orchestration/fold';
+import { runsUnder, sidebarRows } from '@/web/orchestration/fold';
 import type { FilterDef } from '@/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
@@ -37,12 +38,11 @@ const sameTime = (a: Ranked, b: Ranked) =>
 
 /**
  * What needs the owner, longest waiting first, then what's working, newest first. Archived
- * conversations are left to their own list, which reads them a page at a time, and runs to the
- * rows of the conversations that started them.
+ * conversations are left to their own list, which reads them a page at a time.
  */
 export const priorityItems = <
   T extends Pick<Ticket, 'status' | 'unseenCompletion' | 'snoozedUntil'> &
-    Ranked & { archivedAt?: string; runOf?: Ticket['runOf'] },
+    Ranked & { archivedAt?: string },
 >(
   dashboard: {
     tickets: T[];
@@ -50,11 +50,7 @@ export const priorityItems = <
   },
   now = Date.now(),
 ) => {
-  const conversations = conversationsOf(dashboard);
-  const listed = listedKeys(conversations);
-
-  const all = conversations.filter((item) => !isArchived(item) && !foldsUnder(item, listed));
-
+  const all = conversationsOf(dashboard).filter((item) => !isArchived(item));
   const items = all.filter((item) => !isSnoozed(item, now));
 
   return {
@@ -70,17 +66,36 @@ export const priorityItems = <
   };
 };
 
-export const sidebarItems = (dashboard: Dashboard) => {
-  const priority = priorityItems(dashboard);
+const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<string>) =>
+  items.filter((item) => !folded.has(item.key));
+
+/**
+ * What a view's sidebar lists, and what its own list leaves out. A run folds under its
+ * orchestrator's row wherever this view shows one, and has no row of its own there.
+ */
+export const sidebarItems = (dashboard: Dashboard, view?: ViewId) => {
+  const all = priorityItems(dashboard);
   const conversations = conversationsOf(dashboard);
   const listed = new Set(conversations.map((item) => item.key));
+  const prioritised = [...all.waiting, ...all.working, ...all.snoozed].map((item) => item.key);
+  const pinned = (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : []));
 
-  // An archived conversation the dashboard still has, while it runs, stays out of every list, and
-  // a run shows under the row of the conversation that started it.
+  const folded = runsUnder(
+    conversations,
+    sidebarRows(dashboard, view, [...prioritised, ...pinned]),
+  );
+
+  const priority = {
+    waiting: withoutRuns(all.waiting, folded),
+    working: withoutRuns(all.working, folded),
+    snoozed: withoutRuns(all.snoozed, folded),
+  };
+
+  // An archived conversation the dashboard still has, while it runs, stays out of every list.
   const claimed = new Set([
-    ...[...priority.waiting, ...priority.working, ...priority.snoozed].map((item) => item.key),
+    ...prioritised,
     ...conversations.filter(isArchived).map((item) => item.key),
-    ...foldedRuns(conversations),
+    ...folded,
   ]);
 
   // A pinned conversation that's archived lives in Archived, as the dashboard doesn't list it.

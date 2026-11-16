@@ -154,6 +154,8 @@ const stageProblem = (
   return undefined;
 };
 
+const publishes = (stage: WorkflowStage) => stage.requiresPullRequest || stage.movesJira;
+
 // What a stage's kind gets wrong: where it sits, what comes before it and where its runs hand back.
 const kindProblem = (
   stage: WorkflowStage,
@@ -175,6 +177,13 @@ const kindProblem = (
       return {
         field: 'handsBackAfter',
         message: 'A run hands back after a stage outside the split lane.',
+      };
+
+    // A run's part goes back to the conversation that split the work, which publishes it once.
+    if (stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other)))
+      return {
+        field: 'handsBackAfter',
+        message: 'A run hands back before any stage that opens a pull request or moves a ticket.',
       };
   }
 
@@ -726,7 +735,9 @@ export const withSplitLane = (stages: WorkflowStage[]): WorkflowStage[] => {
 
   const checks = stages.findIndex((stage, index) => index > 0 && stage.returnsTo.length > 0);
   const at = checks === -1 ? stages.length : checks;
-  const lane = fitted(changeLane(stages[at]?.id), stages);
+  const next = stages[at];
+  // A run never publishes: when the stage after the lane does, runs hand back before it.
+  const lane = fitted(changeLane(next && !publishes(next) ? next.id : undefined), stages);
   const back = lane.filter((stage) => stage.kind !== 'split').map((stage) => stage.id);
 
   return [

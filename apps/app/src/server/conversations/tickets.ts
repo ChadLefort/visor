@@ -30,6 +30,7 @@ import { SplitDoc } from '@/server/orchestration/documents';
 import type { ConversationReuse } from '@/server/runtime/commits';
 import { snapshotMessages, TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { pullRequestsOf } from '@/server/workflow/pulls';
 import { backgroundAgentsWorking } from '@/server/workflow/subagents/documents';
 
@@ -194,7 +195,7 @@ export const readTicket = async (
 ): Promise<Ticket> => {
   const { item, ticket } = await requireTicket(tx, id);
 
-  return { ...ticket, stages: itemStages(item, workflowOf(item.workflow)) };
+  return { ...ticket, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 };
 
 /** Several tickets' states. Board entries from before the current item format are skipped. */
@@ -230,7 +231,7 @@ export const readTickets = async (
         ...kept,
         stages: namedStages(
           kept.stages.map((stage) => stage.id),
-          workflowOf(kept.workflow),
+          itemWorkflow(workflowOf, kept),
         ),
       });
       continue;
@@ -244,7 +245,7 @@ export const readTickets = async (
 
     if (!state) continue;
 
-    const ticket = { ...state, stages: itemStages(item, workflowOf(item.workflow)) };
+    const ticket = { ...state, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 
     reuse?.set(id, ticket);
     tickets.push(ticket);

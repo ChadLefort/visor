@@ -16,12 +16,15 @@ import {
 } from '@visor/shared/workflow-config';
 
 import { projectWorkflowOf } from '@/server/chats/projects';
+import { textOutput } from '@/server/tools/text-output';
 import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { refuseSubagent } from '@/server/workflow/primary-only';
 import { canSplit } from '@/server/workflow/transitions';
 
 import { SplitDoc } from './documents';
 import { checkLines, lineIds, parseLines } from './lines';
+import type { Peers } from './remote-runs';
 import { messageRun, stopRun } from './runs';
 import type { SplitDependencies } from './split';
 
@@ -73,6 +76,7 @@ type LineArgs = {
   chat?: boolean;
   workflow?: string;
   model?: string;
+  instance?: string;
 };
 
 const modelOf = (token: string | undefined) => {
@@ -85,16 +89,31 @@ const modelOf = (token: string | undefined) => {
   return model;
 };
 
-const linesOf = (args: readonly LineArgs[], used: readonly string[]): SplitLine[] => {
+// Another linked instance by the name or address the agent gave; never this one.
+const instanceOf = (peers: Peers, name: string | undefined) => {
+  if (name === undefined) return undefined;
+
+  const found = peers.other(name);
+
+  if (!found)
+    throw new Error(
+      `${name} isn't another linked instance. Leave \`instance\` out to run the part here.`,
+    );
+
+  return found.url;
+};
+
+const linesOf = (peers: Peers, args: readonly LineArgs[], used: readonly string[]): SplitLine[] => {
   const ids = lineIds(
     args.map((line) => line.title),
     used,
   );
 
   return parseLines(
-    args.map(({ chat, model, workflow, ...line }, index) => ({
+    args.map(({ chat, model, workflow, instance, ...line }, index) => ({
       ...line,
       id: ids[index],
+      ...(instance ? { instance: instanceOf(peers, instance) } : {}),
       ...(chat ? { chat: true } : {}),
       ...(workflow && !chat ? { workflow } : {}),
       ...(model ? { model: modelOf(model) } : {}),
@@ -114,7 +133,7 @@ const readyToPropose = async (
   if (!item) throw new Error('Only a conversation Visor tracks can split its work.');
 
   const workflowOf = workflowLookup(settings);
-  const refused = proposalRefusal(item, workflowOf(item.workflow));
+  const refused = proposalRefusal(item, itemWorkflow(workflowOf, item));
 
   if (refused) throw new Error(refused);
 
@@ -137,7 +156,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('propose_split'),
     description:
-      "Propose splitting this work into parts that run at the same time, each in a conversation of its own with its own worktree and branch, when the owner asks for a split or the work's instructions say to. Give each part a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project folders, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, and `model` is provider/model or provider/model:level. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
+      "Propose splitting this work into parts that run at the same time, each in a conversation of its own with its own worktree and branch, when the owner asks for a split or the work's instructions say to. Give each part a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project folders, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, and `instance` names another linked instance to run the part on, where it works in that instance's own checkout. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
     parameters: obj({
       lines: arr(
         obj({
@@ -147,6 +166,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
           chat: opt(bool()),
           workflow: opt(str({ minLength: 1, maxLength: 40 })),
           model: opt(str({ minLength: 3, maxLength: 300 })),
+          instance: opt(str({ minLength: 1, maxLength: 300 })),
         }),
         { minItems: 1, maxItems: SPLIT_LINE_LIMIT },
       ),
@@ -156,7 +176,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
 
       const settings = await dependencies.readSettings();
       const { used = [] } = (await api.snapshot(SplitDoc, api.conversationId, context)) ?? {};
-      const lines = linesOf(args.lines, used);
+      const lines = linesOf(dependencies.peers, args.lines, used);
 
       await checkLines(
         lines,
@@ -164,6 +184,8 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
           settings,
           projects: await dependencies.projectFolders(),
           checkModel: dependencies.checkModel,
+          peers: dependencies.peers,
+          repository: (await api.snapshot(ItemDoc, api.conversationId, context))?.item?.sourceRepo,
         },
         used,
       );
@@ -236,11 +258,13 @@ const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'stop_run', context);
 
-      const stopped = await stopRun(dependencies, await callerKey(api, context), args.run);
+      const { run: stopped, unanswered } = await stopRun(
+        dependencies,
+        await callerKey(api, context),
+        args.run,
+      );
 
-      return {
-        output: [{ type: 'text' as const, text: `Stopped "${stopped.title}".` }],
-      };
+      return textOutput([`Stopped "${stopped.title}".`, unanswered].filter(Boolean).join(' '));
     },
   });
 

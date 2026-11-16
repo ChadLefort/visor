@@ -74,6 +74,20 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('Add a run goes in front of a half-typed message and keeps it', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?more');
+  await page.locator('.cm-content').focus();
+  await page.keyboard.insertText('and port the fixtures to Studio');
+  await page.getByRole('button', { name: 'Add a run' }).click();
+  await expect(page.locator('.cm-content')).toHaveText(
+    'Add a run: and port the fixtures to Studio',
+  );
+  await expect(page.locator('.cm-content')).toBeFocused();
+});
+
 test('Ctrl+J reaches the runs and then the split, as panes of their own', async ({
   page,
   openFixture,

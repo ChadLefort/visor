@@ -18,15 +18,26 @@ import { inheritedBy, type StartChat } from '@/server/chats/start-chat-tool';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ItemDoc, requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
-import { publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
+import { isRemote, type Peers, startRemote } from './remote-runs';
 
 /** What a run's watcher is started with. */
-export type RunWatchInput = { orchestrator: string; run: string; title: string; chat?: true };
+export type RunWatchInput = {
+  orchestrator: string;
+  run: string;
+  title: string;
+  chat?: true;
+  /** The linked instance it runs on, by its address, when it isn't this one. */
+  instance?: string;
+};
 
 export type SplitDependencies = FeatureContext & {
+  /** The other linked instances, which runs may work on. */
+  peers: Peers;
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectFolders: () => Promise<string[]>;
@@ -66,23 +77,34 @@ export const readSplit = async (dependencies: SplitDependencies, key: string) =>
   return split ? publicSplit(split) : undefined;
 };
 
+// The owner's lines, checked as the agent's are.
+const checkSplitLines = async (
+  dependencies: SplitDependencies,
+  item: StoredItem,
+  lines: readonly SplitLine[],
+  used: readonly string[],
+) =>
+  checkLines(
+    lines,
+    {
+      settings: await dependencies.readSettings(),
+      projects: await dependencies.projectFolders(),
+      checkModel: dependencies.checkModel,
+      peers: dependencies.peers,
+      ...(item.sourceRepo ? { repository: item.sourceRepo } : {}),
+    },
+    used,
+  );
+
 /** Replaces the lines waiting for Start, checked as the agent's are. */
 export const editSplit = async (dependencies: SplitDependencies, key: string, input: EditSplit) => {
-  const { conversation } = await orchestratorOf(dependencies, key);
+  const { conversation, item } = await orchestratorOf(dependencies, key);
 
   const stored = await dependencies
     .harness()
     .snapshot(SplitDoc, conversation.id, dependencies.context);
 
-  await checkLines(
-    input.lines,
-    {
-      settings: await dependencies.readSettings(),
-      projects: await dependencies.projectFolders(),
-      checkModel: dependencies.checkModel,
-    },
-    stored?.used ?? [],
-  );
+  await checkSplitLines(dependencies, item, input.lines, stored?.used ?? []);
 
   await conversation.commit(async (tx) => {
     const split = await tx.doc(SplitDoc, conversation.id);
@@ -95,6 +117,18 @@ export const editSplit = async (dependencies: SplitDependencies, key: string, in
   return readSplit(dependencies, key);
 };
 
+// What every run of a line is, wherever it runs.
+const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined): StoredRun => ({
+  key: runKey(item.key, line.id, Boolean(line.chat)),
+  line: line.id,
+  title: line.title,
+  brief: line.brief,
+  state: 'working',
+  ...(project ? { project } : {}),
+  ...(line.model ? { model: { ...line.model } } : {}),
+  ...(line.chat ? { chat: true as const } : {}),
+});
+
 // What a line's run is: its project, workflow and model, settled once so a retry starts the same.
 const plannedRun = async (
   dependencies: SplitDependencies,
@@ -104,33 +138,43 @@ const plannedRun = async (
 ): Promise<StoredRun> => {
   const project = line.project ?? item.sourceRepo;
 
+  // On another instance a workflow id is only a hint, which that instance follows if it has it.
+  if (line.instance)
+    return {
+      ...lineRun(item, line, project),
+      ...(line.workflow && !line.chat ? { workflow: line.workflow } : {}),
+      instance: {
+        url: line.instance,
+        name: dependencies.peers.other(line.instance)?.name ?? new URL(line.instance).host,
+      },
+    };
+
+  // A part with no project and no workflow of its own follows the one that split, which changes
+  // no files when it has no project either.
   const workflow = line.chat
     ? undefined
     : line.workflow
       ? storedWorkflowId(settings, line.workflow)
-      : startingWorkflow(settings, {
-          projectWorkflow:
-            project &&
-            (await projectWorkflowOf(
-              dependencies.harness(),
-              dependencies.root(),
-              dependencies.context,
-              project,
-            )),
-        });
+      : !project
+        ? storedWorkflowId(settings, item.workflow)
+        : startingWorkflow(settings, {
+            projectWorkflow:
+              project &&
+              (await projectWorkflowOf(
+                dependencies.harness(),
+                dependencies.root(),
+                dependencies.context,
+                project,
+              )),
+          });
 
-  return {
-    key: runKey(item.key, line.id, Boolean(line.chat)),
-    line: line.id,
-    title: line.title,
-    brief: line.brief,
-    state: 'working',
-    ...(project ? { project } : {}),
-    ...(workflow ? { workflow } : {}),
-    ...(line.model ? { model: { ...line.model } } : {}),
-    ...(line.chat ? { chat: true as const } : {}),
-  };
+  return { ...lineRun(item, line, project), ...(workflow ? { workflow } : {}) };
 };
+
+const lineIdsOf = (lines: readonly SplitLine[]) => lines.map((line) => line.id).join('\n');
+
+const changed = () =>
+  stale('The parts changed since you last looked at them. Look again, then press Start.');
 
 // Moves the proposal's lines into the runs. A Start that another one beat to it finds no proposal
 // and starts nothing new; one past the stages that start runs is refused.
@@ -138,18 +182,27 @@ const recordRuns = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
   item: StoredItem,
+  sent?: readonly SplitLine[],
 ) => {
-  const proposal = (
-    await dependencies.harness().snapshot(SplitDoc, conversation.id, dependencies.context)
-  )?.proposal;
+  const stored = await dependencies
+    .harness()
+    .snapshot(SplitDoc, conversation.id, dependencies.context);
+
+  const proposal = stored?.proposal;
 
   if (!proposal) return;
 
+  // The owner starts the parts they looked at: another proposal since then is theirs to see first.
+  if (sent && lineIdsOf(sent) !== lineIdsOf(proposal.lines)) throw changed();
+
+  if (sent) await checkSplitLines(dependencies, item, sent, stored.used);
+
+  const lines = sent ?? proposal.lines;
   const settings = await dependencies.readSettings();
   const workflowOf = workflowLookup(settings);
 
   const runs = await Promise.all(
-    proposal.lines.map((line) => plannedRun(dependencies, settings, item, line)),
+    lines.map((line) => plannedRun(dependencies, settings, item, line)),
   );
 
   await conversation.commit(async (tx) => {
@@ -159,10 +212,9 @@ const recordRuns = async (
     if (!split.proposal) return;
 
     // Changed since it was read: this Start starts what the owner sees now.
-    if (JSON.stringify(split.proposal) !== JSON.stringify(proposal))
-      throw stale('The parts changed meanwhile. Look at them again, then press Start.');
+    if (lineIdsOf(split.proposal.lines) !== lineIdsOf(lines)) throw changed();
 
-    const kind = findStage(workflowOf(current.workflow), current.stage)?.kind;
+    const kind = findStage(itemWorkflow(workflowOf, current), current.stage)?.kind;
 
     if (kind !== 'split' && kind !== 'runs')
       throw stale('This work is past the stages that start runs.');
@@ -248,33 +300,60 @@ const admitChat = async (
   }, dependencies.context);
 };
 
-// Admits each run of the batch; one that can't start is marked failed. Admitting again is safe:
-// a run's key finds its conversation, and its first message goes in once.
+/** What came of admitting a batch: why runs failed, which instances were away, and remote keys. */
+type Admitted = {
+  failed: Record<string, string>;
+  away: Record<string, string>;
+  remote: Record<string, string>;
+};
+
+const admitOne = async (
+  dependencies: SplitDependencies,
+  conversation: Conversation,
+  item: StoredItem,
+  run: StoredRun,
+  admitted: Admitted,
+) => {
+  const model = await modelOf(dependencies, conversation, run);
+
+  if (isRemote(run)) {
+    const answer = await startRemote(dependencies.peers, item, run, model);
+
+    if (answer.kind === 'answered') admitted.remote[run.key] = answer.key;
+    else admitted[answer.kind === 'refused' ? 'failed' : 'away'][run.key] = answer.reason;
+
+    return;
+  }
+
+  if (run.chat) await admitChat(dependencies, item, run, model);
+  else {
+    const workflowOf = workflowLookup(await dependencies.readSettings());
+
+    await admitStaged(dependencies, item, run, model, workflowOf(run.workflow));
+  }
+};
+
+// Admits each run of the batch. One that can't start is marked failed; one whose instance is away
+// stays to start again. Admitting again is safe: a run's key finds its conversation, here or there.
 const admitRuns = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
   item: StoredItem,
   batch: readonly StoredRun[],
 ) => {
-  const workflowOf = workflowLookup(await dependencies.readSettings());
-  const failed: Record<string, true> = {};
+  const admitted: Admitted = { failed: {}, away: {}, remote: {} };
 
   for (const run of batch) {
-    if (run.state === 'failed') continue;
-
     try {
-      const model = await modelOf(dependencies, conversation, run);
-
-      if (run.chat) await admitChat(dependencies, item, run, model);
-      else await admitStaged(dependencies, item, run, model, workflowOf(run.workflow));
+      await admitOne(dependencies, conversation, item, run, admitted);
     } catch (error) {
       // The rest still start; the agent and the owner see this one failed.
       logger.warning('A run of a split could not start: {error}', { error });
-      failed[run.key] = true;
+      admitted.failed[run.key] = error instanceof Error ? error.message : 'It could not start.';
     }
   }
 
-  return failed;
+  return admitted;
 };
 
 /** The input a run's watcher starts with. */
@@ -283,6 +362,7 @@ export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => (
   run: run.key,
   title: run.title,
   ...(run.chat ? { chat: true as const } : {}),
+  ...(run.instance ? { instance: run.instance.url } : {}),
 });
 
 // The stage that waits for Start is done once runs start: the work moves on to the next one in its
@@ -306,42 +386,61 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
   delete item.blocker;
 };
 
-// Watches each run of the batch, marks the ones that failed to start, and moves the work out of
-// the stage that waits for Start.
+// Notes what admitting found on a run: why it failed, that its instance was away, or its key there.
+const noteAdmitted = (run: StoredRun, admitted: Admitted) => {
+  const reason = admitted.failed[run.key] ?? admitted.away[run.key];
+
+  if (admitted.failed[run.key]) run.state = 'failed';
+
+  if (reason) run.note = reason;
+  else delete run.note;
+
+  const remote = admitted.remote[run.key];
+
+  if (remote && run.instance) run.instance.key = remote;
+};
+
+// Watches each run that started, notes the rest, and moves the work out of the stage that waits
+// for Start once any run started.
 const settleStart = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
-  failed: Record<string, true>,
+  admitted: Admitted,
   started: readonly string[],
 ) => {
   const workflowOf = workflowLookup(await dependencies.readSettings());
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
-
-    const batch = (await tx.doc(SplitDoc, conversation.id)).runs.filter((run) =>
-      started.includes(run.key),
-    );
+    const split = await tx.doc(SplitDoc, conversation.id);
+    const batch = split.runs.filter((run) => started.includes(run.key) || admitted.away[run.key]);
 
     for (const run of batch) {
-      if (failed[run.key]) run.state = 'failed';
+      noteAdmitted(run, admitted);
 
-      if (run.state === 'failed' || run.state === 'stopped') continue;
+      if (!started.includes(run.key) || run.state === 'failed' || run.state === 'stopped') continue;
 
       const watcher = await dependencies.watch(tx, run.watcher, watchInput(item, run));
 
       if (watcher) run.watcher = watcher;
     }
 
-    const workflow = workflowOf(item.workflow);
+    noteRuns(item, split.runs);
 
-    if (findStage(workflow, item.stage)?.kind === 'split') leaveSplitStage(item, started.length);
+    const workflow = itemWorkflow(workflowOf, item);
+    const running = batch.filter((run) => started.includes(run.key) && !admitted.failed[run.key]);
+
+    if (running.length && findStage(workflow, item.stage)?.kind === 'split')
+      leaveSplitStage(item, running.length);
+
+    const titled = (keys: Record<string, string>) =>
+      batch.filter((run) => keys[run.key]).map((run) => `"${run.title}": ${keys[run.key]}`);
 
     return {
       stage: item.stage,
       workflow,
-      titles: batch.filter((run) => !failed[run.key]).map((run) => run.title),
-      failed: batch.filter((run) => failed[run.key]).map((run) => run.title),
+      titles: running.map((run) => run.title),
+      failed: [...titled(admitted.failed), ...titled(admitted.away)],
     };
   }, dependencies.context);
 };
@@ -355,7 +454,7 @@ const startedMessage = ({
   [
     `The owner started the split: ${titles.map((title) => `"${title}"`).join(', ')} ${titles.length === 1 ? 'is' : 'are'} running, each in a conversation of its own.`,
     failed.length
-      ? `${failed.map((title) => `"${title}"`).join(', ')} couldn't start; say so to the owner.`
+      ? `These couldn't start; say so to the owner:\n${failed.map((reason) => `- ${reason}`).join('\n')}`
       : undefined,
     "Each run reports here as it goes. Pass the owner's answers and steers to a run with `message_run`, and stop one with `stop_run`; both load with tool_search.",
     stageInstructions(stage, workflow),
@@ -368,33 +467,40 @@ const startedMessage = ({
  * nothing twice: each run's key comes from its line, a run is marked started only once its batch
  * is told to the agent, and that message goes in once for the batch.
  */
-export const startSplit = async (dependencies: SplitDependencies, key: string) => {
+export const startSplit = async (
+  dependencies: SplitDependencies,
+  key: string,
+  lines?: readonly SplitLine[],
+) => {
   const { conversation, item } = await orchestratorOf(dependencies, key);
 
-  await recordRuns(dependencies, conversation, item);
+  await recordRuns(dependencies, conversation, item, lines);
 
   const split = await dependencies
     .harness()
     .snapshot(SplitDoc, conversation.id, dependencies.context);
 
-  const batch = (split?.runs ?? []).filter((run) => !run.started);
+  const batch = (split?.runs ?? []).filter((run) => !run.started && run.state !== 'failed');
 
   if (!batch.length) return readSplit(dependencies, key);
 
-  const started = batch.map((run) => run.key);
-  const failed = await admitRuns(dependencies, conversation, item, batch);
-  const settled = await settleStart(dependencies, conversation, failed, started);
+  const admitted = await admitRuns(dependencies, conversation, item, batch);
+  // A run whose instance was away stays out, to start with the next Start.
+  const started = batch.filter((run) => !admitted.away[run.key]).map((run) => run.key);
+  const settled = await settleStart(dependencies, conversation, admitted, started);
 
-  await conversation.submit(
-    {
-      type: 'input',
-      content: startedMessage(settled),
-      requestId: `split-start:${conversation.id}:${started.join(',')}`,
-      whenBusy: 'followUp',
-      entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
-    },
-    dependencies.context,
-  );
+  if (started.length)
+    await conversation.submit(
+      {
+        type: 'input',
+        content: startedMessage(settled),
+        requestId: `split-start:${conversation.id}:${started.join(',')}`,
+        whenBusy: 'followUp',
+        entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
+      },
+      dependencies.context,
+    );
+
   await conversation.commit(async (tx) => {
     for (const run of (await tx.doc(SplitDoc, conversation.id)).runs)
       if (started.includes(run.key)) run.started = true;

@@ -6,9 +6,11 @@ import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
 import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions } from '@/server/workflow/transitions';
 
-import { noteRunsWaiting, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, SplitDoc, type StoredRun } from './documents';
+import { askRemote, isRemote } from './remote-runs';
 import { type SplitDependencies, watchInput } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
@@ -50,12 +52,15 @@ const changeRun = (
     if (!run) throw notARun(key, split.runs);
 
     await change(run, tx, item);
-    noteRunsWaiting(item, split.runs);
+    noteRuns(item, split.runs);
   }, dependencies.context);
 
 // A staged run that handed back goes back to its first stage that changes files, to fix its part
 // and hand back again; it's told that stage's instructions with the message.
-const reopen = async (dependencies: SplitDependencies, key: string) => {
+export const reopen = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'readSettings' | 'context'>,
+  key: string,
+) => {
   const conversation = await dependencies.engine().conversationFor(key);
   const workflowOf = workflowLookup(await dependencies.readSettings());
 
@@ -64,7 +69,7 @@ const reopen = async (dependencies: SplitDependencies, key: string) => {
 
     if (!hasStages(item) || item.status !== 'completed') return undefined;
 
-    const workflow = workflowOf(item.workflow);
+    const workflow = itemWorkflow(workflowOf, item);
     const plan = item.stagePlan ?? [item.stage];
     const target = plan.find((id) => findStage(workflow, id)?.readOnly === false) ?? plan[0];
 
@@ -88,9 +93,68 @@ const reopen = async (dependencies: SplitDependencies, key: string) => {
   }, dependencies.context);
 };
 
+// Its watcher may be resting until its next look; a new one watches from the message on.
+const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
+  if (run.watcher)
+    await dependencies
+      .harness()
+      .abortTask(Number(run.watcher) as TaskId, dependencies.context)
+      .catch(() => undefined);
+};
+
+const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
+  changeRun(dependencies, conversation, run.key, (stored) => {
+    stored.state = 'working';
+    delete stored.waiting;
+    delete stored.waitingSince;
+    delete stored.reported;
+    delete stored.watcher;
+  });
+
+// Watched again only once the message is in, so it never reads the run as still settled.
+const watchAgain = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
+  changeRun(dependencies, conversation, run.key, async (stored, tx, item) => {
+    const watcher = await dependencies.watch(tx, undefined, watchInput(item, stored));
+
+    if (watcher) stored.watcher = watcher;
+  });
+
+const sendHere = async (dependencies: SplitDependencies, run: StoredRun, message: string) => {
+  const instructions = await reopen(dependencies, run.key);
+
+  await dependencies
+    .engine()
+    .message(
+      run.key,
+      instructions ? `${message}\n\n${instructions}` : message,
+      'followUp',
+      `message-run:${randomUUID()}`,
+    );
+};
+
+// A run on another instance hears it there, which reopens it as it would here.
+const sendThere = async (
+  dependencies: SplitDependencies,
+  key: string,
+  run: StoredRun,
+  message: string,
+) => {
+  const answer = isRemote(run)
+    ? await askRemote(dependencies.peers, key, run, { action: 'message', message })
+    : undefined;
+
+  if (answer && answer.kind !== 'answered')
+    throw new WorkflowControlError(
+      answer.kind === 'away' ? 'unavailable' : 'invalid-request',
+      answer.reason,
+    );
+};
+
 /**
  * Passes the owner's answer or a steer to a run. A staged run that handed back goes back to work
- * on its part, and every run counts as working again until it reports.
+ * on its part, and every run counts as working again until it reports. One here counts as working
+ * before the message goes in, so the stage that started runs can't be reported meanwhile; one on
+ * another instance only once that instance took the message.
  */
 export const messageRun = async (
   dependencies: SplitDependencies,
@@ -106,55 +170,52 @@ export const messageRun = async (
   if (run.state === 'failed')
     throw new WorkflowControlError('stale', `"${run.title}" never started.`);
 
-  const instructions = await reopen(dependencies, run.key);
-
-  // Its watcher may be resting until its next look; a new one watches from the message on.
-  if (run.watcher)
-    await dependencies
-      .harness()
-      .abortTask(Number(run.watcher) as TaskId, dependencies.context)
-      .catch(() => undefined);
-
-  // Working before the message goes in, so the stage that started runs can't be reported meanwhile.
-  await changeRun(dependencies, conversation, run.key, (stored) => {
-    stored.state = 'working';
-    delete stored.waiting;
-    delete stored.waitingSince;
-    delete stored.reported;
-    delete stored.watcher;
-  });
-
-  await dependencies
-    .engine()
-    .message(
-      run.key,
-      instructions ? `${message}\n\n${instructions}` : message,
-      'followUp',
-      `message-run:${randomUUID()}`,
+  // Stopped is the owner's call: only their own message in its conversation brings it back.
+  if (run.state === 'stopped')
+    throw new WorkflowControlError(
+      'stale',
+      `"${run.title}" was stopped. Only the owner can bring it back, by writing to it in its own conversation.`,
     );
 
-  // Watched again only once the message is in, so it never reads the run as still settled.
-  await changeRun(dependencies, conversation, run.key, async (stored, tx, item) => {
-    const watcher = await dependencies.watch(tx, undefined, watchInput(item, stored));
+  if (isRemote(run)) await sendThere(dependencies, key, run, message);
 
-    if (watcher) stored.watcher = watcher;
-  });
+  await restWatcher(dependencies, run);
+  await markWorking(dependencies, conversation, run);
+
+  if (!isRemote(run)) await sendHere(dependencies, run, message);
+
+  await watchAgain(dependencies, conversation, run);
 
   return run;
 };
 
-/** Stops a run and keeps it stopped: its watcher ends at its next look. */
-export const stopRun = async (dependencies: SplitDependencies, key: string, name: string) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
-  const run = findRun(runs, name);
+/** Stops a run here so it reads as stopped, until the owner writes to it there. */
+export const stopHere = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'context'>,
+  key: string,
+) => {
+  const engine = dependencies.engine();
+  const conversation = await engine.conversationFor(key);
 
-  if (!run) throw notARun(name, runs);
+  await engine.stop(key);
+  await conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
 
-  await changeRun(dependencies, conversation, run.key, (stored) => {
-    stored.state = 'stopped';
-    delete stored.waiting;
-    delete stored.waitingSince;
-  });
+    item.status = 'stopped';
+
+    if (item.runOf) item.runOf.state = 'stopped';
+  }, dependencies.context);
+};
+
+// Stops the run where it works; one on an instance that didn't answer may still run there.
+const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run: StoredRun) => {
+  if (isRemote(run)) {
+    const answer = await askRemote(dependencies.peers, key, run, { action: 'stop' });
+
+    return answer.kind === 'away'
+      ? `${run.instance.name} didn't answer, so it may still be running there; it counts as stopped here.`
+      : undefined;
+  }
 
   const id = await dependencies
     .engine()
@@ -164,7 +225,30 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
 
   // Gone already is stopped enough.
   if (id && (await dependencies.harness().snapshot(ItemDoc, id, dependencies.context))?.item)
-    await dependencies.engine().stop(run.key);
+    await stopHere(dependencies, run.key);
 
-  return run;
+  return undefined;
+};
+
+/**
+ * Stops a run and keeps it stopped: its watcher ends at its next look. It counts as stopped here
+ * even when the instance it runs on didn't answer, so the stage that started it isn't held.
+ */
+export const stopRun = async (dependencies: SplitDependencies, key: string, name: string) => {
+  const { conversation, runs } = await orchestrator(dependencies, key);
+  const run = findRun(runs, name);
+
+  if (!run) throw notARun(name, runs);
+
+  const unanswered = await stopWhereItRuns(dependencies, key, run);
+
+  await changeRun(dependencies, conversation, run.key, (stored) => {
+    stored.state = 'stopped';
+    delete stored.waiting;
+    delete stored.waitingSince;
+
+    if (unanswered) stored.note = unanswered;
+  });
+
+  return { run, ...(unanswered ? { unanswered } : {}) };
 };

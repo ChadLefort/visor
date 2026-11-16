@@ -6,6 +6,7 @@ import { toolRegistration } from '@visor/shared/tool-catalog';
 import { withSplitNote } from '@/server/orchestration/stages';
 
 import { requireItem, WorkspaceDoc } from './documents';
+import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
 import { backgroundAgentsWorking } from './subagents/documents';
 import { stageId } from './tools';
@@ -30,7 +31,7 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows) =>
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
-        const workflow = workflowOf(item.workflow);
+        const workflow = itemWorkflow(workflowOf, item);
         const refused = returnStageRefusal(item, args, workflow);
 
         if (refused) throw new Error(refused);

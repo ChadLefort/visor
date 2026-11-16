@@ -592,3 +592,32 @@ test('the split lane keeps together, after the first stage, with a Start stage b
     })?.message,
   ).toBe('The first stage that runs picks the lane, so it can’t sit in one.');
 });
+
+test('a run never publishes: it hands back before any stage that opens a pull request', () => {
+  // Research, Implement, then Publish, which can go back to Implement.
+  const short = DEFAULT_WORKFLOW.stages
+    .filter((stage) => ['research', 'implement', 'publish'].includes(stage.id))
+    .map((stage) => (stage.id === 'publish' ? { ...stage, returnsTo: ['implement'] } : stage));
+
+  const workflow = { ...DEFAULT_WORKFLOW, stages: withSplitLane(short) };
+
+  expect(ids(workflow.stages)).toEqual([
+    'research',
+    'implement',
+    'split',
+    'run',
+    'combine',
+    'publish',
+  ]);
+  expect(parse(workflow).success).toBe(true);
+  expect(runsStage(workflow)?.handsBackAfter).toBeUndefined();
+  expect(ids(runStages(workflow))).toEqual(['implement']);
+  expect(
+    problem({
+      ...split,
+      stages: split.stages.map((stage) =>
+        stage.kind === 'runs' ? { ...stage, handsBackAfter: 'publish' } : stage,
+      ),
+    })?.message,
+  ).toBe('A run hands back before any stage that opens a pull request or moves a ticket.');
+});

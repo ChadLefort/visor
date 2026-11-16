@@ -68,6 +68,7 @@ import {
   WORKFLOW_ENTRY,
   WorkspaceDoc,
 } from './documents';
+import { itemWorkflow } from './item-workflow';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
 import {
@@ -623,7 +624,7 @@ const approve = async (options: EngineOptions, key: string) => {
   const { stage } = item;
   // Every move into approval records a result, so its time names this approval.
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
-  const workflow = (await options.workflows())(item.workflow);
+  const workflow = itemWorkflow(await options.workflows(), item);
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
   const note = splitStageNote(split?.runs ?? [], item, workflow);
   const instructions = stageInstructions(stage, workflow, pullRequestsOf(item));
@@ -721,11 +722,45 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
   if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
 };
 
+/**
+ * A split's runs here outlive the conversation that started them once it is gone or a chat again:
+ * the ones still working stop, having nobody to hand back to, and every one stands on its own,
+ * in Needs you and notices like any other work. Its split is cleared.
+ */
+const releaseRuns = async (options: EngineOptions, conversation: Conversation) => {
+  const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
+
+  for (const run of split?.runs ?? []) {
+    const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
+
+    if (!found) continue;
+
+    if (run.state === 'working') await found.abort(options.context, { background: true });
+
+    await found.commit(async (tx) => {
+      const item = await requireItem(tx, found.id);
+
+      if (run.state === 'working') item.status = 'stopped';
+
+      delete item.runOf;
+    }, options.context);
+  }
+
+  if (split?.runs.length || split?.proposal)
+    await conversation.commit(async (tx) => {
+      const stored = await tx.doc(SplitDoc, conversation.id);
+
+      stored.runs = [];
+      delete stored.proposal;
+    }, options.context);
+};
+
 // Removes the ticket from the board; its conversation and worktree stay on disk.
 const remove = async (options: EngineOptions, key: string) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
 
+  await releaseRuns(options, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
@@ -770,6 +805,7 @@ const continueAsChat = async (
   const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
+  await releaseRuns(options, conversation);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -777,6 +813,10 @@ const continueAsChat = async (
     if (isChat(item)) throw new WorkflowControlError('stale', 'This is already a chat.');
 
     await leave(tx);
+    // A chat goes no lane's way, and waits on no runs.
+    delete item.lane;
+    delete item.runsWaiting;
+    delete item.runs;
 
     const mode = item.workspace ? 'worktree' : 'folder';
 

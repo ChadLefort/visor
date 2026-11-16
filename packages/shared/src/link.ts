@@ -61,6 +61,10 @@ export const LINK_RECORDS_PATH = '/api/link/peer/records';
 export const LINK_CHATS_PATH = '/api/link/peer/chats';
 /** A chat's read-only view for another instance's wall frame, as the frame shows its own. */
 export const LINK_FRAME_CHAT_PATH = '/api/link/peer/frame-chat';
+/** A run of a split on another instance: started, looked at, told something or stopped there. */
+export const LINK_RUN_PATH = '/api/link/peer/run';
+/** A run's branch from the instance it ran on, as a Git bundle. */
+export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
 
 /** What a linked instance sends to `LINK_FRAME_CHAT_PATH`: the chat there it wants. */
 export const FrameChatAskSchema = z.object({
@@ -191,7 +195,7 @@ export const BackendActionSchema = z.object({
   bootId: text,
 });
 
-const KeySchema = z.string().check(z.regex(/^[\w-]{1,200}$/));
+export const KeySchema = z.string().check(z.regex(/^[\w-]{1,200}$/));
 
 /** A chat to start on another linked instance, and the conversation there it reports back to. */
 export const LinkedChatRequestSchema = z.object({

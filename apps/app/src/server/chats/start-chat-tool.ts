@@ -20,6 +20,7 @@ import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow-policy';
 
 import { isUnattended } from '@/server/automation/gate';
 import { readOwnedItem, type StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { PRIMARY_ONLY } from '@/server/workflow/primary-only';
 import type { ReadWorkflows } from '@/server/workflow/transitions';
 
@@ -66,7 +67,7 @@ const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
   // Worktrees share branches, so a new chat could push the fix that's waiting on the owner.
   return (
     pushHoldRefusal(item, 'startChat') ??
-    (hasStages(item) ? ticketRefusal(item, (await readWorkflows())(item.workflow)) : undefined)
+    (hasStages(item) ? ticketRefusal(item, itemWorkflow(await readWorkflows(), item)) : undefined)
   );
 };
 

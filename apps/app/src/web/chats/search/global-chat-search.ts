@@ -44,6 +44,16 @@ export const searchConversations = (
 };
 
 /**
+ * What the search lists of what it found: filtered as found, then each run under its
+ * orchestrator, which comes in for it even when the filter alone would leave it out.
+ */
+export const visibleConversations = (
+  found: readonly Ticket[],
+  filter: readonly string[],
+  open: readonly Ticket[],
+) => withOrchestrators(applyFilter(GLOBAL_CONVERSATION_FILTERS, found, filter), open);
+
+/**
  * One sidebar-owned state, retained across workspace views on this instance. Open conversations
  * are searched here; with text typed, archived ones are asked of the backend.
  */
@@ -52,13 +62,10 @@ export const useGlobalChatSearch = (dashboard: Dashboard | undefined) => {
 
   const items = conversationsOf(dashboard).filter((item) => !isArchived(item));
 
-  const typed = withOrchestrators(
-    searchConversations(items, dashboard?.projects ?? [], query),
-    items,
-  );
-
+  const typed = searchConversations(items, dashboard?.projects ?? [], query);
   const matches = useArchivedMatches({ q: query }).data ?? [];
-  const visible = applyFilter(GLOBAL_CONVERSATION_FILTERS, typed, filter);
+
+  const visible = visibleConversations(typed, filter, items);
 
   return {
     query,

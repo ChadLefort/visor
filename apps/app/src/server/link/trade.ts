@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { rename, rm } from 'node:fs/promises';
+
 import { getLogger } from '@logtape/logtape';
-import { readBoundedJson } from '@visor/shared/bounded-body';
+import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import type { FrameChat } from '@visor/shared/frame';
 import {
   LINK_INSTANCE_HEADER,
@@ -325,4 +328,86 @@ export const tick = (state: LinkState) => {
   });
 
   return state.round;
+};
+
+/** What a call that saves its reply to a file allows: its size, and how long it may take. */
+type FileCallOptions = { limit: number; timeoutMs: number };
+
+// The reply's bytes go to a `.part` beside `dest`, renamed only once all of it arrived in bounds.
+const saveReply = async (
+  body: ReadableStream<Uint8Array> | null,
+  dest: string,
+  options: FileCallOptions,
+  signal: AbortSignal,
+) => {
+  const part = `${dest}.${randomUUID()}.part`;
+  const sink = Bun.file(part).writer();
+
+  try {
+    await pumpBounded(body, { limit: options.limit, signal }, async (chunk) => {
+      sink.write(chunk);
+      await sink.flush();
+    });
+    await sink.end();
+    await rename(part, dest);
+  } catch (error) {
+    await Promise.resolve(sink.end()).catch(() => undefined);
+    await rm(part, { force: true });
+
+    throw new WorkflowControlError(
+      error instanceof BoundedBodyError && error.reason === 'too-large'
+        ? 'invalid-request'
+        : 'unavailable',
+      error instanceof BoundedBodyError && error.reason === 'too-large'
+        ? 'The reply was too large to take.'
+        : "The reply didn't arrive whole.",
+    );
+  }
+};
+
+/**
+ * Like `call`, signed the same way, for a reply too large to hold: its bytes go to `dest`. False
+ * when the other instance had nothing to send; a refusal or failure throws as `call` does.
+ */
+export const callToFile = async (
+  state: LinkState,
+  url: string,
+  path: string,
+  body: unknown,
+  dest: string,
+  options: FileCallOptions,
+) => {
+  const { config } = state;
+  const signal = AbortSignal.timeout(options.timeoutMs);
+
+  const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(config
+        ? { Authorization: `Bearer ${config.key}`, [LINK_INSTANCE_HEADER]: config.self }
+        : {}),
+    },
+    body: JSON.stringify(body),
+    signal,
+  }).catch(() => {
+    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  });
+
+  if (response.status === 204) return false;
+
+  if (!response.ok) {
+    const failure = ErrorSchema.safeParse(
+      await readBoundedJson(response.body, { limit: 65_536, signal }).catch(() => undefined),
+    );
+
+    throw new WorkflowControlError(
+      response.status < 500 ? 'invalid-request' : 'unavailable',
+      failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+    );
+  }
+
+  await saveReply(response.body, dest, options, signal);
+
+  return true;
 };

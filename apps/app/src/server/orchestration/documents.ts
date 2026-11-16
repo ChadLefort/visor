@@ -20,6 +20,8 @@ export type StoredRun = Run & {
   started?: true;
   /** When its current wait on the owner began. */
   waitingSince?: string;
+  /** The commit at the tip of a branch from another instance that landed here, to land it once. */
+  landed?: string;
 };
 
 /**
@@ -55,6 +57,7 @@ const lineCopy = (line: SplitLine): SplitLine => ({
 export const runCopy = (run: StoredRun): StoredRun => ({
   ...run,
   ...(run.model ? { model: { ...run.model } } : {}),
+  ...(run.instance ? { instance: { ...run.instance } } : {}),
 });
 
 /** A plain copy of a split, for what the owner sees. */
@@ -74,27 +77,45 @@ export const publicSplit = (split: {
         reported: _reported,
         started: _started,
         waitingSince: _waitingSince,
+        landed: _landed,
         ...run
       }) => runCopy(run),
     ),
   };
 };
 
+// A run as lists show it; a run on another instance opens there by its key on that instance.
+const runRow = (run: StoredRun) => ({
+  key: run.key,
+  ...(run.instance ? { instance: { ...run.instance } } : {}),
+});
+
 /**
- * Notes the runs that wait on the owner on the conversation that started them, which stands in for
- * them wherever work that needs the owner shows.
+ * Notes on the conversation that started them the runs that wait on the owner, which it stands in
+ * for wherever work that needs the owner shows, and its runs on other instances, which no list
+ * here has as tickets of their own.
  */
-export const noteRunsWaiting = (item: StoredItem, runs: readonly StoredRun[]) => {
+export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
   const waiting = runs.filter((run) => run.state === 'waiting');
+  const remote = runs.filter((run) => run.instance);
 
   if (waiting.length)
     item.runsWaiting = waiting.map((run) => ({
-      key: run.key,
+      ...runRow(run),
       summary: run.title,
       kind: run.waiting ?? 'question',
       ...(run.waitingSince ? { since: run.waitingSince } : {}),
     }));
   else delete item.runsWaiting;
+
+  if (remote.length)
+    item.runs = remote.map((run) => ({
+      ...runRow(run),
+      title: run.title,
+      state: run.state,
+      ...(run.waiting ? { waiting: run.waiting } : {}),
+    }));
+  else delete item.runs;
 };
 
 /** The split's runs that keep the stage that started them going, by title. */

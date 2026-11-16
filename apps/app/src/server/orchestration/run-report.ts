@@ -15,9 +15,9 @@ import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/wor
 import { clip } from '@/server/chats/text';
 import { lastAssistantText, pendingQuestion } from '@/server/chats/turn';
 import { abortTask } from '@/server/runtime/harness';
-import { requireItem } from '@/server/workflow/documents';
+import { requireItem, type StoredItem } from '@/server/workflow/documents';
 
-import { noteRunsWaiting, RUN_REPORT_ENTRY, runCopy, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc, type StoredRun } from './documents';
 import type { RunWatchInput } from './split';
 
 /** A run as its watcher reads it: its ticket's state and its latest messages. */
@@ -29,21 +29,36 @@ type RunReportDependencies = {
   waitForIdle: (key: string, ms: number, context: Context) => Promise<boolean>;
   conversationFor: (key: string) => Promise<Conversation>;
   readWorkflows: () => Promise<WorkflowOf>;
+  /** How a run on another instance stands there, or nothing when it didn't answer. */
+  lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
+  /** Brings a run's branch from another instance home before it counts as handed back. */
+  landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
+  /** The orchestrator and its record of the run as last committed, read without a commit. */
+  stored: (
+    orchestrator: Conversation,
+    key: string,
+  ) => Promise<{ item?: StoredItem; run?: StoredRun }>;
+  /** Keeps a run here told where it stands as a run. */
+  noteRunState: (key: string, state: RunState) => Promise<void>;
   /** How long to wait between looks, which tests shorten. */
   pollMs?: number;
   idlePollMs?: number;
 };
 
-const RETRY_MS = 60_000;
-
 /** Where a run stands now, as the conversation that started it keeps it. */
-type RunLook = {
+export type RunLook = {
   state: RunState;
   waiting?: LinkedWaiting;
   stage?: string;
   branch?: string;
   question?: string;
   answer?: string;
+  /** The commit at its branch's tip, for a run on another instance. */
+  head?: string;
+  /** The tip of a run's branch from another instance once it landed here. */
+  landed?: string;
+  /** What stands in its way, in plain words. */
+  note?: string;
   /** What changes each time it has something new to say. */
   mark: string;
 };
@@ -76,7 +91,8 @@ const stateOf = (
   return messages.length ? { state: 'waiting', waiting: 'question' } : { state: 'working' };
 };
 
-const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
+/** How a run here stands, from its ticket and its latest messages. */
+export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
   const { ticket, messages } = read;
   // Suggested replies end a chat's turn without asking, so only a question holds it.
   const question = pendingQuestion(messages)?.question;
@@ -136,6 +152,13 @@ const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
   return `${lead}\n\n${clip(body || `It ${words}.`, MAX_MESSAGE_LENGTH)}`;
 };
 
+// A run is watched while it can still say something its orchestrator is waiting to hear.
+const watching = (item: StoredItem, run: StoredRun) =>
+  item.status !== 'completed' &&
+  Boolean(item.lane) &&
+  run.state !== 'stopped' &&
+  run.state !== 'failed';
+
 // Keeps the run's record and the runs that wait on the owner in step with what the run is doing.
 // The report wakes the agent when the run needs the owner, or when it leaves no run working.
 const record = async (tx: Tx, orchestrator: Conversation, key: string, look: RunLook) => {
@@ -143,15 +166,13 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
   const split = await tx.doc(SplitDoc, orchestrator.id);
   const run = split.runs.find((each) => each.key === key);
 
-  if (!run || run.state === 'stopped' || run.state === 'failed') return { run: undefined };
+  if (!run || !watching(item, run)) return { run: undefined };
 
   const working = look.state === 'working';
   const fresh = !working && run.reported !== look.mark;
   const before = run.state;
 
   run.state = look.state;
-
-  if (!working) run.reported = look.mark;
 
   // Each new thing it waits on starts a new wait, which the owner hears about once.
   if (look.waiting && fresh) run.waitingSince = new Date().toISOString();
@@ -162,9 +183,14 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.stage) run.stage = look.stage;
 
+  if (look.note) run.note = look.note;
+  else delete run.note;
+
   if (look.branch) run.branch = look.branch;
 
-  noteRunsWaiting(item, split.runs);
+  if (look.landed) run.landed = look.landed;
+
+  noteRuns(item, split.runs);
 
   // The run that settles last, however it got there, wakes the agent to look over what came back.
   const last =
@@ -233,6 +259,13 @@ const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput)
 
   if (!orchestrator) return { orchestrator };
 
+  // A run on another instance is never gone for not answering: that's only no news.
+  if (input.instance) {
+    const look = await dependencies.lookRemote(input);
+
+    return { orchestrator, look: look && (await dependencies.landRemote(input, look)) };
+  }
+
   const read = await dependencies.readRun(input.run).catch(() => undefined);
 
   if (read === undefined) return { orchestrator };
@@ -243,25 +276,63 @@ const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput)
   };
 };
 
+// Notes that the report for this state went in, once it has: a stop between the two sends it again,
+// and its request id keeps the conversation from reading it twice.
+const markReported = (orchestrator: Conversation, key: string, mark: string, context: Context) =>
+  orchestrator.commit(async (tx) => {
+    const run = (await tx.doc(SplitDoc, orchestrator.id)).runs.find((each) => each.key === key);
+
+    if (run) run.reported = mark;
+  }, context);
+
+type Watched = {
+  dependencies: RunReportDependencies;
+  input: RunWatchInput;
+  orchestrator: Conversation;
+  look: RunLook;
+  context: Context;
+};
+
+// Records a settled run and reports it once; true while there's more to watch for.
+const settled = async ({ dependencies, input, orchestrator, look, context }: Watched) => {
+  const outcome = await orchestrator.commit(
+    (tx) => record(tx, orchestrator, input.run, look),
+    context,
+  );
+
+  if (!outcome.wake) return false;
+
+  if (outcome.run) {
+    await deliver(orchestrator, outcome.run, look, outcome.wake, context);
+    await markReported(orchestrator, input.run, look.mark, context);
+  }
+
+  if (!input.instance && look.mark !== GONE.mark)
+    await dependencies.noteRunState(input.run, look.state);
+
+  // Handed back, it has nothing more to say until it's sent more work, which watches it again.
+  return look.state !== 'handed-back' && look.mark !== GONE.mark;
+};
+
 /**
  * Watches one run of a split, and reports to the conversation that started it each time the run's
  * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
- * that leaves no run working, starts a turn; the rest join its context quietly.
+ * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
+ * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
  */
 export const createRunReportTask = (dependencies: RunReportDependencies) => {
   const poll = dependencies.pollMs ?? 3000;
   const idlePoll = dependencies.idlePollMs ?? 30_000;
 
-  // `working` notes the run's record already says so, so a long turn commits that once.
-  return defineTask<RunWatchInput, { phase: 'wait'; working?: true }, string>({
+  return defineTask<RunWatchInput, { phase: 'wait' }, string>({
     name: 'durable.run-report',
     version: 1,
     initial: () => ({ phase: 'wait' }),
     phases: {
       wait: async (task, runtime, context) => {
-        const { run } = task.input;
-        const { checkpoint } = task.state;
+        const { run, instance } = task.input;
         const now = runtime.now();
+        const sleep = (until: number) => runtime.sleepUntil(until, { phase: 'wait' }, context);
 
         const finish = (result: string) =>
           runtime.commit(
@@ -273,41 +344,37 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         if (!orchestrator) return finish('orchestrator gone');
 
-        if (!look) return runtime.sleepUntil(now + RETRY_MS, checkpoint, context);
+        const stored = await dependencies.stored(orchestrator, run);
+
+        if (!stored.item || !stored.run || !watching(stored.item, stored.run))
+          return finish('done');
+
+        if (!look) return sleep(now + idlePoll);
 
         if (look.state === 'working') {
-          // Working again, as after the owner answered it there: it no longer waits on them.
-          if (!checkpoint.working) {
-            const noted = await orchestrator.commit(
-              (tx) => record(tx, orchestrator, run, look),
-              context,
-            );
+          // Working again, as after the owner answered it there, or held up with a new note.
+          if (stored.run.state !== 'working' || stored.run.note !== look.note)
+            await orchestrator.commit((tx) => record(tx, orchestrator, run, look), context);
 
-            if (!noted.wake) return finish('stopped');
-          }
+          // One on another instance is looked at again after a while; one here once it settles.
+          const idle = !instance && (await dependencies.waitForIdle(run, idlePoll, context));
 
-          const idle = await dependencies.waitForIdle(run, idlePoll, context);
-
-          return runtime.sleepUntil(
-            runtime.now() + (idle ? poll : 0),
-            { phase: 'wait', working: true },
-            context,
-          );
+          return sleep(runtime.now() + (instance ? idlePoll : idle ? poll : 0));
         }
 
-        const outcome = await orchestrator.commit(
-          (tx) => record(tx, orchestrator, run, look),
+        // Nothing new: a run that handed back already said so, and its watch is over.
+        if (stored.run.reported === look.mark)
+          return look.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
+
+        const more = await settled({
+          dependencies,
+          input: task.input,
+          orchestrator,
+          look,
           context,
-        );
+        });
 
-        // Stopped by the owner or gone, there's nothing more to tell.
-        if (!outcome.wake) return finish('stopped');
-
-        if (outcome.run) await deliver(orchestrator, outcome.run, look, outcome.wake, context);
-
-        if (look.mark === GONE.mark) return finish('run gone');
-
-        return runtime.sleepUntil(now + idlePoll, { phase: 'wait' }, context);
+        return more ? sleep(now + idlePoll) : finish('settled');
       },
     },
     abort: abortTask,

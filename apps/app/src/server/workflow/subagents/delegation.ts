@@ -20,6 +20,7 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 import { textOutput } from '@/server/tools/text-output';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 
 import { ParentDoc, readOwnedItem, type StoredItem } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
@@ -411,7 +412,7 @@ export const createDelegateTool = (settings: ReadSettings) =>
         readOnly: Boolean(
           item &&
           hasStages(item) &&
-          stageRefusal(item, 'mutate', workflowLookup(await settings())(item.workflow)),
+          stageRefusal(item, 'mutate', itemWorkflow(workflowLookup(await settings()), item)),
         ),
         owner,
         item,

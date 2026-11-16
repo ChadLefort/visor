@@ -547,7 +547,7 @@ const ConversationBottom = ({
   const withdraw = useWithdrawMessage(ticket.key, draft.restore);
   const folder = conversationFolder(ticket);
   const review = reviewFiles(ticket.key, useFolderComments(folder));
-  const addRun = useAddRun(draft.changeContent);
+  const addRun = useAddRun(draft.content, draft.changeContent);
   const split = snapshot.split;
 
   return (

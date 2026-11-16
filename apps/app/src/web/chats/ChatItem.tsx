@@ -5,7 +5,7 @@ import { type FC, type ReactNode, useRef, useState } from 'react';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
-import { orchestratorReason } from '@/web/orchestration/runs';
+import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
 import { projectStyle } from './projects/project-style';
@@ -74,7 +74,9 @@ export const ChatItem: FC<ChatItemProps> = ({
       selected={selected}
       onSelect={onSelect}
       // The row's name, so the project it's marked with is read with it.
-      textValue={project ? `${chat.summary}, in ${project.name}` : chat.summary}
+      textValue={[chat.summary, project && `in ${project.name}`, runOfLabel(chat)]
+        .filter(Boolean)
+        .join(', ')}
       className={['chat-item', project?.color && project.color !== 'default' && 'chat-item-tinted']
         .filter(Boolean)
         .join(' ')}

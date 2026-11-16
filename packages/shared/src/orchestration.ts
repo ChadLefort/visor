@@ -2,7 +2,8 @@
 // runs it becomes, each a conversation of its own that the one that started it keeps track of.
 import * as z from 'zod/mini';
 
-import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from './types';
+import { isSafeNext, KeySchema } from './link';
+import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES, RunPeerSchema } from './types';
 import { WorkflowIdSchema } from './workflow-config';
 
 /** The most lines one split has, and so the most runs a conversation keeps at once. */
@@ -42,6 +43,11 @@ export const SplitLineSchema = z.strictObject({
   workflow: z.optional(WorkflowIdSchema),
   /** The model and thinking level it starts on; unset is the splitting conversation's own. */
   model: z.optional(ModelChoiceSchema),
+  /**
+   * The linked instance it runs on, by its address; unset is this one. There, `workflow` is only a
+   * hint, since each instance has its own workflows.
+   */
+  instance: z.optional(z.string().check(z.minLength(1), z.maxLength(2048))),
 });
 
 export type SplitLine = z.infer<typeof SplitLineSchema>;
@@ -80,6 +86,10 @@ export const RunSchema = z.object({
   model: z.optional(ModelChoiceSchema),
   /** The branch its work is on, once it has one. */
   branch: z.optional(z.string()),
+  /** The linked instance it runs on, when it isn't this one. */
+  instance: z.optional(RunPeerSchema),
+  /** What stands in its way, in plain words, like an instance that didn't answer. */
+  note: z.optional(z.string()),
 });
 
 export type Run = z.infer<typeof RunSchema>;
@@ -102,3 +112,80 @@ const WAITING_WORDS = {
 
 /** Why a run waits on the owner, after its title, like "asks a question". */
 export const runWaitingWords = (kind: keyof typeof WAITING_WORDS) => WAITING_WORDS[kind];
+
+const RunRefSchema = z.object({
+  /** The conversation on the calling instance that started the run. */
+  origin: KeySchema,
+  /** The run's key there, which names it here too. */
+  run: KeySchema,
+  chat: z.optional(z.literal(true)),
+});
+
+/**
+ * What one instance asks another about a run of its split: to `start` it there, `look` at how it
+ * stands, pass it a `message`, or `stop` it. The instance it runs on keys it by the caller, the
+ * origin and the run, so a repeated start finds the run it started.
+ */
+export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
+  z.extend(RunRefSchema, {
+    action: z.literal('start'),
+    summary: z.string().check(z.maxLength(300)),
+    /** The conversation's page on the calling instance, for the run to link back to. */
+    path: z.string().check(z.refine(isSafeNext)),
+    title: z.string().check(z.minLength(1), z.maxLength(120)),
+    brief: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
+    model: z.optional(ModelChoiceSchema),
+    /** The repository it works in, by its origin remote, to find the checkout here. */
+    repository: z.optional(z.string().check(z.maxLength(300))),
+    /** A workflow id the calling instance named, which this one uses when it has one by that id. */
+    workflow: z.optional(z.string().check(z.maxLength(40))),
+    guarded: z.optional(z.literal(true)),
+    sandboxed: z.optional(z.literal(true)),
+  }),
+  z.extend(RunRefSchema, { action: z.literal('look') }),
+  z.extend(RunRefSchema, {
+    action: z.literal('message'),
+    message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
+  }),
+  z.extend(RunRefSchema, { action: z.literal('stop') }),
+]);
+
+export type LinkedRunRequest = z.infer<typeof LinkedRunRequestSchema>;
+
+/**
+ * A run as the instance it runs on sees it: where it stands, what it waits on and asks, its last
+ * answer, its stage by that instance's name, and its branch with the commit at its tip. `mark`
+ * changes each time it has something new to say.
+ */
+export const LinkedRunLookSchema = z.object({
+  state: z.enum(RUN_STATES),
+  waiting: z.optional(LinkedWaitingSchema),
+  question: z.optional(z.string().check(z.maxLength(2000))),
+  answer: z.optional(z.string().check(z.maxLength(20_000))),
+  stage: z.optional(z.string().check(z.maxLength(200))),
+  branch: z.optional(z.string().check(z.maxLength(250))),
+  head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
+  mark: z.string().check(z.maxLength(500)),
+});
+
+export type LinkedRunLook = z.infer<typeof LinkedRunLookSchema>;
+
+/**
+ * The answer to a run request: the run's key and how it stands there, or why the instance it runs
+ * on refused, in plain words. A refusal is an answer, not an error, so an error can only mean the
+ * instance is away or too old to know runs.
+ */
+export const LinkedRunReplySchema = z.union([
+  z.object({ refused: z.string().check(z.maxLength(2000)) }),
+  z.object({ key: KeySchema, look: z.optional(LinkedRunLookSchema) }),
+]);
+
+export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;
+
+/** What one instance asks for a run's branch: the run, the repository, and whether in full. */
+export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
+  repository: z.string().check(z.maxLength(300)),
+  full: z.optional(z.literal(true)),
+});
+
+export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;

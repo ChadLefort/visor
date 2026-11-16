@@ -289,6 +289,7 @@ const createStartedChats = (
     readSettings,
     startChat: scheduled.startChat,
     pollMs: options.runPollMs,
+    ...(options.owner ? { owner: options.owner } : {}),
   });
 
   return { scheduled, linked, orchestration };
@@ -863,6 +864,8 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     handOffs: core.handOffs,
     /** The splits conversations propose, which the owner edits and starts, and their runs. */
     split: core.orchestration.actions,
+    /** Runs other linked instances start here as parts of their splits. */
+    peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
     homepage: parts.homepage,
     speech: createSpeechActions(core.speech),

@@ -1,32 +1,53 @@
 import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
+import type { ViewId } from '@visor/shared/views';
 
 type Listed = { key?: string; archivedAt?: string; runOf?: { key: string } };
 
-/** The conversations that show a row of their own somewhere: every one not archived. */
-export const listedKeys = (items: readonly Listed[]) =>
-  new Set(items.flatMap((item) => (item.key && !isArchived(item) ? [item.key] : [])));
+/**
+ * The runs that fold under an orchestrator's row where `shown` has one, and so have no row of
+ * their own there. A run whose orchestrator has no row in that list, or is archived, keeps its own.
+ */
+export const runsUnder = (items: readonly Listed[], shown: ReadonlySet<string>) =>
+  new Set(
+    items.flatMap((item) =>
+      item.key && item.runOf && !isArchived(item) && shown.has(item.runOf.key) ? [item.key] : [],
+    ),
+  );
+
+// The list each sidebar view shows besides Needs you, Working, Pinned and Snoozed.
+const OWN_LISTS: Partial<Record<ViewId, (dashboard: Dashboard) => readonly Ticket[]>> = {
+  chat: (dashboard) => (dashboard.chats ?? []).filter((chat) => !chat.repository),
+  projects: (dashboard) => (dashboard.chats ?? []).filter((chat) => chat.repository),
+  conversation: (dashboard) => dashboard.tickets,
+  board: (dashboard) => dashboard.tickets,
+};
 
 /**
- * Whether a run folds under its orchestrator's row rather than showing one of its own. A run whose
- * orchestrator isn't listed, archived or gone, keeps its own row, so it never goes missing.
+ * The conversations a view's sidebar gives a row: those `shown` above its own list, and that list's,
+ * so a run folds only under a row that's really there.
  */
-export const foldsUnder = (item: Listed, listed: ReadonlySet<string>) =>
-  Boolean(item.runOf && listed.has(item.runOf.key));
+export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, shown: string[]) => {
+  const own = (view && OWN_LISTS[view]?.(dashboard)) ?? [];
 
-/** The runs that fold under some row, which no list shows as rows of their own. */
-export const foldedRuns = (items: readonly Listed[]) => {
-  const listed = listedKeys(items);
-
-  return new Set(items.flatMap((item) => (item.key && foldsUnder(item, listed) ? [item.key] : [])));
+  return new Set(
+    [...conversationsOf(dashboard).filter((item) => shown.includes(item.key)), ...own]
+      .filter((item) => !isArchived(item))
+      .map((item) => item.key),
+  );
 };
 
 /** The dashboard's chats that show rows of their own, for a page that lists them all. */
 export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
-  const folded = foldedRuns(conversationsOf(dashboard));
+  const chats = dashboard?.chats ?? [];
 
-  return (dashboard?.chats ?? []).filter((chat) => !folded.has(chat.key));
+  const folded = runsUnder(
+    chats,
+    new Set(chats.filter((chat) => !isArchived(chat)).map((chat) => chat.key)),
+  );
+
+  return chats.filter((chat) => !folded.has(chat.key));
 };
 
 /** An orchestrator's runs that fold under its row, the first started first. */
@@ -40,11 +61,10 @@ export const runsOf = (dashboard: Dashboard, key: string): Ticket[] =>
  * shows only under it.
  */
 export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket[]) => {
-  const listed = listedKeys(all);
-  const byKey = new Map(all.map((item) => [item.key, item]));
+  const byKey = new Map(all.filter((item) => !isArchived(item)).map((item) => [item.key, item]));
 
   const rows = found.flatMap((item) => {
-    const orchestrator = item.runOf && foldsUnder(item, listed) && byKey.get(item.runOf.key);
+    const orchestrator = item.runOf && byKey.get(item.runOf.key);
 
     return orchestrator ? [orchestrator] : [item];
   });

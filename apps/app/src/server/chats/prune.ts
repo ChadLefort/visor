@@ -141,7 +141,8 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
       !chat ||
       !isChat(chat) ||
       chat.remoteWaiting ||
-      (chat.runOf && board[chat.runOf.key]) ||
+      // One another instance started is kept: its conversation there can't be looked up here.
+      (chat.runOf && (chat.runOf.instance || board[chat.runOf.key])) ||
       kept(chat) ||
       !expired(chat) ||
       !(await settled(key))

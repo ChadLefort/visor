@@ -7,7 +7,7 @@ import { ticketLinksOptions } from '@/web/ci/queries';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
-import { orchestratorReason } from '@/web/orchestration/runs';
+import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
 
 import { ticketMenuSections } from './ticket-menu';
 
@@ -45,7 +45,9 @@ export const TicketItem = ({
       ticket={ticket}
       selected={selected}
       onSelect={onSelect}
-      textValue={[ticketLabel(ticket), ticket.summary, stageLabel(ticket)].join(', ')}
+      textValue={[ticketLabel(ticket), ticket.summary, stageLabel(ticket), runOfLabel(ticket)]
+        .filter(Boolean)
+        .join(', ')}
       menu={(actions) =>
         ticketMenuSections({
           ticket,

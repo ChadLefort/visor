@@ -18,6 +18,8 @@ import {
   type ModelChoice,
   type SendOutcome,
   SendOutcomeSchema,
+  type WORKFLOW_OUTCOMES,
+  WorkflowNoteSchema,
 } from './types';
 
 /**
@@ -57,19 +59,6 @@ const modelLine = (model: MentionedModel) => {
 };
 
 const AGENT_STATUS = { running: 'working', reported: 'result ready', blocked: 'stopped' } as const;
-
-/**
- * What a workflow the message names did: `switched` moved staged work to it from its first stage,
- * `started` gave a chat its stages, `kept` found the work past its first stage, and `needs-project`
- * found a chat with no project, which can't take stages that change files.
- */
-export const WORKFLOW_OUTCOMES = ['switched', 'started', 'kept', 'needs-project'] as const;
-
-const WorkflowNoteSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  outcome: z.enum(WORKFLOW_OUTCOMES),
-});
 
 const WORKFLOW_WORDS: Record<(typeof WORKFLOW_OUTCOMES)[number], (name: string) => string> = {
   switched: (name) =>
@@ -244,16 +233,19 @@ export const readSendMessage = (text: string, entry?: { kind: string; data?: unk
     sendOutcome: sendOutcome ?? {
       ids: note?.handOffs?.map(({ id }) => id) ?? [],
       ...(note?.switched ? { switched: note.switched } : {}),
+      ...(note?.workflow ? { workflow: note.workflow } : {}),
     },
   }));
 
   const switched = messages.map(({ sendOutcome }) => sendOutcome.switched).findLast(Boolean);
+  const workflow = messages.map(({ sendOutcome }) => sendOutcome.workflow).findLast(Boolean);
 
   return {
     text: messages.map(({ text }) => text).join('\n\n'),
     sendOutcome: {
       ids: messages.flatMap(({ sendOutcome }) => sendOutcome.ids),
       ...(switched ? { switched } : {}),
+      ...(workflow ? { workflow } : {}),
     } satisfies SendOutcome,
   };
 };

@@ -1,0 +1,134 @@
+import {
+  type LinkedRunLook,
+  LinkedRunReplySchema,
+  type LinkedRunRequest,
+} from '@visor/shared/orchestration';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { type ModelChoice, TICKET_KINDS } from '@visor/shared/types';
+
+import { limitsOf } from '@/server/chats/start-chat-tool';
+import type { StoredItem } from '@/server/workflow/documents';
+
+import type { StoredRun } from './documents';
+import type { RunLook } from './run-report';
+import type { RunWatchInput } from './split';
+
+/** The other linked instances, as a split reaches them. */
+export type Peers = {
+  /** Another linked instance by its address or name; never this one. */
+  other: (name: string) => { url: string; name: string } | undefined;
+  ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
+  /** A checkout's repository by its origin remote, which another instance finds its own by. */
+  identity: (path: string) => Promise<string | undefined>;
+};
+
+/**
+ * What another instance said about a run: its key and how it stands there, a refusal in plain
+ * words, or that it didn't answer, which only means no news.
+ */
+type PeerAnswer =
+  | { kind: 'answered'; key: string; look?: LinkedRunLook }
+  | { kind: 'refused'; reason: string }
+  | { kind: 'away'; reason: string };
+
+type RemoteRun = StoredRun & { instance: NonNullable<StoredRun['instance']> };
+
+/** Whether a run works on another instance. */
+export const isRemote = (run: StoredRun): run is RemoteRun => Boolean(run.instance);
+
+const asked = async (
+  peers: Peers,
+  run: RemoteRun,
+  request: LinkedRunRequest,
+): Promise<PeerAnswer> => {
+  const { name, url } = run.instance;
+
+  try {
+    const reply = LinkedRunReplySchema.safeParse(await peers.ask(url, request));
+
+    if (!reply.success)
+      return { kind: 'refused', reason: `${name} answered in a way this instance can't read.` };
+
+    return 'refused' in reply.data
+      ? { kind: 'refused', reason: reply.data.refused }
+      : { kind: 'answered', ...reply.data };
+  } catch (error) {
+    // A peer refuses a path it doesn't know the way it refuses a bad key: it predates runs.
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+      return {
+        kind: 'refused',
+        reason: `${name} turned the run away. It may need updating to run parts of a split.`,
+      };
+
+    return {
+      kind: 'away',
+      reason: `${name} didn't answer. Start the split again to try once more.`,
+    };
+  }
+};
+
+const reference = (origin: string, run: RemoteRun) => ({
+  origin,
+  run: run.key,
+  ...(run.chat ? { chat: true as const } : {}),
+});
+
+/** Starts the run on its instance, in that instance's checkout of the run's repository. */
+export const startRemote = async (
+  peers: Peers,
+  item: StoredItem,
+  run: RemoteRun,
+  model: ModelChoice | undefined,
+) => {
+  const repository = run.project && (await peers.identity(run.project));
+
+  return asked(peers, run, {
+    action: 'start',
+    ...reference(item.key, run),
+    summary: item.summary.slice(0, 300),
+    path: TICKET_KINDS[item.kind].route.replace('$key', item.key),
+    title: run.title,
+    brief: run.brief ?? run.title,
+    ...(model ? { model } : {}),
+    ...(repository ? { repository } : {}),
+    ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...limitsOf(item),
+  });
+};
+
+/** Asks how the run stands, tells it something, or stops it, on its instance. */
+export const askRemote = (
+  peers: Peers,
+  origin: string,
+  run: RemoteRun,
+  action: { action: 'look' } | { action: 'stop' } | { action: 'message'; message: string },
+) => asked(peers, run, { ...reference(origin, run), ...action });
+
+/**
+ * How a run on another instance stands there, as the watcher reads one here. Not answering is no
+ * news, never gone; a refusal, like a run that instance no longer has, fails it with the reason.
+ */
+export const lookRemote = async (
+  peers: Peers,
+  input: RunWatchInput,
+): Promise<RunLook | undefined> => {
+  if (!input.instance) return undefined;
+
+  const run: RemoteRun = {
+    key: input.run,
+    line: 'run',
+    title: input.title,
+    state: 'working',
+    instance: { url: input.instance, name: peers.other(input.instance)?.name ?? input.instance },
+    ...(input.chat ? { chat: true as const } : {}),
+  };
+
+  const answer = await askRemote(peers, input.orchestrator, run, { action: 'look' });
+
+  if (answer.kind === 'away') return undefined;
+
+  if (answer.kind === 'refused')
+    return { state: 'failed', note: answer.reason, mark: `refused:${answer.reason}` };
+
+  return answer.look;
+};

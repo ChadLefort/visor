@@ -182,8 +182,8 @@ const waitingPrimary =
 const removedTools = (tools: Awaited<ReturnType<typeof scope>>['tools']) =>
   Array.isArray(tools) ? [] : (tools?.remove ?? []);
 
-// The orchestrator's tools aren't installed with Orchestrator off, so there's nothing to take away.
-const ORCHESTRATOR_ONLY = new Set(['propose_split', 'message_run', 'stop_run']);
+// Proposing a split isn't installed with Orchestrator off, so there's nothing to take away.
+const ORCHESTRATOR_ONLY = new Set(['propose_split']);
 
 const primaryOnly = Object.keys(PRIMARY_ONLY).filter((name) => !ORCHESTRATOR_ONLY.has(name));
 

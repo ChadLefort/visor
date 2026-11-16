@@ -48,6 +48,7 @@ import {
 import { has, hasShort, plainWords } from './command-options';
 import { readOwnedItem } from './documents';
 import { gitCommand, PUSH_GIT_OPTIONS } from './git-command';
+import { itemWorkflow } from './item-workflow';
 import { readOnlyRefusal, readsOnly } from './read-only-commands';
 import { invocations, parsed } from './shell-execution';
 import type { ReadWorkflows } from './transitions';
@@ -389,7 +390,7 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (!keepsToWorktree(item)) return undefined;
 
-          const workflow = (await readWorkflows())(item.workflow);
+          const workflow = itemWorkflow(await readWorkflows(), item);
 
           const forbidden =
             command &&

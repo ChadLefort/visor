@@ -271,12 +271,9 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
 };
 
 // The extensions with one tool swapped for another of the same name.
-// Without Orchestrator, nothing offers to split work or keep track of runs.
-const ORCHESTRATION_TOOLS = new Set<string>([
-  TOOL_NAMES.propose_split,
-  TOOL_NAMES.message_run,
-  TOOL_NAMES.stop_run,
-]);
+// Without Orchestrator nothing offers to split work. Keeping track of runs stays, so a split
+// under way when the switch goes off can still message and stop the runs it has.
+const ORCHESTRATION_TOOLS = new Set<string>([TOOL_NAMES.propose_split]);
 
 const withoutOrchestration = (extensions: readonly Extension[]) =>
   extensions.map((extension) =>
