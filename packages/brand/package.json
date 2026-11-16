@@ -6,6 +6,7 @@
   "exports": {
     "./image.node": "./src/image.node.ts",
     "./intro": "./src/intro.ts",
+    "./media/intro-thumbnail.jpg": "./media/intro-thumbnail.jpg",
     "./media/tour-thumbnail.jpg": "./media/tour-thumbnail.jpg",
     "./palette": "./src/palette.ts",
     "./sentinel": "./src/sentinel.ts",

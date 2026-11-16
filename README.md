@@ -13,7 +13,7 @@
     <img alt="Watch the Visor tour on YouTube: &quot;One conversation per item&quot; over TEST-436 in Development" src="packages/brand/media/tour-thumbnail.jpg" width="640">
   </a>
   <br>
-  <a href="https://www.youtube.com/watch?v=DRUyw0sQ750">Watch the tour on YouTube</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
+  <a href="https://www.youtube.com/watch?v=DRUyw0sQ750">Watch the tour on YouTube</a> · <a href="https://www.youtube.com/watch?v=UkMTBYWaXek">Why I built it</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
 </p>
 
 Each item stays in one conversation. Manual mode pauses after each stage for your approval; Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
@@ -86,7 +86,13 @@ Third-party licenses ship with each download and are summed up in [THIRD-PARTY-N
 
 ## About this project
 
-Visor is my personal development tool. I use it every day for my own work, and I built it around the way I work. That's why some things are the way they are. It's opinionated, and the services and integrations it connects to are the ones I use myself.
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=UkMTBYWaXek">
+    <img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="480">
+  </a>
+</p>
+
+Visor is my personal development tool. I use it every day for my own work. The services and integrations it connects to are the ones I use myself.
 
 It was built with heavy use of AI. I direct it, test it and use it daily, and I care about its quality and its performance. There are probably bugs. If you find one, please open an issue. I want to fix it, and I plan to keep making Visor better.
 

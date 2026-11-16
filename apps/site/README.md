@@ -14,11 +14,11 @@ Astro's native compiler needs a CPU with AVX, so the root `build` leaves the sit
 
 The page is static HTML. The nav, tour, install and footer are Astro components with no JavaScript; the animated scenes are React islands that hydrate as they scroll into view (`client:visible`), the hero at once (`client:load`). The React Compiler runs through `oxc-transform-react`, as in the app, with no Babel.
 
-It builds on the design system: `@visor/ui` for the One Dark tokens, fonts, buttons and `SentinelMark`, `@visor/brand` for the tagline and the tour thumbnail, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` keeps its `.ts`, `.tsx` and `.astro` files off the app, the editor and the CLIs.
+It builds on the design system: `@visor/ui` for the One Dark tokens, fonts, buttons and `SentinelMark`, `@visor/brand` for the tagline and the two video thumbnails, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` keeps its `.ts`, `.tsx` and `.astro` files off the app, the editor and the CLIs.
 
 Each scene's animation is a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `sentinel-look.ts`) that a clock drives only while the scene is in the middle of the screen, so one thing moves at a time and the timelines are tested without a browser. With reduced motion, each scene holds a finished moment.
 
-`src/media` holds web encodes of frames from the tour's recordings; Astro hashes them. The tour's thumbnail is a brand asset, imported from `@visor/brand`. The download buttons link the latest release's files: the build looks them up with `GITHUB_TOKEN`, which the deploy workflow provides, and without it links the release page instead, so tests and offline builds make no network calls. In the browser, the hero's button picks the visitor's system: the DMG on a Mac, the `.deb` on Linux unless the browser names Fedora or Arch. Install steps live in the [docs](#the-docs), and the site links to them so they never drift.
+`src/media` holds web encodes of frames from the tour's recordings; Astro hashes them. The two videos' thumbnails are brand assets, imported from `@visor/brand`. The download buttons link the latest release's files: the build looks them up with `GITHUB_TOKEN`, which the deploy workflow provides, and without it links the release page instead, so tests and offline builds make no network calls. In the browser, the hero's button picks the visitor's system: the DMG on a Mac, the `.deb` on Linux unless the browser names Fedora or Arch. Install steps live in the [docs](#the-docs), and the site links to them so they never drift.
 
 ## For agents
 
