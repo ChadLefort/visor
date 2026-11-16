@@ -23,12 +23,12 @@ import type { Engine } from '@/server/workflow/engine';
 
 import type { CloneRepository } from './clone';
 import { SplitDoc, type StoredRun } from './documents';
-import { finishMove, type MoveDependencies, type MoveOutcome, moveRun } from './move';
+import { finishMove, type MoveDependencies, moveRun } from './move';
 import { createPeerRuns } from './peer-runs';
 import { type LandingDependencies, landRemote } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
 import { createRunInstances } from './run-instances';
-import { createRunReportTask, type RunLook, type RunRead } from './run-report';
+import { createRunReportTask, type MoveOutcome, type RunLook, type RunRead } from './run-report';
 import { stopRun } from './runs';
 import {
   editSplit,
@@ -54,6 +54,8 @@ type OrchestrationOptions = {
   folderRules: () => FolderRules;
   /** Clones a repository a run here waits on. */
   clone: CloneRepository;
+  /** Where a run's branch is written while it travels between instances. */
+  temp: string;
 };
 
 // A run, or null once it's gone. The owner's shell commands aren't the run's own turns.
@@ -95,7 +97,8 @@ const runStateNoter =
   };
 
 // Where a branch from another instance lands, and how this one fetches it.
-const landingOf = (late: OrchestrationOptions['late']): LandingDependencies => ({
+const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
+  temp,
   harness: late.harness,
   conversationFor: (key) => late.engine().conversationFor(key),
   context,
@@ -112,15 +115,16 @@ const selfOf = (link: () => LinkService) => () => {
 };
 
 const createWatcher = (
-  { late, readSettings, pollMs }: OrchestrationOptions,
+  options: OrchestrationOptions,
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
+  const { late, readSettings, pollMs } = options;
   const peers = peersOf(late.link);
 
   return createRunReportTask({
     readRun: runReader(late),
     lookRemote: (input) => lookRemote(peers, input),
-    landRemote: (input, look) => landRemote(landingOf(late), input, look),
+    landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
     noteRunState: runStateNoter(late),
     stored: async (orchestrator, key) => {
@@ -140,7 +144,7 @@ const createWatcher = (
 
 // Runs other linked instances start here, cloning a repository first when the owner allows it.
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
-  const { late, owner, folderRules, clone } = options;
+  const { late, owner, folderRules, clone, temp } = options;
   const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
 
   return createPeerRuns({
@@ -152,6 +156,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
     fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
     clone,
     folderRules,
+    temp,
     addProject: (path) => projects.addProject({ path }),
     ...(owner ? { owner } : {}),
   });
@@ -184,7 +189,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   const moving: MoveDependencies = {
     ...dependencies,
     self: selfOf(late.link),
-    landing: landingOf(late),
+    landing: landingOf(options),
   };
 
   const peerRuns = createReceiver(options, dependencies);

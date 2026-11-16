@@ -39,11 +39,7 @@ type RunReportDependencies = {
     key: string,
   ) => Promise<{ item?: StoredItem; run?: StoredRun }>;
   /** Finishes a run's move once it settled after being asked to wrap up. */
-  finishMove: (
-    input: RunWatchInput,
-    run: StoredRun,
-    look: RunLook,
-  ) => Promise<'moved' | { kept: string }>;
+  finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   /** Keeps a run here told where it stands as a run. */
   noteRunState: (key: string, state: RunState) => Promise<void>;
   /** How long to wait between looks, which tests shorten. */
@@ -65,13 +61,16 @@ export type RunLook = {
   landed?: string;
   /** Its worktree has changes not committed, for a run on another instance. */
   dirty?: true;
-  /** The latest move it was asked to wrap up for, by the line the move gave its new run. */
-  heard?: string;
+  /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
+  heard?: string[];
   /** What stands in its way, in plain words. */
   note?: string;
   /** What changes each time it has something new to say. */
   mark: string;
 };
+
+/** A move done, still waiting on the run taking its place, or kept from happening, with why. */
+export type MoveOutcome = 'moved' | 'waiting' | { kept: string; stopped?: true };
 
 const WAITING: Partial<Record<TicketState['status'], LinkedWaiting>> = {
   approval: 'approval',
@@ -101,19 +100,20 @@ const stateOf = (
   return messages.length ? { state: 'waiting', waiting: 'question' } : { state: 'working' };
 };
 
-/** The line that names a move in the message asking a run to wrap up for it. */
-export const moveLine = (line: string) => `Move: ${line}`;
+/** The line that names a move, by its token, in the message asking a run to wrap up for it. */
+export const moveLine = (token: string) => `Move: ${token}`;
 
-// The latest move a run was asked to wrap up for. A settled run has handled every message it was
-// sent, that one included.
+// The moves a run was asked to wrap up for, newest last. A settled run has handled every message
+// it was sent, those included. A few, so a later message naming another can't hide the real one.
 const heardOf = (messages: RunRead['messages']) => {
-  for (const message of messages.toReversed()) {
-    const found = message.role === 'user' && /^Move: ([a-z0-9-]{1,40})$/m.exec(message.text);
+  const tokens = messages.flatMap((message) => {
+    const token =
+      message.role === 'user' ? /^Move: ([a-z0-9-]{1,40})$/m.exec(message.text)?.[1] : undefined;
 
-    if (found) return found[1];
-  }
+    return token ? [token] : [];
+  });
 
-  return undefined;
+  return tokens.length ? tokens.slice(-5) : undefined;
 };
 
 /** How a run here stands, from its ticket and its latest messages. */
@@ -362,11 +362,16 @@ const moveStep = async (
 
   if (!pending) return look;
 
-  if (look.heard !== pending.line) return 'waiting';
+  if (!look.heard?.includes(pending.token)) return 'waiting';
 
-  const moved = await dependencies.finishMove(input, run, look);
+  // Whatever goes wrong keeps the run where it is, never leaving a move nothing finishes.
+  const moved = await dependencies.finishMove(input, run, look).catch((): MoveOutcome => ({
+    kept: "It wasn't moved: something went wrong on this instance.",
+  }));
 
-  return moved === 'moved' ? moved : { ...look, note: moved.kept };
+  if (moved === 'moved' || moved === 'waiting') return moved;
+
+  return { ...look, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
 export const createRunReportTask = (dependencies: RunReportDependencies) => {

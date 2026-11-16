@@ -1,5 +1,4 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
@@ -21,7 +20,7 @@ type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
  * branch under its own name. Answers why it couldn't, in plain words, or nothing once it landed.
  */
 export const carryBranch = async (
-  fetchBundle: FetchBundle,
+  { fetchBundle, temp }: { fetchBundle: FetchBundle; temp: string },
   caller: Peer,
   request: StartRequest,
   project: string,
@@ -30,7 +29,7 @@ export const carryBranch = async (
 
   if (!carry) return undefined;
 
-  const folder = await mkdtemp(join(tmpdir(), 'visor-run-carry-'));
+  const folder = await mkdtemp(join(temp, 'visor-run-carry-'));
   const file = join(folder, 'run.bundle');
 
   const asked: LinkedRunBundleRequest = {

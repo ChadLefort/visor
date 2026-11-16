@@ -39,7 +39,7 @@ export const repositoryAddress = (identity: string): RepositoryAddress | undefin
 const ran = async (command: string[], env: Record<string, string>) => {
   const { code } = await capture(command, { env, timeout: 15 * 60_000, stderr: 'ignore' });
 
-  if (code !== 0) throw new Error("Git couldn't clone it.");
+  if (code !== 0) throw new WorkflowControlError('unavailable', "Git couldn't clone it.");
 };
 
 /**

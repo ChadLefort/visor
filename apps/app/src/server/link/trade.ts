@@ -365,6 +365,8 @@ const saveReply = async (
   }
 };
 
+const FINAL_STATUSES = new Set([404, 409, 413]);
+
 /**
  * Like `call`, signed the same way, for a reply too large to hold: its bytes go to `dest`. False
  * when the other instance had nothing to send; a refusal or failure throws as `call` does.
@@ -401,8 +403,11 @@ export const callToFile = async (
       await readBoundedJson(response.body, { limit: 65_536, signal }).catch(() => undefined),
     );
 
+    // Only the other instance refusing the file itself is final: it isn't this caller's, it's
+    // another repository's, or it's too large. A sign-in refused while instances relink, or
+    // anything else, may clear up, so the caller tries again.
     throw new WorkflowControlError(
-      response.status < 500 ? 'invalid-request' : 'unavailable',
+      FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
       failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
     );
   }

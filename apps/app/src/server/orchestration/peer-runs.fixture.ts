@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage, type TaskId } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 
@@ -26,6 +26,7 @@ import { createSettingsRepository } from '@/server/settings/repository';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
+import { PeerStartsDoc } from './peer-starts';
 
 export const context = BACKGROUND_CONTEXT;
 export const TOWER = 'https://visor-tower.example.test';
@@ -40,6 +41,7 @@ export const closePeers = async () => {
   peers.clear();
   owners.clear();
   delete runGate.held;
+  delete runGate.askOnMove;
   mock.restore();
 };
 
@@ -106,14 +108,27 @@ const isRun = (transcript: Transcript) =>
     (message) => message.role === 'user' && said(message).includes('one part of'),
   );
 
-/** While set, every run's turn waits for it, so a test can act while a run is working. */
-export const runGate: { held?: Promise<void> } = {};
+/**
+ * While `held` is set, every run's turn waits for it, so a test can act while a run is working.
+ * With `askOnMove`, a run answers the message asking it to wrap up with a question, so it settles
+ * waiting rather than handing back.
+ */
+export const runGate: { held?: Promise<void>; askOnMove?: true } = {};
+
+const askedToMove = (transcript: Transcript) => {
+  const last = lastOf(transcript);
+
+  return last?.role === 'user' && said(last).includes('\nMove: ');
+};
 
 /** Runs on either instance ask once and report; Tower's ticket splits as `lines` say. */
 const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
   await runGate.held;
+
+  if (runGate.askOnMove && askedToMove(transcript))
+    return call('ask_question', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
 
   return macAgent(transcript);
 };
@@ -244,6 +259,8 @@ const openInstance = async (
     }),
     jiraReader: async () => [],
     runPollMs: 50,
+    // Branches travel through this instance's own folder, never the machine's temp folder.
+    transferFolder: local.root,
     ...extra,
   });
 
@@ -371,6 +388,19 @@ export const settle = async (app: Application, key: string) => {
   await (await app.harness.conversation(id, context))?.waitForIdle(context);
 
   return app.conversations.snapshot(key);
+};
+
+/** Whether every start this instance began for another's run has finished, run or not. */
+export const startsSettled = async (app: Application) => {
+  const starts = (await app.harness.snapshot(PeerStartsDoc, app.root.id, context))?.clones ?? {};
+
+  for (const { task } of Object.values(starts)) {
+    const record = task && (await app.harness.getTask(Number(task) as TaskId, context));
+
+    if (record && record.state.status !== 'terminal') return false;
+  }
+
+  return true;
 };
 
 export const itemOf = async (app: Application, key: string) => {

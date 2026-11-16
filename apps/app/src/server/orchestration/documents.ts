@@ -25,13 +25,17 @@ export type StoredRun = Run & {
   /**
    * Its move to another instance: where to, the line its new run takes, the branch that carries its
    * work, which the instance it moves to may fetch, and the owner's or agent's note for the brief.
+   * `token` names the message asking it to wrap up; `next` is the run taking its place while that
+   * one gets ready on the other instance, before it counts as moved.
    */
   move?: {
     url: string;
     name: string;
     line: string;
+    token: string;
     branch?: string;
     note?: string;
+    next?: StoredRun;
     done?: true;
   };
 };
@@ -71,7 +75,9 @@ export const runCopy = (run: StoredRun): StoredRun => ({
   ...(run.model ? { model: { ...run.model } } : {}),
   ...(run.instance ? { instance: { ...run.instance } } : {}),
   ...(run.movedTo ? { movedTo: { ...run.movedTo } } : {}),
-  ...(run.move ? { move: { ...run.move } } : {}),
+  ...(run.move
+    ? { move: { ...run.move, ...(run.move.next ? { next: runCopy(run.move.next) } : {}) } }
+    : {}),
 });
 
 /** A plain copy of a split, for what the owner sees. */

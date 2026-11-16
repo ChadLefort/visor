@@ -1,5 +1,4 @@
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github';
@@ -56,19 +55,21 @@ const BUNDLE_PREFIX = 'visor-run-';
 const STALE_MS = 60 * 60_000;
 
 // Folders a transfer cut short by a restart left behind: no transfer lasts an hour.
-const sweepStale = async () => {
-  const root = tmpdir();
+// Only this account's: a shared temp folder holds other people's, which aren't Visor's to touch.
+// A folder that won't go is left for the next sweep; it never stops a bundle being sent.
+const sweepStale = async (root: string) => {
   const names = await readdir(root).catch(() => []);
+  const uid = process.getuid?.();
 
   for (const name of names.filter((each) => each.startsWith(BUNDLE_PREFIX))) {
     const folder = join(root, name);
 
     const old = await stat(folder).then(
-      (found) => Date.now() - found.mtimeMs > STALE_MS,
+      (found) => (uid === undefined || found.uid === uid) && Date.now() - found.mtimeMs > STALE_MS,
       () => false,
     );
 
-    if (old) await rm(folder, { recursive: true, force: true });
+    if (old) await rm(folder, { recursive: true, force: true }).catch(() => undefined);
   }
 };
 
@@ -137,14 +138,19 @@ const bundleBase = async (repository: string, branch: string, full: boolean) => 
  * history when asked. Only a branch proven to have nothing past that point, or no branch at all,
  * answers with no content; a bundle Git fails to make is an error, never "nothing".
  */
-export const bundleReply = async (repository: string, branch: string, full: boolean) => {
+export const bundleReply = async (
+  repository: string,
+  branch: string,
+  full: boolean,
+  temp: string,
+) => {
   const base = await bundleBase(repository, branch, full);
 
   if (base === NOTHING) return new Response(null, { status: 204, headers: securityHeaders() });
 
-  await sweepStale();
+  await sweepStale(temp);
 
-  const folder = await mkdtemp(join(tmpdir(), `${BUNDLE_PREFIX}bundle-`));
+  const folder = await mkdtemp(join(temp, `${BUNDLE_PREFIX}bundle-`));
   const path = join(folder, 'run.bundle');
 
   const made = await git([
@@ -170,12 +176,21 @@ export const bundleReply = async (repository: string, branch: string, full: bool
 
 type Landing = { landed: string } | { refused: string } | { thin: true };
 
-// What the bundle may land as: a new branch that passes the branch rules, which no worktree has.
-const destinationProblem = async (repository: string, local: string) => {
+// Where the bundle may land: a new branch that passes the branch rules and isn't the default. One
+// already at the bundle's tip is this same landing done before, as by a rerun after a restart;
+// any other branch by that name is refused.
+const destination = async (
+  repository: string,
+  local: string,
+  tip: string,
+): Promise<Landing | undefined> => {
   const format = await git(['check-ref-format', '--branch', local]);
 
   if (!BRANCH_NAME.test(local) || format.code !== 0)
-    return `${local} isn't a branch name Visor takes.`;
+    return { refused: `${local} isn't a branch name Visor takes.` };
+
+  if (local === (await defaultBranch(repository))?.name)
+    return { refused: `${local} is the default branch, which a run's work never lands on.` };
 
   const exists = await git([
     '-C',
@@ -183,33 +198,38 @@ const destinationProblem = async (repository: string, local: string) => {
     'rev-parse',
     '--verify',
     '--quiet',
-    `refs/heads/${local}`,
+    `refs/heads/${local}^{commit}`,
   ]);
 
-  if (exists.code === 0) return `${local} already exists here, so the bundle won't land on it.`;
+  if (exists.code !== 0) return undefined;
 
-  return local === (await defaultBranch(repository))?.name
-    ? `${local} is the default branch, which a run's work never lands on.`
-    : undefined;
+  return exists.stdout.trim() === tip
+    ? { landed: local }
+    : { refused: `${local} already exists here, so the bundle won't land on it.` };
 };
 
-// The bundle holds exactly the one branch it was asked for, under a name the rules take.
-const contentsProblem = async (repository: string, file: string, branch: string) => {
+// The commit the bundle's one branch points at, when it holds exactly the branch asked for under a
+// name the rules take.
+const bundleTip = async (
+  repository: string,
+  file: string,
+  branch: string,
+): Promise<{ tip: string } | { refused: string }> => {
   const heads = await git(['-C', repository, 'bundle', 'list-heads', file]);
 
   const refs = heads.stdout
     .split('\n')
-    .map((line) => line.trim().split(/\s+/)[1])
-    .filter(Boolean);
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([sha]) => sha);
 
-  if (heads.code !== 0 || refs.length !== 1 || refs[0] !== `refs/heads/${branch}`)
-    return "The bundle holds something other than the run's branch.";
+  if (heads.code !== 0 || refs.length !== 1 || refs[0]?.[1] !== `refs/heads/${branch}`)
+    return { refused: "The bundle holds something other than the run's branch." };
 
   const format = await git(['check-ref-format', '--branch', branch]);
 
   return BRANCH_NAME.test(branch) && format.code === 0
-    ? undefined
-    : `${branch} isn't a branch name Visor takes.`;
+    ? { tip: refs[0]?.[0] ?? '' }
+    : { refused: `${branch} isn't a branch name Visor takes.` };
 };
 
 /**
@@ -235,11 +255,13 @@ export const landBundle = async ({
       ? { thin: true }
       : { refused: "The run's branch didn't arrive whole." };
 
-  const problem =
-    (await contentsProblem(repository, file, branch)) ??
-    (await destinationProblem(repository, local));
+  const contents = await bundleTip(repository, file, branch);
 
-  if (problem) return { refused: problem };
+  if ('refused' in contents) return contents;
+
+  const settled = await destination(repository, local, contents.tip);
+
+  if (settled) return settled;
 
   const fetched = await git([
     '-C',

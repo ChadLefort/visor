@@ -264,11 +264,17 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
   if (!run) throw notARun(name, runs);
 
   const unanswered = await stopWhereItRuns(dependencies, key, run);
+  const next = run.move && !run.move.done ? run.move.next : undefined;
+
+  // A move under way is called off with it, the run getting ready elsewhere included.
+  if (next && isRemote(next)) await askRemote(dependencies.peers, key, next, { action: 'stop' });
 
   await changeRun(dependencies, conversation, run.key, (stored) => {
     stored.state = 'stopped';
     delete stored.waiting;
     delete stored.waitingSince;
+
+    if (stored.move && !stored.move.done) delete stored.move;
 
     if (unanswered) stored.note = unanswered;
   });

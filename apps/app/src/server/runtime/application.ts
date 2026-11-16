@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 import type { ArchivedQuery } from '@visor/shared/archive';
@@ -297,6 +299,7 @@ const createStartedChats = (
     ...(options.owner ? { owner: options.owner } : {}),
     folderRules: ownerFolderRules(options),
     clone: options.cloneRepository ?? cloneRepository,
+    temp: options.transferFolder ?? tmpdir(),
   });
 
   return { scheduled, linked, orchestration };

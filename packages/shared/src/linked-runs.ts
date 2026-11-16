@@ -68,8 +68,8 @@ export const LinkedRunLookSchema = z.object({
   stage: z.optional(z.string().check(z.maxLength(200))),
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
-  /** The latest move it was asked to wrap up for, by the line the move gave its new run. */
-  heard: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))),
+  /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
+  heard: z.optional(z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5))),
   /** Its worktree has changes not committed, which a move would leave behind. */
   dirty: z.optional(z.literal(true)),
   note: z.optional(z.string().check(z.maxLength(2000))),
@@ -92,6 +92,9 @@ export const LinkedRunReplySchema = z.union([
     look: z.optional(LinkedRunLookSchema),
   }),
 ]);
+
+/** The start of the mark a run gives while it still gets ready to start, cloning or carrying. */
+export const PENDING_MARK = 'pending:';
 
 export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;
 

@@ -1,5 +1,10 @@
 import { defineDoc, defineTask, type TaskId } from '@earendil-works/pi-durable';
-import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/linked-runs';
+import {
+  type LinkedRunReply,
+  type LinkedRunRequest,
+  PENDING_MARK,
+} from '@visor/shared/linked-runs';
+import { RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { checkOwnerFolder, type FolderRules } from '@/server/folders/owner-folders';
@@ -21,7 +26,7 @@ type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 type PendingStart = { repository: string; task?: string; failed?: string; cancelled?: true };
 
 /** The starts runs wait on, on the root conversation. */
-const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
+export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
   kind: 'durable.peer-clones',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -45,15 +50,17 @@ const pendingLook = (request: StartRequest, cloning: boolean) => ({
   note: cloning
     ? `Cloning ${request.repository} here before the run starts.`
     : `Bringing ${request.carry?.branch ?? 'its branch'} here before the run starts.`,
-  mark: `pending:${request.repository ?? ''}`,
+  mark: `${PENDING_MARK}${request.repository ?? ''}`,
 });
 
 const CANCELLED = { state: 'stopped' as const, mark: 'cancelled' };
 
 type StartInput = { key: string; caller: Peer; request: StartRequest };
 
+// Only words Visor wrote go back to the other instance: anything else, like a file error naming a
+// folder here, becomes the plain fallback.
 const reasonOf = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
+  error instanceof RequestError ? error.message : fallback;
 
 // The pending starts as the root conversation keeps them.
 const startsStore = (dependencies: CloneDependencies) => {
@@ -99,18 +106,20 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
   try {
     project = request.repository ? await checkout(preparing, request.repository) : undefined;
   } catch (error) {
-    return `Cloning failed: ${reasonOf(error, 'it stopped.')}`;
+    return `Cloning failed: ${reasonOf(error, 'something went wrong on this instance.')}`;
   }
 
-  const carried =
-    project && (await carryBranch(dependencies.fetchBundle, caller, request, project));
+  // Called off while it cloned: nothing lands and nothing starts.
+  if ((await store.read(key))?.cancelled) return undefined;
+
+  const carried = project && (await carryBranch(dependencies, caller, request, project));
 
   if (carried) return carried;
 
   if ((await store.read(key))?.cancelled) return undefined;
 
   const started = await starter.start(caller, request, project).catch((error: unknown) => ({
-    refused: `The run didn't start: ${reasonOf(error, 'it stopped.')}`,
+    refused: `The run didn't start: ${reasonOf(error, 'something went wrong on this instance.')}`,
   }));
 
   // Stopped while it started: it stops at once rather than run with nothing watching it.
@@ -136,7 +145,7 @@ const pendingReply = (key: string, pending: PendingStart): LinkedRunReply => {
     : {
         state: 'working' as const,
         note: 'Getting ready to start here.',
-        mark: `pending:${pending.repository}`,
+        mark: `${PENDING_MARK}${pending.repository}`,
       };
 
   return { key, look };
@@ -224,7 +233,7 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
       if (!pending) return false;
 
       await note(key, (clones) => {
-        clones[key] = { repository: pending.repository, cancelled: true };
+        clones[key] = { ...pending, cancelled: true };
       });
 
       // Not awaited: the abort lands once a clone under way returns, and the mark already keeps

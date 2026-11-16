@@ -1,5 +1,4 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
@@ -16,6 +15,8 @@ import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
 export type LandingDependencies = {
+  /** Where a fetched branch waits, as a bundle, until it lands. */
+  temp: string;
   harness: () => Harness;
   conversationFor: (key: string) => Promise<Conversation>;
   context: Context;
@@ -69,7 +70,7 @@ export const fetchAndLand = async (
 ) => {
   const { input, item, run, repository, branch } = context;
   const identity = await dependencies.identity(repository);
-  const folder = await mkdtemp(join(tmpdir(), 'visor-run-landing-'));
+  const folder = await mkdtemp(join(dependencies.temp, 'visor-run-landing-'));
   const file = join(folder, 'run.bundle');
   const local = await freeName(repository, `${item.key}-${slug(branch)}`);
 
@@ -163,7 +164,7 @@ export const landRemote = async (
 
     return unlanded(
       look,
-      `Its branch hasn't come here yet${error instanceof Error ? `: ${error.message}` : ''}. Visor keeps trying.`,
+      `Its branch hasn't come here yet${error instanceof Error ? `: ${error.message.replace(/\.$/, '')}` : ''}. Visor keeps trying.`,
     );
   }
 };

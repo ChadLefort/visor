@@ -69,6 +69,8 @@ export type PeerRunDependencies = {
   readRun: (key: string) => Promise<RunRead | null>;
   /** Saves a run's branch from another instance to a file, for a run that moved here. */
   fetchBundle: FetchBundle;
+  /** Where a run's branch is written while it travels between instances. */
+  temp: string;
   owner?: OwnerPrincipal;
 };
 
@@ -213,15 +215,23 @@ const start = async (
   return startNow(dependencies, caller, request, project || undefined);
 };
 
+// A run this instance won't take, like one with a model it can't use, is refused with the reason,
+// rather than answered as a request it didn't understand.
 const startNow = (
   dependencies: PeerRunDependencies,
   caller: Peer,
   request: Extract<LinkedRunRequest, { action: 'start' }>,
   project: string | undefined,
 ) =>
-  request.chat
+  (request.chat
     ? startPlain(dependencies, caller, request, project)
-    : startStaged(dependencies, caller, request, project);
+    : startStaged(dependencies, caller, request, project)
+  ).catch((error: unknown) => {
+    if (error instanceof RequestError && error.code === 'invalid-request')
+      return refused(error.message);
+
+    throw error;
+  });
 
 // The run this caller started, by the key it re-derives, or nothing when it isn't one.
 const ownRun = async (
@@ -389,7 +399,7 @@ const bundleFor = async (
   if ((await repositoryIdentity(repository)) !== request.repository)
     return json(409, { error: 'That run works in another repository.' });
 
-  return bundleReply(repository, own.item.branch, Boolean(request.full));
+  return bundleReply(repository, own.item.branch, Boolean(request.full), dependencies.temp);
 };
 
 // A run's page here, so the instance that started it links to it without building the route.

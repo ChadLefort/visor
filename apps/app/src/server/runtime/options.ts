@@ -51,6 +51,8 @@ export type ApplicationOptions = {
   runPollMs?: number;
   /** Clones a repository for a run another instance starts here; tests clone locally instead. */
   cloneRepository?: CloneRepository;
+  /** Where a run's branch is written while it travels between instances; tests use their own. */
+  transferFolder?: string;
   /** What Visor's CLI offers; tests and the demo pass a fixture instead of asking it. */
   cliCapabilities?: CliCapabilitiesReader;
   /** Which visor Visor runs; tests and the demo pass a fixture instead of looking. */

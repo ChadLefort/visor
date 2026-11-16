@@ -49,14 +49,15 @@ const repositories = async () => {
   git(run, 'checkout', '-q', '-b', 'PROJ-1-api');
   git(run, 'commit', '-q', '--allow-empty', '-m', 'The API part');
 
-  return { run, home, head: git(run, 'rev-parse', 'PROJ-1-api') };
+  return { run, home, temp: folder, head: git(run, 'rev-parse', 'PROJ-1-api') };
 };
 
 const ITEM = { key: 'PROJ-1', kind: 'coding' } as StoredItem;
 const RUN = { key: 'run-1', line: 'api', title: 'API part', state: 'working' };
 
-const landing = (home: string, fetchBundle: LandingDependencies['fetchBundle']) =>
+const landing = (home: string, temp: string, fetchBundle: LandingDependencies['fetchBundle']) =>
   ({
+    temp,
     harness: () =>
       ({
         snapshot: async (doc: unknown) =>
@@ -78,25 +79,25 @@ const look = (head: string): RunLook => ({
 });
 
 test('a whole branch that arrives empty fails the hand-back rather than counting as no work', async () => {
-  const { run, home, head } = await repositories();
+  const { run, home, head, temp } = await repositories();
 
   // The thin bundle needs a base this repository hasn't got; the full one then sends nothing.
   const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
     if (request.full) return false;
 
-    await Bun.write(dest, await (await bundleReply(run, 'PROJ-1-api', false)).arrayBuffer());
+    await Bun.write(dest, await (await bundleReply(run, 'PROJ-1-api', false, temp)).arrayBuffer());
 
     return true;
   };
 
-  expect(await landRemote(landing(home, fetchBundle), INPUT, look(head))).toMatchObject({
+  expect(await landRemote(landing(home, temp, fetchBundle), INPUT, look(head))).toMatchObject({
     state: 'failed',
     note: "Its branch can't come here: It sent nothing for the whole branch.",
   });
 });
 
 test('a branch too large to take fails the hand-back; one slow to come keeps trying', async () => {
-  const { home, head } = await repositories();
+  const { home, head, temp } = await repositories();
 
   const tooLarge = async () => {
     throw new WorkflowControlError('invalid-request', 'The reply was too large to take.');
@@ -106,11 +107,11 @@ test('a branch too large to take fails the hand-back; one slow to come keeps try
     throw new WorkflowControlError('unavailable', "The reply didn't arrive whole.");
   };
 
-  expect(await landRemote(landing(home, tooLarge), INPUT, look(head))).toMatchObject({
+  expect(await landRemote(landing(home, temp, tooLarge), INPUT, look(head))).toMatchObject({
     state: 'failed',
     note: "Its branch can't come here: The reply was too large to take.",
   });
-  expect(await landRemote(landing(home, away), INPUT, look(head))).toMatchObject({
+  expect(await landRemote(landing(home, temp, away), INPUT, look(head))).toMatchObject({
     state: 'working',
     note: expect.stringContaining('Visor keeps trying'),
   });

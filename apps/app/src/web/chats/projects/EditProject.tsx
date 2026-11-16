@@ -125,7 +125,8 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
     >
       <Label>Workflow</Label>
       <Button className="select-trigger">
-        {choices ? <SelectValue /> : <Bone width="40%" />}
+        {/* A read that failed says so below, and leaves no bone standing in for it. */}
+        {choices ? <SelectValue /> : !error && <Bone width="40%" />}
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <Popover className="popover">
