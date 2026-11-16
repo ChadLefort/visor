@@ -164,6 +164,7 @@ const release = () => {
     updated: '2026-10-16T12:00:00.000Z',
     viewer: 'owner',
     description: '',
+    descriptionEditable: false,
     labels: [],
     subtasks: [],
     comments: [],

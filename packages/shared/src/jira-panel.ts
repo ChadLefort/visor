@@ -294,8 +294,12 @@ export const JiraIssueDetailSchema = z.object({
   ...ISSUE_FIELDS,
   /** The owner's account, for Assign to me. */
   viewer: z.string(),
-  /** Markdown converted from the issue's Atlassian document. */
+  /** Markdown converted from the issue's Atlassian document, with mentions as `mentionMarkdown`. */
   description: z.string(),
+  /** Whether Jira lets the owner edit the description. */
+  descriptionEditable: z.boolean(),
+  /** Why Visor can't edit it as Markdown without losing something, like its images. */
+  descriptionLocked: z.optional(z.string()),
   reporter: z.optional(JiraPersonSchema),
   /** When it was filed, when Jira was asked for it. */
   created: z.optional(z.string()),
@@ -336,6 +340,20 @@ export const JiraCommentInputSchema = z.object({
       z.minLength(1, { error: commentError }),
     ),
 });
+
+const descriptionError = 'Write up to 32000 characters.';
+
+/** The new description, and the one the editor started from, so a change since isn't overwritten. */
+export const JiraDescriptionInputSchema = z.object({
+  body: z
+    .string({ error: descriptionError })
+    .check(z.maxLength(32_000, { error: descriptionError }), z.trim()),
+  base: z
+    .string({ error: 'Say which description this edits.' })
+    .check(z.maxLength(500_000, { error: 'Say which description this edits.' })),
+});
+
+export type JiraDescriptionInput = z.infer<typeof JiraDescriptionInputSchema>;
 
 export const JiraTransitionInputSchema = z.object({
   id: z

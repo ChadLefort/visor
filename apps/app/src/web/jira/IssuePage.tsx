@@ -26,6 +26,7 @@ import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { AssigneePicker, StatusMenu } from './IssueControls';
+import { IssueDescription } from './IssueDescription';
 import { IssueSkeleton } from './IssueSkeleton';
 import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
@@ -198,18 +199,21 @@ const IssueHeader: FC<IssueHeaderProps> = ({ issue, refreshing, onRefresh }) => 
 
 type IssueFeedProps = IssueProps & { reply: ReturnType<typeof useReplyBox> };
 
+// People who can work on the issue, for @mentions that Jira notifies.
+const issueMentions = (key: string) => ({
+  key: ['jira', 'users', key],
+  load: async (query: string) =>
+    (await readAssignable(key, query)).map((person) => ({
+      id: person.accountId,
+      label: person.name,
+      icon: <PersonAvatar person={person} size={20} />,
+      markdown: mentionMarkdown(person),
+    })),
+});
+
 const IssueFeed: FC<IssueFeedProps> = ({ issue, reply }) => (
   <div className="feed" {...{ [VIM.pane]: true }}>
-    <article className="feed-card">
-      <header className="feed-card-heading">
-        <strong>Description</strong>
-      </header>
-      {issue.description.trim() ? (
-        <Markdown className="feed-card-body" text={issue.description} />
-      ) : (
-        <p className="feed-card-body panel-muted">No description.</p>
-      )}
-    </article>
+    <IssueDescription issue={issue} mentions={issueMentions(issue.key)} />
     {issue.subtasks.length > 0 && <IssueSubtasks issue={issue} />}
     <h2 className="feed-heading">
       Comments <span className="subtle-count">{issue.comments.length}</span>
@@ -231,16 +235,7 @@ const IssueFeed: FC<IssueFeedProps> = ({ issue, reply }) => (
       queryKey={issueOptions(issue.key).queryKey}
       maxLength={32_000}
       placeholder="Comment, and type @ to mention someone"
-      mentions={{
-        key: ['jira', 'users', issue.key],
-        load: async (query) =>
-          (await readAssignable(issue.key, query)).map((person) => ({
-            id: person.accountId,
-            label: person.name,
-            icon: <PersonAvatar person={person} size={20} />,
-            markdown: mentionMarkdown(person),
-          })),
-      }}
+      mentions={issueMentions(issue.key)}
     />
   </div>
 );

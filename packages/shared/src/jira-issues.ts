@@ -8,12 +8,13 @@ import {
   JiraStatusCategorySchema,
 } from './jira-panel';
 import { list, type Raw, record, text } from './json-shape';
-import { adfMarkdown } from './ticket-description';
+import { adfMarkdown, type AdfMarkdownOptions } from './ticket-description';
 
 export const jiraName = (value: unknown) => text(record(value).name);
 
 /** Markdown from an Atlassian document, or the text Jira sent as is. */
-export const jiraText = (value: unknown) => adfMarkdown(value) ?? text(value).trim();
+export const jiraText = (value: unknown, options?: AdfMarkdownOptions) =>
+  adfMarkdown(value, options) ?? text(value).trim();
 
 export const jiraPerson = (value: unknown): JiraPerson | undefined => {
   const raw = record(value);
@@ -116,12 +117,13 @@ export const parseJiraComment = (value: unknown): JiraComment => {
 
 /**
  * An issue's page from Jira's REST JSON, or nothing without a valid key; `site` adds its page. The
- * viewer is whoever asks, so the caller adds it.
+ * viewer is whoever asks, and whether they can edit the description takes the server, so the
+ * caller adds those.
  */
 export const parseJiraIssueDetail = (
   value: unknown,
   site?: string,
-): Omit<JiraIssueDetail, 'viewer'> | undefined => {
+): Omit<JiraIssueDetail, 'viewer' | 'descriptionEditable' | 'descriptionLocked'> | undefined => {
   const issue = parseJiraIssue(value, site);
 
   if (!issue) return undefined;
@@ -132,7 +134,8 @@ export const parseJiraIssueDetail = (
 
   return {
     ...issue,
-    description: jiraText(fields.description),
+    // Mentions keep who they name, so the description can be edited and saved back.
+    description: jiraText(fields.description, { mentions: true }),
     ...(reporter ? { reporter } : {}),
     ...(created ? { created } : {}),
     labels: Array.isArray(fields.labels)

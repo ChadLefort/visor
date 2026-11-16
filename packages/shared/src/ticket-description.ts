@@ -53,7 +53,25 @@ const adfDocument = (value: unknown): value is AdfNode => {
   return node(value, 0);
 };
 
-const escape = (text: string) => text.replace(/[\\`*_[\]<>#|~!()+.{}-]/g, '\\$&');
+/** `mentions` writes each mention as `[@Name](mention:id)`, which keeps who it names for an edit. */
+export type AdfMarkdownOptions = { mentions?: boolean };
+
+// Only what Markdown would read as formatting anywhere in a line, so the text reads as written.
+// An underscore inside a word, like snake_case, is left alone, as Markdown does.
+const FORMATTING = /[\\`*[\]<~|]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu;
+
+const escape = (text: string) => text.replace(FORMATTING, '\\$&');
+
+// What starts a heading, list, quote or underline at the start of a line, after any indent.
+const LINE_START = /^([ \t]*)(?:([#>+=-])|(\d{1,9})([.)]))/gm;
+
+const escapeLineStarts = (text: string) =>
+  text.replace(LINE_START, (_, indent: string, marker?: string, digits?: string, dot?: string) =>
+    marker ? `${indent}\\${marker}` : `${indent}${digits}\\${dot}`,
+  );
+
+// Markdown can't tell a person's account from a name; Atlassian ids are like `557058:3f2a…`.
+const MENTION_ID = /^[\w:-]{1,128}$/;
 
 const codeFence = (text: string, minimum: number) =>
   '`'.repeat(
@@ -63,35 +81,101 @@ const codeFence = (text: string, minimum: number) =>
 const literalText = (node: AdfNode): string =>
   `${node.text ?? ''}${node.content?.map(literalText).join('') ?? ''}`;
 
-const renderText = (node: AdfNode) => {
-  let text = escape(node.text ?? '');
+// Markdown drops one space from each end of code that has both, and code can't touch its fence.
+const inlineCode = (raw: string) => {
+  const fence = codeFence(raw, 1);
+  const pad = /^`|`$/.test(raw) || (/^ [\s\S]* $/.test(raw) && raw.trim()) ? ' ' : '';
 
-  for (const mark of node.marks ?? []) {
-    if (mark.type === 'strong') text = `**${text}**`;
-
-    if (mark.type === 'em') text = `*${text}*`;
-
-    if (mark.type === 'strike') text = `~~${text}~~`;
-
-    if (mark.type === 'code') {
-      const raw = node.text ?? '';
-      const fence = codeFence(raw, 1);
-
-      text = `${fence} ${raw} ${fence}`;
-    }
-
-    if (
-      mark.type === 'link' &&
-      typeof mark.attrs?.href === 'string' &&
-      /^https?:\/\//i.test(mark.attrs.href)
-    )
-      text = `[${text}](${mark.attrs.href.replace(/[\s()<>]/g, (character) => encodeURIComponent(character))})`;
-  }
-
-  return text;
+  return `${fence}${pad}${raw}${pad}${fence}`;
 };
 
-const renderList = (node: AdfNode) => {
+// Markers can't open after or close before a space, so a run's edge spaces go outside them.
+const wrap = (text: string, open: string, close = open) => {
+  const [, before = '', inner = '', after = ''] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? [];
+
+  return inner ? `${before}${open}${inner}${close}${after}` : text;
+};
+
+const webLink = (mark: { type: string; attrs?: Record<string, unknown> }) =>
+  mark.type === 'link' &&
+  typeof mark.attrs?.href === 'string' &&
+  /^https?:\/\//i.test(mark.attrs.href)
+    ? mark.attrs.href
+    : undefined;
+
+// An address's parentheses could end the link early, so one with any goes in angle brackets.
+const destination = (href: string) => {
+  const address = href.replace(/[\s<>]/g, (character) => encodeURIComponent(character));
+
+  return /[()]/.test(address) ? `<${address}>` : address;
+};
+
+// Code sits inside the other marks, and a link outside them all.
+const renderText = (node: AdfNode) => {
+  const raw = node.text ?? '';
+  const marks = new Set(node.marks?.map((mark) => mark.type));
+  let text = marks.has('code') ? inlineCode(raw) : escape(raw);
+
+  if (marks.has('strike')) text = wrap(text, '~~');
+
+  if (marks.has('em')) text = wrap(text, '*');
+
+  if (marks.has('strong')) text = wrap(text, '**');
+
+  const href = node.marks?.map(webLink).find(Boolean);
+
+  return href ? wrap(text, '[', `](${destination(href)})`) : text;
+};
+
+const sameMarks = (a: AdfNode, b: AdfNode) =>
+  JSON.stringify(a.marks ?? []) === JSON.stringify(b.marks ?? []);
+
+// Jira splits text into runs; neighbours with the same marks read as one run in Markdown.
+const mergeText = (nodes: AdfNode[]) =>
+  nodes.reduce<AdfNode[]>((merged, node) => {
+    const last = merged.at(-1);
+
+    if (last?.type === 'text' && node.type === 'text' && sameMarks(last, node))
+      merged[merged.length - 1] = { ...last, text: `${last.text ?? ''}${node.text ?? ''}` };
+    else merged.push(node);
+
+    return merged;
+  }, []);
+
+const renderInline = (node: AdfNode, options: AdfMarkdownOptions) =>
+  mergeText(node.content ?? [])
+    .map((child) => renderNode(child, options))
+    .join('')
+    .trim();
+
+const renderMention = (node: AdfNode, options: AdfMarkdownOptions) => {
+  const label = typeof node.attrs?.text === 'string' ? node.attrs.text : '';
+  const id = node.attrs?.id;
+
+  if (options.mentions && typeof id === 'string' && MENTION_ID.test(id))
+    return `[${escape(label || '@someone')}](mention:${id})`;
+
+  return escape(label);
+};
+
+// A smart link, which Jira draws as a card with the page's title, keeps just its address.
+const renderCard = (node: AdfNode) => {
+  const url = node.attrs?.url;
+
+  if (typeof url !== 'string') return '';
+
+  return /^https?:\/\/[^\s<>]+$/i.test(url) ? `<${url}>` : escape(url);
+};
+
+const renderCode = (node: AdfNode) => {
+  const text = literalText(node);
+  const fence = codeFence(text, 3);
+  const language = node.attrs?.language;
+
+  return `${fence}${typeof language === 'string' && /^[\w#+.-]{1,40}$/.test(language) ? language : ''}\n${text}\n${fence}\n\n`;
+};
+
+const renderList = (node: AdfNode, options: AdfMarkdownOptions) => {
   const start =
     typeof node.attrs?.order === 'number' &&
     Number.isSafeInteger(node.attrs.order) &&
@@ -104,57 +188,74 @@ const renderList = (node: AdfNode) => {
       ?.map((child, index) => {
         const marker = node.type === 'orderedList' ? `${index + start}.` : '-';
 
-        return `${marker} ${renderNode(child)
+        return `${marker} ${renderNode(child, options)
           .trim()
-          .replace(/\n/g, `\n${' '.repeat(marker.length + 1)}`)}`;
+          .replace(/\n(?=.)/g, `\n${' '.repeat(marker.length + 1)}`)}`;
       })
       .join('\n') ?? ''
   }\n\n`;
 };
 
-const renderNode = (node: AdfNode): string => {
-  const children = () => node.content?.map(renderNode).join('') ?? '';
+const headingLevel = (node: AdfNode) =>
+  typeof node.attrs?.level === 'number' && Number.isFinite(node.attrs.level)
+    ? Math.min(6, Math.max(1, Math.trunc(node.attrs.level)))
+    : 2;
 
-  if (node.type === 'text') return renderText(node);
+const LISTS = new Set(['bulletList', 'orderedList']);
 
-  if (node.type === 'hardBreak') return '  \n';
+// A list right under an item's text stays tight against it, as people write nested lists.
+const renderItem = (node: AdfNode, options: AdfMarkdownOptions) =>
+  (node.content ?? [])
+    .map((child) => ({ list: LISTS.has(child.type), text: renderNode(child, options).trim() }))
+    .filter((part) => part.text)
+    .map((part, index) => (index ? `${part.list ? '\n' : '\n\n'}${part.text}` : part.text))
+    .join('');
 
-  if (node.type === 'rule') return '\n---\n\n';
+const renderChildren = (node: AdfNode, options: AdfMarkdownOptions) =>
+  node.content?.map((child) => renderNode(child, options)).join('') ?? '';
 
-  if (node.type === 'codeBlock') {
-    const text = literalText(node);
-    const fence = codeFence(text, 3);
+type Render = (node: AdfNode, options: AdfMarkdownOptions) => string;
 
-    return `${fence}\n${text}\n${fence}\n\n`;
-  }
+const RENDERERS: Partial<Record<string, Render>> = {
+  text: renderText,
+  hardBreak: () => '  \n',
+  // Every block ends in a blank line, so this can't read as underlining the one before.
+  rule: () => '---\n\n',
+  codeBlock: renderCode,
+  bulletList: renderList,
+  orderedList: renderList,
+  // An empty paragraph only spaces Jira's blocks apart, which Markdown's blank lines already do.
+  paragraph: (node, options) => {
+    const text = renderInline(node, options);
 
-  if (node.type === 'bulletList' || node.type === 'orderedList') return renderList(node);
-
-  if (node.type === 'heading') {
-    const level =
-      typeof node.attrs?.level === 'number' && Number.isFinite(node.attrs.level)
-        ? Math.min(6, Math.max(1, Math.trunc(node.attrs.level)))
-        : 2;
-
-    return `${'#'.repeat(level)} ${children()}\n\n`;
-  }
-
-  if (node.type === 'blockquote') return `${children().trim().replace(/^/gm, '> ')}\n\n`;
-
-  if (node.type === 'mention' && typeof node.attrs?.text === 'string')
-    return escape(node.attrs.text);
-
-  const text = `${node.text ? escape(node.text) : ''}${children()}`;
-
-  return ['doc', 'paragraph', 'listItem', 'panel', 'tableRow', 'tableCell', 'tableHeader'].includes(
-    node.type,
-  )
-    ? `${text}\n\n`
-    : text;
+    return text ? `${escapeLineStarts(text)}\n\n` : '';
+  },
+  listItem: (node, options) => `${renderItem(node, options)}\n\n`,
+  // Hashes ending a heading would read as its closing marker.
+  heading: (node, options) =>
+    `${'#'.repeat(headingLevel(node))} ${renderInline(node, options).replace(/(^|\s)(#+)$/, '$1\\$2')}\n\n`,
+  blockquote: (node, options) => `${renderChildren(node, options).trim().replace(/^/gm, '> ')}\n\n`,
+  mention: renderMention,
+  inlineCard: renderCard,
 };
 
-export const adfMarkdown = (value: unknown): string | undefined =>
-  adfDocument(value) ? renderNode(value).trim() : undefined;
+// Blocks Markdown has no form for still keep their text, a paragraph each.
+const CONTAINERS = new Set(['doc', 'panel', 'tableRow', 'tableCell', 'tableHeader']);
+
+const renderNode = (node: AdfNode, options: AdfMarkdownOptions): string => {
+  const render = RENDERERS[node.type];
+
+  if (render) return render(node, options);
+
+  const text = `${node.text ? escape(node.text) : ''}${renderChildren(node, options)}`;
+
+  return CONTAINERS.has(node.type) ? `${text}\n\n` : text;
+};
+
+export const adfMarkdown = (
+  value: unknown,
+  options: AdfMarkdownOptions = {},
+): string | undefined => (adfDocument(value) ? renderNode(value, options).trim() : undefined);
 
 export const ticketDescription = (raw: string): { text: string; raw?: string } => {
   if (raw.length > MAX_PARSE_LENGTH || !raw.trimStart().startsWith('{')) return { text: raw };

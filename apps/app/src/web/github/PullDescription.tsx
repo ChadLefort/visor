@@ -1,111 +1,21 @@
-import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { GithubPullDetail } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
-import { Button, IconButton } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import { toast } from '@visor/ui/toast';
+import { IconButton } from '@visor/ui/controls';
 import { Pencil } from 'lucide-react';
 import { type ComponentProps, type FC, useState } from 'react';
 
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import { DescriptionEditor } from '@/web/panels/DescriptionEditor';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { Avatar } from './parts';
 import { github, pullOptions, pullParam } from './queries';
 
-type DescriptionEditorProps = {
-  repository: string;
-  number: number;
-  body: string;
-  mentions: ComponentProps<typeof LazyMarkdownEditor>['mentions'];
-  onDone: () => void;
-};
-
-const useDescriptionForm = (
-  repository: string,
-  number: number,
-  body: string,
-  onDone: () => void,
-) => {
-  const client = useQueryClient();
-  const options = pullOptions(repository, number);
-
-  const save = useMutation({
-    retry: false,
-    mutationFn: (text: string) =>
-      call(
-        github.pulls[':owner'][':name'][':number'].description.$post({
-          param: pullParam(repository, number),
-          json: { body: text },
-        }),
-      ),
-    onSuccess: (_, text) => {
-      client.setQueryData(options.queryKey, (detail) =>
-        detail ? { ...detail, body: text.trim() } : detail,
-      );
-      void client.invalidateQueries({ queryKey: options.queryKey });
-      onDone();
-    },
-    // The draft stays in the editor, so Save is there for another go.
-    onError: (error) => toast.error("Couldn't save the description", { error }),
-  });
-
-  const form = useForm({
-    ...draftForm({ body }, (draft, saved) =>
-      draft.body === saved.body ? 'Change the description.' : undefined,
-    ),
-    onSubmit: ({ value }) => save.mutateAsync(value.body),
-  });
-
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const canSave = useSelector(form.store, (state) => state.canSubmit);
-
-  return { form, pending, canSave };
-};
-
-const DescriptionEditor: FC<DescriptionEditorProps> = ({
-  repository,
-  number,
-  body,
-  mentions,
-  onDone,
-}) => {
-  const { form, pending, canSave } = useDescriptionForm(repository, number, body, onDone);
-
-  return (
-    <form className="feed-card-body pull-description-editor" onSubmit={onDraftSubmit(form)}>
-      <form.Field name="body">
-        {(field) => (
-          <LazyMarkdownEditor
-            label="Description"
-            value={field.state.value}
-            onChange={field.handleChange}
-            maxLength={65_000}
-            isDisabled={pending}
-            placeholder="Describe this pull request, and type @ to mention someone"
-            mentions={mentions}
-            autoFocus
-          />
-        )}
-      </form.Field>
-      <div className="feed-composer-actions">
-        <Button className="button button-quiet" isDisabled={pending} onPress={onDone}>
-          Cancel
-        </Button>
-        <Button className="button button-primary" type="submit" isDisabled={!canSave}>
-          {pending ? 'Saving…' : 'Save'}
-        </Button>
-      </div>
-    </form>
-  );
-};
-
 type PullDescriptionProps = {
   repository: string;
   number: number;
   data: GithubPullDetail;
-  mentions: DescriptionEditorProps['mentions'];
+  mentions: ComponentProps<typeof DescriptionEditor>['mentions'];
 };
 
 /** The pull request's description, which the author or anyone with write access can edit. */
@@ -116,6 +26,8 @@ export const PullDescription: FC<PullDescriptionProps> = ({
   mentions,
 }) => {
   const [editing, setEditing] = useState(false);
+  const client = useQueryClient();
+  const options = pullOptions(repository, number);
 
   return (
     <article className="feed-card">
@@ -135,10 +47,24 @@ export const PullDescription: FC<PullDescriptionProps> = ({
       </header>
       {editing && (
         <DescriptionEditor
-          repository={repository}
-          number={number}
           body={data.body}
+          placeholder="Describe this pull request, and type @ to mention someone"
+          maxLength={65_000}
           mentions={mentions}
+          save={(text) =>
+            call(
+              github.pulls[':owner'][':name'][':number'].description.$post({
+                param: pullParam(repository, number),
+                json: { body: text },
+              }),
+            )
+          }
+          onSaved={(text) => {
+            client.setQueryData(options.queryKey, (detail) =>
+              detail ? { ...detail, body: text } : detail,
+            );
+            void client.invalidateQueries({ queryKey: options.queryKey });
+          }}
           onDone={() => setEditing(false)}
         />
       )}

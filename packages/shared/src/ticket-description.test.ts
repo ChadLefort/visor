@@ -67,7 +67,7 @@ it('bounds document traversal and preserves inline code and nested lists', () =>
       version: 1,
       content: [{ type: 'text', text: 'a`b', marks: [{ type: 'code' }] }],
     }),
-  ).toBe('`` a`b ``');
+  ).toBe('``a`b``');
   expect(
     adfMarkdown({
       type: 'doc',
@@ -86,4 +86,94 @@ it('bounds document traversal and preserves inline code and nested lists', () =>
       ],
     }),
   ).toBe('x');
+});
+
+const doc = (...content: unknown[]) => ({ type: 'doc', version: 1, content });
+
+const text = (value: string, ...marks: string[]) => ({
+  type: 'text',
+  text: value,
+  ...(marks.length ? { marks: marks.map((type) => ({ type })) } : {}),
+});
+
+const paragraph = (...content: unknown[]) => ({ type: 'paragraph', content });
+
+it('escapes only what Markdown would read as formatting, so the text stays readable', () => {
+  expect(
+    adfMarkdown(
+      doc(
+        paragraph(text("It's done (mostly). Use snake_case and 50% of #1, a+b = c!")),
+        paragraph(text('1. not a list')),
+        paragraph(text('- nor this, *nor* _that_ [x] a|b ~c~ <tag> &amp;')),
+        { type: 'heading', attrs: { level: 2 }, content: [text('Issue #')] },
+      ),
+    ),
+  ).toBe(
+    [
+      "It's done (mostly). Use snake_case and 50% of #1, a+b = c!",
+      '1\\. not a list',
+      '\\- nor this, \\*nor\\* \\_that\\_ \\[x\\] a\\|b \\~c\\~ \\<tag> \\&amp;',
+      '## Issue \\#',
+    ].join('\n\n'),
+  );
+});
+
+it('keeps spaces outside markers, joins runs Jira split and pads code only when it must', () => {
+  expect(
+    adfMarkdown(
+      doc(
+        paragraph(
+          text('the '),
+          text('component', 'strong'),
+          text(' library ', 'strong'),
+          text('write-up, '),
+          text('code', 'code', 'strong'),
+          text(' and '),
+          text('`tick`', 'code'),
+        ),
+      ),
+    ),
+  ).toBe('the **component library** write-up, **`code`** and `` `tick` ``');
+});
+
+it('writes smart links, code languages and, when asked, mentions that keep their account', () => {
+  const value = doc(
+    paragraph(
+      text('Ask '),
+      { type: 'mention', attrs: { id: '557058:abc-123', text: '@Chad Lefort' } },
+      text(' about '),
+      { type: 'inlineCard', attrs: { url: 'https://example.atlassian.net/browse/CL-1' } },
+    ),
+    { type: 'codeBlock', attrs: { language: 'ts' }, content: [text('const a = 1;')] },
+  );
+
+  expect(adfMarkdown(value)).toBe(
+    'Ask @Chad Lefort about <https://example.atlassian.net/browse/CL-1>\n\n```ts\nconst a = 1;\n```',
+  );
+  expect(adfMarkdown(value, { mentions: true })).toStartWith(
+    'Ask [@Chad Lefort](mention:557058:abc-123) about',
+  );
+});
+
+it('keeps a nested list tight under its item and drops paragraphs that only add space', () => {
+  const item = (...content: unknown[]) => ({ type: 'listItem', content });
+
+  expect(
+    adfMarkdown(
+      doc(
+        {
+          type: 'bulletList',
+          content: [
+            item(paragraph(text('Add')), {
+              type: 'orderedList',
+              attrs: { order: 3 },
+              content: [item(paragraph(text('three'))), item(paragraph(text('four')))],
+            }),
+          ],
+        },
+        paragraph(),
+        { type: 'rule' },
+      ),
+    ),
+  ).toBe('- Add\n  3. three\n  4. four\n\n---');
 });

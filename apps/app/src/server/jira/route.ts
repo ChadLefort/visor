@@ -1,6 +1,7 @@
 import {
   JiraAssigneeInputSchema,
   JiraCommentInputSchema,
+  JiraDescriptionInputSchema,
   JiraTransitionInputSchema,
 } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -95,6 +96,11 @@ export const createJiraRoutes = (panels: Panels) => {
     )
     .post(`${ISSUE}/comments`, ticket, jsonBody(JiraCommentInputSchema), async (c) => {
       await jira().comment(c.req.valid('param').key, c.req.valid('json').body);
+
+      return c.json(ok);
+    })
+    .post(`${ISSUE}/description`, ticket, jsonBody(JiraDescriptionInputSchema), async (c) => {
+      await jira().describe(c.req.valid('param').key, c.req.valid('json'));
 
       return c.json(ok);
     })

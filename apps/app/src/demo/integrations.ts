@@ -758,13 +758,25 @@ export const demoJiraRest: JiraRest = {
       return {};
     }
 
+    // A description saved from the issue page stays until the demo restarts.
+    const described = ISSUES.find((item) => path === `/issue/${item.key}`);
+
+    if (described && options.method === 'PUT') {
+      described.fields.description = (
+        options.body as { fields: { description: DemoIssue['fields']['description'] } }
+      ).fields.description;
+
+      return {};
+    }
+
     const found = ISSUES.find((item) => path.startsWith(`/issue/${item.key}?`));
 
     if (!found && /^\/issue\/[A-Z]+-\d+\?/.test(path)) throw new JiraNotFound(JIRA_READ_FAILED);
 
     if (!found) throw new Error('Unknown demo Jira request.');
 
-    return answer(found);
+    // The demo's owner can edit every description, which Jira says through the edit metadata.
+    return { ...answer(found), editmeta: { fields: { description: {} } } };
   },
 };
 

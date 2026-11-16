@@ -11,6 +11,7 @@ import {
   type JiraBoard,
   jiraBoardJql,
   jiraBoardSubtasksJql,
+  type JiraDescriptionInput,
   type JiraIssue,
   type JiraIssueDetail,
   jiraProjectJql,
@@ -22,6 +23,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { readImageResponse } from '@/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
+import { descriptionEdit } from './description';
 
 /** Calls Jira's REST API v3, or with `api: 'agile'` its boards API, as the owner and returns the JSON. */
 export type JiraRest = {
@@ -337,11 +339,15 @@ const searchIssues = (panel: PanelContext, query: string, signal?: AbortSignal) 
   });
 };
 
+// Jira lists a field under the issue's edit metadata only when the owner may change it.
+const descriptionEditable = (value: unknown) =>
+  'description' in record(record(record(value).editmeta).fields);
+
 const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
   read(async (): Promise<JiraIssueDetail> => {
     const [site, value, viewer] = await Promise.all([
       panel.rest.site(),
-      panel.rest.request(`/issue/${key}?fields=${DETAIL_FIELDS}`, { signal }),
+      panel.rest.request(`/issue/${key}?fields=${DETAIL_FIELDS}&expand=editmeta`, { signal }),
       myself(panel, signal),
     ]);
 
@@ -349,7 +355,14 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
 
     if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
-    return { ...detail, viewer };
+    const edit = descriptionEdit(record(record(value).fields).description);
+
+    return {
+      ...detail,
+      viewer,
+      descriptionEditable: descriptionEditable(value),
+      ...('locked' in edit ? { descriptionLocked: edit.locked } : {}),
+    };
   });
 
 // People who can work on the issue, for @mentions in the comment editor.
@@ -374,6 +387,40 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
     throw new JiraError("Jira didn't accept that comment. Check JIRA_API_TOKEN and the issue.", {
       cause: error,
     });
+  }
+};
+
+// The owner's own description; the agent never calls this. Jira is read again first, so a description
+// changed there since the owner started, or one that now holds what Markdown can't keep, isn't
+// overwritten.
+const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescriptionInput) => {
+  const current = await read(() =>
+    rest.request(`/issue/${key}?fields=description&expand=editmeta`),
+  );
+
+  if (!descriptionEditable(current))
+    throw new WorkflowControlError('stale', "Jira doesn't let you edit this description.");
+
+  const edit = descriptionEdit(record(record(current).fields).description);
+
+  if ('locked' in edit) throw new WorkflowControlError('stale', edit.locked);
+
+  if (edit.markdown !== base.trim())
+    throw new WorkflowControlError(
+      'stale',
+      'The description changed in Jira since you started editing. Copy your text, then refresh to see theirs.',
+    );
+
+  try {
+    await rest.request(`/issue/${key}`, {
+      method: 'PUT',
+      body: { fields: { description: body ? markdownToAdf(body) : null } },
+    });
+  } catch (error) {
+    throw changeFailure(
+      error,
+      "Jira didn't accept that description. Check JIRA_API_TOKEN and the issue.",
+    );
   }
 };
 
@@ -446,6 +493,7 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     users: (key: string, query: string, signal?: AbortSignal) =>
       readUsers(rest, key, query, signal),
     comment: (key: string, markdown: string) => comment(rest, key, markdown),
+    describe: (key: string, input: JiraDescriptionInput) => describe(rest, key, input),
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
     transition: (key: string, id: string) => transition(rest, key, id),
     assign: (key: string, accountId: string | null) => assign(rest, key, accountId),

@@ -487,15 +487,6 @@
   margin-left: 0;
 }
 
-.pull-description-editor {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.pull-description-editor .feed-composer-actions {
-  gap: var(--space-2);
-}
-
 /* On a wide screen the tabs stay under the top bar, and take the title along once they're pinned. */
 .pull-tabs-title {
   display: none;

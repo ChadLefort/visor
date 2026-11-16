@@ -59,6 +59,8 @@ A sub-task gets a card of its own once it's in a different column from its paren
 
 Filter the board to people, including yourself or Unassigned, and to issue types, choosing several of either. Then narrow search results by one or more statuses. An issue page accepts Markdown comments with `@` mentions that notify people through Jira. Avatars load through Visor's backend to keep the page's same-origin image policy.
 
+The pencil on an issue's description edits it as Markdown, with `@` mentions, when Jira lets you edit it. Mentions, links and code keep their meaning when you save. A description with something Markdown can't hold, like an image, a table or a panel, stays as it is: the pencil says what Visor would lose and links to the issue in Jira. If someone changes the description in Jira while you edit, saving says so instead of overwriting their change.
+
 ## Link a chat
 
 From a PR or issue, **Linked work** starts a linked chat, or links an existing one from **+ Link**. A link shows at once, and each one you added has an × to remove it. If Visor can't save a change, it undoes it and says why. An issue chat can start without a project or in any project.
