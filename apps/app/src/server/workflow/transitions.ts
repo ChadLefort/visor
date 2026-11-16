@@ -8,12 +8,16 @@ import {
   type WorkflowContext,
 } from '@visor/shared/types';
 import {
+  DEFAULT_WORKFLOW_ID,
+  DEFAULT_WORKFLOW_NAME,
   enabledStages,
   fallbackStageName,
   findStage,
   firstStage,
   stageOutline,
+  type WorkflowChoice,
   type WorkflowConfig,
+  type WorkflowOf,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
 import {
@@ -30,8 +34,8 @@ import { pullRequestsOf } from './pulls';
 export const ARTIFACT_GUIDANCE =
   'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`. The owner sees it in the conversation and can open it full screen. Pages have no size limit and can load libraries and data from the web. For a big page, write it to a file and pass its `path`; pictures it names on disk, like screenshots, are embedded. Keep quick answers in chat. Update an artifact by calling `create_artifact` again with its id.';
 
-/** Reads the owner's workflow configuration, saved in Settings. */
-export type ReadWorkflow = () => Promise<WorkflowConfig>;
+/** Reads the owner's workflows from Settings, to look up the one each item follows. */
+export type ReadWorkflows = () => Promise<WorkflowOf>;
 
 const COMMANDS = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -161,6 +165,18 @@ const projectChoiceNote = (choices: readonly string[] = []) => {
   return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in, and if it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
 };
 
+// With other workflows to follow, the agent hears them, and moves the work only on the owner's word.
+const workflowChoiceNote = (
+  current = DEFAULT_WORKFLOW_ID,
+  choices: readonly WorkflowChoice[] = [],
+) => {
+  if (choices.length < 2) return undefined;
+
+  const name = choices.find((choice) => choice.id === current)?.name ?? DEFAULT_WORKFLOW_NAME;
+
+  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before your first \`stage_report\`. Once the first stage is reported the workflow can't change.`;
+};
+
 export const kickoffPrompt = (
   item: {
     key: string;
@@ -169,6 +185,8 @@ export const kickoffPrompt = (
     summary: string;
     description: string;
     projectChoices?: readonly string[];
+    workflow?: string;
+    workflowChoices?: readonly WorkflowChoice[];
   },
   workflow: WorkflowConfig,
 ) =>
@@ -181,6 +199,7 @@ export const kickoffPrompt = (
     described(item),
     STAGE_OVERVIEW[item.kind](workflow),
     projectChoiceNote(item.projectChoices),
+    workflowChoiceNote(item.workflow, item.workflowChoices),
     workflowRestrictions(workflow),
     "When the owner's skills pre-authorize a step, such as requesting reviewers or the Jira handoff, do it without asking again.",
     ARTIFACT_GUIDANCE,
@@ -189,6 +208,22 @@ export const kickoffPrompt = (
   ]
     .filter(Boolean)
     .join('\n\n');
+
+/** What the agent hears when the work moves to another workflow before its first report. */
+export const switchedWorkflowPrompt = (
+  item: StoredItem,
+  name: string,
+  workflow: WorkflowConfig,
+) => {
+  const first = firstStage(workflow).id;
+  const planning = hasPlanningStep(item);
+
+  return [
+    `This work now follows the ${name} workflow, from its ${first} stage. Carry on under these instructions instead of the ones you started with.`,
+    STAGE_OVERVIEW[planning ? 'coding' : 'general'](workflow),
+    stageInstructions(first, workflow, pullRequestsOf(item), planning),
+  ].join('\n\n');
+};
 
 export type StageReport = {
   stage: string;

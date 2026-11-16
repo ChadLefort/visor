@@ -2,12 +2,14 @@
 import { expect, it, spyOn } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
-import { act, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import type { JiraBoard } from '@visor/shared/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import {
   DEFAULT_WORKFLOW,
+  type NamedWorkflow,
+  RESEARCH_ONLY_WORKFLOW,
   type WorkflowConfig,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
@@ -24,7 +26,11 @@ const changed = (changes: Record<string, Partial<WorkflowStage>>): WorkflowConfi
 const instructionsOf = (id: string) =>
   DEFAULT_WORKFLOW.stages.find((stage) => stage.id === id)?.instructions ?? '';
 
-const open = async (workflow = DEFAULT_WORKFLOW, jiraBoard?: JiraBoard) => {
+const open = async (
+  workflow = DEFAULT_WORKFLOW,
+  jiraBoard?: JiraBoard,
+  more: Partial<SettingsSnapshot['settings']> = {},
+) => {
   const saved: SettingsSnapshot['settings'][] = [];
 
   let snapshot: SettingsSnapshot = {
@@ -33,6 +39,7 @@ const open = async (workflow = DEFAULT_WORKFLOW, jiraBoard?: JiraBoard) => {
       ...settingsFixture.settings,
       workflow,
       ...(jiraBoard ? { jiraBoard } : {}),
+      ...more,
     },
     restartRequired: false,
   };
@@ -65,14 +72,15 @@ const open = async (workflow = DEFAULT_WORKFLOW, jiraBoard?: JiraBoard) => {
 
 type Page = Awaited<ReturnType<typeof open>>;
 
-const button = (text: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+const button = (text: string, scope = '') =>
+  [...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find(
     (each) => each.textContent?.trim() === text || each.getAttribute('aria-label') === text,
   );
 
-const press = async (page: Page, text: string) => {
+// The workflow row and the stage form both have Duplicate and Remove, so `scope` says whose.
+const press = async (page: Page, text: string, scope?: string) => {
   const found = await waitFor(() => {
-    const each = button(text);
+    const each = button(text, scope);
 
     if (!each) throw new Error(`No ${text} button.`);
 
@@ -84,6 +92,8 @@ const press = async (page: Page, text: string) => {
 
 // Save sits in a bar that shows once there's something to save; absent or off, it can't save.
 const canSave = () => button('Save workflow')?.disabled === false;
+
+const STAGE_FORM = '[data-setting-id="stages.stage"]';
 
 const listed = () =>
   [...document.querySelectorAll('.stage-list-item .stage-list-name')].map(
@@ -232,9 +242,9 @@ it('adds, duplicates, moves and removes stages, keeping where they go back to', 
   await page.user.type(name, 'Announce');
 
   await pickStage(page, 'Review');
-  await press(page, 'Duplicate');
+  await press(page, 'Duplicate', STAGE_FORM);
   await waitFor(() => expect(listed()[6]).toBe('Review copy'));
-  await press(page, 'Remove');
+  await press(page, 'Remove', STAGE_FORM);
   await waitFor(() => expect(listed()).not.toContain('Review copy'));
 
   await pickStage(page, 'Validate');
@@ -552,4 +562,200 @@ it('with no board from Jira, the statuses are only the ones added by name', asyn
   await page.user.click(statusChip('In Review'));
   await press(page, 'Save workflow');
   await waitFor(() => expect(savedMoveTo(page)).toEqual(['Done']));
+});
+
+// A workflow of the owner's own beside the default: its stages after Research.
+const hotfix: NamedWorkflow = {
+  id: 'hotfix',
+  name: 'Hotfix',
+  stages: DEFAULT_WORKFLOW.stages.filter((stage) => stage.id !== 'research'),
+};
+
+// The workflows' tabs, not the Markdown editor's Write and Preview below them.
+const workflowTabs = () =>
+  within(screen.getByRole('tablist', { name: 'Workflows' })).getAllByRole('tab');
+
+const tab = (name: string) => {
+  const found = workflowTabs().find((each) => each.textContent === name);
+
+  if (!found) throw new Error(`No ${name} tab.`);
+
+  return found;
+};
+
+const tabNames = () => workflowTabs().map((each) => each.textContent);
+
+const pickWorkflow = async (page: Page, name: string) => {
+  await page.user.click(tab(name));
+  await waitFor(() => expect(tab(name).getAttribute('aria-selected')).toBe('true'));
+};
+
+const savedNames = (page: Page) =>
+  page.saved.at(-1)?.workflows?.map(({ id, name }) => ({ id, name }));
+
+it('shows each workflow’s stages, the default first, and Research only’s own reset', async () => {
+  const page = await open();
+
+  expect(tabNames()).toEqual(['Default', 'Research only']);
+  expect(tab('Default').getAttribute('aria-selected')).toBe('true');
+
+  await pickWorkflow(page, 'Research only');
+  await waitFor(() => expect(listed()).toEqual(['Research']));
+  expect(await told()).toBe(RESEARCH_ONLY_WORKFLOW.stages[0]?.instructions);
+  expect(button('Use the default workflow')).toBeUndefined();
+
+  // Its own reset takes back an edit to its stages.
+  await tell('Only read.');
+  await waitFor(() => expect(canSave()).toBe(true));
+  await press(page, 'Use the shipped Research only');
+  await waitFor(async () =>
+    expect(await told()).toBe(RESEARCH_ONLY_WORKFLOW.stages[0]?.instructions),
+  );
+  await waitFor(() => expect(canSave()).toBe(false));
+
+  await pickWorkflow(page, 'Default');
+  await waitFor(() => expect(listed()).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.name)));
+});
+
+it('saves the default alone until a workflow beside it changes', async () => {
+  const page = await open();
+
+  await pickStage(page, 'Review');
+  await tell('Ask the `house-review` agent.');
+  await press(page, 'Save workflow');
+  await waitFor(() => expect(page.saved).toHaveLength(1));
+  // Untouched, the shipped workflows go on following what Visor ships.
+  expect(page.saved[0]).not.toHaveProperty('workflows');
+
+  await pickWorkflow(page, 'Research only');
+  await tell('Only read.');
+  await press(page, 'Save workflow');
+  await waitFor(() => expect(page.saved).toHaveLength(2));
+  expect(page.saved[1]?.workflows).toEqual([
+    {
+      ...RESEARCH_ONLY_WORKFLOW,
+      stages: [{ ...RESEARCH_ONLY_WORKFLOW.stages[0], instructions: 'Only read.' }],
+    },
+  ]);
+  expect(page.saved[1]?.workflow).toEqual(page.saved[0]?.workflow);
+});
+
+const shownWorkflow = () =>
+  workflowTabs().find((each) => each.getAttribute('aria-selected') === 'true')?.textContent;
+
+const renameTo = async (page: Page, name: string) => {
+  await press(page, `Rename ${shownWorkflow()}`);
+
+  const field = await screen.findByRole('textbox', { name: 'Workflow name' });
+
+  await page.user.clear(field);
+  await page.user.type(field, name);
+  await page.user.click(screen.getByRole('button', { name: 'Rename' }));
+
+  return field;
+};
+
+it('adds, renames, copies and removes workflows, and saves them all with Save workflow', async () => {
+  const page = await open();
+
+  await press(page, 'New workflow');
+  await waitFor(() => expect(tab('New workflow').getAttribute('aria-selected')).toBe('true'));
+  // A new workflow starts as a copy of the default's stages.
+  expect(listed()).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.name));
+
+  await renameTo(page, 'Hotfix');
+  await waitFor(() => expect(tabNames()).toEqual(['Default', 'Research only', 'Hotfix']));
+
+  await press(page, 'Duplicate Hotfix');
+  await waitFor(() => expect(tab('Hotfix copy').getAttribute('aria-selected')).toBe('true'));
+  await press(page, 'Remove Hotfix copy');
+
+  const dialog = await screen.findByRole('alertdialog', { name: 'Remove Hotfix copy?' });
+
+  await page.user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+  await waitFor(() => expect(tabNames()).toEqual(['Default', 'Research only', 'Hotfix']));
+  expect(tab('Default').getAttribute('aria-selected')).toBe('true');
+  expect(page.saved).toHaveLength(0);
+
+  await press(page, 'Save workflow');
+  await waitFor(() => expect(page.saved).toHaveLength(1));
+  // Renamed, it keeps the id its first name gave it.
+  expect(savedNames(page)?.map(({ name }) => name)).toEqual(['Research only', 'Hotfix']);
+  expect(savedNames(page)?.[1]?.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
+  expect(page.saved[0]?.workflows?.[1]?.stages).toEqual(DEFAULT_WORKFLOW.stages);
+  expect(page.saved[0]?.workflow).toEqual(DEFAULT_WORKFLOW);
+});
+
+it('refuses a name another workflow has, and says so on the name field', async () => {
+  const page = await open(DEFAULT_WORKFLOW, undefined, {
+    workflows: [RESEARCH_ONLY_WORKFLOW, hotfix],
+  });
+
+  await pickWorkflow(page, 'Research only');
+
+  const field = await renameTo(page, 'hotfix');
+
+  await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
+  expect(field.closest('.field')?.textContent).toContain('Another workflow has this name.');
+  expect(tabNames()).toEqual(['Default', 'Research only', 'Hotfix']);
+  expect(button('Save workflow')).toBeUndefined();
+});
+
+it('sends the Jira keys of a removed workflow back to the default, in the same save', async () => {
+  const page = await open(DEFAULT_WORKFLOW, undefined, {
+    workflows: [RESEARCH_ONLY_WORKFLOW, hotfix],
+    jiraWorkflows: { TEST: 'hotfix', OPS: 'research-only' },
+  });
+
+  await pickWorkflow(page, 'Hotfix');
+  await waitFor(() => expect(listed()[0]).toBe('Branch'));
+  await press(page, 'Remove Hotfix');
+
+  const dialog = await screen.findByRole('alertdialog', { name: 'Remove Hotfix?' });
+
+  expect(dialog.textContent).toContain('TEST tickets will follow Default too.');
+  expect(dialog.textContent).not.toContain('OPS');
+  await page.user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+  await press(page, 'Save workflow');
+  await waitFor(() => expect(page.saved).toHaveLength(1));
+  expect(savedNames(page)).toEqual([{ id: 'research-only', name: 'Research only' }]);
+  expect(page.saved[0]?.jiraWorkflows).toEqual({ OPS: 'research-only' });
+});
+
+it('imports only a file’s stages into a workflow beside the default, which keeps the default’s rules', async () => {
+  const page = await open(DEFAULT_WORKFLOW, board);
+
+  const file = {
+    stages: hotfix.stages,
+    jira: { moveTo: ['In Review'] },
+    pullRequests: { draft: true },
+  };
+
+  await pickWorkflow(page, 'Research only');
+  await upload(page, JSON.stringify(file));
+  await waitFor(() => expect(listed()[0]).toBe('Branch'));
+  expect(statusChips().filter(({ pressed }) => pressed)).toEqual([]);
+
+  await press(page, 'Save workflow');
+  await waitFor(() => expect(page.saved).toHaveLength(1));
+  expect(page.saved[0]?.workflow).toEqual(DEFAULT_WORKFLOW);
+  expect(page.saved[0]?.workflows?.[0]).toEqual({
+    ...RESEARCH_ONLY_WORKFLOW,
+    stages: hotfix.stages,
+  });
+});
+
+it('says under the workflows when copies of the default grow too long to save together', async () => {
+  const page = await open();
+
+  // Each new workflow is a whole copy of the default's stages: five fit beside Research only.
+  for (let count = 0; count < 6; count++) await press(page, 'New workflow');
+
+  await waitFor(() => expect(tabNames()).toHaveLength(8));
+  await waitFor(() =>
+    expect(page.element('.stage-workflows').textContent).toContain(
+      'The workflows are too long to save together.',
+    ),
+  );
+  expect(canSave()).toBe(false);
 });

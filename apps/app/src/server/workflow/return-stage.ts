@@ -7,9 +7,9 @@ import { requireItem, WorkspaceDoc } from './documents';
 import { refuseSubagent } from './primary-only';
 import { backgroundAgentsWorking } from './subagents/documents';
 import { stageId } from './tools';
-import { type ReadWorkflow, returnStageRefusal, returnToStage } from './transitions';
+import { type ReadWorkflows, returnStageRefusal, returnToStage } from './transitions';
 
-export const createReturnToStageTool = (readWorkflow: ReadWorkflow) =>
+export const createReturnToStageTool = (readWorkflows: ReadWorkflows) =>
   defineTool({
     ...toolRegistration('return_to_stage'),
     description:
@@ -24,10 +24,11 @@ export const createReturnToStageTool = (readWorkflow: ReadWorkflow) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'return_to_stage', context);
 
-      const workflow = await readWorkflow();
+      const workflowOf = await readWorkflows();
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
+        const workflow = workflowOf(item.workflow);
         const refused = returnStageRefusal(item, args, workflow);
 
         if (refused) throw new Error(refused);

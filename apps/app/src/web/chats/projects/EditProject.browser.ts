@@ -3,6 +3,7 @@ import { type EditProjectDto, EditProjectSchema } from '@visor/shared/projects';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
 const projectServer = (path = '/repos/site') => {
   const state = {
@@ -18,6 +19,9 @@ const projectServer = (path = '/repos/site') => {
       return Response.json({ ...dashboard, projects: [state.project] });
 
     if (pathname === '/api/projects/icon') return new Response(null, { status: 404 });
+
+    // The workflows the Workflow field offers: the default and the shipped ones.
+    if (pathname === '/api/settings') return Response.json(settingsFixture);
 
     if (pathname !== '/api/projects/edit') return;
 
@@ -182,6 +186,14 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
       }),
     ),
   ).toBe(true);
+  // The workflow picker keeps to the page.
+  expect(
+    await page.getByRole('button', { name: /Workflow$/ }).evaluate((trigger) => {
+      const bounds = trigger.getBoundingClientRect();
+
+      return bounds.left >= 16 && bounds.right <= innerWidth - 16;
+    }),
+  ).toBe(true);
   await captureEditor(page, 'edit-project-mobile');
   await page.locator('summary').focus();
   await page.keyboard.press(' ');
@@ -194,4 +206,48 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
   await button(page, 'Save').click();
   await expect(route(page)).toHaveText('/projects');
   expect(state.saves).toEqual([{ path, name: 'Customer website', color: 'blue', icon: 'globe' }]);
+});
+
+test('picks the workflow the project follows with the keyboard, and Default saves none', async ({
+  page,
+  openFixture,
+}) => {
+  const state = await open(page, openFixture);
+
+  state.fail = false;
+  await openEditor(page, 'Site');
+
+  const picker = page.getByRole('button', { name: /Workflow$/ });
+
+  await expect(picker).toContainText('Default');
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Default' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(picker).toContainText('Research only');
+  await button(page, 'Save').click();
+  await expect(route(page)).toHaveText('/projects');
+  expect(state.saves).toEqual([
+    {
+      path: '/repos/site',
+      name: 'Site',
+      color: 'default',
+      icon: 'auto',
+      workflow: 'research-only',
+    },
+  ]);
+
+  await openEditor(page, 'Site');
+  await expect(picker).toContainText('Research only');
+  await picker.click();
+  await page.getByRole('option', { name: 'Default' }).click();
+  await button(page, 'Save').click();
+  await expect(route(page)).toHaveText('/projects');
+  expect(state.saves.at(-1)).toEqual({
+    path: '/repos/site',
+    name: 'Site',
+    color: 'default',
+    icon: 'auto',
+  });
 });

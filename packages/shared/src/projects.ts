@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { WorkflowIdSchema } from './workflow-config';
+
 export const PROJECT_COLORS = [
   'default',
   'teal',
@@ -57,6 +59,8 @@ export const EditProjectSchema = z.strictObject({
   path: z.string(),
   ...ProjectMetadataSchema.shape,
   worktreeFolder: z.optional(WorktreeFolderSchema),
+  /** The workflow its chats and Board tasks follow; unset is the default. */
+  workflow: z.optional(WorkflowIdSchema),
 });
 
 export type EditProjectDto = z.infer<typeof EditProjectSchema>;

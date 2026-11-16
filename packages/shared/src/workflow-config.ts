@@ -147,15 +147,37 @@ const stageIssues = (stages: readonly WorkflowStage[]): StageIssue[] => {
   return issues;
 };
 
+const StagesSchema = z
+  .array(WorkflowStageSchema)
+  .check(
+    z.minLength(1, 'Add a stage.'),
+    z.maxLength(STAGE_LIMIT, `Use up to ${STAGE_LIMIT} stages.`),
+  );
+
+// What a workflow's stages get wrong together, as issues on the fields the Settings form shows.
+const stagesIssues = (stages: readonly WorkflowStage[]) => [
+  ...(stages.some((stage) => stage.enabled)
+    ? []
+    : [
+        {
+          code: 'custom' as const,
+          message: 'Turn on at least one stage.',
+          path: ['stages'],
+          input: stages,
+        },
+      ]),
+  ...stageIssues(stages).map(({ index, field, message }) => ({
+    code: 'custom' as const,
+    message,
+    path: ['stages', index, field],
+    input: stages[index]?.[field],
+  })),
+];
+
 export const WorkflowConfigSchema = z
   .strictObject({
     /** The stages coding work runs through, in order. */
-    stages: z
-      .array(WorkflowStageSchema)
-      .check(
-        z.minLength(1, 'Add a stage.'),
-        z.maxLength(STAGE_LIMIT, `Use up to ${STAGE_LIMIT} stages.`),
-      ),
+    stages: StagesSchema,
     jira: z.strictObject({
       /** The statuses the agent may move a ticket to; none allows any. */
       moveTo: z
@@ -172,21 +194,7 @@ export const WorkflowConfigSchema = z
   })
   .check(
     z.superRefine(({ stages }, context) => {
-      if (!stages.some((stage) => stage.enabled))
-        context.issues.push({
-          code: 'custom',
-          message: 'Turn on at least one stage.',
-          path: ['stages'],
-          input: stages,
-        });
-
-      for (const { index, field, message } of stageIssues(stages))
-        context.issues.push({
-          code: 'custom',
-          message,
-          path: ['stages', index, field],
-          input: stages[index]?.[field],
-        });
+      context.issues.push(...stagesIssues(stages));
     }),
     z.refine(
       fitsSettings,
@@ -195,6 +203,82 @@ export const WorkflowConfigSchema = z
   );
 
 export type WorkflowConfig = z.infer<typeof WorkflowConfigSchema>;
+
+/** The id of the workflow work follows unless a Jira key, a project or the owner picks another. */
+export const DEFAULT_WORKFLOW_ID = 'default';
+
+/** What the default workflow is called wherever workflows are listed. */
+export const DEFAULT_WORKFLOW_NAME = 'Default';
+
+/** A workflow's stable id, which work, Jira keys and projects name it by; its name can change. */
+export const WorkflowIdSchema = StageIdSchema;
+
+const WorkflowNameSchema = z.string().check(
+  z.trim(),
+  z.minLength(1, 'Name the workflow.'),
+  z.maxLength(40, 'Write up to 40 characters.'),
+  z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
+);
+
+/**
+ * A workflow beside the default: its own stages, under the default's Jira and pull request rules.
+ */
+export const NamedWorkflowSchema = z
+  .strictObject({ id: WorkflowIdSchema, name: WorkflowNameSchema, stages: StagesSchema })
+  .check(
+    z.superRefine(({ stages }, context) => {
+      context.issues.push(...stagesIssues(stages));
+    }),
+  );
+
+export type NamedWorkflow = z.infer<typeof NamedWorkflowSchema>;
+
+/** The most workflows there are beside the default. */
+export const WORKFLOW_LIMIT = 10;
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+// The first workflow that takes an id or a name another one has, the default's included.
+const takenIndex = (workflows: readonly NamedWorkflow[], taken: 'id' | 'name') =>
+  workflows.findIndex((workflow, index) =>
+    taken === 'id'
+      ? workflow.id === DEFAULT_WORKFLOW_ID ||
+        workflows.slice(0, index).some((other) => other.id === workflow.id)
+      : sameName(workflow.name, DEFAULT_WORKFLOW_NAME) ||
+        workflows.slice(0, index).some((other) => sameName(other.name, workflow.name)),
+  );
+
+/**
+ * The workflows beside the default. Together they keep to what one workflow may take, so every
+ * workflow still saves with the other settings in one request and the file.
+ */
+export const WorkflowsSchema = z.array(NamedWorkflowSchema).check(
+  z.maxLength(WORKFLOW_LIMIT, `Keep up to ${WORKFLOW_LIMIT} workflows beside the default.`),
+  z.superRefine((workflows, context) => {
+    const id = takenIndex(workflows, 'id');
+    const name = takenIndex(workflows, 'name');
+
+    if (id !== -1)
+      context.issues.push({
+        code: 'custom',
+        message: 'Give each workflow its own id.',
+        path: [id, 'id'],
+        input: workflows[id]?.id,
+      });
+
+    if (name !== -1)
+      context.issues.push({
+        code: 'custom',
+        message: 'Another workflow has this name.',
+        path: [name, 'name'],
+        input: workflows[name]?.name,
+      });
+  }),
+  z.refine(
+    fitsSettings,
+    'The workflows are too long to save together. Shorten their instructions or remove one: all of them fit in about 24,000 characters.',
+  ),
+);
 
 const stage = (
   id: string,
@@ -267,6 +351,75 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
   jira: { moveTo: [] },
   pullRequests: { draft: false },
 };
+
+/** Research with no change at the end: the report is the result. */
+export const RESEARCH_ONLY_WORKFLOW: NamedWorkflow = {
+  id: 'research-only',
+  name: 'Research only',
+  stages: [
+    stage(
+      'research',
+      'Read what was asked and the repository (AGENTS.md, relevant code, recent history). Answer it: what you found, where it is, what it means and what you recommend. Change no files. Your report is the result, so write it for someone who has not read the code.',
+      { readOnly: true },
+    ),
+  ],
+};
+
+/** The workflows beside the default until the owner changes them. */
+export const SHIPPED_WORKFLOWS: readonly NamedWorkflow[] = [RESEARCH_ONLY_WORKFLOW];
+
+/** The settings that hold the workflows: the default, and the ones beside it once changed. */
+export type WorkflowSettings = { workflow: WorkflowConfig; workflows?: readonly NamedWorkflow[] };
+
+/** The workflows beside the default: the owner's, or the shipped ones until they change them. */
+export const namedWorkflows = ({ workflows }: WorkflowSettings): readonly NamedWorkflow[] =>
+  workflows ?? SHIPPED_WORKFLOWS;
+
+/** A workflow as lists and pickers show it. */
+export type WorkflowChoice = { id: string; name: string };
+
+/** Every workflow work can follow, the default first. */
+export const workflowChoices = (settings: WorkflowSettings): WorkflowChoice[] => [
+  { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
+  ...namedWorkflows(settings).map(({ id, name }) => ({ id, name })),
+];
+
+/** Looks up the workflow work follows by its id. */
+export type WorkflowOf = (id?: string) => WorkflowConfig;
+
+/**
+ * The workflow with each id as work follows it: its own stages under the default's Jira and pull
+ * request rules. Work that names none, or one since removed, follows the default.
+ */
+export const workflowLookup = (settings: WorkflowSettings): WorkflowOf => {
+  const named = namedWorkflows(settings);
+
+  return (id) => {
+    const found = id === undefined ? undefined : named.find((workflow) => workflow.id === id);
+
+    return found ? { ...settings.workflow, stages: found.stages } : settings.workflow;
+  };
+};
+
+/** The id as work stores it: nothing for the default, or for a workflow that isn't there. */
+export const storedWorkflowId = (settings: WorkflowSettings, id: string | undefined) =>
+  namedWorkflows(settings).some((workflow) => workflow.id === id) ? id : undefined;
+
+/**
+ * Which workflow new work follows, as work stores it. A Jira ticket follows its project key's,
+ * whatever its project says. Anything else follows its project's. Without one, each follows the
+ * default.
+ */
+export const startingWorkflow = (
+  settings: WorkflowSettings & { jiraWorkflows?: Record<string, string> },
+  work: { jiraProjectKey?: string; projectWorkflow?: string },
+) =>
+  storedWorkflowId(
+    settings,
+    work.jiraProjectKey === undefined
+      ? work.projectWorkflow
+      : settings.jiraWorkflows?.[work.jiraProjectKey],
+  );
 
 /** A stage's name when no workflow lists it any more, like an old result's: its id, readable. */
 export const fallbackStageName = (id: string) =>

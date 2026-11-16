@@ -24,12 +24,17 @@ import {
   setStageRule,
   type StageDraft,
   stageLabel,
+  stagesBase,
+  stagesOf,
+  type WorkflowSlot,
 } from './workflow-draft';
-import { useFieldError, type WorkflowForm, type WorkflowFormState } from './workflow-form';
+import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
 
 type StageFormProps = {
   form: WorkflowForm;
-  setStages: WorkflowFormState['setStages'];
+  setStages: SetStages;
+  /** The workflow the stage is in: the default, or the one at this place beside it. */
+  at: WorkflowSlot;
   /** The stage's place in the workflow. */
   index: number;
   disabled: boolean;
@@ -41,7 +46,8 @@ type StageFormProps = {
 
 type StagePartProps = Omit<StageFormProps, 'onPick' | 'inSheet'>;
 
-const useStages = (form: WorkflowForm) => useSelector(form.store, ({ values }) => values.stages);
+const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
+  useSelector(form.store, ({ values }) => stagesOf(values, at));
 
 type Rule = 'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'movesJira';
 
@@ -77,8 +83,9 @@ const RULES: { rule: Rule; label: string; hint: string }[] = [
 type ActionsProps = StagePartProps & { stage: StageDraft; onPick: (id: string) => void };
 
 // Move, Duplicate and Remove, which change the stages as a whole.
-const StageActions: FC<ActionsProps> = ({ form, setStages, index, stage, disabled, onPick }) => {
-  const stages = useStages(form);
+const StageActions: FC<ActionsProps> = (props) => {
+  const { form, setStages, at, index, stage, disabled, onPick } = props;
+  const stages = useStages(form, at);
 
   return (
     <div className="stage-form-actions" role="group" aria-label="Stage actions">
@@ -152,8 +159,8 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
   );
 };
 
-const StageName: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].name` as const;
+const StageName: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].name` as const;
   const error = useFieldError(form, name);
 
   return (
@@ -182,8 +189,8 @@ const SHELL = { id: 'bash', label: 'Shell' };
 const COMMANDS_LENGTH_BOUND = 2 * 20 * 501;
 
 // Each line one command, colored as shell, with its error under it as the other fields show theirs.
-const StageCommands: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].commands` as const;
+const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].commands` as const;
   const error = useFieldError(form, name);
   const hintId = useId();
   const errorId = useId();
@@ -221,8 +228,8 @@ const StageCommands: FC<StagePartProps> = ({ form, index, disabled }) => {
 
 // What the agent is told, in the Markdown editor the other prompts use, so the skill and command
 // names it backticks read as code while it's written.
-const StageInstructions: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].instructions` as const;
+const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);
 
   return (
@@ -245,12 +252,13 @@ const StageInstructions: FC<StagePartProps> = ({ form, index, disabled }) => {
   );
 };
 
-const StageRules: FC<StagePartProps> = ({ form, setStages, index, disabled }) => {
-  const stages = useStages(form);
+const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }) => {
+  const stages = useStages(form, at);
   const stage = stages[index];
-  const skippable = useFieldError(form, `stages[${index}].skippable`);
-  const pullRequest = useFieldError(form, `stages[${index}].requiresPullRequest`);
-  const jira = useFieldError(form, `stages[${index}].movesJira`);
+  const base = stagesBase(at);
+  const skippable = useFieldError(form, `${base}[${index}].skippable`);
+  const pullRequest = useFieldError(form, `${base}[${index}].requiresPullRequest`);
+  const jira = useFieldError(form, `${base}[${index}].movesJira`);
   const headingId = useId();
 
   if (!stage) return null;
@@ -291,10 +299,11 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, index, disabled }) =>
   );
 };
 
-const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const stages = useStages(form);
+const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const stages = useStages(form, at);
   const choices = returnChoices(stages, index);
-  const error = useFieldError(form, `stages[${index}].returnsTo`);
+  const returnsTo = `${stagesBase(at)}[${index}].returnsTo` as const;
+  const error = useFieldError(form, returnsTo);
   const headingId = useId();
 
   return (
@@ -313,7 +322,7 @@ const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
           No earlier stage can change files, so there is nothing to go back to.
         </p>
       ) : (
-        <form.Field name={`stages[${index}].returnsTo`}>
+        <form.Field name={returnsTo}>
           {(field) => (
             <ToggleButtonGroup
               className="filter-chips"
@@ -354,10 +363,10 @@ const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
  * what Visor enforces there and where it can go back to, with Move, Duplicate and Remove.
  */
 export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...props }) => {
-  const { form, index } = props;
-  const stages = useStages(form);
+  const { form, at, index } = props;
+  const stages = useStages(form, at);
   const stage = stages[index];
-  const idError = useFieldError(form, `stages[${index}].id`);
+  const idError = useFieldError(form, `${stagesBase(at)}[${index}].id`);
   const headingId = useId();
 
   if (!stage) return null;

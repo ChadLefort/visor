@@ -6,6 +6,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import type { SettingsValues } from '@visor/shared/settings';
 import { isChat, type Ticket } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { readAppearance } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -195,10 +196,10 @@ type DashboardReads = {
 
 // The board's rows, an archived one kept while the desktop app has a browser open for it.
 const readBoardRows = async (core: DashboardSources, reuse: DashboardReuse) => {
-  const { workflow } = await core.readSettings();
+  const workflowOf = workflowLookup(await core.readSettings());
   const { desktopBrowsers } = core.tools;
 
-  return readDashboardBoard(core.harness, core.root, workflow, {
+  return readDashboardBoard(core.harness, core.root, workflowOf, {
     reuse,
     browsing: (id) => desktopBrowsers.get(id) !== undefined,
   });

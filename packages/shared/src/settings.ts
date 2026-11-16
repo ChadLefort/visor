@@ -15,7 +15,12 @@ import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
 import { ThinkingLevelSchema } from './types';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from './views';
 import { webUrl } from './wire';
-import { DEFAULT_WORKFLOW, WorkflowConfigSchema } from './workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  WorkflowConfigSchema,
+  WorkflowIdSchema,
+  WorkflowsSchema,
+} from './workflow-config';
 
 export const WEB_SEARCH_PROVIDERS = ['brave', 'firecrawl'] as const;
 
@@ -83,6 +88,8 @@ export const SETTINGS = {
   workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
   /** The stages, what agents are told in each, validation, Jira moves and pull request rules. */
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
+  /** The workflows beside the default; unset keeps the ones Visor ships. */
+  workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
   host: {
     schema: TextSchema.check(
       z.maxLength(253),
@@ -109,6 +116,14 @@ export const SETTINGS = {
     schema: z.optional(
       z.record(JiraProjectKeySchema, z.array(PathSchema).check(z.minLength(1), z.maxLength(20))),
     ),
+    restart: 'live',
+  },
+  /**
+   * The workflow each Jira project key's tickets follow, whatever their project's own says. A key
+   * with none follows the default.
+   */
+  jiraWorkflows: {
+    schema: z.optional(z.record(JiraProjectKeySchema, WorkflowIdSchema)),
     restart: 'live',
   },
   skillsRoot: { schema: PathSchema, restart: 'required' },

@@ -33,7 +33,7 @@ import {
   type Ticket,
   type WorkflowContext,
 } from '@visor/shared/types';
-import { firstStage } from '@visor/shared/workflow-config';
+import { firstStage, type WorkflowChoice } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -65,7 +65,7 @@ import { type SendNow } from './send-now';
 import {
   ARTIFACT_GUIDANCE,
   kickoffPrompt,
-  type ReadWorkflow,
+  type ReadWorkflows,
   stageInstructions,
   workflowContext,
 } from './transitions';
@@ -84,6 +84,10 @@ type Admission = {
    * agent hears them and may move the ticket to another before its worktree exists.
    */
   projectChoices?: string[];
+  /** The workflow its stages follow, by id; none for the default, and for a chat. */
+  workflow?: string;
+  /** Every workflow the agent may move staged work to on the owner's word. */
+  workflowChoices?: WorkflowChoice[];
   images?: ImageAttachment[];
   sendNote?: SendNote;
   workspaceMode?: Ticket['workspaceMode'];
@@ -165,8 +169,8 @@ type EngineOptions = FeatureContext & {
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
-  /** The owner's workflow: what each stage tells the agent and which stages run. */
-  workflow: ReadWorkflow;
+  /** The owner's workflows: what each stage tells the agent and which stages run. */
+  workflows: ReadWorkflows;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -243,11 +247,11 @@ const conversationFor = async (options: EngineOptions, key: string) => {
 };
 
 const update = async (
-  { context, workflow }: EngineOptions,
+  { context, workflows }: EngineOptions,
   conversation: Conversation,
   change: (item: StoredItem) => void,
 ) => {
-  const read = await workflow();
+  const read = await workflows();
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -304,7 +308,9 @@ const instruct = async (
 
 const admissionFields = ({
   sourceRepo,
+  workflow,
   projectChoices: _projectChoices,
+  workflowChoices: _workflowChoices,
   images: _images,
   agent: _agent,
   sendNote: _sendNote,
@@ -318,6 +324,7 @@ const admissionFields = ({
     ...fields,
     workspaceRuntime: fields.workspaceRuntime ?? ('host' as const),
     ...(sourceRepo ? { sourceRepo } : {}),
+    ...(workflow ? { workflow } : {}),
     ...(planningSources ? { planningSources } : {}),
   };
 };
@@ -394,7 +401,8 @@ const admit = async (
   const { context } = options;
   const harness = options.harness();
   const root = options.root();
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
+  const workflow = workflowOf(input.workflow);
   const existing = ticketId(await harness.snapshot(BoardDoc, root.id, context), input.key);
 
   if (
@@ -402,7 +410,7 @@ const admit = async (
     (await harness.snapshot(ItemDoc, existing, context))?.item &&
     (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
   )
-    return harness.commit((tx) => readTicket(tx, existing, workflow), context);
+    return harness.commit((tx) => readTicket(tx, existing, workflowOf), context);
 
   if (requiresRepository(input) && !input.sourceRepo)
     throw new WorkflowControlError(
@@ -438,7 +446,7 @@ const admit = async (
       input.images,
     );
 
-  return harness.commit((tx) => readTicket(tx, id, workflow), context);
+  return harness.commit((tx) => readTicket(tx, id, workflowOf), context);
 };
 
 // What the model reads after the owner's message about the state it's sent in, after the sender's
@@ -471,6 +479,7 @@ const message = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
+  fromOwner = false,
 ) => {
   const conversation = await conversationFor(options, key);
 
@@ -485,6 +494,9 @@ const message = async (
     // The stored status: an idle running item shows as waiting, and a reply resumes it too.
     running = item.status === 'running';
     noteSentComments(item, content);
+
+    // Marked before it goes in, so the agent never reads the owner's words before they count.
+    if (fromOwner) item.ownerReplied = true;
   });
 
   // The message still goes in when the services don't start, so the owner can talk it through.
@@ -575,11 +587,12 @@ const approve = async (options: EngineOptions, key: string) => {
   const { stage } = item;
   // Every move into approval records a result, so its time names this approval.
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
+  const workflow = (await options.workflows())(item.workflow);
 
   await instruct(
     options,
     conversation,
-    `Approved. ${stageInstructions(stage, await options.workflow(), pullRequestsOf(item))}`,
+    `Approved. ${stageInstructions(stage, workflow, pullRequestsOf(item))}`,
     `approve:${conversation.id}:${stage}:${since}`,
     workflowContext(stage),
   );
@@ -685,7 +698,7 @@ const remove = async (options: EngineOptions, key: string) => {
 // A general chat moves into a project: Visor carries on in that repository's folder.
 const moveToProject = async (options: EngineOptions, key: string, folder: string) => {
   const conversation = await conversationFor(options, key);
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -702,7 +715,7 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
       ...options.scopes.work,
     });
 
-    return readTicket(tx, conversation.id, workflow);
+    return readTicket(tx, conversation.id, workflowOf);
   }, options.context);
 };
 
@@ -715,7 +728,7 @@ const continueAsChat = async (
 ) => {
   const conversation = await conversationFor(options, key);
   const chatWorkspace = await options.chatWorkspace();
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
 
@@ -743,7 +756,7 @@ const continueAsChat = async (
         : { instructions: chatInstructions(mode) },
     );
 
-    return readTicket(tx, conversation.id, workflow);
+    return readTicket(tx, conversation.id, workflowOf);
   }, options.context);
 };
 
@@ -765,9 +778,15 @@ const stageChat = async (
   item.status = 'running';
   item.stage = stage;
   item.results = [];
-  // A chat that ran its stages before plans them again from the workflow as it is now.
+  // A chat that ran its stages before plans them again from the workflow it starts on now.
   delete item.stagePlan;
   delete item.stageOutline;
+  // What the owner said in the chat came before the stages, as a Jira ticket's text does.
+  delete item.ownerReplied;
+
+  if (task.workflow) item.workflow = task.workflow;
+  else delete item.workflow;
+
   item.updatedAt = new Date().toISOString();
   delete item.blocker;
   delete item.workspaceMode;
@@ -787,10 +806,13 @@ const startStages = async (
     repository?: string;
     images?: ImageAttachment[];
     workspaceRuntime?: Ticket['workspaceRuntime'];
+    workflow?: string;
+    workflowChoices?: WorkflowChoice[];
   },
 ) => {
   const conversation = await conversationFor(options, key);
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
+  const workflow = workflowOf(task.workflow);
   const first = firstStage(workflow).id;
 
   const { ticket, kind } = await conversation.commit(async (tx) => {
@@ -814,7 +836,7 @@ const startStages = async (
       ...(general ? options.scopes.work : {}),
     });
 
-    return { ticket: await readTicket(tx, conversation.id, workflow), kind: staged };
+    return { ticket: await readTicket(tx, conversation.id, workflowOf), kind: staged };
   }, options.context);
 
   await instruct(
@@ -822,7 +844,7 @@ const startStages = async (
     conversation,
     [
       'This task continues the conversation above. Build on what it already settled, and keep its worktree and branch if it has one.',
-      kickoffPrompt({ ...ticket, kind }, workflow),
+      kickoffPrompt({ ...ticket, kind, workflowChoices: task.workflowChoices }, workflow),
     ].join('\n\n'),
     // A chat can go onto the Board and start again after it continued as a chat.
     `stages:${conversation.id}:${ticket.updatedAt}`,
@@ -848,19 +870,19 @@ const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
 // shouldn't bring the conversation back up its list.
 const codeComment = async (options: EngineOptions, key: string, change: CommentChange) => {
   const conversation = await conversationFor(options, key);
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
 
   return conversation.commit(async (tx) => {
     changeAgentComment(await requireItem(tx, conversation.id), change, new Date().toISOString());
 
-    return readTicket(tx, conversation.id, workflow);
+    return readTicket(tx, conversation.id, workflowOf);
   }, options.context);
 };
 
 // Like a comment, a new name leaves `updatedAt` be so the chat stays where it was in its list.
 const rename = async (options: EngineOptions, key: string, title: string) => {
   const conversation = await conversationFor(options, key);
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -869,7 +891,7 @@ const rename = async (options: EngineOptions, key: string, title: string) => {
 
     item.summary = title;
 
-    return readTicket(tx, conversation.id, workflow);
+    return readTicket(tx, conversation.id, workflowOf);
   }, options.context);
 };
 
@@ -887,8 +909,8 @@ export const createEngine = (options: EngineOptions) => {
   const { send } = options.sendNow;
 
   return {
-    /** The owner's workflow, which names a ticket's stages. */
-    workflow: options.workflow,
+    /** The owner's workflows, which name each ticket's stages. */
+    workflows: options.workflows,
     admit: (
       input: Admission,
       owner: OwnerPrincipal,
@@ -912,7 +934,7 @@ export const createEngine = (options: EngineOptions) => {
       images?: ImageAttachment[],
       note?: SendNote,
     ) => {
-      const ticket = await message(options, key, content, whenBusy, requestId, images, note);
+      const ticket = await message(options, key, content, whenBusy, requestId, images, note, true);
 
       await releasePushes(options, await conversationFor(options, key), requestId);
 

@@ -4,6 +4,7 @@ import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { mentionInstances } from '@visor/shared/mentions';
 import { type CreateTicket, type Message } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
@@ -812,7 +813,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
       readArchivedPage(
         {
           ...core.late,
-          workflow: async () => (await core.readSettings()).workflow,
+          workflows: async () => workflowLookup(await core.readSettings()),
           projects: parts.projects.readProjects,
         },
         query,

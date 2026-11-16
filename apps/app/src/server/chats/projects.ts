@@ -32,6 +32,8 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 type ProjectEntry = {
   addedAt: string;
   worktreeFolder?: string;
+  /** The workflow its chats and Board tasks follow, by id; unset is the default. */
+  workflow?: string;
   refused?: string;
   worktreeRefused?: string;
 } & Partial<ProjectMetadata>;
@@ -69,6 +71,18 @@ export const worktreeFolderOf = async (
   return (
     (entry && !entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(repository)
   );
+};
+
+/** The workflow the project's work follows, by id, when the owner chose one for it. */
+export const projectWorkflowOf = async (
+  harness: Harness,
+  root: Conversation,
+  context: Context,
+  repository: string,
+) => {
+  const projects = await storedProjects(harness, root, context);
+
+  return Object.hasOwn(projects, repository) ? projects[repository]?.workflow : undefined;
 };
 
 /** Every stored project folder and its worktree folders, refused or not, where tasks write. */
@@ -128,6 +142,7 @@ const projectOf = (path: string, entry: ProjectEntry): Project => ({
     ? { worktreeFolder: entry.worktreeFolder }
     : {}),
   ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
+  ...(entry.workflow ? { workflow: entry.workflow } : {}),
 });
 
 // The projects work may happen in, by name.
@@ -285,6 +300,9 @@ export const createProjectActions = (
 
         if (worktreeFolder) project.worktreeFolder = worktreeFolder;
         else delete project.worktreeFolder;
+
+        if (input.workflow) project.workflow = input.workflow;
+        else delete project.workflow;
 
         delete project.worktreeRefused;
       }, options.context);

@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 
 import { type AgentSettings } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { type ChatScopes } from '@/server/chats/scope';
 import { profilePaths } from '@/server/database/profile-paths';
@@ -84,7 +85,7 @@ export const createWorkflow = ({
     agentDefaults: (requested) =>
       resolveAgentDefaults(modelState, modelAvailability, readSettings, requested),
     defaultMode: async () => (await readSettings()).workflowDefaultMode ?? 'manual',
-    workflow: async () => (await readSettings()).workflow,
+    workflows: async () => workflowLookup(await readSettings()),
     chatWorkspace,
     scopes,
   });

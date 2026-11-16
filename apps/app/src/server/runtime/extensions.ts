@@ -9,6 +9,7 @@ import {
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import {
   type ConnectedTabControl,
@@ -79,6 +80,7 @@ import { type Vault } from '@/server/vault/bitwarden';
 import { createWebTools } from '@/server/web/tools';
 import { createArtifactTool } from '@/server/workflow/artifacts';
 import { checklistTool } from '@/server/workflow/checklist';
+import { createChooseWorkflowTool } from '@/server/workflow/choose-workflow';
 import { createCommentTool } from '@/server/workflow/comment-tools';
 import { createGuardExtension } from '@/server/workflow/guard';
 import { repeatedBlocksHook } from '@/server/workflow/repeated-blocks';
@@ -154,7 +156,8 @@ type ExtensionDependencies = {
   codeFinders: ReturnType<typeof createCodeFinders>;
 };
 
-const workflowOf = (readSettings: ReadSettings) => async () => (await readSettings()).workflow;
+const readWorkflows = (readSettings: ReadSettings) => async () =>
+  workflowLookup(await readSettings());
 
 type StartChatTools = ReturnType<typeof createStartChatTools>;
 
@@ -162,8 +165,9 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(workflowOf(dependencies.readSettings)),
-      createReturnToStageTool(workflowOf(dependencies.readSettings)),
+      createStageReportTool(readWorkflows(dependencies.readSettings)),
+      createReturnToStageTool(readWorkflows(dependencies.readSettings)),
+      createChooseWorkflowTool(dependencies.readSettings),
       askQuestionTool,
       checklistTool,
       suggestRepliesTool,
@@ -178,7 +182,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
         dependencies.workspaces,
         dependencies.readSettings,
         dependencies.projectFolders,
-        workflowOf(dependencies.readSettings),
+        readWorkflows(dependencies.readSettings),
         dependencies.workspaceExecutable,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
@@ -202,7 +206,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
     dependencies.sendNow.extension,
-    createGuardExtension(workflowOf(readSettings)),
+    createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
@@ -294,7 +298,7 @@ export const createToolRegistry = async (
   const startChat = createStartChatTools(
     dependencies.startChat,
     dependencies.startChatOn,
-    workflowOf(readSettings),
+    readWorkflows(readSettings),
   );
 
   const extensions = createExtensions({ ...dependencies, ...services }, startChat);

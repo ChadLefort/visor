@@ -1,3 +1,69 @@
+/* The workflows as tabs over the shown one's file actions and stages, spaced as the page is. */
+.stage-workflow-panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.stage-workflow-panel {
+  min-width: 0;
+}
+
+.stage-workflow-panel[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The tabs, then what changes the workflows, wrapping onto rows of their own when narrow. */
+.stage-workflows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stage-workflow-tabs {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stage-workflow-tabs .segment {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.stage-workflow-tabs .segment[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.stage-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.stage-workflows > .notice {
+  flex-basis: 100%;
+}
+
+.stage-workflow-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stage-workflow-rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(320px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-3);
+  outline: none;
+}
+
 /* The stages in order beside the picked one's form; on a phone the form opens in a sheet. */
 .stage-pipeline {
   display: grid;
@@ -302,6 +368,8 @@
 }
 
 @media (max-width: 760px) {
+  .stage-workflow-tabs .segment,
+  .stage-workflow-actions .button,
   .stage-list-add,
   .stage-form-actions .button,
   .stage-form-actions .icon-button,
@@ -323,5 +391,16 @@
 
   .stage-form-columns {
     gap: var(--space-6);
+  }
+
+  .stage-workflow-tabs .segment {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* In the sheet the box is the sheet's own content, as wide as it is. */
+  .stage-workflow-rename {
+    width: auto;
+    padding: 0;
   }
 }

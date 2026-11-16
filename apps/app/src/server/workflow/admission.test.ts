@@ -66,7 +66,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     },
     agentDefaults: async () => ({ provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' }),
     defaultMode: async () => 'manual',
-    workflow: async () => DEFAULT_WORKFLOW,
+    workflows: async () => () => DEFAULT_WORKFLOW,
     chatWorkspace: async () => folder,
     scopes: createChatScopes([]),
   });

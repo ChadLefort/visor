@@ -2,14 +2,27 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
-import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import {
+  type ConversationId,
+  createRegistry,
+  Harness,
+  MemoryStorage,
+} from '@earendil-works/pi-durable';
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
-import { DEFAULT_WORKFLOW, type WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  type NamedWorkflow,
+  RESEARCH_ONLY_WORKFLOW,
+  type WorkflowConfig,
+  workflowLookup,
+} from '@visor/shared/workflow-config';
 
 import { publicFailure } from '@/lib/public-error.server';
 import { itemStages, readTicket, readTickets } from '@/server/conversations/tickets';
 import { FIXTURE_OWNER } from '@/server/runtime/application.fixture';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+
+const defaultOnly = () => DEFAULT_WORKFLOW;
 
 it('strips private ticket fields at every depth and detaches nested drafts', async () => {
   const harness = await Harness.open(
@@ -112,14 +125,14 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
     }, BACKGROUND_CONTEXT);
 
     const wire = await conversation.commit(
-      async (tx) => JSON.stringify(await readTicket(tx, id, DEFAULT_WORKFLOW)),
+      async (tx) => JSON.stringify(await readTicket(tx, id, defaultOnly)),
       BACKGROUND_CONTEXT,
     );
 
     expect(wire).not.toContain('nested-secret');
 
     const ticket = await conversation.commit(
-      (tx) => readTicket(tx, id, DEFAULT_WORKFLOW),
+      (tx) => readTicket(tx, id, defaultOnly),
       BACKGROUND_CONTEXT,
     );
 
@@ -254,8 +267,7 @@ it.each([
       }, BACKGROUND_CONTEXT);
 
       const tickets = await harness.commit(
-        (tx) =>
-          readTickets(tx, { first: first.id, broken: broken.id, last: last.id }, DEFAULT_WORKFLOW),
+        (tx) => readTickets(tx, { first: first.id, broken: broken.id, last: last.id }, defaultOnly),
         BACKGROUND_CONTEXT,
       );
 
@@ -282,7 +294,7 @@ it.each([
       expect(JSON.stringify(records)).not.toContain('private-');
 
       const failure = await harness
-        .commit((tx) => readTicket(tx, broken.id, DEFAULT_WORKFLOW), BACKGROUND_CONTEXT)
+        .commit((tx) => readTicket(tx, broken.id, defaultOnly), BACKGROUND_CONTEXT)
         .catch((error: unknown) => error);
 
       expect(publicFailure(failure)).toEqual({
@@ -343,4 +355,100 @@ it('names a ticket’s stages from its plan, or before it has one, from the work
   ]);
   expect(names({ kind: 'general' })).toEqual(['Research']);
   expect(names({ kind: 'chat' })).toEqual([]);
+});
+
+// Each item names its stages from the workflow it follows, from one lookup for the whole list.
+it('names each ticket’s stages from its own workflow, and the default’s once its own is gone', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const [research] = RESEARCH_ONLY_WORKFLOW.stages;
+    const implement = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'implement');
+
+    if (!research || !implement) throw new Error('No stages to build from.');
+
+    const spike: NamedWorkflow = {
+      id: 'spike',
+      name: 'Spike',
+      stages: [
+        { ...research, id: 'explore', name: 'Explore' },
+        { ...implement, name: 'Try it' },
+      ],
+    };
+
+    const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [spike] });
+    const entries: Record<string, ConversationId> = {};
+    const at = '2026-11-07T00:00:00.000Z';
+
+    // An item from before workflows had names stores none; one may name a workflow since removed.
+    const items = [
+      { key: 'SPIKE-1', stage: 'explore', workflow: 'spike' },
+      { key: 'OLD-1', stage: 'research' },
+      { key: 'GONE-1', stage: 'research', workflow: 'removed' },
+    ];
+
+    for (const fields of items) {
+      const conversation = await harness.createConversation(
+        { ownership: { kind: 'ownerless' } },
+        BACKGROUND_CONTEXT,
+      );
+
+      entries[fields.key] = conversation.id;
+      await conversation.commit(async (tx) => {
+        (await tx.doc(ItemDoc, conversation.id)).item = {
+          ...fields,
+          source: 'local',
+          kind: 'coding',
+          summary: 'Fixture',
+          description: '',
+          conversationId: conversation.id,
+          mode: 'manual',
+          status: 'running',
+          results: [],
+          createdAt: at,
+          updatedAt: at,
+          owner: FIXTURE_OWNER,
+          sourceRepo: '/fixture/repo',
+        };
+      }, BACKGROUND_CONTEXT);
+    }
+
+    const conversationOf = (key: string) => {
+      const id = entries[key];
+
+      if (!id) throw new Error(`No conversation for ${key}.`);
+
+      return id;
+    };
+
+    const tickets = await harness.commit(
+      (tx) => readTickets(tx, entries, workflowOf),
+      BACKGROUND_CONTEXT,
+    );
+
+    const stages = Object.fromEntries(
+      tickets.map((ticket) => [ticket.key, ticket.stages.map((stage) => stage.name)]),
+    );
+
+    const standard = DEFAULT_WORKFLOW.stages.map((stage) => stage.name);
+
+    expect(stages).toEqual({
+      'SPIKE-1': ['Explore', 'Try it'],
+      'OLD-1': standard,
+      'GONE-1': standard,
+    });
+
+    const one = await harness.commit(
+      (tx) => readTicket(tx, conversationOf('SPIKE-1'), workflowOf),
+      BACKGROUND_CONTEXT,
+    );
+
+    expect(one.stages.map((stage) => stage.id)).toEqual(['explore', 'implement']);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
 });

@@ -296,3 +296,24 @@ it("Map it on the default board's new column puts the workflow back on the defau
   await screen.findByText('Workflow for TEST Sprint board');
   expect(document.querySelector('.jira-tray')?.textContent).toContain('Design Review');
 });
+
+it("saves a key's workflow with the page, and Default takes it off again", async () => {
+  const page = await open();
+  const picker = () => screen.findByRole('button', { name: /Workflow for TEST tickets/ });
+
+  await page.user.click(await picker());
+  await page.user.click(await screen.findByRole('option', { name: 'Research only' }));
+  await page.clickText('.settings-save button', 'Save changes');
+  await waitFor(async () =>
+    expect((await page.settings.snapshot()).settings.jiraWorkflows).toEqual({
+      TEST: 'research-only',
+    }),
+  );
+
+  await page.user.click(await picker());
+  await page.user.click(await screen.findByRole('option', { name: 'Default' }));
+  await page.clickText('.settings-save button', 'Save changes');
+  await waitFor(async () =>
+    expect((await page.settings.snapshot()).settings.jiraWorkflows ?? {}).toEqual({}),
+  );
+});

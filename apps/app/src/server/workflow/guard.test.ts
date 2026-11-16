@@ -6,7 +6,13 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW, type WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  type NamedWorkflow,
+  type WorkflowConfig,
+  workflowLookup,
+  type WorkflowOf,
+} from '@visor/shared/workflow-config';
 import { jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow-policy';
 
 import { pushesCode, type RerunTarget } from './command-analysis';
@@ -21,9 +27,9 @@ const toolGuard = async (
   item: Record<string, unknown>,
   child = false,
   readOnly = false,
-  workflow = DEFAULT_WORKFLOW,
+  workflowOf: WorkflowOf = () => DEFAULT_WORKFLOW,
 ) => {
-  const guardExtension = createGuardExtension(async () => workflow);
+  const guardExtension = createGuardExtension(async () => workflowOf);
   const handlers = guardExtension.hooks?.[0]?.handlers as Partial<ToolHooks>;
 
   if (!handlers.beforeTool) throw new Error('Missing workflow guard.');
@@ -923,7 +929,7 @@ test('the guard moves tickets as the saved workflow says, not as the default doe
       { kind: 'coding', source: 'jira', stage, status: 'running', workspace: '/work/PROJ-1' },
       false,
       false,
-      workflow,
+      () => workflow,
     );
 
   expect(await move('jira issue move PROJ-1 "In Review"', 'implement')).toBeUndefined();
@@ -1249,6 +1255,34 @@ test('guarded chat delegates can control Home Assistant without preparing a work
 });
 
 // Finding: a read-only stage's refusal never says which command it took for a change.
+// A named workflow that reuses the default's stage ids with the read-only rule the other way round.
+test("the guard keeps to the item's own workflow's stages, not the default's", async () => {
+  const flipped: NamedWorkflow = {
+    id: 'flipped',
+    name: 'Flipped',
+    stages: DEFAULT_WORKFLOW.stages
+      .filter((stage) => ['research', 'implement'].includes(stage.id))
+      .map((stage) => ({ ...stage, readOnly: stage.id === 'implement' })),
+  };
+
+  const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [flipped] });
+
+  const writes = async (stage: string, workflow?: string) =>
+    !(await toolGuard(
+      'write',
+      { path: 'a.ts', content: '' },
+      { kind: 'coding', stage, status: 'running', workspace: '/work', workflow },
+      false,
+      false,
+      workflowOf,
+    ));
+
+  expect(await writes('research', 'flipped')).toBe(true);
+  expect(await writes('implement', 'flipped')).toBe(false);
+  expect(await writes('research')).toBe(false);
+  expect(await writes('implement')).toBe(true);
+});
+
 test('a read-only stage names the command it refused', async () => {
   const item = { kind: 'coding', stage: 'research', status: 'running', workspace: '/work' };
 

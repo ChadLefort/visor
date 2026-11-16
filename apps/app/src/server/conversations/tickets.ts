@@ -21,6 +21,7 @@ import {
   findStage,
   stageOutline,
   type WorkflowConfig,
+  type WorkflowOf,
 } from '@visor/shared/workflow-config';
 
 import { ownerQuestion } from '@/server/chats/turn';
@@ -159,15 +160,15 @@ const requireTicket = async (tx: Tx, id: ConversationId) => {
 export const readTicketState = async (tx: Tx, id: ConversationId): Promise<TicketState> =>
   (await requireTicket(tx, id)).ticket;
 
-/** The ticket as a client sees it, its stages named by the owner's workflow. */
+/** The ticket as a client sees it, its stages named by the workflow it follows. */
 export const readTicket = async (
   tx: Tx,
   id: ConversationId,
-  workflow: WorkflowConfig,
+  workflowOf: WorkflowOf,
 ): Promise<Ticket> => {
   const { item, ticket } = await requireTicket(tx, id);
 
-  return { ...ticket, stages: itemStages(item, workflow) };
+  return { ...ticket, stages: itemStages(item, workflowOf(item.workflow)) };
 };
 
 /** Several tickets' states. Board entries from before the current item format are skipped. */
@@ -186,11 +187,11 @@ export const readTicketStates = async (tx: Tx, entries: Record<string, Conversat
 
 // Board entries from before the current item format have no item document and are skipped.
 // `reuse` holds tickets whose conversations haven't changed since they were read; their stages
-// take the workflow's names again, which may have changed meanwhile.
+// take their workflow's names again, which may have changed meanwhile.
 export const readTickets = async (
   tx: Tx,
   entries: Record<string, ConversationId>,
-  workflow: WorkflowConfig,
+  workflowOf: WorkflowOf,
   reuse?: ConversationReuse<Ticket>,
 ) => {
   const tickets: Ticket[] = [];
@@ -203,7 +204,7 @@ export const readTickets = async (
         ...kept,
         stages: namedStages(
           kept.stages.map((stage) => stage.id),
-          workflow,
+          workflowOf(kept.workflow),
         ),
       });
       continue;
@@ -217,7 +218,7 @@ export const readTickets = async (
 
     if (!state) continue;
 
-    const ticket = { ...state, stages: itemStages(item, workflow) };
+    const ticket = { ...state, stages: itemStages(item, workflowOf(item.workflow)) };
 
     reuse?.set(id, ticket);
     tickets.push(ticket);

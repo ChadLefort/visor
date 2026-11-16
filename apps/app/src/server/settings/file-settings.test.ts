@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { chmod, lstat, readFile, symlink, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
+
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { settings } from '@/server/database/schema';
 
@@ -245,6 +247,25 @@ test('keeps canonical structured values stable across file saves and reads', asy
 
   expect(saved.revision).toBe(initial.revision + 1);
   expect(saved.settings).toEqual({ ...next, sidebarOff: ['todos'] });
+  expect(await repository.read()).toEqual(saved);
+  expect(JSON.parse(await f.contents()).settings).toEqual(saved.settings);
+});
+
+test('keeps the workflows and the Jira keys that follow them across a save and a read', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const initial = await repository.read();
+
+  const next = {
+    ...initial.settings,
+    workflows: [{ ...RESEARCH_ONLY_WORKFLOW, id: 'spike', name: 'Spike' }],
+    jiraWorkflows: { AP: 'spike' },
+  };
+
+  const saved = await repository.update({ revision: initial.revision, settings: next });
+
+  expect(saved.settings.workflows).toEqual(next.workflows);
+  expect(saved.settings.jiraWorkflows).toEqual({ AP: 'spike' });
   expect(await repository.read()).toEqual(saved);
   expect(JSON.parse(await f.contents()).settings).toEqual(saved.settings);
 });

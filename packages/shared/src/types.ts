@@ -166,6 +166,8 @@ export const TicketSchema = z.object({
   mode: WorkflowModeSchema,
   status: TicketStatusSchema,
   stage: StageSchema,
+  /** The workflow its stages come from, by id; unset is the default. */
+  workflow: z.optional(z.string()),
   /**
    * The stages its work runs through, in order, with their names: the plan once its first stage
    * made one, before that the workflow's. None for a chat.
@@ -516,6 +518,8 @@ export const ProjectSchema = z.object({
   color: z.optional(ProjectColorSchema),
   icon: z.optional(ProjectIconSchema),
   worktreeFolder: z.optional(z.string()),
+  /** The workflow its chats and Board tasks follow, by id; unset is the default. */
+  workflow: z.optional(z.string()),
   /** Why its own worktree folder isn't used, when the folder rules refuse it. */
   worktreeFolderRefused: z.optional(z.string()),
 });

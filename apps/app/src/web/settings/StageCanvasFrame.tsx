@@ -1,10 +1,9 @@
 import { Button } from '@visor/ui/controls';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { Maximize, Sparkles } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
-import { ADD_NODE, CANVAS_MIN_WIDTH, canvasHeight, stagePlaces } from './stage-places';
-import { useFrameWidth } from './useFrameWidth';
+import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import type { StageDraft } from './workflow-draft';
 import './assets/stage-canvas.css';
 
@@ -69,35 +68,28 @@ export const CanvasLegend: FC = () => (
 
 type StageCanvasSkeletonProps = {
   stages: readonly StageDraft[];
-  /** What shows where the canvas won't be drawn, as the canvas itself does. */
-  fallback: ReactNode;
+  /** The frame's width, which places the stages as the canvas will. */
+  width: number;
 };
 
 /**
- * The canvas's place while React Flow loads: its frame at the height the stages will take, with
- * a circle for each where the rail starts, and the list where the canvas won't be drawn.
+ * The canvas's place while React Flow loads, at the height the stages will take, with a circle for
+ * each where the rail starts.
  */
-export const StageCanvasSkeleton: FC<StageCanvasSkeletonProps> = ({ stages, fallback }) => {
-  const [width, frame] = useFrameWidth();
+export const StageCanvasSkeleton: FC<StageCanvasSkeletonProps> = ({ stages, width }) => {
   const places = stagePlaces(stages, width);
 
   return (
-    <div ref={frame} className="stage-canvas-frame">
-      {width >= CANVAS_MIN_WIDTH ? (
-        <section className="stage-canvas" {...skeleton('Loading the pipeline')}>
-          <CanvasBar />
-          <div className="stage-canvas-flow" style={{ height: canvasHeight(places) }}>
-            <div className="stage-canvas-bones" aria-hidden="true">
-              {[...stages.map((stage) => stage.id), ADD_NODE].map((id) => (
-                <Bone key={id} width={56} height={56} className="bone-round" />
-              ))}
-            </div>
-          </div>
-          <CanvasLegend />
-        </section>
-      ) : (
-        fallback
-      )}
-    </div>
+    <section className="stage-canvas" {...skeleton('Loading the pipeline')}>
+      <CanvasBar />
+      <div className="stage-canvas-flow" style={{ height: canvasHeight(places) }}>
+        <div className="stage-canvas-bones" aria-hidden="true">
+          {[...stages.map((stage) => stage.id), ADD_NODE].map((id) => (
+            <Bone key={id} width={56} height={56} className="bone-round" />
+          ))}
+        </div>
+      </div>
+      <CanvasLegend />
+    </section>
   );
 };

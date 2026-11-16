@@ -67,10 +67,13 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-/* A row per key: the key in a column of its own, its project chips after it, and any note under. */
+/*
+ * A row per key: the key in a column of its own, its project chips after it, its workflow last,
+ * and any note under the chips.
+ */
 .jira-key-projects {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: var(--space-2) var(--space-3);
   align-items: center;
   margin: 0;
@@ -94,9 +97,35 @@
   line-height: 1.8;
 }
 .jira-key-note {
-  grid-column: 2;
+  grid-column: 2 / -1;
 }
-/* On a phone the chips need the width, so each key heads its own chips. */
+.jira-key-workflow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* A trigger like a field's, though the row isn't one. */
+.jira-key-workflow .select-trigger {
+  min-width: 160px;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  outline: none;
+}
+.jira-key-workflow .select-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.jira-key-workflow-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* On a phone the chips need the width, so each key heads its own chips, with its workflow under. */
 @media (max-width: 600px) {
   .jira-key-projects {
     grid-template-columns: minmax(0, 1fr);
@@ -104,6 +133,10 @@
 
   .jira-key-note {
     grid-column: 1;
+  }
+
+  .jira-key-workflow .select-trigger {
+    min-height: 44px;
   }
 }
 .jira-refresh {

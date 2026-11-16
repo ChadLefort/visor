@@ -1,38 +1,51 @@
 import { useSelector } from '@tanstack/react-form';
 import { CatchBoundary } from '@tanstack/react-router';
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import { DEFAULT_WORKFLOW, type WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  DEFAULT_WORKFLOW_ID,
+  namedWorkflows,
+} from '@visor/shared/workflow-config';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
-import { type FC, lazy, Suspense, useState } from 'react';
-import { FileTrigger, Form, Switch } from 'react-aria-components';
+import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
+import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import type { SectionProps } from './sections';
+import { CANVAS_MIN_WIDTH } from './stage-places';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
+import { useFrameWidth } from './useFrameWidth';
 import {
   addStage,
   firstPicked,
   readWorkflowFile,
+  shippedWorkflow,
   stageLabel,
+  stagesBase,
+  stagesDraft,
+  stagesOf,
   WORKFLOW_FILE_LIMIT,
   WORKFLOW_FILE_TOO_BIG,
   workflowFile,
+  type WorkflowSlot,
 } from './workflow-draft';
 import {
+  type SetStages,
   useFieldError,
   useWorkflowForm,
   type WorkflowForm,
   type WorkflowFormState,
 } from './workflow-form';
+import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';
 
 // The canvas and React Flow load only with this page, and the canvas's place is kept until they have.
@@ -54,14 +67,45 @@ const download = (text: string) => {
   URL.revokeObjectURL(url);
 };
 
-type FileActionsProps = {
-  form: WorkflowForm;
-  fill: (workflow: WorkflowConfig) => void;
+type ResetProps = Pick<WorkflowFormState, 'fill'> & {
+  at: WorkflowSlot;
+  id: string;
+  setStages: SetStages;
   disabled: boolean;
+  onReset: () => void;
 };
 
-// Importing or picking the default fills the form, which Save then keeps; Export saves the form.
-const FileActions: FC<FileActionsProps> = ({ form, fill, disabled }) => {
+// The default goes back to the workflow Visor ships, and a shipped one to its own stages. One the
+// owner made has nothing to go back to.
+const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, setStages, disabled, onReset }) => {
+  const shipped = at === undefined ? undefined : shippedWorkflow(id);
+
+  if (at !== undefined && !shipped) return null;
+
+  return (
+    <Button
+      className="button button-quiet"
+      isDisabled={disabled}
+      onPress={() => {
+        onReset();
+
+        if (shipped) setStages(stagesDraft(shipped.stages));
+        else fill(DEFAULT_WORKFLOW);
+      }}
+    >
+      <RotateCcw size={16} aria-hidden="true" />
+      {shipped ? `Use the shipped ${shipped.name}` : 'Use the default workflow'}
+    </Button>
+  );
+};
+
+type FileActionsProps = Omit<ResetProps, 'onReset'> & { form: WorkflowForm };
+
+// Importing or resetting fills the shown workflow, which Save then keeps; Export saves it as a
+// file. A file brings only its stages to a workflow beside the default, which follows the
+// default's rules.
+const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
+  const { fill, at, disabled } = reset;
   const [problem, setProblem] = useState<string>();
 
   const pick = async (files: FileList | null) => {
@@ -77,24 +121,18 @@ const FileActions: FC<FileActionsProps> = ({ form, fill, disabled }) => {
 
     setProblem('error' in read ? read.error : undefined);
 
-    if ('workflow' in read) fill(read.workflow);
+    if ('workflow' in read) fill(read.workflow, at);
   };
 
   return (
-    // A pane of its own, like the stages and the form below, which Ctrl+K reaches from them.
-    <fieldset
-      className="settings-section"
+    // A pane of its own, like the workflows above and the stages below, which Ctrl+K reaches from
+    // them.
+    <div
+      className="stage-workflow-file"
       data-setting-id="stages.file"
       data-vim-pane
       data-vim-controls
     >
-      <legend>Workflow stages</legend>
-      <p className="settings-section-description">
-        The stages coding work runs through, in order. Pick a stage to change it. Visor&apos;s own
-        rules stay: agents never merge, deploy or push the default branch. Importing a workflow file
-        fills in the form, and Save keeps it. Changes apply to work that hasn&apos;t finished its
-        first stage yet; work past it keeps the stages it planned.
-      </p>
       <div className="settings-actions">
         <FileTrigger
           acceptedFileTypes={['application/json', '.json']}
@@ -107,49 +145,73 @@ const FileActions: FC<FileActionsProps> = ({ form, fill, disabled }) => {
         </FileTrigger>
         <Button
           className="button button-quiet"
-          onPress={() => download(workflowFile(form.state.values))}
+          onPress={() => download(workflowFile(form.state.values, at))}
         >
           <FileDown size={16} aria-hidden="true" />
           Export workflow file
         </Button>
-        <Button
-          className="button button-quiet"
-          isDisabled={disabled}
-          onPress={() => {
-            setProblem(undefined);
-            fill(DEFAULT_WORKFLOW);
-          }}
-        >
-          <RotateCcw size={16} aria-hidden="true" />
-          Use the default workflow
-        </Button>
+        <ResetWorkflow {...reset} onReset={() => setProblem(undefined)} />
       </div>
       {problem && <ErrorNotice>{problem}</ErrorNotice>}
-    </fieldset>
+    </div>
   );
 };
 
-type PipelineProps = Pick<WorkflowFormState, 'form' | 'setStages'> & { disabled: boolean };
+type PipelineProps = {
+  form: WorkflowForm;
+  at: WorkflowSlot;
+  setStages: SetStages;
+  /** The stage picked in this workflow, kept above the tab panel, which the tabs mount again. */
+  picked: string | undefined;
+  onPick: (id: string) => void;
+  disabled: boolean;
+};
+
+type StageFrameProps = ComponentProps<typeof StageList> & {
+  setStages: SetStages;
+  onFail: () => void;
+};
+
+// The canvas where there's room for six stages to a row, else the rail. Too narrow for the canvas,
+// the rail is the same one whether React Flow has loaded or not, so a stage pressed while it loads
+// isn't swapped out from under the pointer.
+const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
+  const [width, frame] = useFrameWidth();
+
+  return (
+    <div ref={frame} className="stage-canvas-frame">
+      {width < CANVAS_MIN_WIDTH ? (
+        <StageList {...view} />
+      ) : (
+        <CatchBoundary getResetKey={() => 'canvas'} errorComponent={NoCanvas} onCatch={onFail}>
+          <Suspense fallback={<StageCanvasSkeleton stages={view.stages} width={width} />}>
+            <StageCanvas {...view} setStages={setStages} width={width} />
+          </Suspense>
+        </CatchBoundary>
+      )}
+    </div>
+  );
+};
 
 /**
- * The stages and the picked one's form. Where there's room for six stages to a row, they're drawn
- * on a canvas with the form below; narrower, and while the canvas loads, they're a rail beside or
- * above the form. On a phone the form opens in a sheet over the rail.
+ * The shown workflow's stages and the picked one's form. Where there's room for six stages to a
+ * row, they're drawn on a canvas with the form below; narrower, and while the canvas loads, they're
+ * a rail beside or above the form. On a phone the form opens in a sheet over the rail.
  */
-const Pipeline: FC<PipelineProps> = ({ form, setStages, disabled }) => {
-  const stages = useSelector(form.store, ({ values }) => values.stages);
-  const listError = useFieldError(form, 'stages');
+const Pipeline: FC<PipelineProps> = ({ form, at, setStages, picked, onPick, disabled }) => {
+  const stages = useSelector(form.store, ({ values }) => stagesOf(values, at));
+  const listError = useFieldError(form, stagesBase(at));
   const mobile = useIsMobile();
-  const [picked, setPicked] = useState(() => firstPicked(form.state.values));
   const [sheet, setSheet] = useState(false);
   const [canvasFailed, setCanvasFailed] = useState(false);
+  const wanted = picked ?? firstPicked(stages);
   // A stage that's gone, like after Import or Discard, gives way to the first.
-  const found = stages.findIndex((stage) => stage.id === picked);
+  const found = stages.findIndex((stage) => stage.id === wanted);
   const index = Math.max(found, 0);
   const current = stages[index];
 
   const open = (id: string) => {
-    setPicked(id);
+    onPick(id);
     setSheet(mobile);
   };
 
@@ -164,6 +226,7 @@ const Pipeline: FC<PipelineProps> = ({ form, setStages, disabled }) => {
     <StageForm
       form={form}
       setStages={setStages}
+      at={at}
       index={index}
       disabled={disabled}
       onPick={open}
@@ -171,40 +234,21 @@ const Pipeline: FC<PipelineProps> = ({ form, setStages, disabled }) => {
     />
   );
 
-  const list = (
-    <StageList
-      stages={stages}
-      picked={current?.id}
-      onPick={open}
-      onAdd={add}
-      disabled={disabled}
-      error={listError}
-    />
-  );
+  const view = {
+    stages,
+    picked: current?.id,
+    onPick: open,
+    onAdd: add,
+    disabled,
+    error: listError,
+  };
 
   return (
     <div className="stage-pipeline">
       {mobile || canvasFailed ? (
-        list
+        <StageList {...view} />
       ) : (
-        <CatchBoundary
-          getResetKey={() => 'canvas'}
-          errorComponent={NoCanvas}
-          onCatch={() => setCanvasFailed(true)}
-        >
-          <Suspense fallback={<StageCanvasSkeleton stages={stages} fallback={list} />}>
-            <StageCanvas
-              stages={stages}
-              picked={current?.id}
-              onPick={open}
-              setStages={setStages}
-              onAdd={add}
-              disabled={disabled}
-              error={listError}
-              fallback={list}
-            />
-          </Suspense>
-        </CatchBoundary>
+        <StageFrame {...view} setStages={setStages} onFail={() => setCanvasFailed(true)} />
       )}
       {mobile ? (
         <BottomSheet
@@ -228,6 +272,7 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
   return (
     <fieldset className="settings-section" data-setting-id="stages.jira">
       <legend>Pull requests and Jira</legend>
+      <p className="settings-section-description">These apply to every workflow.</p>
       <form.Field name="draft">
         {(field) => (
           <Switch
@@ -295,16 +340,82 @@ const WorkflowSaveBar: FC<SaveBarProps> = ({ form, save, changed, disabled, onDi
   );
 };
 
-/** The workflow's stages, what each tells the agent and enforces, pull requests and Jira moves. */
+type WorkflowsProps = Omit<ReturnType<typeof useWorkflowForm>, 'save' | 'changed' | 'pageDraft'> &
+  Pick<SectionProps, 'snapshot'> & { disabled: boolean };
+
+// The workflows as tabs over the shown one's file actions and stages.
+const Workflows: FC<WorkflowsProps> = (props) => {
+  const { form, fill, setStages, setWorkflows, snapshot, disabled } = props;
+  const workflows = useSelector(form.store, ({ values }) => values.workflows);
+  const [picked, setPicked] = useState(DEFAULT_WORKFLOW_ID);
+  // The stage picked in each workflow, by the workflow's id.
+  const [stagePicks, setStagePicks] = useState<Record<string, string>>({});
+  // A workflow that's gone, like one Discard takes back, gives way to the default.
+  const found = workflows.findIndex((workflow) => workflow.id === picked);
+  const at = found === -1 ? undefined : found;
+  const shown = at === undefined ? DEFAULT_WORKFLOW_ID : picked;
+  const setShown: SetStages = (stages) => setStages(at, stages);
+
+  return (
+    <Tabs
+      className="stage-workflow-panels"
+      selectedKey={shown}
+      onSelectionChange={(key) => setPicked(String(key))}
+    >
+      <fieldset className="settings-section" data-setting-id="stages.workflows">
+        <legend>Workflow stages</legend>
+        <p className="settings-section-description">
+          The stages coding work runs through, in order. Pick a workflow to see its stages, and a
+          stage to change it. Visor&apos;s own rules stay: agents never merge, deploy or push the
+          default branch. Importing a workflow file fills in the form, and Save keeps it. Changes
+          apply to work that hasn&apos;t finished its first stage yet; work past it keeps the stages
+          it planned.
+        </p>
+        <WorkflowPicker
+          form={form}
+          setWorkflows={setWorkflows}
+          at={at}
+          onPick={setPicked}
+          jiraWorkflows={snapshot.settings.jiraWorkflows}
+          savedIds={namedWorkflows(snapshot.settings).map((workflow) => workflow.id)}
+          disabled={disabled}
+        />
+        <FileActions
+          form={form}
+          fill={fill}
+          at={at}
+          id={shown}
+          setStages={setShown}
+          disabled={disabled}
+        />
+      </fieldset>
+      <TabPanel key={shown} id={shown} className="stage-workflow-panel">
+        <Pipeline
+          form={form}
+          at={at}
+          setStages={setShown}
+          picked={stagePicks[shown]}
+          onPick={(id) => setStagePicks((picks) => ({ ...picks, [shown]: id }))}
+          disabled={disabled}
+        />
+      </TabPanel>
+    </Tabs>
+  );
+};
+
+/**
+ * The workflows' stages, what each tells the agent and enforces, and the pull request and Jira
+ * rules they all follow.
+ */
 export const StageSettings: FC<SectionProps> = (props) => {
-  const { form, fill, setStages, save, changed, pageDraft } = useWorkflowForm(props);
+  const { save, changed, pageDraft, ...workflow } = useWorkflowForm(props);
+  const { form, fill } = workflow;
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const disabled = pending || pageDraft;
 
   return (
     <Form className="settings-form" onSubmit={onDraftSubmit(form)}>
-      <FileActions form={form} fill={fill} disabled={disabled} />
-      <Pipeline form={form} setStages={setStages} disabled={disabled} />
+      <Workflows {...workflow} snapshot={props.snapshot} disabled={disabled} />
       <PullRequestsAndJira form={form} board={props.value.jiraBoard} disabled={disabled} />
       {pageDraft && (
         <p className="notice" role="status">

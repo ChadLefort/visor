@@ -21,6 +21,7 @@ import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow-policy';
 import { isUnattended } from '@/server/automation/gate';
 import { readOwnedItem, type StoredItem } from '@/server/workflow/documents';
 import { PRIMARY_ONLY } from '@/server/workflow/primary-only';
+import type { ReadWorkflows } from '@/server/workflow/transitions';
 
 import { RemoteChatsDoc } from './remote-chats';
 import { repositoryIdentity } from './repository-identity';
@@ -58,14 +59,14 @@ const ticketRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
 
 // Whether this primary conversation may start a chat now: only one a person started, with no push
 // held for the owner, and a ticket only once its stage may change code.
-const startRefusal = async (item: StoredItem, readWorkflow: () => Promise<WorkflowConfig>) => {
+const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
   if (item.origin === 'agent')
     return 'A chat Visor started cannot start more; ask the owner instead.';
 
   // Worktrees share branches, so a new chat could push the fix that's waiting on the owner.
   return (
     pushHoldRefusal(item, 'startChat') ??
-    (hasStages(item) ? ticketRefusal(item, await readWorkflow()) : undefined)
+    (hasStages(item) ? ticketRefusal(item, (await readWorkflows())(item.workflow)) : undefined)
   );
 };
 
@@ -147,7 +148,7 @@ type StartChatDependencies = {
   start: StartChat;
   /** Missing while this instance isn't linked to another. */
   startOn: StartChatOn | undefined;
-  readWorkflow: () => Promise<WorkflowConfig>;
+  readWorkflows: ReadWorkflows;
 };
 
 // Carries on a chat this conversation started on another instance, by its key there.
@@ -170,7 +171,7 @@ const carryOn = async (
 };
 
 const execute =
-  ({ start, startOn, readWorkflow }: StartChatDependencies) =>
+  ({ start, startOn, readWorkflows }: StartChatDependencies) =>
   async (args: StartChatArgs, api: ToolExecutionApi, context: Context) => {
     const { owner, item } = await readOwnedItem(api, api.conversationId, context);
 
@@ -178,7 +179,7 @@ const execute =
 
     if (!item) throw new Error('Only the primary agent can start a chat.');
 
-    const refused = await startRefusal(item, readWorkflow);
+    const refused = await startRefusal(item, readWorkflows);
 
     if (refused) throw new Error(refused);
 
@@ -230,7 +231,7 @@ const execute =
 export const createStartChatTools = (
   start: StartChat,
   startOn: StartChatOn,
-  readWorkflow: () => Promise<WorkflowConfig>,
+  readWorkflows: ReadWorkflows,
 ) => {
   const shared = {
     ...toolRegistration('start_chat'),
@@ -243,7 +244,7 @@ export const createStartChatTools = (
     description: LOCAL_DESCRIPTION,
     // Open, so a hand-off asked for just before the link went gets a clear refusal.
     parameters: obj({ prompt, workspace, model }, { open: true }),
-    execute: execute({ start, startOn: undefined, readWorkflow }),
+    execute: execute({ start, startOn: undefined, readWorkflows }),
   });
 
   const linked = defineTool({
@@ -269,7 +270,7 @@ export const createStartChatTools = (
       ),
       model,
     }),
-    execute: execute({ start, startOn, readWorkflow }),
+    execute: execute({ start, startOn, readWorkflows }),
   });
 
   return { local, linked };

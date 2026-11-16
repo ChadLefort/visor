@@ -213,6 +213,7 @@ const SECTION_LIST = [
     group: 'Work',
     title: 'Workflow stages',
     settings: [
+      { id: 'stages.workflows', label: 'Workflows' },
       { id: 'stages.file', label: 'Import or export a workflow file' },
       { id: 'stages.list', label: 'Stages' },
       { id: 'stages.stage', label: 'What the agent is told' },
@@ -271,6 +272,7 @@ const SECTION_LIST = [
       { id: 'jira.connection', label: 'Connection' },
       { id: 'jira.defaultBoard', label: 'Default board' },
       { id: 'jiraProjects', label: 'Project keys Visor links' },
+      { id: 'jiraWorkflows', label: "Each project key's workflow" },
       { id: 'jira.refresh', label: 'Refresh boards' },
       { id: 'jiraBoard', label: 'Workflow' },
       { id: 'jira.mappedBoard', label: 'Board to map' },

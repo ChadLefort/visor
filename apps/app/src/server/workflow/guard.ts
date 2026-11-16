@@ -50,7 +50,7 @@ import { readOwnedItem } from './documents';
 import { gitCommand, PUSH_GIT_OPTIONS } from './git-command';
 import { readOnlyRefusal, readsOnly } from './read-only-commands';
 import { invocations, parsed } from './shell-execution';
-import type { ReadWorkflow } from './transitions';
+import type { ReadWorkflows } from './transitions';
 
 const DEFAULT_PUSH = WORKFLOW_RESTRICTIONS.defaultPush;
 
@@ -359,7 +359,7 @@ const toolEffect = (call: ToolHookCall) => {
 const explained = (block: string, refused: string | undefined) =>
   refused ? `${block} ${refused}` : block;
 
-export const createGuardExtension = (readWorkflow: ReadWorkflow) =>
+export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
   defineExtension({
     name: 'durable.guard',
     hooks: [
@@ -389,7 +389,7 @@ export const createGuardExtension = (readWorkflow: ReadWorkflow) =>
 
           if (!keepsToWorktree(item)) return undefined;
 
-          const workflow = await readWorkflow();
+          const workflow = (await readWorkflows())(item.workflow);
 
           const forbidden =
             command &&

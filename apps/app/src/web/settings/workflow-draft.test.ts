@@ -1,10 +1,17 @@
 import { expect, it } from 'bun:test';
 
-import { DEFAULT_WORKFLOW, WorkflowConfigSchema } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  RESEARCH_ONLY_WORKFLOW,
+  WorkflowConfigSchema,
+} from '@visor/shared/workflow-config';
 
+import { settingsFixture } from './fixtures.test-utils';
 import {
   addStage,
+  addWorkflow,
   duplicateStage,
+  duplicateWorkflow,
   moveStage,
   newStageId,
   parseWorkflowDraft,
@@ -12,19 +19,22 @@ import {
   placeStages,
   readWorkflowFile,
   removeStage,
+  renameProblem,
   returnChoices,
   setReturn,
   setStageRule,
   type StageDraft,
   stageTags,
   tidyStages,
+  withWorkflows,
   workflowDraft,
   workflowFieldError,
   workflowFile,
+  workflowId,
   workflowProblem,
 } from './workflow-draft';
 
-const draft = () => workflowDraft(DEFAULT_WORKFLOW);
+const draft = () => workflowDraft({ workflow: DEFAULT_WORKFLOW });
 const ids = (stages: readonly StageDraft[]) => stages.map((stage) => stage.id);
 
 const back = (stages: readonly StageDraft[], id: string) =>
@@ -106,7 +116,9 @@ it('exports the form as a file Import reads back', () => {
 
   const read = readWorkflowFile(workflowFile(edited));
 
-  expect(read).toEqual({ workflow: WorkflowConfigSchema.parse(parseWorkflowDraft(edited).data) });
+  expect(read).toEqual({
+    workflow: WorkflowConfigSchema.parse(parseWorkflowDraft(edited).data?.workflow),
+  });
   expect('workflow' in read && read.workflow.stages[0]?.commands).toEqual([
     'bun run check',
     'bun test',
@@ -241,4 +253,159 @@ it('tags each stage with its rules, and the first that can change files with the
   expect(tags(changed, 2)).toEqual(['Off', 'Can skip']);
   expect(tags(changed, 3)).toEqual(['Worktree']);
   expect(tags(changed, 4)).toEqual(['2 checks']);
+});
+
+// The draft with a workflow of the owner's own beside the default, named Hotfix.
+const withHotfix = () => {
+  const added = addWorkflow(draft());
+
+  return {
+    ...draft(),
+    workflows: added.workflows.map((workflow) =>
+      workflow.id === added.id ? { ...workflow, id: 'hotfix', name: 'Hotfix' } : workflow,
+    ),
+  };
+};
+
+it('makes a workflow id from its name and a random part, never one taken', () => {
+  const parts = ['k3f9q2ab', 'm7x1z0cd'];
+
+  expect(workflowId('Café  Release: v2!', [], () => 'k3f9q2ab')).toBe('cafe-release-v2-k3f9q2ab');
+  expect(workflowId('Hotfix', ['hotfix-k3f9q2ab'], () => parts.shift() ?? '')).toBe(
+    'hotfix-m7x1z0cd',
+  );
+  // A name with no letters to start an id still gets one, and a long one fits the limit.
+  expect(workflowId('2025 ✨', [])).toMatch(/^workflow-[a-z0-9]{8}$/);
+  expect(workflowId('x'.repeat(60), [])).toHaveLength(40);
+  expect(workflowId('Hotfix', [])).not.toBe(workflowId('Hotfix', []));
+});
+
+const idShape = /^[a-z][a-z0-9-]{0,39}$/;
+
+it('adds a workflow with the default’s stages, and copies one under a free name', () => {
+  const first = addWorkflow(draft());
+  const second = addWorkflow({ ...draft(), workflows: first.workflows });
+
+  expect(first.workflows.map(({ name }) => name)).toEqual(['Research only', 'New workflow']);
+  expect(first.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
+  expect(second.workflows.at(-1)?.name).toBe('New workflow 2');
+  expect(second.id).toMatch(idShape);
+  expect(ids(first.workflows[1]?.stages ?? [])).toEqual(ids(draft().stages));
+
+  const copied = duplicateWorkflow(draft(), 0);
+
+  expect(copied.workflows[1]?.name).toBe('Research only copy');
+  expect(copied.id).toMatch(/^research-only-copy-[a-z0-9]{8}$/);
+  expect(duplicateWorkflow(draft(), undefined).workflows[0]?.name).toBe('Default copy');
+  expect(parseWorkflowDraft({ ...draft(), workflows: copied.workflows }).success).toBe(true);
+});
+
+it('never gives a new workflow the id of one removed, even under the same name', () => {
+  const made = addWorkflow(draft());
+  // Removed and saved, then made again under the same name.
+  const again = addWorkflow(draft());
+
+  expect(again.workflows.at(-1)?.name).toBe(made.workflows.at(-1)?.name);
+  expect(again.id).not.toBe(made.id);
+  expect(again.id).toMatch(idShape);
+});
+
+it('refuses a name another workflow or the default has, whichever comes first', () => {
+  const { workflows } = withHotfix();
+
+  // Research only is first, so the clash is found at Hotfix's place, not the one being renamed.
+  expect(renameProblem(workflows, 0, 'hotfix')).toBe('Another workflow has this name.');
+  expect(renameProblem(workflows, 1, 'DEFAULT')).toBe('Another workflow has this name.');
+  expect(renameProblem(workflows, 1, '  ')).toBe('Name the workflow.');
+  expect(renameProblem(workflows, 1, 'Hotfix')).toBeUndefined();
+  expect(renameProblem(workflows, 1, 'Urgent fix')).toBeUndefined();
+});
+
+it('names the workflow a problem is in, and marks its field', () => {
+  const hotfix = withHotfix();
+
+  const broken = {
+    ...hotfix,
+    workflows: hotfix.workflows.map((workflow) =>
+      workflow.id === 'hotfix'
+        ? {
+            ...workflow,
+            stages: workflow.stages.map((stage, index) =>
+              index === 0 ? { ...stage, skippable: true } : stage,
+            ),
+          }
+        : workflow,
+    ),
+  };
+
+  expect(workflowFieldError(broken, 'workflows[1].stages[0].skippable')).toStartWith(
+    'The first stage that runs plans the work',
+  );
+  expect(workflowFieldError(broken, 'stages[0].skippable')).toBeUndefined();
+  expect(workflowProblem(broken, draft())).toStartWith(
+    'Research "The first stage can leave it out" in Hotfix: The first stage',
+  );
+
+  const taken = {
+    ...hotfix,
+    workflows: hotfix.workflows.map((workflow) => ({ ...workflow, name: 'Hotfix' })),
+  };
+
+  expect(workflowFieldError(taken, 'workflows[1].name')).toBe('Another workflow has this name.');
+  expect(workflowProblem(taken, draft())).toBe('Hotfix name: Another workflow has this name.');
+});
+
+it('exports a workflow beside the default as a whole workflow, under the default’s rules', () => {
+  const edited = { ...draft(), moveTo: ['In Review'], draft: true };
+  const read = readWorkflowFile(workflowFile(edited, 0));
+
+  expect(read).toEqual({
+    workflow: {
+      stages: RESEARCH_ONLY_WORKFLOW.stages,
+      jira: { moveTo: ['In Review'] },
+      pullRequests: { draft: true },
+    },
+  });
+});
+
+const saving = (edited: ReturnType<typeof draft>) => {
+  const parsed = parseWorkflowDraft(edited);
+
+  if (!parsed.data) throw new Error(workflowProblem(edited, draft()));
+
+  return parsed.data;
+};
+
+it('leaves the workflows beside the default unset until they change, so the shipped ones follow', () => {
+  const settings = settingsFixture.settings;
+  const untouched = withWorkflows(settings, saving({ ...draft(), draft: true }));
+
+  expect(untouched).not.toHaveProperty('workflows');
+  expect(untouched.workflow.pullRequests.draft).toBe(true);
+  expect(withWorkflows(settings, saving(withHotfix())).workflows?.map(({ id }) => id)).toEqual([
+    'research-only',
+    'hotfix',
+  ]);
+  // Once the owner has their own, they stay theirs, even when they match the shipped ones again.
+  expect(
+    withWorkflows({ ...settings, workflows: [RESEARCH_ONLY_WORKFLOW] }, saving(draft())).workflows,
+  ).toEqual([RESEARCH_ONLY_WORKFLOW]);
+});
+
+it('sends a Jira key whose workflow is removed back to the default, and keeps the rest', () => {
+  const before = withWorkflows(settingsFixture.settings, saving(withHotfix()));
+  const settings = { ...before, jiraWorkflows: { TEST: 'hotfix', OPS: 'research-only' } };
+
+  // The draft without Hotfix, as Remove leaves it.
+  expect(withWorkflows(settings, saving(draft())).jiraWorkflows).toEqual({
+    OPS: 'research-only',
+  });
+  expect(withWorkflows(settings, saving({ ...draft(), workflows: [] }))).not.toHaveProperty(
+    'jiraWorkflows',
+  );
+  // Nothing removed leaves the setting as it was.
+  expect(withWorkflows(settings, saving(withHotfix())).jiraWorkflows).toBe(settings.jiraWorkflows);
+  expect(withWorkflows(settingsFixture.settings, saving(draft()))).not.toHaveProperty(
+    'jiraWorkflows',
+  );
 });

@@ -33,14 +33,14 @@ import {
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import { type ReadWorkflow, recordStageReport } from './transitions';
+import { type ReadWorkflows, recordStageReport } from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 /** A stage by its id, as long as the workflow lets one be. */
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
-export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
+export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
   defineTool({
     ...toolRegistration('stage_report'),
     description:
@@ -57,7 +57,7 @@ export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'stage_report', context);
 
-      const workflow = await readWorkflow();
+      const workflowOf = await readWorkflows();
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
@@ -76,7 +76,7 @@ export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
 
         if (reminder) return { reply: reminder, ends: false };
 
-        return recordStageReport(item, args, workflow);
+        return recordStageReport(item, args, workflowOf(item.workflow));
       }, context);
 
       return {
@@ -322,7 +322,7 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
 
 const prepareWorkspaceTool = (
   workspaces: () => Workspaces,
-  readWorkflow: ReadWorkflow,
+  readWorkflows: ReadWorkflows,
   executable?: string,
 ) =>
   defineTool({
@@ -347,7 +347,7 @@ const prepareWorkspaceTool = (
         throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
 
       const refusal = hasStages(item)
-        ? stageRefusal(item, 'prepareWorkspace', await readWorkflow())
+        ? stageRefusal(item, 'prepareWorkspace', (await readWorkflows())(item.workflow))
         : undefined;
 
       if (refusal) throw new Error(refusal);
@@ -438,11 +438,11 @@ export const createWorkspaceTools = (
   workspaces: () => Workspaces,
   readSettings: ReadSettings,
   projectFolders: () => Promise<string[]>,
-  readWorkflow: ReadWorkflow,
+  readWorkflows: ReadWorkflows,
   executable?: string,
 ) => [
   listServicesTool(workspaces),
-  prepareWorkspaceTool(workspaces, readWorkflow, executable),
+  prepareWorkspaceTool(workspaces, readWorkflows, executable),
   chooseProjectTool(readSettings, projectFolders),
 ];
 

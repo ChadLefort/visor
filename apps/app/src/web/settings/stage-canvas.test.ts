@@ -13,15 +13,9 @@ import {
   withoutLine,
 } from './stage-canvas';
 import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
-import {
-  addStage,
-  placeStages,
-  type StageDraft,
-  tidyStages,
-  workflowDraft,
-} from './workflow-draft';
+import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
 
-const stages = () => workflowDraft(DEFAULT_WORKFLOW).stages;
+const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
 const ids = (list: readonly StageDraft[] | undefined) => list?.map((stage) => stage.id);
 
 const back = (list: readonly StageDraft[] | undefined, id: string) =>

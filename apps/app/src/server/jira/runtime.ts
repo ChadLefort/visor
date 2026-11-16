@@ -14,6 +14,7 @@ import type { Config } from '@/server/runtime/config';
 import { ensureTask } from '@/server/runtime/harness';
 import { type ReadSettings } from '@/server/settings/repository';
 import { type Engine } from '@/server/workflow/engine';
+import { workflowStart } from '@/server/workflow/starting';
 
 const logger = getLogger(['visor', 'jira', 'runtime']);
 
@@ -36,9 +37,11 @@ export const createTicketAdmission =
 
     if (!owner) throw new WorkflowControlError('invalid-request', 'Sign in to start a ticket.');
 
+    const settings = await readSettings();
+
     // Only projects count: a key whose projects are all removed waits for another to be linked.
     const choices = ticketProjects(
-      await readSettings(),
+      settings,
       input.key,
       await projectFolders(harness, root, context),
     );
@@ -55,6 +58,8 @@ export const createTicketAdmission =
         kind: 'coding',
         sourceRepo: first,
         ...(choices.length > 1 ? { projectChoices: choices } : {}),
+        // Its Jira key's workflow, whatever the project it starts in follows.
+        ...workflowStart(settings, { jiraProjectKey: ticketProjectKey(input.key) }),
       },
       owner,
     );
