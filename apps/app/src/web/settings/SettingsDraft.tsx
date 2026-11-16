@@ -36,15 +36,16 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const { value, dirty, changedElsewhere, saving, saved, error, change, cancel, submit } = editor;
   const pending = usePendingSettings();
   const [editingTheme, setEditingTheme] = useState(false);
+  // A page that keeps its edit through moves within it, like opening another of its files.
+  const [keptInPage, setKeptInPage] = useState(false);
   // Leaving drops a theme being edited along with its page.
   const stopTheme = () => setEditingTheme(false);
   const unsaved = dirty || editingTheme;
 
   const navigation = useBlocker({
-    // An edit a page holds itself stays through a move within that page, like opening another file.
     shouldBlockFn: ({ current, next }) =>
       saving ||
-      (editingTheme && next.pathname !== current.pathname) ||
+      (editingTheme && !(keptInPage && next.pathname === current.pathname)) ||
       (dirty && !next.pathname.startsWith('/settings')),
     enableBeforeUnload: unsaved || saving,
     withResolver: true,
@@ -57,7 +58,10 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
     onChange: change,
     disabled: saving,
     local: editor.local,
-    onEditingChange: setEditingTheme,
+    onEditingChange: (editing, kept = false) => {
+      setEditingTheme(editing);
+      setKeptInPage(kept);
+    },
     snapshot,
     session,
     unsaved,

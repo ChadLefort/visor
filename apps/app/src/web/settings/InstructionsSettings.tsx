@@ -28,7 +28,7 @@ import './assets/instructions.css';
 
 // Unsaved text by file, kept while the page is open, so a look at another file or project loses
 // nothing and any of them holds the page.
-const useDrafts = (onEditingChange: (editing: boolean) => void) => {
+const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const pageGone = useEffectEvent(() => onEditingChange(false));
 
@@ -39,7 +39,7 @@ const useDrafts = (onEditingChange: (editing: boolean) => void) => {
     const next = Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
 
     setDrafts(next);
-    onEditingChange(Object.keys(next).length > 0);
+    onEditingChange(Object.keys(next).length > 0, true);
   };
 
   return { drafts, set };

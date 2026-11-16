@@ -9,7 +9,11 @@ import type { SettingsGroupProps } from './draft';
 export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
   /** A theme being edited lives outside the draft, so it counts as unsaved too. */
-  onEditingChange: (editing: boolean) => void;
+  /**
+   * `keptInPage` says the page keeps the edit through a move within it, like opening another of its
+   * files, so only leaving the page asks.
+   */
+  onEditingChange: (editing: boolean, keptInPage?: boolean) => void;
   snapshot: SettingsSnapshot;
   session: Session;
   unsaved: boolean;
