@@ -482,3 +482,69 @@ for (const [width, viewHeight] of [
     await expect(statuses(page).getByRole('button')).toHaveText(['In Review', 'Shipped']);
     await settingsScreenshot(page, `statuses-no-board-${width}`);
   });
+
+test('with Orchestrator on, the rail forks into two labelled lanes, and a lane stage says what it does', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1024, 768, { orchestrator: true });
+
+  const here = page.getByRole('list', { name: 'Do it here' });
+  const split = page.getByRole('list', { name: 'Split it' });
+
+  await expect(here.locator('.stage-list-name')).toHaveText(['Branch', 'Reproduce', 'Implement']);
+  await expect(split.locator('.stage-list-name')).toHaveText(['Split', 'Run', 'Combine']);
+  await expect(split.locator('.stage-list-number')).toHaveText(['2', '3', '4']);
+  await expect(
+    page.getByRole('list', { name: 'Then' }).locator('.stage-list-number').first(),
+  ).toHaveText('5');
+
+  // The split lane sits set in under the first stage, beside nothing.
+  const [first, lane] = await Promise.all([
+    stageItem(page, 'Research').boundingBox(),
+    stageItem(page, 'Split').boundingBox(),
+  ]);
+
+  expect((lane?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThan(8);
+  await settingsScreenshot(page, 'stages-fork-1024');
+
+  await stageItem(page, 'Run').click();
+  await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Run');
+  await expect(stageForm(page).getByRole('radio', { name: 'Starts runs' })).toBeChecked();
+  await expect(
+    stageForm(page).getByRole('button', { name: /A run hands back after/ }),
+  ).toContainText('Validate');
+  await expect(stageForm(page).getByRole('button', { name: 'Remove' })).toBeDisabled();
+});
+
+test('on a phone, the lanes and a lane stage’s choices fit, with room for a finger', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 390, 844, { orchestrator: true });
+  await expect(page.getByRole('list', { name: 'Split it' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  for (const item of await page.locator('.stage-list-fork .stage-list-item').all())
+    expect(await height(item)).toBeGreaterThanOrEqual(44);
+
+  await settingsScreenshot(page, 'stages-fork-phone');
+  await stageItem(page, 'Run').click();
+  await sheetSettled(page);
+
+  const sheet = page.getByRole('dialog', { name: 'Run' });
+
+  await expect(sheet.getByRole('radio', { name: 'Waits for Start' })).toBeAttached();
+
+  const choices = sheet.locator('.stage-form-kind :is(.segment, .select-trigger)');
+
+  for (const control of await choices.all())
+    expect(await height(control)).toBeGreaterThanOrEqual(44);
+
+  expect(
+    await sheet
+      .locator('.stage-form-kind')
+      .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+  ).toBe(true);
+  await settingsScreenshot(page, 'stage-kind-phone');
+});

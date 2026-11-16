@@ -33,7 +33,13 @@ import {
   type Ticket,
   type WorkflowContext,
 } from '@visor/shared/types';
-import { firstStage, type WorkflowChoice } from '@visor/shared/workflow-config';
+import {
+  firstStage,
+  splitStage,
+  stageOutline,
+  type WorkflowChoice,
+  type WorkflowOf,
+} from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -66,6 +72,7 @@ import {
   ARTIFACT_GUIDANCE,
   kickoffPrompt,
   type ReadWorkflows,
+  runKickoffPrompt,
   stageInstructions,
   workflowContext,
 } from './transitions';
@@ -88,6 +95,12 @@ type Admission = {
   workflow?: string;
   /** Every workflow the agent may move staged work to on the owner's word. */
   workflowChoices?: WorkflowChoice[];
+  /** The conversation that started it as one of its split's runs. */
+  runOf?: Ticket['runOf'];
+  /** A run's stages, set from the start: the part of its workflow it does for the split. */
+  plan?: string[];
+  /** The mode it starts in; unset is the owner's default. */
+  mode?: WorkflowMode;
   images?: ImageAttachment[];
   sendNote?: SendNote;
   workspaceMode?: Ticket['workspaceMode'];
@@ -122,8 +135,18 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
     : 'Edit directly in the working directory unless the owner asks for a worktree; then call `prepare_workspace` with a short branch name.';
 };
 
+const SPLIT_GUIDANCE =
+  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. Nothing starts until the owner presses Start.';
+
+// A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
+// and never one Visor started or a sandboxed one, which can't.
+const splitsHere = (
+  workflowOf: WorkflowOf,
+  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf'>,
+) => Boolean(splitStage(workflowOf())) && chat.origin !== 'agent' && !chat.sandboxed && !chat.runOf;
+
 // A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
-const chatInstructions = (mode: Ticket['workspaceMode'], plainFolder?: true) =>
+const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
   [
     'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
     whereToEdit(mode, plainFolder),
@@ -131,27 +154,32 @@ const chatInstructions = (mode: Ticket['workspaceMode'], plainFolder?: true) =>
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
     'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`. Use `link` with kind `url` or `container` for other URLs or Docker names; optional `title` labels them and `remove: true` removes them. Managed services and containers appear automatically. The owner sees these links beside the conversation.',
     ARTIFACT_GUIDANCE,
+    splits && SPLIT_GUIDANCE,
   ]
     .filter(Boolean)
     .join('\n');
 
 // A general chat is the bot: its own folder, and no repository work.
-const GENERAL_INSTRUCTIONS = [
-  "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own folder, not in the owner's repositories.",
-  'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
-  ARTIFACT_GUIDANCE,
-].join('\n');
+const generalInstructions = (splits: boolean) =>
+  [
+    "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own folder, not in the owner's repositories.",
+    'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
+    ARTIFACT_GUIDANCE,
+    splits && SPLIT_GUIDANCE,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
 // Staged items get theirs from their stage; chats know where they work from the start.
 // A general chat's scope; the day's voice chat starts with its tools loaded.
 const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
   origin === 'voice' ? scopes.voice : scopes.general;
 
-const admissionInstructions = (input: Admission) => {
-  if (isGeneralChat(input)) return { instructions: GENERAL_INSTRUCTIONS };
+const admissionInstructions = (input: Admission, splits: boolean) => {
+  if (isGeneralChat(input)) return { instructions: generalInstructions(splits) };
 
   return isChat(input)
-    ? { instructions: chatInstructions(input.workspaceMode, input.plainFolder) }
+    ? { instructions: chatInstructions(input.workspaceMode, splits, input.plainFolder) }
     : {};
 };
 
@@ -311,6 +339,8 @@ const admissionFields = ({
   workflow,
   projectChoices: _projectChoices,
   workflowChoices: _workflowChoices,
+  plan,
+  mode: _mode,
   images: _images,
   agent: _agent,
   sendNote: _sendNote,
@@ -325,6 +355,7 @@ const admissionFields = ({
     workspaceRuntime: fields.workspaceRuntime ?? ('host' as const),
     ...(sourceRepo ? { sourceRepo } : {}),
     ...(workflow ? { workflow } : {}),
+    ...(plan ? { stagePlan: [...plan], stageOutline: [...plan] } : {}),
     ...(planningSources ? { planningSources } : {}),
   };
 };
@@ -338,8 +369,9 @@ const createItem = async (
 ) => {
   const fields = admissionFields(input);
   const agent = await options.agentDefaults(input.agent);
-  const mode = await options.defaultMode();
+  const mode = input.mode ?? (await options.defaultMode());
   const general = isGeneralChat(input);
+  const splits = splitsHere(await options.workflows(), input);
 
   const cwd =
     (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
@@ -362,7 +394,7 @@ const createItem = async (
       thinkingLevel: agent.thinkingLevel,
       cwd,
       ...(general ? generalScope(options.scopes, input.origin) : options.scopes.work),
-      ...admissionInstructions(input),
+      ...admissionInstructions(input, splits),
     });
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
@@ -418,7 +450,7 @@ const admit = async (
       'Choose a project before starting a coding task.',
     );
 
-  const first = firstStage(workflow).id;
+  const first = input.plan?.[0] ?? firstStage(workflow).id;
   const id = await createItem(options, root, input, { principal: owner, stage: first }, link);
   const conversation = await harness.conversation(id, context);
 
@@ -440,7 +472,9 @@ const admit = async (
     await instruct(
       options,
       conversation,
-      kickoffPrompt({ ...input, kind }, workflow),
+      input.runOf && input.plan
+        ? runKickoffPrompt({ ...input, kind, runOf: input.runOf }, workflow, input.plan)
+        : kickoffPrompt({ ...input, kind }, workflow),
       `kickoff:${id}`,
       workflowContext(first, input),
       input.images,
@@ -711,7 +745,7 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
       cwd: folder,
-      instructions: chatInstructions('folder'),
+      instructions: chatInstructions('folder', splitsHere(workflowOf, item)),
       ...options.scopes.work,
     });
 
@@ -747,13 +781,19 @@ const continueAsChat = async (
     delete item.blocker;
     item.updatedAt = new Date().toISOString();
 
+    const splits = splitsHere(workflowOf, item);
+
     // Without a repository it's a general chat now, so it becomes the bot's.
     await configure(
       tx,
       conversation.id,
       isGeneralChat(item)
-        ? { instructions: GENERAL_INSTRUCTIONS, cwd: chatWorkspace, ...options.scopes.general }
-        : { instructions: chatInstructions(mode) },
+        ? {
+            instructions: generalInstructions(splits),
+            cwd: chatWorkspace,
+            ...options.scopes.general,
+          }
+        : { instructions: chatInstructions(mode, splits) },
     );
 
     return readTicket(tx, conversation.id, workflowOf);
@@ -781,6 +821,7 @@ const stageChat = async (
   // A chat that ran its stages before plans them again from the workflow it starts on now.
   delete item.stagePlan;
   delete item.stageOutline;
+  delete item.lane;
   // What the owner said in the chat came before the stages, as a Jira ticket's text does.
   delete item.ownerReplied;
 
@@ -853,6 +894,45 @@ const startStages = async (
   );
 
   return ticket;
+};
+
+/**
+ * A chat that splits its work takes on its workflow's split lane, from the stage that waits for the
+ * owner's Start, in its own conversation. Its proposal goes in once it has.
+ */
+const splitChat = async (options: EngineOptions, key: string, workflowId?: string) => {
+  const conversation = await conversationFor(options, key);
+  const workflowOf = await options.workflows();
+  const workflow = workflowOf(workflowId);
+  const split = splitStage(workflow);
+
+  if (!split)
+    throw new WorkflowControlError('unavailable', 'This workflow has no split stages to take.');
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (!isChat(item)) throw new WorkflowControlError('stale', 'This is no longer a chat.');
+
+    const general = isGeneralChat(item);
+
+    await stageChat(
+      tx,
+      conversation.id,
+      item,
+      { summary: item.summary, description: item.description, workflow: workflowId },
+      split.id,
+    );
+    item.lane = 'split';
+    item.stagePlan = stageOutline(workflow, split.id, 'split');
+    item.stageOutline = [...item.stagePlan];
+    await configure(tx, conversation.id, {
+      instructions: null,
+      ...(general ? options.scopes.work : {}),
+    });
+
+    return readTicket(tx, conversation.id, workflowOf);
+  }, options.context);
 };
 
 const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
@@ -958,6 +1038,7 @@ export const createEngine = (options: EngineOptions) => {
       continueAsChat(options, key, leave),
     startStages: (key: string, task: Parameters<typeof startStages>[2]) =>
       startStages(options, key, task),
+    splitChat: (key: string, workflow?: string) => splitChat(options, key, workflow),
     link: (key: string, links: ItemLinks) => link(options, key, links),
     rename: (key: string, title: string) => rename(options, key, title),
     codeComment: (key: string, change: CommentChange) => codeComment(options, key, change),

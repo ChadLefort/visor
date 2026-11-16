@@ -1,5 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  effectiveStages,
+  type WorkflowConfig,
+  type WorkflowStage,
+} from '@visor/shared/workflow-config';
 import { draftForm, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useEffectEvent } from 'react';
@@ -9,6 +13,7 @@ import { useSaveSettings } from './useSettings';
 import {
   type NamedWorkflowDraft,
   parseWorkflowDraft,
+  savingProblem,
   type StageDraft,
   stagesBase,
   stagesDraft,
@@ -31,7 +36,11 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
   const save = useSaveSettings();
 
   const form = useForm({
-    ...draftForm(workflowDraft(snapshot.settings), workflowProblem),
+    // What saves is checked too, with any split lane Orchestrator hides put back.
+    ...draftForm(
+      workflowDraft(snapshot.settings),
+      (draft, saved) => workflowProblem(draft, saved) ?? savingProblem(draft, snapshot.settings),
+    ),
     // An edit here lives outside the page's draft, so it counts as unsaved until saved or discarded.
     listeners: { onChange: ({ formApi }) => onEditingChange(edited(formApi)) },
     onSubmit: async ({ value: draft, formApi }) => {
@@ -58,6 +67,10 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
   // Saving writes every setting, so it waits while the page has other unsaved changes.
   const pageDraft = JSON.stringify(value) !== JSON.stringify(snapshot.settings);
 
+  // A filled workflow shows as a saved one does, with or without the split lane.
+  const shown = (stages: WorkflowStage[]) =>
+    stagesDraft(effectiveStages(stages, snapshot.settings));
+
   /**
    * Fills the workflow at `at` from a file or what Visor ships, which Save then keeps: the
    * default's stages and its rules, or only the stages of one beside it, which follows the
@@ -67,9 +80,9 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
     if (!workflow) {
       resetDraft(form);
     } else if (at !== undefined) {
-      form.setFieldValue(stagesBase(at), stagesDraft(workflow.stages));
+      form.setFieldValue(stagesBase(at), shown(workflow.stages));
     } else {
-      form.setFieldValue('stages', stagesDraft(workflow.stages));
+      form.setFieldValue('stages', shown(workflow.stages));
       form.setFieldValue('moveTo', [...workflow.jira.moveTo]);
       form.setFieldValue('draft', workflow.pullRequests.draft);
     }

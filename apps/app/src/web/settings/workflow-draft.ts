@@ -3,11 +3,14 @@ import {
   DEFAULT_WORKFLOW,
   DEFAULT_WORKFLOW_ID,
   DEFAULT_WORKFLOW_NAME,
+  effectiveStages,
   fallbackStageName,
   type NamedWorkflow,
   namedWorkflows,
   SHIPPED_WORKFLOWS,
   STAGE_ID_LIMIT,
+  type StageLane,
+  stageLanes,
   type WorkflowConfig,
   WorkflowConfigSchema,
   type WorkflowSettings,
@@ -15,6 +18,8 @@ import {
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
 import * as z from 'zod/mini';
+
+import { withHiddenLane } from './stage-lanes';
 
 /** A stage as the Settings form edits it, with its commands as lines of text. */
 export type StageDraft = Omit<WorkflowStage, 'commands'> & { commands: string };
@@ -50,14 +55,18 @@ const stageDraft = ({ commands, returnsTo, position, ...stage }: WorkflowStage):
 /** Stages as the form edits them. */
 export const stagesDraft = (stages: readonly WorkflowStage[]) => stages.map(stageDraft);
 
+/**
+ * The workflows as the form starts from them, with their stages as work follows them, so turning
+ * Orchestrator on or off doesn't count as an edit.
+ */
 export const workflowDraft = (settings: WorkflowSettings): WorkflowDraft => ({
-  stages: stagesDraft(settings.workflow.stages),
+  stages: stagesDraft(effectiveStages(settings.workflow.stages, settings)),
   moveTo: [...settings.workflow.jira.moveTo],
   draft: settings.workflow.pullRequests.draft,
   workflows: namedWorkflows(settings).map(({ id, name, stages }) => ({
     id,
     name,
-    stages: stagesDraft(stages),
+    stages: stagesDraft(effectiveStages(stages, settings)),
   })),
 });
 
@@ -104,36 +113,81 @@ export const parseWorkflowDraft = (draft: WorkflowDraft) =>
 
 const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
+// The Jira keys' workflows, without the keys whose workflow is removed: untouched when none is,
+// and unset once none are left.
+const keptJiraWorkflows = (
+  jiraWorkflows: SettingsValues['jiraWorkflows'],
+  removed: ReadonlySet<string>,
+): Pick<SettingsValues, 'jiraWorkflows'> => {
+  if (!jiraWorkflows) return {};
+
+  const keys = Object.entries(jiraWorkflows).filter(([, id]) => !removed.has(id));
+
+  if (keys.length === Object.keys(jiraWorkflows).length) return { jiraWorkflows };
+
+  return keys.length ? { jiraWorkflows: Object.fromEntries(keys) } : {};
+};
+
 /**
  * The settings with the draft's workflows in them. The ones beside the default stay unset, so a
  * profile keeps following the ones Visor ships, until the draft changes one of them or which there
- * are. A Jira key whose workflow the draft removed goes back to the default.
+ * are. A Jira key whose workflow the draft removed goes back to the default. A split lane
+ * Orchestrator off hides is put back, so turning it off and saving keeps the owner's lane.
  */
 export const withWorkflows = (
   settings: SettingsValues,
   saving: z.infer<typeof DraftSchema>,
 ): SettingsValues => {
   const { workflows: before, jiraWorkflows, ...rest } = settings;
-  const shown = WorkflowsSchema.safeParse(namedWorkflows(settings)).data;
+  const named = namedWorkflows(settings);
+
+  const shown = WorkflowsSchema.safeParse(
+    named.map((workflow) => ({
+      ...workflow,
+      stages: effectiveStages(workflow.stages, settings),
+    })),
+  ).data;
+
   const kept = before !== undefined || !same(saving.workflows, shown);
   const ids = new Set(saving.workflows.map((workflow) => workflow.id));
+  const removed = new Set(named.map((workflow) => workflow.id).filter((id) => !ids.has(id)));
 
-  const removed = new Set(
-    namedWorkflows(settings)
-      .map((workflow) => workflow.id)
-      .filter((id) => !ids.has(id)),
-  );
-
-  const keys = jiraWorkflows && Object.entries(jiraWorkflows).filter(([, id]) => !removed.has(id));
-  const dropped = keys !== undefined && keys.length !== Object.keys(jiraWorkflows ?? {}).length;
+  const workflows = saving.workflows.map((workflow) => ({
+    ...workflow,
+    stages: withHiddenLane(
+      workflow.stages,
+      named.find((other) => other.id === workflow.id)?.stages ?? [],
+      settings,
+    ),
+  }));
 
   return {
     ...rest,
-    workflow: saving.workflow,
-    ...(kept ? { workflows: saving.workflows } : {}),
-    ...(jiraWorkflows && !dropped ? { jiraWorkflows } : {}),
-    ...(dropped && keys.length ? { jiraWorkflows: Object.fromEntries(keys) } : {}),
+    workflow: {
+      ...saving.workflow,
+      stages: withHiddenLane(saving.workflow.stages, settings.workflow.stages, settings),
+    },
+    ...(kept ? { workflows } : {}),
+    ...keptJiraWorkflows(jiraWorkflows, removed),
   };
+};
+
+/**
+ * What's wrong with the workflows as they'd save, once a split lane Orchestrator off hides is put
+ * back, like a stage added under the same name as one of its own.
+ */
+export const savingProblem = (draft: WorkflowDraft, settings: SettingsValues) => {
+  const parsed = parseWorkflowDraft(draft);
+
+  if (!parsed.success || settings.orchestrator) return undefined;
+
+  const saving = withWorkflows(settings, parsed.data);
+
+  const issue =
+    WorkflowConfigSchema.safeParse(saving.workflow).error?.issues[0] ??
+    WorkflowsSchema.safeParse(saving.workflows ?? []).error?.issues[0];
+
+  return issue && `With the split lane Orchestrator hides put back: ${issue.message}`;
 };
 
 // A stage's settings as the form labels them.
@@ -149,6 +203,9 @@ const STAGE_FIELDS: Record<string, string> = {
   movesJira: '"Jira tickets can move here"',
   returnsTo: '"Can go back to"',
   position: 'place on the canvas',
+  kind: '"What this stage does"',
+  lane: 'place in the split lane',
+  handsBackAfter: '"A run hands back after"',
 };
 
 // The workflow's own settings as the form labels them, by their path.
@@ -369,7 +426,8 @@ export const duplicateStage = (stages: readonly StageDraft[], id: string) => {
   const at = stages.findIndex((stage) => stage.id === id);
   const original = stages[at];
 
-  if (!original) return { stages: [...stages], id };
+  // The split lane has one of each of its stages, so they aren't copied.
+  if (!original || original.lane) return { stages: [...stages], id };
 
   const name = freeName(`${original.name.trim()} copy`, stageNames(stages));
   // Without a place of its own, the canvas puts the copy beside the original, not on top of it.
@@ -385,49 +443,131 @@ export const duplicateStage = (stages: readonly StageDraft[], id: string) => {
   return { stages: stages.toSpliced(at + 1, 0, copy), id: copy.id };
 };
 
+// Somewhere a stage can go back to: one that changes files, or the one that starts runs, which
+// sends a part back to its run.
+const reachable = (stage: StageDraft) => !stage.readOnly || stage.kind === 'runs';
+
 // Every stage going back only to earlier ones that can change files, as the workflow allows.
 const keepReturns = (stages: readonly StageDraft[]) =>
   stages.map((stage, index) => {
-    const earlier = stages.slice(0, index).filter((other) => !other.readOnly);
+    const earlier = stages.slice(0, index).filter(reachable);
     const returnsTo = stage.returnsTo.filter((id) => earlier.some((other) => other.id === id));
 
     return returnsTo.length === stage.returnsTo.length ? stage : { ...stage, returnsTo };
   });
 
-/** Removes the stage, and from where other stages go back to. */
-export const removeStage = (stages: readonly StageDraft[], id: string) =>
-  stages
+/**
+ * Removes the stage, and from where other stages go back to and a run hands back after. The split
+ * lane's stages stay: turning its Split stage off is how a workflow stops splitting.
+ */
+export const removeStage = (stages: readonly StageDraft[], id: string) => {
+  if (stages.some((stage) => stage.id === id && stage.lane)) return [...stages];
+
+  return stages
     .filter((stage) => stage.id !== id)
-    .map((stage) =>
-      stage.returnsTo.includes(id)
-        ? { ...stage, returnsTo: stage.returnsTo.filter((target) => target !== id) }
-        : stage,
-    );
-
-/** Moves the stage `by` places, dropping where stages went back to that's no longer earlier. */
-export const moveStage = (stages: readonly StageDraft[], id: string, by: -1 | 1) => {
-  const from = stages.findIndex((stage) => stage.id === id);
-  const to = from + by;
-  const moving = stages[from];
-
-  if (!moving || to < 0 || to >= stages.length) return [...stages];
-
-  return keepReturns(stages.toSpliced(from, 1).toSpliced(to, 0, moving));
+    .map(({ handsBackAfter, ...stage }) => ({
+      ...stage,
+      returnsTo: stage.returnsTo.filter((target) => target !== id),
+      ...(handsBackAfter && handsBackAfter !== id ? { handsBackAfter } : {}),
+    }));
 };
 
 /**
- * Puts the stage directly after `after`, as drawing the canvas's next line to it does, dropping
- * where stages went back to that's no longer earlier.
+ * Whether moving the stage `by` places keeps it in its own lane: a split lane stage stops at the
+ * lane's ends.
  */
-export const placeAfter = (stages: readonly StageDraft[], id: string, after: string) => {
+export const canMove = (stages: readonly StageDraft[], id: string, by: -1 | 1) => {
+  const from = stages.findIndex((stage) => stage.id === id);
+  const next = stages[from + by];
+
+  return Boolean(stages[from]?.lane ? next?.lane : next);
+};
+
+// Where a stage moving `by` places from `from` goes once taken out: the next place, or for one
+// outside the split lane that would land in it, past the whole lane.
+const moveTarget = (stages: readonly StageDraft[], from: number, by: -1 | 1) => {
+  const into = from + by;
+
+  if (stages[from]?.lane || !stages[into]?.lane) return into;
+
+  const lane = stages.flatMap((stage, index) => (stage.lane && index !== from ? [index] : []));
+
+  // Taken out from before the lane, every lane stage sits a place earlier.
+  return by === 1 ? (lane.at(-1) ?? into) : (lane[0] ?? into);
+};
+
+/**
+ * Moves the stage `by` places, dropping where stages went back to that's no longer earlier. A
+ * split lane stage moves within the lane; another stage moves past the whole lane, never into it.
+ */
+export const moveStage = (stages: readonly StageDraft[], id: string, by: -1 | 1) => {
+  const from = stages.findIndex((stage) => stage.id === id);
+  const moving = stages[from];
+
+  if (!moving || !canMove(stages, id, by)) return [...stages];
+
+  const rest = stages.toSpliced(from, 1);
+
+  return keepReturns(rest.toSpliced(moveTarget(stages, from, by), 0, moving));
+};
+
+/**
+ * Whether the stage can go directly after `after`: a split lane stage only after another, and any
+ * other stage not inside the lane.
+ */
+export const canPlaceAfter = (stages: readonly StageDraft[], id: string, after: string) => {
   const moving = stages.find((stage) => stage.id === id);
   const rest = stages.filter((stage) => stage.id !== id);
   const at = rest.findIndex((stage) => stage.id === after);
 
-  if (!moving || at < 0) return [...stages];
+  if (!moving || at < 0) return false;
 
-  return keepReturns(rest.toSpliced(at + 1, 0, moving));
+  return moving.lane ? Boolean(rest[at]?.lane) : !(rest[at]?.lane && rest[at + 1]?.lane);
 };
+
+/**
+ * Puts the stage directly after `after`, as drawing the canvas's next line to it does, dropping
+ * where stages went back to that's no longer earlier. Nothing moves into or out of the split lane.
+ */
+export const placeAfter = (stages: readonly StageDraft[], id: string, after: string) => {
+  if (!canPlaceAfter(stages, id, after)) return [...stages];
+
+  const moving = stages.find((stage) => stage.id === id);
+  const rest = stages.filter((stage) => stage.id !== id);
+  const at = rest.findIndex((stage) => stage.id === after);
+
+  return moving ? keepReturns(rest.toSpliced(at + 1, 0, moving)) : [...stages];
+};
+
+/** What a split lane stage does; the work itself is none. Only one that starts runs hands back. */
+export const setStageKind = (stages: readonly StageDraft[], id: string, kind: StageDraft['kind']) =>
+  keepReturns(
+    stages.map((stage) => {
+      if (stage.id !== id) return stage;
+
+      const { kind: _kind, handsBackAfter, ...rest } = stage;
+
+      return {
+        ...rest,
+        ...(kind ? { kind } : {}),
+        ...(kind === 'runs' && handsBackAfter ? { handsBackAfter } : {}),
+      };
+    }),
+  );
+
+/** The stage a run hands back after, or none for the last stage the split lane stands in for. */
+export const setHandsBackAfter = (
+  stages: readonly StageDraft[],
+  id: string,
+  after: string | undefined,
+) =>
+  stages.map((stage) => {
+    if (stage.id !== id) return stage;
+
+    const { handsBackAfter: _after, ...rest } = stage;
+
+    return after ? { ...rest, handsBackAfter: after } : rest;
+  });
 
 /** The stage's rules: a read-only one stops being somewhere others can go back to. */
 export const setStageRule = (
@@ -439,7 +579,7 @@ export const setStageRule = (
 
 /** Earlier stages that can change files, which the stage at `index` may go back to. */
 export const returnChoices = (stages: readonly StageDraft[], index: number) =>
-  stages.slice(0, index).filter((stage) => !stage.readOnly);
+  stages.slice(0, index).filter(reachable);
 
 /**
  * Lets the stage go back to `target`, or stops it, in the order the stages run. Only an earlier
@@ -491,23 +631,50 @@ export const tidyStages = (stages: readonly StageDraft[]) =>
 
 export type StageTag = { label: string; kind?: 'worktree' };
 
+const KIND_TAGS = { split: 'Waits for Start', runs: 'Starts runs' } as const;
+
+// The rules a stage's tags show, in the order they show.
+const RULE_TAGS = [
+  ['readOnly', 'Read-only'],
+  ['skippable', 'Can skip'],
+  ['requiresPullRequest', 'Needs PR'],
+  ['movesJira', 'Jira'],
+] as const;
+
+/**
+ * Whether the stage is where the worktree is made: the first that can change files on the way
+ * through the fork its lane is on, or either way for a stage that runs both ways.
+ */
+export const makesWorktree = (stages: readonly StageDraft[], index: number) => {
+  const stage = stages[index];
+  const lanes = stageLanes(stages);
+  const ways: StageLane[] = lanes[index] ? [lanes[index]] : ['here', 'split'];
+
+  return ways.some(
+    (way) =>
+      stages.find((each, at) => (lanes[at] ?? way) === way && each.enabled && !each.readOnly) ===
+      stage,
+  );
+};
+
 /** The short tags the stage list shows for a stage's rules. */
 export const stageTags = (stages: readonly StageDraft[], index: number): StageTag[] => {
   const stage = stages[index];
 
   if (!stage) return [];
 
-  const worktree = stages.find((each) => each.enabled && !each.readOnly);
   const checks = lines(stage.commands).length;
 
+  const labels = [
+    stage.kind && KIND_TAGS[stage.kind],
+    !stage.enabled && 'Off',
+    ...RULE_TAGS.map(([rule, label]) => stage[rule] && label),
+    checks > 0 && (checks === 1 ? '1 check' : `${checks} checks`),
+  ];
+
   return [
-    ...(stage.enabled ? [] : [{ label: 'Off' }]),
-    ...(stage.readOnly ? [{ label: 'Read-only' }] : []),
-    ...(stage.skippable ? [{ label: 'Can skip' }] : []),
-    ...(stage.requiresPullRequest ? [{ label: 'Needs PR' }] : []),
-    ...(stage.movesJira ? [{ label: 'Jira' }] : []),
-    ...(checks ? [{ label: checks === 1 ? '1 check' : `${checks} checks` }] : []),
-    ...(worktree?.id === stage.id ? [{ label: 'Worktree', kind: 'worktree' as const }] : []),
+    ...labels.flatMap((label) => (label ? [{ label }] : [])),
+    ...(makesWorktree(stages, index) ? [{ label: 'Worktree', kind: 'worktree' as const }] : []),
   ];
 };
 

@@ -107,6 +107,7 @@
     "./needs-you-dismissals": "./src/needs-you-dismissals.ts",
     "./network": "./src/network.ts",
     "./notices": "./src/notices.ts",
+    "./orchestration": "./src/orchestration.ts",
     "./owned-json.node": "./src/owned-json.node.ts",
     "./pi-handoff": "./src/pi-handoff.ts",
     "./pins": "./src/pins.ts",

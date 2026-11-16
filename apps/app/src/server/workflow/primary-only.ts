@@ -15,6 +15,12 @@ export const PRIMARY_ONLY = {
     'Only the primary goes back to an earlier stage. End your turn and say in your answer which stage the work should go back to, and why.',
   choose_project:
     "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
+  propose_split:
+    'Only the primary splits the work. End your turn and say in your answer how it comes apart.',
+  message_run:
+    'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
+  stop_run:
+    'Only the primary stops its runs. End your turn and say in your answer which run to stop.',
   choose_workflow:
     'Only the primary chooses the workflow. End your turn and say in your answer which workflow the owner asked for.',
   prepare_workspace:

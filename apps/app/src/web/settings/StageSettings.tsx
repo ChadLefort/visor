@@ -31,7 +31,6 @@ import {
   shippedWorkflow,
   stageLabel,
   stagesBase,
-  stagesDraft,
   stagesOf,
   WORKFLOW_FILE_LIMIT,
   WORKFLOW_FILE_TOO_BIG,
@@ -70,14 +69,13 @@ const download = (text: string) => {
 type ResetProps = Pick<WorkflowFormState, 'fill'> & {
   at: WorkflowSlot;
   id: string;
-  setStages: SetStages;
   disabled: boolean;
   onReset: () => void;
 };
 
 // The default goes back to the workflow Visor ships, and a shipped one to its own stages. One the
 // owner made has nothing to go back to.
-const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, setStages, disabled, onReset }) => {
+const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, disabled, onReset }) => {
   const shipped = at === undefined ? undefined : shippedWorkflow(id);
 
   if (at !== undefined && !shipped) return null;
@@ -89,8 +87,8 @@ const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, setStages, disabled, onRe
       onPress={() => {
         onReset();
 
-        if (shipped) setStages(stagesDraft(shipped.stages));
-        else fill(DEFAULT_WORKFLOW);
+        // A workflow beside the default takes only the stages, under the default's rules.
+        fill(shipped ? { ...DEFAULT_WORKFLOW, stages: shipped.stages } : DEFAULT_WORKFLOW, at);
       }}
     >
       <RotateCcw size={16} aria-hidden="true" />
@@ -380,14 +378,7 @@ const Workflows: FC<WorkflowsProps> = (props) => {
           savedIds={namedWorkflows(snapshot.settings).map((workflow) => workflow.id)}
           disabled={disabled}
         />
-        <FileActions
-          form={form}
-          fill={fill}
-          at={at}
-          id={shown}
-          setStages={setShown}
-          disabled={disabled}
-        />
+        <FileActions form={form} fill={fill} at={at} id={shown} disabled={disabled} />
       </fieldset>
       <TabPanel key={shown} id={shown} className="stage-workflow-panel">
         <Pipeline

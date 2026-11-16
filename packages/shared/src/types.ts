@@ -235,6 +235,22 @@ export const TicketSchema = z.object({
   linkedFrom: z.optional(LinkedFromSchema),
   /** A chat this one started on another linked instance that's waiting on the owner there. */
   remoteWaiting: z.optional(RemoteWaitingSchema),
+  /** Its plan goes through its workflow's split lane: it started runs, or is about to. */
+  lane: z.optional(z.literal('split')),
+  /** The conversation that started it as one of the runs of its split. */
+  runOf: z.optional(z.object({ key: z.string(), summary: z.string() })),
+  /** Its runs that wait on the owner, which it stands in for wherever work that needs them shows. */
+  runsWaiting: z.optional(
+    z.array(
+      z.object({
+        key: z.string(),
+        summary: z.string(),
+        kind: LinkedWaitingSchema,
+        /** When it started this wait, so each new one notifies once. */
+        since: z.optional(z.string()),
+      }),
+    ),
+  ),
   /**
    * Its latest answer replies to something the owner said on the surface the chat talks to, like
    * Discord, and went out there or is on its way. Left out once a reply can't be delivered.
@@ -325,6 +341,8 @@ type OwnerWait = Status &
       | 'question'
       | 'linkedFrom'
       | 'remoteWaiting'
+      | 'runOf'
+      | 'runsWaiting'
       | 'origin'
       | 'repliedThere'
     >
@@ -336,6 +354,7 @@ type OwnerWait = Status &
  */
 export const waitsOnOwner = (item: OwnerWait) =>
   Boolean(item.remoteWaiting) ||
+  Boolean(item.runsWaiting?.length) ||
   item.unseenCompletion === true ||
   Boolean(item.question) ||
   needsOwnerDecision(item) ||
@@ -343,12 +362,14 @@ export const waitsOnOwner = (item: OwnerWait) =>
 
 /**
  * Whether it shows in Needs you. A chat another instance asked for answers to the chat that
- * asked, which is the one that needs the owner, with who's waiting. A reply that reached the
- * owner where they asked stays in the chat list instead, unless a chat it started elsewhere waits.
+ * asked, which is the one that needs the owner, with who's waiting, and a run answers to the
+ * conversation that started it the same way. A reply that reached the owner where they asked stays
+ * in the chat list instead, unless a chat or run it started waits.
  */
 export const needsOwner = (item: OwnerWait) =>
   !item.linkedFrom &&
-  (Boolean(item.remoteWaiting) || !repliedWhereAsked(item)) &&
+  !item.runOf &&
+  (Boolean(item.remoteWaiting) || Boolean(item.runsWaiting?.length) || !repliedWhereAsked(item)) &&
   waitsOnOwner(item);
 
 export const isIdleChat = (item: Kind & Status) => isChat(item) && item.status === 'waiting';

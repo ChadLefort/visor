@@ -6,6 +6,7 @@ import { CapabilitySettings } from './CapabilitySettings';
 import { EditorSettings } from './editor/EditorSettings';
 import { FolderSettings } from './FolderSettings';
 import { GeneralSettings } from './GeneralSettings';
+import { OrchestratorSettings } from './OrchestratorSettings';
 import { PortSettings } from './PortSettings';
 import type { SectionProps } from './sections';
 
@@ -24,6 +25,7 @@ export const AdvancedSettings: FC<SectionProps> = (props) => (
   <>
     <GeneralSettings {...props} />
     <PortSettings {...props} />
+    <OrchestratorSettings {...props} />
   </>
 );
 

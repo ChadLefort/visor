@@ -10,6 +10,7 @@ import { settingsFixture } from './fixtures.test-utils';
 import {
   addStage,
   addWorkflow,
+  canMove,
   duplicateStage,
   duplicateWorkflow,
   moveStage,
@@ -21,7 +22,10 @@ import {
   removeStage,
   renameProblem,
   returnChoices,
+  savingProblem,
+  setHandsBackAfter,
   setReturn,
+  setStageKind,
   setStageRule,
   type StageDraft,
   stageTags,
@@ -35,7 +39,7 @@ import {
 } from './workflow-draft';
 
 const draft = () => workflowDraft({ workflow: DEFAULT_WORKFLOW });
-const ids = (stages: readonly StageDraft[]) => stages.map((stage) => stage.id);
+const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);
 
 const back = (stages: readonly StageDraft[], id: string) =>
   stages.find((stage) => stage.id === id)?.returnsTo;
@@ -407,5 +411,134 @@ it('sends a Jira key whose workflow is removed back to the default, and keeps th
   expect(withWorkflows(settings, saving(withHotfix())).jiraWorkflows).toBe(settings.jiraWorkflows);
   expect(withWorkflows(settingsFixture.settings, saving(draft()))).not.toHaveProperty(
     'jiraWorkflows',
+  );
+});
+
+// The default's stages with Visor's split lane, as Settings shows them with Orchestrator on.
+const forked = () => workflowDraft({ workflow: DEFAULT_WORKFLOW, orchestrator: true });
+const named = (stages: readonly StageDraft[], id: string) => stages.find((s) => s.id === id);
+
+it('starts from the stages as work follows them, so Orchestrator alone is no edit', () => {
+  const on = forked();
+
+  expect(ids(on.stages).slice(3, 8)).toEqual(['implement', 'split', 'run', 'combine', 'validate']);
+  expect(ids(on.workflows[0]?.stages ?? [])).toEqual(['research', 'split', 'run', 'report']);
+  expect(workflowProblem(on, forked())).toBe('Change the workflow.');
+  expect(parseWorkflowDraft(on).success).toBe(true);
+});
+
+it('keeps the split lane together: its stages move only inside it, others past all of it', () => {
+  const { stages } = forked();
+
+  expect(ids(moveStage(stages, 'run', 1)).slice(4, 7)).toEqual(['split', 'combine', 'run']);
+  // A lane stage stops at the lane's ends.
+  expect(canMove(stages, 'split', -1)).toBe(false);
+  expect(canMove(stages, 'combine', 1)).toBe(false);
+  expect(ids(moveStage(stages, 'combine', 1))).toEqual(ids(stages));
+  // Implement moves later past the whole lane, and validate earlier past it, never into it.
+  expect(ids(moveStage(stages, 'implement', 1)).slice(3, 7)).toEqual([
+    'split',
+    'run',
+    'combine',
+    'implement',
+  ]);
+  expect(ids(moveStage(stages, 'validate', -1)).slice(3, 8)).toEqual([
+    'implement',
+    'validate',
+    'split',
+    'run',
+    'combine',
+  ]);
+  // Drawing the next line can't take a stage into the lane or one out of it.
+  expect(ids(placeAfter(stages, 'review', 'split'))).toEqual(ids(stages));
+  expect(ids(placeAfter(stages, 'combine', 'implement'))).toEqual(ids(stages));
+  expect(ids(placeAfter(stages, 'review', 'combine')).slice(6, 8)).toEqual(['combine', 'review']);
+  expect(ids(placeAfter(stages, 'split', 'run')).slice(4, 6)).toEqual(['run', 'split']);
+});
+
+it('keeps the split lane’s stages: none is removed or copied', () => {
+  const { stages } = forked();
+
+  expect(ids(removeStage(stages, 'run'))).toEqual(ids(stages));
+  expect(ids(duplicateStage(stages, 'split').stages)).toEqual(ids(stages));
+
+  // Removing the stage a run hands back after leaves it handing back by default.
+  const removed = removeStage(stages, 'validate');
+
+  expect(named(stages, 'run')?.handsBackAfter).toBe('validate');
+  expect(named(removed, 'run')).not.toHaveProperty('handsBackAfter');
+});
+
+it('changes what a lane stage does, and only one that starts runs hands back', () => {
+  const { stages } = forked();
+  const handing = setHandsBackAfter(stages, 'run', 'implement');
+
+  expect(named(handing, 'run')?.handsBackAfter).toBe('implement');
+  expect(named(setHandsBackAfter(handing, 'run', undefined), 'run')).not.toHaveProperty(
+    'handsBackAfter',
+  );
+
+  const work = setStageKind(handing, 'run', undefined);
+
+  expect(named(work, 'run')).not.toHaveProperty('kind');
+  expect(named(work, 'run')).not.toHaveProperty('handsBackAfter');
+  // A lane without its runs stage says so on the lane.
+  expect(workflowFieldError({ ...forked(), stages: work }, 'stages[4].lane')).toBe(
+    'The split lane needs a stage that waits for Start and one that starts runs.',
+  );
+
+  const twice = { ...forked(), stages: setStageKind(stages, 'combine', 'split') };
+
+  expect(workflowFieldError(twice, 'stages[6].kind')).toBe('Another stage already does this.');
+});
+
+it('tags what lane stages do, can go back to the read-only Run, and finds each lane’s worktree', () => {
+  const { stages } = forked();
+  const tags = (index: number) => stageTags(stages, index).map((tag) => tag.label);
+
+  expect(tags(4)).toEqual(['Waits for Start', 'Read-only']);
+  expect(tags(5)).toContain('Starts runs');
+  // Reproduce makes the worktree working here, Combine when split.
+  expect(tags(2)).toContain('Worktree');
+  expect(tags(6)).toContain('Worktree');
+  expect(ids(returnChoices(stages, 7))).toContain('run');
+  // A rule change keeps Validate's ways back to Run and Combine.
+  expect(back(setStageRule(stages, 'review', 'skippable', true), 'validate')).toEqual([
+    'implement',
+    'run',
+    'combine',
+  ]);
+});
+
+it('with Orchestrator on, an untouched workflow beside the default stays the shipped one', () => {
+  const settings = { ...settingsFixture.settings, orchestrator: true };
+  const edited = { ...forked(), draft: true };
+  const saved = withWorkflows(settings, saving(edited));
+
+  expect(saved).not.toHaveProperty('workflows');
+  // Saving writes what shows: Visor's lane becomes the default's own.
+  expect(ids(saved.workflow.stages)).toEqual(ids(forked().stages));
+});
+
+it('with Orchestrator off, saving keeps a split lane the owner has, and checks it as it saves', () => {
+  const lane = forked().stages.map(({ commands, ...stage }) => ({ ...stage, commands: [] }));
+  const settings = { ...settingsFixture.settings, workflow: { ...DEFAULT_WORKFLOW, stages: lane } };
+  const off = workflowDraft(settings);
+
+  expect(ids(off.stages)).toEqual(ids(DEFAULT_WORKFLOW.stages));
+
+  const saved = withWorkflows(settings, saving({ ...off, draft: true }));
+
+  expect(saved.workflow.stages).toEqual(lane);
+  expect(savingProblem({ ...off, draft: true }, settings)).toBeUndefined();
+
+  // A stage named as one of the hidden lane's is fine to see, but not to save beside it.
+  const clash = off.stages.map((stage) =>
+    stage.id === 'review' ? { ...stage, name: 'Run' } : stage,
+  );
+
+  expect(workflowProblem({ ...off, stages: clash }, off)).toBeUndefined();
+  expect(savingProblem({ ...off, stages: clash }, settings)).toBe(
+    'With the split lane Orchestrator hides put back: Another stage has this name.',
   );
 });

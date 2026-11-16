@@ -21,6 +21,7 @@ const openStages = async (
     height = 900,
     workflow = DEFAULT_WORKFLOW,
     theme = DEFAULT_APPEARANCE.theme,
+    orchestrator = false,
   } = {},
 ): Promise<Backend> => {
   const backend: Backend = { saved: [] };
@@ -28,7 +29,7 @@ const openStages = async (
 
   let snapshot: SettingsSnapshot = {
     ...settingsFixture,
-    settings: { ...settingsFixture.settings, workflow },
+    settings: { ...settingsFixture.settings, workflow, ...(orchestrator ? { orchestrator } : {}) },
     restartRequired: false,
   };
 
@@ -691,4 +692,107 @@ test.describe('on a phone', () => {
       .click();
     await expect(page.getByRole('dialog', { name: 'Validate' })).toBeVisible();
   });
+});
+
+test('with Orchestrator on, the rail forks after the first stage and rejoins at Validate', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await openStages(page, openFixture, { orchestrator: true });
+
+  await expect(canvas(page).locator('.stage-line-next')).toHaveCount(11);
+
+  const [research, branch, split, combine, validate] = await Promise.all(
+    ['research', 'branch', 'split', 'combine', 'validate'].map((id) => center(circle(page, id))),
+  );
+
+  // The lanes start a step after Research, the split lane below the stages it stands in for, and
+  // both come back to Validate's row.
+  expect(Math.round(branch.x)).toBe(Math.round(split.x));
+  expect(split.y - branch.y).toBeGreaterThan(120);
+  expect(Math.round(validate.y)).toBe(Math.round(research.y));
+  expect(validate.x).toBeGreaterThan(combine.x);
+  await expect(node(page, 'branch').locator('.stage-node-lane')).toHaveText('Do it here');
+  await expect(node(page, 'split').locator('.stage-node-lane')).toHaveText('Split it');
+  await expect(node(page, 'split').locator('.stage-node-circle')).toHaveText('2');
+  await expect(node(page, 'validate').locator('.stage-node-circle')).toHaveText('5');
+  await expect(node(page, 'run')).toHaveAccessibleName(/^3\. Run, Split it, Starts runs/);
+
+  // Every stage and the lane names fit in the canvas, clear of each other.
+  for (const id of ['research', 'implement', 'split', 'combine', 'babysit', ':add'])
+    expect(await insideCanvas(page, id)).toBe(true);
+
+  const [branchName, splitLabel] = await Promise.all([
+    node(page, 'branch').locator('.stage-node-tags, .stage-node-name').last().boundingBox(),
+    node(page, 'split').locator('.stage-node-lane').boundingBox(),
+  ]);
+
+  const branchBottom = (branchName?.y ?? 0) + (branchName?.height ?? 0);
+
+  expect((splitLabel?.y ?? 0) - branchBottom).toBeGreaterThan(0);
+
+  // Validate goes back to Run and Combine, down in the split lane.
+  await node(page, 'validate').click();
+  await expect(
+    canvas(page).getByRole('group', { name: 'Validate can go back to Run' }),
+  ).toBeVisible();
+  await settingsScreenshot(page, 'canvas-fork');
+
+  // Dragging a split lane stage moves it, not out of the lane, and Tidy up puts it back.
+  const start = await center(circle(page, 'run'));
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, start.y - 120, { steps: 4 });
+  await page.mouse.move(start.x + 80, start.y - 160, { steps: 4 });
+  await page.mouse.up();
+  await expect(formHeading(page)).toHaveText('Run');
+  await expect(node(page, 'run').locator('.stage-node-circle')).toHaveText('3');
+  await page.getByRole('button', { name: 'Save workflow' }).click();
+  await expect.poll(() => backend.saved.length).toBe(1);
+
+  const saved = backend.saved[0]?.workflow.stages ?? [];
+
+  expect(saved.filter((stage) => stage.lane).map((stage) => stage.id)).toEqual([
+    'split',
+    'run',
+    'combine',
+  ]);
+
+  await canvas(page).getByRole('button', { name: 'Tidy up' }).click();
+  await expect
+    .poll(async () => {
+      const [run, reproduce] = await Promise.all([
+        center(circle(page, 'run')),
+        center(circle(page, 'reproduce')),
+      ]);
+
+      return Math.round(run.y - reproduce.y);
+    })
+    .toBeGreaterThan(120);
+});
+
+test('with Orchestrator on, a next line can’t take a stage into the split lane', async ({
+  page,
+  openFixture,
+}) => {
+  await openStages(page, openFixture, { orchestrator: true });
+  await node(page, 'split').click();
+  await expect(formHeading(page)).toHaveText('Split');
+
+  const release = await drawLine(
+    page,
+    node(page, 'split').locator('.stage-node-next'),
+    circle(page, 'review'),
+  );
+
+  await expect(node(page, 'review').locator('.stage-node')).toHaveAttribute(
+    'data-landing',
+    'refused',
+  );
+  await release();
+  // Nothing moved: Review is still the stage after Validate, and the lane as it was.
+  await expect(circle(page, 'review')).toHaveText('6');
+  await expect(circle(page, 'split')).toHaveText('2');
+  await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });

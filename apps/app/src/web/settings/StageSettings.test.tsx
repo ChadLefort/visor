@@ -10,6 +10,7 @@ import {
   DEFAULT_WORKFLOW,
   type NamedWorkflow,
   RESEARCH_ONLY_WORKFLOW,
+  withSplitLane,
   type WorkflowConfig,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
@@ -758,4 +759,69 @@ it('says under the workflows when copies of the default grow too long to save to
     ),
   );
   expect(canSave()).toBe(false);
+});
+
+// A lane of the rail, by its label, as the stages' names in it.
+const lane = (label: string) =>
+  [...screen.getByRole('list', { name: label }).querySelectorAll('.stage-list-name')].map(
+    (each) => each.textContent,
+  );
+
+it('with Orchestrator on, forks the rail into Do it here and Split it, and nothing counts as edited', async () => {
+  const view = await open(DEFAULT_WORKFLOW, undefined, { orchestrator: true });
+
+  await waitFor(() => expect(lane('Split it')).toEqual(['Split', 'Run', 'Combine']));
+  expect(lane('Do it here')).toEqual(['Branch', 'Reproduce', 'Implement']);
+  expect(lane('Then')).toEqual(['Validate', 'Review', 'Publish', 'Babysit']);
+  expect(view.byText('.stage-list-item', '2Split').textContent).toContain('Waits for Start');
+  expect(button('Save workflow')).toBeUndefined();
+});
+
+it('edits what a split lane stage does and where its runs hand back, and keeps it in the lane', async () => {
+  const view = await open(DEFAULT_WORKFLOW, undefined, { orchestrator: true });
+
+  await view.clickText('.stage-list-item', '3Run');
+  await waitFor(() => expect(view.element(`${STAGE_FORM} h2`).textContent).toBe('Run'));
+
+  const form = within(view.element(STAGE_FORM));
+
+  expect(form.getByRole('radio', { name: 'Starts runs' })).toHaveProperty('checked', true);
+  expect(button('Remove', STAGE_FORM)?.disabled).toBe(true);
+  expect(button('Duplicate', STAGE_FORM)?.disabled).toBe(true);
+
+  await view.user.click(form.getByRole('button', { name: /A run hands back after/ }));
+  await view.user.click(await screen.findByRole('option', { name: 'Implement' }));
+  await press(view, 'Save workflow');
+  await waitFor(() => expect(view.saved).toHaveLength(1));
+  expect(view.saved[0]?.workflow.stages.find((stage) => stage.id === 'run')?.handsBackAfter).toBe(
+    'implement',
+  );
+
+  // Doing the work itself leaves the lane without runs, which it says on the lane's first stage.
+  await view.user.click(form.getByRole('radio', { name: 'The work itself' }));
+  await waitFor(() =>
+    expect(view.element('.settings-save .notice-error').textContent).toContain(
+      'The split lane needs a stage that waits for Start and one that starts runs.',
+    ),
+  );
+  expect(canSave()).toBe(false);
+});
+
+it('with Orchestrator off, saves the owner’s hidden split lane back where it was', async () => {
+  const lane = withSplitLane(DEFAULT_WORKFLOW.stages);
+  const view = await open({ ...DEFAULT_WORKFLOW, stages: lane });
+
+  expect(listed()).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.name));
+
+  await pickStage(view, 'Review');
+  await tell('Ask the `house-review` agent.');
+  await press(view, 'Save workflow');
+  await waitFor(() => expect(view.saved).toHaveLength(1));
+  expect(view.saved[0]?.workflow.stages.map((stage) => stage.id)).toEqual(
+    lane.map((stage) => stage.id),
+  );
+
+  const validate = view.saved[0]?.workflow.stages.find((stage) => stage.id === 'validate');
+
+  expect(validate?.returnsTo).toEqual(['implement', 'run', 'combine']);
 });

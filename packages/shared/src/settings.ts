@@ -90,6 +90,11 @@ export const SETTINGS = {
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
   /** The workflows beside the default; unset keeps the ones Visor ships. */
   workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
+  /**
+   * Lets a conversation split its work into runs and bring it back together. Off, every workflow
+   * runs without its split lane, and Settings doesn't show it.
+   */
+  orchestrator: { schema: z.optional(z.boolean()), restart: 'live' },
   host: {
     schema: TextSchema.check(
       z.maxLength(253),

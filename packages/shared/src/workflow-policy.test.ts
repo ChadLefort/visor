@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { DEFAULT_WORKFLOW, type WorkflowConfig, type WorkflowStage } from './workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  type WorkflowConfig,
+  workflowLookup,
+  type WorkflowStage,
+} from './workflow-config';
 import {
   jiraHandoff,
   jiraWaitRestriction,
@@ -89,4 +94,16 @@ test('Jira moves follow the stage’s rule, and wait for the first stage that al
   expect(jiraWaitRestriction(never)).toBe('Agents never change Jira.');
   expect(workflowRestrictions(never)).not.toContain('Only moving a Jira ticket');
   expect(workflowRestrictions(DEFAULT_WORKFLOW)).toContain('Only moving a Jira ticket');
+});
+
+test('work on the split lane hears it changes files in its own lane, not the one it left', () => {
+  const workflow = workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator: true })();
+  const split = { stage: 'split', status: 'running', lane: 'split' } as const;
+
+  expect(stageRefusal(split, 'prepareWorkspace', workflow)).toBe(
+    'The worktree is created when Combine begins.',
+  );
+  expect(stageRefusal({ ...split, lane: undefined }, 'prepareWorkspace', workflow)).toContain(
+    'Reproduce',
+  );
 });

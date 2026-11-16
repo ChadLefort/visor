@@ -1,0 +1,119 @@
+import { createHash } from 'node:crypto';
+
+import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
+
+import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { StoredItem } from '@/server/workflow/documents';
+
+/**
+ * A run as the conversation that started it keeps it: what the owner sees, whether it's a plain
+ * chat, its brief for a Start that has to try it again, its watcher's task, and the state its last
+ * report was for, so the same one never goes twice.
+ */
+export type StoredRun = Run & {
+  chat?: true;
+  brief?: string;
+  watcher?: string;
+  reported?: string;
+  /** Set once the agent heard its run started, so a retried Start leaves it be. */
+  started?: true;
+  /** When its current wait on the owner began. */
+  waitingSince?: string;
+};
+
+/**
+ * A conversation's split, on its own conversation: the lines waiting for the owner's Start, and the
+ * runs it started. `used` holds every line id it has had, so a later line never takes the key of a
+ * run it already started.
+ */
+export const SplitDoc = defineDoc<{
+  proposal?: { lines: SplitLine[] };
+  runs: StoredRun[];
+  used: string[];
+}>({
+  kind: 'durable.split',
+  version: 1,
+  ...LATEST_DOC_OPTIONS,
+  initial: () => ({ runs: [], used: [] }),
+});
+
+/** How a run's report shows in the conversation that started it, as a subagent's report does. */
+export const RUN_REPORT_ENTRY = 'durable.run-report';
+
+/** The run states that keep the stage that started runs from being reported. */
+const UNSETTLED_STATES: readonly Run['state'][] = ['working', 'waiting'];
+
+// Copies that hold none of a commit's own document objects, which can't be cloned. A model is the
+// only object either has inside it.
+const lineCopy = (line: SplitLine): SplitLine => ({
+  ...line,
+  ...(line.model ? { model: { ...line.model } } : {}),
+});
+
+/** A plain copy of a run, outside the commit it was read in. */
+export const runCopy = (run: StoredRun): StoredRun => ({
+  ...run,
+  ...(run.model ? { model: { ...run.model } } : {}),
+});
+
+/** A plain copy of a split, for what the owner sees. */
+export const publicSplit = (split: {
+  proposal?: { lines: SplitLine[] };
+  runs: StoredRun[];
+}): Split | undefined => {
+  if (!split.proposal && !split.runs.length) return undefined;
+
+  return {
+    ...(split.proposal ? { proposal: { lines: split.proposal.lines.map(lineCopy) } } : {}),
+    runs: split.runs.map(
+      ({
+        chat: _chat,
+        brief: _brief,
+        watcher: _watcher,
+        reported: _reported,
+        started: _started,
+        waitingSince: _waitingSince,
+        ...run
+      }) => runCopy(run),
+    ),
+  };
+};
+
+/**
+ * Notes the runs that wait on the owner on the conversation that started them, which stands in for
+ * them wherever work that needs the owner shows.
+ */
+export const noteRunsWaiting = (item: StoredItem, runs: readonly StoredRun[]) => {
+  const waiting = runs.filter((run) => run.state === 'waiting');
+
+  if (waiting.length)
+    item.runsWaiting = waiting.map((run) => ({
+      key: run.key,
+      summary: run.title,
+      kind: run.waiting ?? 'question',
+      ...(run.waitingSince ? { since: run.waitingSince } : {}),
+    }));
+  else delete item.runsWaiting;
+};
+
+/** The split's runs that keep the stage that started them going, by title. */
+export const unsettledRuns = async (tx: Tx, id: ConversationId) =>
+  (await tx.doc(SplitDoc, id)).runs.filter((run) => UNSETTLED_STATES.includes(run.state));
+
+/**
+ * The key a line's run has, the same on every Start, shaped like the keys the app makes so it
+ * opens where they do: `task-` for staged work and `chat-` for a chat.
+ */
+export const runKey = (orchestrator: string, line: string, chat: boolean) => {
+  const hash = createHash('sha256')
+    .update(JSON.stringify([orchestrator, line]))
+    .digest();
+
+  hash[6] = (hash.readUInt8(6) & 0x0f) | 0x40;
+  hash[8] = (hash.readUInt8(8) & 0x3f) | 0x80;
+
+  const id = hash.subarray(0, 16).toString('hex');
+
+  return `${chat ? 'chat' : 'task'}-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
+};

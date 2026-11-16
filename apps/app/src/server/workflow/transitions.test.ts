@@ -3,7 +3,9 @@ import { join } from 'node:path';
 
 import {
   DEFAULT_WORKFLOW,
+  RESEARCH_ONLY_WORKFLOW,
   type WorkflowConfig,
+  workflowLookup,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
 
@@ -572,4 +574,79 @@ test('going back follows the stage’s own rule, and keeps every other refusal',
   expect(
     refusal({ stage: 'implement', nextBranch: 'PROJ-1-b' }, DEFAULT_WORKFLOW, published),
   ).toBeUndefined();
+});
+
+// The workflows as work follows them with Orchestrator on or off.
+const lookup = (orchestrator: boolean) =>
+  workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator });
+
+test('a first report with split takes the split lane only when Orchestrator is on', () => {
+  const off = ticket('research');
+
+  report(off, lookup(false)(), { split: true });
+  expect(off.lane).toBeUndefined();
+  expect(off.stage).toBe('branch');
+
+  const on = ticket('research');
+  const result = report(on, lookup(true)(), { split: true, skipStages: ['reproduce'] });
+
+  expect(on.lane).toBe('split');
+  expect(on.stagePlan).toEqual([
+    'research',
+    'split',
+    'run',
+    'combine',
+    'validate',
+    'review',
+    'publish',
+    'babysit',
+  ]);
+  expect(on.stage).toBe('split');
+  expect(result.reply).toContain('propose_split');
+
+  // Without split it goes its own way, past the split lane.
+  const here = ticket('research');
+
+  report(here, lookup(true)());
+  expect(here.lane).toBeUndefined();
+  expect(here.stagePlan).not.toContain('split');
+});
+
+test('work with no repository splits only through a lane that changes no files', () => {
+  const general = (workflow?: string) => ticket('research', { kind: 'general', workflow });
+  const writable = general();
+
+  report(writable, lookup(true)(), { split: true });
+  expect(writable).toMatchObject({ status: 'completed' });
+  expect(writable.lane).toBeUndefined();
+
+  const research = general('research-only');
+
+  report(
+    research,
+    workflowLookup({
+      workflow: DEFAULT_WORKFLOW,
+      workflows: [RESEARCH_ONLY_WORKFLOW],
+      orchestrator: true,
+    })('research-only'),
+    { split: true },
+  );
+  expect(research).toMatchObject({ lane: 'split', stage: 'split', status: 'running' });
+  expect(research.stagePlan).toEqual(['research', 'split', 'run', 'report']);
+});
+
+test('the first stage hears it may split only when it can', () => {
+  const item = {
+    key: 'AP-1',
+    source: 'local',
+    kind: 'coding',
+    summary: 'Fix',
+    description: '',
+  } as const;
+
+  expect(kickoffPrompt(item, lookup(true)())).toContain('`split: true`');
+  expect(kickoffPrompt(item, lookup(false)())).not.toContain('`split: true`');
+  expect(kickoffPrompt({ ...item, sandboxed: true }, lookup(true)())).not.toContain(
+    '`split: true`',
+  );
 });

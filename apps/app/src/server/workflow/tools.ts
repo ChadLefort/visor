@@ -16,6 +16,7 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
 import { ticketProjects } from '@/server/jira/ticket-projects';
+import { splitWait } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';
 import { textOutput } from '@/server/tools/text-output';
 import type { Workspaces } from '@/server/workspaces/managed';
@@ -44,7 +45,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
   defineTool({
     ...toolRegistration('stage_report'),
     description:
-      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need, or set noChangeNeeded when the ticket needs no code change.',
+      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need, or set noChangeNeeded when the ticket needs no code change. Set split only when its instructions offer it.',
     parameters: obj({
       stage: stageId,
       outcome: StringEnum(['completed', 'blocked'] as const),
@@ -52,6 +53,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
       blockers: opt(arr(text(2000), { maxItems: 20 })),
       skipStages: opt(arr(stageId, { maxItems: STAGE_LIMIT })),
       noChangeNeeded: opt(bool()),
+      split: opt(bool()),
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
@@ -61,6 +63,11 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
+        const workflow = workflowOf(item.workflow);
+        const waits = await splitWait(tx, api.conversationId, item, workflow);
+
+        if (waits) return { reply: waits, ends: false };
+
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 
         if (working.length)
@@ -76,7 +83,7 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
 
         if (reminder) return { reply: reminder, ends: false };
 
-        return recordStageReport(item, args, workflowOf(item.workflow));
+        return recordStageReport(item, args, workflow);
       }, context);
 
       return {

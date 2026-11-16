@@ -87,6 +87,7 @@ import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
+import { createOrchestration } from '@/server/orchestration/runtime';
 import { createPiFork } from '@/server/pi-handoff/runtime';
 import { createPinContext } from '@/server/pins/context';
 import { createLinkedRecords } from '@/server/planning/linked-records';
@@ -258,6 +259,41 @@ type BackgroundDependencies = {
   calendarSources: CalendarSourcesReader;
 };
 
+// The chats Visor starts beyond the owner's: on a schedule, for and on other linked instances, and
+// as the runs of a split.
+const createStartedChats = (
+  { options, late, readSettings, modelState, local }: BackgroundDependencies,
+  agent: ReturnType<typeof createUnattendedAgent>,
+  readChatTurn: ReturnType<typeof createChatTurnReader>,
+  gate: ReturnType<typeof createAutomaticRunGate>,
+) => {
+  const scheduled = createScheduledChats(
+    {
+      late,
+      scripts: local.scripts,
+      readSettings,
+      modelState,
+      agent,
+      owner: options.owner,
+      now: options.now,
+    },
+    readChatTurn,
+    gate,
+  );
+
+  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
+
+  const orchestration = createOrchestration({
+    late,
+    modelState,
+    readSettings,
+    startChat: scheduled.startChat,
+    pollMs: options.runPollMs,
+  });
+
+  return { scheduled, linked, orchestration };
+};
+
 const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const { options, late, readSettings, modelState, local } = dependencies;
   const { config } = options;
@@ -286,16 +322,9 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     now: options.now ?? Date.now,
   });
 
-  const scheduled = createScheduledChats(
-    {
-      late,
-      scripts: local.scripts,
-      readSettings,
-      modelState,
-      agent,
-      owner: options.owner,
-      now: options.now,
-    },
+  const { scheduled, linked, orchestration } = createStartedChats(
+    dependencies,
+    agent,
     readChatTurn,
     gate,
   );
@@ -307,8 +336,6 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     engine: late.engine,
     store: late,
   });
-
-  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
 
   // The persona and memory files live beside the database, in the profile's own folder.
   const memory = {
@@ -349,6 +376,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     readChatTurn,
     discordReplyTask,
     ...linked,
+    orchestration,
     memory,
     instructions,
   };
@@ -833,6 +861,8 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,
     handOffs: core.handOffs,
+    /** The splits conversations propose, which the owner edits and starts, and their runs. */
+    split: core.orchestration.actions,
     instances: parts.instanceStatus,
     homepage: parts.homepage,
     speech: createSpeechActions(core.speech),

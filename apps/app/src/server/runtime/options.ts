@@ -46,6 +46,8 @@ export type ApplicationOptions = {
   signal?: AbortSignal;
   /** A stand-in for Visor's own CLI in tests. */
   workspaceExecutable?: string;
+  /** How long a split's run watchers wait between looks; tests shorten it. */
+  runPollMs?: number;
   /** What Visor's CLI offers; tests and the demo pass a fixture instead of asking it. */
   cliCapabilities?: CliCapabilitiesReader;
   /** Which visor Visor runs; tests and the demo pass a fixture instead of looking. */

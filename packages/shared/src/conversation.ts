@@ -9,6 +9,7 @@ import { MessageMentionsSchema } from './mentions';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import { ChosenModelsSchema, ModelPickerPreferencesSchema } from './models/model-preferences';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
+import { SplitSchema } from './orchestration';
 import { ShellCommandSchema } from './shell-command';
 import { StageAgentProgressSchema } from './stage-agents';
 import { ConversationTodosSchema } from './todos';
@@ -117,6 +118,8 @@ export const ConversationSnapshotSchema = z.object({
   artifacts: z.optional(z.array(ArtifactSummarySchema)),
   /** Messages Visor handed to other linked instances, for their cards. */
   handOffs: z.optional(z.array(HandOffSchema)),
+  /** Its split: the lines waiting for the owner's Start and the runs it started. */
+  split: z.optional(SplitSchema),
   agent: AgentStatusSchema,
   ticket: TicketSchema,
   messages: z.array(MessageSchema),

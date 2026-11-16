@@ -70,6 +70,26 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
+  propose_split: {
+    label: 'Propose a split',
+    icon: 'agent',
+    required: true,
+    deferred: true,
+  },
+  message_run: {
+    label: 'Message a run',
+    icon: 'agent',
+    required: true,
+    deferred: true,
+    scope: 'development',
+  },
+  stop_run: {
+    label: 'Stop a run',
+    icon: 'agent',
+    required: true,
+    deferred: true,
+    scope: 'development',
+  },
   choose_workflow: {
     label: 'Choose workflow',
     icon: 'flag',

@@ -26,6 +26,7 @@ import {
 
 import { ownerQuestion } from '@/server/chats/turn';
 import { readableProviderError } from '@/server/models/provider-error';
+import { SplitDoc } from '@/server/orchestration/documents';
 import type { ConversationReuse } from '@/server/runtime/commits';
 import { snapshotMessages, TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
@@ -45,9 +46,12 @@ const namedStages = (ids: readonly string[], workflow: WorkflowConfig): TicketSt
 export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
   const kind = TICKET_KINDS[item.kind].stages;
 
+  // Work on the split lane runs through every stage of it, whatever its kind.
   const ids =
-    kind === 'all'
-      ? (item.stageOutline ?? item.stagePlan ?? stageOutline(workflow, item.stage))
+    kind === 'all' || item.lane
+      ? (item.stageOutline ??
+        item.stagePlan ??
+        stageOutline(workflow, item.stage, item.lane ?? 'here'))
       : kind === 'first'
         ? [item.stage]
         : [];
@@ -104,15 +108,37 @@ const readQuestion = async (tx: Tx, id: ConversationId) => {
   return ownerQuestion(snapshotMessages(items));
 };
 
+// Work that split keeps working while a run does, and waits on the owner while its proposal does.
+const splitState = async (
+  tx: Tx,
+  id: ConversationId,
+  item: StoredItem,
+): Promise<{ runsWork: boolean; proposal?: string }> => {
+  if (!item.lane) return { runsWork: false };
+
+  const split = await tx.doc(SplitDoc, id);
+
+  return {
+    runsWork: split.runs.some((run) => run.state === 'working'),
+    ...(split.proposal
+      ? {
+          proposal: `Proposed a split into ${split.proposal.lines.length} part${split.proposal.lines.length === 1 ? '' : 's'}, waiting for you to start it.`,
+        }
+      : {}),
+  };
+};
+
 const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   const ticket = publicTicket(item, id);
 
   if (!ticket) return undefined;
 
   const idle = await isIdle(tx, id, hasStages(ticket));
+  const split = await splitState(tx, id, item);
 
-  // A running item whose agent went quiet without reporting is waiting on the owner.
-  if (ticket.status === 'running' && idle) ticket.status = 'waiting';
+  // A running item whose agent went quiet without reporting is waiting on the owner, unless runs
+  // it started are still at work.
+  if (ticket.status === 'running' && idle && !split.runsWork) ticket.status = 'waiting';
 
   const {
     items: [run],
@@ -131,7 +157,7 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
 
   if (!idle || outcome.status !== 'completed') return ticket;
 
-  const question = await readQuestion(tx, id);
+  const question = (await readQuestion(tx, id)) ?? split.proposal;
   const asked = question ? { ...ticket, question } : ticket;
 
   return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;

@@ -19,6 +19,7 @@ import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/docume
 import { readTicket } from '@/server/conversations/tickets';
 import { readAgentStatus } from '@/server/models/agent';
 import type { ProviderUsageSelection } from '@/server/models/usage/provider-usage';
+import { publicSplit, SplitDoc } from '@/server/orchestration/documents';
 import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '@/server/workflow/documents';
 import { AgentsDoc, agentStatus } from '@/server/workflow/subagents/documents';
 
@@ -154,6 +155,7 @@ export const readSnapshot = async (
   const live = await tx.doc(LiveDoc, id);
   const inbox = await tx.doc(InboxDoc, id);
   const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
+  const split = publicSplit(await tx.doc(SplitDoc, id));
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
@@ -169,6 +171,7 @@ export const readSnapshot = async (
       versions: [...item.versions],
     })),
     handOffs: visibleHandOffs((await tx.doc(HandOffsDoc, id)).items),
+    ...(split ? { split } : {}),
     agent: await readAgentStatus(tx, id, models, contextTokens, providerUsage),
     ticket,
     ...(await readTranscript(tx, id)),

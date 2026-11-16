@@ -154,7 +154,9 @@ export const createNoticeWatch = () => {
 
     // A chat another instance asked for answers to the chat that asked, which says so there.
     const replies = looks.flatMap(({ chat, news }) =>
-      !news || quiet.has(chat.key) || isArchived(chat) || chat.linkedFrom ? [] : [chatNotice(chat)],
+      !news || quiet.has(chat.key) || isArchived(chat) || chat.linkedFrom || chat.runOf
+        ? []
+        : [chatNotice(chat)],
     );
 
     chats.clear();

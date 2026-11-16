@@ -135,11 +135,13 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
   for (const key of Object.keys(board)) {
     const chat = await item(key);
 
-    // One whose chat on another instance waits on the owner keeps that question in Needs you.
+    // One whose chat on another instance waits on the owner keeps that question in Needs you, and a
+    // run stays while the conversation that started it does.
     if (
       !chat ||
       !isChat(chat) ||
       chat.remoteWaiting ||
+      (chat.runOf && board[chat.runOf.key]) ||
       kept(chat) ||
       !expired(chat) ||
       !(await settled(key))

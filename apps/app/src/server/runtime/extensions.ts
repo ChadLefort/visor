@@ -60,6 +60,7 @@ import {
   createAvailabilityWatch,
   type ModelAvailabilityStore,
 } from '@/server/models/model-availability';
+import { type Orchestration } from '@/server/orchestration/runtime';
 import { type PlanningContext } from '@/server/planning/context';
 import { createOwnerPlanningExtension, type OwnerPlanning } from '@/server/planning/owner-tools';
 import { createPlanningExtension } from '@/server/planning/tools';
@@ -139,6 +140,8 @@ type ExtensionDependencies = {
   /** The linked instances and models agents can name. */
   targets: Targets;
   linkedReportTask: LinkedReportTask;
+  /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
+  orchestration: Pick<Orchestration, 'tools' | 'runReportTask'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -186,8 +189,14 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
         dependencies.workspaceExecutable,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
+      ...dependencies.orchestration.tools,
     ],
-    tasks: [dependencies.jiraWatcher, ...subagentTasks, dependencies.linkedReportTask],
+    tasks: [
+      dependencies.jiraWatcher,
+      ...subagentTasks,
+      dependencies.linkedReportTask,
+      dependencies.orchestration.runReportTask,
+    ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
     hooks: [suggestRepliesHook, repeatedBlocksHook],
   });
@@ -262,6 +271,23 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
 };
 
 // The extensions with one tool swapped for another of the same name.
+// Without Orchestrator, nothing offers to split work or keep track of runs.
+const ORCHESTRATION_TOOLS = new Set<string>([
+  TOOL_NAMES.propose_split,
+  TOOL_NAMES.message_run,
+  TOOL_NAMES.stop_run,
+]);
+
+const withoutOrchestration = (extensions: readonly Extension[]) =>
+  extensions.map((extension) =>
+    extension.tools?.some((tool) => ORCHESTRATION_TOOLS.has(tool.name))
+      ? {
+          ...extension,
+          tools: extension.tools.filter((tool) => !ORCHESTRATION_TOOLS.has(tool.name)),
+        }
+      : extension,
+  );
+
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
     extension.tools?.some((item) => item.name === tool.name)
@@ -305,18 +331,22 @@ export const createToolRegistry = async (
 
   // MCP tools live in their own extension, installed again as servers connect or Settings change.
   let disabledTools = (await readSettings()).disabledTools;
+  let orchestrator = (await readSettings()).orchestrator === true;
   // Whether this instance is linked to another, so start_chat can hand chats to it.
   let linked = false;
 
-  const install = () =>
+  const install = () => {
+    const offered = linked ? withTool(extensions, startChat.linked) : extensions;
+
     installExtensions(
       registry,
       [
-        ...(linked ? withTool(extensions, startChat.linked) : extensions),
+        ...(orchestrator ? offered : withoutOrchestration(offered)),
         mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode)),
       ],
       disabledTools,
     );
+  };
 
   install();
   void mcp.sync((await readSettings()).disabledMcpServers);
@@ -325,8 +355,11 @@ export const createToolRegistry = async (
     ...services,
     registry,
     extensions,
-    applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
+    applySettings: (
+      settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers' | 'orchestrator'>,
+    ) => {
       disabledTools = settings.disabledTools;
+      orchestrator = settings.orchestrator === true;
       install();
       void mcp.sync(settings.disabledMcpServers);
     },

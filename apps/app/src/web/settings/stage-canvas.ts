@@ -1,3 +1,4 @@
+import { stageLanes } from '@visor/shared/workflow-config';
 import {
   type Connection,
   type Edge,
@@ -8,8 +9,10 @@ import {
   type XYPosition,
 } from '@xyflow/react';
 
+import { stageFork, stageSteps } from './stage-lanes';
 import { ADD_NODE } from './stage-places';
 import {
+  canPlaceAfter,
   placeAfter,
   returnChoices,
   setReturn,
@@ -39,6 +42,8 @@ export type StageNodeData = {
   off: boolean;
   /** Whether any earlier stage can change files, so it has somewhere to go back to. */
   canGoBack: boolean;
+  /** The name of the way through the fork this stage starts, shown over it. */
+  lane?: string;
 };
 
 export type StageNodeType = Node<StageNodeData, 'stage'>;
@@ -57,51 +62,76 @@ type NodeOptions = {
   onAdd: () => void;
 };
 
+// What the two ways through a split lane's fork are called.
+const LANE_NAMES = { here: 'Do it here', split: 'Split it' } as const;
+
+// The lane each stage is in, by name, and the first stage of each lane, which shows it.
+const laneNames = (stages: readonly StageDraft[]) => {
+  const lanes = stageLanes(stages);
+
+  return lanes.map((lane, index) => ({
+    name: lane && LANE_NAMES[lane],
+    starts: lane !== undefined && lanes[index - 1] !== lane,
+  }));
+};
+
 /** A node for each stage in order, with its number, name and tags, then the Add stage circle. */
 export const canvasNodes = (
   stages: readonly StageDraft[],
   picked: string | undefined,
   { places, editable, onAdd }: NodeOptions,
-): CanvasNode[] => [
-  ...stages.map((stage, index): StageNodeType => {
-    const label = stageLabel(stage);
-    const tags = stageTags(stages, index);
+): CanvasNode[] => {
+  const steps = stageSteps(stages);
+  const lanes = laneNames(stages);
 
-    return {
-      id: stage.id,
-      type: 'stage',
-      position: places.get(stage.id) ?? { x: 0, y: 0 },
-      selected: stage.id === picked,
-      draggable: editable,
-      connectable: editable,
+  return [
+    ...stages.map((stage, index): StageNodeType => {
+      const label = stageLabel(stage);
+      const tags = stageTags(stages, index);
+      const number = steps[index] ?? index + 1;
+      const lane = lanes[index];
+
+      return {
+        id: stage.id,
+        type: 'stage',
+        position: places.get(stage.id) ?? { x: 0, y: 0 },
+        selected: stage.id === picked,
+        draggable: editable,
+        connectable: editable,
+        deletable: false,
+        ariaRole: 'button',
+        ariaLabel: [
+          `${number}. ${label}`,
+          ...(lane?.name ? [lane.name] : []),
+          ...tags.map((tag) => tag.label),
+        ].join(', '),
+        domAttributes: { ...VIM_ROW, 'aria-current': stage.id === picked ? 'true' : undefined },
+        data: {
+          label,
+          number,
+          tags,
+          off: !stage.enabled,
+          canGoBack: returnChoices(stages, index).length > 0,
+          ...(lane?.starts && lane.name ? { lane: lane.name } : {}),
+        },
+      };
+    }),
+    {
+      id: ADD_NODE,
+      type: 'add',
+      position: places.get(ADD_NODE) ?? { x: 0, y: 0 },
+      draggable: false,
+      selectable: false,
+      connectable: false,
       deletable: false,
-      ariaRole: 'button',
-      ariaLabel: [`${index + 1}. ${label}`, ...tags.map((tag) => tag.label)].join(', '),
-      domAttributes: { ...VIM_ROW, 'aria-current': stage.id === picked ? 'true' : undefined },
-      data: {
-        label,
-        number: index + 1,
-        tags,
-        off: !stage.enabled,
-        canGoBack: returnChoices(stages, index).length > 0,
-      },
-    };
-  }),
-  {
-    id: ADD_NODE,
-    type: 'add',
-    position: places.get(ADD_NODE) ?? { x: 0, y: 0 },
-    draggable: false,
-    selectable: false,
-    connectable: false,
-    deletable: false,
-    focusable: false,
-    className: 'nodrag nopan',
-    // React Flow lets presses through only to nodes it can pick or drag; this one's a button.
-    style: { pointerEvents: 'all' },
-    data: { onAdd, disabled: !editable },
-  },
-];
+      focusable: false,
+      className: 'nodrag nopan',
+      // React Flow lets presses through only to nodes it can pick or drag; this one's a button.
+      style: { pointerEvents: 'all' },
+      data: { onAdd, disabled: !editable },
+    },
+  ];
+};
 
 export type LineKind = 'next' | 'skip' | 'back';
 
@@ -123,12 +153,42 @@ const line = (kind: LineKind, from: StageDraft, to: StageDraft, lift: number): C
   data: { kind, lift },
 });
 
-// The main line from each stage to the next one in order.
-const nextLines = (stages: readonly StageDraft[]) =>
-  stages.flatMap((stage, index) => {
-    const next = stages[index + 1];
+const pairs = (indexes: readonly (number | undefined)[]) =>
+  indexes.flatMap((from, at) => {
+    const to = indexes[at + 1];
 
-    return next
+    return from === undefined || to === undefined ? [] : [[from, to] as const];
+  });
+
+/**
+ * Which stage follows which, by their places in the workflow: each the next in order, or with a
+ * split lane, the first stage on into both lanes, each lane in order, and both into the stage
+ * they rejoin at.
+ */
+export const stageLinks = (stages: readonly StageDraft[]) => {
+  const fork = stageFork(stages);
+
+  if (!fork) return pairs(stages.map((_, index) => index));
+
+  const { first, here, split, rejoin } = fork;
+  const end = (split.at(-1) ?? first) + 1;
+  const after = stages.map((_, index) => index).slice(end);
+
+  return [
+    ...pairs(stages.slice(0, first + 1).map((_, index) => index)),
+    ...pairs([first, ...here, rejoin]),
+    ...pairs([first, ...split, rejoin]),
+    ...pairs(after),
+  ];
+};
+
+// The main line from each stage to the one that follows it.
+const nextLines = (stages: readonly StageDraft[]) =>
+  stageLinks(stages).flatMap(([from, to]) => {
+    const stage = stages[from];
+    const next = stages[to];
+
+    return stage && next
       ? [
           {
             ...line('next', stage, next, 0),
@@ -139,10 +199,12 @@ const nextLines = (stages: readonly StageDraft[]) =>
   });
 
 // An arc over each stage the first stage can leave out, from the stage before it to the one after.
-const skipLines = (stages: readonly StageDraft[]) =>
-  stages.flatMap((stage, index) => {
-    const before = stages[index - 1];
-    const after = stages[index + 1];
+const skipLines = (stages: readonly StageDraft[]) => {
+  const links = stageLinks(stages);
+
+  return stages.flatMap((stage, index) => {
+    const before = stages[links.find(([, to]) => to === index)?.[0] ?? -1];
+    const after = stages[links.find(([from]) => from === index)?.[1] ?? -1];
 
     if (!stage.skippable || !stage.enabled || !before || !after) return [];
 
@@ -154,6 +216,7 @@ const skipLines = (stages: readonly StageDraft[]) =>
       },
     ];
   });
+};
 
 // Arcs from the picked stage back to each stage it can go back to, the further back the higher.
 const backLines = (
@@ -249,6 +312,27 @@ export const readNodeChanges = (changes: readonly NodeChange<CanvasNode>[]) => {
 
 type Drawn = Pick<Connection, 'source' | 'target'> & { sourceHandle?: string | null };
 
+// From the next handle, the stage it lands on moves to straight after, unless it's there already
+// or that would take it into or out of the split lane.
+const placedNext = (stages: readonly StageDraft[], from: number, target: string) => {
+  const source = stages[from]?.id;
+
+  return !source || stages[from + 1]?.id === target || !canPlaceAfter(stages, target, source)
+    ? undefined
+    : placeAfter(stages, target, source);
+};
+
+// From the back handle, an earlier stage that can change files becomes one it can go back to.
+const wentBack = (stages: readonly StageDraft[], from: number, target: string) => {
+  const stage = stages[from];
+
+  if (!stage || stage.returnsTo.includes(target)) return undefined;
+
+  return returnChoices(stages, from).some((choice) => choice.id === target)
+    ? setReturn(stages, stage.id, target, true)
+    : undefined;
+};
+
 /**
  * The stages once a connection the owner drew is made, or nothing when it isn't allowed. From the
  * next handle, the stage it lands on moves to straight after; there's one next stage, never a
@@ -260,18 +344,13 @@ export const connectedStages = (
   { source, sourceHandle, target }: Drawn,
 ): StageDraft[] | undefined => {
   const from = stages.findIndex((stage) => stage.id === source);
-  const stage = stages[from];
 
-  if (!stage || source === target || !stages.some((each) => each.id === target)) return undefined;
+  if (from === -1 || source === target || !stages.some((each) => each.id === target))
+    return undefined;
 
-  if (sourceHandle === HANDLE.next)
-    return stages[from + 1]?.id === target ? undefined : placeAfter(stages, target, source);
+  if (sourceHandle === HANDLE.next) return placedNext(stages, from, target);
 
-  if (sourceHandle !== HANDLE.back || stage.returnsTo.includes(target)) return undefined;
-
-  return returnChoices(stages, from).some((choice) => choice.id === target)
-    ? setReturn(stages, source, target, true)
-    : undefined;
+  return sourceHandle === HANDLE.back ? wentBack(stages, from, target) : undefined;
 };
 
 /** The stages without a line the owner removed, which only a way back can be. */

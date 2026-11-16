@@ -16,8 +16,12 @@ import {
 import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { stageSteps } from './stage-lanes';
+import { StageKindFields } from './StageKindFields';
 import {
+  canMove,
   duplicateStage,
+  makesWorktree,
   moveStage,
   removeStage,
   returnChoices,
@@ -91,21 +95,21 @@ const StageActions: FC<ActionsProps> = (props) => {
     <div className="stage-form-actions" role="group" aria-label="Stage actions">
       <IconButton
         label="Move earlier"
-        isDisabled={disabled || index === 0}
+        isDisabled={disabled || !canMove(stages, stage.id, -1)}
         onPress={() => setStages(moveStage(stages, stage.id, -1))}
       >
         <ArrowUp size={16} aria-hidden="true" />
       </IconButton>
       <IconButton
         label="Move later"
-        isDisabled={disabled || index === stages.length - 1}
+        isDisabled={disabled || !canMove(stages, stage.id, 1)}
         onPress={() => setStages(moveStage(stages, stage.id, 1))}
       >
         <ArrowDown size={16} aria-hidden="true" />
       </IconButton>
       <Button
         className="button button-quiet"
-        isDisabled={disabled}
+        isDisabled={disabled || Boolean(stage.lane)}
         onPress={() => {
           const copied = duplicateStage(stages, stage.id);
 
@@ -118,7 +122,7 @@ const StageActions: FC<ActionsProps> = (props) => {
       </Button>
       <Button
         className="button button-danger"
-        isDisabled={disabled || stages.length === 1}
+        isDisabled={disabled || stages.length === 1 || Boolean(stage.lane)}
         onPress={() => {
           const rest = removeStage(stages, stage.id);
           const next = rest[Math.min(index, rest.length - 1)];
@@ -139,7 +143,6 @@ const StageActions: FC<ActionsProps> = (props) => {
 const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stages, index }) => {
   const stage = stages[index];
   const first = stages.find((each) => each.enabled);
-  const worktree = stages.find((each) => each.enabled && !each.readOnly);
 
   return (
     <>
@@ -149,7 +152,7 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
           allow it.
         </p>
       )}
-      {stage && worktree?.id === stage.id && (
+      {stage && makesWorktree(stages, index) && (
         <p className="stage-form-note">
           The worktree is created when this stage begins, because it is the first one that can
           change files.
@@ -367,6 +370,8 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
   const stages = useStages(form, at);
   const stage = stages[index];
   const idError = useFieldError(form, `${stagesBase(at)}[${index}].id`);
+  const laneError = useFieldError(form, `${stagesBase(at)}[${index}].lane`);
+  const steps = stageSteps(stages);
   const headingId = useId();
 
   if (!stage) return null;
@@ -384,7 +389,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
           <div className="stage-form-title">
             <h2 id={headingId}>{stageLabel(stage)}</h2>
             <span>
-              Stage {index + 1} of {stages.length}
+              Stage {steps[index]} of {Math.max(...steps)}
             </span>
           </div>
         )}
@@ -392,6 +397,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
       </header>
       <StageNotes stages={stages} index={index} />
       {idError && <ErrorNotice>{idError}</ErrorNotice>}
+      {laneError && <ErrorNotice>{laneError}</ErrorNotice>}
       <div className="stage-form-columns">
         <div className="stage-form-text">
           <StageName {...props} />
@@ -401,6 +407,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
           <StageCommands key={`${stage.id}-commands`} {...props} />
         </div>
         <div className="stage-form-side">
+          <StageKindFields {...props} />
           <StageRules {...props} />
           <StageReturns {...props} />
         </div>

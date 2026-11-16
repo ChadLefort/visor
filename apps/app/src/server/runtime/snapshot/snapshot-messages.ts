@@ -6,6 +6,7 @@ import { type Message, WorkflowContextSchema } from '@visor/shared/types';
 
 import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
+import { RUN_REPORT_ENTRY } from '@/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
@@ -100,6 +101,13 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
     const parsed = WorkflowContextSchema.safeParse(entry.data);
 
     return { source: 'workflow', ...(parsed.success ? { workflow: parsed.data } : {}) };
+  }
+
+  // A run's report shows under its title, like a subagent's under its name.
+  if (entry.kind === RUN_REPORT_ENTRY) {
+    const data = entry.data as { title?: unknown } | undefined;
+
+    return { source: 'agent', agent: typeof data?.title === 'string' ? data.title : 'Run' };
   }
 
   if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;

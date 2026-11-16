@@ -197,6 +197,23 @@ test('a chat whose chat on another instance waits on the owner stays until that 
   expect(await prune(app)).toEqual([asking]);
 });
 
+test('a chat run stays while the conversation that started it does', async () => {
+  const app = await openApp();
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Split it', description: '' });
+
+  const run = await chat(app, 5, { runOf: { key: 'PROJ-1', summary: 'Split it' } });
+  const orphan = await chat(app, 5, { runOf: { key: 'PROJ-9', summary: 'Gone' } });
+
+  expect(await prune(app)).toEqual([orphan]);
+
+  // Removed from the board, as removing it does.
+  await app.root.commit(async (tx) => {
+    delete (await tx.doc(BoardDoc, app.root.id)).tickets['PROJ-1'];
+  }, BACKGROUND_CONTEXT);
+  expect(await prune(app)).toEqual([run]);
+});
+
 test("a chat stays while Git can't read its worktree, and goes once the worktree is gone", async () => {
   const app = await openApp();
   const folder = await mkdtemp(join(tmpdir(), 'visor-prune-unreadable-'));
