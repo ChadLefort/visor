@@ -9,7 +9,7 @@ import { canonicalPath } from '@/server/files/access';
 import { safeEnvironment } from '@/server/processes/environment';
 import { absoluteFolders } from '@/server/setup/search-path';
 
-import { everCompiled, type SandboxRule } from './rules';
+import { compileSandboxRules, everCompiled, type SandboxRule } from './rules';
 
 export type Sandbox =
   | {
@@ -208,16 +208,24 @@ const sandboxEnvironment = (env: Record<string, string | undefined> = process.en
     ),
   );
 
+/**
+ * Runs the command in the sandbox. `readOnly` names folders this command may read and not change,
+ * like the project a memory review checks; the rules come after, so what they hide stays hidden.
+ */
 export const sandboxExecution = (
   execution: BashExecution,
   sandbox: Sandbox,
   rules: readonly SandboxRule[],
+  readOnly: readonly string[] = [],
 ) => {
   execution.inheritEnv = false;
   execution.env = { ...sandboxEnvironment(), ...execution.env };
   execution.env.VISOR_COMMAND = execution.command;
 
-  const compiled = everCompiled(rules);
+  const compiled = [
+    ...compileSandboxRules(readOnly.map((path) => ({ path, access: 'read' as const }))),
+    ...everCompiled(rules),
+  ];
 
   if (sandbox.kind === 'bwrap') {
     const args = bwrapArguments(compiled, sandbox.alone).map(singleQuote).join(' ');

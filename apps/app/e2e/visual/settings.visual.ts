@@ -18,6 +18,7 @@ const SECTIONS = [
   ['sidebar', 'Sidebar'],
   ['models', 'Models'],
   ['instructions', 'Instructions and subagents'],
+  ['memory', 'Memory'],
   ['image-generation', 'Image generation'],
   ['tools', 'Tools, skills and MCP'],
   ['workflow', 'Workflow'],

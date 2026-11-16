@@ -154,7 +154,6 @@ const TABS: TabCase[] = [
     count: 2,
     options: { missing: ['whisper.bin'] },
   },
-  { tab: 'Memory', route: '/bot/memory', rows: '.memory-card', count: 2 },
 ];
 
 const open = async (

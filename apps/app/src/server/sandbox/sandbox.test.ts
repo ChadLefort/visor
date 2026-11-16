@@ -772,10 +772,15 @@ test.skipIf(!sandbox)(
 );
 
 // A sandboxed command over these rules, as one of a chat's commands; what it printed.
-const sandboxed = async (command: string, cwd: string, rules: readonly SandboxRule[]) => {
+const sandboxed = async (
+  command: string,
+  cwd: string,
+  rules: readonly SandboxRule[],
+  readOnly: readonly string[] = [],
+) => {
   const execution = { command, cwd, env: {} as Record<string, string>, inheritEnv: true };
 
-  sandboxExecution(execution, sandbox!, rules);
+  sandboxExecution(execution, sandbox!, rules, readOnly);
 
   const child = Bun.spawn(['/bin/bash', '-c', execution.command], {
     cwd,
@@ -790,6 +795,39 @@ const sandboxed = async (command: string, cwd: string, rules: readonly SandboxRu
 
   return output.trim();
 };
+
+test.skipIf(!sandbox)(
+  "a memory review's commands read the project they check and change nothing in it",
+  async () => {
+    const { home: made, rules } = await setup();
+    const home = await realpath(made);
+    const project = join(home, 'projects');
+    const write = `echo changed > ${join(project, 'readme.md')}; touch ${join(project, 'new.md')}`;
+
+    expect(
+      await sandboxed(`${write}; cat ${join(project, 'readme.md')}`, home, rules, [project]),
+    ).toBe('open project');
+    expect(await readFile(join(project, 'readme.md'), 'utf8')).toBe('open project');
+    expect(await Bun.file(join(project, 'new.md')).exists()).toBe(false);
+
+    // The same commands in an ordinary sandboxed chat write to the project.
+    await sandboxed(write, home, rules);
+    expect((await readFile(join(project, 'readme.md'), 'utf8')).trim()).toBe('changed');
+  },
+);
+
+test('a folder a command may only read never opens what the rules hide inside it', async () => {
+  const { home, rules } = await setup();
+  const execution = { command: 'true', cwd: home, env: {}, inheritEnv: true };
+
+  sandboxExecution(execution, { kind: 'bwrap', binary: '/usr/bin/bwrap' }, rules, [home]);
+
+  const readOnly = execution.command.indexOf(`'--ro-bind' '${home}' '${home}'`);
+  const hidden = execution.command.indexOf(`'--tmpfs' '${join(home, '.hermes')}'`);
+
+  expect(readOnly).toBeGreaterThan(-1);
+  expect(hidden).toBeGreaterThan(readOnly);
+});
 
 // As Stow lays dotfiles out: the home holds links, and the files are somewhere else.
 test.skipIf(!sandbox)(

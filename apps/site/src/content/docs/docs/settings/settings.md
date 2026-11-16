@@ -10,7 +10,7 @@ Settings is one page per section, at `/settings/<section>`, grouped down the sid
 | Group       | Sections                                                                 |
 | ----------- | ------------------------------------------------------------------------ |
 | General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar |
-| AI          | Models, Instructions, Image generation, Tools, skills and MCP            |
+| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP    |
 | Work        | Workflow, Workflow stages, Projects, GitHub, Jira                        |
 | Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)    |
 | This Mac    | Mac app window, Background, macOS permissions, Simulators                |

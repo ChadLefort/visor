@@ -120,14 +120,14 @@ Start with a host ensures one Docker container named `visor-managed-proxy` is ru
 
 - Image `traefik:v3.7.15`, restart policy `unless-stopped`.
 - Labels `com.docker.compose.project=visor` and `com.docker.compose.service=managed-proxy`, so Docker Desktop lists it in the **visor** group.
-- Loopback binding `127.0.0.1:80:80` and its own `visor-managed-proxy` network. On each stack network it joins, it also answers to `managed-proxy`, the name workspace containers forward port 80 to.
+- Loopback binding `127.0.0.1:80:80` and its own `visor-managed-proxy` network. On Kiri it publishes `80:80` on every interface instead: Kiri's engine runs as the user, and macOS lets only root bind a port under 1024 to one address. On each stack network it joins, it also answers to `managed-proxy`, the name workspace containers forward port 80 to.
 - The proxy was named `managed-proxy` before. A `managed-proxy` container on the `traefik` image whose dashboard router answers `traefik.localhost` at `api@internal` is removed, with its network, so the new one can bind port 80; the new proxy joins the stack networks it had joined. A `managed-proxy` that isn't Visor's is left alone.
 - Missing resources are created, or a stopped proxy started, under a machine-wide lock. Concurrent worktree starts are supported.
 - Managed stop/remove never stops or removes this proxy or shared network. Port conflicts name port 80 and suggest checking another Traefik container, web server or Docker binding with `lsof`.
 
 The Docker provider uses `exposedByDefault=false`, a read-only Docker socket and no fixed provider network. The file provider watches the directory mounted from `$XDG_CONFIG_HOME/visor/managed-proxy`, defaulting to `~/.config/visor/managed-proxy`. Every visor must use the same config home to share routes and the lock.
 
-The dashboard at `http://proxy.visor.localhost/dashboard/` routes to `api@internal` on loopback port 80. Worktree hosts always have three labels before `.localhost`, so none can take it. Route checks ask its `/api/rawdata`, and ask `traefik.localhost` when that answers 404, for a proxy from before the rename that a start hasn't replaced yet. The browser pane's start page links the dashboard while the proxy answers. TLS is not configured.
+The dashboard at `http://proxy.visor.localhost/dashboard/` routes to `api@internal` on port 80. Worktree hosts always have three labels before `.localhost`, so none can take it. Route checks ask its `/api/rawdata`, and ask `traefik.localhost` when that answers 404, for a proxy from before the rename that a start hasn't replaced yet. While the proxy answers, the browser pane's start page links the dashboard and every routed name whose server answers, read from `/api/rawdata`; a name that answers 502, 503 or 504 is left out. TLS is not configured.
 
 ### Workspace routes
 

@@ -3,7 +3,7 @@ title: 'Bot: crons, memory and scripts'
 description: Schedule crons, run the heartbeat, give general chats memory and run your own scripts.
 ---
 
-Bot has tabs for crons, persona, memory and connectors. Connectors include Discord, Google, Home Assistant, Homepage and Vaultwarden.
+Bot has tabs for crons, persona and connectors. Connectors include Discord, Google, Home Assistant, Homepage and Vaultwarden.
 
 ## Schedule a cron
 
@@ -67,14 +67,14 @@ It cannot push until you reply in that conversation. The guard blocks `git push`
 
 Projectless chats, including Discord, voice and cron chats, receive persona and memory from `~/.config/visor/memory`:
 
-| File                   | Edited through                                                    |
-| ---------------------- | ----------------------------------------------------------------- |
-| `SOUL.md`              | Bot, Persona                                                      |
-| `USER.md`, `MEMORY.md` | Bot, Memory; individual Markdown entries can be edited or removed |
+| File                   | Edited through                                                |
+| ---------------------- | ------------------------------------------------------------- |
+| `SOUL.md`              | Bot, Persona                                                  |
+| `USER.md`, `MEMORY.md` | Settings, Memory; individual entries can be edited or removed |
 
 Visor updates `USER.md` and `MEMORY.md` with its `memory` tool within Hermes's size limits. `search_chats` finds details in recent chats. Default cleanup removes these chats after two days, so lasting information belongs in memory.
 
-Project chats and ticket workflows never load this memory or Home Assistant tools. Subagents inherit these capabilities from the conversation that started them. A general chat's subagents receive its personal tools and prompt sections. Project and ticket subagents don't. Cron and Discord chats follow the same rule, based on whether they have a project.
+Project chats and ticket workflows never load this memory or Home Assistant tools. They read their project's memory instead: see [memory](/docs/using/memory/). Subagents inherit these capabilities from the conversation that started them. A general chat's subagents receive its personal tools and prompt sections. Project and ticket subagents don't. Cron and Discord chats follow the same rule, based on whether they have a project.
 
 General chats work in `~/.config/visor/chats`, outside projects. They do not receive `prepare_workspace`, `list_services` or `link`, but keep a terminal that can reach your servers. Older general chats move into this folder at startup. Move a chat into its project to work on a repository.
 

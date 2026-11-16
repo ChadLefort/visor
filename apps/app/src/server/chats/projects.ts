@@ -15,6 +15,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { within } from '@/server/files/paths';
 import {
   checkOwnerFolder,
   checkOwnerTarget,
@@ -69,6 +70,27 @@ export const worktreeFolderOf = async (
   return (
     (entry && !entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(repository)
   );
+};
+
+/**
+ * The project a conversation works in, from its repository and the folder it works in: the project
+ * that is one of them, or else the one whose folder or worktree folder holds one.
+ */
+export const projectHolding = (
+  projects: Readonly<Record<string, ProjectEntry>>,
+  places: readonly (string | undefined)[],
+) => {
+  const usable = Object.entries(projects).filter(([, entry]) => !entry.refused);
+  const named = places.filter((place): place is string => Boolean(place));
+  const exact = named.find((place) => usable.some(([path]) => path === place));
+
+  if (exact) return exact;
+
+  const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
+    within(path, place) ||
+    within((!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path), place);
+
+  return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
 };
 
 /** Every stored project folder and its worktree folders, refused or not, where tasks write. */
@@ -135,6 +157,10 @@ const usableProjects = (projects: Record<string, ProjectEntry>) =>
   Object.entries(projects)
     .flatMap(([path, entry]) => (entry.refused ? [] : [projectOf(path, entry)]))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+/** Reads the owner's usable projects, by name. */
+export const readNamedProjects = (feature: FeatureContext) => async () =>
+  usableProjects(await storedProjects(feature.harness(), feature.root(), feature.context));
 
 const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject[] =>
   Object.entries(projects)

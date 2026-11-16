@@ -55,4 +55,4 @@ Work can move without losing the conversation. A general chat can move into a pr
 - Workflow agents never merge a pull request, push the default branch or deploy. In Jira they only move the ticket, by default at Publish and Babysit, and never comment.
 - Moving cards, setting dates, linking context and completing to-dos never starts agent work. Agent work starts only from an explicit action: Start, Send, Run now or a schedule you turned on.
 - A Board task without a project gets the same agent, read-only outside your projects, and ends with its Research report.
-- Ordinary conversations aren't sandboxed, the same as Pi in a terminal. A scheduled cron can opt into a sandbox. See [agent tools and sandboxing](/docs/using/agent-tools/#sandbox).
+- Ordinary conversations aren't sandboxed, the same as Pi in a terminal. A scheduled cron can opt into a sandbox, and a memory review always runs in one. See [agent tools and sandboxing](/docs/using/agent-tools/#sandbox).

@@ -28,7 +28,6 @@ test('the cron editor', async ({ page }) => {
 
 for (const [section, ready] of [
   ['persona', 'Persona'],
-  ['memory', 'Memory'],
   ['connectors', 'Connectors'],
   ['heartbeat', 'Heartbeat'],
 ] as const)

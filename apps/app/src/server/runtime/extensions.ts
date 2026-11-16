@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import {
+  type ConversationId,
   createRegistry,
   defineExtension,
   type Extension,
@@ -57,6 +58,7 @@ import { type JiraWatcher } from '@/server/jira/runtime';
 import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
 import { createMemoryExtension } from '@/server/memory/extension';
 import { type MemoryStore } from '@/server/memory/files';
+import type { MemoryReviewTask } from '@/server/memory/review/task';
 import { type FastMode } from '@/server/models/fast-mode';
 import {
   createAvailabilityWatch,
@@ -144,7 +146,8 @@ type ExtensionDependencies = {
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
-  memory: { files: MemoryStore; search: ChatSearch };
+  memory: { files: MemoryStore; search: ChatSearch; root: () => ConversationId };
+  memoryReviewTask: MemoryReviewTask;
   instructions: Instructions;
   home: { client: HomeAssistantClient };
   vault: Vault;
@@ -229,12 +232,13 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createPlanningExtension(dependencies.planning),
     createOwnerPlanningExtension(dependencies.ownerPlanning),
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
+    defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
     createDiscordExtension({
       replyTask: dependencies.discordReplyTask,
       connected: dependencies.discordConnected,
     }),
-    createMemoryExtension(dependencies.memory.files, dependencies.memory.search),
+    createMemoryExtension(dependencies.memory),
     createHomeAssistantExtension(dependencies.home),
     createGoogleExtension({
       gws: dependencies.gws,

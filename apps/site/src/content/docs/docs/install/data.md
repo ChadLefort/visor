@@ -14,7 +14,7 @@ Visor keeps everything on your machine. Its private profile is `~/.config/visor/
 | `credentials/`        | Device sign-in keys, and `tls/` for the LAN certificate                    |
 | `uploads/`            | Files attached to messages, other than pictures                            |
 | `voice/`              | Whisper's model, Piper voices and recordings                               |
-| `memory/`, `scripts/` | The bot's memory and its scripts                                           |
+| `memory/`, `scripts/` | The persona, the bot's and each project's memory, scripts                  |
 | `AGENTS.md`           | Your global instructions, from Settings, Instructions and subagents        |
 | `agents/`             | Your global [subagent definitions](/docs/using/subagents/), if you add any |
 | `backend.log`         | The backend's log, rotated to `backend.log.1` after 10 MB                  |

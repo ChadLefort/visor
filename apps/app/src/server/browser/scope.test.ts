@@ -54,7 +54,7 @@ test('a project chat working in its folder fills credentials from that folder', 
   ).toMatchObject({ workspace: '/repo/.worktrees/x' });
 });
 
-test('a conversation whose pane never appears opens in configured Chrome from then on', async () => {
+test('a conversation whose pane never appears tries the pane again while configured Chrome is closed', async () => {
   const missing = new PaneMissing('The pane never appeared.');
 
   const desktopBrowsers = {
@@ -74,10 +74,10 @@ test('a conversation whose pane never appears opens in configured Chrome from th
   const first = await resolver(api, BACKGROUND_CONTEXT);
 
   expect(first.chromeEndpoint).toBe('http://127.0.0.1:9333');
-  await expect(first.owned?.open(api, 'https://example.com/', BACKGROUND_CONTEXT)).rejects.not.toBe(
-    missing,
+  await expect(first.owned?.open(api, 'https://example.com/', BACKGROUND_CONTEXT)).rejects.toThrow(
+    "The browser pane didn't appear, and the Chrome at http://127.0.0.1:1 set in Settings isn't answering.",
   );
-  expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:1');
+  expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
 
   // Without Chrome there's nothing to fall back to, so the agent hears what to do.
   const desktopOnly = resolveBrowserScope(desktopBrowsers, async () => ({}), vault);

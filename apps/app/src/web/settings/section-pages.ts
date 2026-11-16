@@ -16,6 +16,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   sidebar: lazyRouteComponent(() => import('./SidebarSettings'), 'SidebarSettings'),
   models: lazyRouteComponent(() => import('./ModelSettings'), 'ModelSettings'),
   instructions: lazyRouteComponent(() => import('./InstructionsSettings'), 'InstructionsSettings'),
+  memory: lazyRouteComponent(() => import('./memory/MemorySettings'), 'MemorySettings'),
   'image-generation': lazyRouteComponent(
     () => import('@/web/settings/model-logins/ImageSignIn'),
     'ImageSignIn',

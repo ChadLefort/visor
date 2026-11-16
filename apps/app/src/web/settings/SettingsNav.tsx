@@ -79,6 +79,8 @@ export const SettingsResults: FC<SettingsResultsProps> = ({ sections, query, onO
                     setting,
                     project: undefined,
                     file: undefined,
+                    memory: undefined,
+                    entries: undefined,
                   })}
                   {...{ [VIM.item]: true }}
                   onClick={onOpen}
@@ -125,6 +127,8 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
                       setting: undefined,
                       project: undefined,
                       file: undefined,
+                      memory: undefined,
+                      entries: undefined,
                     })}
                     {...{ [VIM.item]: true }}
                   >

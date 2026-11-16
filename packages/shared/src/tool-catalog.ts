@@ -175,7 +175,7 @@ export const TOOL_CATALOG = {
   connected_tab_scroll: { connectedTab: true, deferred: true },
   connected_tab_navigate: { connectedTab: true, deferred: true },
   connected_tab_submit: { connectedTab: true, deferred: true },
-  memory: { scope: 'personal' },
+  memory: {},
   search_chats: { scope: 'personal', deferred: true },
   home_assistant: { scope: 'personal', deferred: true },
   google_workspace: { scope: 'personal', deferred: true },

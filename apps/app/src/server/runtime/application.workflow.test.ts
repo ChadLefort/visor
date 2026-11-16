@@ -518,7 +518,7 @@ test('a general chat works in its own folder without development tools until it 
   faux.setResponses(
     [
       ...turn(['prepare_workspace', { branch: 'footer' }]),
-      ...turn(['memory', { action: 'add', file: 'user', entry: 'Likes footers.' }]),
+      ...turn(['search_chats', { query: 'footers' }]),
     ].map((response) => (transcript: TranscriptContext) => {
       const last = transcript.messages.at(-1);
 
@@ -568,7 +568,7 @@ test('a general chat works in its own folder without development tools until it 
   expect(results[1]).toContain('Tool prepare_workspace is not available');
   expect(results[2]).toContain(root);
   expect(results[2]).not.toContain(join(root, 'chats'));
-  expect(results[3]).toContain('Tool memory is not available');
+  expect(results[3]).toContain('Tool search_chats is not available');
 });
 
 describe('todos', () => {
