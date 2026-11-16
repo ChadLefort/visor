@@ -160,6 +160,28 @@ test('the picker offers only the shown models, and keeps the one in use tagged h
   await expect(page.locator('[data-setting-id="models.picker"]')).toBeInViewport();
 });
 
+test('on a wide page, a provider name sits on the same line as its count and choice', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1200 });
+  await openModels(page, openFixture);
+
+  const head = provider(page, 'anthropic').locator('.picker-provider-head');
+
+  await expect(head).toContainText('3 of 3 shown');
+
+  const centers = await head.evaluate((element) =>
+    ['.picker-provider-name', '.settings-panel-count', '.segmented'].map((selector) => {
+      const box = element.querySelector(selector)!.getBoundingClientRect();
+
+      return box.top + box.height / 2;
+    }),
+  );
+
+  for (const center of centers) expect(center).toBeCloseTo(centers[2]!, 0);
+});
+
 // The focused input's accessible name: a choice's label or a switch's.
 const focused = (page: Page) =>
   page.evaluate(() => {

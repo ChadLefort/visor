@@ -53,7 +53,7 @@ const start = async ({
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: folder,
+    jiraProjects: { PROJ: [folder] },
     database: join(folder, 'state.sqlite'),
   };
 

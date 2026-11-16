@@ -29,7 +29,7 @@ client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } }
 client.setQueryData(DASHBOARD_KEY, {
   tickets: [],
   jira: { enabled: false, baseline: false },
-  capabilities: { worktrees: false, chrome: false },
+  capabilities: { chrome: false },
   speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
 });
 

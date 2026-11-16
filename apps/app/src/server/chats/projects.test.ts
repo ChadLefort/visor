@@ -145,7 +145,7 @@ it("keeps a project's own worktree folder until it's cleared", async () => {
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'profile', 'state.sqlite'),
   };
 
@@ -237,7 +237,7 @@ it("refuses a project where settings, secrets or Visor's own data live, even thr
   }
 });
 
-it('starts Jira tickets only in a project, and saves only a project or an allowed folder', async () => {
+it('links Jira keys only to projects, and starts their tickets only in a project', async () => {
   const { app, home, site } = await refusingHome();
 
   const save = async (settings: Partial<SettingsValues>) => {
@@ -250,22 +250,21 @@ it('starts Jira tickets only in a project, and saves only a project or an allowe
   };
 
   try {
-    await expect(save({ jiraWorkspace: site })).rejects.toThrow('Choose one of your projects');
-    await expect(save({ worktreeRoot: join(home, '.worktrees') })).rejects.toThrow(
-      'Hidden folders',
+    await expect(save({ jiraProjects: { PROJ: [site] } })).rejects.toThrow(
+      'Link only your projects',
     );
 
     await app.projects.addProject({ path: site });
-    await save({ jiraWorkspace: site, worktreeRoot: join(home, 'worktrees') });
-    expect((await app.settings.read()).jiraWorkspace).toBe(site);
+    await save({ jiraProjects: { PROJ: [site] } });
+    expect((await app.settings.read()).jiraProjects).toEqual({ PROJ: [site] });
 
-    // A removed project takes Jira tickets with it, until another is chosen.
+    // A removed project takes PROJ's tickets with it, until another is linked.
     await app.projects.removeProject({ path: site });
     await expect(
       app.jira.createTicket({ key: 'PROJ-1', summary: 'Fix it', description: '' }),
-    ).rejects.toThrow('Choose the project Jira tickets start in');
+    ).rejects.toThrow('Link a project to PROJ in Settings under Jira');
 
-    // A save that leaves the old choice as it was still goes through.
+    // A save that leaves the old links as they were still goes through.
     await save({ workflowDefaultMode: 'auto' });
   } finally {
     await app.close();
@@ -325,13 +324,14 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
     await expect(
       app.settings.update({
         revision: current.revision,
-        settings: { ...current.settings, jiraWorkspace: dotfiles },
+        settings: { ...current.settings, jiraProjects: { PROJ: [dotfiles] } },
       }),
-    ).rejects.toThrow('Choose one of your projects');
+    ).rejects.toThrow('Link only your projects');
     expect((await app.code.folders()).map(({ path }) => path)).not.toContain(dotfiles);
-    expect(
-      await worktreeFolderOf(app.harness, app.root, BACKGROUND_CONTEXT, site, '/fallback'),
-    ).toBe('/fallback');
+    // A refused folder of its own gives way to the one beside the project.
+    expect(await worktreeFolderOf(app.harness, app.root, BACKGROUND_CONTEXT, site)).toBe(
+      `${site}.worktrees`,
+    );
 
     // The owner decides: removing it is still there, and nothing was removed for them.
     await app.projects.removeProject({ path: dotfiles });

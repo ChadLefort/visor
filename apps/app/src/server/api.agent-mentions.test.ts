@@ -47,7 +47,7 @@ const fixture = async () => {
 
   await settings.update({
     revision: initial.revision,
-    settings: { ...initial.settings, jiraWorkspace: project, agentsRoot: global },
+    settings: { ...initial.settings, jiraProjects: { PROJ: [project] }, agentsRoot: global },
   });
 
   const app = await openFixtureApplication({

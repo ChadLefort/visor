@@ -53,6 +53,7 @@ const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
         </ErrorNotice>
       )}
       {jira?.error && <ErrorNotice>Jira sync: {jira.error}</ErrorNotice>}
+      {jira?.waiting && <ErrorNotice>Jira sync: {jira.waiting}</ErrorNotice>}
       <ViewGate view={view}>
         {panel && (
           <NavigationSheet.Provider

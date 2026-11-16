@@ -15,7 +15,7 @@ export const JIRA_STAGES = [
 
 export type JiraStage = (typeof JIRA_STAGES)[number];
 
-const JiraProjectKeySchema = z.string().check(z.regex(/^[A-Z][A-Z0-9]{0,9}$/));
+export const JiraProjectKeySchema = z.string().check(z.regex(/^[A-Z][A-Z0-9]{0,9}$/));
 
 // Quoted into JQL, so no quotes, backslashes or control characters.
 export const JiraStatusNameSchema = z
@@ -371,6 +371,9 @@ export const JiraAssigneeInputSchema = z.object({
 });
 
 export const JIRA_KEY = /^[A-Z][A-Z0-9]*-\d+$/;
+
+/** The Jira project a ticket's key is in: `AP` for `TEST-1234`. A project key holds no hyphen. */
+export const ticketProjectKey = (key: string) => key.split('-', 1)[0] ?? key;
 
 /** How the comment editor writes a mention; the server turns it into a Jira mention. */
 export const mentionMarkdown = (person: Pick<JiraPerson, 'accountId' | 'name'>) =>

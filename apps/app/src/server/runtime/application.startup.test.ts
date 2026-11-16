@@ -104,7 +104,7 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
         ...loadConfig(),
         jiraEnabled: enabled,
         jiraIntervalMs: 15000,
-        jiraWorkspace: root,
+        jiraProjects: { PROJ: [root] },
         database: join(root, 'state.sqlite'),
       },
       modelOptions: createFixtureModels().options,
@@ -149,7 +149,7 @@ test("an older profile's Jira watcher and chat pruner move off the board and kee
         ...loadConfig(),
         jiraEnabled: true,
         jiraIntervalMs: 15000,
-        jiraWorkspace: root,
+        jiraProjects: { PROJ: [root] },
         database: join(root, 'state.sqlite'),
       },
       modelOptions: createFixtureModels().options,
@@ -226,7 +226,7 @@ test("a copied profile's general chats move to this computer's chats folder", as
     openFixtureApplication({
       config: {
         ...loadConfig({}),
-        jiraWorkspace: root,
+        jiraProjects: { PROJ: [root] },
         database: join(root, folder, 'state.sqlite'),
       },
       modelOptions: createFixtureModels().options,

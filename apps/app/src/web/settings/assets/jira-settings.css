@@ -67,21 +67,44 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.jira-project-keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* A row per key: the key in a column of its own, its project chips after it, and any note under. */
+.jira-key-projects {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.jira-project-keys li {
+.jira-key-projects li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-1);
+  align-items: center;
+}
+.jira-key {
+  justify-self: start;
   padding: 0 var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: 1.8;
+}
+.jira-key-note {
+  grid-column: 2;
+}
+/* On a phone the chips need the width, so each key heads its own chips. */
+@media (max-width: 600px) {
+  .jira-key-projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jira-key-note {
+    grid-column: 1;
+  }
 }
 .jira-refresh {
   display: flex;

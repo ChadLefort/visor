@@ -229,7 +229,7 @@ test('the real workflow guard sees the original command before bash routes a con
     config: {
       ...loadConfig({}),
       database: join(root, 'state.sqlite'),
-      jiraWorkspace: workspace,
+      jiraProjects: { PROJ: [workspace] },
     },
     storage: new MemoryStorage(),
     modelOptions: options,

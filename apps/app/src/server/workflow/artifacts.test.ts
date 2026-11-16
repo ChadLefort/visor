@@ -65,7 +65,7 @@ const openApp = async () => {
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
     instances: [{ name: 'Tower', url: 'https://visor-tower.example.com' }],
   };

@@ -17,7 +17,12 @@ afterEach(async () => {
 
 test('Listen starts off, and the saved choice reaches every device through the dashboard', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-listen-'));
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,

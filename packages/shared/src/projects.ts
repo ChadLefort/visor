@@ -41,7 +41,13 @@ export type ProjectMetadata = z.infer<typeof ProjectMetadataSchema>;
 
 const FolderSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
-/** A project's own worktree folder, in place of the default one in Settings. */
+/**
+ * Where a project's worktrees go unless it names a folder of its own: beside it, as the `visor`
+ * CLI puts them.
+ */
+export const defaultWorktreeFolder = (project: string) => `${project}.worktrees`;
+
+/** A project's own worktree folder, in place of the default beside it. */
 export const WorktreeFolderSchema = FolderSchema.check(
   z.startsWith('/', 'Give the worktree folder as a full path.'),
   z.refine((value) => !Array.from(value).some(control), 'Give the worktree folder as a full path.'),

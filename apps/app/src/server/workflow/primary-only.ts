@@ -13,6 +13,8 @@ export const PRIMARY_ONLY = {
   stage_report: 'Only the primary reports the stage. End your turn with your findings as text.',
   return_to_stage:
     'Only the primary goes back to an earlier stage. End your turn and say in your answer which stage the work should go back to, and why.',
+  choose_project:
+    "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
   prepare_workspace:
     'Only the primary prepares the workspace. End your turn and say in your answer that the work needs a prepared worktree or services.',
   ask_question:

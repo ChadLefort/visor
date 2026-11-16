@@ -103,7 +103,9 @@ const start = async (workspace?: string) => {
 
   const app = await openRouteApplication(config);
 
-  if (config.jiraWorkspace) await seedProjects(app, [config.jiraWorkspace]);
+  const linked = config.jiraProjects?.PROJ ?? [];
+
+  if (linked.length) await seedProjects(app, linked);
 
   await app.jira.createTicket({ key: 'PROJ-1234', summary: 'Diff route fixture', description: '' });
 

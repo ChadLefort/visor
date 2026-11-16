@@ -63,6 +63,13 @@ export const TOOL_CATALOG = {
     required: true,
     scope: 'development',
   },
+  choose_project: {
+    label: 'Choose project',
+    icon: 'folder',
+    required: true,
+    deferred: true,
+    scope: 'development',
+  },
   list_agents: { label: 'List agents', icon: 'agent' },
   delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
   start_chat: { attachment: true },

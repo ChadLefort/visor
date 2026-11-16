@@ -30,6 +30,7 @@ import {
 import { PersonAvatar } from '@/web/jira/PersonAvatar';
 import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
 
+import { JiraKeyProjects } from './JiraKeyProjects';
 import type { SectionProps } from './sections';
 import { InlineBone } from './SettingsBones';
 import './assets/jira-settings.css';
@@ -174,25 +175,16 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
     <fieldset className="settings-section">
       <legend>Board</legend>
       <p className="settings-section-description">
-        The board Visor follows unless a device picks its own, and the projects whose keys it links.
+        The board Visor follows unless a device picks its own, the project keys it links, and the
+        projects each key's tickets work in.
       </p>
       <DefaultBoard {...props} />
-      <div className="field" data-setting-id="jira.projects">
-        <span className="jira-settings-label" id="jira-project-keys">
-          Project keys Visor links
-        </span>
-        <ul className="jira-project-keys" aria-labelledby="jira-project-keys">
-          {keys.map((key) => (
-            <li key={key} className="mono">
-              {key}
-            </li>
-          ))}
-        </ul>
-        <span className="jira-settings-note">
-          From the default board and the boards you've opened. Branches and pull request titles with
-          these keys link their tickets, once Jira says the issue exists.
-        </span>
-      </div>
+      <JiraKeyProjects
+        keys={keys}
+        value={value}
+        onChange={props.onChange}
+        disabled={props.disabled}
+      />
       <div className="jira-refresh" data-setting-id="jira.refresh">
         <span className="jira-settings-note">
           Boards and columns read{' '}

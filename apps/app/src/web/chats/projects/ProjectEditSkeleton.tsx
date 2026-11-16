@@ -41,7 +41,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
       <Field label="Display name" index={0} />
       <Field label="Worktree folder" index={1}>
         <span className="field-description">
-          Where this project's worktrees go. Leave it empty for the default in Settings.
+          Where this project's worktrees go. Leave it empty to keep them beside the project.
         </span>
       </Field>
       <div className="field" style={wave(2)}>

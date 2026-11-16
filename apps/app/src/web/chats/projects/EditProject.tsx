@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { EditProjectDto } from '@visor/shared/projects';
+import { defaultWorktreeFolder, type EditProjectDto } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
 import { call, errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
@@ -113,9 +113,9 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               }
             >
               <Label>Worktree folder</Label>
-              <Input placeholder="The default from Settings" />
+              <Input placeholder={defaultWorktreeFolder(project.path)} />
               <Text slot="description">
-                Where this project's worktrees go. Leave it empty for the default in Settings.
+                Where this project's worktrees go. Leave it empty to keep them beside the project.
               </Text>
               <FieldError />
             </TextField>

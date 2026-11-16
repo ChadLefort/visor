@@ -44,7 +44,7 @@ bun run dev --open
 
 On macOS, `--open` opens http://127.0.0.1:3141 and signs in with this Mac's device key. On Linux, leave out `--open`, then open that address and sign in.
 
-First-run setup asks for your projects and worktree folder. Change them later in Settings, Projects. Visor uses its own built or bundled `visor`, plus your existing `jira` and `gh` logins and the model sign-ins Pi keeps in `~/.pi/agent/auth.json`.
+First-run setup asks for your projects. Change them later in Settings, Projects. Visor uses its own built or bundled `visor`, plus your existing `jira` and `gh` logins and the model sign-ins Pi keeps in `~/.pi/agent/auth.json`.
 
 For a safe demo with fixture data and no real services, run `bun run dev:demo`. See [run from source](https://visor.chadlefort.com/docs/install/from-source/) for services and LAN sharing.
 

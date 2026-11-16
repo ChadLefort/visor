@@ -7,13 +7,14 @@ import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { ownerInitials, useOwnerName, useOwnerPhoto } from '@/web/profile/api';
 import { useBackground } from '@/web/settings/background';
+import { GITHUB_CHOICES } from '@/web/settings/github-choices';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useAppearance } from '@/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';
 import { implicitModel } from './providers';
 import type { StepId, StepProps } from './steps';
-import { neededTools } from './tools';
+import { ghReady, neededTools } from './tools';
 
 type SummaryRowProps = {
   step: StepId;
@@ -41,15 +42,29 @@ const SummaryRow: FC<SummaryRowProps> = ({ step, label, ready, onEdit, children 
 // Jira is optional, so a skipped step is as ready as a picked board.
 const JiraSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit }) => (
   <SummaryRow step="jira" label="Jira" ready onEdit={onEdit}>
-    {value.jiraBoard.id === undefined ? 'Skipped' : value.jiraBoard.name}
+    {value.jiraBoard.id === undefined
+      ? 'Skipped'
+      : `${value.jiraBoard.name}${value.jiraEnabled ? ', starts tickets automatically' : ''}`}
   </SummaryRow>
 );
+
+// GitHub is optional too, so without gh it's skipped rather than wrong.
+const GithubSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit }) => {
+  const tools = useToolChecks().data;
+  const chosen = value.githubRepositories ?? 'all';
+
+  return (
+    <SummaryRow step="github" label="GitHub" ready onEdit={onEdit}>
+      {tools && ghReady(tools) ? GITHUB_CHOICES.find(([id]) => id === chosen)?.[1] : 'Skipped'}
+    </SummaryRow>
+  );
+};
 
 const ProjectsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects ?? []).data ?? [];
 
   return (
-    <SummaryRow step="work" label="Projects" ready={projects.length > 0} onEdit={onEdit}>
+    <SummaryRow step="projects" label="Projects" ready={projects.length > 0} onEdit={onEdit}>
       {projects.length
         ? projects.map((project) => project.name).join(', ')
         : 'None yet; add one any time'}
@@ -104,7 +119,9 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
             {count(needed.ready, needed.total, 'ready')}
           </SummaryRow>
         )}
+        <ProjectsSummary onEdit={onEdit} />
         <JiraSummary value={value} onEdit={onEdit} />
+        <GithubSummary value={value} onEdit={onEdit} />
         {skills && skills.skills.length > 0 && skillsInstalled !== undefined && (
           <SummaryRow
             step="skills"
@@ -115,7 +132,6 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
             {count(skillsInstalled, skills.skills.length, 'installed')}
           </SummaryRow>
         )}
-        <ProjectsSummary onEdit={onEdit} />
         {thisComputer && background?.available && (
           <SummaryRow step="work" label="At login" ready onEdit={onEdit}>
             {`Visor starts when you ${background.enabled ? 'log in' : 'open the app'}`}
@@ -127,6 +143,10 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
             : 'Manual, pausing after each stage'}
         </SummaryRow>
       </ul>
+      <p className="setup-footnote">
+        Settings has the rest when you want it: workflow stages, which models the picker offers,
+        calendars, linked instances, notifications and keyboard shortcuts.
+      </p>
       <p className="setup-footnote">
         {restart
           ? 'Visor restarts its backend when you start, to pick up your sign-ins.'

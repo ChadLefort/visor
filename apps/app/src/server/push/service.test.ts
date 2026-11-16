@@ -71,7 +71,7 @@ const setup = (
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   const push = fakePush({
@@ -246,7 +246,7 @@ it('stops polling when closed while still starting, and says why a start failed'
         archivedCount: 0,
         archivedTickets: 0,
         doneTodos: 0,
-        capabilities: { worktrees: false, chrome: false },
+        capabilities: { chrome: false },
       };
     },
     quietChats: async () => new Set(),
@@ -307,7 +307,7 @@ it('reads the dashboard again only after a commit or once a snooze ends', async 
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   const push = fakePush({
@@ -364,7 +364,7 @@ it('reads the dashboard again every couple of minutes while another calendar is 
         archivedCount: 0,
         archivedTickets: 0,
         doneTodos: 0,
-        capabilities: { worktrees: false, chrome: false },
+        capabilities: { chrome: false },
       };
     },
     commits: () => 0,
@@ -405,7 +405,7 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   const push = fakePush({
@@ -491,7 +491,7 @@ it('notifies once as an event’s lead time comes and a to-do comes due, with no
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   const push = fakePush({
@@ -559,7 +559,7 @@ it('leaves a reminder to the desktop app while it’s in front, and pushes the n
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   };
 
   const push = fakePush({
@@ -613,7 +613,7 @@ it('a reminder held while the leader is away fires late once this instance is ma
     archivedCount: 0,
     archivedTickets: 0,
     doneTodos: 0,
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   const push = fakePush({

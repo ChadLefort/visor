@@ -245,7 +245,7 @@ it('applies saved model and thinking defaults only to future admissions, with Pi
     await seedProjects(app, [tmpdir()]);
     await app.settings.update({
       revision: initial.revision,
-      settings: { ...initial.settings, jiraWorkspace: tmpdir() },
+      settings: { ...initial.settings, jiraProjects: { PROJ: [tmpdir()] } },
     });
 
     const existing = await admit('PROJ-1');

@@ -27,6 +27,7 @@ import {
   moveJiraWatch,
   parseJiraIssues,
 } from './jira';
+import { NoTicketProject } from './ticket-projects';
 
 const harnesses: Harness[] = [];
 const folders: string[] = [];
@@ -170,6 +171,37 @@ describe('read-only Jira intake', () => {
     allow = true;
     await eventually(async () => (await watch())?.seen.includes('PROJ-2') === true);
     expect((await watch())?.error).toBeUndefined();
+  });
+
+  it('starts the tickets after one whose key links no project, which waits to start until one is linked', async () => {
+    const linked = new Set(['PROJ']);
+    const admitted: string[] = [];
+
+    const watch = await open(
+      async () => [{ ...issue(1), key: 'OPS-1' }, issue(2)],
+      async (ticket) => {
+        const key = ticket.key.split('-')[0] ?? '';
+
+        if (!linked.has(key)) throw new NoTicketProject(key);
+
+        admitted.push(ticket.key);
+      },
+      true,
+    );
+
+    await eventually(async () => (await watch())?.seen.includes('PROJ-2') === true);
+    expect(admitted).toEqual(['PROJ-2']);
+    expect((await watch())?.seen).toEqual(['PROJ-2']);
+    // The poll read Jira, so it isn't a failure, only a ticket waiting.
+    expect((await watch())?.error).toBeUndefined();
+    expect((await watch())?.waiting).toBe(
+      'Link a project to OPS in Settings under Jira before its tickets can start.',
+    );
+
+    linked.add('OPS');
+    await eventually(async () => (await watch())?.seen.includes('OPS-1') === true);
+    expect(admitted).toEqual(['PROJ-2', 'OPS-1']);
+    expect((await watch())?.waiting).toBeUndefined();
   });
 
   it('fails closed at the CLI page limit', async () => {

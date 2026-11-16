@@ -15,6 +15,8 @@ import {
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
+import { ticketProjects } from '@/server/jira/ticket-projects';
+import type { ReadSettings } from '@/server/settings/repository';
 import { textOutput } from '@/server/tools/text-output';
 import type { Workspaces } from '@/server/workspaces/managed';
 
@@ -388,11 +390,60 @@ const prepareWorkspaceTool = (
     },
   });
 
+/**
+ * A Jira ticket whose key links several projects starts in the first, and its agent moves it to
+ * the one the work belongs in, as the owner can, until its worktree exists.
+ */
+const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Promise<string[]>) =>
+  defineTool({
+    ...toolRegistration('choose_project'),
+    description:
+      "Move a Jira ticket to another of the repositories its Jira project links, before its worktree exists. Pass that repository's path, from the list the ticket gave you.",
+    parameters: obj({ path: str({ minLength: 1, maxLength: 4096 }) }),
+    execute: async (args, api, context) => {
+      await refuseSubagent(api, api.conversationId, 'choose_project', context);
+
+      const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
+
+      if (item?.source !== 'jira')
+        throw new Error('Only a Jira ticket chooses among the projects its key links.');
+
+      const choices = ticketProjects(await readSettings(), item.key, await projectFolders());
+
+      if (!choices.includes(args.path))
+        throw new Error(
+          choices.length
+            ? `Choose one of the projects ${item.key} links: ${choices.join(', ')}.`
+            : `${item.key}'s Jira project links no projects now.`,
+        );
+
+      await api.commit(async (tx) => {
+        const current = await requireItem(tx, api.conversationId);
+
+        if (current.workspace)
+          throw new Error('The worktree already exists, so the repository can no longer change.');
+
+        current.sourceRepo = args.path;
+        await configure(tx, api.conversationId, { cwd: args.path });
+      }, context);
+
+      return textOutput(
+        `${item.key} now works in ${args.path}, which is your working directory until you prepare its worktree.`,
+      );
+    },
+  });
+
 /** `executable` is a test's stand-in for Visor's own CLI. */
 export const createWorkspaceTools = (
   workspaces: () => Workspaces,
+  readSettings: ReadSettings,
+  projectFolders: () => Promise<string[]>,
   readWorkflow: ReadWorkflow,
   executable?: string,
-) => [listServicesTool(workspaces), prepareWorkspaceTool(workspaces, readWorkflow, executable)];
+) => [
+  listServicesTool(workspaces),
+  prepareWorkspaceTool(workspaces, readWorkflow, executable),
+  chooseProjectTool(readSettings, projectFolders),
+];
 
 const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

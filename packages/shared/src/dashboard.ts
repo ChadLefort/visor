@@ -101,11 +101,13 @@ export const DashboardSchema = z.object({
     baseline: z.boolean(),
     lastPoll: z.optional(z.string()),
     error: z.optional(z.string()),
+    /** Why a ticket the last poll saw waits to start, like a Jira key with no project linked. */
+    waiting: z.optional(z.string()),
     candidates: z.optional(z.array(JiraCandidateSchema)),
     /** A Jira API token is set, so the Jira view can read issues. */
     panel: z.optional(z.boolean()),
   }),
-  capabilities: z.object({ worktrees: z.boolean(), chrome: z.boolean() }),
+  capabilities: z.object({ chrome: z.boolean() }),
 });
 
 export type Dashboard = z.infer<typeof DashboardSchema>;

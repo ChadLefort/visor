@@ -2,13 +2,8 @@ import type { FC } from 'react';
 import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
+import { GITHUB_CHOICES, githubRepositories } from './github-choices';
 import { useSettingChanges } from './setting-changes';
-
-const GITHUB_CHOICES = [
-  ['all', 'All'],
-  ['mine', 'Only mine'],
-  ['organizations', "Only my organizations'"],
-] as const;
 
 // A pick of three, which saves the moment it's made, like a switch.
 const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
@@ -25,7 +20,7 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
       onChange={(choice) =>
         changes.set(
           'githubRepositories',
-          choice === 'mine' || choice === 'organizations' ? choice : undefined,
+          githubRepositories(choice),
           'change whose repositories show',
         )
       }

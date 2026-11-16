@@ -508,7 +508,7 @@ export type CreateTicket = z.infer<typeof CreateTicketSchema>;
 
 /**
  * A repository the owner added, which chats, tickets and Board tasks work in. `worktreeFolder` is
- * where its worktrees go, when it doesn't use the default from Settings.
+ * where its worktrees go, when it doesn't use the default beside it.
  */
 export const ProjectSchema = z.object({
   path: z.string(),

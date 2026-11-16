@@ -49,7 +49,7 @@ const renderPage = async (
   client.setQueryData(DASHBOARD_KEY, {
     tickets: [],
     jira: { enabled: false, baseline: false, panel: jiraToken },
-    capabilities: { worktrees: false, chrome: false },
+    capabilities: { chrome: false },
   });
 
   const root = createRootRoute({ component: Outlet });
@@ -387,19 +387,12 @@ it('does not infer restart requirements from revision numbers or claim enabled i
     restartRequired: false,
     settings: {
       ...settingsFixture.settings,
-      jiraWorkspace: '/fixture/projects/site',
-      worktreeRoot: '/fixture/worktrees',
+      jiraProjects: { PROJ: ['/fixture/projects/site'] },
     },
   };
 
-  const html = await renderPage(owner, { snapshot, jiraToken: true, section: 'projects' });
+  const html = await renderPage(owner, { snapshot, jiraToken: true, section: 'jira' });
 
   expect(html).not.toContain('Restart Visor');
-  expect(html).toContain('name="jiraWorkspace"');
-  expect(html).toContain('name="worktreeRoot"');
-
-  // Without a Jira token there are no Jira tickets to place.
-  expect(await renderPage(owner, { snapshot, section: 'projects' })).not.toContain(
-    'name="jiraWorkspace"',
-  );
+  expect(html).toContain('data-setting-id="jiraProjects"');
 });

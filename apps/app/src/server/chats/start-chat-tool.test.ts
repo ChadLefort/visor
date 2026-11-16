@@ -81,7 +81,12 @@ const openApp = async () => {
     }),
   );
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
+
   const app = await openFixtureApplication({ config, modelOptions: options });
 
   cleanup.push(async () => {
@@ -211,7 +216,12 @@ test('a conversation on an instance linked to no other hears nothing about insta
     }),
   );
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
+
   const app = await openFixtureApplication({ config, modelOptions: options });
 
   cleanup.push(async () => {

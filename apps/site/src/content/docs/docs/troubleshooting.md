@@ -81,7 +81,7 @@ See [Jira](/docs/connect/jira/).
 | Message                                                                                               | What to do                                                                       |
 | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | _Folder_ isn't a Git repository.                                                                      | Pick the repository's own folder, the one holding its `.git`.                    |
-| Set a worktree folder in Settings before preparing.                                                   | Set **Worktree folder** in Settings, Projects, or one for the project.           |
+| Link a project to _key_ in Settings under Jira before its tickets can start.                          | Choose **Project** beside that key in Settings, Jira.                            |
 | _Item_ already has _branch_ checked out in its worktree. Pick another branch, or remove _item_ first. | Another ticket or chat holds that branch. Use another, or remove the other item. |
 
 ## Connectors

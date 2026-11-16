@@ -46,7 +46,11 @@ const openDemo = async (): Promise<{ app: Application; repository: string }> => 
   const scenarios = demoScenarios('http://127.0.0.1:9');
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), jiraWorkspace: repository, database: join(root, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { TEST: [repository] },
+      database: join(root, 'state.sqlite'),
+    },
     storage: new MemoryStorage(),
     modelOptions: createDemoModels(createDemoResponder(scenarios), Infinity),
   });

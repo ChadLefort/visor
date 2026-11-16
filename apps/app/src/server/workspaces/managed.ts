@@ -289,10 +289,7 @@ const prepareInput = async (
     options.root(),
     context,
     request.sourceRepo,
-    settings.worktreeRoot,
   );
-
-  if (!root) throw new ManagedError('Set a worktree folder in Settings before preparing.');
 
   const name = await worktreeName(root, request.sourceRepo, request.branch);
   const holder = await worktreeHolder(options, owner, join(root, name), context);

@@ -1,33 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls';
 import { hc } from 'hono/client';
-import { ChevronDown, FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
+import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
-import {
-  FieldError,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-  TextField,
-} from 'react-aria-components';
 
 import type { RepositoriesApp } from '@/server/repositories/route';
 import { useEditProject } from '@/web/chats/hooks';
 import { AddProject } from '@/web/chats/projects/AddProject';
 import { RemoveProject } from '@/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '@/web/data/dashboard';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
-import { optionalText, type SettingsGroupProps } from './draft';
-import { useJiraSet } from './jira-set';
+import type { SettingsGroupProps } from './draft';
 import { ProjectRowBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
@@ -40,54 +26,21 @@ type ProjectSettingsProps = SettingsGroupProps & {
   editable?: boolean;
 };
 
-export const ProjectSettings: FC<ProjectSettingsProps> = ({
-  value,
-  onChange,
-  disabled,
-  editable = true,
-}) => {
+export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
-  // None while the dashboard loads, when the list and the pick are bones.
+  // None while the dashboard loads, when the list is bones.
   const shown = projects.isPending ? undefined : (projects.data ?? []);
-  // Like the Jira view, it only applies once a Jira token is set.
-  const jira = useJiraSet();
-
-  // Saving refuses it anyway; this says why on the field rather than only in the save bar.
-  const worktreeError =
-    value.worktreeRoot && !value.worktreeRoot.startsWith('/')
-      ? 'Give the worktree folder as a full path.'
-      : undefined;
 
   return (
     <fieldset className="settings-section">
       <legend>Projects</legend>
       <p className="settings-section-description">
         The repositories chats, tickets and Board tasks work in, wherever they are on this computer.
+        Each project's worktrees go beside it, unless it names a folder of its own.
       </p>
       <ProjectList projects={shown} editable={editable} />
       <VisorInUse />
       <RefusedProjects />
-      {jira && (
-        <JiraProjectSelect value={value} onChange={onChange} disabled={disabled} projects={shown} />
-      )}
-      <TextField
-        className="field field-mono"
-        name="worktreeRoot"
-        data-setting-id="worktreeRoot"
-        value={value.worktreeRoot ?? ''}
-        onChange={(path) => onChange({ worktreeRoot: optionalText(path) })}
-        isDisabled={disabled}
-        isInvalid={Boolean(worktreeError)}
-        maxLength={4096}
-        data-setting-field
-      >
-        <Label>Worktree folder</Label>
-        <Input placeholder="/Users/you/worktrees" />
-        <Text slot="description">
-          Each coding task gets a worktree here, unless its project has a folder of its own.
-        </Text>
-        <FieldError>{worktreeError}</FieldError>
-      </TextField>
     </fieldset>
   );
 };
@@ -190,71 +143,6 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
         </p>
       )}
     </SettingsPanel>
-  );
-};
-
-type JiraProjectSelectProps = SettingsGroupProps & {
-  /** None while the dashboard loads, when the pick and its hint are bones. */
-  projects: Project[] | undefined;
-};
-
-// What to do next: add a project, pick one, or pick another once the chosen one is gone.
-const jiraHint = (projects: Project[], chosen: string | undefined) => {
-  if (chosen && !projects.some((project) => project.path === chosen))
-    return {
-      error: `${repositoryName(chosen)} isn't a project anymore, so Jira tickets can't start there. Choose another project.`,
-    };
-
-  if (!projects.length)
-    return { hint: 'Add a project first. Jira tickets start only in a project.' };
-
-  return chosen
-    ? { hint: 'A ticket can change it until its worktree exists.' }
-    : { hint: "Choose one. Jira tickets don't start until you do." };
-};
-
-const JiraProjectSelect: FC<JiraProjectSelectProps> = ({ value, onChange, disabled, projects }) => {
-  const { hint, error } = projects ? jiraHint(projects, value.jiraWorkspace) : {};
-
-  return (
-    <Select
-      className="field"
-      name="jiraWorkspace"
-      data-setting-id="jiraWorkspace"
-      placeholder="Choose a project"
-      value={value.jiraWorkspace ?? null}
-      onChange={(key) => onChange({ jiraWorkspace: key === null ? undefined : String(key) })}
-      isDisabled={disabled || !projects || (!projects.length && !value.jiraWorkspace)}
-      isInvalid={Boolean(error)}
-      data-setting-field
-    >
-      <Label>Jira tickets start in</Label>
-      <Button className="select-trigger">
-        {projects ? <SelectValue /> : <Bone width="40%" />}
-        <ChevronDown size={16} aria-hidden="true" />
-      </Button>
-      {hint && <Text slot="description">{hint}</Text>}
-      {!projects && (
-        <Text slot="description">
-          <Bone width="45%" />
-        </Text>
-      )}
-      <FieldError>{error}</FieldError>
-      <Popover className="popover">
-        <ListBox>
-          {(projects ?? []).map((project) => (
-            <ListBoxItem key={project.path} id={project.path} textValue={project.name}>
-              {project.name}
-            </ListBoxItem>
-          ))}
-          {error && value.jiraWorkspace && (
-            <ListBoxItem id={value.jiraWorkspace} textValue={value.jiraWorkspace} isDisabled>
-              {repositoryName(value.jiraWorkspace)}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
-    </Select>
   );
 };
 

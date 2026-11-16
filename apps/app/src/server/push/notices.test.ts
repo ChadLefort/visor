@@ -38,7 +38,7 @@ const dashboard = (tickets: Ticket[], chats: Ticket[] = []): Dashboard => ({
   archivedCount: 0,
   archivedTickets: 0,
   doneTodos: 0,
-  capabilities: { worktrees: false, chrome: false },
+  capabilities: { chrome: false },
 });
 
 it('starts from a baseline, then notifies once for each new need and finished chat', () => {

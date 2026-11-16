@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Conversation, Harness, type TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { ticketProjectKey } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type CreateTicket } from '@visor/shared/types';
 
@@ -8,6 +9,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import { projectFolders } from '@/server/chats/projects';
 import { createJiraWatcher, JiraDoc } from '@/server/jira/jira';
 import { recordJiraAdmission } from '@/server/jira/source-links';
+import { NoTicketProject, ticketProjects } from '@/server/jira/ticket-projects';
 import type { Config } from '@/server/runtime/config';
 import { ensureTask } from '@/server/runtime/harness';
 import { type ReadSettings } from '@/server/settings/repository';
@@ -34,9 +36,16 @@ export const createTicketAdmission =
 
     if (!owner) throw new WorkflowControlError('invalid-request', 'Sign in to start a ticket.');
 
-    // Only while it's a project: once that's removed, tickets wait for another to be chosen.
-    const jira = (await readSettings()).jiraWorkspace;
-    const projects = await projectFolders(harness, root, context);
+    // Only projects count: a key whose projects are all removed waits for another to be linked.
+    const choices = ticketProjects(
+      await readSettings(),
+      input.key,
+      await projectFolders(harness, root, context),
+    );
+
+    const [first] = choices;
+
+    if (!first) throw new NoTicketProject(ticketProjectKey(input.key));
 
     const ticket = await engine.admit(
       {
@@ -44,7 +53,8 @@ export const createTicketAdmission =
         workspaceRuntime,
         source: 'jira',
         kind: 'coding',
-        sourceRepo: jira && projects.includes(jira) ? jira : undefined,
+        sourceRepo: first,
+        ...(choices.length > 1 ? { projectChoices: choices } : {}),
       },
       owner,
     );

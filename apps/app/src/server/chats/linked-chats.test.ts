@@ -239,7 +239,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
 
     await settings.update({
       revision: current.revision,
-      settings: { ...current.settings, jiraWorkspace: workspace },
+      settings: { ...current.settings, jiraProjects: { PROJ: [workspace] } },
     });
   }
 

@@ -18,7 +18,7 @@
 .setup-card {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
-  width: min(980px, 100%);
+  width: min(1160px, 100%);
   min-height: min(660px, calc(100dvh - 80px));
   overflow: hidden;
   border: 1px solid var(--border);
@@ -818,6 +818,12 @@ button.setup-step[data-focus-visible] {
 .setup-jira-ready li {
   display: flex;
   gap: var(--space-2);
+}
+.setup-jira-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  vertical-align: middle;
 }
 .setup-jira-ready svg {
   flex: none;

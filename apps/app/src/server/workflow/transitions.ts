@@ -152,6 +152,15 @@ const described = ({ description, source }: { description: string; source: 'jira
   return `### Description\n\n${source === 'jira' ? fenced(text) : text}`;
 };
 
+// A Jira key linked to several projects leaves the agent to decide which the work belongs in.
+const projectChoiceNote = (choices: readonly string[] = []) => {
+  const [first] = choices;
+
+  if (!first || choices.length < 2) return undefined;
+
+  return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in, and if it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
+};
+
 export const kickoffPrompt = (
   item: {
     key: string;
@@ -159,6 +168,7 @@ export const kickoffPrompt = (
     kind: 'coding' | 'general';
     summary: string;
     description: string;
+    projectChoices?: readonly string[];
   },
   workflow: WorkflowConfig,
 ) =>
@@ -170,6 +180,7 @@ export const kickoffPrompt = (
     item.description.trim() && item.source === 'jira' ? TICKET_TEXT : '',
     described(item),
     STAGE_OVERVIEW[item.kind](workflow),
+    projectChoiceNote(item.projectChoices),
     workflowRestrictions(workflow),
     "When the owner's skills pre-authorize a step, such as requesting reviewers or the Jira handoff, do it without asking again.",
     ARTIFACT_GUIDANCE,

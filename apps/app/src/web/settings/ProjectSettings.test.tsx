@@ -3,7 +3,6 @@ import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
 import type { CliCapabilities } from '@visor/shared/cli-capabilities';
-import type { SettingsValues } from '@visor/shared/settings';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import type { InstalledTools } from '@/server/integrations/installed-tools-route';
@@ -48,27 +47,19 @@ it('shows a stored project the folder rules refuse, with why, for the owner to r
   expect(await screen.findByRole('alertdialog', { name: 'Remove .dotfiles?' })).toBeDefined();
 });
 
-const renderProjects = (
-  projects: { path: string; name: string }[],
-  values: Partial<SettingsValues> = {},
-  editable?: boolean,
-) =>
+const renderProjects = (projects: { path: string; name: string }[], editable?: boolean) =>
   renderWebComponent(
     <ProjectSettings
-      value={{ ...settingsFixture.settings, ...values }}
+      value={settingsFixture.settings}
       onChange={() => {}}
       disabled={false}
       editable={editable}
     />,
-    { dashboard: { ...dashboard, jira: { ...dashboard.jira, panel: true }, projects } },
+    { dashboard: { ...dashboard, projects } },
   );
 
-const jiraField = async () =>
-  (await screen.findByText('Jira tickets start in')).closest<HTMLElement>('.field') ??
-  document.body;
-
 it('setup lists projects without a way to edit them, which would leave the wizard', async () => {
-  await renderProjects([site], {}, false);
+  await renderProjects([site], false);
   await screen.findByText('1 project');
 
   expect(screen.queryByRole('button', { name: 'Edit site' })).toBeNull();
@@ -78,42 +69,6 @@ it('Settings lists projects with a way to edit each one', async () => {
   await renderProjects([site]);
 
   expect(await screen.findByRole('button', { name: 'Edit site' })).toBeDefined();
-});
-
-it('Jira tickets start in is off until there is a project, and says to add one', async () => {
-  await renderProjects([]);
-
-  const field = await jiraField();
-
-  expect(within(field).getByRole('button').hasAttribute('disabled')).toBe(true);
-  expect(field.textContent).toContain('Add a project first');
-});
-
-it('Jira tickets start in asks for a choice while none is made', async () => {
-  await renderProjects([site]);
-
-  const field = await jiraField();
-
-  expect(within(field).getByRole('button').hasAttribute('disabled')).toBe(false);
-  expect(field.textContent).toContain('Choose one');
-});
-
-it('Jira tickets start in says a removed project is no longer used, and asks for another', async () => {
-  await renderProjects([site], { jiraWorkspace: '/home/owner/gone' });
-
-  const field = await jiraField();
-
-  expect(field.hasAttribute('data-invalid')).toBe(true);
-  expect(field.textContent).toContain("gone isn't a project anymore");
-});
-
-it('marks a default worktree folder that is not a full path, on the field itself', async () => {
-  await renderProjects([site], { worktreeRoot: 'relative/path' });
-
-  const field = (await screen.findByText('Worktree folder')).closest<HTMLElement>('.field');
-
-  expect(field?.hasAttribute('data-invalid')).toBe(true);
-  expect(field?.textContent).toContain('Give the worktree folder as a full path.');
 });
 
 const renderVisor = async (visor: InstalledTools['visor']) => {

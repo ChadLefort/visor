@@ -253,8 +253,6 @@ const SECTION_LIST = [
     settings: [
       { id: 'projects.list', label: 'Projects' },
       { id: 'projects.cli', label: 'Visor CLI' },
-      { id: 'jiraWorkspace', label: 'Jira tickets start in' },
-      { id: 'worktreeRoot', label: 'Worktree folder' },
     ],
     terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH'],
   },
@@ -272,7 +270,7 @@ const SECTION_LIST = [
     settings: [
       { id: 'jira.connection', label: 'Connection' },
       { id: 'jira.defaultBoard', label: 'Default board' },
-      { id: 'jira.projects', label: 'Project keys Visor links' },
+      { id: 'jiraProjects', label: 'Project keys Visor links' },
       { id: 'jira.refresh', label: 'Refresh boards' },
       { id: 'jiraBoard', label: 'Workflow' },
       { id: 'jira.mappedBoard', label: 'Board to map' },

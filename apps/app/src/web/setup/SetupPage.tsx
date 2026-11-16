@@ -16,9 +16,11 @@ import { useSaveSettings, useSettings } from '@/web/settings/useSettings';
 
 import { chosenSkills, useInstallSkills } from './api';
 import { AppearanceStep } from './AppearanceStep';
+import { GithubStep } from './GithubStep';
 import { type JiraSetup, useJiraSetup } from './jira-setup';
 import { JiraStep } from './JiraStep';
 import { ModelsStep } from './ModelsStep';
+import { ProjectsStep } from './ProjectsStep';
 import { implicitModel } from './providers';
 import { ReadyStep } from './ReadyStep';
 import { SkillsStep } from './SkillsStep';
@@ -28,7 +30,15 @@ import { WorkStep } from './WorkStep';
 import { YouStep } from './YouStep';
 import './assets/setup.css';
 
-type Step = { id: StepId; title: string; hint: string; heading: string; lead: string };
+type Step = {
+  id: StepId;
+  title: string;
+  hint: string;
+  heading: string;
+  lead: string;
+  /** The button that leaves an optional step without finishing it. */
+  skip?: string;
+};
 
 const STEPS: Step[] = [
   {
@@ -60,11 +70,27 @@ const STEPS: Step[] = [
     lead: 'Visor works through your own command-line tools and their sign-ins. It keeps no GitHub or Jira credentials of its own.',
   },
   {
+    id: 'projects',
+    title: 'Projects',
+    hint: 'Your repositories',
+    heading: 'Where you work',
+    lead: 'Add the repositories you work in as projects, from anywhere on this computer. Each task gets its own worktree in a folder beside its project, like site.worktrees beside site, so your checkouts stay as they are.',
+  },
+  {
     id: 'jira',
     title: 'Jira',
     hint: 'Optional',
     heading: 'Connect Jira',
-    lead: "Visor follows one Jira board. Pick it and check how its columns map to Visor's stages, or skip this and set it up in Settings, Jira later.",
+    lead: "Visor follows one Jira board. Pick it, check how its columns map to Visor's stages, and choose the projects its tickets work in. Or skip this and set it up in Settings, Jira later.",
+    skip: 'Skip Jira',
+  },
+  {
+    id: 'github',
+    title: 'GitHub',
+    hint: 'Optional',
+    heading: 'Connect GitHub',
+    lead: 'Visor shows pull requests, checks and runs through your gh sign-in. Choose whose repositories show here.',
+    skip: 'Skip GitHub',
   },
   {
     id: 'skills',
@@ -75,10 +101,10 @@ const STEPS: Step[] = [
   },
   {
     id: 'work',
-    title: 'Work',
-    hint: 'Folders and mode',
-    heading: 'Where you work',
-    lead: 'Add the repositories you work in as projects, from anywhere on this computer. Each task works in its own worktree, so your checkouts stay as they are.',
+    title: 'Tasks',
+    hint: 'Mode and login',
+    heading: 'How tasks run',
+    lead: 'Choose how new tasks move through their stages. In either mode, Visor never merges a pull request or pushes the default branch, and in Jira it only moves a ticket.',
   },
   {
     id: 'done',
@@ -94,6 +120,8 @@ const BODIES: Record<Exclude<StepId, 'jira'>, FC<StepProps>> = {
   appearance: AppearanceStep,
   models: ModelsStep,
   tools: ToolsStep,
+  projects: ProjectsStep,
+  github: GithubStep,
   skills: SkillsStep,
   work: WorkStep,
   done: ReadyStep,
@@ -204,13 +232,22 @@ type StepActionsProps = {
   busy: boolean;
   onBack: () => void;
   onNext: () => void;
-  /** Leaves an optional step without finishing it. */
-  onSkip?: () => void;
+  /** The label for leaving an optional step without finishing it. */
+  skip?: string;
+  onSkip: () => void;
   /** Continue waits for a choice. */
   waiting?: boolean;
 };
 
-const StepActions: FC<StepActionsProps> = ({ current, busy, onBack, onNext, onSkip, waiting }) => {
+const StepActions: FC<StepActionsProps> = ({
+  current,
+  busy,
+  onBack,
+  onNext,
+  skip,
+  onSkip,
+  waiting,
+}) => {
   const last = current === STEPS.length - 1;
 
   return (
@@ -224,9 +261,9 @@ const StepActions: FC<StepActionsProps> = ({ current, busy, onBack, onNext, onSk
           Back
         </Button>
       )}
-      {onSkip && (
+      {skip && (
         <Button className="button button-quiet" isDisabled={busy} onPress={onSkip}>
-          Skip Jira
+          {skip}
         </Button>
       )}
       <Button className="button button-primary" isDisabled={busy || waiting} onPress={onNext}>
@@ -353,7 +390,8 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
             busy={busy}
             onBack={back}
             onNext={next}
-            onSkip={step.id === 'jira' ? () => void go(current + 1) : undefined}
+            skip={step.skip}
+            onSkip={() => void go(current + 1)}
             waiting={step.id === 'jira' && jira.waiting}
           />
         </div>

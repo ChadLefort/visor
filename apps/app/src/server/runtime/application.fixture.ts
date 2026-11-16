@@ -73,9 +73,9 @@ export const openFixtureApplication = async ({
     },
   });
 
-  const jira = input.config.jiraWorkspace;
+  const linked = [...new Set(Object.values(input.config.jiraProjects ?? {}).flat())];
 
-  if (jira) await seedProjects(app, [jira]);
+  if (linked.length) await seedProjects(app, linked);
 
   return app;
 };

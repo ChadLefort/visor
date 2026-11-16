@@ -63,7 +63,7 @@ const fixture = () => {
         <button
           type="button"
           id="instance"
-          onClick={() => editor.change({ worktreeRoot: '/changed' })}
+          onClick={() => editor.change({ instanceName: 'Changed' })}
         >
           Change instance
         </button>

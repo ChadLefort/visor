@@ -108,7 +108,7 @@ const openApp = async (route: Route) => {
   // Execution on from the start, as in the app, so work resumed after a restart has its models.
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     agentsRoot: join(root, 'global-agents'),
     database: join(root, 'state.sqlite'),
   };
@@ -575,7 +575,11 @@ const openDelegationApp = async () => {
     ...Array.from({ length: 10 }, () => fauxAssistantMessage('Waiting for the owner.')),
   ]);
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,
@@ -834,7 +838,7 @@ test('a pending background assignment from the old ownership layout still report
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
   };
 

@@ -51,7 +51,8 @@ export const loadConfig = (env: NodeJS.ProcessEnv = {}): Config => {
     agentsRoot: join(fixtureRoot(), 'agents'),
     host,
     origin: env.PUBLIC_ORIGIN ?? `http://127.0.0.1:${defaults.port}`,
-    ...(env.JIRA_WORKSPACE ? { jiraWorkspace: resolve(env.JIRA_WORKSPACE) } : {}),
+    // The project the fixture board's tickets, PROJ-1 and on, start in.
+    ...(env.JIRA_WORKSPACE ? { jiraProjects: { PROJ: [resolve(env.JIRA_WORKSPACE)] } } : {}),
     ...(env.AGENTS_ROOT ? { agentsRoot: resolve(env.AGENTS_ROOT) } : {}),
     ...(env.VISOR_PROVIDER ? { provider: env.VISOR_PROVIDER } : {}),
     ...(env.VISOR_MODEL ? { model: env.VISOR_MODEL } : {}),

@@ -138,7 +138,7 @@ const openScriptedApp = async (
   const config = {
     ...loadConfig({}),
     ...settings,
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
   };
 
@@ -459,7 +459,11 @@ describe('project chats', () => {
       fauxAssistantMessage('Linked both.'),
     ]);
 
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,
@@ -527,7 +531,7 @@ test('a general chat works in its own folder without development tools until it 
   // The profile sits beside the project, as on a real machine: the sandbox hides it from commands.
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, '.visor', 'state.sqlite'),
   };
 
@@ -602,7 +606,11 @@ describe('todos', () => {
       report,
     ]);
 
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,
@@ -630,7 +638,12 @@ describe('todos', () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
     const { options, faux } = createFixtureModels();
     const replies: string[] = [];
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,
@@ -701,7 +714,7 @@ const busyChat = async (prefix: string) => {
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, '.visor', 'state.sqlite'),
   };
 
@@ -1183,7 +1196,11 @@ describe('links', () => {
       },
     ]);
 
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,
@@ -1234,7 +1251,11 @@ describe('rename', () => {
 
     faux.setResponses([fauxAssistantMessage('Noted.')]);
 
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,
@@ -1383,7 +1404,11 @@ test('switching the repository before the worktree exists moves the agent there 
   await Bun.spawn(['git', 'init', '--quiet', second]).exited;
   faux.setResponses(Array.from({ length: 4 }, () => fauxAssistantMessage('Noted.')));
 
-  const config = { ...loadConfig({}), jiraWorkspace: first, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [first] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,
@@ -1539,7 +1564,11 @@ describe('general flow', () => {
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;
     faux.setResponses(Array.from({ length: 6 }, () => fauxAssistantMessage('Noted.')));
 
-    const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
 
     const app = await openFixtureApplication({
       config,

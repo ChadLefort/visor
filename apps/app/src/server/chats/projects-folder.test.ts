@@ -57,7 +57,9 @@ test("a Projects folder's repositories become projects once, and Jira keeps the 
       join(folder, 'site'),
       join(folder, 'site-fix'),
     ]);
-    expect((await settings.read()).settings.jiraWorkspace).toBe(join(folder, 'claimed'));
+    expect((await settings.read()).settings.jiraProjects).toEqual({
+      PROJ: [join(folder, 'claimed')],
+    });
 
     // A Board task saved with the worktree checkout still has its project.
     await app.localTasks.createLocalTask({
@@ -82,7 +84,7 @@ test("a Projects folder's repositories become projects once, and Jira keeps the 
   }
 });
 
-test('a chosen Jira repository outside the folder becomes a project too, and stays chosen', async () => {
+test('a linked Jira repository outside the folder becomes a project too, and stays linked', async () => {
   const { root, folder } = await oldProfile();
   const jira = join(root, 'elsewhere');
 
@@ -91,7 +93,7 @@ test('a chosen Jira repository outside the folder becomes a project too, and sta
   const settings = createMemorySettings({
     ...loadConfig({}),
     projectsFolder: folder,
-    jiraWorkspace: jira,
+    jiraProjects: { PROJ: [jira] },
   });
 
   const app = await open(root, settings);
@@ -103,7 +105,7 @@ test('a chosen Jira repository outside the folder becomes a project too, and sta
       join(folder, 'site'),
       join(folder, 'site-fix'),
     ]);
-    expect((await settings.read()).settings.jiraWorkspace).toBe(jira);
+    expect((await settings.read()).settings.jiraProjects).toEqual({ PROJ: [jira] });
   } finally {
     await app.close();
   }
@@ -122,7 +124,7 @@ test('a missing Projects folder carries nothing over, and the folder still goes 
   }
 });
 
-test("a Jira repository the folder rules refuse isn't carried over, nor kept as the choice", async () => {
+test("a Jira repository the folder rules refuse isn't carried over, nor kept linked", async () => {
   const { root, folder } = await oldProfile();
   const hidden = join(root, '.dotfiles');
 
@@ -131,7 +133,7 @@ test("a Jira repository the folder rules refuse isn't carried over, nor kept as 
   const settings = createMemorySettings({
     ...loadConfig({}),
     projectsFolder: folder,
-    jiraWorkspace: hidden,
+    jiraProjects: { PROJ: [hidden] },
   });
 
   const app = await openFixtureApplication({
@@ -143,7 +145,7 @@ test("a Jira repository the folder rules refuse isn't carried over, nor kept as 
 
   try {
     expect((await app.dashboard()).projects?.map(({ path }) => path)).not.toContain(hidden);
-    expect(await app.settings.read()).not.toMatchObject({ jiraWorkspace: hidden });
+    expect((await app.settings.read()).jiraProjects).toBeUndefined();
   } finally {
     await app.close();
   }
@@ -168,7 +170,7 @@ test('a visor that never answers leaves Jira unset, and only within the time sta
   await carryOverProjectsFolder(settings, { includeProjects }, hung, { lookFor: 200 });
 
   expect(Date.now() - started).toBeLessThan(2_000);
-  expect((await settings.read()).settings.jiraWorkspace).toBeUndefined();
+  expect((await settings.read()).settings.jiraProjects).toBeUndefined();
   expect(await settings.retiredProjectsFolder()).toBeUndefined();
   // Only projects that were kept are asked about.
   expect(asked.some((path) => path.endsWith('-fix'))).toBe(false);

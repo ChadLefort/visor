@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
 import {
+  defaultWorktreeFolder,
   type EditProjectDto,
   EditProjectSchema,
   type ProjectMetadata,
@@ -52,24 +53,32 @@ export const projectFolders = async (harness: Harness, root: Conversation, conte
     entry.refused ? [] : [path],
   );
 
-/** Where a repository's worktrees go: its project's own folder, or else the default one. */
+/**
+ * Where a repository's worktrees go: its project's own folder, or else the one beside it. That one
+ * sits next to a folder the rules took as a project, so it needs no check of its own.
+ */
 export const worktreeFolderOf = async (
   harness: Harness,
   root: Conversation,
   context: Context,
   repository: string,
-  fallback?: string,
 ) => {
   const projects = await storedProjects(harness, root, context);
   const entry = Object.hasOwn(projects, repository) ? projects[repository] : undefined;
 
-  return (entry && !entry.worktreeRefused && entry.worktreeFolder) || fallback;
+  return (
+    (entry && !entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(repository)
+  );
 };
 
-/** Every stored project folder and worktree folder of its own, refused or not, where tasks write. */
+/** Every stored project folder and its worktree folders, refused or not, where tasks write. */
 export const projectCheckouts = async (harness: Harness, root: Conversation, context: Context) =>
   Object.entries(await storedProjects(harness, root, context)).flatMap(
-    ([path, { worktreeFolder }]) => (worktreeFolder ? [path, worktreeFolder] : [path]),
+    ([path, { worktreeFolder }]) => [
+      path,
+      defaultWorktreeFolder(path),
+      ...(worktreeFolder ? [worktreeFolder] : []),
+    ],
   );
 
 /** Reads the folders of the owner's projects, the only ones tasks may work in. */

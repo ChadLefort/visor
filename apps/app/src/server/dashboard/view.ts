@@ -170,13 +170,15 @@ const modelAvailability = async (
 const jiraStatus = (
   core: DashboardSources,
   jira:
-    Partial<Pick<Dashboard['jira'], 'baseline' | 'lastPoll' | 'error' | 'candidates'>> | undefined,
+    | Partial<Pick<Dashboard['jira'], 'baseline' | 'lastPoll' | 'error' | 'waiting' | 'candidates'>>
+    | undefined,
   keys: ReadonlySet<string>,
 ): Dashboard['jira'] => ({
   enabled: core.config.jiraEnabled,
   baseline: jira?.baseline ?? false,
   lastPoll: jira?.lastPoll,
   error: jira?.error,
+  waiting: jira?.waiting,
   candidates: jira?.candidates?.filter((candidate) => !keys.has(candidate.key)),
   panel: Boolean(core.integrations.jiraView),
 });
@@ -296,8 +298,6 @@ const readDashboard = async (
     ...(core.discord.status() ? { discord: core.discord.status() } : {}),
     ...(core.homeAssistant.status() ? { homeAssistant: core.homeAssistant.status() } : {}),
     capabilities: {
-      worktrees:
-        Boolean(settings.worktreeRoot) || projectList.some((project) => project.worktreeFolder),
       chrome: Boolean(settings.chromeEndpoint) || desktopBrowsers.available(),
     },
   };

@@ -78,7 +78,11 @@ const openHeartbeatApp = async (reply: string, gh?: GhCommand) => {
 
   faux.setResponses(Array.from({ length: 10 }, () => fauxAssistantMessage(reply)));
 
-  const config = { ...loadConfig({}), jiraWorkspace: root, database: join(root, 'state.sqlite') };
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
     config,

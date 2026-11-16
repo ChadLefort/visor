@@ -85,9 +85,7 @@ export const EvidencePanel = ({
 const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
   if (!dashboard) return null;
 
-  const { worktrees, chrome } = dashboard.capabilities;
-
-  if (worktrees && chrome) return null;
+  if (dashboard.capabilities.chrome) return null;
 
   return (
     <section
@@ -95,19 +93,11 @@ const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
       aria-label="Setup"
       data-details-section="setup"
     >
-      {!worktrees && (
-        <p>
-          <TriangleAlert size={15} aria-hidden="true" />
-          Worktrees aren&apos;t configured. Set the repositories and worktree folder in Settings.
-        </p>
-      )}
-      {!chrome && (
-        <p>
-          <TriangleAlert size={15} aria-hidden="true" />
-          The browser isn&apos;t configured. Open the desktop app, or set a Chrome debugging address
-          in Settings under Advanced.
-        </p>
-      )}
+      <p>
+        <TriangleAlert size={15} aria-hidden="true" />
+        The browser isn&apos;t configured. Open the desktop app, or set a Chrome debugging address
+        in Settings under Advanced.
+      </p>
     </section>
   );
 };

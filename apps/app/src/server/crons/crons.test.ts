@@ -43,7 +43,7 @@ const openCronApp = async ({ settings }: { settings?: Partial<Config> } = {}) =>
   const config = {
     ...loadConfig({}),
     ...settings,
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
   };
 
@@ -184,7 +184,7 @@ describe('cron schedule', () => {
 
       const config = {
         ...loadConfig({}),
-        jiraWorkspace: root,
+        jiraProjects: { PROJ: [root] },
         database: join(root, 'state.sqlite'),
       };
 
@@ -849,7 +849,7 @@ const openToolApp = async (steps: Step[], projectStep?: Step) => {
 
   const config = {
     ...loadConfig({}),
-    jiraWorkspace: root,
+    jiraProjects: { PROJ: [root] },
     database: join(root, 'state.sqlite'),
   };
 

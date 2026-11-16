@@ -147,6 +147,8 @@ type ExtensionDependencies = {
   googleConfig: GoogleConfigStore;
   gws: GwsRunner;
   workspaces: () => Workspaces;
+  /** The owner's project folders, for the projects a Jira ticket may move to. */
+  projectFolders: () => Promise<string[]>;
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
@@ -174,6 +176,8 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       startChat.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
+        dependencies.readSettings,
+        dependencies.projectFolders,
         workflowOf(dependencies.readSettings),
         dependencies.workspaceExecutable,
       ),

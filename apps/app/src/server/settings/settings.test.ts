@@ -28,12 +28,42 @@ it('resolves relative agent environments before loading defaults or saved profil
 });
 
 it('loads a profile saved with a Projects folder, which startup carries over to projects', () => {
-  const saved = { projectsFolder: '/Users/owner/development/', worktreeRoot: '/Users/owner/wt' };
+  const saved = { projectsFolder: '/Users/owner/development/', instanceName: 'Desk' };
 
-  expect(readStoredSettings(saved)).toEqual(parseSettings({ worktreeRoot: '/Users/owner/wt' }));
+  expect(readStoredSettings(saved)).toEqual(parseSettings({ instanceName: 'Desk' }));
   expect(retiredProjectsFolder(saved)).toBe('/Users/owner/development');
   expect(retiredProjectsFolder({ projectsFolder: 'relative' })).toBeUndefined();
   expect(retiredProjectsFolder({})).toBeUndefined();
+});
+
+it('loads a profile saved with one worktree folder, whose projects keep theirs beside them', () => {
+  expect(readStoredSettings({ worktreeRoot: '/Users/owner/wt' })).toEqual(parseSettings({}));
+});
+
+it('loads the one project Jira tickets started in as the project of every key linked then', () => {
+  const board = (id: number, projectKeys: string[]) => ({
+    ...DEFAULT_JIRA_BOARD,
+    id,
+    name: `Board ${id}`,
+    projectKeys,
+  });
+
+  const saved = {
+    jiraWorkspace: '/Users/owner/site',
+    jiraBoard: board(1, ['AP']),
+    jiraBoards: [board(2, ['AP', 'OPS'])],
+  };
+
+  expect(readStoredSettings(saved).jiraProjects).toEqual({
+    AP: ['/Users/owner/site'],
+    OPS: ['/Users/owner/site'],
+  });
+
+  // Links saved since then win, and the old choice goes either way.
+  const linked = readStoredSettings({ ...saved, jiraProjects: { AP: ['/Users/owner/other'] } });
+
+  expect(linked.jiraProjects).toEqual({ AP: ['/Users/owner/other'] });
+  expect(linked).not.toHaveProperty('jiraWorkspace');
 });
 
 it('loads equivalent loopback Chrome endpoints as canonical, saveable URLs', () => {
@@ -61,7 +91,9 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
     { workspace: '../outside' },
     { managedPortRange: { min: 1, max: 3 } },
     { jiraIntervalMs: NaN },
-    { worktreeRoot: 'relative' },
+    { jiraProjects: { AP: ['relative'] } },
+    { jiraProjects: { AP: [] } },
+    { jiraProjects: { 'not a key': ['/Users/owner/site'] } },
     { projectsFolder: '/Users/owner/development' },
     { chromeEndpoint: 'https://remote.example' },
     { chromeEndpoint: 'http://user:password@localhost:80' },
@@ -80,8 +112,8 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
 });
 
 it('says which setting is invalid and why', () => {
-  expect(() => parseSettings({ ...defaultSettings(), worktreeRoot: 'relative' })).toThrow(
-    'Invalid application setting worktreeRoot: Workspace and skill paths must be absolute.',
+  expect(() => parseSettings({ ...defaultSettings(), skillsRoot: 'relative' })).toThrow(
+    'Invalid application setting skillsRoot: Workspace and skill paths must be absolute.',
   );
   expect(() => parseSettings({ ...defaultSettings(), jiraIntervalMs: 5 })).toThrow(
     'jiraIntervalMs: Use a whole number from 15000 to 86400000.',
