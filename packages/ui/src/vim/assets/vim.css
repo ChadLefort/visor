@@ -36,7 +36,7 @@
     body
     :has([data-vim-landed])
     > :not([data-vim-landed], :has([data-vim-landed])) {
-    opacity: 0.7;
+    opacity: 0.55;
   }
 
   /* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
