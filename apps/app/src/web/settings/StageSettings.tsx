@@ -15,9 +15,8 @@ import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
 import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
 
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
-
 import { MoveToStatuses } from './MoveToStatuses';
+import { SaveBar } from './SaveBar';
 import type { SectionProps } from './sections';
 import { CANVAS_MIN_WIDTH } from './stage-places';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
@@ -294,22 +293,22 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
   );
 };
 
-type SaveBarProps = {
+type WorkflowSaveBarProps = {
   form: WorkflowForm;
   save: WorkflowFormState['save'];
   changed: boolean;
-  disabled: boolean;
+  pageDraft: boolean;
   onDiscard: () => void;
 };
 
-const saveStatus = (pending: boolean, changed: boolean) => {
-  if (pending) return 'Saving…';
-
-  return changed ? 'Unsaved changes' : 'Workflow saved.';
-};
-
 // The workflow saves on its own, so it has a bar of its own, kept in view like the page's one.
-const WorkflowSaveBar: FC<SaveBarProps> = ({ form, save, changed, disabled, onDiscard }) => {
+const WorkflowSaveBar: FC<WorkflowSaveBarProps> = ({
+  form,
+  save,
+  changed,
+  pageDraft,
+  onDiscard,
+}) => {
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
@@ -317,24 +316,16 @@ const WorkflowSaveBar: FC<SaveBarProps> = ({ form, save, changed, disabled, onDi
   if (!changed && !pending && !save.isSuccess) return null;
 
   return (
-    <div className="settings-save" role="region" aria-label="Save workflow" {...PINNED_BAR}>
-      <span className="settings-save-status" role="status">
-        {saveStatus(pending, changed)}
-      </span>
-      {changed && problem && <ErrorNotice>{problem}</ErrorNotice>}
-      <div className="settings-actions">
-        <Button
-          className="button button-quiet"
-          isDisabled={!changed || pending}
-          onPress={onDiscard}
-        >
-          Discard
-        </Button>
-        <Button className="button button-primary" type="submit" isDisabled={!canSubmit || disabled}>
-          {pending ? 'Saving...' : 'Save workflow'}
-        </Button>
-      </div>
-    </div>
+    <SaveBar
+      name="Save workflow"
+      saveLabel="Save workflow"
+      status={changed ? 'Unsaved changes' : 'Workflow saved.'}
+      error={changed && problem}
+      saving={pending}
+      canDiscard={changed}
+      canSave={canSubmit && !pageDraft}
+      onDiscard={onDiscard}
+    />
   );
 };
 
@@ -417,7 +408,7 @@ export const StageSettings: FC<SectionProps> = (props) => {
         form={form}
         save={save}
         changed={changed}
-        disabled={disabled}
+        pageDraft={pageDraft}
         onDiscard={() => fill()}
       />
     </Form>
