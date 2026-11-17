@@ -17,12 +17,16 @@ import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { dayLabel } from './todo-dates';
+import { filterView, groupByProject } from './todo-filters';
 import { groupTodos } from './todo-groups';
+import { projectName } from './todo-start';
 import { useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
+import { TodoFilterBar } from './TodoFilterBar';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
-import { rememberOutline } from './todos-outline';
+import { rememberOutline, useOutline } from './todos-outline';
 import { TodosSkeleton } from './TodosSkeleton';
+import { useTodoFilters } from './useTodoFilters';
 import './assets/todos.css';
 
 // The details load when a to-do first opens, with its editor, links and Start choices, as the
@@ -63,6 +67,36 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
   };
 };
 
+type Named = { path: string; name: string };
+
+// The open to-dos the filters leave, grouped by when they're due or by project, and the completed
+// ones read that the search and the project or General pick leave.
+const useFilteredList = (
+  todos: readonly Todo[],
+  done: readonly Todo[],
+  states: TodoRowsContext['states'],
+  projects: readonly Named[],
+) => {
+  const controls = useTodoFilters();
+  const nameOf = (path: string) => projectName(path, projects);
+
+  const view = filterView({
+    open: todos.filter((todo) => !todo.completedAt),
+    completed: done,
+    states,
+    filters: controls.filters,
+    nameOf,
+  });
+
+  return {
+    controls,
+    view,
+    byProject: controls.byProject,
+    groups: groupTodos(view.shown),
+    projectGroups: groupByProject(view.shown, states, nameOf),
+  };
+};
+
 const useTodosPage = () => {
   const dashboard = useDashboard().data;
   const search = useSearch({ from: '/_workspace/todos' });
@@ -71,8 +105,7 @@ const useTodosPage = () => {
   const moves = useMoveTodo();
   const [status, setStatus] = useState('');
   const todos = dashboard?.todos ?? [];
-  const groups = groupTodos(todos);
-  const completed = useCompleted(groups.completed, dashboard?.doneTodos ?? 0);
+  const completed = useCompleted(groupTodos(todos).completed, dashboard?.doneTodos ?? 0);
 
   // A to-do opened by its address that the dashboard doesn't carry, like one done long ago.
   const named = useTodoLookup(dashboard?.todos, search.todo ? [search.todo] : []).items;
@@ -87,6 +120,7 @@ const useTodosPage = () => {
   ).filter((item, index, all) => all.findIndex((other) => other.key === item.key) === index);
 
   const states = useTodoStates([...todos, ...completed.todos]);
+  const list = useFilteredList(todos, completed.todos, states, dashboard?.projects ?? []);
 
   const show = (todo?: string) => {
     void navigate({ search: (previous) => ({ ...previous, todo }) });
@@ -106,7 +140,7 @@ const useTodosPage = () => {
 
   return {
     loaded: dashboard !== undefined,
-    groups,
+    ...list,
     completed,
     empty: todos.length === 0 && completed.total === 0,
     editing: [...todos, ...completed.todos, ...named].find((todo) => todo.id === search.todo),
@@ -119,16 +153,19 @@ const useTodosPage = () => {
 
 type TodoGroupsProps = { page: ReturnType<typeof useTodosPage> };
 
-const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
+// Today says when nothing is due, unless filters are what left it empty.
+const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   <>
-    <section className="todo-group" aria-labelledby="todos-today" data-group="today">
-      <h2 id="todos-today">Today</h2>
-      {groups.today.length > 0 ? (
-        <TodoRows label="Today" todos={groups.today} sortable {...rows} />
-      ) : (
-        <p className="todo-group-empty">Nothing due today.</p>
-      )}
-    </section>
+    {(groups.today.length > 0 || !view.filtered) && (
+      <section className="todo-group" aria-labelledby="todos-today" data-group="today">
+        <h2 id="todos-today">Today</h2>
+        {groups.today.length > 0 ? (
+          <TodoRows label="Today" todos={groups.today} sortable {...rows} />
+        ) : (
+          <p className="todo-group-empty">Nothing due today.</p>
+        )}
+      </section>
+    )}
     {groups.upcoming.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-upcoming" data-group="upcoming">
         <h2 id="todos-upcoming">Upcoming</h2>
@@ -149,20 +186,77 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
   </>
 );
 
-const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows } }) => {
+// A section per project. A drag places the todo just before or after its neighbour in the one
+// order every view reads, so it lands where it's dropped here and keeps its place beside that
+// neighbour in When too.
+const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, rows } }) =>
+  projectGroups.map(({ project, name, todos }, index) => (
+    <section
+      key={project ?? ''}
+      className="todo-group"
+      aria-labelledby={`todos-project-${index}`}
+      data-group="project"
+    >
+      <h2 id={`todos-project-${index}`}>{name}</h2>
+      <TodoRows label={name} todos={todos} sortable {...rows} />
+    </section>
+  ));
+
+const plural = (count: number) => `${count} open ${count === 1 ? 'todo' : 'todos'}`;
+
+// Nothing is hidden without saying so: a line under the rows, or in place of them.
+const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
+  const clear = (
+    <Button className="button button-quiet" onPress={controls.clear}>
+      Clear
+    </Button>
+  );
+
+  if (!view.shown.length)
+    return (
+      <div className="filtered-empty todos-filtered-empty">
+        <p>No open todos match these filters.</p>
+        {clear}
+      </div>
+    );
+
+  return view.hidden > 0 ? (
+    <div className="filtered-empty todos-hidden">
+      <p>{plural(view.hidden)} hidden by filters.</p>
+      {clear}
+    </div>
+  ) : null;
+};
+
+// Until the progress answer comes, a state filter shows nothing rather than an empty list.
+const OpenList: FC<TodoGroupsProps> = ({ page }) => {
+  if (page.view.waiting) return null;
+
+  return (
+    <>
+      {page.view.shown.length > 0 &&
+        (page.byProject ? <ProjectGroups page={page} /> : <OpenGroups page={page} />)}
+      {page.view.filtered && <HiddenByFilters page={page} />}
+    </>
+  );
+};
+
+// The search and the project or General pick narrow the completed rows read, and then the count,
+// which counts unread ones too, goes; the state filter leaves them, since only open ones have one.
+const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }) => {
   if (completed.total === 0) return null;
 
   return (
     <section className="todo-group todo-completed" aria-label="Completed">
       <SectionToggle
         label="Completed"
-        count={completed.total}
+        count={view.narrowsCompleted ? undefined : completed.total}
         collapsed={!completed.open}
         controls="todos-completed"
         onToggle={completed.toggle}
       />
       <div id="todos-completed" hidden={!completed.open}>
-        {completed.open && <TodoRows label="Completed" todos={completed.todos} {...rows} />}
+        {completed.open && <TodoRows label="Completed" todos={view.completed} {...rows} />}
         {completed.open && completed.more && (
           <Button
             className="button button-quiet todos-more"
@@ -180,6 +274,8 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows } }) => {
 export const TodosPage: FC = () => {
   const page = useTodosPage();
   const ticketProjects = useTicketProjects();
+  // An empty page has nothing to filter; while it loads, the outline says whether it was.
+  const wasEmpty = useOutline().includes('empty');
 
   return (
     <section className="todos-page" aria-label="To-dos">
@@ -188,14 +284,25 @@ export const TodosPage: FC = () => {
         <h1 className="sr-only">To-dos</h1>
         <QuickCapture ticketIn={(title) => typedTicketKey(title, ticketProjects)} />
       </header>
+      {!(page.loaded ? page.empty : wasEmpty) && (
+        <TodoFilterBar
+          controls={page.controls}
+          counts={page.loaded ? page.view.counts : undefined}
+        />
+      )}
       {page.loaded ? (
-        <div className="todos-list" ref={rememberOutline} {...{ [VIM.pane]: 'todos' }}>
+        <div
+          className="todos-list"
+          // The skeleton draws the plain view, so only that is remembered.
+          ref={page.view.filtered || page.byProject ? undefined : rememberOutline}
+          {...{ [VIM.pane]: 'todos' }}
+        >
           <CompletionStatus message={page.status} />
           {page.empty ? (
             <p className="todos-empty">Nothing to do yet. Add a to-do above.</p>
           ) : (
             <>
-              <OpenGroups page={page} />
+              <OpenList page={page} />
               <CompletedGroup page={page} />
             </>
           )}

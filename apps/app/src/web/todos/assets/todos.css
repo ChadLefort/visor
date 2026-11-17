@@ -27,6 +27,62 @@
 .todos-empty-bone {
   margin-inline: auto;
 }
+/* Search, the project picks and grouping in a line over the states. On a phone, search and
+   grouping, then the states scrolling sideways in one row so the list keeps its place as counts
+   arrive, then the project picks. */
+.todo-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'search where group'
+    'states states states';
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.todo-filters > .search-field.todo-search {
+  grid-area: search;
+  width: auto;
+}
+.todo-where {
+  grid-area: where;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.todo-group-by {
+  grid-area: group;
+}
+.todo-states {
+  grid-area: states;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .todo-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'search group'
+      'states states'
+      'where where';
+  }
+  .todo-states {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .todo-states .filter-chip {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+.todos-filtered-empty {
+  padding-block: var(--space-6);
+  justify-content: center;
+}
+.todos-hidden {
+  padding-inline: var(--space-3);
+}
 .todos-list {
   display: flex;
   flex-direction: column;

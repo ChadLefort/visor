@@ -23,8 +23,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Bell } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 
-import { Route } from '@/routes/_workspace.todos';
-
+import { rememberTodoFilters, TodosSearchSchema } from './todos-search';
 import { TodosPage } from './TodosPage';
 
 /**
@@ -78,7 +77,8 @@ export const todosRoutes = (root: AnyRootRoute) => {
     getParentRoute: () => workspace,
     path: '/todos',
     component: TodosPage,
-    validateSearch: Route.options.validateSearch,
+    validateSearch: TodosSearchSchema,
+    beforeLoad: rememberTodoFilters,
   });
 
   const destination = createRoute({
