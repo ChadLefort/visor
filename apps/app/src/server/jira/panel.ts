@@ -20,6 +20,7 @@ import {
 import { list, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
+import { createPromiseCache } from '@/server/cache/promises';
 import { readImageResponse } from '@/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
@@ -212,7 +213,11 @@ const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', 'description', 'comment'
 /** The board with Jira's id `id`, from settings, or the default board. */
 export type ReadJiraBoard = (id?: number) => Promise<JiraBoard>;
 
-type PanelContext = { rest: JiraRest; board: ReadJiraBoard; me?: Promise<string> };
+type PanelContext = {
+  rest: JiraRest;
+  board: ReadJiraBoard;
+  me: ReturnType<typeof createPromiseCache<undefined, string>>;
+};
 
 const read = async <T>(load: () => Promise<T>) => {
   try {
@@ -262,18 +267,10 @@ const search = async (rest: JiraRest, jql: string, limit: number, signal?: Abort
   return issues.flatMap((issue) => parseJiraIssue(issue, site) ?? []);
 };
 
-const myself = (panel: PanelContext, signal?: AbortSignal) => {
-  panel.me ??= panel.rest
-    .request('/myself', { signal })
-    .then((value) => text(record(value).accountId));
-  void panel.me.catch(() => {
-    // The caller receives the error; a later request must retry the account lookup.
-
-    panel.me = undefined;
-  });
-
-  return panel.me;
-};
+const myself = (panel: PanelContext, signal?: AbortSignal) =>
+  panel.me.read(undefined, () =>
+    panel.rest.request('/myself', { signal }).then((value) => text(record(value).accountId)),
+  );
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
 
@@ -483,7 +480,7 @@ const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
 };
 
 export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
-  const panel: PanelContext = { rest, board };
+  const panel: PanelContext = { rest, board, me: createPromiseCache() };
 
   return {
     board: (id?: number, signal?: AbortSignal) => readBoard(panel, id, signal),

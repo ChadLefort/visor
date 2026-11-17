@@ -38,6 +38,7 @@ import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 
+import { createPromiseCache } from '@/server/cache/promises';
 import { clip } from '@/server/chats/text';
 import type { SecretRows } from '@/server/database/secret-rows';
 
@@ -238,8 +239,10 @@ const sourceKey = (source: FramePhotoSource) =>
 // The source's name and photos, read again every quarter hour or when the owner picks another. The
 // read is shared, so no one request's going away cancels it; Immich's client bounds it itself.
 const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => number) => {
-  let held:
-    { key: string; at: number; value: Promise<Omit<FramePhotos, 'seconds' | 'order'>> } | undefined;
+  const held = createPromiseCache<string, Omit<FramePhotos, 'seconds' | 'order'>>({
+    ttlMs: ALBUM_REFRESH_MS,
+    now,
+  });
 
   const load = async (photos: FramePhotoLibrary, source: FramePhotoSource) => {
     if (source.kind === 'recent')
@@ -254,21 +257,12 @@ const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => nu
   const read = (source: FramePhotoSource | undefined) => {
     if (!source || !library) return Promise.resolve({ photos: [] });
 
-    const key = sourceKey(source);
-
-    if (held?.key !== key || now() - held.at >= ALBUM_REFRESH_MS) {
-      const value = load(library, source).then(({ photos, ...named }) => ({
+    return held.read(sourceKey(source), () =>
+      load(library, source).then(({ photos, ...named }) => ({
         ...named,
         photos: photos.map(({ id, focus }) => ({ id, ...(focus ? { focus } : {}) })),
-      }));
-
-      held = { key, at: now(), value };
-      value.catch(() => {
-        if (held?.value === value) held = undefined;
-      });
-    }
-
-    return held.value;
+      })),
+    );
   };
 
   return {
