@@ -13,10 +13,10 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 
 import { sharedStatePath } from '../../cli/state';
-import { writeJsonFile } from '../../utils/json-file';
-import { ContainerFailure, type ContainerRun, runContainer } from '../containers/run';
-import { gitDir } from '../git-dir';
+import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '../../utils/json-file';
+import { ContainerFailure, type ContainerRun, PortConflict, runContainer } from '../containers/run';
 import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
+import { workspaceFiles } from '../workspace-files';
 
 export type Routing = { host: string; repo: string; key: string };
 
@@ -37,8 +37,7 @@ const dnsLabel = (value: string) =>
     .slice(0, 63)
     .replace(/^-+|-+$/g, '') || 'repo';
 
-const routingFile = async (workspace: string) =>
-  join(await gitDir(workspace), 'managed-routing.json');
+const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
 export const readRouting = async (workspace: string): Promise<Routing | undefined> => {
   const path = await routingFile(workspace);
@@ -136,10 +135,7 @@ const startProxy = async (run: ContainerRun) => {
   try {
     await run('docker', ['start', PROXY_NAME]);
   } catch (error) {
-    if (
-      error instanceof ManagedError &&
-      /port.*(?:in use|allocated)|address already in use/i.test(error.message)
-    )
+    if (error instanceof PortConflict)
       throw new ManagedError(
         'Port 80 is already in use. Check another Traefik container, a web server, or Docker port bindings (lsof -nP -iTCP:80 -sTCP:LISTEN).',
       );
@@ -243,11 +239,7 @@ const withProxyLock = async <T>(action: () => Promise<T>) => {
 
   await mkdir(directory, { recursive: true });
 
-  const release = await lockfile.lock(directory, {
-    stale: 30_000,
-    update: 10_000,
-    retries: { retries: 60, minTimeout: 100, maxTimeout: 1000 },
-  });
+  const release = await lockfile.lock(directory, { ...HELD_LOCK, retries: SHARED_LOCK_RETRIES });
 
   try {
     return await action();

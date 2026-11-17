@@ -2,6 +2,10 @@ import { join } from 'node:path';
 
 import type { ManagedProvider } from './provider';
 
+// Astro 7 daemonizes `astro dev` when it detects an AI agent; ASTRO_DEV_BACKGROUND is the flag its own
+// child uses to stay in front.
+export const ASTRO_DEV_ENV = { ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1' };
+
 /**
  * The provider for every repository no other provider claims, which any visor can hand runVisor as
  * `providers.generic`: an Astro dev server, run from the worktree's own install.
@@ -21,7 +25,6 @@ export const genericProvider: ManagedProvider = {
         '--port',
         String(port),
       ],
-      // Astro 7 daemonizes `astro dev` when it detects an AI agent; this is the flag its own child uses to stay in front.
-      env: { ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1' },
+      env: { ...ASTRO_DEV_ENV },
     })),
 };

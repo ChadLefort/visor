@@ -7,6 +7,7 @@ import { execa } from 'execa';
 
 import { exists } from '../files';
 import { findGitDir } from '../git-dir';
+import { LOCKFILES, type PackageManager } from '../plan';
 import { ManagedError, type ManagedProvider } from '../provider';
 import { saveRouting, validateHost } from '../proxy/proxy';
 
@@ -63,17 +64,18 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
   return copied;
 };
 
-const INSTALLERS = [
-  ['bun.lock', 'bun', ['install', '--frozen-lockfile']],
-  ['bun.lockb', 'bun', ['install', '--frozen-lockfile']],
-  ['pnpm-lock.yaml', 'pnpm', ['install', '--frozen-lockfile']],
-  ['yarn.lock', 'yarn', ['install', '--frozen-lockfile']],
-  ['package-lock.json', 'npm', ['ci']],
-] as const;
+const INSTALL_ARGS: Record<PackageManager, string[]> = {
+  bun: ['install', '--frozen-lockfile'],
+  pnpm: ['install', '--frozen-lockfile'],
+  yarn: ['install', '--frozen-lockfile'],
+  npm: ['ci'],
+};
 
 const install = async (workspace: string) => {
-  for (const [lockfile, command, args] of INSTALLERS) {
-    if (!(await exists(join(workspace, lockfile)))) continue;
+  for (const { file, manager: command } of LOCKFILES) {
+    if (!(await exists(join(workspace, file)))) continue;
+
+    const args = INSTALL_ARGS[command];
 
     const output: string[] = [];
     const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });

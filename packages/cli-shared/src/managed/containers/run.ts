@@ -44,6 +44,18 @@ export class ContainerFailure extends ManagedError {
   }
 }
 
+/** A container that couldn't publish a host port because something else holds it. */
+export class PortConflict extends ManagedError {
+  constructor() {
+    super(
+      'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
+    );
+  }
+}
+
+/** Where an install's registry logins live while it runs, in memory, removed when it exits. */
+export const CREDENTIALS_FILE = '/dev/shm/managed-npmrc';
+
 // Token shapes, credential assignments like an npmrc's `_authToken=…`, and `Bearer …` headers.
 const CREDENTIALS =
   /\b(?:gh[pousr]_\w{20,}|github_pat_\w{20,}|npm_\w{20,}|glpat-[\w-]{20,})|((?:_authToken|_auth|_password|password|passwd|token|secret|api[_-]?key)["']?\s*[=:]\s*["']?)[^\s"',]+|(\bBearer\s+)\S+/gi;
@@ -148,9 +160,7 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
             `${result.stderr ?? ''}${result.stdout ?? ''}`,
           )
         )
-          throw new ManagedError(
-            'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
-          );
+          throw new PortConflict();
 
         throw new ContainerFailure(
           'Container command failed. Check Docker Desktop, images and private package access.',
@@ -243,7 +253,7 @@ export const installCredentials = async (
 export const withCredentials = (install: string[]) => [
   'sh',
   '-ec',
-  'umask 077; f=/dev/shm/managed-npmrc; trap \'rm -f "$f"\' EXIT; trap \'exit 130\' INT; trap \'exit 143\' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"',
+  `umask 077; f=${CREDENTIALS_FILE}; trap 'rm -f "$f"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"`,
   'install',
   ...install,
 ];
