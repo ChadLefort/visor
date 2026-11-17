@@ -11,7 +11,6 @@ export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
   snapshot: SettingsSnapshot;
   session: Session;
-  /** The draft has unsaved changes. */
   dirty: boolean;
 };
 

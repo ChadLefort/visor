@@ -86,7 +86,6 @@ const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview
       await client.cancelQueries({ queryKey: OVERVIEW_KEY });
       client.setQueryData(OVERVIEW_KEY, overview);
     },
-    // The page was behind, so it reads the memory again.
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
     },

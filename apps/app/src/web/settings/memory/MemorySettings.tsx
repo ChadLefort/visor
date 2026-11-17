@@ -62,7 +62,6 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged }) => {
     });
   }, [gone, navigate]);
 
-  // How tall each part was, for the next visit's bones.
   useRememberHeights(shapeOf(Boolean(memory)), view);
 
   if (memory)

@@ -61,7 +61,6 @@ const SERVER_KINDS: readonly FrameCardKind[] = ['server', 'containers'];
 const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
-  // The server cards only once Beszel reports systems.
   const items = LIBRARY.filter(
     ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.includes(kind)),
   );

@@ -70,7 +70,6 @@ export type StagesBase = 'stages' | `workflows[${number}].stages`;
 export const stagesBase = (at: WorkflowSlot): StagesBase =>
   at === undefined ? 'stages' : `workflows[${at}].stages`;
 
-/** The stages of the workflow at `at`. */
 export const stagesOf = (draft: WorkflowDraft, at: WorkflowSlot) =>
   at === undefined ? draft.stages : (draft.workflows[at]?.stages ?? []);
 
