@@ -24,6 +24,7 @@ import {
   type StoredRun,
   withRun,
 } from './documents';
+import { WENT_WRONG } from './peer-carry';
 import type { RunWatchInput } from './split';
 
 /** A run as its watcher reads it: its ticket's state and its latest messages. */
@@ -329,12 +330,6 @@ const settled = async ({ dependencies, input, remote, orchestrator, look, contex
   return look.state !== 'handed-back' && look.mark !== GONE.mark;
 };
 
-/**
- * Watches one run of a split, and reports to the conversation that started it each time the run's
- * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
- * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
- * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
- */
 // A run asked to wrap up for a move goes on elsewhere once it settled after handling that message;
 // a settle from a turn that began before it doesn't count. Kept where it is, it reports once as it
 // stands, with why it didn't move.
@@ -350,7 +345,7 @@ const moveStep = async (
 
   // Whatever goes wrong keeps the run where it is, never leaving a move nothing finishes.
   const moved = await dependencies.finishMove(input, run, look).catch((): MoveOutcome => ({
-    kept: "It wasn't moved: something went wrong on this instance.",
+    kept: `It wasn't moved: ${WENT_WRONG}`,
   }));
 
   if (moved === 'moved' || moved === 'waiting') return moved;
@@ -365,6 +360,12 @@ const moveStep = async (
 const POLL_MS = 3000;
 const IDLE_POLL_MS = 30_000;
 
+/**
+ * Watches one run of a split, and reports to the conversation that started it each time the run's
+ * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
+ * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
+ * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
+ */
 export const createRunReportTask = (dependencies: RunReportDependencies) =>
   defineTask<RunWatchInput, { phase: 'wait' }, string>({
     name: 'durable.run-report',

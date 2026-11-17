@@ -72,7 +72,6 @@ export const readSplit = async (dependencies: SplitDependencies, key: string) =>
   return split ? publicSplit(split) : undefined;
 };
 
-// The owner's lines, checked as the agent's are.
 const checkSplitLines = async (
   dependencies: SplitDependencies,
   item: StoredItem,
@@ -108,7 +107,6 @@ export const editSplit = async (dependencies: SplitDependencies, key: string, in
   return readSplit(dependencies, key);
 };
 
-// What every run of a line is, wherever it runs.
 const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined): StoredRun => ({
   key: runKey(item.key, line.id, Boolean(line.chat)),
   line: line.id,
@@ -411,7 +409,6 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
   );
 };
 
-// Notes what admitting found on a run: why it failed, that its instance was away, or its key there.
 const noteAdmitted = (run: StoredRun, admitted: Admitted) => {
   const reason = admitted.failed[run.key] ?? admitted.away[run.key];
 

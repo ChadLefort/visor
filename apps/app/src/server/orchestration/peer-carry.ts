@@ -6,7 +6,8 @@ import { RequestError } from '@visor/shared/responses';
 import type { Peer } from './remote-runs';
 import { fetchThenLand } from './run-bundle';
 
-const FALLBACK = 'something went wrong on this instance.';
+/** What an error here reads as elsewhere when its own words can't go. */
+export const WENT_WRONG = 'something went wrong on this instance.';
 
 /**
  * What may go back to another instance about an error here: only Visor's own words, and only when
@@ -16,7 +17,7 @@ const FALLBACK = 'something went wrong on this instance.';
 export const plainReason = (
   error: unknown,
   folders: readonly (string | undefined)[] = [],
-  fallback = FALLBACK,
+  fallback = WENT_WRONG,
 ) =>
   error instanceof RequestError &&
   ![...folders, homedir()].some((folder) => folder && error.message.includes(folder))

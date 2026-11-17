@@ -17,6 +17,7 @@ import {
   withRun,
 } from './documents';
 import { lineIds } from './lines';
+import { WENT_WRONG } from './peer-carry';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, type Peer, placedOn, startRemote } from './remote-runs';
 import { moveLine, type MoveOutcome, type RunLook } from './run-report';
@@ -38,6 +39,8 @@ export type MoveDependencies = SplitDependencies & {
 };
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+
+const calledOff = (): MoveOutcome => ({ kept: 'The move was called off.' });
 
 const orchestrator = async (dependencies: MoveDependencies, key: string) => {
   const { conversation, item, split, runs } = await orchestratorOf(dependencies, key);
@@ -165,7 +168,6 @@ export const moveRun = async (
   );
 };
 
-// Changes the run left in its worktree without committing, which a move would leave behind.
 const dirty = async (dependencies: MoveDependencies, run: StoredRun, look: RunLook) => {
   if (isRemote(run)) return Boolean(look.dirty);
 
@@ -235,8 +237,7 @@ const keep = async (
 };
 
 // Words Visor wrote pass on; anything else, like a file error, becomes plain text.
-const reasonOf = (error: unknown) =>
-  error instanceof RequestError ? error.message : 'something went wrong on this instance.';
+const reasonOf = (error: unknown) => (error instanceof RequestError ? error.message : WENT_WRONG);
 
 // The branch that carries the run's work on: here already for a run here, brought home first from
 // another instance, since every move goes through this one.
@@ -313,7 +314,7 @@ const completeMove = async (
   if (!recorded) {
     await stopReplacement(dependencies, key, next);
 
-    return { kept: 'The move was called off.' };
+    return calledOff();
   }
 
   await stopOld(dependencies, key, run, 'moved');
@@ -399,7 +400,7 @@ const waitForNext = async (
 
   await stopReplacement(dependencies, key, next);
 
-  return { kept: 'The move was called off.' };
+  return calledOff();
 };
 
 // Asks the new run to start where it goes, and says how it stands: under way, still getting ready
@@ -469,7 +470,7 @@ const moveOn = async (
   const key = input.orchestrator;
   const { move } = run;
 
-  if (!move) return { kept: 'The move was called off.' };
+  if (!move) return calledOff();
 
   // Noted already: ask again until it is under way, refused or called off.
   if (move.next) return startNext(dependencies, key, { ...run, move }, move.next);
@@ -496,8 +497,7 @@ const moveOn = async (
       ? fresh
       : { ...fresh, instance: { url: move.url, name: move.name } };
 
-  if (!(await noteMove(dependencies, key, run, { ...carried, next })))
-    return { kept: 'The move was called off.' };
+  if (!(await noteMove(dependencies, key, run, { ...carried, next }))) return calledOff();
 
   const moving = {
     ...run,

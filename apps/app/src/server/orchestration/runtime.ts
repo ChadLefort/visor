@@ -81,7 +81,6 @@ const fetchBundleOf =
   (url, request, dest) =>
     late.link().fetchRunBundle(url, request, dest);
 
-// Where a branch from another instance lands, and how this one fetches it.
 const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
   harness: late.harness,
@@ -91,7 +90,6 @@ const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies =>
   fetchBundle: fetchBundleOf(late),
 });
 
-// This instance as its linked group names it, when it is linked.
 const selfOf = (link: () => LinkService) => () => {
   const view = link().view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;

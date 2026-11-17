@@ -201,7 +201,6 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-// The key of the conversation calling, which keeps the runs.
 const callerKey = async (api: ToolExecutionApi, context: Context) => {
   const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
