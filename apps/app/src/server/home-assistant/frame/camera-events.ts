@@ -4,10 +4,11 @@ import {
   type FrameCameraToday,
   type FrameRing,
 } from '@visor/shared/frame-camera';
+import { record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { deviceEntities } from '../registry';
-import { record, text } from '../socket';
+import { text } from '../socket';
 import { entityName } from './entity';
 import { followHome } from './watch';
 

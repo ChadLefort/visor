@@ -1,4 +1,5 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
+import { record } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 
 import type { LiveEntity } from '../live';
@@ -9,7 +10,6 @@ import {
   type RegistryEntity,
   shownOnDevice,
 } from '../registry';
-import { record } from '../socket';
 import { mdiIcon } from './area-icons';
 import { entityName, shortName } from './entity';
 import type { DrawnMap } from './vacuum-map';

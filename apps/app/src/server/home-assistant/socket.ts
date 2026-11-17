@@ -1,3 +1,4 @@
+import { record } from '@visor/shared/json-shape';
 // One connection to Home Assistant's websocket API: authentication, numbered commands, event
 // subscriptions and a heartbeat. Reconnecting is the caller's job.
 
@@ -21,11 +22,6 @@ export type HomeSocketOptions = {
 };
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
-
-export const record = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 
 export const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 

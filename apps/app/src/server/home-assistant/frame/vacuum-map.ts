@@ -52,14 +52,25 @@ type Placed = MapRoom & {
   box: { left: number; top: number; right: number; bottom: number };
 };
 
-// Millimetres to pixels, from the first calibration point and the spans to the other two.
-const toPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
+// The first calibration point, and millimetres to pixels from the spans to the other two.
+const calibration = (points: NonNullable<MapAttributes['calibration_points']>) => {
   const [origin, across, down] = points;
 
   if (!origin || !across || !down) return undefined;
 
-  const scaleX = (across.map.x - origin.map.x) / (across.vacuum.x - origin.vacuum.x);
-  const scaleY = (down.map.y - origin.map.y) / (down.vacuum.y - origin.vacuum.y);
+  return {
+    origin,
+    scaleX: (across.map.x - origin.map.x) / (across.vacuum.x - origin.vacuum.x),
+    scaleY: (down.map.y - origin.map.y) / (down.vacuum.y - origin.vacuum.y),
+  };
+};
+
+const toPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
+  const scale = calibration(points);
+
+  if (!scale) return undefined;
+
+  const { origin, scaleX, scaleY } = scale;
 
   return (x: number, y: number): Point => ({
     x: origin.map.x + (x - origin.vacuum.x) * scaleX,
@@ -67,14 +78,12 @@ const toPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
   });
 };
 
-// Pixels to millimetres, the calibration the other way round.
 const fromPixels = (points: NonNullable<MapAttributes['calibration_points']>) => {
-  const [origin, across, down] = points;
+  const scale = calibration(points);
 
-  if (!origin || !across || !down) return undefined;
+  if (!scale) return undefined;
 
-  const scaleX = (across.map.x - origin.map.x) / (across.vacuum.x - origin.vacuum.x);
-  const scaleY = (down.map.y - origin.map.y) / (down.vacuum.y - origin.vacuum.y);
+  const { origin, scaleX, scaleY } = scale;
 
   return (x: number, y: number): Point => ({
     x: origin.vacuum.x + (x - origin.map.x) / scaleX,
