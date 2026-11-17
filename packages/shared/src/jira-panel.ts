@@ -372,7 +372,7 @@ export const JiraAssigneeInputSchema = z.object({
 
 export const JIRA_KEY = /^[A-Z][A-Z0-9]*-\d+$/;
 
-/** The Jira project a ticket's key is in: `AP` for `TEST-1234`. A project key holds no hyphen. */
+/** The Jira project a ticket's key is in: `TEST` for `TEST-1234`. A project key holds no hyphen. */
 export const ticketProjectKey = (key: string) => key.split('-', 1)[0] ?? key;
 
 /** How the comment editor writes a mention; the server turns it into a Jira mention. */

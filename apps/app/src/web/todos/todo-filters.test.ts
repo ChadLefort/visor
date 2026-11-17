@@ -81,7 +81,7 @@ it('General shows the todos with no project and no ticket, and wins over project
 it('searches the title, the notes and a ticket key, whatever the case', () => {
   expect(filtered({ q: 'LOGIN' })).toEqual(['login']);
   expect(filtered({ q: 'fern' })).toEqual(['plants']);
-  expect(filtered({ q: 'ap-5394' })).toEqual(['login']);
+  expect(filtered({ q: 'test-5394' })).toEqual(['login']);
   expect(filtered({ q: ' the ' })).toEqual(['split', 'login', 'plants', 'post']);
 });
 

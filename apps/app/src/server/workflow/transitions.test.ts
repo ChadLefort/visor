@@ -198,7 +198,7 @@ test('the first stage hears which stages it may leave out, by id and name', () =
 
 test('a Jira ticket whose key links several projects hears them, and where it starts', () => {
   const ticket = {
-    key: 'AP-1',
+    key: 'TEST-1',
     source: 'jira',
     kind: 'coding',
     summary: 'Fix',
@@ -223,7 +223,7 @@ test('a Jira ticket whose key links several projects hears them, and where it st
 
 test('work hears the workflows it could move to, and the one it follows, only when there is a choice', () => {
   const ticket = {
-    key: 'AP-1',
+    key: 'TEST-1',
     source: 'local',
     kind: 'coding',
     summary: 'Fix',
@@ -638,7 +638,7 @@ test('work with no repository splits only through a lane that changes no files',
 
 test('the first stage hears it may split only when it can', () => {
   const item = {
-    key: 'AP-1',
+    key: 'TEST-1',
     source: 'local',
     kind: 'coding',
     summary: 'Fix',

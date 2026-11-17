@@ -749,14 +749,17 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
   const dialog = page.locator('.item-modal');
 
   await dialog.getByRole('button', { name: /^Link an event/ }).click();
-  await page.getByRole('searchbox', { name: /^Search events/ }).fill('AP-77');
-  await page.getByRole('menuitem', { name: /AP-77/ }).first().click();
+  await page.getByRole('searchbox', { name: /^Search events/ }).fill('TEST-77');
+  await page
+    .getByRole('menuitem', { name: /TEST-77/ })
+    .first()
+    .click();
 
   const links = dialog.getByRole('group', { name: 'Linked to this todo' });
 
-  await expect(links.getByRole('button', { name: /^Remove link to AP/ })).toHaveCount(1);
-  await expect(dialog.getByRole('button', { name: 'Start AP-77' })).toBeVisible();
-  await links.getByRole('button', { name: 'Remove link to AP-77' }).click();
+  await expect(links.getByRole('button', { name: /^Remove link to TEST/ })).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Start TEST-77' })).toBeVisible();
+  await links.getByRole('button', { name: 'Remove link to TEST-77' }).click();
   await expect(dialog.getByRole('button', { name: 'Start chat' })).toBeVisible();
   expect(backend.requests).toEqual([]);
 });
@@ -1000,7 +1003,7 @@ const backlog: TodosSeed = {
       { path: SITE, name: 'site' },
     ],
   },
-  settings: { jiraProjects: { AP: [VISOR] } },
+  settings: { jiraProjects: { TEST: [VISOR] } },
   work: {
     [backlogItem('a', {}).id]: { state: 'in-progress', key: 'chat-1' },
     [backlogItem('c', {}).id]: { state: 'needs-you', key: 'TEST-5394' },

@@ -55,19 +55,19 @@ it('loads the one project Jira tickets started in as the project of every key li
 
   const saved = {
     jiraWorkspace: '/Users/owner/site',
-    jiraBoard: board(1, ['AP']),
-    jiraBoards: [board(2, ['AP', 'OPS'])],
+    jiraBoard: board(1, ['TEST']),
+    jiraBoards: [board(2, ['TEST', 'OPS'])],
   };
 
   expect(readStoredSettings(saved).jiraProjects).toEqual({
-    AP: ['/Users/owner/site'],
+    TEST: ['/Users/owner/site'],
     OPS: ['/Users/owner/site'],
   });
 
   // Links saved since then win, and the old choice goes either way.
-  const linked = readStoredSettings({ ...saved, jiraProjects: { AP: ['/Users/owner/other'] } });
+  const linked = readStoredSettings({ ...saved, jiraProjects: { TEST: ['/Users/owner/other'] } });
 
-  expect(linked.jiraProjects).toEqual({ AP: ['/Users/owner/other'] });
+  expect(linked.jiraProjects).toEqual({ TEST: ['/Users/owner/other'] });
   expect(linked).not.toHaveProperty('jiraWorkspace');
 });
 
@@ -96,8 +96,8 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
     { workspace: '../outside' },
     { managedPortRange: { min: 1, max: 3 } },
     { jiraIntervalMs: NaN },
-    { jiraProjects: { AP: ['relative'] } },
-    { jiraProjects: { AP: [] } },
+    { jiraProjects: { TEST: ['relative'] } },
+    { jiraProjects: { TEST: [] } },
     { jiraProjects: { 'not a key': ['/Users/owner/site'] } },
     { projectsFolder: '/Users/owner/development' },
     { chromeEndpoint: 'https://remote.example' },
