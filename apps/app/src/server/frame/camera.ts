@@ -22,7 +22,7 @@ type CameraOffer = {
   close: () => void;
 };
 
-/** Home Assistant's camera API (home-assistant/camera.ts). */
+/** Home Assistant's camera API. */
 export type FrameCameraSource = {
   config: (entity: string) => Promise<FrameCameraConfig>;
   offer: (
@@ -35,7 +35,7 @@ export type FrameCameraSource = {
 /** A camera card's camera, and whether its doorbell fills the frame when it rings. */
 export type CameraCard = { entity: string; ring: boolean };
 
-/** The camera cards' cameras, kept live (home-assistant/camera-events.ts). */
+/** The camera cards' cameras, kept live. */
 export type FrameCameraEventsSource = {
   snapshot: () => Promise<FrameCamerasSection>;
   subscribe: (listener: () => void) => () => void;
@@ -77,7 +77,6 @@ const after: Timer = (run, ms) => {
 
 export type FrameCamerasOptions = {
   source?: FrameCameraSource;
-  /** Whether the frames may watch this camera. */
   allowed: (entity: string) => boolean | Promise<boolean>;
   limits?: Partial<Limits>;
   /** What times a session's limits, `setTimeout` unless a test runs them itself. */

@@ -33,7 +33,6 @@ export type ApkFacts = {
   signer: string;
 };
 
-/** Reads `length` bytes at `offset` of the file. */
 export type ApkSource = {
   size: number;
   read: (offset: number, length: number) => Promise<Uint8Array>;
@@ -422,7 +421,6 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
   throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
 };
 
-/** The package, version and signer of an APK, or an `ApkError` saying why it isn't one. */
 export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
   if (source.size < EOCD_MIN) throw new ApkError('That file isn’t an APK: it’s too small.');
 
@@ -434,7 +432,6 @@ export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
   return { ...manifest, signer: createHash('sha256').update(certificate).digest('hex') };
 };
 
-/** An APK on disk, read a piece at a time. */
 export const apkFile = (path: string): ApkSource => {
   const file = Bun.file(path);
 
@@ -445,7 +442,6 @@ export const apkFile = (path: string): ApkSource => {
   };
 };
 
-/** An APK already in memory. */
 export const apkBytes = (bytes: Uint8Array): ApkSource => ({
   size: bytes.byteLength,
   read: async (offset, length) => {

@@ -1,4 +1,6 @@
-import { record, text } from './socket';
+import { list, record } from '@visor/shared/json-shape';
+
+import { text } from './socket';
 
 /** An entity registry row, read once from what Home Assistant sent. */
 export type RegistryEntity = {
@@ -46,8 +48,6 @@ export const EMPTY_REGISTRY: Registry = {
   devices: new Map(),
   onDevice: new Map(),
 };
-
-const list = (value: unknown) => (Array.isArray(value) ? value.map(record) : []);
 
 const trimmed = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;

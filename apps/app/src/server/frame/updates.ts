@@ -32,7 +32,6 @@ export const createFrameUpdates = (now: () => number) => {
         if (!open.size) listeners.delete(device);
       };
     },
-    /** Offers the frame, now on `build`, an update on its open streams; false when it has none. */
     send: (device: string, push: FrameUpdatePush, build: number | undefined) => {
       const open = listeners.get(device);
 

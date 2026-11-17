@@ -6,7 +6,6 @@ import { kindOf } from './domains';
 import { entityName } from './entity';
 import { number, percent } from './values';
 
-/** What a card's related entities are read from. */
 export type RelatedHome = {
   entities: () => ReadonlyMap<string, LiveEntity>;
   registry: () => Registry;

@@ -33,14 +33,12 @@ type HubOptions = {
 
 type SectionState = {
   json?: string;
-  hash?: bigint | number;
   timer?: ReturnType<typeof setTimeout>;
   firstAt?: number;
   reading: boolean;
   again: boolean;
 };
 
-// Sends a section to every frame when its JSON differs from the last one sent.
 const publish = (
   subscribers: ReadonlySet<Send>,
   section: FrameSection,
@@ -56,12 +54,10 @@ const publish = (
   }
 
   const json = JSON.stringify(parsed.data);
-  const hash = Bun.hash(json);
 
-  if (hash === state.hash && json === state.json) return;
+  if (json === state.json) return;
 
   state.json = json;
-  state.hash = hash;
 
   for (const send of subscribers) send(section, json);
 };

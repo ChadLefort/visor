@@ -5,11 +5,12 @@ import type {
   FrameForecastHour,
   FrameWeatherNow,
 } from '@visor/shared/frame';
+import { record } from '@visor/shared/json-shape';
 
 import { localDay, machineTimeZone } from '@/server/chats/day-chats';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
-import { type HomeSocket, record, text } from '../socket';
+import { type HomeSocket, text } from '../socket';
 import { number } from './values';
 import { createWatch } from './watch';
 
@@ -280,7 +281,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
 
   return {
     raw: () => raw,
-    /** Follows the first weather entity, if it isn't already. */
     follow: () => {
       const id = weatherEntity(live);
 

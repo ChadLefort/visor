@@ -23,7 +23,7 @@ import {
   type FrameServersSource,
 } from './service';
 
-/** What the frame reads from and does through Home Assistant (home-assistant/frame/runtime.ts). */
+/** What the frame reads from and does through Home Assistant. */
 type FrameHomeAssistant = Pick<
   FrameDependencies,
   'home' | 'voice' | 'forecast' | 'history' | 'camera' | 'cameraEvents' | 'listen' | 'unlisten'
@@ -61,7 +61,6 @@ export type FrameApplication = {
   beszel?: { frame: FrameServersSource };
 };
 
-/** The frame over the opened application. */
 export const openFrame = (
   app: FrameApplication,
   {

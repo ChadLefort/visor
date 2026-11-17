@@ -5,10 +5,10 @@ import {
   type FrameSensorDays,
   type FrameSensorHistory,
 } from '@visor/shared/frame-devices';
+import { record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { domainOf } from '../registry';
-import { record } from '../socket';
 import { number } from './values';
 import { createWatch } from './watch';
 

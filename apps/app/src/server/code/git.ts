@@ -1,7 +1,7 @@
 import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { MAX_FILE_BYTES } from '@/server/code/files/revision';
+import { MAX_FILE_BYTES, MAX_FILE_SIZE } from '@/server/code/files/revision';
 import { captureBytes } from '@/server/processes/capture';
 import { gitCommand, gitEnvironment } from '@/server/processes/git';
 
@@ -36,7 +36,7 @@ const runGit = async (
 
 const gitBusy = () => new WorkflowControlError('unavailable', 'Git could not answer in time.');
 
-const OVER_LIMIT = 'This file was over 2 MB in HEAD, so it is not compared.';
+const OVER_LIMIT = `This file was over ${MAX_FILE_SIZE} in HEAD, so it is not compared.`;
 
 // From `./` since a folder can be part of a repository, and past the colon it's only ever a path.
 const inHead = (path: string) => `HEAD:./${path}`;

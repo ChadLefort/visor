@@ -1,8 +1,9 @@
 import { getLogger } from '@logtape/logtape';
+import { list, record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantConfig } from './config';
 import { EMPTY_REGISTRY, parseRegistry, type Registry } from './registry';
-import { type HomeSocket, openHomeSocket, record, text } from './socket';
+import { type HomeSocket, openHomeSocket, text } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'live']);
 
@@ -44,8 +45,6 @@ const REGISTRY_EVENTS = [
   'entity_registry_updated',
   'device_registry_updated',
 ] as const;
-
-const list = (value: unknown) => (Array.isArray(value) ? value.map(record) : []);
 
 // Home Assistant times states in seconds.
 const changedAt = (state: Record<string, unknown>) =>

@@ -1,9 +1,9 @@
 import type { FrameHomeCall } from '@visor/shared/frame';
 import type { FrameMediaQueue } from '@visor/shared/frame-devices';
+import { record } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 
 import type { Registry } from '../registry';
-import { record } from '../socket';
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
