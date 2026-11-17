@@ -309,6 +309,54 @@ const ringOutside = (row: Locator) =>
     };
   });
 
+test("a row's date and Start sit in its middle once its title wraps, and one-line rows stay as they were", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, {
+    todos: [
+      { ...written, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
+      {
+        ...written,
+        id: 'todo-12345678-1234-4234-8234-123456789abd',
+        title: Array.from({ length: 14 }, () => 'Water the companion cube').join(' and '),
+        dueAt: '2099-07-14T10:00:00.000Z',
+        timeZone: 'UTC',
+      },
+    ],
+  });
+
+  const places = await page.locator('.todo-row').evaluateAll((rows) =>
+    rows.map((row) => {
+      const box = (selector: string) => {
+        const element = row.querySelector(selector);
+
+        if (!element) throw new Error(`No ${selector}.`);
+
+        return element.getBoundingClientRect();
+      };
+
+      const [card, main, end] = [
+        row.getBoundingClientRect(),
+        box('.todo-row-main'),
+        box('.todo-row-end'),
+      ];
+
+      return {
+        tall: main.height > end.height * 1.5,
+        top: Math.round(end.top - main.top),
+        // A pixel above the middle, for the margin that keeps a one-line row's end in place.
+        centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 1,
+      };
+    }),
+  );
+
+  expect(places).toEqual([
+    { tall: false, top: 0, centred: expect.any(Boolean) },
+    { tall: true, top: expect.any(Number), centred: true },
+  ]);
+});
+
 test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, which j and k step through', async ({
   page,
   openFixture,

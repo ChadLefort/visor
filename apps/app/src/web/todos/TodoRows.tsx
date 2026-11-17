@@ -104,7 +104,7 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
               onSelect={context.onSelect}
             />
           </div>
-          {/* When it's due and Start share the first line's end, so dates line up down the list. */}
+          {/* When it's due and Start share the row's end, so dates line up down the list. */}
           <div className="todo-row-end">
             <DueChip todo={todo} />
             <div className="todo-row-start">

@@ -247,7 +247,7 @@
   outline: none;
 }
 /* Each todo is a card: its check, then its title with its chips beside it, or under it once they
-   don't fit, then Start and the drag handle. The first line's parts share one middle. */
+   don't fit, then Start and the drag handle. The check and title share the first line's middle. */
 .todo-row {
   --row-line: 36px;
   position: relative;
@@ -453,6 +453,15 @@
   justify-content: flex-end;
   gap: var(--space-3);
   min-height: var(--row-line);
+}
+/* Beside a title with a second line, the date and Start sit in the row's middle. The check's button
+   is 2px taller than a line on a desktop, so a margin as tall keeps a one-line row's end where it
+   was, at the top of that line. */
+@media (min-width: 761px) {
+  .todo-row-end {
+    align-self: center;
+    margin-bottom: max(0px, 22px + 2 * var(--space-2) - var(--row-line));
+  }
 }
 .todo-row-end:has(> .todo-row-start:empty):not(:has(> .todo-due)) {
   display: none;
