@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { AgentDoc, type Conversation, type Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
+import { type EditSplit, instanceRefusal, type SplitLine } from '@visor/shared/orchestration';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
@@ -26,6 +26,7 @@ import { stageInstructions, workflowContext } from '@/server/workflow/transition
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
 import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
+import { askInstance } from './run-instances';
 
 /** What a run's watcher is started with. */
 export type RunWatchInput = {
@@ -174,6 +175,31 @@ const plannedRun = async (
   return { ...lineRun(item, line, project), ...(workflow ? { workflow } : {}) };
 };
 
+// Why a line can't start on its instance now, as the card says beside it; nothing when it can, or
+// when that instance can't tell, which it then says itself.
+const unready = async (peers: Peers, item: StoredItem, line: SplitLine) => {
+  const project = line.project ?? item.sourceRepo;
+  const repository = line.instance && project ? await peers.identity(project) : undefined;
+
+  if (!line.instance || !repository) return undefined;
+
+  const member = { url: line.instance, name: peers.other(line.instance)?.name ?? line.instance };
+
+  return instanceRefusal(await askInstance(peers.repository, member, repository), repository);
+};
+
+// Start starts every line or none, so a line its instance can't take refuses it before anything.
+const refuseUnready = async (
+  dependencies: SplitDependencies,
+  item: StoredItem,
+  lines: readonly SplitLine[],
+) => {
+  const reasons = await Promise.all(lines.map((line) => unready(dependencies.peers, item, line)));
+  const reason = reasons.find(Boolean);
+
+  if (reason) throw new WorkflowControlError('invalid-request', reason);
+};
+
 const lineIdsOf = (lines: readonly SplitLine[]) => lines.map((line) => line.id).join('\n');
 
 const changed = () =>
@@ -198,7 +224,10 @@ const recordRuns = async (
   // The owner starts the parts they looked at: another proposal since then is theirs to see first.
   if (sent && lineIdsOf(sent) !== lineIdsOf(proposal.lines)) throw changed();
 
-  if (sent) await checkSplitLines(dependencies, item, sent, stored.used);
+  if (sent) {
+    await checkSplitLines(dependencies, item, sent, stored.used);
+    await refuseUnready(dependencies, item, sent);
+  }
 
   const lines = sent ?? proposal.lines;
   const settings = await dependencies.readSettings();

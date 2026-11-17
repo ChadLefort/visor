@@ -12,28 +12,35 @@ type Member = { url: string; name: string };
 
 type RunInstance = RunInstances['instances'][number];
 
-// One instance's answer: offline when it doesn't answer, unknown when it turns the question away,
-// as one from before runs does.
-const askOne = async (link: () => LinkService, member: Member, repository: string) => {
+/** Asks one instance whether it has a repository or could clone it. */
+type AskRepository = (url: string, repository: string) => Promise<unknown>;
+
+/**
+ * One instance's answer: offline when it doesn't answer, unknown when it turns the question away,
+ * as one from before runs does.
+ */
+export const askInstance = async (
+  ask: AskRepository,
+  member: Member,
+  repository: string,
+): Promise<RunInstance> => {
   const base = { url: member.url, name: member.name, canClone: false };
 
   try {
-    const reply = LinkedRepositoryReplySchema.safeParse(
-      await link().askRepository(member.url, { repository }),
-    );
+    const reply = LinkedRepositoryReplySchema.safeParse(await ask(member.url, repository));
 
-    if (!reply.success) return { ...base, online: true, repository: 'unknown' as const };
+    if (!reply.success) return { ...base, online: true, repository: 'unknown' };
 
     return {
       ...base,
       online: true,
-      repository: reply.data.has ? ('has' as const) : ('missing' as const),
+      repository: reply.data.has ? 'has' : 'missing',
       canClone: reply.data.canClone,
     };
   } catch (error) {
     const refused = error instanceof WorkflowControlError && error.code === 'invalid-request';
 
-    return { ...base, online: refused, repository: 'unknown' as const };
+    return { ...base, online: refused, repository: 'unknown' };
   }
 };
 
@@ -66,12 +73,14 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
     const kept = answers.get(repository);
 
-    if (kept && Date.now() - kept.at < ANSWER_MS) return { instances: await kept.value };
+    if (kept && Date.now() - kept.at < ANSWER_MS)
+      return { repository, instances: await kept.value };
 
-    const value = Promise.all(members.map((member) => askOne(link, member, repository)));
+    const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
+    const value = Promise.all(members.map((member) => askInstance(ask, member, repository)));
 
     answers.set(repository, { at: Date.now(), value });
 
-    return { instances: await value };
+    return { repository, instances: await value };
   };
 };

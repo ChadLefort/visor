@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-runs';
+import { cantCloneWords } from '@visor/shared/orchestration';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '@/server/processes/git';
@@ -73,9 +74,7 @@ const checkTarget = async (
   if (!answer.success) throw refuse(`${name} needs updating before it can take a run.`);
 
   if (!answer.data.has && !answer.data.canClone)
-    throw refuse(
-      `${name} hasn't got ${repository} and can't clone it, so the run stays where it is.`,
-    );
+    throw refuse(`${cantCloneWords(name, repository)}, so the run stays where it is.`);
 };
 
 // One move at a time: a second would overwrite the first while it finishes.

@@ -1,36 +1,34 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
+import {
+  instanceRefusal,
+  type RunInstances,
+  RunInstancesSchema,
+  type SplitLine,
+} from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
-import * as z from 'zod/mini';
 
 import { linkOptions } from '@/web/settings/instances/link-hooks';
 
-// What the owner's other instances say about a project's repository, as the link route answers.
-const RepositoryInstancesSchema = z.object({
-  instances: z.array(
-    z.object({
-      url: z.string(),
-      name: z.string(),
-      online: z.boolean(),
-      repository: z.enum(['has', 'missing', 'unknown']),
-      canClone: z.boolean(),
-    }),
-  ),
-});
+type RepositoryInstance = RunInstances['instances'][number];
 
-export type RepositoryInstance = z.infer<typeof RepositoryInstancesSchema>['instances'][number];
+/** Every link answer about a project's repository, which a Start the server refused reads again. */
+export const REPOSITORY_INSTANCES_KEY = ['link', 'repository'] as const;
 
 const repositoryInstancesOptions = (project: string | undefined) =>
   queryOptions({
-    queryKey: ['link', 'repository', project],
+    queryKey: [...REPOSITORY_INSTANCES_KEY, project],
     queryFn: ({ signal }) =>
       request(
         `/api/link/repository?project=${encodeURIComponent(project ?? '')}`,
-        RepositoryInstancesSchema,
+        RunInstancesSchema,
         { signal },
       ),
     enabled: Boolean(project),
     staleTime: 30_000,
+    // An instance that answers again, or gets the repository, frees a line it held up. The server
+    // keeps each answer 10 seconds.
+    refetchInterval: 15_000,
     // A folder that isn't one of the owner's projects is refused; every instance reads "Can't tell".
     retry: false,
   });
@@ -81,3 +79,55 @@ export const useLinkMember = (url: string) =>
   useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data?.find(
     (member) => member.url === url,
   );
+
+/** What holds a line back from Start, or what its instance does first, in words beside it. */
+export type LineReadiness = { state: 'checking' | 'blocked' | 'clones'; text: string };
+
+/** How the instance `url`, called `name`, stands for a line, from what it answered. */
+const lineReadiness = (
+  name: string,
+  url: string,
+  answers: RunInstances | undefined,
+  loading: boolean,
+): LineReadiness | undefined => {
+  if (loading) return { state: 'checking', text: `Checking ${name}` };
+
+  const answer = answers?.instances.find((item) => item.url === url);
+
+  if (!answer) return undefined;
+
+  const refused = instanceRefusal({ ...answer, name }, answers?.repository);
+
+  if (refused) return { state: 'blocked', text: refused };
+
+  if (answer.repository !== 'missing') return undefined;
+
+  return {
+    state: 'clones',
+    text: `${name} clones ${answers?.repository ?? 'the repository'} first, then starts the run.`,
+  };
+};
+
+const hostOf = (url: string) => URL.parse(url)?.host ?? url;
+
+/** How each line that names another instance stands there, by the line's id. */
+export const useLineReadiness = (lines: readonly SplitLine[], home: string | undefined) => {
+  const members = useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data;
+  const placed = lines.filter((line) => line.instance);
+  const projectOf = (line: SplitLine) => line.project ?? home ?? '';
+  const projects = [...new Set(placed.map(projectOf))];
+
+  const answers = useQueries({
+    queries: projects.map((project) => repositoryInstancesOptions(project)),
+  });
+
+  return new Map(
+    placed.map((line) => {
+      const url = line.instance ?? '';
+      const query = answers[projects.indexOf(projectOf(line))];
+      const name = members?.find((member) => member.url === url)?.name ?? hostOf(url);
+
+      return [line.id, lineReadiness(name, url, query?.data, Boolean(query?.isLoading))] as const;
+    }),
+  );
+};

@@ -121,11 +121,13 @@ When this instance is [linked](/docs/settings/instances/#link-instances) to othe
 | Doesn't answer              | Visor couldn't reach it. You can't pick it.                                                                        |
 | Can't tell                  | The instance turned the question away, as an older version does, or the line has no project with an origin remote. |
 
+A line the agent put on another instance shows that instance's answer under it as well. While Visor asks, the card says "Checking Studio" and **Start** waits. If the instance doesn't answer, or has no checkout and can't clone one, **Start** stays off and the card says why beside the line and beside **Start**, like "Studio hasn't got github.com/acme/site and can't clone it. Add it as a project on Studio, or set a Clone folder in Studio's Settings, Projects. Or pick another instance." Pick another instance for the line, or fix it on Studio. Visor asks again every 15 seconds, so **Start** turns on by itself once the instance answers or has the repository. A line on an instance that will clone says so, like "Studio clones github.com/acme/site first, then starts the run." Pressing **Start** checks again, and starts nothing while any line can't start.
+
 A line on another instance needs a project with an origin remote. Without one, the card says "site has no origin remote, so another instance can't find its own checkout of it."
 
 The other instance runs the part on its own workflow for that project, and the card says so, like "Studio uses its own workflow for this project." A line's workflow counts there only if that instance has a workflow with the same id. The run does the stages that workflow gives a run, even when Orchestrator is off on that instance. It runs on the line's model, or the orchestrator's, and that instance has to be able to use it.
 
-If the other instance doesn't answer when you press Start, the run notes "Studio didn't answer. Start the split again to try once more." An instance that refuses the run fails it with its own reason, like "anthropic/claude-opus-5-5 isn't signed in on this instance." An instance on a version without runs fails it with "Studio turned the run away. It may need updating to run parts of a split."
+If the other instance stops answering after that check, before its run starts, the run notes "Studio didn't answer. Start the split again to try once more." An instance that refuses the run fails it with its own reason, like "anthropic/claude-opus-5-5 isn't signed in on this instance." An instance on a version without runs fails it with "Studio turned the run away. It may need updating to run parts of a split."
 
 A run that has to clone its repository first, or bring a branch with it, shows a note while the other instance gets ready, like "Cloning github.com/acme/site here before the run starts."
 

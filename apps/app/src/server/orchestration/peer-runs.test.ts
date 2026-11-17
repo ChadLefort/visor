@@ -129,6 +129,37 @@ test('a part whose instance is away stays startable, and one too old to know run
   expect((await tower.split.startSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
 }, 30_000);
 
+test("the owner's Start refuses, starting nothing, while a part's instance can't take it", async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const tower = await openTower(home);
+  const lines = (await tower.split.readSplit('PROJ-1'))?.proposal?.lines ?? [];
+
+  const untouched = async () => {
+    const split = await tower.split.readSplit('PROJ-1');
+
+    expect(split?.proposal?.lines).toEqual(lines);
+    expect(split?.runs).toEqual([]);
+    expect((await tower.conversations.snapshot('PROJ-1')).ticket.stage).toBe('split');
+  };
+
+  // Mac is offline.
+  await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
+    "Mac didn't answer. Wait until it does, or pick another instance.",
+  );
+  await untouched();
+
+  // Mac answers, but has no checkout and no clone folder.
+  await openMac(undefined);
+  await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
+    "hasn't got github.com/acme/site and can't clone it. Add it as a project on",
+  );
+  await untouched();
+
+  // Once it has the repository, the same Start starts it.
+  await openMac(there);
+  expect((await tower.split.startSplit('PROJ-1', lines))?.runs[0]?.instance?.key).toBeTruthy();
+}, 30_000);
+
 test('a part on another instance stops there', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

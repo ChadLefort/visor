@@ -7,6 +7,8 @@ import * as z from 'zod/mini';
 import { conversation, keyed } from '@/web/data/conversations';
 import { snapshotKey } from '@/web/data/query-keys';
 
+import { REPOSITORY_INSTANCES_KEY } from './instances';
+
 // Each answer is the split as it stands, none once nothing's left of it, which the open
 // conversation shows at once.
 const useShowSplit = (key: string) => {
@@ -48,6 +50,8 @@ export const useStartSplit = (key: string) => {
     onSuccess: useShowSplit(key),
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
+      // A part's instance may have stopped answering, or lost the repository, since the card asked.
+      else void client.invalidateQueries({ queryKey: REPOSITORY_INSTANCES_KEY });
     },
   });
 };
