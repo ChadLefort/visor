@@ -51,6 +51,8 @@ export type SplitDependencies = FeatureContext & {
   /** A chosen model's settings here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
+  /** Drops what's kept of the instances' answers about a repository, once Start asked afresh. */
+  forgetAnswers?: (repository: string) => void;
   /** Starts the run's watcher in the commit unless the stored one still goes, and gives its id. */
   watch: (tx: Tx, stored: string | undefined, input: RunWatchInput) => Promise<string | undefined>;
 };
@@ -185,11 +187,15 @@ const plannedRun = async (
 
 // Why a line can't start on its instance now, as the card says beside it; nothing when it can, or
 // when that instance can't tell, which it then says itself.
-const unready = async (peers: Peers, item: StoredItem, line: SplitLine) => {
+const unready = async (dependencies: SplitDependencies, item: StoredItem, line: SplitLine) => {
+  const { peers } = dependencies;
   const project = line.project ?? item.sourceRepo;
   const repository = line.instance && project ? await peers.identity(project) : undefined;
 
   if (!line.instance || !repository) return undefined;
+
+  // The card reads this answer next, not one kept from before.
+  dependencies.forgetAnswers?.(repository);
 
   const member = { url: line.instance, name: peers.other(line.instance)?.name ?? line.instance };
 
@@ -202,7 +208,7 @@ const refuseUnready = async (
   item: StoredItem,
   lines: readonly SplitLine[],
 ) => {
-  const reasons = await Promise.all(lines.map((line) => unready(dependencies.peers, item, line)));
+  const reasons = await Promise.all(lines.map((line) => unready(dependencies, item, line)));
   const reason = reasons.find(Boolean);
 
   if (reason) throw new WorkflowControlError('invalid-request', reason);

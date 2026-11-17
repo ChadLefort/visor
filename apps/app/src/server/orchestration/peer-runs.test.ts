@@ -149,12 +149,21 @@ test("the owner's Start refuses, starting nothing, while a part's instance can't
   );
   await untouched();
 
+  // What the card reads is kept a while, and still says Mac is away.
+  expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({ online: false });
+
   // Mac answers, but has no checkout and no clone folder.
   await openMac(undefined);
   await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
     "hasn't got github.com/acme/site and can't clone it. Add it as a project on",
   );
   await untouched();
+
+  // The refused Start asked Mac afresh, so the card reads the same at once, not the kept answer.
+  expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
+    online: true,
+    repository: 'missing',
+  });
 
   // Once it has the repository, the same Start starts it.
   await openMac(there);

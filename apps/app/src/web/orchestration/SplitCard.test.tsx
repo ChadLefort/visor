@@ -230,7 +230,7 @@ type TowerAnswer = {
 
 // The linked instances, with Tower answering what the test holds, once `answered` lets it.
 const tower = (answer: TowerAnswer, answered: Promise<void> = Promise.resolve()) => {
-  const state = { answer };
+  const state = { answer, asked: 0 };
 
   const handle: Handler = (request) => {
     const path = new URL(request.url).pathname;
@@ -238,6 +238,8 @@ const tower = (answer: TowerAnswer, answered: Promise<void> = Promise.resolve())
     if (path === '/api/link') return Response.json(linkedView);
 
     if (path !== '/api/link/repository') return undefined;
+
+    state.asked += 1;
 
     return answered.then(() =>
       Response.json({
@@ -335,4 +337,22 @@ it('holds Start while Tower is still being asked', async () => {
 
   resolve();
   await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+});
+
+it('reads the instances again at once when Start is refused', async () => {
+  const instances = tower({ online: true, repository: 'has', canClone: false });
+  const away = "Tower didn't answer. Wait until it does, or pick another instance.";
+
+  const { user } = await render(backend({ initial: onTower, refuse: away }), instances.handle);
+
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+
+  const asked = instances.state.asked;
+
+  instances.state.answer = { online: false, repository: 'unknown', canClone: false };
+  await user.click(start());
+
+  // The card says what Start found, without waiting for its next look.
+  await waitFor(() => expect(instances.state.asked).toBeGreaterThan(asked));
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(true));
 });

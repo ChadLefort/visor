@@ -182,11 +182,15 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     finishMove(moving, input, run, look),
   );
 
+  const folders = () => projectFolders(late.harness(), late.root(), context);
+  const instances = createRunInstances(late.link, folders);
+
   const dependencies: SplitDependencies = {
     ...late,
     peers: peersOf(late.link),
     readSettings,
-    projectFolders: () => projectFolders(late.harness(), late.root(), context),
+    projectFolders: folders,
+    forgetAnswers: instances.forget,
     checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
@@ -222,7 +226,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
         return readSplit(dependencies, key);
       },
-      runInstances: createRunInstances(late.link, dependencies.projectFolders),
+      runInstances: instances.answer,
     },
   };
 };

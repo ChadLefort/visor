@@ -52,7 +52,7 @@ export const askInstance = async (
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
   const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
 
-  return async (project: string): Promise<RunInstances> => {
+  const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project))
       throw new WorkflowControlError('invalid-request', `${project} isn't one of your projects.`);
 
@@ -83,4 +83,7 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
     return { repository, instances: await value };
   };
+
+  // Start asks the instances afresh, so what's kept for its repositories is older than it knows.
+  return { answer, forget: (repository: string) => answers.delete(repository) };
 };
