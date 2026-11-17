@@ -28,7 +28,7 @@ Chats without a project get a `home_assistant` tool that lists entities, reads s
 
 ## Calendars and weather
 
-Calendar shows the events from every Home Assistant calendar, read-only, with an orange house mark in the legend. Visor reads them again at most every two minutes. Settings, Calendars has a **Show** switch for each, and one that turns Home Assistant's calendars off together. See [to-dos and calendar](/docs/using/planning/#home-assistant-calendars).
+Calendar shows the events from every Home Assistant calendar, read-only, with an orange house mark in the legend. Visor reads them again at most every two minutes. Settings, Calendars has a **Show** switch for each, and one that turns Home Assistant's calendars off together. See [todos and calendar](/docs/using/planning/#home-assistant-calendars).
 
 Home's greeting shows the weather from your first `weather.*` entity, like "62° and partly cloudy".
 

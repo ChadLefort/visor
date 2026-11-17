@@ -65,7 +65,7 @@ A new chat's composer starts with a row of chips above the text. The first, **Wh
 
 Visor checks a folder you choose before the chat starts. It must be an existing folder Visor can read. It can't be your home folder itself, a folder that holds your home or Visor's data, a system folder like `/usr`, `/etc` or `/System`, `~/Library`, or a hidden folder in your home like `~/.ssh` or `~/.config`. Visor follows links first, so a link can't lead into one of those. Only you choose a chat's folder. Agents, links and other instances never do. Another of your instances can only make Visor clone a repository into the [clone folder](/docs/using/orchestration/#the-clone-folder) you set, for a run it sends here. A folder that isn't a Git repository works too. The chat edits it directly and has no worktree options.
 
-### Link a chat to tickets, pull requests, to-dos and events
+### Link a chat to tickets, pull requests, todos and events
 
 Everything a new chat starts linked to shows as a chip in the row at the top of the composer, however it got there. Picking an existing worktree links the ticket its branch names at once, and its open pull request once GitHub answers. Until then the chip shows **finding PR…**, which never holds up sending.
 
@@ -75,7 +75,7 @@ The same **+ Link** picker adds links everywhere in Visor. It offers what that p
 
 ### Link a running chat
 
-Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, pull request, to-do and event, each opening what it names, then a dashed **+ Link** with the same search. Linking a ticket replaces the chat's ticket. Pull requests, to-dos and events add to the ones it has. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A to-do or event linked only through another, like an event's to-do, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show. To-dos and events reach it as linked context.
+Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, pull request, todo and event, each opening what it names, then a dashed **+ Link** with the same search. Linking a ticket replaces the chat's ticket. Pull requests, todos and events add to the ones it has. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A todo or event linked only through another, like an event's todo, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show. Todos and events reach it as linked context.
 
 ### Stash a draft
 

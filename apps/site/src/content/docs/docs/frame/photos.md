@@ -33,4 +33,4 @@ Visor sends an album's photos, not its videos, up to 500, each at most 1280 by 8
 
 ## The cards over the photos
 
-The clock, the weather now, the next events, due to-dos and Needs you can sit over the photos, anywhere on the grid. Edit them from **Photos** in the [Screens editor](/docs/frame/screens/#the-cards-over-the-photos), with how see-through their panels are and how much the photo behind them blurs.
+The clock, the weather now, the next events, due todos and Needs you can sit over the photos, anywhere on the grid. Edit them from **Photos** in the [Screens editor](/docs/frame/screens/#the-cards-over-the-photos), with how see-through their panels are and how much the photo behind them blurs.

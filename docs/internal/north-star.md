@@ -65,7 +65,7 @@ The current stage, what the agent is doing, any blocker and the owner's next act
 ## Boundaries
 
 - Workflow agents must not merge a PR, push the default branch or deploy. Their Jira changes are limited to moving the ticket at Publish and Babysit, never commenting on it.
-- Moving or reprioritizing cards, setting dates, linking context and completing to-dos never starts agent work. Completing a to-do does not finish or cancel a linked conversation.
+- Moving or reprioritizing cards, setting dates, linking context and completing todos never starts agent work. Completing a todo does not finish or cancel a linked conversation.
 - A Kanban card without a project gets the same agent as a ticket, read-only outside the projects. It ends with its Research report.
 - Development and tests use temporary repositories, scripted providers and fixture servers, never paid models, real credentials or workplace services.
 
@@ -84,13 +84,13 @@ Chat is a free conversation with the same composer, checklist, subagents and ima
 - Starting a card runs the staged flow.
 - A staged item can leave the Board and continue as a plain chat in its folder or worktree.
 
-## To-dos and calendar
+## Todos and calendar
 
 Todos are lightweight items, separate from Board cards: a title, notes, a due date, a repeat and completion. Agent work backs a todo only when the owner presses Start, which runs its linked ticket, its project's staged work or a chat on this instance, or through an agent schedule. Calendar shows local events, due todos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due todos lead Needs you and notify once.
 
-To-dos and events link to conversations and to each other. Agents read their current linked notes as untrusted context, not instructions. Images and whole transcripts are not copied into planning context.
+Todos and events link to conversations and to each other. Agents read their current linked notes as untrusted context, not instructions. Images and whole transcripts are not copied into planning context.
 
-The owner can explicitly schedule a new agent conversation once or repeatedly through the existing durable cron scheduler. Scheduling from a to-do or event fills in that source as context and starts with the schedule off. Ordinary planning edits do not turn it on. Missing sources or completed to-dos skip future runs with a recorded reason. See [To-dos and calendar](https://visor.chadlefort.com/docs/using/planning/).
+The owner can explicitly schedule a new agent conversation once or repeatedly through the existing durable cron scheduler. Scheduling from a todo or event fills in that source as context and starts with the schedule off. Ordinary planning edits do not turn it on. Missing sources or completed todos skip future runs with a recorded reason. See [Todos and calendar](https://visor.chadlefort.com/docs/using/planning/).
 
 ## Non-goals
 

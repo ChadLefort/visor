@@ -9,21 +9,21 @@ The wall frame started with Wes Bos's [photo frame dashboard](https://github.com
 
 ![The wall frame idle: a black forest cake with cherries, cream swirls and one lit candle, the clock at the bottom left, the weather now at the top right and the day's events under it, with Cake, as promised at 11:00](../../../../assets/screenshots/frame-photos.webp)
 
-While nobody touches it, the frame shows your recent [Immich](/docs/connect/immich/) photos or an album with the clock, the weather and your next events over them. A tap opens its tabs: Today, with what needs you, the day's events, your to-dos and what's working; Home, with the [Home Assistant](/docs/connect/home-assistant/) devices you pinned; Weather; and any tab you make, like one for your [Beszel](/docs/connect/beszel/) servers. When a Home Assistant voice satellite listens, the frame shows what it heard and Visor's reply. After a minute without a touch it goes back to the photos, and at night it shows a dim clock.
+While nobody touches it, the frame shows your recent [Immich](/docs/connect/immich/) photos or an album with the clock, the weather and your next events over them. A tap opens its tabs: Today, with what needs you, the day's events, your todos and what's working; Home, with the [Home Assistant](/docs/connect/home-assistant/) devices you pinned; Weather; and any tab you make, like one for your [Beszel](/docs/connect/beszel/) servers. When a Home Assistant voice satellite listens, the frame shows what it heard and Visor's reply. After a minute without a touch it goes back to the photos, and at night it shows a dim clock.
 
 The frame follows the theme you chose in Settings, Appearance, and changes with it.
 
-| Page                                             | What it covers                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------ |
-| [Photos](/docs/frame/photos/)                    | Recent photos or an album, their order and how each photo fits     |
-| [Quick controls](/docs/frame/quick-controls/)    | Brightness, Stay awake, the photo source and Reload on the frame   |
-| [Screens and cards](/docs/frame/screens/)        | Tabs, pages, cards and the Screens editor                          |
-| [Today](/docs/frame/today/)                      | Needs you, events, to-dos and Working, and what a tap does on each |
-| [Home devices](/docs/frame/home/)                | Lights, covers, locks, fans, sensors, speakers and vacuums         |
-| [Cameras and the doorbell](/docs/frame/cameras/) | Live video, and the doorbell filling the frame                     |
-| [Voice](/docs/frame/voice/)                      | Sentinel and the reply while a voice satellite talks to Visor      |
-| [Servers](/docs/frame/servers/)                  | Beszel's systems and busiest containers as cards                   |
-| [Night](/docs/frame/night/)                      | The dim clock between the night hours                              |
+| Page                                             | What it covers                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| [Photos](/docs/frame/photos/)                    | Recent photos or an album, their order and how each photo fits    |
+| [Quick controls](/docs/frame/quick-controls/)    | Brightness, Stay awake, the photo source and Reload on the frame  |
+| [Screens and cards](/docs/frame/screens/)        | Tabs, pages, cards and the Screens editor                         |
+| [Today](/docs/frame/today/)                      | Needs you, events, todos and Working, and what a tap does on each |
+| [Home devices](/docs/frame/home/)                | Lights, covers, locks, fans, sensors, speakers and vacuums        |
+| [Cameras and the doorbell](/docs/frame/cameras/) | Live video, and the doorbell filling the frame                    |
+| [Voice](/docs/frame/voice/)                      | Sentinel and the reply while a voice satellite talks to Visor     |
+| [Servers](/docs/frame/servers/)                  | Beszel's systems and busiest containers as cards                  |
+| [Night](/docs/frame/night/)                      | The dim clock between the night hours                             |
 
 ## Open it in a browser
 

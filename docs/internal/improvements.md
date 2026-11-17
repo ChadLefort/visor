@@ -31,8 +31,8 @@ Researched in [Agent VMs with Boxery](experiments/boxery.md): not for coding iso
 Agents should be able to start useful work on their own instead of waiting to be told. Crons can already continue a chat, and a pause switch and daily spend cap cover crons and the heartbeat. What's left builds on the existing cron and conversation systems:
 
 - Per-cron memory, so a cron can carry notes between its chats.
-- To-dos and events get a per-item "Let an agent handle it" option, plus a setting for whether new items start with it on. Nothing runs on items that aren't opted in.
-- A background triage run (a cron, for example each morning and ahead of due times) looks at opted-in open to-dos and starts a conversation for each one it can make progress on. Agents prepare by default and report in Needs you; finishing needs the owner's OK unless the item allows "Finish it if you can".
+- Todos and events get a per-item "Let an agent handle it" option, plus a setting for whether new items start with it on. Nothing runs on items that aren't opted in.
+- A background triage run (a cron, for example each morning and ahead of due times) looks at opted-in open todos and starts a conversation for each one it can make progress on. Agents prepare by default and report in Needs you; finishing needs the owner's OK unless the item allows "Finish it if you can".
 - Events can prepare ahead, such as an hour before, through the event-linked agent.
 
 Board cards don't start themselves: that would break the [product contract](north-star.md).
