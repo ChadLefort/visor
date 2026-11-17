@@ -47,6 +47,7 @@ export const useTodoCalendarEvents = (id: string) =>
     queryFn: ({ signal }) =>
       call(calendar.todos[':id'].$get({ param: { id } }, { init: { signal } })),
     retry: false,
+    enabled: Boolean(id),
   });
 
 /** Every calendar Visor can see, hidden or not, and where new events go. */
@@ -60,8 +61,13 @@ const calendarsOptions = {
 
 export const useCalendars = () => useQuery(calendarsOptions);
 
-/** Writes an event back whole, as it reads now, with a chat linked to it or taken off. */
-export const linkEventChat = async (id: string, key: string, set: boolean) => {
+// Writes an event back whole, as it reads now, with one chat or to-do linked to it or taken off.
+const linkEvent = async (
+  id: string,
+  field: 'conversationKeys' | 'todoIds',
+  linked: string,
+  set: boolean,
+) => {
   const {
     id: _id,
     revision,
@@ -70,15 +76,17 @@ export const linkEventChat = async (id: string, key: string, set: boolean) => {
     ...event
   } = await call(calendar[':id'].$get({ param: { id } }));
 
-  const conversationKeys = withChat(event.links?.conversationKeys, key, set);
+  const links = { ...event.links, [field]: withChat(event.links?.[field], linked, set) };
 
-  return call(
-    calendar[':id'].edit.$post({
-      param: { id },
-      json: { ...event, links: { ...event.links, conversationKeys }, revision },
-    }),
-  );
+  return call(calendar[':id'].edit.$post({ param: { id }, json: { ...event, links, revision } }));
 };
+
+export const linkEventChat = (id: string, key: string, set: boolean) =>
+  linkEvent(id, 'conversationKeys', key, set);
+
+/** Links a to-do to an event, or takes it off, by its series, as the event keeps it. */
+export const linkEventTodo = (id: string, series: string, set: boolean) =>
+  linkEvent(id, 'todoIds', series, set);
 
 type CalendarCommand =
   | { action: 'create'; input: CalendarEventInput }

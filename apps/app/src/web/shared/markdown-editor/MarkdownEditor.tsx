@@ -33,13 +33,19 @@ type MarkdownEditorProps = {
   /** Pasted and attached images; without these the editor takes text only. */
   images?: ImageAttachment[];
   onImagesChange?: (images: ImageAttachment[]) => void;
-  /** Typing @ suggests people; choosing one inserts their mention Markdown. */
-  mentions?: { key: readonly unknown[]; load: (query: string) => Promise<MentionSuggestion[]> };
+  /** Typing @ suggests people, or what `label` names; choosing one inserts its mention Markdown. */
+  mentions?: {
+    key: readonly unknown[];
+    load: (query: string) => Promise<MentionSuggestion[]>;
+    label?: string;
+  };
   isDisabled?: boolean;
   maxLength: number;
   placeholder?: string;
   /** Focus the text when the editor appears, once a mounting parent has attached it. */
   autoFocus?: boolean;
+  /** Opens on Preview, for text that's already there, rather than on Write. */
+  defaultPreview?: boolean;
   /**
    * No Write and Preview tabs, for inside a CodeMirror editor. Tabs renders its children into a
    * hidden template where it's placed, and the template's patched `firstChild` breaks the walk
@@ -181,7 +187,9 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
 
   const close = () => setMention(undefined);
 
-  return { mention, active, setActive, listId, choices, trackMention, choose, close };
+  const label = mentions?.label ?? 'People';
+
+  return { mention, active, setActive, listId, label, choices, trackMention, choose, close };
 };
 
 type Mentions = ReturnType<typeof useMentions>;
@@ -440,7 +448,7 @@ const MentionList: FC<MentionListProps> = ({ list }) => (
     className="mention-list"
     id={list.listId}
     role="listbox"
-    aria-label="People"
+    aria-label={list.label}
     style={{ top: list.mention?.top, left: list.mention?.left }}
   >
     {list.choices.map((choice, index) => (
@@ -474,6 +482,7 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   onWrite: () => void;
   /** How tall the owner dragged the editors here, when they have. */
   height: number | undefined;
+  defaultPreview: boolean;
 };
 
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
@@ -536,6 +545,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   attachments,
   onWrite,
   height,
+  defaultPreview,
   ...bar
 }) => {
   // The field's toolbar and tabs are part of it, not panes of their own.
@@ -545,7 +555,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     [VIM.pane]: 'off',
   };
 
-  const [previewing, setPreviewing] = useState(false);
+  const [previewing, setPreviewing] = useState(defaultPreview);
   const sized = editorHeightProps(height);
 
   if (compact)
@@ -559,6 +569,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   return (
     <Tabs
       className="markdown-editor"
+      defaultSelectedKey={defaultPreview ? 'preview' : 'write'}
       {...vimAttributes}
       {...sized}
       onSelectionChange={(key) => {
@@ -645,6 +656,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   maxLength,
   placeholder,
   autoFocus = false,
+  defaultPreview = false,
   compact = false,
   resizeKey,
 }) => {
@@ -694,6 +706,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
       write={write}
       attachments={attachments}
       height={height}
+      defaultPreview={defaultPreview}
       // A box that takes focus when it appears takes it back from Preview once the text shows again.
       onWrite={() => {
         if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
