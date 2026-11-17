@@ -8,7 +8,7 @@ import { useNow } from '@/web/shared/useNow';
 import { isRemote, linkedRowKey, useWorking } from '@/web/tickets/attention';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
-import { HOME_ROWS } from './home-rows';
+import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { HomeCard, HomeEmpty } from './HomeCard';
 import { AttentionRow } from './NeedsYouCard';
 
@@ -38,8 +38,10 @@ const CronRow: FC<{ cron: Cron; now: number }> = ({ cron, now }) => (
 /** What agents are working on now, here and on linked instances, then the crons that run next. */
 export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   const now = useNow();
-  const running = useWorking(dashboard).slice(0, HOME_ROWS);
-  const crons = nextCrons(dashboard.crons, now).slice(0, HOME_ROWS - running.length);
+  // Rows are as tall as a title over its detail, which a chat's row may need.
+  const rows = rowsThatFit(useHomeCardSize(), 'detail');
+  const running = useWorking(dashboard).slice(0, rows);
+  const crons = nextCrons(dashboard.crons, now).slice(0, rows - running.length);
   const { title, icon } = HOME_CARD_INFO.working;
 
   return (

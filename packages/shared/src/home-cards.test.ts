@@ -2,14 +2,7 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import {
-  type HomeCard,
-  homeCardsOf,
-  HomeCardsSchema,
-  keepUnshownCards,
-  type StoredHomeCard,
-  storedHomeCards,
-} from './home-cards';
+import { homeCardsOf, HomeCardsSchema, type StoredHomeCard, storedHomeCards } from './home-cards';
 
 test('a card keeps a field a newer build adds', () => {
   const card = { id: 'clock', kind: 'clock' as const, x: 0, y: 0, w: 4, h: 3, title: 'Desk' };
@@ -44,14 +37,14 @@ test('cards are told apart by id alone, so a second server or weather card saves
   ).toBe(false);
 });
 
-test('Home leaves out the kinds it doesn’t show yet; settings keep them', () => {
+test('Home shows a server and the busiest containers beside its other cards', () => {
   const list: StoredHomeCard[] = [
     { id: 'containers', kind: 'containers', x: 0, y: 0, w: 5, h: 4 },
+    { id: 'atlas', kind: 'server', system: 'atlas1' },
     { id: 'todos', kind: 'todos' },
   ];
 
-  expect(storedHomeCards(list)).toEqual(list);
-  expect(homeCardsOf(list)).toEqual([{ id: 'todos', kind: 'todos' }]);
+  expect(homeCardsOf(list)).toEqual(list);
 });
 
 test('a box off the grid or a card of no kind is dropped, not the list', () => {
@@ -62,30 +55,4 @@ test('a box off the grid or a card of no kind is dropped, not the list', () => {
       { id: 'todos', kind: 'todos' },
     ]),
   ).toEqual([{ id: 'todos', kind: 'todos' }]);
-});
-
-test('an edit keeps the saved cards this build doesn’t show, where they were', () => {
-  const saved: StoredHomeCard[] = [
-    { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 0, w: 5, h: 4, title: 'Atlas' },
-    { id: 'needs', kind: 'needs' },
-    { id: 'busy', kind: 'containers' },
-    { id: 'todos', kind: 'todos' },
-  ];
-
-  const shown = homeCardsOf(saved);
-
-  expect(keepUnshownCards(shown, saved)).toEqual(saved);
-
-  const edited: HomeCard[] = [
-    { id: 'todos', kind: 'todos', width: 2 },
-    { id: 'needs', kind: 'needs' },
-  ];
-
-  expect(keepUnshownCards(edited, saved)).toEqual([
-    saved[0],
-    { id: 'todos', kind: 'todos', width: 2 },
-    saved[2],
-    { id: 'needs', kind: 'needs' },
-  ]);
-  expect(keepUnshownCards([], saved)).toEqual([saved[0], saved[2]]);
 });

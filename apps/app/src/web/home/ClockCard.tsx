@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useNow } from '@/web/shared/useNow';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
+import { inlineReading, useHomeCardSize } from './home-card-size';
 import { HomeCard } from './HomeCard';
 
 const MINUTE = 60_000;
@@ -18,10 +19,11 @@ export const ClockCard: FC = () => {
   const now = new Date(Math.floor(useNow(1000) / MINUTE) * MINUTE);
   const text = clockText(now);
   const { title, icon } = HOME_CARD_INFO.clock;
+  const inline = inlineReading(useHomeCardSize());
 
   return (
-    <HomeCard title={title} icon={icon}>
-      <div className="home-reading">
+    <HomeCard title={title} icon={icon} reading>
+      <div className="home-reading" data-inline={inline || undefined}>
         <time className="home-reading-value" dateTime={now.toISOString()}>
           {text.time}
         </time>

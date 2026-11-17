@@ -2,9 +2,9 @@ import { Link } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/types';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
 import type { LucideIcon } from 'lucide-react';
-import { type FC, type ReactNode, type Ref, use, useId } from 'react';
+import { type FC, type ReactNode, type Ref, useId } from 'react';
 
-import { HomeCardWidth } from './home-card-width';
+import { cardHeight, useHomeCardSize } from './home-card-size';
 
 type HomeCardProps = {
   title: string;
@@ -12,8 +12,8 @@ type HomeCardProps = {
   link?: ReactNode;
   /** Still waiting on what it lists, so it holds bones rather than saying there's nothing. */
   busy?: boolean;
-  /** A skeleton's card as tall as the card was last time, where the cards stack on a phone. */
-  height?: { blockSize: number };
+  /** A reading rather than a list: one row tall, it names itself only to screen readers. */
+  reading?: boolean;
   children: ReactNode;
 };
 
@@ -22,19 +22,21 @@ export const HomeCard: FC<HomeCardProps> = ({
   icon: Icon,
   link,
   busy,
-  height,
+  reading,
   children,
 }) => {
   const id = useId();
-  const width = use(HomeCardWidth);
+  const size = useHomeCardSize();
 
   return (
     <section
       className="card home-card"
-      data-width={width}
+      data-rows={size.h > 1 ? undefined : 1}
+      data-reading={reading || undefined}
       aria-labelledby={id}
       aria-busy={busy || undefined}
-      style={height}
+      inert={size.inert}
+      style={{ gridArea: size.area, blockSize: cardHeight(size) }}
     >
       <div className="home-card-header">
         <h2 id={id}>
@@ -69,7 +71,7 @@ export const ConversationLink: FC<ConversationLinkProps> = ({ item, view, childr
 type HomeEmptyProps = {
   icon: LucideIcon;
   title: string;
-  detail: string;
+  detail: ReactNode;
   /** For a card that sends focus here once its last row goes. */
   ref?: Ref<HTMLDivElement>;
 };

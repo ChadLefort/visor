@@ -1,12 +1,12 @@
 import { ShieldCheck } from 'lucide-react';
-import { type FC, useState } from 'react';
+import type { FC } from 'react';
 
 import { useDashboard } from '@/web/data/dashboard';
-import { useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { useShownHomeCards } from './home-layout';
 import { useHomeSources } from './home-sources';
 import { HomeCardView } from './HomeCardView';
+import { HomeGrid } from './HomeGrid';
 import { HomeSkeleton, WeatherBone } from './HomeSkeleton';
 import { useHomeWeather, weatherCondition } from './weather';
 import './assets/home.css';
@@ -51,18 +51,15 @@ const Summary: FC<SummaryProps> = ({ needs, next }) => {
 
 /**
  * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and the cards
- * the owner picked in Customize Home, in their order and widths. The cards stay put with a quiet line
- * when empty, so the layout doesn't jump; Today and To-dos follow their views being turned off.
+ * the owner picked in Customize Home, in their places on Home's grid. The cards stay put with a
+ * quiet line when empty, so the layout doesn't jump; Today and To-dos follow their views being
+ * turned off.
  */
 export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
   const sources = useHomeSources(data);
   const { needs, today } = sources;
   const cards = useShownHomeCards();
-  const [list, setList] = useState<HTMLDivElement | null>(null);
-
-  // Each card's height once all of them have what they list, for the next visit's skeleton.
-  useRememberHeights('home:cards', !needs.loading && !today.loading ? list : null);
 
   // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
   if (isPending) return <HomeSkeleton cards={cards} />;
@@ -73,11 +70,11 @@ export const HomeOverview: FC = () => {
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
       <Summary needs={needs.all.length} next={today.next?.label} />
-      <div ref={setList} className="home-cards">
-        {cards.map((card) => (
-          <HomeCardView key={card.id} card={card} dashboard={data} sources={sources} />
-        ))}
-      </div>
+      <HomeGrid cards={cards}>
+        {(card, size) => (
+          <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
+        )}
+      </HomeGrid>
     </>
   );
 };

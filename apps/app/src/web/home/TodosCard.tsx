@@ -11,7 +11,7 @@ import { groupTodos } from '@/web/todos/todo-groups';
 import { CompletionStatus, TodoCompletion } from '@/web/todos/TodoCompletion';
 import { VIEW_ICONS } from '@/web/views/view-icons';
 
-import { HOME_ROWS } from './home-rows';
+import { roomIn, todosRoom, useHomeCardSize } from './home-card-size';
 import { HomeCard, HomeEmpty } from './HomeCard';
 
 type TodoRowProps = { todo: Todo; soon: boolean; onStatus: (message: string) => void };
@@ -39,11 +39,12 @@ const TodoRow: FC<TodoRowProps> = ({ todo, soon, onStatus }) => {
 };
 
 /**
- * Open to-dos in To-dos' order, due first, with a box to check one off and a field to add one. With
- * none open it says so above the field, so the first one can be added here.
+ * Open to-dos in To-dos' order, due first, with a box to check one off and a field to add one when
+ * there's room. With none open it says so above the field, so the first one can be added here.
  */
 export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
   const [status, setStatus] = useState('');
+  const { capture, rows } = todosRoom(roomIn(useHomeCardSize()));
   const groups = groupTodos(todos ?? []);
   const due = new Set(groups.today);
   const open = [...groups.today, ...groups.upcoming.flatMap((day) => day.todos), ...groups.someday];
@@ -62,7 +63,7 @@ export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
     >
       {open.length > 0 ? (
         <ul className="home-rows" {...{ [VIM.list]: 'controls' }}>
-          {open.slice(0, HOME_ROWS).map((todo) => (
+          {open.slice(0, rows).map((todo) => (
             <TodoRow key={todo.id} todo={todo} soon={due.has(todo)} onStatus={setStatus} />
           ))}
         </ul>
@@ -74,7 +75,7 @@ export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
         />
       )}
       <CompletionStatus message={status} />
-      <QuickCapture inset />
+      {capture && <QuickCapture inset />}
     </HomeCard>
   );
 };

@@ -26,7 +26,7 @@ import type { Need } from '@/web/tickets/needs-you';
 import { useOpenTarget } from '@/web/tickets/needs-you-target';
 import { NeedsMenu } from '@/web/tickets/NeedsMenu';
 
-import { HOME_ROWS } from './home-rows';
+import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { ConversationLink, HomeCard, HomeEmpty } from './HomeCard';
 import { NeedsYouBones } from './HomeSkeleton';
 
@@ -210,7 +210,8 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
   onDismiss,
   loading = false,
 }) => {
-  const shown = needs.slice(0, HOME_ROWS);
+  const rows = rowsThatFit(useHomeCardSize(), 'detail');
+  const shown = needs.slice(0, rows);
   const { list, empty, leave } = useKeepFocus(shown);
   const waiting = loading && !needs.length;
 
@@ -220,7 +221,7 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
       icon={ShieldCheck}
       busy={waiting}
       link={
-        needs.length > HOME_ROWS && (
+        needs.length > rows && (
           <NeedsMenu needs={needs} placement="bottom end">
             <Button className="home-card-link" {...{ [VIM.stop]: true }}>
               All {needs.length}
@@ -244,7 +245,7 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
           ))}
         </ul>
       ) : waiting ? (
-        <NeedsYouBones alone />
+        <NeedsYouBones alone rows={rows} />
       ) : (
         <HomeEmpty
           ref={empty}
