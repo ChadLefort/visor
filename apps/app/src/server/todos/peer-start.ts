@@ -46,7 +46,7 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
 
     throw new WorkflowControlError(
       'unavailable',
-      `${name} doesn't answer. Start it on another instance, or try again once it's back.`,
+      `${name} doesn't answer. Try again once it's back.`,
     );
   }
 };
@@ -98,11 +98,13 @@ export const progressElsewhere = async (
 };
 
 // The linked instance Start runs on, when it isn't this one: where its Board task is, or the one
-// chosen for it.
+// chosen for it. A to-do whose Board task is here starts here.
 const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
   const chosen = todo.start?.instance;
 
-  return todo.workflowOn ?? (chosen && chosen !== peers?.self() ? chosen : undefined);
+  if (todo.workflow) return todo.workflowOn;
+
+  return chosen && chosen !== peers?.self() ? chosen : undefined;
 };
 
 /**

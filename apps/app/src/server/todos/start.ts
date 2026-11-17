@@ -327,13 +327,14 @@ const startTodo = async (
   if (board) return toBoard(options, id, { ...run, revision });
 
   const todo = await readTodo(options, id, run.owner, run.context, revision);
-  const elsewhere = await startElsewhere(options.peers, todo);
-
-  if (elsewhere) return { todo, ...elsewhere };
-
+  // Work going here answers first, whichever instance is chosen now, so nothing runs twice.
   const going = await progressHere(options, todo, run.context);
 
   if (going.state !== 'not-started') return { todo, key: going.key };
+
+  const elsewhere = await startElsewhere(options.peers, todo);
+
+  if (elsewhere) return { todo, ...elsewhere };
 
   return startHere(options, todo, { ...run, revision });
 };

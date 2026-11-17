@@ -414,7 +414,7 @@ it("Start reads a skill in text the owner wrote, and sends an agent's text word 
     '---\nname: tidy\ndescription: Use tidy to tidy.\n---\n\nTidy every file you touch.\n',
   );
 
-  const text = { title: '/skill:tidy the desk', notes: 'Ask @everyone before moving anything.' };
+  const text = { title: '/skill:tidy the desk', notes: 'Look first. @workflow:research-only' };
   const mine = await create(text);
   const agents = await app.todos.createTodo(text, owner);
 
@@ -427,12 +427,15 @@ it("Start reads a skill in text the owner wrote, and sends an agent's text word 
 
       await settleChat(app, key);
 
-      return (await itemOf(app, key))?.description;
+      return itemOf(app, key);
     }),
   );
 
-  expect(owned).toContain('Tidy every file you touch.');
-  expect(literal).toBe(`${text.title}\n\n${text.notes}`);
+  // The owner's names the skill and the workflow; the agent's names neither, only says them.
+  expect(owned?.description).toContain('Tidy every file you touch.');
+  expect(owned?.workflow).toBe('research-only');
+  expect(literal?.description).toBe(`${text.title}\n\n${text.notes}`);
+  expect(literal).not.toHaveProperty('workflow');
 
   // Writing it back whole, as linking a chat does, keeps the text the agent's; rewriting it in the
   // app makes it the owner's.

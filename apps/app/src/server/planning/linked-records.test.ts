@@ -163,7 +163,7 @@ const startFields = {
   start: { workflow: 'build', model: { provider: 'fixture', modelId: 'fixture' } },
 };
 
-test("a to-do's ticket, project and start sync, and a plain one's record is as it was", async () => {
+test("a to-do's ticket, project and start sync, and one without them holds only what it always had", async () => {
   const { macbook, imac } = await pair();
   const plain = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
 

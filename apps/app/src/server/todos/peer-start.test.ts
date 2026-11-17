@@ -181,6 +181,46 @@ test("Mac reads the text by its own copy's marker, and never sends the press on 
   expect(await chatsOf(tower)).toEqual([]);
 });
 
+test('work already going here answers here, even once another instance is chosen', async () => {
+  const { tower, mac } = await pair();
+
+  const todo = await tower.todos.createTodo(
+    { title: 'Tidy the site', notes: '' },
+    undefined,
+    context,
+    true,
+  );
+
+  const here = await press(tower, todo);
+
+  await settle(tower, here.key);
+
+  const chosen = await tower.todos.editTodo(todo.id, {
+    title: todo.title,
+    notes: '',
+    start: { instance: MAC },
+    revision: here.todo.revision,
+  });
+
+  await sync(tower, mac);
+  expect(await press(tower, chosen)).toEqual({ todo: chosen, key: here.key });
+  expect(await chatsOf(mac)).toEqual([]);
+});
+
+test("Mac works in its own checkout of the project's repository, and refuses without one", async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const todo = await onMac(tower, { project: home });
+
+  await sync(tower, mac);
+
+  const started = await press(tower, todo);
+
+  expect((await itemOf(mac, started.key)).item).toMatchObject({ sourceRepo: there });
+  await settle(mac, started.key);
+});
+
 test('a ticket Start already ran on Tower answers there from Mac, not twice', async () => {
   const { tower, mac } = await pair();
   const todo = await tower.todos.createTodo({ title: 'Split it', notes: '', ticket: 'PROJ-1' });
@@ -194,4 +234,17 @@ test('a ticket Start already ran on Tower answers there from Mac, not twice', as
   expect(copy).toMatchObject({ started: { key: 'PROJ-1', on: TOWER } });
   expect(await press(mac, copy ?? todo)).toMatchObject({ key: 'PROJ-1', on: TOWER });
   expect((await itemOf(mac, 'PROJ-1')).item).toBeUndefined();
+});
+
+test("Mac refuses a project whose repository it hasn't got", async () => {
+  const { tower: home } = await checkouts();
+  const mac = await openMac(undefined);
+  const tower = await openTower(home);
+  const todo = await onMac(tower, { project: home });
+
+  await sync(tower, mac);
+  await expect(press(tower, todo)).rejects.toThrow(
+    "Mac: It doesn't have this to-do's project repository.",
+  );
+  expect(await chatsOf(mac)).toEqual([]);
 });
