@@ -64,6 +64,8 @@ const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } })
         choices={options}
         value={chosen}
         isDisabled={disabled || (!on && !chosen)}
+        // Above the chips, so the list never covers Start below them.
+        placement="top start"
         onChange={(instance) => form.setFieldValue('start', { ...values.start, instance })}
       />
       {gone ? (

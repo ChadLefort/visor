@@ -4,7 +4,14 @@ import { Button } from '@visor/ui/controls';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
-import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+import {
+  ListBox,
+  ListBoxItem,
+  Popover,
+  type PopoverProps,
+  Select,
+  SelectValue,
+} from 'react-aria-components';
 
 import { type InstanceChoice, useInstanceChoices } from './instances';
 import './assets/instances.css';
@@ -28,6 +35,8 @@ type InstanceSelectProps = {
   value: string | undefined;
   onChange: (instance: string | undefined) => void;
   isDisabled?: boolean;
+  /** Where the list opens, below the chip unless it says. */
+  placement?: PopoverProps['placement'];
 };
 
 /** This instance or a linked one, each with what it can do, those that can't take it disabled. */
@@ -36,6 +45,7 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
   value,
   onChange,
   isDisabled,
+  placement,
 }) => {
   const chosen = choices.find((choice) => choice.url === value);
 
@@ -59,7 +69,7 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
         <SelectValue>{chosen?.name ?? 'This instance'}</SelectValue>
         <ChevronDown size={14} aria-hidden="true" />
       </Button>
-      <Popover className="popover instance-options">
+      <Popover className="popover instance-options" placement={placement}>
         <ListBox aria-label="Instances">
           <ListBoxItem id={HERE} textValue="This instance">
             This instance
