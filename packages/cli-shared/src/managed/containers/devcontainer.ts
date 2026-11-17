@@ -5,7 +5,7 @@ import { MAX_PORT } from '@visor/shared/network';
 import { z } from 'zod';
 
 import { writeJsonFile } from '../../utils/json-file';
-import { listeningScript } from '../../utils/ports';
+import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
 import { containerPackageCommands, planServices } from '../plan';
 import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from '../provider';
@@ -477,7 +477,7 @@ const waitForDevServer = async (
     workspace,
     files,
     state.config,
-    ['node', '-e', listeningScript([port], 180_000)],
+    ['node', '-e', listeningScript([port], READY_TIMEOUT_MS)],
     run,
   );
 };

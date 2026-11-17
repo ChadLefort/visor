@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { sharedStatePath } from '../../cli/state';
 import { withJsonFileLock, writeJsonFile } from '../../utils/json-file';
-import { isListening, isPortFree } from '../../utils/ports';
+import { isListening, isPortFree, READY_TIMEOUT_MS } from '../../utils/ports';
 import {
   ownsProcess as alive,
   type ProcessOwner as Owner,
@@ -77,7 +77,6 @@ const reservationsSchema = z.object({ reservations: z.array(reservationSchema) }
 
 type Reservation = z.infer<typeof reservationSchema>;
 
-const READY_TIMEOUT_MS = 180_000;
 const STOP_TIMEOUT_MS = 10_000;
 const PORT_RELEASE_TIMEOUT_MS = 2_000;
 

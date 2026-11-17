@@ -41,6 +41,9 @@ export const waitUntilListening = async (port: number, timeoutMs: number) => {
   return true;
 };
 
+/** How long a managed start waits for its servers to listen. */
+export const READY_TIMEOUT_MS = 180_000;
+
 /**
  * The same probe as a `node -e` script for inside a container, where Docker's host listener answers
  * before an app has started. It exits 0 once every port accepts, or 1 after `waitMs` (0 checks once).

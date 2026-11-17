@@ -9,8 +9,8 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 
-import { writeJsonFile } from '../../utils/json-file';
-import { listeningScript } from '../../utils/ports';
+import { HELD_LOCK, writeJsonFile } from '../../utils/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
 import { gitDir } from '../git-dir';
 import { planServices } from '../plan';
@@ -220,7 +220,7 @@ const initialize = async (context: Context, services: string[]) => {
   await configureCompose(context, services);
 
   try {
-    await compose(context, 'up', '-d', '--wait', '--wait-timeout', '180');
+    await compose(context, 'up', '-d', '--wait', '--wait-timeout', String(READY_TIMEOUT_MS / 1000));
 
     if (routing) await joinProxy(files.project, run);
 
@@ -323,7 +323,7 @@ const launchServices = async (context: Context, services: string[]) => {
       'workspace',
       'node',
       '-e',
-      listeningScript(ports, 180_000),
+      listeningScript(ports, READY_TIMEOUT_MS),
     );
 
     return {
@@ -429,11 +429,7 @@ const lockedCommand = async (
 
   const files = await containerFiles(workspace);
 
-  const release = await lockfile.lock(files.state, {
-    realpath: false,
-    stale: 30_000,
-    update: 10_000,
-  });
+  const release = await lockfile.lock(files.state, { realpath: false, ...HELD_LOCK });
 
   let releaseProject: (() => Promise<void>) | undefined;
 

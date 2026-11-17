@@ -13,7 +13,7 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 
 import { sharedStatePath } from '../../cli/state';
-import { writeJsonFile } from '../../utils/json-file';
+import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '../../utils/json-file';
 import { ContainerFailure, type ContainerRun, PortConflict, runContainer } from '../containers/run';
 import { gitDir } from '../git-dir';
 import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
@@ -240,11 +240,7 @@ const withProxyLock = async <T>(action: () => Promise<T>) => {
 
   await mkdir(directory, { recursive: true });
 
-  const release = await lockfile.lock(directory, {
-    stale: 30_000,
-    update: 10_000,
-    retries: { retries: 60, minTimeout: 100, maxTimeout: 1000 },
-  });
+  const release = await lockfile.lock(directory, { ...HELD_LOCK, retries: SHARED_LOCK_RETRIES });
 
   try {
     return await action();

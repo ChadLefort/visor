@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import lockfile from 'proper-lockfile';
 
 import { sharedStatePath } from '../../cli/state';
+import { HELD_LOCK, SHARED_LOCK_RETRIES } from '../../utils/json-file';
 import { ManagedError, WORKSPACE_LABEL } from '../provider';
 import type { ContainerRun } from './run';
 
@@ -12,12 +13,7 @@ export const lockProject = async (project: string) => {
 
   await mkdir(dirname(path), { recursive: true });
 
-  return lockfile.lock(path, {
-    realpath: false,
-    stale: 30_000,
-    update: 10_000,
-    retries: { retries: 60, minTimeout: 100, maxTimeout: 1000 },
-  });
+  return lockfile.lock(path, { realpath: false, ...HELD_LOCK, retries: SHARED_LOCK_RETRIES });
 };
 
 export const assertProjectOwner = async (project: string, workspace: string, run: ContainerRun) => {
