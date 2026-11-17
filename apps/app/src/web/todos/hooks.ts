@@ -52,6 +52,7 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
     workflowOn: _workflowOn,
     series: _series,
     started: _started,
+    asked: _asked,
     ownerWrote: _ownerWrote,
     createdAt: _createdAt,
     updatedAt: _updatedAt,
@@ -69,7 +70,7 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
 const useSettled = () => {
   const client = useQueryClient();
 
-  // A todo's links say where its work is, so every change reads that again too.
+  // A todo's links and instance say where its work is, so every change reads that again too.
   return () => {
     void refreshDashboard(client, { streamed: true });
     void refreshTodoProgress(client);

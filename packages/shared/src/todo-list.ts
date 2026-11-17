@@ -11,12 +11,21 @@ import { WorkflowIdSchema } from './workflow-config';
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export const RevisionSchema = z.int().check(z.gte(0));
+/** One press of Start, the same on every retry of it. */
+export const AttemptSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 /** A todo repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
 
-/** A conversation Start made here: its key, and when. */
-const StartedSchema = z.strictObject({ key: KeySchema, at: InstantSchema });
+/** A linked instance by its address, which is always HTTPS. */
+const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
+
+/** A conversation Start made here: its key, when, and the press from another instance it answered. */
+const StartedSchema = z.strictObject({
+  key: KeySchema,
+  at: InstantSchema,
+  attempt: z.optional(AttemptSchema),
+});
 
 /** As many runs as a todo keeps a record of on one instance; the oldest go first. */
 export const MAX_STARTS = 50;
@@ -29,6 +38,8 @@ const TodoStartSchema = z.strictObject({
   workflow: z.optional(WorkflowIdSchema),
   /** The model and thinking level it starts on; unset is the owner's default. */
   model: z.optional(ModelChoiceSchema),
+  /** The linked instance it runs on, by its address; unset is this one. */
+  instance: z.optional(InstanceUrlSchema),
 });
 
 export type TodoStart = z.infer<typeof TodoStartSchema>;
@@ -65,12 +76,17 @@ export const TodoSchema = z
     /** The local task Start made from this todo, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     /** The linked instance that task runs on, when it isn't this one. */
-    workflowOn: z.optional(z.url({ protocol: /^https$/ }).check(z.maxLength(300))),
+    workflowOn: z.optional(InstanceUrlSchema),
     /**
      * The runs Start made for it on this instance, oldest first. Each instance answers for its own
      * runs, so sync never carries it; a repeating todo's next occurrence starts without it.
      */
     started: z.optional(z.array(StartedSchema).check(z.maxLength(MAX_STARTS))),
+    /**
+     * The linked instances this one asked to start it, which may hold a run for it. This
+     * instance's own, like `started`.
+     */
+    asked: z.optional(z.array(InstanceUrlSchema).check(z.maxLength(20))),
     /**
      * The owner wrote its title and notes in this instance's app, so Start here sends them as the
      * owner's message, reading skills, workflows and mentions in them. Text anyone else wrote, an
@@ -94,6 +110,38 @@ export type TodoProgress =
   | { state: 'not-started' }
   | { state: 'in-progress' | 'needs-you'; key: string }
   | { state: 'finished'; key: string };
+
+/**
+/**
+ * Where a todo's agent work stands on any linked instance: here, or `on` the one it's going on or
+ * finished on. An instance that doesn't answer leaves it unknown there rather than not started.
+ */
+export type TodoWork =
+  | { state: 'not-started' }
+  | { state: 'in-progress' | 'needs-you'; key: string; on?: string }
+  | { state: 'finished'; key: string; on?: string }
+  | { state: 'unknown'; on: string };
+
+/** Whether work is going, rather than finished, unknown or not started. */
+export const isGoing = (
+  work: TodoWork | undefined,
+): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
+  work?.state === 'in-progress' || work?.state === 'needs-you';
+
+/**
+ * Where a todo's work stands from this instance's own answer and the other instances': work going
+ * or unknown elsewhere wins over none here, and work here over work finished elsewhere.
+ */
+export const preferredWork = (
+  here: TodoWork | undefined,
+  there: TodoWork | undefined,
+): TodoWork => {
+  if (isGoing(here)) return here;
+
+  if (isGoing(there) || there?.state === 'unknown') return there;
+
+  return here?.state === 'finished' ? here : (there ?? here ?? { state: 'not-started' });
+};
 
 /**
  * A todo's series: a repeating one's first occurrence, which every later one names, or else its

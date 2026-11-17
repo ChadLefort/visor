@@ -49,6 +49,8 @@ it("says why Start would be refused from the todo and this instance's projects",
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' }, projects)).toContain(
     "isn't a project",
   );
+  // Another instance's projects are its own to check.
+  expect(todoStartRefusal({ ...todo, project: '/elsewhere' })).toBeUndefined();
   // A local task on another instance starts there, never here.
   expect(
     todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),

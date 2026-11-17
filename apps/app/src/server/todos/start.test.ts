@@ -540,21 +540,36 @@ it('two presses at once make one local task, and one ticket run', async () => {
   for (const key of tickets) await settleChat(app, key);
 });
 
-it('a todo names no instance to start on: Start runs here', async () => {
+it('the app keeps the instance chosen for a todo through create and edit', async () => {
   const { request, cookie, create } = await fixture();
   const start = { instance: 'https://cake.example', chat: true as const };
+  const todo = await create({ ...draft, start });
 
-  expect((await request('/api/todos', cookie, { ...draft, start })).status).toBe(400);
-
-  const todo = await create({ ...draft, start: { chat: true } });
+  expect(todo.start).toEqual(start);
 
   const edited = await request(`/api/todos/${todo.id}/edit`, cookie, {
     ...draft,
-    start,
+    start: { ...start, workflow: 'build' },
     revision: 0,
   });
 
-  expect(edited.status).toBe(400);
+  expect((await edited.json()).start).toEqual({ ...start, workflow: 'build' });
+});
+
+it('a ticket started for another instance runs guarded, as Visor started it', async () => {
+  const { app, owner } = await fixture();
+
+  const ticket = await app.jira.createTicket(
+    { key: 'PROJ-8', summary: 'Fix the login', description: '' },
+    owner,
+    'host',
+    { peer: true },
+  );
+
+  const item = await itemOf(app, ticket.key);
+
+  expect(item).toMatchObject({ guarded: true, origin: 'agent' });
+  await settleChat(app, ticket.key);
 });
 
 it("an agent's todo stays its own through edits that leave its words alone", async () => {

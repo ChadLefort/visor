@@ -4,6 +4,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { LinkView } from '@visor/shared/link';
 import type { Todo, TodoProgress } from '@visor/shared/todo-list';
 import { toastViews } from '@visor/ui/toast';
 
@@ -1585,4 +1586,196 @@ it('the search follows Back to an older search typed here', async () => {
   await act(() => page.router.navigate({ to: '/todos', search: { q: 'fern' } }));
   await waitFor(() => expect(search().value).toBe('fern'));
   expect(titles()).toEqual(['Water the plants']);
+});
+
+const glados = 'https://pi-glados.example.com';
+
+const linkedToGlados: Extract<LinkView, { linked: true }> = {
+  linked: true,
+  self: 'https://here.example.com',
+  master: 'https://here.example.com',
+  members: [{ url: glados, name: 'GLaDOS' }],
+  sync: { todos: true, calendar: false },
+};
+
+it('work going on another instance says where, and unknown there offers no Start', async () => {
+  await open('', {
+    todos: [item('r', { title: 'On GLaDOS', asked: [glados] }), item('u', { asked: [glados] })],
+    link: linkedToGlados,
+    work: {
+      [item('r').id]: { state: 'needs-you', key: 'chat-1', on: glados },
+      [item('u').id]: { state: 'unknown', on: glados },
+    },
+  });
+
+  expect((await screen.findByRole('button', { name: /^Needs you on GLaDOS/ })).textContent).toBe(
+    'Needs you on GLaDOS',
+  );
+  expect(screen.getByText('Unknown on GLaDOS')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+});
+
+it('work finished on another instance offers Start again, as work not started here does', async () => {
+  const page = await open('', {
+    todos: [item('d', { title: 'Done on GLaDOS', asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('d').id]: { state: 'finished', key: 'chat-1', on: glados } },
+  });
+
+  // Only a run here opens from this Start, so it names what it starts, not the finished run.
+  expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Open the finished run' })).toBeNull();
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Finished')).toBe('1'));
+});
+
+it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {
+  const mine = item('g', { ownerWrote: true, start: { instance: glados } });
+
+  await open(`?todo=${mine.id}`, { todos: [mine], link: linkedToGlados });
+  expect(await screen.findByText('Sent as written on GLaDOS')).toBeTruthy();
+});
+
+it('when the instance it started on does not answer, the details close and a toast says where it started', async () => {
+  // An instance no other test has opened, which would have moved this page's address there.
+  const wheatley = 'https://pi-wheatley.example.com';
+
+  const page = await open(`?todo=${chatTodo.id}`, {
+    todos: [chatTodo],
+    link: { ...linkedToGlados, members: [{ url: wheatley, name: 'Wheatley' }] },
+    started: { key: 'chat-1', on: wheatley },
+    unanswered: true,
+  });
+
+  const bar = await waitFor(() => page.query<HTMLElement>('.todo-start-bar'));
+
+  await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({
+        kind: 'warning',
+        title: 'Started on Wheatley',
+        detail: "Visor couldn't open it there.",
+      }),
+    ),
+  );
+  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
+});
+
+it('with todo sync off, or the instance chosen unlinked, this instance can be chosen again', async () => {
+  const cases: [LinkView, string][] = [
+    [{ ...linkedToGlados, sync: { todos: false, calendar: false } }, 'Todo sync is off'],
+    [{ ...linkedToGlados, members: [] }, "isn't linked any more"],
+  ];
+
+  for (const [link, reason] of cases) {
+    const mine = item('i', { start: { instance: glados } });
+    const page = await open(`?todo=${mine.id}`, { todos: [mine], link });
+    const bar = await waitFor(() => page.query('.todo-start-bar'));
+    const start = await within(bar).findByRole('button', { name: 'Start chat' });
+
+    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
+    expect(within(bar).getAllByText(new RegExp(reason)).length).toBeGreaterThan(0);
+
+    const trigger = within(bar).getByRole('button', { name: /Instance/ });
+    const select = page.aria.createTester('Select', { root: trigger });
+
+    expect(trigger.hasAttribute('disabled')).toBe(false);
+    await select.open();
+
+    const here = select.getOptions().find((option) => option.textContent === 'This instance');
+
+    if (!here) throw new Error('This instance is missing.');
+
+    await page.click(here);
+    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBeNull());
+    expect(page.requests).toEqual([]);
+    page.unmount();
+  }
+});
+
+it("the instance chip offers members that can take it, and one that can't is disabled with why", async () => {
+  const cake = 'https://cake.example.com';
+  const mine = item('p', { project: '/repos/visor' });
+
+  const page = await open(`?todo=${mine.id}`, {
+    todos: [mine],
+    dashboard: { projects },
+    link: { ...linkedToGlados, members: [...linkedToGlados.members, { url: cake, name: 'Cake' }] },
+    repository: [
+      { url: glados, name: 'GLaDOS', online: true, repository: 'has', canClone: false },
+      { url: cake, name: 'Cake', online: false, repository: 'unknown', canClone: false },
+    ],
+  });
+
+  const bar = await waitFor(() => page.query('.todo-start-bar'));
+  const trigger = await within(bar).findByRole('button', { name: /Instance/ });
+  const select = page.aria.createTester('Select', { root: trigger });
+
+  expect(trigger.textContent).toContain('This instance');
+  await select.open();
+  await waitFor(() =>
+    expect(
+      select.getOptions().find((option) => option.textContent?.includes('Cake'))?.textContent,
+    ).toContain("Doesn't answer"),
+  );
+
+  const options = select.getOptions();
+  const cakeOption = options.find((option) => option.textContent?.includes('Cake'));
+  const gladosOption = options.find((option) => option.textContent?.includes('GLaDOS'));
+
+  expect(cakeOption?.getAttribute('aria-disabled')).toBe('true');
+  expect(gladosOption?.textContent).toContain('Has the repository');
+  expect(gladosOption?.getAttribute('aria-disabled')).toBeNull();
+
+  if (!gladosOption) throw new Error('GLaDOS is missing.');
+
+  await page.click(gladosOption);
+  await waitFor(() => expect(trigger.textContent).toContain('GLaDOS'));
+  expect(within(bar).getByText('Sent as written on GLaDOS')).toBeTruthy();
+  expect(page.requests).toEqual([]);
+});
+
+it("Start is refused with why when the instance chosen can't take it", async () => {
+  const mine = item('q', { project: '/repos/visor', start: { instance: glados } });
+
+  await open('', {
+    todos: [mine],
+    dashboard: { projects },
+    link: linkedToGlados,
+    repository: [
+      { url: glados, name: 'GLaDOS', online: true, repository: 'missing', canClone: true },
+    ],
+  });
+
+  const start = await screen.findByRole('button', { name: 'Start in visor' });
+
+  await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
+  expect(screen.getByText("GLaDOS doesn't have this todo's project repository.")).toBeTruthy();
+});
+
+it("todos of this instance alone show Start at once, while the other instances' answer is awaited", async () => {
+  const held = Promise.withResolvers<void>();
+
+  await open('', {
+    todos: [item('l', { title: 'Here only' }), item('m', { title: 'On GLaDOS', asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('m').id]: { state: 'in-progress', key: 'chat-1', on: glados } },
+    linkedHeld: held.promise,
+  });
+
+  expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
+  expect(document.querySelectorAll('.todo-row .todo-start-waiting')).toHaveLength(1);
+  held.resolve();
+  expect(await screen.findByRole('button', { name: /^Working on GLaDOS/ })).toBeTruthy();
+});
+
+it('work finished on the instance chosen says what a press there does now', async () => {
+  await open('', {
+    todos: [item('n', { title: 'Done on GLaDOS', start: { instance: glados }, asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('n').id]: { state: 'finished', key: 'chat-1', on: glados } },
+  });
+
+  expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
 });

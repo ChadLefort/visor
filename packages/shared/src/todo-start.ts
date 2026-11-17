@@ -41,15 +41,16 @@ export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
   todo.workflow ? todo.workflowOn : undefined;
 
 /**
- * Why Start would be refused, from the todo and this instance's project folders, or undefined.
- * Jira's rule, the model and the workflow need the server, so only it applies them.
+ * Why Start would be refused, from the todo and the project folders of the instance it runs on,
+ * or undefined. Without them, as for another instance's, the project waits for that instance to
+ * say. Jira's rule, the model and the workflow need the instance itself, so only it applies them.
  */
 export const todoStartRefusal = (
   todo: Pick<
     Todo,
     'title' | 'notes' | 'completedAt' | 'workflow' | 'workflowOn' | 'ticket' | 'project' | 'start'
   >,
-  projects: readonly string[],
+  projects?: readonly string[],
 ) => {
   if (todo.completedAt) return 'Reopen this todo before starting it.';
 
@@ -58,7 +59,7 @@ export const todoStartRefusal = (
 
   const kind = todoStartKind(todo);
 
-  if (kind !== 'ticket' && todo.project && !projects.includes(todo.project))
+  if (projects && kind !== 'ticket' && todo.project && !projects.includes(todo.project))
     return "This todo's project isn't a project here. Choose another project.";
 
   if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)

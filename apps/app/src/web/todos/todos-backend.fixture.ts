@@ -1,7 +1,9 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
+import type { LinkView } from '@visor/shared/link';
+import type { RunInstances } from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type Todo, TodoInputSchema, type TodoProgress } from '@visor/shared/todo-list';
+import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -30,8 +32,12 @@ export type TodosSeed = {
   held?: Promise<void>;
   /** Settings beside the fixture's own. */
   settings?: Partial<SettingsValues>;
+  /** This instance's place among linked instances; unlinked unless it says. */
+  link?: LinkView;
+  /** What each linked instance says of a project's repository; none answered unless it says. */
+  repository?: RunInstances['instances'];
   /** Where each todo's work stands, by its id, as the server answers; not started unless it says. */
-  work?: Record<string, TodoProgress>;
+  work?: Record<string, TodoWork>;
   /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
   planningHeld?: () => Promise<void> | undefined;
   /** Settings answer only once this settles, to see the page before a ticket has its project. */
@@ -40,18 +46,34 @@ export type TodosSeed = {
   progressFails?: () => boolean;
   /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
+  /** The other instances' answer comes only once this settles. */
+  linkedHeld?: Promise<void>;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
+  /** Start's answer for the conversation it made; a chat here unless it says. */
+  started?: { key: string; on?: string };
   /** Start is refused with this reason. */
   refuse?: string;
 };
 
 type Saved = { path: string; body: unknown };
 
+// Work another linked instance answers for, rather than this one.
+const elsewhere = (work: TodoWork) => 'on' in work && Boolean(work.on);
+
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, settings, settingsHeld, planningHeld }: TodosSeed,
+  {
+    instances = [],
+    unanswered,
+    held,
+    settings,
+    settingsHeld,
+    planningHeld,
+    link,
+    repository = [],
+  }: TodosSeed,
 ) => {
   if (path.startsWith('/api/planning/')) {
     await planningHeld?.();
@@ -75,6 +97,10 @@ const read = async (
   }
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
+
+  if (path === '/api/link') return Response.json(link ?? { linked: false });
+
+  if (path === '/api/link/repository') return Response.json({ instances: repository });
 
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
 
@@ -211,17 +237,21 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
 
-      const key = 'chat-77777777-1234-4234-8234-123456789abc';
+      const answer = seed.started ?? { key: 'chat-77777777-1234-4234-8234-123456789abc' };
 
       const started = {
         ...found,
         revision: revision + 1,
-        started: [{ key, at: '2099-07-14T10:00:00.000Z' }],
+        ...(answer.on ? {} : { started: [{ key: answer.key, at: '2099-07-14T10:00:00.000Z' }] }),
       };
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, key, progress: { state: 'in-progress', key } });
+      return Response.json({
+        todo: started,
+        ...answer,
+        progress: { state: 'in-progress', ...answer },
+      });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });
@@ -236,9 +266,28 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (seed.progressFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
 
+      // Work on another instance is that instance's to say; here it reads as not started.
       return Response.json({
         items: Object.fromEntries(
-          todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
+          todos.map((item) => {
+            const work = seed.work?.[item.id];
+
+            return [item.id, work && !elsewhere(work) ? work : { state: 'not-started' }];
+          }),
+        ),
+      });
+    }
+
+    if (path === '/api/todos/progress/linked') {
+      await seed.linkedHeld;
+
+      return Response.json({
+        items: Object.fromEntries(
+          todos.flatMap((item) => {
+            const work = seed.work?.[item.id];
+
+            return work && elsewhere(work) ? [[item.id, work]] : [];
+          }),
         ),
       });
     }

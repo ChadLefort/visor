@@ -29,6 +29,8 @@ Text Visor didn't see you write, like a todo an agent made, is marked **Sent as 
 
 When linked instances sync todos, a todo can be started on any of them, and each runs its own work.
 
+The instance chip beside Start picks where the todo runs: **This instance**, or another linked instance, which then starts it in its own checkout of the project, word for word and under its own guard. An instance that doesn't answer, lacks the project's repository or can't get the todo while todo sync is off can't be picked, and while its work runs the row says where, like **Working on** and the instance's name.
+
 **Do on a schedule**, under **More ways to do it**, opens the [schedule form](#schedule-agent-work-explicitly) with the todo as its context.
 
 ## Use the calendar

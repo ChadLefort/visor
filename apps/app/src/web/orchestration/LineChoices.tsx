@@ -12,6 +12,8 @@ import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { useSettings } from '@/web/settings/useSettings';
 
+import './assets/line-choices.css';
+
 type Choice = { id: string; name: string };
 
 type ChoiceChipProps = {
@@ -153,7 +155,7 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
   );
 
   return (
-    <>
+    <span className="model-choice-chip">
       <ModelPicker
         label={`Model for ${line.title}`}
         context="defaults"
@@ -186,6 +188,6 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
           }}
         />
       )}
-    </>
+    </span>
   );
 };

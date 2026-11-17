@@ -1,12 +1,17 @@
 import { useSelector } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
 import { type Todo, type TodoStart } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { type FC, useState } from 'react';
 
+import { InstanceSelect } from '@/web/orchestration/InstancePicker';
+import { useInstanceChoices } from '@/web/orchestration/instances';
 import { ModelChoiceChips, WorkflowChoice } from '@/web/orchestration/LineChoices';
+import { linkOptions } from '@/web/settings/instances/link-hooks';
 
-import { useStartPlan, useStartPress } from './start-hooks';
+import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
+import { todoInstanceChoices } from './todo-start';
 import { useTodoStates } from './todo-state';
 import { StartButton, StartOrWork } from './TodoStart';
 import type { useTodoForm } from './useTodoForm';
@@ -15,11 +20,73 @@ type Draft = ReturnType<typeof useTodoForm>;
 
 type ChoicesProps = { draft: Draft; title: string };
 
+// The linked instances a todo may run on, none while todo sync is off, and the one chosen when
+// it isn't linked any more, so the select names it and choosing this instance stays possible.
+const useInstanceOptions = (project: string | undefined, chosen: string | undefined) => {
+  const sync = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const { self, choices } = useInstanceChoices(project);
+  const name = useInstanceName(chosen);
+  const on = sync?.linked ? sync.sync.todos : false;
+
+  const options = todoInstanceChoices(choices).map((choice) =>
+    on ? choice : { ...choice, pickable: false },
+  );
+
+  const gone = Boolean(
+    sync && chosen && chosen !== self && !choices.some((item) => item.url === chosen),
+  );
+
+  return {
+    on,
+    gone: gone ? name : undefined,
+    options:
+      gone && chosen && name
+        ? [...options, { url: chosen, name, status: 'Not linked', pickable: false }]
+        : options,
+  };
+};
+
 /**
- * How Start runs it, chosen ahead: workflow or chat, model and effort. They save with the todo
- * and never start anything.
+ * Where a todo may run: this instance or a linked one, while todo sync is on. Once one is chosen
+ * the select stays usable, so this instance can always be chosen again, with why the one chosen
+ * can't take it.
  */
-const StartChoices: FC<ChoicesProps> = ({ draft: { form }, title }) => {
+const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } }) => {
+  const values = useSelector(form.store, (state) => state.values);
+  const chosen = values.start?.instance;
+  const { on, gone, options } = useInstanceOptions(values.project, chosen);
+
+  if (!options.length) return null;
+
+  return (
+    <>
+      <InstanceSelect
+        choices={options}
+        value={chosen}
+        isDisabled={disabled || (!on && !chosen)}
+        // Above the chips, so the list never covers Start below them.
+        placement="top start"
+        onChange={(instance) => form.setFieldValue('start', { ...values.start, instance })}
+      />
+      {gone ? (
+        <span className="todo-start-reason">{gone} isn&apos;t linked any more.</span>
+      ) : (
+        !on && (
+          <span className="todo-start-reason">
+            Turn on Sync todos in Settings to run it on another instance.
+          </span>
+        )
+      )}
+    </>
+  );
+};
+
+/**
+ * How Start runs it, chosen ahead: workflow or chat, model and effort, and which instance. They
+ * save with the todo and never start anything.
+ */
+const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
+  const { form } = draft;
   const values = useSelector(form.store, (state) => state.values);
   const start = values.start ?? {};
   const set = (change: Partial<TodoStart>) => form.setFieldValue('start', { ...start, ...change });
@@ -37,28 +104,43 @@ const StartChoices: FC<ChoicesProps> = ({ draft: { form }, title }) => {
         onChange={set}
       />
       <ModelChoiceChips line={{ ...start, title }} placeholder="Default model" onChange={set} />
+      <TodoInstancePicker draft={draft} />
     </div>
   );
 };
 
 const LITERAL = "Mentions and skills in it aren't run until you edit the text yourself.";
 
-// Words go word for word when the owner didn't write them here. Hover or focus explains it, and a
-// press, as on a phone, shows the explanation beside it.
-const SentAsWritten: FC = () => {
+const elsewhere = (name: string) =>
+  `${name} reads nothing in it: no mentions, skills or workflows. Work started on another instance runs under that instance's guard and can't start chats or split.`;
+
+type SentAsWrittenProps = { instance?: string };
+
+// Words go word for word when the owner didn't write them here, or always on another instance.
+// Hover or focus explains it, and a press, as on a phone, shows the explanation beside it.
+const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
   const [open, setOpen] = useState(false);
+  const why = instance ? elsewhere(instance) : LITERAL;
 
   return (
     <>
       <TooltipTrigger>
         <Button className="todo-start-literal" aria-expanded={open} onPress={() => setOpen(!open)}>
-          Sent as written
+          {instance ? `Sent as written on ${instance}` : 'Sent as written'}
         </Button>
-        <Tooltip>{LITERAL}</Tooltip>
+        <Tooltip>{why}</Tooltip>
       </TooltipTrigger>
-      {open && <span className="todo-start-reason">{LITERAL}</span>}
+      {open && <span className="todo-start-reason">{why}</span>}
     </>
   );
+};
+
+// Another linked instance chosen to run it, by its name.
+const useOtherInstance = (url: string | undefined) => {
+  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const name = useInstanceName(url);
+
+  return link?.linked && url !== link.self ? name : undefined;
 };
 
 type StartBarProps = {
@@ -69,15 +151,18 @@ type StartBarProps = {
 };
 
 // Whether Start sends the words as they are: when the owner didn't write them here and an edit
-// keeps their words, as the server compares them.
+// keeps their words, as the server compares them, or always on another instance.
 const useSentAsWritten = (draft: Draft, todo: Todo) => {
   const values = useSelector(draft.form.store, (state) => state.values);
+  const instance = useOtherInstance(values.start?.instance);
 
-  return (
-    !todo.ownerWrote &&
-    todoStartKind({ ...todo, ...values, start: values.start }) !== 'ticket' &&
-    sameWords(values, todo)
-  );
+  const literal =
+    instance !== undefined ||
+    (!todo.ownerWrote &&
+      todoStartKind({ ...todo, ...values, start: values.start }) !== 'ticket' &&
+      sameWords(values, todo));
+
+  return { literal, instance };
 };
 
 /**
@@ -90,7 +175,7 @@ export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSele
   const state = useTodoStates([todo]).get(todo.id);
   const plan = useStartPlan(shown, state?.finished);
   const press = useStartPress(todo, onSelect);
-  const literal = useSentAsWritten(draft, todo);
+  const { literal, instance } = useSentAsWritten(draft, todo);
 
   const revisionOf = () =>
     draft.changed
@@ -114,7 +199,7 @@ export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSele
           }}
           prominent
         >
-          {literal && <SentAsWritten />}
+          {literal && <SentAsWritten instance={instance} />}
           <StartButton
             prominent
             label={plan.label}
