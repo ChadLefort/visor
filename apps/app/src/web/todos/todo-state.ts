@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
 import type { SettingsValues } from '@visor/shared/settings';
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
+import type { Todo, TodoProgress } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -14,12 +14,9 @@ const todos = hc<TodosApp>('/api').todos;
 
 /** Where a to-do's work stands, whether it ran before, and the project it counts under. */
 export type TodoState = {
-  /**
-   * Where its work stands on whichever instance it's on, as the server answers: undefined until
-   * it has. `unknown` is an instance it was sent to that doesn't answer, never "not started".
-   */
-  work?: TodoWork;
-  /** Start ran it before, here or by asking another instance, and nothing of it is going now. */
+  /** Where its work stands, as the server answers: undefined until it has. */
+  work?: TodoProgress;
+  /** Start ran it before, and nothing of it is going now. */
   ranBefore: boolean;
   /** Its own project, or else the one its ticket's Jira project starts tickets in. */
   project?: string;
@@ -52,7 +49,7 @@ export const useTodoStates = (list: readonly Todo[]) => {
   return new Map(
     list.map((todo): [string, TodoState] => {
       const work = items?.[todo.id];
-      const ran = Boolean(todo.started?.length || todo.asked?.length);
+      const ran = Boolean(todo.started?.length);
 
       return [
         todo.id,

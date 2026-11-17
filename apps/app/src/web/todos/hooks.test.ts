@@ -19,7 +19,6 @@ it("links a chat by writing back every field the owner set, its Start too, and n
     workflow: 'task-12345678-1234-4234-8234-123456789abc',
     series: 'todo-12345678-1234-4234-8234-123456789abd',
     started: [{ key: 'PROJ-7', at: '2026-01-02T00:00:00.000Z' }],
-    asked: ['https://cake.example'],
     ownerWrote: true as const,
   };
 

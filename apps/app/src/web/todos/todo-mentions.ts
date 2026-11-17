@@ -14,8 +14,8 @@ const matches = (query: string, ...texts: string[]) =>
 
 /**
  * What `@` offers in a to-do's text, before any conversation exists: the owner's workflows and
- * subagents, which a chat Start makes reads, and the linked project's files by path. Instances and
- * models have their own pickers beside Start.
+ * subagents, which a chat Start makes reads, and the linked project's files by path. Models have
+ * their own picker beside Start, and Start runs here, so neither an instance nor a model is offered.
  */
 export const useTodoMentions = (project: string | undefined) => {
   const client = useQueryClient();

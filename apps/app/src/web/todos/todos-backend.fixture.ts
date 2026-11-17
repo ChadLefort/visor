@@ -1,8 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
-import type { LinkView } from '@visor/shared/link';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
+import { type Todo, TodoInputSchema, type TodoProgress } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -31,16 +30,12 @@ export type TodosSeed = {
   held?: Promise<void>;
   /** Settings beside the fixture's own. */
   settings?: Partial<SettingsValues>;
-  /** This instance's place among linked instances; unlinked unless it says. */
-  link?: LinkView;
   /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
-  work?: Record<string, TodoWork>;
+  work?: Record<string, TodoProgress>;
   /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
-  /** Start's answer for the conversation it made; a chat here unless it says. */
-  started?: { key: string; on?: string };
   /** Start is refused with this reason. */
   refuse?: string;
 };
@@ -50,7 +45,7 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, link, settings }: TodosSeed,
+  { instances = [], unanswered, held, settings }: TodosSeed,
 ) => {
   if (path === '/api/dashboard') {
     await held;
@@ -65,10 +60,6 @@ const read = async (
     });
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
-
-  if (path === '/api/link') return Response.json(link ?? { linked: false });
-
-  if (path === '/api/link/repository') return Response.json({ instances: [] });
 
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
 
@@ -202,17 +193,17 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
 
-      const answer = seed.started ?? { key: 'chat-77777777-1234-4234-8234-123456789abc' };
+      const key = 'chat-77777777-1234-4234-8234-123456789abc';
 
       const started = {
         ...found,
         revision: revision + 1,
-        ...(answer.on ? {} : { started: [{ key: answer.key, at: '2099-07-14T10:00:00.000Z' }] }),
+        started: [{ key, at: '2099-07-14T10:00:00.000Z' }],
       };
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, ...answer });
+      return Response.json({ todo: started, key });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });

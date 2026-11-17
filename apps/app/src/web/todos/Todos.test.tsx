@@ -3,7 +3,6 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { LinkView } from '@visor/shared/link';
 import type { Todo } from '@visor/shared/todo-list';
 import { toastViews } from '@visor/ui/toast';
 
@@ -247,6 +246,13 @@ it('a to-do started as a workflow on another instance names it and opens its Boa
 
   expect(chip.textContent).toBe('Board on GLaDOS');
   expect(document.querySelector('a[href="/board"]')).toBeNull();
+  // Its Start here is refused, with the reason beside it, so a press never asks the server.
+  expect(
+    (await screen.findByRole('button', { name: 'Start Board task' })).getAttribute('aria-disabled'),
+  ).toBe('true');
+  expect(
+    screen.getByText("This to-do's Board task is on another linked instance. Start it there."),
+  ).toBeTruthy();
   await page.click(chip);
   await waitFor(() =>
     expect(page.requests).toEqual([
@@ -690,15 +696,11 @@ it('Start names what it starts, and one press sends one Start and opens the chat
   ]);
 });
 
-it('a started to-do shows where its work stands and leads to it, here or on its instance', async () => {
-  const glados = 'https://pi-glados.example.com';
+it('a started to-do shows where its work stands and leads to it', async () => {
   const key = 'task-88888888-1234-4234-8234-123456789abc';
 
   const page = await open('', {
-    todos: [
-      item('w', { started: [{ key, at: '2099-07-14T10:00:00.000Z' }] }),
-      item('r', { title: 'On GLaDOS', asked: [glados] }),
-    ],
+    todos: [item('w', { started: [{ key, at: '2099-07-14T10:00:00.000Z' }] })],
     dashboard: {
       tickets: [
         {
@@ -710,25 +712,12 @@ it('a started to-do shows where its work stands and leads to it, here or on its 
         },
       ],
     },
-    link: {
-      linked: true,
-      self: 'https://here.example.com',
-      master: 'https://here.example.com',
-      members: [{ url: glados, name: 'GLaDOS' }],
-      sync: { todos: true, calendar: false },
-    },
-    work: {
-      [item('w').id]: { state: 'in-progress', key },
-      [item('r').id]: { state: 'needs-you', key: 'chat-1', on: glados },
-    },
+    work: { [item('w').id]: { state: 'in-progress', key } },
   });
 
   const working = await screen.findByRole('button', { name: /^Working, Research/ });
 
   expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
-  expect((await screen.findByRole('button', { name: /^Needs you on GLaDOS/ })).textContent).toBe(
-    'Needs you on GLaDOS',
-  );
   await page.click(working);
   await waitFor(() => expect(page.location()).toContain(key));
   expect(page.requests).toEqual([]);
@@ -848,23 +837,6 @@ it('says nothing of the kind for text the owner wrote', async () => {
   expect(screen.queryByText('Sent as written')).toBeNull();
 });
 
-it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {
-  const glados = 'https://pi-glados.example.com';
-  const mine = item('g', { ownerWrote: true, start: { instance: glados } });
-
-  await open(`?todo=${mine.id}`, {
-    todos: [mine],
-    link: {
-      linked: true,
-      self: 'https://here.example.com',
-      master: 'https://here.example.com',
-      members: [{ url: glados, name: 'GLaDOS' }],
-      sync: { todos: true, calendar: false },
-    },
-  });
-  expect(await screen.findByText('Sent as written on GLaDOS')).toBeTruthy();
-});
-
 it('once its work has finished, Start says what a press does now', async () => {
   const at = '2099-07-14T10:00:00.000Z';
 
@@ -877,34 +849,6 @@ it('once its work has finished, Start says what a press does now', async () => {
   expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open the finished run' })).toBeTruthy();
 });
-
-it("says plainly when the instance a to-do's work is on doesn't answer, and offers no Start", async () => {
-  const glados = 'https://pi-glados.example.com';
-
-  await open('', {
-    todos: [item('u', { asked: [glados] })],
-    work: { [item('u').id]: { state: 'unknown', on: glados } },
-    link: {
-      linked: true,
-      self: 'https://here.example.com',
-      master: 'https://here.example.com',
-      members: [{ url: glados, name: 'GLaDOS' }],
-      sync: { todos: true, calendar: false },
-    },
-  });
-  expect(await screen.findByText('Unknown on GLaDOS')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
-});
-
-const glados = 'https://pi-glados.example.com';
-
-const linkedToGlados: Extract<LinkView, { linked: true }> = {
-  linked: true,
-  self: 'https://here.example.com',
-  master: 'https://here.example.com',
-  members: [{ url: glados, name: 'GLaDOS' }],
-  sync: { todos: true, calendar: false },
-};
 
 const startPaths = (page: Awaited<ReturnType<typeof open>>) =>
   page.requests.map(({ path }) => path.replace(/^\/api\/todos\/[^/]+/, ''));
@@ -973,12 +917,11 @@ it('shows no Start until where the work stands is answered, and the details show
   const key = 'chat-12121212-1234-4234-8234-123456789abc';
 
   const page = await open(`?todo=${chatTodo.id}`, {
-    todos: [chatTodo, item('u', { asked: [glados] })],
+    todos: [chatTodo, item('u')],
     work: {
       [chatTodo.id]: { state: 'in-progress', key },
-      [item('u').id]: { state: 'unknown', on: glados },
+      [item('u').id]: { state: 'not-started' },
     },
-    link: linkedToGlados,
     progressHeld: () => held.promise,
   });
 
@@ -991,7 +934,7 @@ it('shows no Start until where the work stands is answered, and the details show
 
   expect(await within(bar).findByRole('button', { name: /^Working: open/ })).toBeTruthy();
   expect(within(bar).queryByRole('button', { name: /^Start/ })).toBeNull();
-  expect(screen.getByText('Unknown on GLaDOS')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start chat' })).toBeTruthy();
   await page.click(within(bar).getByRole('button', { name: /^Working: open/ }));
   await waitFor(() => expect(page.location()).toBe(`/chat/${key}`));
   expect(page.requests).toEqual([]);
@@ -1041,59 +984,4 @@ it('a refused Start stays in the tab order, described by its reason, and a press
   act(() => gone.focus());
   await page.user.keyboard('{Enter}');
   expect(page.requests).toEqual([]);
-});
-
-it('when the instance it started on does not answer, the details close and a toast says where it started', async () => {
-  // An instance no other test has opened, which would have moved this page's address there.
-  const wheatley = 'https://pi-wheatley.example.com';
-
-  const page = await open(`?todo=${chatTodo.id}`, {
-    todos: [chatTodo],
-    link: { ...linkedToGlados, members: [{ url: wheatley, name: 'Wheatley' }] },
-    started: { key: 'chat-1', on: wheatley },
-    unanswered: true,
-  });
-
-  const bar = await waitFor(() => page.query<HTMLElement>('.todo-start-bar'));
-
-  await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
-  await waitFor(() =>
-    expect(Object.values(toastViews.getState())).toContainEqual(
-      expect.objectContaining({
-        kind: 'warning',
-        title: 'Started on Wheatley',
-        detail: "Visor couldn't open it there.",
-      }),
-    ),
-  );
-  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
-});
-
-it('with to-do sync off, or the instance chosen unlinked, this instance can be chosen again', async () => {
-  for (const link of [
-    { ...linkedToGlados, sync: { todos: false, calendar: false } },
-    { ...linkedToGlados, members: [] },
-  ]) {
-    const mine = item('i', { start: { instance: glados } });
-    const page = await open(`?todo=${mine.id}`, { todos: [mine], link });
-    const bar = await waitFor(() => page.query('.todo-start-bar'));
-    const start = await within(bar).findByRole('button', { name: 'Start chat' });
-
-    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
-
-    const trigger = within(bar).getByRole('button', { name: /Instance/ });
-    const select = page.aria.createTester('Select', { root: trigger });
-
-    expect(trigger.hasAttribute('disabled')).toBe(false);
-    await select.open();
-
-    const here = select.getOptions().find((option) => option.textContent === 'This instance');
-
-    if (!here) throw new Error('This instance is missing.');
-
-    await page.click(here);
-    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBeNull());
-    expect(page.requests).toEqual([]);
-    page.unmount();
-  }
 });
