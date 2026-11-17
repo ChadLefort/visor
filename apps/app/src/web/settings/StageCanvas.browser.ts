@@ -992,9 +992,6 @@ for (const [lane, here, dropped] of [
     expect(Math.round(at('validate').x - ends)).toBe(104 + LANE_GUTTER);
     expect(Math.round(at('validate').y)).toBe(Math.round(at('research').y));
     expect(await overlapping(page)).toBe(false);
-    await canvas(page).screenshot({
-      path: `/private/tmp/claude-503/-Users-clefort-development-visor/0cd0bce6-30d2-406a-987e-99aac7c524bb/scratchpad/polish/work/lane-${lane}.png`,
-    });
 
     // No main line, the one back from the lane or one onto the next row, crosses a stage's name.
     const lines = await canvas(page)
