@@ -6,11 +6,10 @@ import {
   type JiraPerson,
   mentionMarkdown,
 } from '@visor/shared/jira-panel';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { Button, CopyButton, RefreshButton } from '@visor/ui/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
 import { type FC } from 'react';
@@ -24,6 +23,7 @@ import { useReplyBox } from '@/web/panels/useReplyBox';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
 import { Markdown } from '@/web/shared/markdown/Markdown';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { AssigneePicker, StatusMenu } from './IssueControls';
 import { IssueDescription } from './IssueDescription';
@@ -126,15 +126,7 @@ export const IssuePage: FC = () => {
         <span className="mono">{key}</span>
       </nav>
       {query.isPending && <IssueSkeleton issueKey={key} />}
-      {query.error && (
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
-      )}
+      {query.error && <QueryErrorNotice query={query} />}
       {issue && (
         <>
           <IssueHeader

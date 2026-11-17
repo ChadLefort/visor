@@ -1,9 +1,7 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { IMAGE_LOGIN, type ModelLoginStatus, type ModelProvider } from '@visor/shared/setup';
-import { errorText } from '@visor/ui/api';
 import { ClaudeIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { Loading } from '@visor/ui/ui';
 import { copyText } from '@visor/ui/useCopy';
@@ -16,6 +14,7 @@ import type { SettingsGroupProps } from '@/web/settings/draft';
 import { useModelLogins, useStartModelLogin } from '@/web/settings/model-logins/api';
 import { LoginPanel, ProviderCard } from '@/web/settings/model-logins/ProviderLogin';
 import { ThinkingSelect } from '@/web/settings/ModelSettings';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { implicitModel } from './providers';
 import { SetupOption } from './SetupOption';
@@ -211,9 +210,7 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
 
   return (
     <>
-      {logins.error && (
-        <ErrorNotice retry={() => void logins.refetch()}>{errorText(logins.error)}</ErrorNotice>
-      )}
+      {logins.error && <QueryErrorNotice query={logins} />}
       <ProviderList providers={providers} waiting={waiting} />
       {login && <LoginPanel login={login} name={name ?? login.provider} />}
       {models.length > 0 && (

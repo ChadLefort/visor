@@ -1,8 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { toast } from '@visor/ui/toast';
 import { StartupLoading } from '@visor/ui/ui';
@@ -13,6 +11,7 @@ import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { profileSaved } from '@/web/profile/api';
 import { useModelLogins } from '@/web/settings/model-logins/api';
 import { useSaveSettings, useSettings } from '@/web/settings/useSettings';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { chosenSkills, useInstallSkills } from './api';
 import { AppearanceStep } from './AppearanceStep';
@@ -408,7 +407,7 @@ export const SetupPage: FC = () => {
   if (!settings.data)
     return (
       <SetupShell>
-        <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
+        <QueryErrorNotice query={settings} />
       </SetupShell>
     );
 

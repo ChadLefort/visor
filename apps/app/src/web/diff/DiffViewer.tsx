@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { DiffScope } from '@visor/shared/types';
-import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -12,6 +10,7 @@ import { Radio, RadioGroup } from 'react-aria-components';
 
 import { sendToConversation } from '@/web/code/ask-agent';
 import { useSnapshot } from '@/web/data/snapshots';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { useReviewDraft } from '@/web/shared/review/draft';
 
 import { useCommentDiffThreads } from './comment-diff-threads';
@@ -155,13 +154,7 @@ const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
   <>
     {query.error && (
       <div className="diff-inline-error">
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
+        <QueryErrorNotice query={query} />
       </div>
     )}
     {query.isPending && <DiffSkeleton label="Reading workspace changes" />}

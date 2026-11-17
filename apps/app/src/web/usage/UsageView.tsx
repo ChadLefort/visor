@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { providerLabel } from '@visor/shared/models/model-availability';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
 import { hc } from 'hono/client';
@@ -16,6 +15,7 @@ import type { ModelsApp } from '@/server/models/route';
 import { formatPercent, limitReset, windowLabel } from '@/web/runs/statusline/account-limit-format';
 import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
 import { usageColor } from '@/web/runs/statusline/color';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import {
   heightOf,
   useRememberedHeights,
@@ -271,15 +271,7 @@ export const UsageView: FC = () => {
         />
       </header>
       {reading && <UsageSkeleton />}
-      {usage.error && (
-        <ErrorNotice
-          retry={() => {
-            void usage.refetch();
-          }}
-        >
-          {errorText(usage.error)}
-        </ErrorNotice>
-      )}
+      {usage.error && <QueryErrorNotice query={usage} />}
       {tightest && <TightestLimit {...tightest} />}
       <ul ref={setCards} className="usage-cards">
         {providers.map((item) => (

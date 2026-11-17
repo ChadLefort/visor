@@ -10,11 +10,10 @@ import {
   onLane,
   subtaskCards,
 } from '@visor/shared/jira-panel';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -34,6 +33,7 @@ import { valueOptions } from '@/web/shared/filters/filters';
 import { PageSearch } from '@/web/shared/filters/PageSearch';
 import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
@@ -350,15 +350,7 @@ export const JiraView: FC = () => {
       />
       <JiraToolbar view={view} />
       {tab === 'search' && query.isFetching && !query.data && <SearchSkeleton />}
-      {query.error && (
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
-      )}
+      {query.error && <QueryErrorNotice query={query} />}
       {tab !== 'search' && <BoardArea view={view} />}
       {tab === 'search' && (
         <SearchResults
@@ -388,15 +380,7 @@ const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
           shape={view.shape}
         />
       )}
-      {!board.error && subtasks.error && (
-        <ErrorNotice
-          retry={() => {
-            void subtasks.refetch();
-          }}
-        >
-          {errorText(subtasks.error)}
-        </ErrorNotice>
-      )}
+      {!board.error && subtasks.error && <QueryErrorNotice query={subtasks} />}
       {board.data && !loading && (
         <JiraBoard
           issues={view.movable}

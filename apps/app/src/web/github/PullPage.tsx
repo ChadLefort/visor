@@ -9,11 +9,10 @@ import {
   type GithubThread,
   pullTicket,
 } from '@visor/shared/github';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Button, IconButton, RefreshButton } from '@visor/ui/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
   FileDiff,
@@ -36,6 +35,7 @@ import { CountBone } from '@/web/panels/PageSkeletons';
 import { useReplyBox } from '@/web/panels/useReplyBox';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 import { Markdown } from '@/web/shared/markdown/Markdown';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { type ReviewDraftState, useReviewDraft } from '@/web/shared/review/draft';
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 
@@ -355,15 +355,7 @@ export const PullPage: FC = () => {
     <section className="page page-wide pull-page" aria-labelledby="pull-title">
       <PullCrumbs route={route} />
       {detail.isPending && <PullPageSkeleton route={route} tab={tab} />}
-      {detail.error && (
-        <ErrorNotice
-          retry={() => {
-            void detail.refetch();
-          }}
-        >
-          {errorText(detail.error)}
-        </ErrorNotice>
-      )}
+      {detail.error && <QueryErrorNotice query={detail} />}
       {data && (
         <>
           {/* The diff follows the pull request's last update, so reading the details again is enough. */}

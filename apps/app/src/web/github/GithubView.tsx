@@ -6,11 +6,9 @@ import {
   type GithubRun,
   uniquePulls,
 } from '@visor/shared/github';
-import { errorText } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { Bone } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -36,6 +34,7 @@ import {
 } from '@/web/shared/filters/filters';
 import { PageSearch } from '@/web/shared/filters/PageSearch';
 import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { CiStatusIcon } from './CiStatusIcon';
 import {
@@ -698,15 +697,7 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, linked, shape
 
   return (
     <>
-      {query.error && (
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
-      )}
+      {query.error && <QueryErrorNotice query={query} />}
       {/* Known from the address, so it holds its line while the lists load. */}
       {history.length > 0 && !query.error && (
         <p className="panel-muted">
