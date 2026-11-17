@@ -180,17 +180,21 @@ test.describe('on a tall window', () => {
 
     await expect(last).toHaveAttribute('data-focused');
 
-    const inView = await page.evaluate(() => {
-      const menu = document.querySelector('.link-picker-menu')?.getBoundingClientRect();
+    // The list scrolls the highlight into view a frame after it moves.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const menu = document.querySelector('.link-picker-menu')?.getBoundingClientRect();
 
-      const row = document
-        .querySelector('.link-picker-menu [data-focused]')
-        ?.getBoundingClientRect();
+          const row = document
+            .querySelector('.link-picker-menu [data-focused]')
+            ?.getBoundingClientRect();
 
-      return Boolean(menu && row && row.top >= menu.top - 1 && row.bottom <= menu.bottom + 1);
-    });
+          return Boolean(menu && row && row.top >= menu.top - 1 && row.bottom <= menu.bottom + 1);
+        }),
+      )
+      .toBe(true);
 
-    expect(inView).toBe(true);
     expect((await search.boundingBox())?.y).toBe(top);
     expect(
       await page.locator('.link-picker-menu').evaluate((menu) => menu.scrollTop),
