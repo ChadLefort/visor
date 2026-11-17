@@ -19,7 +19,7 @@ import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
 import { addPick, pendingPicks } from '@/web/browser/picks';
 import { Composer } from '@/web/conversation/composer/Composer';
 import { useComposerDraft } from '@/web/conversation/composer/useComposerDraft';
-import { QuoteProvider } from '@/web/conversation/QuoteContext';
+import { ComposerProvider } from '@/web/conversation/ComposerContext';
 import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY, SESSION_KEY } from '@/web/data/query-keys';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
@@ -176,9 +176,9 @@ const WorkspaceFixture = () => {
         Next conversation
       </Button>
       <div className="conversation-panel" data-conversation-panel>
-        <QuoteProvider>
+        <ComposerProvider>
           <FixtureComposer current={current} />
-        </QuoteProvider>
+        </ComposerProvider>
       </div>
     </>
   );
