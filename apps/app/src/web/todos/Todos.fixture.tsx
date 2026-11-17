@@ -19,6 +19,7 @@ import {
   RouterProvider,
   useLocation,
 } from '@tanstack/react-router';
+import { runShortcut } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Bell } from 'lucide-react';
@@ -103,6 +104,10 @@ if (element) {
   viewport.name = 'viewport';
   viewport.content = 'width=device-width, initial-scale=1';
   document.head.append(viewport);
+  // The app's shortcuts, like ⌘F for the search, as the command palette runs them.
+  document.addEventListener('keydown', (event) => {
+    if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+  });
 
   const client = new QueryClient({
     defaultOptions: {
