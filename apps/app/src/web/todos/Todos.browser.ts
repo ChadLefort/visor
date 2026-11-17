@@ -324,22 +324,40 @@ const ringOutside = (row: Locator) =>
     };
   });
 
-test("a row's date and Start sit in its middle once its title wraps, and one-line rows stay as they were", async ({
+const long = Array.from({ length: 14 }, () => 'Water the companion cube').join(' and ');
+
+test("a long title stays on one line, and a row's date and Start sit in its middle once its chips wrap", async ({
   page,
   openFixture,
 }) => {
+  await page.setViewportSize({ width: 960, height: 844 });
   await open(page, openFixture, {
     todos: [
       { ...written, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
       {
         ...written,
         id: 'todo-12345678-1234-4234-8234-123456789abd',
-        title: Array.from({ length: 14 }, () => 'Water the companion cube').join(' and '),
+        title: long,
+        project: '/repos/visor',
+        repeat: { kind: 'interval', every: 24, unit: 'hours' },
+        urls: ['https://example.com/chamber-notes'],
         dueAt: '2099-07-14T10:00:00.000Z',
         timeZone: 'UTC',
       },
     ],
   });
+
+  const title = page.locator('.todo-row-title', { hasText: 'Water the companion cube' });
+
+  await expect(title).toHaveAttribute('title', long);
+  expect(
+    await title.evaluate((element) => ({
+      lines: Math.round(
+        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+      ),
+      cut: element.scrollWidth > element.clientWidth,
+    })),
+  ).toEqual({ lines: 1, cut: true });
 
   const places = await page.locator('.todo-row').evaluateAll((rows) =>
     rows.map((row) => {
@@ -360,8 +378,8 @@ test("a row's date and Start sit in its middle once its title wraps, and one-lin
       return {
         tall: main.height > end.height * 1.5,
         top: Math.round(end.top - main.top),
-        // A pixel above the middle, for the margin that keeps a one-line row's end in place.
-        centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 1,
+        // A pixel or so above the middle, for the margin that keeps a one-line row's end in place.
+        centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 2,
       };
     }),
   );

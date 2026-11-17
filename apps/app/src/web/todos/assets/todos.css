@@ -246,7 +246,7 @@
   gap: var(--space-2);
   outline: none;
 }
-/* Each todo is a card: its check, then its title with its chips beside it, or under it once they
+/* Each todo is a card: its check, then its title on one line with its chips beside it, or under it once they
    don't fit, then Start and the drag handle. The check and title share the first line's middle. */
 .todo-row {
   --row-line: 36px;
@@ -297,11 +297,13 @@
   padding: var(--space-1) 0;
 }
 .todo-row-title {
-  flex: 1 1 auto;
+  flex: 1 1 16ch;
   min-width: 0;
+  overflow: hidden;
   color: var(--text);
   font-weight: 500;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .todo-row[data-done] .todo-row-title {
   color: var(--dim);

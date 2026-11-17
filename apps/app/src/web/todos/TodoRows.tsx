@@ -95,7 +95,10 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
         >
           <TodoCompletion todo={todo} onStatus={context.onStatus} />
           <div className="todo-row-main">
-            <span className="todo-row-title">{todo.title}</span>
+            {/* One line; the whole title is the row's name, a tooltip and the dialog's. */}
+            <span className="todo-row-title" title={todo.title}>
+              {todo.title}
+            </span>
             <TodoRowChips
               todo={todo}
               conversations={context.conversations}
