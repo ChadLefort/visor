@@ -5,7 +5,6 @@ import type { SettingsGroupProps } from './draft';
 import { GITHUB_CHOICES, githubRepositories } from './github-choices';
 import { useSettingChanges } from './setting-changes';
 
-// A pick of three, which saves the moment it's made, like a switch.
 const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 

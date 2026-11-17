@@ -75,7 +75,6 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
         Visor never merges a pull request or pushes the default branch. In Jira it only moves a
         ticket, in the stages Workflow stages allows.
       </p>
-      {/* A pick of two, which saves the moment it's made, like the switches. */}
       <DefaultModeField
         value={value}
         onChange={({ workflowDefaultMode: mode }) => {

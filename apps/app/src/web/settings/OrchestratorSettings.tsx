@@ -4,7 +4,6 @@ import { Switch } from 'react-aria-components';
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
-// A switch on its own, so it saves the moment it changes, like the other switches.
 export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
   disabled,

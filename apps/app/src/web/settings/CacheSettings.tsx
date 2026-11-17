@@ -6,7 +6,6 @@ import { useSettingChanges } from './setting-changes';
 
 const LABELS = { '5m': '5 minutes', '1h': '1 hour' } as const;
 
-// A pick of two, which saves the moment it's made, like a switch.
 export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
   disabled,
