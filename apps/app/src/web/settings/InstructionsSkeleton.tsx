@@ -104,6 +104,7 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, f
 // The open instructions file: what it's for, its path as a bone, as tall as it was last time.
 const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
   const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
+  const empty = useRememberedCount(`instructions:${name}:empty`, 1) > 0;
   const heights = useRememberedHeights(locationHeights(name, inProject ? 'project' : undefined));
 
   return (
@@ -120,7 +121,7 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
           </>
         )}
       </p>
-      <EditorBones name={name} previewed={!missing} />
+      <EditorBones name={name} previewed={!missing && !empty} />
       <div className="settings-actions instructions-actions">
         <Button className="button button-quiet" isDisabled>
           Discard

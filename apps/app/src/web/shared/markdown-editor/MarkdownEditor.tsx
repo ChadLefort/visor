@@ -500,9 +500,48 @@ const startsWriting = (event: KeyboardEvent, vim: boolean) =>
   !event.ctrlKey &&
   !event.metaKey &&
   !event.altKey &&
+  !event.shiftKey &&
   (event.key === 'Enter' || (vim && event.key === 'i')) &&
   event.target instanceof Element &&
   event.target.matches('[role="tab"], .markdown-editor-tab, .markdown-editor-preview');
+
+type PreviewingOptions = Pick<
+  EditorLayoutProps,
+  'defaultPreview' | 'onWrite' | 'onStartWriting'
+> & {
+  vim: boolean;
+};
+
+// Which tab shows, chosen when the editor opens, for this open only; nothing flips it but the
+// owner, by a tab or by a key that starts writing.
+const usePreviewing = ({ defaultPreview, vim, onWrite, onStartWriting }: PreviewingOptions) => {
+  const [previewing, setPreviewing] = useState(defaultPreview);
+
+  const preview = (next: boolean) => {
+    setPreviewing(next);
+
+    if (!next) onWrite();
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!previewing || !startsWriting(event, vim)) return;
+
+    // Kept from React Aria too, whose Enter on the Preview tab would pick it again.
+    event.preventDefault();
+    event.stopPropagation();
+    setPreviewing(false);
+    onStartWriting();
+  };
+
+  // A listener of its own, since React Aria's Tabs doesn't pass a key handler to its element.
+  const keys = (root: HTMLElement | null) => {
+    root?.addEventListener('keydown', onKeyDown);
+
+    return () => root?.removeEventListener('keydown', onKeyDown);
+  };
+
+  return { previewing, preview, keys };
+};
 
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
 const CompactEditorLayout: FC<
@@ -560,32 +599,14 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     [VIM.pane]: 'off',
   };
 
-  // Chosen when the editor opens, for this open only; nothing flips it but the owner.
-  const [previewing, setPreviewing] = useState(defaultPreview);
   const sized = editorHeightProps(height);
 
-  const preview = (next: boolean) => {
-    setPreviewing(next);
-
-    if (!next) onWrite();
-  };
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!previewing || !startsWriting(event, Boolean(bar.mode))) return;
-
-    // Kept from React Aria too, whose Enter on the Preview tab would pick it again.
-    event.preventDefault();
-    event.stopPropagation();
-    setPreviewing(false);
-    onStartWriting();
-  };
-
-  // A listener of its own, since React Aria's Tabs doesn't pass a key handler to its element.
-  const keys = (root: HTMLElement | null) => {
-    root?.addEventListener('keydown', onKeyDown);
-
-    return () => root?.removeEventListener('keydown', onKeyDown);
-  };
+  const { previewing, preview, keys } = usePreviewing({
+    defaultPreview,
+    vim: Boolean(bar.mode),
+    onWrite,
+    onStartWriting,
+  });
 
   if (compact)
     return (

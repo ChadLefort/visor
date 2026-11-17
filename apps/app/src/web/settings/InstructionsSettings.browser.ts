@@ -268,6 +268,17 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
   await page.getByRole('button', { name: 'Add subagent' }).click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
   await selected(page, 'Write');
+
+  // Saved, it's no longer new, so it opens on Preview like the rest.
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('More help.');
+  await saveButton(page, 'Scout.md').click();
+  await expect(saveButton(page, 'Scout.md')).toBeDisabled();
+  await row(page, 'AGENTS.md').click();
+  await row(page, 'Scout').click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await selected(page, 'Preview');
 });
 
 test('an AGENTS.md not made yet opens on Write', async ({ page, openFixture }) => {
@@ -402,6 +413,7 @@ for (const width of [1440, 390])
       'instructions:files': 1,
       'instructions:subagents': 1,
       'instructions:AGENTS.md:missing': 0,
+      'instructions:AGENTS.md:empty': 0,
     });
 
     const release = await openHeldSection(page, openFixture, 'instructions', files.handleRequest, {

@@ -50,6 +50,9 @@ const Fixture = () => {
       setMarkdownValue: setValue,
       setMarkdownCompact: setCompact,
       openMarkdownPreviewed: () => setOpened((last) => ({ times: last.times + 1, preview: true })),
+      // The same editor told to preview, as a page's choice changing under it would.
+      setMarkdownDefaultPreview: (preview: boolean) =>
+        setOpened((last) => ({ times: last.times, preview })),
     });
     window.addEventListener('keydown', heard);
 

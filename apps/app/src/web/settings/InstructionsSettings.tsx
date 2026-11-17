@@ -120,7 +120,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  // The definition New subagent just made, which opens on Write rather than Preview.
+  // The definition New subagent just made, which opens on Write rather than Preview until it's saved.
   const [created, setCreated] = useState<string>();
   const scope = project ? 'project' : 'global';
 
@@ -160,6 +160,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           onDraft={(text) => onDraft(key, text)}
           onMoved={open}
           isNew={created === subagentFileId(subagent)}
+          onSaved={() => setCreated(undefined)}
         />
       )}
       {!subagent && file && (
@@ -209,10 +210,11 @@ export const InstructionsSettings: FC<SectionProps> = ({
       subagents.data && {
         'instructions:files': instructions.data.length,
         'instructions:subagents': subagents.data.files.length,
+        // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
-          instructions.data.map((file) => [
-            `instructions:${file.name}:missing`,
-            Number(file.state === 'missing'),
+          instructions.data.flatMap((file) => [
+            [`instructions:${file.name}:missing`, Number(file.state === 'missing')],
+            [`instructions:${file.name}:empty`, Number(!file.text.trim())],
           ]),
         ),
       },

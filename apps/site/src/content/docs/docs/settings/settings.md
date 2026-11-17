@@ -48,6 +48,8 @@ An unsaved edit stays while you open another file or another project, and the li
 
 Beside the list, the editor fills the card down to Discard and Save, so it has no bar to drag. Where the list sits above it, on a narrow window, drag the bar along the editor's bottom edge to make it taller or shorter. The other Markdown editors in Visor have the bar too, and a stage's prompt has it once the stage's form stacks into one column. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
 
+A file with saved text opens on Preview, and a new or empty one, or one with unsaved text, on Write. Press Enter on its tabs, or `i` with Vim on, to start writing.
+
 ### Global instructions
 
 **All projects** has your own `AGENTS.md`. It lives in the profile folder, `~/.config/visor` by default. Visor reads it each turn into every conversation on the instance: chats with and without a project, tasks, crons and subagents. A missing or empty file adds nothing.

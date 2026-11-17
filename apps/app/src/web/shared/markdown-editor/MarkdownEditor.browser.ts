@@ -184,16 +184,25 @@ for (const compact of [false, true])
     await value(page, 'xSome notes');
   });
 
-test('on Preview, Enter on the tabs goes to Write and types, with Vim off', async ({ page }) => {
-  await openPreviewed(page);
-  await tab(page, 'Preview').focus();
+for (const compact of [false, true])
+  test(`on Preview, Enter on the tabs goes to Write and types, with Vim off${compact ? ' in a compact box' : ''}`, async ({
+    page,
+  }) => {
+    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
 
-  await page.keyboard.press('Enter');
-  await expect(text(page)).toBeFocused();
+    await openPreviewed(page);
+    await tab(page, 'Preview').focus();
 
-  await page.keyboard.type('x');
-  await value(page, 'xSome notes');
-});
+    // Shift+Enter isn't the key, so the preview stays.
+    await page.keyboard.press('Shift+Enter');
+    await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+
+    await page.keyboard.press('Enter');
+    await expect(text(page)).toBeFocused();
+
+    await page.keyboard.type('x');
+    await value(page, 'xSome notes');
+  });
 
 test('on Preview, a link in the text keeps its Enter', async ({ page }) => {
   await setValue(page, '[Docs](#docs)');
@@ -203,6 +212,40 @@ test('on Preview, a link in the text keeps its Enter', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#docs$/);
   await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+});
+
+// Besides links, what takes focus inside a preview is a table's scroll region. A task list's boxes
+// are disabled, and the preview renders no HTML, so no summary, and no code Copy button.
+test('on Preview, a table in the text keeps i and Enter', async ({ page }) => {
+  await vimOn(page);
+  await setValue(page, '- [ ] Task\n\n| a |\n| - |\n| b |\n\n```ts\nconst a = 1;\n```');
+  await openPreviewed(page);
+
+  const preview = page.locator('.markdown-editor-preview');
+  const table = preview.getByRole('region', { name: 'Table' });
+
+  await expect(preview.locator('input[type="checkbox"]:not([disabled])')).toHaveCount(0);
+  await expect(preview.locator('button, summary')).toHaveCount(0);
+
+  await table.focus();
+  await page.keyboard.press('i');
+  await page.keyboard.press('Enter');
+  await expect(preview).toBeVisible();
+  await expect(table).toBeFocused();
+});
+
+test('a page changing its choice of tab leaves an open editor and its draft alone', async ({
+  page,
+}) => {
+  await focusText(page);
+  await page.keyboard.type('x');
+  await value(page, 'xSome notes');
+
+  await page.evaluate('window.setMarkdownDefaultPreview(true)');
+  await page.keyboard.type('y');
+  await value(page, 'xySome notes');
+  await expect(tab(page, 'Write')).toHaveAttribute('aria-selected', 'true');
+  await expect(text(page)).toBeFocused();
 });
 
 test('text already over its limit can be cut down but not grown', async ({ page }) => {

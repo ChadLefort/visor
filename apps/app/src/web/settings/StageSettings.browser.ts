@@ -373,6 +373,30 @@ for (const [width, height] of [
     expect(await ends()).toBeLessThanOrEqual(1);
   });
 
+test("a stage's unsaved instructions show on Preview when it's picked again, and Write has them whole", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
+  await stageNode(page, 'review').click();
+  await write(page);
+  await told(page).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Then stop.');
+
+  await stageNode(page, 'branch').click();
+  await stageNode(page, 'review').click();
+  await selected(page, 'Preview');
+  await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('Then stop.');
+
+  await write(page);
+  await expect(told(page)).toContainText('list_agents');
+  await expect(told(page)).toContainText('Then stop.');
+  await expect(page.getByRole('region', { name: 'Save workflow' }).getByRole('status')).toHaveText(
+    'Unsaved changes',
+  );
+});
+
 test('an edit brings Save into view at the bottom, as on the other sections', async ({
   page,
   openFixture,
