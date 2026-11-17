@@ -104,7 +104,12 @@ select {
 @layer base {
   :where(
     :is(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible,
-    [data-focus-visible]
+    [data-focus-visible],
+    /* A multi-part field rings on its wrapper, which never has focus itself (components.css). */
+    :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
+    .field-ring[data-vim-mode]:has(input:focus),
+    [data-vim-mode] > .field-ring:has(input:focus),
+    .search-field:has(> input[data-vim]:focus)
   ) {
     border-radius: var(--radius-sm);
   }

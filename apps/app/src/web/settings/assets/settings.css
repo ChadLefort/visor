@@ -185,8 +185,9 @@ body:has(.settings-page),
   font-weight: 500;
 }
 
-.settings-rows a[data-focus-visible],
-.settings-rows a:focus-visible {
+/* A row is a link in a list item, so `li >` puts its inside ring above base.css's offset ring for
+   links in running text, wherever each sheet loads. */
+.settings-rows > li > a:is([data-focus-visible], :focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }

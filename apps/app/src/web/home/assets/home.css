@@ -159,7 +159,7 @@
   color: var(--accent-hover);
 }
 /* Its box is just its words, so the ring sits outside them, as a text button's does. */
-.home-card-link[data-focus-visible] {
+.home-card-link:is([data-focus-visible], :focus-visible) {
   border-radius: var(--radius-xs);
   outline-offset: 2px;
 }
