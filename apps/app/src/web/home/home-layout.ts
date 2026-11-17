@@ -35,9 +35,13 @@ const useCurrentHomeCards = () =>
 /** Home's cards in order, as this build shows them. */
 export const useHomeCards = () => homeCardsOf(useCurrentHomeCards());
 
-/** The cards Home shows: its own, but those whose view is off. */
+/** The cards Home shows, and those it hides while their view is off. */
 export const useShownHomeCards = () => {
   const off = useViewsOff();
+  const cards = useHomeCards();
 
-  return useHomeCards().filter((card) => !hiddenBy(card, off));
+  return {
+    shown: cards.filter((card) => !hiddenBy(card, off)),
+    hidden: cards.filter((card) => hiddenBy(card, off)),
+  };
 };

@@ -59,10 +59,10 @@ export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
   const sources = useHomeSources(data);
   const { needs, today } = sources;
-  const cards = useShownHomeCards();
+  const { shown, hidden } = useShownHomeCards();
 
   // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
-  if (isPending) return <HomeSkeleton cards={cards} />;
+  if (isPending) return <HomeSkeleton cards={shown} hidden={hidden} />;
 
   if (!data) return null;
 
@@ -70,7 +70,7 @@ export const HomeOverview: FC = () => {
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
       <Summary needs={needs.all.length} next={today.next?.label} />
-      <HomeGrid cards={cards}>
+      <HomeGrid cards={shown} hiddenCards={hidden}>
         {(card, size) => (
           <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
         )}

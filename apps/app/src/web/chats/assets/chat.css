@@ -42,8 +42,6 @@
 /* Its own scroller holds anything positioned inside it, like visually hidden labels, so they can't stretch the page. */
 .new-chat-splash {
   position: relative;
-  /* Home's cards take their columns from the splash's width (home.css). */
-  container: home-cards / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;

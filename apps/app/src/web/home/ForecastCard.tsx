@@ -44,11 +44,13 @@ const slotsOf = (
       }));
 
 // What a slot has room for, from its card's room under the header: its label and value on one line,
-// then over one another, then with the sky between them, then the chance of rain under them.
+// then over one another, then with the sky between them, then the chance of rain under them, then
+// all of it larger. The slots fill the card's height, so a tall card spaces them out evenly.
 const partsFor = (room: number) => ({
   stacked: room >= 45,
   sky: room >= 72,
   rain: room >= 98,
+  large: room >= 150,
 });
 
 type Conditions = typeof weatherCondition;
@@ -59,9 +61,13 @@ const SlotView: FC<SlotViewProps> = ({ slot, parts, sky }) => {
   const { icon: Sky, words } = sky(slot.condition);
 
   return (
-    <li className="home-slot" data-stacked={parts.stacked || undefined}>
+    <li
+      className="home-slot"
+      data-stacked={parts.stacked || undefined}
+      data-large={parts.large || undefined}
+    >
       <span className="home-slot-label">{slot.label}</span>
-      {parts.sky && <Sky size={22} aria-hidden="true" />}
+      {parts.sky && <Sky size={parts.large ? 32 : 22} aria-hidden="true" />}
       <span className="sr-only">{words}</span>
       <strong>{slot.value}</strong>
       {parts.rain && slot.rain !== undefined && (

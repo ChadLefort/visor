@@ -167,7 +167,6 @@
 .home-card-header h2 {
   display: inline-flex;
   min-width: 0;
-  overflow: hidden;
   white-space: nowrap;
   align-items: center;
   gap: var(--space-2);
@@ -176,7 +175,20 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+.home-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* What a card counts and doesn't list, like Working's agents that don't fit. */
+.home-card-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Its words stay on one line, so a narrow card shortens its title rather than its link. */
 .home-card-link {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: none;
@@ -403,6 +415,16 @@
     position: absolute;
     inset: -11px calc(-1 * var(--space-2));
   }
+}
+/* "To-do completed." is for screen readers here: the row leaving shows it, and the card's rows are
+   counted to fit without it. */
+.home-card .todo-completion-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .home-todo .todo-completion {
   flex-shrink: 0;

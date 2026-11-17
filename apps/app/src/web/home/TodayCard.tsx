@@ -20,7 +20,7 @@ const EventRow: FC<{ event: TodayEvent }> = ({ event }) => {
 
   return (
     <li>
-      <Button className="home-row" onPress={() => open(event.target)}>
+      <Button className="home-row" onPress={() => open(event.target)} {...{ [VIM.item]: true }}>
         <span className="home-row-time mono">{event.label}</span>
         <span className="home-row-text">{event.title}</span>
       </Button>
@@ -37,9 +37,10 @@ type TodayCardProps = {
 
 /** The rest of today's calendar, then the crons that already ran, each opening where it lives. */
 export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }) => {
-  // The crons that ran keep their two rows; events fill the rest.
+  // The crons that ran keep up to two rows and events fill the rest, but what's still to come keeps
+  // a row when there's any, however short the card.
   const rows = rowsThatFit(useHomeCardSize(), 'line');
-  const ran = crons.slice(0, Math.min(CRONS, rows));
+  const ran = crons.slice(0, Math.min(CRONS, events.length ? rows - 1 : rows));
   const waiting = loading && !events.length;
 
   return (

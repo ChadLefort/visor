@@ -22,7 +22,7 @@ const TodoRow: FC<TodoRowProps> = ({ todo, soon, onStatus }) => {
   return (
     <li className="home-todo">
       <TodoCompletion todo={todo} onStatus={onStatus} />
-      <Link to="/todos" search={{ todo: todo.id }} className="home-row">
+      <Link to="/todos" search={{ todo: todo.id }} className="home-row" {...{ [VIM.item]: true }}>
         <span className="home-row-text">{todo.title}</span>
         {due && (
           <time

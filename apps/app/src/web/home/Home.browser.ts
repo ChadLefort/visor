@@ -690,19 +690,24 @@ test('Tab and Vim go through the cards in reading order, not the order they were
 
   expect(seen).toEqual(['Needs you', 'To-dos', 'Today']);
 
-  // Vim: down from Needs you is Today, back up is Needs you, and right of it To-dos.
+  // Vim: down from Needs you is Today, back up is Needs you, and right of it To-dos. A move lands
+  // on a card's first row, not the link in its header, which Tab still reaches.
   await page.evaluate('window.vimMode(true)');
   await page.locator('.home-card .home-row').first().focus();
 
-  const card = page.locator('.home-card:has(:focus) h2');
+  const focused = page.locator(':focus');
 
-  await expect(card).toHaveText('Needs you');
-  await page.keyboard.press('Control+j');
-  await expect(card).toHaveText('Today');
-  await page.keyboard.press('Control+k');
-  await expect(card).toHaveText('Needs you');
-  await page.keyboard.press('Control+l');
-  await expect(card).toHaveText('To-dos');
+  await expect(focused).toContainText('Fix PROJ-1');
+
+  for (const [key, row] of [
+    ['Control+j', 'Design review'],
+    ['Control+k', 'Fix PROJ-1'],
+    ['Control+l', 'Water the plants'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(focused).toHaveClass(/home-row/);
+    await expect(focused).toContainText(row);
+  }
 });
 
 test('stacks the same layout on a phone in reading order, each card at its phone height', async ({
@@ -765,9 +770,24 @@ const overflowing = (page: Page) =>
       const bottom = Math.max(...shown.map((element) => element.getBoundingClientRect().bottom));
       const title = card.querySelector('h2')?.textContent ?? '';
 
-      return bottom > box.bottom - inset + 0.5 || card.scrollWidth > card.clientWidth
-        ? [`${title}: ${Math.round(bottom - (box.bottom - inset))}px past`]
-        : [];
+      // Text that hides what doesn't fit without an ellipsis, like a reading on one line, a
+      // forecast's slot or a server's line, is cut off mid-word.
+      const cut = shown.filter((element) => {
+        const style = getComputedStyle(element);
+
+        return (
+          ['hidden', 'clip'].includes(style.overflowX) &&
+          style.textOverflow !== 'ellipsis' &&
+          element.scrollWidth > element.clientWidth + 1
+        );
+      });
+
+      return [
+        ...(bottom > box.bottom - inset + 0.5 || card.scrollWidth > card.clientWidth
+          ? [`${title}: ${Math.round(bottom - (box.bottom - inset))}px past`]
+          : []),
+        ...cut.map((element) => `${title}: ${element.className || element.tagName} cut across`),
+      ];
     }),
   );
 
@@ -814,4 +834,26 @@ test.describe('on a touch phone', () => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await overflowing(page)).toEqual([]);
   });
+});
+
+test('a full To-dos card still fits once one is checked off', async ({ page, openFixture }) => {
+  const more = Array.from({ length: 6 }, (_, index) => ({
+    ...todo,
+    id: `todo-more-${index}`,
+    title: `Sort shelf ${index + 1}`,
+  }));
+
+  await open(page, openFixture, {
+    shown: 1,
+    extra: more,
+    cards: [{ id: 'todos', kind: 'todos', x: 0, y: 0, w: 4, h: 6 }],
+  });
+  await page
+    .locator('.home-todo')
+    .filter({ hasText: 'Water the plants' })
+    .locator('.todo-check-box')
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'To-do completed.' })).toBeAttached();
+  await expect(page.getByRole('textbox', { name: 'Add a to-do' })).toBeInViewport();
+  expect(await overflowing(page)).toEqual([]);
 });

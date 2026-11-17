@@ -40,13 +40,24 @@ export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   const now = useNow();
   // Rows are as tall as a title over its detail, which a chat's row may need.
   const rows = rowsThatFit(useHomeCardSize(), 'detail');
-  const running = useWorking(dashboard).slice(0, rows);
-  const crons = nextCrons(dashboard.crons, now).slice(0, rows - running.length);
+  const working = useWorking(dashboard);
+  const next = nextCrons(dashboard.crons, now);
+  const running = working.slice(0, rows);
+  const crons = next.slice(0, rows - running.length);
   const { title, icon } = HOME_CARD_INFO.working;
 
   return (
-    <HomeCard title={title} icon={icon}>
-      {running.length + crons.length > 0 ? (
+    <HomeCard
+      title={title}
+      icon={icon}
+      // What's running and doesn't fit is counted, so a short card never reads as idle.
+      link={
+        working.length > running.length && (
+          <span className="home-card-count">{working.length} running</span>
+        )
+      }
+    >
+      {working.length + next.length > 0 ? (
         <ul className="home-rows" {...{ [VIM.list]: 'controls' }}>
           {running.map((item) => (
             <AttentionRow
