@@ -35,11 +35,7 @@ export type TodoPeers = {
   identity: (path: string) => Promise<string | undefined>;
 };
 
-type Answer = Exclude<LinkedTodoReply, { refused: string }>;
-
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
-
-const UNREADABLE = "That instance answered in a way this one can't read.";
 
 // One press, the same on every retry of it: named from the to-do and the version pressed.
 const attemptOf = (todo: Todo) =>
@@ -58,25 +54,6 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
       `${name} doesn't answer. Try again once it's back.`,
     );
   }
-};
-
-/** Asks another linked instance about a to-do, with its refusals as reasons the owner can read. */
-const askPeer = async (
-  peers: TodoPeers,
-  url: string,
-  request: LinkedTodoRequest,
-): Promise<Answer> => {
-  const name = peers.other(url)?.name;
-
-  if (!name) throw invalid("That instance isn't linked to this one any more. Choose another.");
-
-  const reply = LinkedTodoReplySchema.safeParse(await call(peers, url, name, request));
-
-  if (!reply.success) throw invalid(`${name} answered in a way this instance can't read.`);
-
-  if ('refused' in reply.data) throw invalid(`${name}: ${reply.data.refused}`);
-
-  return reply.data;
 };
 
 // The repository the project's checkout is, for the other instance to find its own; a project it
@@ -101,11 +78,8 @@ const lookOn = async (peers: TodoPeers, url: string, todos: string[]): Promise<L
     return reply.success && 'progress' in reply.data
       ? { url, name, progress: reply.data.progress }
       : { url, name };
-  } catch (error) {
-    // One too old to know the path can't have started a to-do, so it holds none.
-    return error instanceof WorkflowControlError && error.code === 'invalid-request'
-      ? { url, name, progress: {} }
-      : { url, name };
+  } catch {
+    return { url, name };
   }
 };
 
@@ -184,29 +158,43 @@ export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
 
 /**
  * Starts the to-do on the linked instance `target`, once `note` has recorded here that it asked, so
- * a reply lost on the way still leaves the note.
+ * a reply lost on the way still leaves the note. A refusal started nothing there, so it takes the
+ * note back; its reason is one the owner can read.
  */
 export const startThere = async (
   peers: TodoPeers | undefined,
   todo: Todo,
   target: string,
-  note: () => Promise<void>,
+  note: (asked: boolean) => Promise<void>,
 ) => {
+  const name = peers?.other(target)?.name;
+
   if (!peers) throw invalid("This instance isn't linked any more. Start it here.");
 
-  await note();
+  if (!name) throw invalid("That instance isn't linked to this one any more. Choose another.");
 
-  const reply = await askPeer(peers, target, {
-    action: 'start',
+  await note(true);
+
+  const request = {
+    action: 'start' as const,
     todo: todo.id,
     at: Date.parse(todo.updatedAt),
     attempt: attemptOf(todo),
     ...(await repositoryOf(peers, todo)),
-  });
+  };
 
-  if (!('key' in reply)) throw invalid(UNREADABLE);
+  const reply = LinkedTodoReplySchema.safeParse(await call(peers, target, name, request));
 
-  return { key: reply.key, on: target };
+  if (reply.success && 'refused' in reply.data) {
+    await note(false);
+
+    throw invalid(`${name}: ${reply.data.refused}`);
+  }
+
+  if (!reply.success || !('key' in reply.data))
+    throw invalid(`${name} answered in a way this instance can't read.`);
+
+  return { key: reply.data.key, on: target };
 };
 
 type PeerDependencies = {

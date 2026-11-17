@@ -157,12 +157,16 @@ const recordStart = async (
     todo.started = [...(todo.started ?? []), start].slice(-MAX_STARTS);
 };
 
-// The instance asked to start it is noted the same way, before it's asked.
-const noteAsked = (options: TodoStartOptions, run: Run, id: string, url: string) =>
+// The instance asked to start it is noted the same way, before it's asked, and taken back when it
+// refused.
+const noteAsked = (options: TodoStartOptions, run: Run, id: string, url: string, asked: boolean) =>
   options.root().commit(async (tx) => {
     const todo = await storedTodo(options, tx, id, run.owner);
+    const others = (todo.asked ?? []).filter((item) => item !== url);
+    const notes = asked ? [...others, url].slice(-20) : others;
 
-    if (!todo.asked?.includes(url)) todo.asked = [...(todo.asked ?? []), url].slice(-20);
+    if (notes.length) todo.asked = notes;
+    else delete todo.asked;
   }, run.context);
 
 // The new conversation records the to-do in the commit that makes it, and only from the revision
@@ -393,7 +397,7 @@ const startTodo = async (
 
   if (!target) return startHere(options, todo, { ...run, revision });
 
-  const note = () => noteAsked(options, { ...run, revision }, todo.id, target);
+  const note = (asked: boolean) => noteAsked(options, { ...run, revision }, todo.id, target, asked);
 
   return { todo, ...(await startThere(options.peers, todo, target, note)) };
 };

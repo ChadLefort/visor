@@ -331,11 +331,14 @@ test('a press answers a run going on the other instance before any sync, and one
   await settle(tower, first.key);
   await settle(mac, second.key);
 
-  // Once Mac's is archived, a press on Tower answers its own, still going.
+  // Once Mac's is archived, a press on Tower answers its own, still going, and adds no Board task.
   await asOwner(MAC, '/conversations/archive', {
     method: 'POST',
     body: JSON.stringify({ key: second.key, archived: true }),
   });
+  await expect(
+    tower.todos.startTodo(todo.id, { revision: here?.revision ?? 0, action: 'board' }),
+  ).rejects.toThrow("This to-do's work is already going.");
   expect(await press(tower, here ?? todo)).toMatchObject({ key: first.key });
   expect(await tower.todos.todoProgress(todo.id)).toMatchObject({ key: first.key });
   expect(await chatsOf(tower)).toHaveLength(1);
