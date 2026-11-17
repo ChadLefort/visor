@@ -26,6 +26,7 @@ export const photoTag = (assetId: string) => `"${assetId}-${SIZE}-q${QUALITY}"`;
 const SUFFIX = `-${SIZE}.jpg`;
 const fileName = (assetId: string) => `${assetId}${SUFFIX}`;
 
+/** A preview shrunk to fit inside the frame's screen as a JPEG; smaller photos keep their size. */
 const framePhoto = (preview: Uint8Array) =>
   new Bun.Image(preview, { maxPixels: MAX_PIXELS })
     .resize(PHOTO_BOX.width, PHOTO_BOX.height, { fit: 'inside', withoutEnlargement: true })

@@ -51,6 +51,7 @@ const colorAt = ({ pixels }: Rgba, at: number): Color => [
   pixels[at * 4 + 2],
 ];
 
+// The pixels of the picture's border, a ring `BORDER` of its short side wide.
 const ringOf = ({ width, height }: Rgba) => {
   const ring = Math.max(1, Math.round(Math.min(width, height) * BORDER));
 

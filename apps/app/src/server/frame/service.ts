@@ -300,6 +300,7 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
 
   return {
     latest: () => latest,
+    /** Asks the linked instances again; true when what they have on changed. */
     refresh: async () => {
       if (!linked) return false;
 
@@ -392,6 +393,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
   },
 });
 
+// A section that is one of the owner's settings, sent again when they save.
 const fromSettings = <K extends 'night' | 'brightness' | 'layout'>(
   settings: Parts['settings'],
   key: K,

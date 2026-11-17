@@ -22,6 +22,7 @@ import type { Replace } from './useReplace';
 export type GrepChoices = Pick<CodeGrepOptions, 'matchCase' | 'wholeWord' | 'paths'>;
 
 type GrepKeys = {
+  /** How it's searching, if it's a grep. */
   grep?: GrepMode;
   choices: GrepChoices;
   onChoices: (choices: GrepChoices) => void;

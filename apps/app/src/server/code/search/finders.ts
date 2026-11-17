@@ -449,6 +449,7 @@ const sameFolder = async (entry: Indexed, folder: string) =>
   )) === entry.root && (await folderIdentity(entry.root)) === entry.identity;
 
 export type CodeFinderOptions = {
+  /** How many indexes stay open. */
   limit?: number;
   timing?: WatchTiming;
   /** FFF's own index unless a test stands one in. */

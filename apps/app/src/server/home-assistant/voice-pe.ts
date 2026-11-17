@@ -204,6 +204,7 @@ const createLedger = (retry: { first: number; max: number }) => {
         until: Date.now() + Math.min(retry.first * 2 ** (count - 1), retry.max),
       });
     },
+    /** How long until the next failed one is due, if any failed. */
     nextRetry: () => {
       const untils = [...failures.values()].map(({ until }) => until);
 

@@ -1,3 +1,4 @@
+/** The Home detail screens there are. */
 export type DetailKind =
   'light' | 'climate' | 'vacuum' | 'camera' | 'cover' | 'lock' | 'fan' | 'sensor' | 'media';
 

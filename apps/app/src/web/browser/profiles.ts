@@ -69,6 +69,7 @@ export const keepBrowserProfile = (key: string, profile: string) => {
     profiles.setState({ projects: [...projects, profile] });
 };
 
+/** The conversations with a browser profile of their own on this device. */
 export const useOwnProfileKeys = () => useStore(profiles, (state) => state.keys);
 
 /**

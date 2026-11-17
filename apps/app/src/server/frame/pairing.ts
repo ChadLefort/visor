@@ -83,6 +83,7 @@ const deviceView = ({
 
 const NAME = 'Wall frame';
 
+// "Wall frame", or "Wall frame 2" and on while that's taken.
 const defaultName = (devices: readonly Device[]) => {
   const names = new Set(devices.map((device) => device.name));
   let number = 1;
@@ -261,6 +262,7 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
     list: () => serial(async () => (await read()).devices.map(deviceView)),
     rename: (id: string, name: string) => serial(() => renameDevice(store, id, name)),
     revoke: (id: string) => serial(() => revoke(id)),
+    /** The paired device a token belongs to, if any. */
     authorize: (token: string | undefined) => serial(() => authorize(token)),
     active: (id: string) =>
       serial(async () => (await read()).devices.some((device) => device.id === id)),

@@ -75,6 +75,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
       await desktopBrowsers.changeTab(String(conversation.id), input, signal);
     },
+    /** Delivers a popup's message inside a frame of its opener, with the frame's reply. */
     frameMessage: async (key: string, input: BrowserFrameInput, signal: AbortSignal) => {
       const conversation = await engine.conversationFor(key);
 

@@ -123,6 +123,7 @@ export const createHomeAssistantClient = (
       call<unknown>(
         `/api/calendars/${encodeURIComponent(entityId)}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,
       ),
+    /** An image entity's picture, through Home Assistant's image proxy. */
     image: async (entityId: string, signal?: AbortSignal) =>
       (
         await picture(
@@ -132,6 +133,7 @@ export const createHomeAssistantClient = (
           signal,
         )
       ).bytes,
+    /** A media player's artwork, through Home Assistant's media player proxy. */
     mediaArt: (entityId: string, signal?: AbortSignal) =>
       picture(
         `/api/media_player_proxy/${encodeURIComponent(entityId)}`,

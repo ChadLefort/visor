@@ -421,6 +421,7 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
   throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
 };
 
+/** The package, version and signer of an APK, or an `ApkError` saying why it isn't one. */
 export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
   if (source.size < EOCD_MIN) throw new ApkError('That file isn’t an APK: it’s too small.');
 

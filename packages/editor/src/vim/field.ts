@@ -150,6 +150,7 @@ export const fieldVim = (host: FieldVimHost) => {
 
   return {
     extension,
+    /** Back to typing where the cursor is. */
     insert: () => {
       if (current) enterInsert(current);
     },

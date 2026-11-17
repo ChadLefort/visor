@@ -39,6 +39,7 @@ type SectionState = {
   again: boolean;
 };
 
+// Sends a section to every frame when its JSON differs from the last one sent.
 const publish = (
   subscribers: ReadonlySet<Send>,
   section: FrameSection,

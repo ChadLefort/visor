@@ -185,6 +185,7 @@ export const vacuumQuiet = (vacuumId: string, home: UpkeepHome) => {
   };
 };
 
+/** Its voice's volume, from its volume number. */
 export const vacuumVolume = (vacuumId: string, home: UpkeepHome) => {
   const found = upkeepEntities(vacuumId, home).find(
     ({ id, key }) => domainOf(id) === 'number' && key.includes('volume'),

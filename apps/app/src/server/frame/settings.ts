@@ -68,6 +68,7 @@ const part = <S extends mini.ZodMiniType>(schema: S, value: unknown) => {
   return parsed.data;
 };
 
+// A saved record, with what it leaves out at its default.
 const parseStored = (stored: unknown): FrameSettings => {
   const parsed = StoredSchema.safeParse(stored);
 

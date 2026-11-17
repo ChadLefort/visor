@@ -83,6 +83,7 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
   return { url, browserId: match[1] };
 };
 
+/** Nothing answered at the browser's own address, so it isn't running there. */
 export class BrowserUnreachable extends Error {
   constructor(endpoint: URL, options: ErrorOptions) {
     super(

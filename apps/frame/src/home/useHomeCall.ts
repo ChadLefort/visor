@@ -32,6 +32,7 @@ export const useHomeCall = (entity: FrameEntity) => {
   return {
     state: held.value,
     send,
+    /** Turns it off when it shows on, else on. */
     toggle: () => void send(switchCall(entity.id, !on), on ? 'off' : 'on'),
   };
 };

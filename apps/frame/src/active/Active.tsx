@@ -69,6 +69,7 @@ const HeaderClock = () => {
 
 type FrameArea = FrameHome['areas'][number];
 
+// Every room at once.
 const ALL_ICON: FrameIconName = 'layout-grid';
 
 /**

@@ -390,6 +390,7 @@ export const WeatherHours = ({
   );
 };
 
+/** The 7 days card. */
 export const WeatherDays = ({ opens, ...label }: CardLabel & { opens: CardOpens }) => {
   const forecast = useForecast();
   const minute = useMinute();

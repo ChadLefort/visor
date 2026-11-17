@@ -164,6 +164,7 @@ export const kindOf = (entityId: string): FrameEntity['kind'] | undefined => {
 const supports = ({ supported_features: features }: Record<string, unknown>, bit: number) =>
   typeof features === 'number' && (features & bit) !== 0;
 
+/** The call's place in the table, when the entity's domain takes `service` at all. */
 export const callOf = (entityId: string, service: Service) =>
   DOMAINS[domainOf(entityId)]?.calls[service];
 
@@ -186,4 +187,5 @@ export const needsConfirm = (
 ) =>
   isSensitive(entityId, attributes) && !DOMAINS[domainOf(entityId)]?.unconfirmed?.includes(service);
 
+/** Whether the entity's sheet says how long it's been as it is. */
 export const isTimed = (entityId: string) => DOMAINS[domainOf(entityId)]?.timed === true;

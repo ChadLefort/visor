@@ -28,6 +28,7 @@ export const boardChoice = persistedStore<BoardChoice>({
     }),
 });
 
+/** Follows `id` on this device, and puts it first among the recent boards. */
 export const pickBoard = (id: number) => {
   const { recent } = latest(boardChoice);
 
@@ -48,6 +49,7 @@ const backlogKey = ({ id }: JiraBoard) => (id === undefined ? 'built-in' : Strin
 export const useBacklogShown = (board: JiraBoard) =>
   useStore(boardChoice, (state) => state.backlogs.includes(backlogKey(board)));
 
+/** Shows or hides the board's backlog on this device. */
 export const showBacklog = (board: JiraBoard, shown: boolean) => {
   const key = backlogKey(board);
   const others = latest(boardChoice).backlogs.filter((item) => item !== key);

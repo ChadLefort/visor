@@ -34,6 +34,7 @@ export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') =>
   return Math.round(size * 100) / 100;
 };
 
+/** How tall each of `list`'s rows was last time, if it has shown here. */
 export const useRememberedHeights = (list: string): readonly number[] | undefined =>
   useStore(rememberedHeights, (state) => state.lists[list]);
 

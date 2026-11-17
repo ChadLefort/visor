@@ -52,6 +52,7 @@ export const chosenSkills = async (client: QueryClient, declined: readonly strin
     .map((skill) => skill.name);
 };
 
+/** Copies skills from the app into the owner's skills folder. */
 export const useInstallSkills = () => {
   const client = useQueryClient();
 
