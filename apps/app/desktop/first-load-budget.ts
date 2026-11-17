@@ -9,22 +9,32 @@ export type BudgetChunk = {
   isEntry: boolean;
   facadeModuleId: string | null;
   imports: string[];
+  /** The modules bundled into the chunk, from Rolldown's output. */
+  moduleIds: string[];
   bytes: number;
 };
 
 /**
  * Each main page's first-load JavaScript, its entry and route files with everything they import
- * statically, in bytes as the bench's `bundle: <page> js` counts them, a few percent over what the
- * page loaded when the budget was last set. Raise a budget only for code the page needs before it
- * renders; anything else can load later.
+ * statically, in bytes. Icon chunks are counted apart from the rest: the build regroups small
+ * lucide-react icon chunks whenever any page starts using an icon, which moves a few kB of icons
+ * onto pages that didn't change. So `code` caps everything but icons, about 2% over what the
+ * page loaded when the budget was last set, room for ordinary features but not for a library, and `icons` caps the page's icon chunks with room for
+ * that regrouping: 16 kB over what the page loaded, since one page's three new icons once moved
+ * 14 kB onto /chat. All icon chunks together are capped too, so a large import still fails.
+ * Raise a budget only for code the page needs before it renders; anything else can
+ * load later.
  */
-export const FIRST_LOAD_BUDGETS: Record<string, number> = {
-  '/chat': 2_117_000,
-  '/development/$key': 2_117_000,
-  '/calendar': 2_335_000,
-  '/settings': 1_510_000,
-  '/code': 2_935_000,
-} satisfies Record<keyof typeof PAGES, number>;
+export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
+  '/chat': { code: 2_110_000, icons: 64_000 },
+  '/development/$key': { code: 2_110_000, icons: 64_000 },
+  '/calendar': { code: 2_299_000, icons: 71_000 },
+  '/settings': { code: 1_534_000, icons: 19_000 },
+  '/code': { code: 2_918_000, icons: 71_000 },
+} satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
+
+/** Every icon chunk in the build together, loaded first or later: 16 kB over today's, as a page's is. */
+export const ICON_CHUNKS_BUDGET = 75_000;
 
 // Every chunk of 20 kB or more a page loads first, as last measured, so a failure can name the one
 // that's new or grew most. The client's entry is `index`.
@@ -94,7 +104,10 @@ const culprit = (loaded: BudgetChunk[]) => {
   if (fresh) return `Largest new chunk: ${fresh.name} (${kilobytes(fresh.bytes)}).`;
 
   const grown = loaded
-    .map((chunk) => ({ chunk, growth: chunk.bytes - (BUDGETED_CHUNKS[chunk.name] ?? chunk.bytes) }))
+    .map((chunk) => ({
+      chunk,
+      growth: chunk.bytes - (BUDGETED_CHUNKS[chunk.name] ?? chunk.bytes),
+    }))
     .toSorted((a, b) => b.growth - a.growth)[0];
 
   return grown && grown.growth > 0
@@ -102,19 +115,62 @@ const culprit = (loaded: BudgetChunk[]) => {
     : `No new chunk over ${kilobytes(LARGE)} and none grew; smaller chunks added up.`;
 };
 
-/** A message for each main page whose first-load JavaScript is over its budget. */
-export const firstLoadOverages = (chunks: BudgetChunk[]) =>
-  Object.entries(PAGES).flatMap(([page, { routes }]) => {
-    const loaded = firstLoad(chunks, routes);
-    const bytes = loaded.reduce((sum, chunk) => sum + chunk.bytes, 0);
-    const budget = FIRST_LOAD_BUDGETS[page];
+const ICON_MODULE = /\/node_modules\/lucide-react\/dist\/esm\/icons\//;
 
-    return bytes > budget
-      ? [
-          `${page} loads ${bytes} bytes of JavaScript first, over its ${budget} byte budget. ${culprit(loaded)}`,
-        ]
-      : [];
+/** A chunk of lucide-react icons and nothing else; a chunk with any other module is code. */
+export const isIconChunk = (chunk: BudgetChunk) =>
+  chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => ICON_MODULE.test(id));
+
+const sum = (chunks: BudgetChunk[]) => chunks.reduce((total, chunk) => total + chunk.bytes, 0);
+
+/** Each main page's first-load code and icon bytes, against their budgets. */
+const firstLoadSizes = (chunks: BudgetChunk[]) =>
+  Object.entries(PAGES).map(([page, { routes }]) => {
+    const loaded = firstLoad(chunks, routes);
+    const code = loaded.filter((chunk) => !isIconChunk(chunk));
+
+    return {
+      page,
+      code,
+      codeBytes: sum(code),
+      iconBytes: sum(loaded.filter(isIconChunk)),
+      budget: FIRST_LOAD_BUDGETS[page],
+    };
   });
+
+/** One line a page: its code and icon bytes against their budgets, and the build's icons. */
+export const firstLoadSummary = (chunks: BudgetChunk[]) => [
+  ...firstLoadSizes(chunks).map(
+    ({ page, codeBytes, iconBytes, budget }) =>
+      `${page}: code ${codeBytes} of ${budget.code} bytes, icons ${iconBytes} of ${budget.icons} bytes`,
+  ),
+  `all icon chunks: ${sum(chunks.filter(isIconChunk))} of ${ICON_CHUNKS_BUDGET} bytes`,
+];
+
+/** A message for each budget a build passes: a page's code, a page's icons or all icons. */
+export const firstLoadOverages = (chunks: BudgetChunk[]) => {
+  const pages = firstLoadSizes(chunks).flatMap(({ page, code, codeBytes, iconBytes, budget }) => [
+    ...(codeBytes > budget.code
+      ? [
+          `${page} loads ${codeBytes} bytes of JavaScript besides icons first, over its ${budget.code} byte budget. ${culprit(code)}`,
+        ]
+      : []),
+    ...(iconBytes > budget.icons
+      ? [
+          `${page} loads ${iconBytes} bytes of icons first, over its ${budget.icons} byte icon budget.`,
+        ]
+      : []),
+  ]);
+
+  const icons = sum(chunks.filter(isIconChunk));
+
+  return icons > ICON_CHUNKS_BUDGET
+    ? [
+        ...pages,
+        `The build's icon chunks add up to ${icons} bytes, over their ${ICON_CHUNKS_BUDGET} byte budget.`,
+      ]
+    : pages;
+};
 
 /** Fails a client build with a page over its budget, as staging the desktop app does. */
 export const firstLoadBudget = (): Plugin => ({
@@ -123,11 +179,13 @@ export const firstLoadBudget = (): Plugin => ({
   applyToEnvironment: (environment) => environment.config.consumer === 'client',
   // Once written, so the code is what each page downloads.
   writeBundle(_options, bundle) {
-    const overages = firstLoadOverages(
-      Object.values(bundle).flatMap((item) =>
-        item.type === 'chunk' ? [{ ...item, bytes: Buffer.byteLength(item.code) }] : [],
-      ),
+    const chunks = Object.values(bundle).flatMap((item) =>
+      item.type === 'chunk' ? [{ ...item, bytes: Buffer.byteLength(item.code) }] : [],
     );
+
+    const overages = firstLoadOverages(chunks);
+
+    console.info(`First-load JavaScript:\n${firstLoadSummary(chunks).join('\n')}`);
 
     if (overages.length) throw new Error(overages.join('\n'));
   },

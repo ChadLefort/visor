@@ -5,6 +5,9 @@ import {
   BUDGETED_CHUNKS,
   FIRST_LOAD_BUDGETS,
   firstLoadOverages,
+  firstLoadSummary,
+  ICON_CHUNKS_BUDGET,
+  isIconChunk,
 } from './first-load-budget';
 
 const chunk = (name: string, bytes: number, extra: Partial<BudgetChunk> = {}): BudgetChunk => ({
@@ -13,6 +16,7 @@ const chunk = (name: string, bytes: number, extra: Partial<BudgetChunk> = {}): B
   isEntry: false,
   facadeModuleId: null,
   imports: [],
+  moduleIds: [`/stage/project/apps/app/src/${name}.tsx`],
   bytes,
   ...extra,
 });
@@ -45,7 +49,7 @@ it('names the page, its size, its budget and the new chunk that pushed it over',
 
   expect(overages).toHaveLength(5);
   expect(overages).toContain(
-    `/settings loads ${bytes} bytes of JavaScript first, over its ${FIRST_LOAD_BUDGETS['/settings']} byte budget. Largest new chunk: Graph (${Math.round(added.bytes / 1024)} kB).`,
+    `/settings loads ${bytes} bytes of JavaScript besides icons first, over its ${FIRST_LOAD_BUDGETS['/settings'].code} byte budget. Largest new chunk: Graph (${Math.round(added.bytes / 1024)} kB).`,
   );
 });
 
@@ -71,4 +75,54 @@ it("counts a route's static imports only for the pages that load that route", ()
   expect(overages).toHaveLength(1);
   expect(overages[0]).toStartWith('/calendar loads ');
   expect(overages[0]).toEndWith('Largest new chunk: Agenda (2344 kB).');
+});
+
+const ICONS = '/stage/project/node_modules/lucide-react/dist/esm/icons';
+
+const icons = (name: string, bytes: number) =>
+  chunk(name, bytes, {
+    moduleIds: [`${ICONS}/house.js`, `${ICONS}/settings.js`],
+  });
+
+it('counts a chunk as icons only when every module in it is a lucide-react icon', () => {
+  expect(isIconChunk(icons('icons', 500))).toBe(true);
+  expect(
+    isIconChunk(
+      chunk('icons', 500, {
+        moduleIds: [`${ICONS}/house.js`, '/stage/project/apps/app/src/web/Home.tsx'],
+      }),
+    ),
+  ).toBe(false);
+  expect(
+    isIconChunk(
+      chunk('lucide', 500, {
+        moduleIds: ['/stage/project/node_modules/lucide-react/dist/esm/createLucideIcon.js'],
+      }),
+    ),
+  ).toBe(false);
+  expect(isIconChunk(chunk('empty', 500, { moduleIds: [] }))).toBe(false);
+});
+
+it("keeps icons out of a page's code bytes and holds them to the icon budget", () => {
+  const regrouped = icons('icons', FIRST_LOAD_BUDGETS['/settings'].icons);
+  const fits = build(['assets/react.js', 'assets/icons.js'], [regrouped]);
+
+  expect(firstLoadOverages(fits)).toEqual([]);
+  expect(firstLoadSummary(fits)).toContain(
+    `/settings: code ${10_000 + BUDGETED_CHUNKS.react + 1000} of ${FIRST_LOAD_BUDGETS['/settings'].code} bytes, icons ${regrouped.bytes} of ${FIRST_LOAD_BUDGETS['/settings'].icons} bytes`,
+  );
+
+  const grown = icons('icons', FIRST_LOAD_BUDGETS['/settings'].icons + 1);
+
+  expect(firstLoadOverages(build(['assets/react.js', 'assets/icons.js'], [grown]))).toEqual([
+    `/settings loads ${grown.bytes} bytes of icons first, over its ${FIRST_LOAD_BUDGETS['/settings'].icons} byte icon budget.`,
+  ]);
+});
+
+it('fails a build whose icon chunks add up past their budget, even ones loaded later', () => {
+  const all = icons('lucide-all', ICON_CHUNKS_BUDGET + 1);
+
+  expect(firstLoadOverages(build(['assets/react.js'], [all]))).toEqual([
+    `The build's icon chunks add up to ${all.bytes} bytes, over their ${ICON_CHUNKS_BUDGET} byte budget.`,
+  ]);
 });
