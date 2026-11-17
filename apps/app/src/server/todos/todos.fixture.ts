@@ -128,7 +128,7 @@ const refuse = async (): Promise<never> => {
 
 type Starts = Pick<Parameters<typeof createTodoStart>[0], 'startChat' | 'jira' | 'startLocalTask'>;
 
-// Every way Start makes work failing as it begins: after a project's Board task is made, before a
+// Every way Start makes work failing as it begins: after a project's local task is made, before a
 // chat or a ticket's run exists.
 const before: Starts = {
   startChat: () => refuse,

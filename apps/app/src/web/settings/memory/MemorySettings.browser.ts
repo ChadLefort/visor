@@ -93,7 +93,7 @@ test('lists each memory in its group, and its switches save at once', async ({
 
   await expect(page.locator('.memory-group h2')).toHaveText([
     'Bot, read by chats without a project',
-    'Projects, read by project chats, tickets and Board tasks',
+    'Projects, read by project chats, tickets and local tasks',
   ]);
   await expect(page.locator('.memory-row-link')).toHaveText([
     /^About you.*USER\.md1 entry/,

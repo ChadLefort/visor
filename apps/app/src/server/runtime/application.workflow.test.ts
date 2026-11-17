@@ -12,16 +12,13 @@ import { parseRequest } from '@visor/shared/responses';
 import { withSendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket } from '@visor/shared/types';
-import {
-  DEFAULT_WORKFLOW,
-  type NamedWorkflow,
-  RESEARCH_ONLY_WORKFLOW,
-} from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { normalizedLinks } from '@/server/chats/links';
 import { JiraDoc } from '@/server/jira/jira';
 import { LocalTasksDoc } from '@/server/local-tasks/documents';
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import { BoardDoc, requireItem } from '@/server/workflow/documents';
 
 import type { Application } from './application';
@@ -400,15 +397,14 @@ describe('several workflows', () => {
     expect(said).toContain('Try the idea out.');
   });
 
-  test("a Board task follows its project's workflow, and one stored without a workflow the default", async () => {
+  test("a local task follows its project's workflow, and one stored without a workflow the default", async () => {
     const { app, root } = await openScriptedApp({}, { workflows: [spike] });
 
     await followProject(app, root, 'spike');
 
-    const task = await app.localTasks.createLocalTask({
+    const task = await storeLocalTask(app, {
       title: 'Try the idea',
       body: 'See whether it works.',
-      planning: 'backlog',
       repository: root,
     });
 
@@ -424,48 +420,6 @@ describe('several workflows', () => {
 
     expect(plain).not.toHaveProperty('workflow');
     expect(plain).toMatchObject({ status: 'approval', stage: 'branch' });
-  });
-
-  test("a chat's Board card runs its stages under the workflow of the chat's project", async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-chat-workflow-'));
-    const { options, faux } = createFixtureModels();
-
-    await Bun.spawn(['git', 'init', '--quiet', root]).exited;
-    faux.setResponses(Array.from({ length: 4 }, () => fauxAssistantMessage('Noted.')));
-
-    const app = await openFixtureApplication({
-      config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    const owner = { id: 'owner', username: 'owner', name: 'Owner' };
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
-
-    await seedProjects(app, [root]);
-    await followProject(app, root, 'research-only');
-
-    const chat = await app.chats.createChat(
-      { content: 'Look into the footer.', folder: root, mode: 'folder' },
-      owner,
-    );
-
-    await settle(app, chat.key);
-
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
-
-    expect(await app.localTasks.startLocalTask(card.id, { revision: 0 }, owner)).toMatchObject({
-      key: chat.key,
-      workflow: 'research-only',
-      stage: 'research',
-      stages: [{ id: 'research', name: 'Research' }],
-    });
-    await settle(app, chat.key);
-    expect(await texts(app, chat.key)).toContain(RESEARCH_ONLY_WORKFLOW.stages[0]?.instructions);
   });
 
   test('an item whose workflow was removed carries on under the default', async () => {
@@ -523,10 +477,9 @@ describe('stage guards', () => {
   test('a task without a repository is read-only and ends with its research report', async () => {
     const { app, root } = await openScriptedApp({ write: 'notes.txt' });
 
-    const task = await app.localTasks.createLocalTask({
+    const task = await storeLocalTask(app, {
       title: 'Plan the launch',
       body: 'Draft a plan.',
-      planning: 'backlog',
     });
 
     await app.localTasks.startLocalTask(task.id, { revision: 0 });
@@ -1434,7 +1387,7 @@ describe('rename', () => {
 });
 
 describe('flow', () => {
-  test('a chat moves into a project, onto the board, starts its stages and continues as a chat', async () => {
+  test('a chat moves into a project, and Jira stops offering its key', async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-flow-'));
     const { options, faux } = createFixtureModels();
 
@@ -1473,58 +1426,7 @@ describe('flow', () => {
 
     await app.conversations.link(chat.key, { linkedTicket: { key: 'PROJ-7' } });
 
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
-
-    expect(card).toMatchObject({
-      title: 'Plan the footer change.',
-      repository: root,
-      planning: 'backlog',
-      chat: chat.key,
-    });
-    // Adding it again gives the same card.
-    expect(await app.conversations.addChatToBoard(chat.key, owner)).toMatchObject({ id: card.id });
-
-    // The card runs its stages in the chat's conversation, keeping its turns and links.
-    expect(await app.localTasks.startLocalTask(card.id, { revision: 0 }, owner)).toMatchObject({
-      key: chat.key,
-      conversationId: chat.conversationId,
-      kind: 'coding',
-      stage: 'research',
-      repository: root,
-      linkedTicket: { key: 'PROJ-7' },
-    });
-    await settle(app, chat.key);
-
-    const texts = (await app.conversations.snapshot(chat.key)).messages.map((entry) => entry.text);
-
-    expect(texts.findIndex((text) => text.includes('Plan the footer change.'))).toBeLessThan(
-      texts.findIndex((text) => text.includes('continues the conversation above')),
-    );
-    expect(texts.some((text) => text.includes('## Stage: research'))).toBe(true);
-
-    const board = await app.dashboard();
-
-    expect(board.chats).toEqual([]);
-    expect(board.tickets.map((item) => item.key)).toEqual([chat.key]);
-    expect(board.localTasks).toMatchObject([{ id: card.id, ticketKey: chat.key }]);
-    await expect(
-      app.localTasks.startLocalTask(card.id, { revision: 1 }, owner),
-    ).resolves.toMatchObject({
-      key: chat.key,
-    });
-
-    expect(await app.conversations.continueAsChat(chat.key)).toMatchObject({
-      kind: 'chat',
-      repository: root,
-    });
-
-    const dashboard = await app.dashboard();
-
-    expect(dashboard.chats?.map((item) => item.key)).toEqual([chat.key]);
-    expect(dashboard.tickets).toEqual([]);
-    expect(dashboard.localTasks).toEqual([]);
-
-    // Jira still lists it as assigned, but it's this chat now, so the Board doesn't offer it again.
+    // Jira still lists it as assigned, but it's this chat now, so it isn't offered again.
     await app.root.commit(async (tx) => {
       (await tx.doc(JiraDoc, app.root.id)).candidates = [
         { key: chat.key, summary: 'Already a chat' },
@@ -1577,10 +1479,9 @@ test('switching the repository before the worktree exists moves the agent there 
 test('a stale delete leaves a started card and its conversation alone', async () => {
   const { app } = await openScriptedApp();
 
-  const task = await app.localTasks.createLocalTask({
+  const task = await storeLocalTask(app, {
     title: 'Plan it',
     body: 'Draft.',
-    planning: 'backlog',
   });
 
   await app.localTasks.startLocalTask(task.id, { revision: 0 });
@@ -1600,10 +1501,9 @@ test('a stale delete leaves a started card and its conversation alone', async ()
 test("a card whose conversation can't be removed stays to delete again", async () => {
   const { app } = await openScriptedApp();
 
-  const task = await app.localTasks.createLocalTask({
+  const task = await storeLocalTask(app, {
     title: 'Plan it',
     body: 'Draft.',
-    planning: 'backlog',
   });
 
   await app.localTasks.startLocalTask(task.id, { revision: 0 });
@@ -1639,10 +1539,9 @@ test("a card whose conversation can't be removed stays to delete again", async (
 test('a card edited while it starts still records its run', async () => {
   const { app } = await openScriptedApp();
 
-  const task = await app.localTasks.createLocalTask({
+  const task = await storeLocalTask(app, {
     title: 'Plan it',
     body: 'Draft.',
-    planning: 'backlog',
   });
 
   const lookup = app.harness.conversation.bind(app.harness);
@@ -1672,10 +1571,9 @@ test('a card edited while it starts still records its run', async () => {
 test('a card continued as a chat and its board entry never disagree', async () => {
   const { app } = await openScriptedApp();
 
-  const task = await app.localTasks.createLocalTask({
+  const task = await storeLocalTask(app, {
     title: 'Plan it',
     body: 'Draft.',
-    planning: 'backlog',
   });
 
   await app.localTasks.startLocalTask(task.id, { revision: 0 });
@@ -1696,55 +1594,7 @@ test('a card continued as a chat and its board entry never disagree', async () =
   expect(dashboard.chats?.some((item) => item.key === task.id)).toBe(converted);
 });
 
-describe('general flow', () => {
-  test("a general chat's card runs read-only in its conversation, in the chat's repository", async () => {
-    const root = await mkdtemp(join(tmpdir(), 'visor-flow-'));
-    const { options, faux } = createFixtureModels();
-
-    await Bun.spawn(['git', 'init', '--quiet', root]).exited;
-    faux.setResponses(Array.from({ length: 6 }, () => fauxAssistantMessage('Noted.')));
-
-    const config = {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    };
-
-    const app = await openFixtureApplication({
-      config,
-      storage: new MemoryStorage(),
-      modelOptions: options,
-    });
-
-    const owner = { id: 'owner', username: 'owner', name: 'Owner' };
-
-    cleanup.push(async () => {
-      await app.close();
-      await rm(root, { recursive: true, force: true });
-    });
-
-    const chat = await app.chats.createChat(
-      { content: 'Compare the plans.', mode: 'folder' },
-      owner,
-    );
-
-    await settle(app, chat.key);
-
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
-    const draft = { title: card.title, body: card.body, planning: 'backlog' } as const;
-
-    await app.localTasks.editLocalTask(card.id, { ...draft, repository: root, revision: 0 });
-    await expect(app.localTasks.startLocalTask(card.id, { revision: 1 }, owner)).rejects.toThrow(
-      "chat's",
-    );
-    await app.localTasks.editLocalTask(card.id, { ...draft, revision: 1 });
-    expect(await app.localTasks.startLocalTask(card.id, { revision: 2 }, owner)).toMatchObject({
-      key: chat.key,
-      kind: 'general',
-    });
-    expect((await settle(app, chat.key)).repository).toBeUndefined();
-  });
-});
+describe('general flow', () => {});
 
 describe('projects', () => {
   test('projects list repositories once and can be removed', async () => {

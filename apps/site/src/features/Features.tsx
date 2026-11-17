@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 
 import artifact from '../media/artifact.webp';
-import board from '../media/board.webp';
 import browser from '../media/browser.webp';
 import btw from '../media/btw.webp';
 import editor from '../media/editor.webp';
@@ -11,6 +10,7 @@ import iphone from '../media/iphone.webp';
 import pullRequest from '../media/linked-pr.webp';
 import machines from '../media/machines.webp';
 import terminal from '../media/terminal.webp';
+import todos from '../media/todos.webp';
 import { useInView } from '../motion/useInView';
 
 // Each card's width in a six-column bento: a wide and a narrow, the reverse, a row of thirds, then
@@ -18,24 +18,12 @@ import { useInView } from '../motion/useInView';
 const FEATURES = [
   {
     span: 4,
-    src: board,
-    title: 'Start from the work',
-    text: 'Jira tickets, local tasks and chats on one Board. Start one and its conversation opens.',
-  },
-  {
-    span: 2,
     src: btw,
     title: 'Talk it through',
     text: 'Comment on any line, attach a screenshot, or /btw to ask on the side without interrupting.',
   },
   {
     span: 2,
-    src: guided,
-    title: 'Guided review',
-    text: 'An agent walks you through the hot spots worth a human look, most important first.',
-  },
-  {
-    span: 4,
     src: artifact,
     title: 'Try ideas before you build them',
     text: 'Ask for options and Visor mocks them up as a live artifact. Pick one with a click.',
@@ -47,22 +35,36 @@ const FEATURES = [
     text: 'A browser pane beside the chat. Pick an element and Visor gets the selector, styles and screenshot.',
   },
   {
-    span: 2,
+    span: 4,
     src: iphone,
     title: 'And in a simulator',
     text: 'Boot iOS simulators and Android emulators beside the conversation, then tap, scroll and type.',
   },
   {
     span: 2,
-    src: editor,
-    title: 'A full editor, when you need one',
-    text: "Go to definition, references and diagnostics from TypeScript's own language server.",
+    src: guided,
+    title: 'Guided review',
+    text: 'An agent walks you through the hot spots worth a human look, most important first.',
   },
   {
-    span: 4,
+    span: 2,
     src: pullRequest,
     title: 'Then merge it yourself',
     text: 'Read the review, checks and stack, then merge from the app. Agents never merge. You do.',
+  },
+  {
+    span: 2,
+    src: todos,
+    // Its Start buttons and the work going are on the right of the list.
+    position: 'top right',
+    title: 'And start the next one',
+    text: 'Pick a Jira ticket from your board or a todo from your list. Start it and its conversation opens.',
+  },
+  {
+    span: 4,
+    src: editor,
+    title: 'A full editor, when you need one',
+    text: "Go to definition, references and diagnostics from TypeScript's own language server.",
   },
   {
     span: 2,
@@ -106,7 +108,14 @@ export const Features = () => {
             className={`feature span-${feature.span}`}
             style={{ transitionDelay: `${(index % 3) * 80}ms` }}
           >
-            <img src={feature.src.src} alt="" loading="lazy" width={1600} height={1000} />
+            <img
+              src={feature.src.src}
+              alt=""
+              loading="lazy"
+              width={1600}
+              height={1000}
+              style={'position' in feature ? { objectPosition: feature.position } : undefined}
+            />
             <h3>{feature.title}</h3>
             <p>{feature.text}</p>
           </li>

@@ -139,7 +139,7 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
         </ListBox>
       </Popover>
       <Text slot="description">
-        For Board tasks and chats in this project. Jira tickets follow their key's workflow.
+        For local tasks and chats in this project. Jira tickets follow their key's workflow.
       </Text>
     </Select>
     {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}

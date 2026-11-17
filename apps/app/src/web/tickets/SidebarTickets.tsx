@@ -5,7 +5,7 @@ import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { call, errorText } from '@visor/ui/api';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Info, LoaderCircle, Play, Plus, RefreshCw } from 'lucide-react';
+import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { conversations } from '@/web/data/conversations';
@@ -52,20 +52,12 @@ type SidebarTickets = ReturnType<typeof useSidebarTickets>;
 type TicketHeadingProps = {
   total: number;
   assigned: SidebarTickets['assigned'];
-  onCreate: () => void;
   collapsed: boolean;
   listId: string;
   onToggle: () => void;
 };
 
-const TicketHeading = ({
-  total,
-  assigned,
-  onCreate,
-  collapsed,
-  listId,
-  onToggle,
-}: TicketHeadingProps) => (
+const TicketHeading = ({ total, assigned, collapsed, listId, onToggle }: TicketHeadingProps) => (
   <div className="ticket-heading">
     <SectionToggle
       label="Tickets"
@@ -75,16 +67,6 @@ const TicketHeading = ({
       onToggle={onToggle}
     />
     <div className="ticket-heading-actions">
-      <TooltipTrigger>
-        <Button
-          className="sidebar-toggle ticket-refresh"
-          aria-label="New local task"
-          onPress={onCreate}
-        >
-          <Plus size={18} />
-        </Button>
-        <Tooltip placement="bottom">New local task</Tooltip>
-      </TooltipTrigger>
       <TooltipTrigger>
         <Button
           className="sidebar-toggle ticket-refresh"
@@ -166,7 +148,6 @@ type TicketsPanelProps = {
   excluded: ReadonlySet<string>;
   selected: string;
   onSelect: (key: string) => void;
-  onCreate: () => void;
   onNavigate?: () => void;
 };
 
@@ -175,7 +156,6 @@ export const TicketsPanel = ({
   excluded,
   selected,
   onSelect,
-  onCreate,
   onNavigate,
 }: TicketsPanelProps) => {
   const { tickets, assigned, candidates, read, groupedTickets } = useSidebarTickets(
@@ -190,7 +170,6 @@ export const TicketsPanel = ({
       <TicketHeading
         total={tickets.length}
         assigned={assigned}
-        onCreate={onCreate}
         collapsed={collapsed}
         listId={listId}
         onToggle={onToggle}
@@ -232,7 +211,7 @@ type JiraCandidateProps = {
   isDisabled?: boolean;
 };
 
-export const JiraCandidate = ({
+const JiraCandidate = ({
   candidate,
   onSelect,
   onNavigate,

@@ -136,7 +136,7 @@ test('a deleted todo or event leaves a tombstone a stale copy can’t bring back
   ]);
 });
 
-test('a todo started as a workflow names the instance its Board task runs on elsewhere', async () => {
+test('a todo started as a workflow names the instance its local task runs on elsewhere', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
   const task = 'task-12345678-1234-4234-8234-123456789abc';

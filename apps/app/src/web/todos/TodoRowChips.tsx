@@ -129,17 +129,17 @@ const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
   );
 };
 
-/** A Board task Start as workflow made before Start ran it, on the Board here or elsewhere. */
+/** A local task Start made before it ran, here or on another instance. */
 const BoardChip: FC<{ todo: Todo }> = ({ todo }) => {
   const board = useRemoteBoard(todo);
 
   return board ? (
     <RemoteBoardChip board={board} />
   ) : (
-    <Link to="/board" className="todo-chip">
+    <span className="todo-chip">
       <Columns3 size={14} aria-hidden="true" />
-      <span>On the Board</span>
-    </Link>
+      <span>Task ready</span>
+    </span>
   );
 };
 

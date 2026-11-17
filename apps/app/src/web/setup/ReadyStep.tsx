@@ -151,7 +151,7 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
         {restart
           ? 'Visor restarts its backend when you start, to pick up your sign-ins.'
           : "Restart Visor's backend once you start, so it picks up your sign-ins."}{' '}
-        Then open a Jira ticket or a local task from the Board, or start a chat.
+        Then start a Jira ticket or a todo, or start a chat.
       </p>
     </>
   );

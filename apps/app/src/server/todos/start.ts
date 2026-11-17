@@ -104,7 +104,7 @@ const ownersTodos = async (
 
 type Tasks = Record<string, { ticketKey?: string }>;
 
-// The run a press of Start would open rather than start: the ticket's, or the Board task's.
+// The run a press of Start would open rather than start: the ticket's, or the local task's.
 const runOf = (todo: Todo, tasks: Tasks) => {
   const kind = todoStartKind(todo);
 
@@ -116,7 +116,7 @@ const runOf = (todo: Todo, tasks: Tasks) => {
 };
 
 /**
- * The finished conversation a press now opens, the ticket's or the Board task's run, or for a chat,
+ * The finished conversation a press now opens, the ticket's or the local task's run, or for a chat,
  * the last chat Start made, which a press follows on from with another. Only one the board still
  * has: without it, Start starts afresh.
  */
@@ -308,10 +308,10 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
   }
 };
 
-// The Board task lands with the todo's link to it, so a second press can't add another, and a
+// The local task lands with the todo's link to it, so a second press can't add another, and a
 // press after a failed start starts the task already made. Its run goes on the todo's record only
 // once it exists, so a start that failed before then leaves nothing that reads as having run.
-const boardTask = (
+const addTodoTask = (
   options: TodoStartOptions,
   press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
 ) =>
@@ -328,7 +328,6 @@ const boardTask = (
       {
         title: todo.title,
         body: todo.notes,
-        planning: 'ready',
         ...(todo.project ? { repository: todo.project } : {}),
       },
       owner,
@@ -341,11 +340,11 @@ const boardTask = (
   }, press.context);
 
 const startProject = async (options: TodoStartOptions, press: Press) => {
-  const id = press.todo.workflow ?? (await boardTask(options, press));
+  const id = press.todo.workflow ?? (await addTodoTask(options, press));
   const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, press.context);
   const task = local?.tasks[id];
 
-  if (!task) throw invalid("This todo's Board task was deleted. Press Start again.");
+  if (!task) throw invalid("This todo's staged work was deleted. Press Start again.");
 
   const run = await underWay(options, press.todo.id, id, () =>
     options.startLocalTask(
@@ -357,7 +356,7 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
     ),
   );
 
-  // The run goes on this instance's record once it exists, one a Board task made before had too.
+  // The run goes on this instance's record once it exists, one a local task made before had too.
   if (!press.todo.started?.some(({ key }) => key === run.key))
     await options.root().commit((tx) => recordStart(tx, options, press, run.key), press.context);
 
@@ -384,7 +383,7 @@ const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskS
   };
 };
 
-// A Board task deleted since Start made it leaves the todo to start again by its links.
+// A local task deleted since Start made it leaves the todo to start again by its links.
 const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Run) => {
   if (!todo.workflow || todo.workflowOn) return { todo, run };
 

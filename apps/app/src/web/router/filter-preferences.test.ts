@@ -29,14 +29,14 @@ it('persists actual page filters without saving transient queries or unrelated l
 });
 
 it('restores stored filters through the route validator before navigation', () => {
-  writeFilterPreferences('/board', {
+  writeFilterPreferences('/calendar', {
     show: ['working', 'removed', 'done'],
     q: 'must not restore',
     unknown: 'ignored',
   });
 
   const enter = rememberSearch(
-    '/board',
+    '/calendar',
     searchSchema({ show: listParam(z.enum(['working', 'done'])) }),
   );
 

@@ -13,7 +13,7 @@ import { DASHBOARD_KEY } from '@/web/data/query-keys';
 
 import { type DashboardSearch, DashboardSearchSchema, viewFromPath, viewPath } from './search';
 
-// A ticket continued as a chat, or a chat started on the Board, keeps its key, so the dashboard
+// A ticket continued as a chat, or a chat whose local task started, keeps its key, so the dashboard
 // decides what an item is, or for one it doesn't list, like an archived chat, the item `known`.
 export const isChatKey = (
   dashboard: Dashboard | undefined,

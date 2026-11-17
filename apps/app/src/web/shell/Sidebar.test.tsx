@@ -75,7 +75,7 @@ it('uses the shared sidebar density from the dashboard', async () => {
   expect(comfortable).not.toContain('data-cards="compact"');
 });
 
-it("counts the todos due today on the rail's Todos button, and leaves the Board off the rail", async () => {
+it("counts the todos due today on the rail's Todos button", async () => {
   const day = 86_400_000;
 
   const todo = (id: number, dueAt?: number) => ({
@@ -92,7 +92,6 @@ it("counts the todos due today on the rail's Todos button, and leaves the Board 
   expect(html).toContain('aria-label="Todos, 2 due today"');
   expect(html).toContain('aria-hidden="true">2</b>');
   expect(html).toContain('aria-label="Development"');
-  expect(html).not.toContain('aria-label="Board"');
 
   const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
 
@@ -131,7 +130,6 @@ it('offers explicit refresh with automatic intake off and makes no network reque
     );
 
     expect(heading).toContain('aria-label="Refresh assigned tickets"');
-    expect(heading).toContain('aria-label="New local task"');
     expect(html).not.toContain('>Refresh assigned tickets</button>');
     expect(html).toContain('Start PROJ-5011: Assigned fixture');
     // The heading folds the section away.
@@ -451,7 +449,7 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
   expect(groups.priority.snoozed.map((row) => row.key)).toEqual(['sleeping-chat']);
   expect(groups.pins).toEqual([{ kind: 'item', key: 'pinned-idle' }]);
 
-  for (const path of ['/development', '/chat', '/projects', '/code', '/board']) {
+  for (const path of ['/development', '/chat', '/projects', '/code']) {
     const html = await renderSidebar(path, data);
 
     for (const key of ['needs-owner', 'worker', 'finished-chat', 'sleeping-chat', 'pinned-idle']) {

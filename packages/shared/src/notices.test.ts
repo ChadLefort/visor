@@ -7,7 +7,6 @@ import type { Ticket } from './types';
 const dashboard = (...tickets: Ticket[]): Dashboard => ({
   tickets,
   archivedCount: 0,
-  archivedTickets: 0,
   doneTodos: 0,
   jira: { enabled: false, baseline: false },
   capabilities: { chrome: false },

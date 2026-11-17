@@ -67,7 +67,7 @@ import { reachableStatuses } from './reachable';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
-import '@/web/local-tasks/assets/board.css';
+import '@/web/board/assets/board.css';
 import '@/web/panels/assets/panels.css';
 import './assets/jira.css';
 

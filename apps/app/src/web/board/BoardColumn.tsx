@@ -12,7 +12,7 @@ import {
   MenuTrigger,
 } from 'react-aria-components';
 
-import '@/web/local-tasks/assets/board.css';
+import './assets/board.css';
 
 type BoardColumnsProps = { className?: string; ref?: Ref<HTMLDivElement>; children: ReactNode };
 
