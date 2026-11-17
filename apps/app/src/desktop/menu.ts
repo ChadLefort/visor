@@ -5,7 +5,7 @@ import {
   keyActions,
   menuAccelerator,
 } from '@visor/shared/keybindings';
-import { type ViewId, ViewIdSchema, VIEWS } from '@visor/shared/views';
+import { offeredViews, type ViewId, ViewIdSchema, VIEWS } from '@visor/shared/views';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import * as z from 'zod/mini';
 
@@ -175,7 +175,7 @@ const WINDOW_MENU: MenuItem = {
 export const desktopMenu = (
   instances: readonly DesktopInstance[] = [],
   keys: MenuKeys = {},
-  views: readonly ViewId[] = VIEWS.map(({ id }) => id),
+  views: readonly ViewId[] = offeredViews(),
 ): MenuItem[] => [
   appMenu(keys),
   fileMenu(keys),

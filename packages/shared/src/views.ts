@@ -215,13 +215,25 @@ export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry
   ];
 };
 
-/** Whether the owner left a view on in Settings, Sidebar. Development and Chats always are. */
-export const viewOn = (id: ViewId, off: readonly ViewId[] = []) =>
-  Boolean(viewById(id).locked) || !off.includes(id);
+/**
+ * Whether the owner left a view on in Settings, Sidebar. Development and Chats always are, and a
+ * retired view, which has no switch left, always opens at its address.
+ */
+export const viewOn = (id: ViewId, off: readonly ViewId[] = []) => {
+  const { locked, retired } = viewById(id);
 
-/** The Go menu keys of the views turned off, which leave with them. */
+  return Boolean(locked || retired) || !off.includes(id);
+};
+
+/** The Go menu keys no menu offers, which leave with their views: those turned off or retired. */
 export const offActions = (off: readonly ViewId[]): ReadonlySet<string> =>
-  new Set(VIEWS.flatMap(({ id, action }) => (viewOn(id, off) ? [] : [action])));
+  new Set(
+    VIEWS.flatMap(({ id, action, retired }) => (retired || !viewOn(id, off) ? [action] : [])),
+  );
+
+/** Every view a menu could offer, before the page says which are on: all but the retired. */
+export const offeredViews = (): ViewId[] =>
+  VIEWS.flatMap(({ id, retired }) => (retired ? [] : [id]));
 
 export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boolean };
 

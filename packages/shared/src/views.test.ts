@@ -7,6 +7,7 @@ import { SettingsValuesSchema } from './settings';
 import {
   DEFAULT_RAIL,
   DIVIDER,
+  offActions,
   paletteViews,
   railGroups,
   railOrder,
@@ -78,7 +79,12 @@ test('the Board is retired: offered nowhere and left out of an order that names 
   if (!board) throw new Error('missing the Board');
 
   expect(viewShown(board, { gh: true, jira: true })).toBe(false);
-  expect(viewOn('board')).toBe(true);
+  // Someone who turned it off before it retired still reaches its page, with no switch to undo.
+  expect(viewShown(board, { off: ['board'], gh: true, jira: true })).toBe(false);
+  expect(viewOn('board', ['board'])).toBe(true);
+  // Its Go key goes with it, though it's never turned off; other views' only when they are.
+  expect([...offActions([])]).toEqual(['mac.go-board']);
+  expect([...offActions(['calendar'])].sort()).toEqual(['mac.go-board', 'mac.go-calendar']);
   expect(railOrder(['board', 'chat', DIVIDER, 'conversation'])).not.toContain('board');
   // An owner who turned it off or placed it keeps settings that still read.
   expect(
