@@ -840,7 +840,7 @@ it('choices beside Start save on the todo and start nothing', async () => {
 
 it('a Jira key typed into capture links its ticket', async () => {
   const page = await open('', {
-    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['AP'] } },
+    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['TEST'] } },
   });
 
   await page.user.type(capture(), 'Fix TEST-5394 login, not UTF-8');
@@ -911,25 +911,25 @@ it('once its work has finished, Start says what a press does now, as the server 
   await open('', {
     todos: [
       item('f', { started: [{ key: 'chat-done', at }] }),
-      item('g', { ticket: 'AP-1', started: [{ key: 'AP-1', at }] }),
+      item('g', { ticket: 'TEST-1', started: [{ key: 'TEST-1', at }] }),
       // A run recorded that the board no longer has: a press starts afresh.
-      item('h', { ticket: 'AP-2', started: [{ key: 'AP-2', at }] }),
+      item('h', { ticket: 'TEST-2', started: [{ key: 'TEST-2', at }] }),
       // A chat that finished before the ticket was linked: a press starts the ticket.
-      item('i', { ticket: 'AP-3', started: [{ key: 'chat-old', at }] }),
+      item('i', { ticket: 'TEST-3', started: [{ key: 'chat-old', at }] }),
       // A local task made before runs as it says, whatever project the todo links.
       item('j', { project: '/repos/visor', workflow: task }),
     ],
     dashboard: { projects },
     work: {
       [item('f').id]: { state: 'finished', key: 'chat-done' },
-      [item('g').id]: { state: 'finished', key: 'AP-1' },
+      [item('g').id]: { state: 'finished', key: 'TEST-1' },
       [item('i').id]: { state: 'finished', key: 'chat-old' },
     },
   });
   expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
   expect(screen.getAllByRole('button', { name: 'Open the finished run' })).toHaveLength(1);
-  expect(screen.getByRole('button', { name: 'Start AP-2' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Start AP-3' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start TEST-2' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start TEST-3' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start task' })).toBeTruthy();
 });
 
@@ -1109,7 +1109,7 @@ const backlog = {
     item('e', { title: 'Find a backup schedule' }),
   ],
   dashboard: { projects: [...projects, { path: SITE, name: 'site' }] },
-  settings: { jiraProjects: { AP: ['/repos/visor'] } },
+  settings: { jiraProjects: { TEST: ['/repos/visor'] } },
   work: {
     [item('a').id]: { state: 'in-progress', key: 'chat-1' },
     [item('c').id]: { state: 'needs-you', key: 'TEST-5394' },
@@ -1235,9 +1235,9 @@ it('search matches the title, notes and a ticket key as it is typed, with no req
   await page.user.type(search, 'FERN');
   await waitFor(() => expect(titles()).toEqual(['Water the plants']));
   await page.user.clear(search);
-  await page.user.type(search, 'ap-5394');
+  await page.user.type(search, 'test-5394');
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
-  await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'ap-5394' }));
+  await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'test-5394' }));
   expect(page.requests).toEqual([]);
 });
 
@@ -1527,7 +1527,7 @@ it("draws each project with its own icon and colour, and each group's count besi
 
 it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing starts', async () => {
   const page = await open('', {
-    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['AP'] } },
+    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['TEST'] } },
   });
 
   await page.user.type(capture(), 'Look at TEST-5394 later');

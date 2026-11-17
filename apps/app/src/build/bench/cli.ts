@@ -1,5 +1,5 @@
 import { mkdir, readdir } from 'node:fs/promises';
-import { arch, cpus, hostname, loadavg, platform, release, totalmem } from 'node:os';
+import { arch, cpus, loadavg, platform, release, totalmem } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
 import { measureBackend } from './backend';
@@ -255,7 +255,7 @@ const describeRun = (
     ...source,
     date: new Date().toISOString(),
     machine: {
-      host: hostname(),
+      host: 'local',
       platform: platform(),
       arch: arch(),
       cpu: cpus()[0]?.model ?? 'unknown',
