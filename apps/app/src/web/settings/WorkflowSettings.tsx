@@ -196,7 +196,6 @@ const ChatCleanupFields: FC<SettingsGroupProps> = (group) => (
 export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <Segmented
     label="Default mode for new tasks"
-    name="workflowDefaultMode"
     setting="workflowDefaultMode"
     options={[
       { id: 'manual', label: 'Manual' },

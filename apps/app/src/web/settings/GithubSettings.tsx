@@ -11,7 +11,6 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
   return (
     <Segmented
       label="Repositories"
-      name="githubRepositories"
       setting="githubRepositories"
       options={GITHUB_CHOICES.map(([id, label]) => ({ id, label }))}
       value={value.githubRepositories ?? 'all'}

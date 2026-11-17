@@ -7,7 +7,7 @@ import { Sun } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Label, Slider, SliderOutput, Switch } from 'react-aria-components';
 
-import { SliderTrack } from '../SliderTrack';
+import { FilledSliderTrack } from '../FilledSliderTrack';
 import type { useFrameChange } from './frame-save';
 
 const { day: DAY, night: NIGHT } = FRAME_BRIGHTNESS_RANGE;
@@ -35,7 +35,7 @@ const Level: FC<LevelProps> = ({ label, value, range, disabled = false, onMove, 
     onChangeEnd={onCommit}
   >
     <Label className="sp-label">{label}</Label>
-    <SliderTrack />
+    <FilledSliderTrack />
     <SliderOutput>{({ state }) => (disabled ? 'Auto' : `${state.getThumbValue(0)}%`)}</SliderOutput>
   </Slider>
 );

@@ -8,7 +8,7 @@ import {
   useWindowLook,
 } from '@/web/window-look/useWindowLook';
 
-import { SliderTrack } from '../SliderTrack';
+import { FilledSliderTrack } from '../FilledSliderTrack';
 
 type LookSliderProps = {
   id: string;
@@ -39,7 +39,7 @@ const LookSlider: FC<LookSliderProps> = ({
   >
     <Label>{label}</Label>
     <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <SliderTrack />
+    <FilledSliderTrack />
   </Slider>
 );
 

@@ -15,7 +15,6 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
   return (
     <Segmented
       label="Keep conversations cached for"
-      name="promptCache"
       setting="promptCache"
       options={[
         { id: '5m', label: LABELS['5m'] },

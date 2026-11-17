@@ -1,7 +1,6 @@
 import { DEFAULT_WORKFLOW, type WorkflowStage } from '@visor/shared/workflow-config';
 
-import { type StageDraft, workflowDraft } from './workflow-draft';
-import { addWorkflow } from './workflow-names';
+import { addWorkflow, type StageDraft, workflowDraft } from './workflow-draft';
 
 export const draft = () => workflowDraft({ workflow: DEFAULT_WORKFLOW });
 export const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);

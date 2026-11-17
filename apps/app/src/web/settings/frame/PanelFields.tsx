@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import * as z from 'zod/mini';
 
-import { SliderTrack } from '../SliderTrack';
+import { FilledSliderTrack } from '../FilledSliderTrack';
 
 type NameProps = {
   label: string;
@@ -82,7 +82,7 @@ export const LookSlider: FC<SliderProps> = ({
   >
     <Label className="se-label">{label}</Label>
     <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <SliderTrack />
+    <FilledSliderTrack />
   </Slider>
 );
 

@@ -8,9 +8,14 @@ import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { DialogTrigger, FieldError, Label, Tab, TabList, TextField } from 'react-aria-components';
 
-import { type NamedWorkflowDraft, type WorkflowSlot } from './workflow-draft';
+import {
+  addWorkflow,
+  duplicateWorkflow,
+  type NamedWorkflowDraft,
+  type WorkflowSlot,
+} from './workflow-draft';
 import type { WorkflowForm, WorkflowFormState } from './workflow-form';
-import { addWorkflow, duplicateWorkflow, renameProblem } from './workflow-names';
+import { renameProblem } from './workflow-names';
 import { workflowFieldError } from './workflow-problems';
 
 const KEYS = new Intl.ListFormat('en', { type: 'conjunction' });

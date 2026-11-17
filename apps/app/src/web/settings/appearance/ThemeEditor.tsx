@@ -73,6 +73,7 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
       <Label>Name</Label>
       <Input />
     </TextField>
+    {/* Hand-written rather than Segmented, which would mark it horizontal and change its markup. */}
     <RadioGroup
       className="field"
       value={draft.scheme}

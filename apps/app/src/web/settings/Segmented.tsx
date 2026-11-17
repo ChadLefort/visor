@@ -10,11 +10,15 @@ type SegmentedProps<T extends string> = {
   value: T | undefined;
   onChange: (value: T) => void;
   disabled: boolean;
-  /** The id Settings search opens it by, and the field's name. */
+  /** The id Settings search opens it by. */
   setting?: string;
+  /** The field's name, the setting's id unless it differs. */
   name?: string;
   description?: ReactNode;
-  /** In a row beside other controls, named for screen readers only. */
+  /**
+   * The frame settings' layout: in a row beside other controls, named for screen readers only, with
+   * the tighter segments frame-settings.css gives it.
+   */
   inline?: boolean;
 };
 
@@ -26,7 +30,7 @@ export const Segmented = <T extends string>({
   onChange,
   disabled,
   setting,
-  name,
+  name = setting,
   description,
   inline = false,
 }: SegmentedProps<T>) => (

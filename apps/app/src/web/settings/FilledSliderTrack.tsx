@@ -1,9 +1,9 @@
 import type { FC } from 'react';
-import { SliderThumb, SliderTrack as Track } from 'react-aria-components';
+import { SliderThumb, SliderTrack } from 'react-aria-components';
 
 /** A Settings slider's track, filled up to its thumb. */
-export const SliderTrack: FC = () => (
-  <Track className="settings-slider-track">
+export const FilledSliderTrack: FC = () => (
+  <SliderTrack className="settings-slider-track">
     {({ state }) => (
       <>
         <span
@@ -13,5 +13,5 @@ export const SliderTrack: FC = () => (
         <SliderThumb className="settings-slider-thumb" />
       </>
     )}
-  </Track>
+  </SliderTrack>
 );

@@ -12,6 +12,7 @@ const LABELS: Record<AutosaveMode, string> = {
 const isMode = (value: string): value is AutosaveMode =>
   AUTOSAVE_MODES.some((mode) => mode === value);
 
+// Hand-written rather than Segmented, which would mark it horizontal and change its markup.
 export const AutosaveChoice: FC = () => (
   <RadioGroup
     className="field"

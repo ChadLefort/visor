@@ -81,7 +81,6 @@ const ProviderChoice: FC<ChoiceProps> = ({
 }) => (
   <Segmented
     label={label}
-    name={name}
     setting={name}
     options={choices.map(([id, text]) => ({ id, label: text }))}
     value={value ?? 'auto'}

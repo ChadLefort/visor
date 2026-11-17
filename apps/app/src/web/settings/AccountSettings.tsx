@@ -101,7 +101,7 @@ export const AccountSettings: FC<SectionProps> = ({ session, snapshot, dirty, di
         <legend>Profile</legend>
         <ProfileFields />
       </fieldset>
-      <RerunSetup snapshot={snapshot} unsaved={dirty} />
+      <RerunSetup snapshot={snapshot} dirty={dirty} />
       <AuthenticationSettings
         key={session.owner?.id}
         metadata={metadata}

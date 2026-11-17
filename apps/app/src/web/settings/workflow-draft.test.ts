@@ -9,6 +9,8 @@ import {
 
 import { settingsFixture } from './fixtures.test-utils';
 import {
+  addWorkflow,
+  duplicateWorkflow,
   parseWorkflowDraft,
   savingProblem,
   withHiddenLane,
@@ -125,4 +127,34 @@ it('puts a hidden lane back where it was when the stages save, with the ways bac
   // On, or with no lane saved, what shows is what saves.
   expect(withHiddenLane(saved, saved, { orchestrator: true })).toBe(saved);
   expect(withHiddenLane(shown, DEFAULT_WORKFLOW.stages, { orchestrator: false })).toBe(shown);
+});
+
+const idShape = /^[a-z][a-z0-9-]{0,39}$/;
+
+it('adds a workflow with the default’s stages, and copies one under a free name', () => {
+  const first = addWorkflow(draft());
+  const second = addWorkflow({ ...draft(), workflows: first.workflows });
+
+  expect(first.workflows.map(({ name }) => name)).toEqual(['Research only', 'New workflow']);
+  expect(first.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
+  expect(second.workflows.at(-1)?.name).toBe('New workflow 2');
+  expect(second.id).toMatch(idShape);
+  expect(ids(first.workflows[1]?.stages ?? [])).toEqual(ids(draft().stages));
+
+  const copied = duplicateWorkflow(draft(), 0);
+
+  expect(copied.workflows[1]?.name).toBe('Research only copy');
+  expect(copied.id).toMatch(/^research-only-copy-[a-z0-9]{8}$/);
+  expect(duplicateWorkflow(draft(), undefined).workflows[0]?.name).toBe('Default copy');
+  expect(parseWorkflowDraft({ ...draft(), workflows: copied.workflows }).success).toBe(true);
+});
+
+it('never gives a new workflow the id of one removed, even under the same name', () => {
+  const made = addWorkflow(draft());
+  // Removed and saved, then made again under the same name.
+  const again = addWorkflow(draft());
+
+  expect(again.workflows.at(-1)?.name).toBe(made.workflows.at(-1)?.name);
+  expect(again.id).not.toBe(made.id);
+  expect(again.id).toMatch(idShape);
 });

@@ -1,19 +1,13 @@
 import {
   DEFAULT_WORKFLOW,
   DEFAULT_WORKFLOW_ID,
-  DEFAULT_WORKFLOW_NAME,
   type NamedWorkflow,
   SHIPPED_WORKFLOWS,
   STAGE_ID_LIMIT,
   WorkflowsSchema,
 } from '@visor/shared/workflow-config';
 
-import {
-  type NamedWorkflowDraft,
-  stagesOf,
-  type WorkflowDraft,
-  type WorkflowSlot,
-} from './workflow-draft';
+import type { NamedWorkflowDraft } from './workflow-draft';
 
 // Eight random letters and digits, so an id is never one an earlier stage had.
 const randomPart = () =>
@@ -72,69 +66,6 @@ export const workflowId = (name: string, taken: readonly string[], part = random
 
     if (id !== DEFAULT_WORKFLOW_ID && !taken.includes(id)) return id;
   }
-};
-
-const workflowNames = (workflows: readonly NamedWorkflowDraft[]) => [
-  DEFAULT_WORKFLOW_NAME,
-  ...workflows.map((workflow) => workflow.name),
-];
-
-// A workflow under a free name, with an id of its own, after the one at `after`.
-const placeWorkflow = (
-  {
-    workflows,
-    stages,
-    name,
-    after,
-  }: Omit<NamedWorkflowDraft, 'id'> & {
-    workflows: readonly NamedWorkflowDraft[];
-    after: number;
-  },
-  saved: readonly string[],
-) => {
-  const free = freeName(name, workflowNames(workflows));
-
-  const workflow: NamedWorkflowDraft = {
-    id: workflowId(free, [...workflows.map((each) => each.id), ...saved]),
-    name: free,
-    stages: stages.map((stage) => ({ ...stage, returnsTo: [...stage.returnsTo] })),
-  };
-
-  return { workflows: workflows.toSpliced(after, 0, workflow), id: workflow.id };
-};
-
-/**
- * Adds a workflow at the end, named "New workflow" or the next free one, starting with the
- * default's stages.
- */
-export const addWorkflow = (draft: WorkflowDraft, saved: readonly string[] = []) =>
-  placeWorkflow(
-    {
-      workflows: draft.workflows,
-      name: 'New workflow',
-      stages: draft.stages,
-      after: draft.workflows.length,
-    },
-    saved,
-  );
-
-/** Puts a copy of the workflow at `at` after it, named "<name> copy" or the next free one. */
-export const duplicateWorkflow = (
-  draft: WorkflowDraft,
-  at: WorkflowSlot,
-  saved: readonly string[] = [],
-) => {
-  const name = at === undefined ? DEFAULT_WORKFLOW_NAME : (draft.workflows[at]?.name.trim() ?? '');
-
-  return placeWorkflow(
-    {
-      workflows: draft.workflows,
-      name: `${name} copy`,
-      stages: stagesOf(draft, at),
-      after: at === undefined ? 0 : at + 1,
-    },
-    saved,
-  );
 };
 
 const SHIPPED_STAGES = SHIPPED_WORKFLOWS[0]?.stages ?? DEFAULT_WORKFLOW.stages;
