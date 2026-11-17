@@ -1,11 +1,10 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { viewById, type ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 
 import { ArchivedList } from '@/web/archive/ArchivedList';
-import { useAutoArchive } from '@/web/archive/auto-archive';
 import { ChatSidebarList } from '@/web/chats/ChatSidebarList';
 import { useGlobalChatSearch } from '@/web/chats/search/global-chat-search';
 import { GlobalChatResults } from '@/web/chats/search/GlobalChatResults';
@@ -19,14 +18,13 @@ import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
 import { useLinkedItems } from '@/web/tickets/linked-items';
-import { usePruneDismissals } from '@/web/tickets/need-dismissals';
 import { useNeeds } from '@/web/tickets/needs-you';
 import { PriorityList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
 
-import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
+import { useListsShape, useNeedsShape, useRememberLists } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
@@ -99,21 +97,9 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
   const needs = useNeeds();
-  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
+  const { priority, remote, attentionKeys, handoffs, dismissed, dismiss } = needs;
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
-
-  useAutoArchive();
-  usePruneDismissals(stale);
-  useRememberNeeds(
-    settled
-      ? {
-          rows: Math.min(needs.all.length, NEEDS_YOU_SHOWN),
-          more: needs.all.length > NEEDS_YOU_SHOWN,
-          dismissed: dismissed.length > 0,
-        }
-      : undefined,
-  );
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 

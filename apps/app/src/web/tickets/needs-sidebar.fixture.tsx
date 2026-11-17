@@ -5,6 +5,7 @@ import { Toasts } from '@visor/ui/Toasts';
 
 import { archivedBackend, manyArchivedChats } from '@/web/archive/archived-backend.fixture';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
+import { WorkspaceUpkeep } from '@/web/dashboard/WorkspaceUpkeep';
 import { useDashboard } from '@/web/data/dashboard';
 import { boardIssuesOptions } from '@/web/jira/queries';
 import { DashboardSearchSchema } from '@/web/router/search';
@@ -84,6 +85,7 @@ const Workspace = () => {
     <ExpandedNavigationProvider enabled rail>
       <BulkActions>
         <div className="app-shell" data-app-shell>
+          <WorkspaceUpkeep dashboard={dashboard.data} />
           <div className="desktop-ticket-sidebar">
             <Sidebar
               dashboard={dashboard.data}
