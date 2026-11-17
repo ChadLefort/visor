@@ -6,16 +6,12 @@ if (process.argv.length > 2) {
   process.exit(2);
 }
 
-const doctorArgs = Object.entries(doctorRules).flatMap(([rule, severity]) => [
-  '--rule',
-  `${rule}: ${severity}`,
-]);
+const ruleArgs = (rules: Record<string, string>) =>
+  Object.entries(rules).flatMap(([rule, severity]) => ['--rule', `${rule}: ${severity}`]);
 
 // Doctor's rules run as a pass of their own, and a warning from either fails it.
-const cliArgs = Object.entries(cliDoctorRules).flatMap(([rule, severity]) => [
-  '--rule',
-  `${rule}: ${severity}`,
-]);
+const doctorArgs = ruleArgs(doctorRules);
+const cliArgs = ruleArgs(cliDoctorRules);
 
 for (const args of [
   [],

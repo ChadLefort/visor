@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 
+import { errorMessage } from '../../utils/error-message';
 import { ManagedError } from '../provider';
 import { ContainerFailure, redact } from './run';
 
@@ -31,11 +32,9 @@ export const reportFailure = async (log: string, error: unknown) => {
 
 export type Failure = { message: string; tail: string[]; log?: string };
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 /** A failure `reportFailure` wrote, read back into its message, output tail and log. */
 export const splitFailure = (error: unknown): Failure => {
-  const text = redact(message(error)).trim();
+  const text = redact(errorMessage(error)).trim();
   const lines = text.split('\n');
   const log = lines.at(-1)?.startsWith(FULL_OUTPUT) ? lines.pop()?.slice(FULL_OUTPUT.length) : '';
   const [head = '', tail = ''] = lines.join('\n').split(LAST_OUTPUT);

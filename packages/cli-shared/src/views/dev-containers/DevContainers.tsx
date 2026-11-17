@@ -31,6 +31,11 @@ const RETRY_KEYS = [
   { key: 'h', label: 'Back' },
 ];
 
+const CONFIRM_KEYS = [
+  { key: 'y/n', label: 'Choose' },
+  { key: 'enter', label: 'Confirm' },
+];
+
 const WorktreeTitle = ({ worktree }: { worktree: DevWorktree }) => {
   const hex = useHex();
 
@@ -48,7 +53,12 @@ const WorktreeTitle = ({ worktree }: { worktree: DevWorktree }) => {
 
 type StepProps = { controller: DevContainersController };
 
-const NoDocker = ({ controller }: StepProps) => {
+/** A step that couldn't load, which r loads again. */
+const LoadFailed = ({
+  controller,
+  title,
+  detail,
+}: StepProps & { title: string; detail?: string }) => {
   const hex = useHex();
 
   useRetryKeys(() => void controller.load(), controller.onBack);
@@ -56,25 +66,9 @@ const NoDocker = ({ controller }: StepProps) => {
   return (
     <Screen hints={RETRY_KEYS}>
       <text fg={hex.error} attributes={TextAttributes.BOLD}>
-        {`${icons.error} Docker isn't running`}
+        {`${icons.error} ${title}`}
       </text>
-      <text fg={hex.secondary}>
-        Dev containers run in Docker. Start Docker Desktop, then press r to check again.
-      </text>
-    </Screen>
-  );
-};
-
-const LoadError = ({ controller }: StepProps) => {
-  const hex = useHex();
-
-  useRetryKeys(() => void controller.load(), controller.onBack);
-
-  return (
-    <Screen hints={RETRY_KEYS}>
-      <text fg={hex.error} attributes={TextAttributes.BOLD}>
-        {`${icons.error} ${controller.state.loadError}`}
-      </text>
+      {detail && <text fg={hex.secondary}>{detail}</text>}
     </Screen>
   );
 };
@@ -184,12 +178,7 @@ const GenericConfig = ({ controller, worktree }: StepProps & { worktree: DevWork
   const hex = useHex();
 
   return (
-    <Screen
-      hints={[
-        { key: 'y/n', label: 'Choose' },
-        { key: 'enter', label: 'Confirm' },
-      ]}
-    >
+    <Screen hints={CONFIRM_KEYS}>
       <WorktreeTitle worktree={worktree} />
       <text fg={hex.warn} attributes={TextAttributes.BOLD}>
         {`${icons.lightbulb}  ${basename(controller.repo)} has no dev container config`}
@@ -260,12 +249,7 @@ const ConfirmRemove = ({ controller, worktree }: StepProps & { worktree: DevWork
   const hex = useHex();
 
   return (
-    <Screen
-      hints={[
-        { key: 'y/n', label: 'Choose' },
-        { key: 'enter', label: 'Confirm' },
-      ]}
-    >
+    <Screen hints={CONFIRM_KEYS}>
       <WorktreeTitle worktree={worktree} />
       <text fg={hex.secondary}>
         {`Docker removes its containers, network and data volumes, with any database in them. The worktree and its branch stay at ${worktree.path}.`}
@@ -369,9 +353,15 @@ export const DevContainers = ({ onBack, onNavigate }: DevContainersProps) => {
     case 'loading':
       return <Spinner label="Checking Docker and worktrees..." />;
     case 'no-docker':
-      return <NoDocker controller={controller} />;
+      return (
+        <LoadFailed
+          controller={controller}
+          title="Docker isn't running"
+          detail="Dev containers run in Docker. Start Docker Desktop, then press r to check again."
+        />
+      );
     case 'load-error':
-      return <LoadError controller={controller} />;
+      return <LoadFailed controller={controller} title={state.loadError} />;
     case 'pick':
       return <Pick controller={controller} />;
     case 'create':

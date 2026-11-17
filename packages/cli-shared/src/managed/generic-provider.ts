@@ -25,6 +25,6 @@ export const genericProvider: ManagedProvider = {
         '--port',
         String(port),
       ],
-      env: ASTRO_DEV_ENV,
+      env: { ...ASTRO_DEV_ENV },
     })),
 };

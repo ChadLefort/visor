@@ -9,6 +9,7 @@ import { DEVCONTAINER_CONFIGS } from '../../managed/containers/devcontainer';
 import { exists } from '../../managed/files';
 import { describeWorkspace } from '../../managed/workspaces/services';
 import type { Worktree } from '../../types/common';
+import { errorMessage } from '../../utils/error-message';
 import { listWorktrees } from '../worktrees/git';
 
 /** A worktree's runtime, fixed when it's first prepared: a container, the host, or not set up yet. */
@@ -22,8 +23,6 @@ export type DevWorktree = Worktree & {
 };
 
 export type Stage = 'branch' | 'prepare' | 'start' | 'stop' | 'remove';
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export const listDevWorktrees = async (
   managed: ManagedClient,
@@ -41,7 +40,7 @@ export const listDevWorktrees = async (
 
       return managed.status(worktree.path).then(
         (status) => ({ ...worktree, mode, status }),
-        (error: unknown) => ({ ...worktree, mode, error: message(error) }),
+        (error: unknown) => ({ ...worktree, mode, error: errorMessage(error) }),
       );
     }),
   );
