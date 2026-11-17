@@ -15,8 +15,8 @@ import lockfile from 'proper-lockfile';
 import { sharedStatePath } from '../../cli/state';
 import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '../../utils/json-file';
 import { ContainerFailure, type ContainerRun, PortConflict, runContainer } from '../containers/run';
-import { gitDir } from '../git-dir';
 import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
+import { workspaceFiles } from '../workspace-files';
 
 export type Routing = { host: string; repo: string; key: string };
 
@@ -37,8 +37,7 @@ const dnsLabel = (value: string) =>
     .slice(0, 63)
     .replace(/^-+|-+$/g, '') || 'repo';
 
-const routingFile = async (workspace: string) =>
-  join(await gitDir(workspace), 'managed-routing.json');
+const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
 export const readRouting = async (workspace: string): Promise<Routing | undefined> => {
   const path = await routingFile(workspace);

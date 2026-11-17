@@ -21,6 +21,7 @@ import {
   serviceOrigin,
   writeRoutes,
 } from '../proxy/proxy';
+import { workspaceFilesIn } from '../workspace-files';
 import { runContainerExec } from './exec';
 import { assertProjectOwner, lifecycleCommand, ownCompose } from './project';
 import {
@@ -251,7 +252,7 @@ const initializeConfig = async (
 ) => {
   const { workspace, files, state } = context;
 
-  if (await exists(join(dirname(files.state), 'managed.json')))
+  if (await exists(workspaceFilesIn(dirname(files.state)).state))
     throw new ManagedError(
       `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );

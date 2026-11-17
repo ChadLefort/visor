@@ -12,7 +12,6 @@ import { z } from 'zod';
 import { HELD_LOCK, writeJsonFile } from '../../utils/json-file';
 import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
-import { gitDir } from '../git-dir';
 import { planServices } from '../plan';
 import { type ContainerPlan, hostRequired, ManagedError, type ManagedProvider } from '../provider';
 import {
@@ -26,6 +25,7 @@ import {
   saveRouting,
   serviceOrigin,
 } from '../proxy/proxy';
+import { workspaceFiles, workspaceFilesIn } from '../workspace-files';
 import { devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
 import { reportFailure } from './failure';
@@ -47,10 +47,9 @@ const projectName = async (workspace: string) => {
 
 export const containerFiles = async (workspace: string) => {
   // First, so a folder that's gone or isn't a worktree is refused by name.
-  const directory = await gitDir(workspace);
+  const files = await workspaceFiles(workspace);
   const canonical = await realpath(workspace);
-
-  const state = join(directory, 'managed-container.json');
+  const state = files.container;
 
   const saved: unknown = await readFile(state, 'utf8').then(
     (text) => z.object({ project: z.unknown().optional() }).parse(JSON.parse(text)).project,
@@ -62,10 +61,10 @@ export const containerFiles = async (workspace: string) => {
   return {
     workspace: canonical,
     project,
-    compose: join(directory, 'managed-compose.json'),
+    compose: files.compose,
     state,
-    config: join(directory, 'devcontainer.json'),
-    log: join(directory, 'managed-container.log'),
+    config: files.devcontainer,
+    log: files.containerLog,
   };
 };
 
@@ -182,7 +181,7 @@ const configureCompose = async (context: Context, services: string[]) => {
   const { files, workspace, plan, routing, provider, run } = context;
 
   if (!(await exists(files.state))) {
-    if (await exists(join(dirname(files.state), 'managed.json')))
+    if (await exists(workspaceFilesIn(dirname(files.state)).state))
       throw new ManagedError(
         `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
       );
