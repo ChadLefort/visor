@@ -1,5 +1,5 @@
 import type { PlanningEvent } from '@visor/shared/planning';
-import type { Ticket } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { Input } from '@visor/ui/controls';
 import { displayDay, displayTime, relativeTime } from '@visor/ui/display-time';
@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   GitPullRequest,
+  Link2,
   ListTodo,
   MessageSquare,
   SquareKanban,
@@ -24,6 +25,7 @@ import {
   useFilter,
 } from 'react-aria-components';
 
+import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { PullStatus } from '@/web/github/parts';
 import { JiraStatus } from '@/web/jira/JiraStatus';
 
@@ -111,15 +113,39 @@ const pullRow = (pull: PullResult): Row => ({
   ),
 });
 
-// Every group the picker shows for what's typed: local lists filtered here, searches as found.
+const projectRow = (project: Project): Row => ({
+  id: `project:${project.path}`,
+  choice: { kind: 'project', path: project.path, name: project.name },
+  icon: <ProjectIcon project={project} />,
+  title: project.name,
+});
+
+const urlRow = (url: string): Row => ({
+  id: `url:${url}`,
+  choice: { kind: 'url', url },
+  icon: <Link2 {...ICON} />,
+  title: `Link ${url}`,
+});
+
+// Every group the picker shows for what's typed: local lists filtered here, searches as found. A
+// web link typed whole comes first, as it's what was meant.
 const useGroups = (offer: LinkOffer, query: string) => {
   const kinds = new Set(offered(offer).map(({ kind }) => kind));
-  const search = useLinkSearch(query, { work: kinds.has('ticket'), events: kinds.has('event') });
+
+  const search = useLinkSearch(query, {
+    work: kinds.has('ticket'),
+    pulls: kinds.has('pull'),
+    events: kinds.has('event'),
+    projects: kinds.has('project'),
+    web: kinds.has('url'),
+  });
+
   const { contains } = useFilter({ sensitivity: 'base' });
   const term = query.trim();
   const matching = (text: string) => !term || contains(text, term);
 
   const groups: Group[] = [
+    { name: 'Web link', rows: search.urls.map(urlRow) },
     {
       name: 'To-dos',
       rows: (offer.todos ?? [])
@@ -142,6 +168,13 @@ const useGroups = (offer: LinkOffer, query: string) => {
     },
     { name: 'Tickets', rows: search.tickets.map(ticketRow) },
     { name: 'Pull requests', rows: search.pulls.map(pullRow) },
+    {
+      name: 'Projects',
+      rows: search.projects
+        .filter((project) => matching(`${project.name} ${project.path}`))
+        .slice(0, SUGGESTED)
+        .map(projectRow),
+    },
   ];
 
   return { groups: groups.filter((group) => group.rows.length), searching: search.searching };
