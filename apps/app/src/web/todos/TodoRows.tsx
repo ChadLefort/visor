@@ -14,9 +14,11 @@ import {
 import { dueLabel } from './todo-dates';
 import { moveTarget } from './todo-groups';
 import type { TodoState } from './todo-state';
+import { useTodoTip } from './todo-tip';
 import { TodoCompletion } from './TodoCompletion';
 import { DueChip, TodoRowChips } from './TodoRowChips';
 import { RowStart } from './TodoStart';
+import { TodoTip } from './TodoTip';
 
 export type TodoRowsContext = {
   /** Every todo in the owner's order, which a move places this group's rows within. */
@@ -52,12 +54,31 @@ const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolea
 
       if (keys.size !== 1 || id === undefined || target.dropPosition === 'on') return;
 
-      onMove(String(id), moveTarget(order, String(id), String(target.key), target.dropPosition));
+      const beforeId = moveTarget(order, String(id), String(target.key), target.dropPosition);
+
+      if (beforeId !== undefined) onMove(String(id), beforeId);
     },
     renderDropIndicator: (target) => (
       <DropIndicator className="todo-drop-indicator" target={target} />
     ),
   }).dragAndDropHooks;
+
+// One line; the whole title is the row's name and the dialog's, and a tooltip while it's cut short,
+// on hover or with the row focused from the keyboard.
+const RowTitle: FC<{ title: string; focused: boolean }> = ({ title, focused }) => {
+  const { attach, node, props, shown, cut } = useTodoTip(true);
+
+  return (
+    <>
+      <span ref={attach} className="todo-row-title" {...props}>
+        {title}
+      </span>
+      <TodoTip anchor={node} open={shown || (focused && cut)}>
+        {title}
+      </TodoTip>
+    </>
+  );
+};
 
 /** One group's rows: open a todo with Enter or a click, and drag it within the group. */
 export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ...context }) => {
@@ -91,33 +112,37 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
           data-open={todo.id === context.open || undefined}
           data-overdue={dueLabel(todo)?.overdue || undefined}
         >
-          <TodoCompletion todo={todo} onStatus={context.onStatus} />
-          <div className="todo-row-main">
-            <span className="todo-row-title">{todo.title}</span>
-            <TodoRowChips
-              todo={todo}
-              conversations={context.conversations}
-              state={context.states.get(todo.id)}
-              crons={context.crons}
-              onSelect={context.onSelect}
-            />
-          </div>
-          {/* When it's due and Start share the first line's end, so dates line up down the list. */}
-          <div className="todo-row-end">
-            <DueChip todo={todo} />
-            <div className="todo-row-start">
-              <RowStart
-                todo={todo}
-                state={context.states.get(todo.id)}
-                conversations={context.conversations}
-                onSelect={context.onSelect}
-              />
-            </div>
-          </div>
-          {sortable && (
-            <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>
-              <GripVertical size={16} aria-hidden="true" />
-            </Button>
+          {({ isFocusVisible }) => (
+            <>
+              <TodoCompletion todo={todo} onStatus={context.onStatus} />
+              <div className="todo-row-main">
+                <RowTitle title={todo.title} focused={isFocusVisible} />
+                <TodoRowChips
+                  todo={todo}
+                  conversations={context.conversations}
+                  state={context.states.get(todo.id)}
+                  crons={context.crons}
+                  onSelect={context.onSelect}
+                />
+              </div>
+              {/* When it's due and Start share the row's end, so dates line up down the list. */}
+              <div className="todo-row-end">
+                <DueChip todo={todo} />
+                <div className="todo-row-start">
+                  <RowStart
+                    todo={todo}
+                    state={context.states.get(todo.id)}
+                    conversations={context.conversations}
+                    onSelect={context.onSelect}
+                  />
+                </div>
+              </div>
+              {sortable && (
+                <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>
+                  <GripVertical size={16} aria-hidden="true" />
+                </Button>
+              )}
+            </>
           )}
         </GridListItem>
       )}

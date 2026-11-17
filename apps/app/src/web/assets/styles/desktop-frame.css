@@ -31,6 +31,7 @@
     .app-shell[data-terminal='full'] .terminal-heading,
     .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
     .diff-overlay-expanded .diff-heading,
+    .todo-modal-focus .form-modal-header,
     .artifact-toolbar,
     .se-bar
   ) {
@@ -48,6 +49,7 @@
     .app-shell[data-terminal='full'] .terminal-heading,
     .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
     .diff-overlay-expanded .diff-heading,
+    .todo-modal-focus .form-modal-header,
     .artifact-toolbar,
     .se-bar
   )
@@ -93,6 +95,13 @@
     .diff-overlay-expanded .diff-heading
   ) {
   padding-left: var(--frame-left);
+}
+
+/* A todo in Focus covers the window: its header's column starts after the buttons when it's near. */
+@media (min-width: 761px) {
+  :root[data-desktop-frame] .item-modal.todo-modal-focus .form-modal-header {
+    padding-left: max(var(--frame-buttons), var(--todo-gutter));
+  }
 }
 
 /* The frame's screen editor covers the window: its bar starts after the buttons. */

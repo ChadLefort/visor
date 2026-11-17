@@ -706,9 +706,6 @@ button.summary-badge[data-pressed] {
     margin: 0 0 7px;
     padding: 7px 9px;
   }
-  .search-field input {
-    font-size: 11px;
-  }
   .sidebar-empty {
     padding: 8px 0;
     text-align: left;
@@ -975,9 +972,6 @@ button.summary-badge[data-pressed] {
   .search-field {
     padding: 10px;
     margin-bottom: 10px;
-  }
-  .search-field input {
-    font-size: var(--body-size);
   }
   .topbar {
     height: 64px;

@@ -8,7 +8,7 @@ const ENTRY = new URL('./LinkPicker.fixture.tsx', import.meta.url);
 const TITLE = 'Link an event, ticket, project or web link';
 
 // The board's tickets and no events, keeping every path asked so a test can say GitHub never was.
-const fakeLinks = async (page: Page) => {
+const fakeLinks = async (page: Page, more = 0) => {
   const asked: string[] = [];
 
   await fakeBackend(page, (request) => {
@@ -27,6 +27,15 @@ const fakeLinks = async (page: Page) => {
           priority: 'Medium',
           updated: '2026-11-10T10:00:00.000Z',
         },
+        ...Array.from({ length: more }, (_, index) => ({
+          key: `PROJ-${6000 + index}`,
+          summary: `Test chamber ${index + 1}`,
+          status: 'To Do',
+          statusCategory: 'new',
+          type: 'Story',
+          priority: 'Medium',
+          updated: '2026-11-10T10:00:00.000Z',
+        })),
       ]);
 
     if (path === '/api/calendar/sources') return Response.json({ events: [], home: [] });
@@ -137,6 +146,56 @@ test('a pasted pull request takes Enter, with its plain web link after it', asyn
   await expect(rows.first()).toContainText('bookshop#1335');
   await page.keyboard.press('Enter');
   await expect(chosen(page)).toHaveText(JSON.stringify([{ kind: 'pull', url, number: 1335 }]));
+});
+
+test.describe('on a tall window', () => {
+  test.use({ viewport: { width: 1280, height: 1400 } });
+
+  test('a long menu stops at the cap, the search staying put while the highlight scrolls the list', async ({
+    page,
+    openFixture,
+  }) => {
+    await fakeLinks(page, 20);
+    await openFixture(ENTRY);
+    await page.getByRole('button', { name: TITLE }).click();
+
+    const popover = page.locator('.link-picker-popover');
+
+    const search = page.getByRole('searchbox', {
+      name: 'Search events, tickets, projects and web links',
+    });
+
+    await expect(page.getByRole('menuitem', { name: /PROJ-6006/ })).toBeVisible();
+    expect((await popover.boundingBox())?.height).toBeLessThanOrEqual(400);
+
+    const top = (await search.boundingBox())?.y;
+
+    // Down to the last row it can pick, which starts below the cap.
+    const last = page
+      .locator('.link-picker-menu [role="menuitem"]:not([aria-disabled="true"])')
+      .last();
+
+    for (let step = 0; step < 30 && (await last.getAttribute('data-focused')) === null; step++)
+      await page.keyboard.press('ArrowDown');
+
+    await expect(last).toHaveAttribute('data-focused');
+
+    const inView = await page.evaluate(() => {
+      const menu = document.querySelector('.link-picker-menu')?.getBoundingClientRect();
+
+      const row = document
+        .querySelector('.link-picker-menu [data-focused]')
+        ?.getBoundingClientRect();
+
+      return Boolean(menu && row && row.top >= menu.top - 1 && row.bottom <= menu.bottom + 1);
+    });
+
+    expect(inView).toBe(true);
+    expect((await search.boundingBox())?.y).toBe(top);
+    expect(
+      await page.locator('.link-picker-menu').evaluate((menu) => menu.scrollTop),
+    ).toBeGreaterThan(0);
+  });
 });
 
 test.describe('on a phone', () => {

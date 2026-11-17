@@ -19,27 +19,37 @@ import { RemoteBoardChip } from './RemoteBoard';
 import { dueLabel, repeatLabel } from './todo-dates';
 import { projectName } from './todo-start';
 import type { TodoState } from './todo-state';
+import { useTodoTip } from './todo-tip';
 import { TodoProjectIcon } from './TodoProject';
+import { TodoTip } from './TodoTip';
 
 /** When a todo is due, opening that day in the calendar. */
 export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
+  const { attach, node, props, shown } = useTodoTip();
 
   if (!due) return null;
 
   return (
-    <Link
-      to="/calendar"
-      search={{ date: due.calendarDay, view: 'agenda' }}
-      className="todo-chip todo-due"
-      data-tone={due.overdue ? 'warning' : undefined}
-      title={`View in calendar: ${due.detail}`}
-    >
-      <CalendarDays size={14} aria-hidden="true" />
-      <time dateTime={todo.dueAt}>
-        {due.label}, {due.time}
-      </time>
-    </Link>
+    <>
+      <Link
+        ref={attach}
+        to="/calendar"
+        search={{ date: due.calendarDay, view: 'agenda' }}
+        className="todo-chip todo-due"
+        data-tone={due.overdue ? 'warning' : undefined}
+        aria-description={`View in calendar: ${due.detail}`}
+        {...props}
+      >
+        <CalendarDays size={14} aria-hidden="true" />
+        <time dateTime={todo.dueAt}>
+          {due.label}, {due.time}
+        </time>
+      </Link>
+      <TodoTip anchor={node} open={shown}>
+        View in calendar: {due.detail}
+      </TodoTip>
+    </>
   );
 };
 
@@ -73,14 +83,25 @@ type TodoRowChipsProps = {
   onSelect: (key: string) => void;
 };
 
-type TodoChipProps = { icon: ReactNode; children: ReactNode; title?: string };
+type TodoChipProps = { icon: ReactNode; children: ReactNode; tip?: string };
 
-const TodoChip: FC<TodoChipProps> = ({ icon, children, title }) => (
-  <span className="todo-chip" title={title}>
-    {icon}
-    <span>{children}</span>
-  </span>
-);
+const TodoChip: FC<TodoChipProps> = ({ icon, children, tip }) => {
+  const { attach, node, props, shown } = useTodoTip();
+
+  return (
+    <>
+      <span ref={attach} className="todo-chip" {...props}>
+        {icon}
+        <span>{children}</span>
+      </span>
+      {tip && (
+        <TodoTip anchor={node} open={shown}>
+          {tip}
+        </TodoTip>
+      )}
+    </>
+  );
+};
 
 type ChatChipProps = { conversation: Ticket; onSelect: (key: string) => void };
 
@@ -175,7 +196,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
         <ChatChip key={conversation.key} conversation={conversation} onSelect={onSelect} />
       ))}
       {runs.map((cron) => (
-        <TodoChip key={cron.id} title={cron.name} icon={<Clock size={14} aria-hidden="true" />}>
+        <TodoChip key={cron.id} tip={cron.name} icon={<Clock size={14} aria-hidden="true" />}>
           {nextLabel(cron)}
         </TodoChip>
       ))}

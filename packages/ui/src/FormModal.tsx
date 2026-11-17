@@ -92,6 +92,8 @@ type FormModalProps = {
   heading?: ReactNode;
   /** Before the actions, like Delete. */
   footer?: ReactNode;
+  /** Header buttons before Close, like the todo dialog's Focus. */
+  actions?: ReactNode;
   /** Sizes and lays out the body, as `.todo-editor .form-modal-body`. */
   className?: string;
   children: ReactNode;
@@ -114,6 +116,7 @@ export const FormModal: FC<FormModalProps> = ({
   validationErrors,
   heading,
   footer,
+  actions,
   className,
   children,
 }) => (
@@ -135,6 +138,7 @@ export const FormModal: FC<FormModalProps> = ({
           <Form onSubmit={onDraftSubmit(form)} validationErrors={validationErrors}>
             <header className="form-modal-header">
               {heading ?? <Heading slot="title">{title}</Heading>}
+              {actions}
               <IconButton label="Close" slot="close" isDisabled={pending}>
                 <X size={20} />
               </IconButton>

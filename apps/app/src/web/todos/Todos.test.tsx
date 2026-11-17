@@ -363,6 +363,56 @@ it('a keyboard drag reorders rows within their group', async () => {
   await waitFor(() => expect(rowTitles('Someday')).toEqual(['Todo c', 'Todo a', 'Todo b']));
 });
 
+it('a keyboard drag dropped where the row already is sends nothing and says nothing', async () => {
+  const page = await open('', { todos: [item('a'), item('b'), item('c')] });
+  const focused = () => document.activeElement;
+
+  act(() => page.query('.todo-row').focus());
+  await page.user.keyboard('{ArrowDown}');
+  await waitFor(() => expect(focused()?.textContent).toContain('Todo b'));
+  await page.user.keyboard('{ArrowLeft}');
+  await waitFor(() => expect(focused()?.getAttribute('aria-label')).toBe('Drag Todo b'));
+  await page.user.keyboard('{Enter}');
+  await waitFor(() => expect(focused()?.closest('.todo-drop-indicator')).not.toBeNull());
+
+  // A keyboard drag starts on the gap the row already fills.
+  expect(focused()?.getAttribute('aria-label')).toBe('Insert between Todo b and Todo c');
+  await page.user.keyboard('{Enter}');
+  await waitFor(() => expect(focused()?.closest('.todo-drop-indicator')).toBeNull());
+  expect(page.requests).toEqual([]);
+  expect(JSON.stringify(Object.values(toastViews.getState()))).not.toContain("Couldn't move");
+  expect(rowTitles('Someday')).toEqual(['Todo a', 'Todo b', 'Todo c']);
+});
+
+it('Focus fills the window from the details header and back, Esc closes from it, and it opens at the default size', async () => {
+  const page = await open();
+  const dialog = () => document.querySelector('.form-modal.todo-modal');
+
+  await page.click(page.query('.todo-row'));
+  await page.click(await screen.findByRole('button', { name: 'Focus todo' }));
+  expect(dialog()?.classList.contains('todo-modal-focus')).toBe(true);
+
+  const exit = screen.getByRole('button', { name: 'Exit focus todo' });
+
+  expect(exit.getAttribute('aria-pressed')).toBe('true');
+  await page.click(exit);
+  expect(dialog()?.classList.contains('todo-modal-focus')).toBe(false);
+  expect(screen.getByRole('button', { name: 'Focus todo' }).getAttribute('aria-pressed')).toBe(
+    'false',
+  );
+
+  await page.click('Focus todo');
+  // The first Esc closes the button's tooltip, as on any icon button.
+  await page.user.keyboard('{Escape}');
+  await page.user.keyboard('{Escape}');
+  await waitFor(() => expect(dialog()).toBeNull());
+  expect(page.requests).toEqual([]);
+
+  await page.click(page.query('.todo-row'));
+  await screen.findByRole('button', { name: 'Focus todo' });
+  expect(dialog()?.classList.contains('todo-modal-focus')).toBe(false);
+});
+
 it('rows show their chats live, offer to check off once they finish, and show the next run', async () => {
   const page = await open('', {
     todos: [
@@ -1143,6 +1193,21 @@ it("groups by project by name, a ticket under its ticket's project, No project l
   expect(searchOf(page)).toMatchObject({ group: 'project' });
   // Rows still drag, each placing its todo in the one order every view reads.
   expect(screen.getByRole('button', { name: 'Drag Fix the login loop' })).toBeTruthy();
+});
+
+it("with where the work stands unread, a todo's project and its ticket's still list, group and filter", async () => {
+  const page = await open('', { ...backlog, progressFails: () => true });
+
+  await screen.findByText("Couldn't read where your todos' work stands.", { exact: false });
+  await page.click(filterButton());
+  expect(await optionCount('visor')).toBe('2');
+  expect(await optionCount('site')).toBe('1');
+  await page.click(await pick('visor'));
+  await waitFor(() => expect(titles()).toEqual(['Split the bundle', 'Fix the login loop']));
+  await page.user.keyboard('{Escape}');
+  await page.click(screen.getByRole('radio', { name: 'Project' }));
+  await waitFor(() => expect(headings()).toEqual(['visor']));
+  expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']);
 });
 
 it('General and project picks are alternatives, each letting the other go', async () => {

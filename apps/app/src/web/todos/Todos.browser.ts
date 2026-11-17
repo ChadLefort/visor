@@ -168,6 +168,119 @@ for (const [width, isMobile] of [
       ).toEqual([true, true]);
     });
 
+    test('details are the Todos page wide, their notes fill them, and Focus fills a desktop window', async ({
+      page,
+      openFixture,
+    }) => {
+      // A height the notes were dragged to on a phone, where they have a handle.
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          'visor:markdown-editor:layout',
+          JSON.stringify({ state: { heights: { 'todo-notes': 150 } }, version: 1 }),
+        ),
+      );
+      await fakeBackend(page, todosBackend({ todos: [written] }).handleRequest);
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${written.id}`,
+      });
+
+      const dialog = page.locator('.item-modal');
+      const focus = dialog.getByRole('button', { name: 'Focus todo' });
+      const notes = dialog.locator('.todo-notes .markdown-editor-panel:visible');
+      const save = dialog.getByRole('button', { name: 'Save' });
+
+      await expect(dialog.getByRole('tab', { name: 'Preview' })).toBeVisible();
+
+      // A phone's details are the whole screen already, with no Focus to offer.
+      if (isMobile) {
+        expect((await dialog.boundingBox())?.width).toBeCloseTo(width, 0);
+        await expect(focus).toBeHidden();
+
+        return;
+      }
+
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
+
+      // The notes fill what the dialog leaves, in Preview and Write alike, so the body doesn't
+      // scroll and Start and Save stay in view; a height saved from a drag elsewhere doesn't pin it.
+      const fills = async (bottom: number) => {
+        const [panel, start, saved, fits] = await Promise.all([
+          notes.boundingBox(),
+          dialog.getByRole('button', { name: 'Start TEST-5394' }).boundingBox(),
+          save.boundingBox(),
+          dialog
+            .locator('.form-modal-body')
+            .evaluate((body) => body.scrollHeight <= body.clientHeight),
+        ]);
+
+        expect(fits).toBe(true);
+        expect(start && start.y + start.height <= bottom).toBe(true);
+        expect(saved && saved.y + saved.height <= bottom).toBe(true);
+
+        return panel ?? { width: 0, height: 0 };
+      };
+
+      const preview = await fills(844);
+
+      await dialog.getByRole('tab', { name: 'Write' }).click();
+      await expect(dialog.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
+
+      const write = await fills(844);
+
+      expect(write.height).toBeCloseTo(preview.height, 0);
+      await focus.focus();
+      await page.keyboard.press('Enter');
+
+      const exit = dialog.getByRole('button', { name: 'Exit focus todo' });
+
+      await expect(exit).toHaveAttribute('aria-pressed', 'true');
+      expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
+
+      // Focus grows them with the window, and a shorter window shrinks them.
+      const focused = await fills(844);
+
+      // Edge to edge inside one modest padding.
+      expect(focused.width).toBeCloseTo(width - 2 * 32, 0);
+      expect(focused.height).toBeGreaterThan(write.height);
+      await page.setViewportSize({ width, height: 700 });
+      await expect.poll(async () => (await notes.boundingBox())?.height).toBe(focused.height - 144);
+      await fills(700);
+      await page.setViewportSize({ width, height: 844 });
+      await page.keyboard.press('Enter');
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
+    });
+
+    test('the details show a long title whole, on as many lines as it takes, and Enter in it saves', async ({
+      page,
+      openFixture,
+    }) => {
+      const backend = todosBackend({ todos: [{ ...written, title: long }] });
+
+      await fakeBackend(page, backend.handleRequest);
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${written.id}`,
+      });
+
+      const title = page.locator('.item-modal').getByRole('textbox', { name: 'Todo title' });
+
+      await expect(title).toHaveValue(long);
+      expect(
+        await title.evaluate((field) => ({
+          whole: field.scrollHeight <= field.clientHeight && field.scrollWidth <= field.clientWidth,
+          lines: Math.round(field.clientHeight / parseFloat(getComputedStyle(field).lineHeight)),
+        })),
+      ).toEqual({ whole: true, lines: expect.any(Number) });
+      expect(
+        await title.evaluate(
+          (field) => field.clientHeight / parseFloat(getComputedStyle(field).lineHeight),
+        ),
+      ).toBeGreaterThan(1.5);
+      await title.fill(`${long}!`);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.item-modal')).toBeHidden();
+      expect(backend.requests[0]?.body).toMatchObject({ title: `${long}!` });
+    });
+
     test("a selected row's ring shows whole, inside the view that scrolls the page", async ({
       page,
       openFixture,
@@ -242,6 +355,76 @@ const ringOutside = (row: Locator) =>
       bottom: past(box.bottom + reach - (top + clip.clientHeight)),
     };
   });
+
+// Under the 300 letters a title holds.
+const long = Array.from({ length: 9 }, () => 'Water the companion cube').join(' and ');
+
+test("a long title stays on one line, and a row's date and Start sit in its middle once its chips wrap", async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 844 });
+  await open(page, openFixture, {
+    todos: [
+      { ...written, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
+      {
+        ...written,
+        id: 'todo-12345678-1234-4234-8234-123456789abd',
+        title: long,
+        project: '/repos/visor',
+        repeat: { kind: 'interval', every: 24, unit: 'hours' },
+        urls: ['https://example.com/chamber-notes'],
+        dueAt: '2099-07-14T10:00:00.000Z',
+        timeZone: 'UTC',
+      },
+    ],
+  });
+
+  const title = page.locator('.todo-row-title', { hasText: 'Water the companion cube' });
+
+  // Cut short, the whole title shows in the app's tooltip on hover, not a native one.
+  await expect(title).not.toHaveAttribute('title');
+  await title.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(long);
+  expect(
+    await title.evaluate((element) => ({
+      lines: Math.round(
+        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+      ),
+      cut: element.scrollWidth > element.clientWidth,
+    })),
+  ).toEqual({ lines: 1, cut: true });
+
+  const places = await page.locator('.todo-row').evaluateAll((rows) =>
+    rows.map((row) => {
+      const box = (selector: string) => {
+        const element = row.querySelector(selector);
+
+        if (!element) throw new Error(`No ${selector}.`);
+
+        return element.getBoundingClientRect();
+      };
+
+      const [card, main, end] = [
+        row.getBoundingClientRect(),
+        box('.todo-row-main'),
+        box('.todo-row-end'),
+      ];
+
+      return {
+        tall: main.height > end.height * 1.5,
+        top: Math.round(end.top - main.top),
+        // A pixel or so above the middle, for the margin that keeps a one-line row's end in place.
+        centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 2,
+      };
+    }),
+  );
+
+  expect(places).toEqual([
+    { tall: false, top: 0, centred: expect.any(Boolean) },
+    { tall: true, top: expect.any(Number), centred: true },
+  ]);
+});
 
 test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, which j and k step through', async ({
   page,
@@ -518,6 +701,38 @@ test('with Vim on, Esc in the notes closes the @ list, then leaves insert, and k
   await page.keyboard.press('Escape');
   await expect(dialog.locator('.markdown-editor[data-vim="normal"]')).toHaveCount(1);
   await expect(dialog).toBeVisible();
+});
+
+test('with Vim on, the details panes work in Focus as at the default size, and Esc closes from Focus', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: [written] });
+  await page.evaluate('window.vimMode(true)');
+  await page.locator('.todo-row').first().click();
+
+  const dialog = page.locator('.item-modal');
+  const focus = dialog.getByRole('button', { name: 'Focus todo' });
+
+  for (const name of ['Focus todo', 'Exit focus todo']) {
+    const toggle = dialog.getByRole('button', { name });
+
+    await toggle.focus();
+    await page.keyboard.press('Control+j');
+    await expect(dialog.locator('.form-modal-body :focus')).toBeAttached();
+    await page.keyboard.press('Control+k');
+    await expect(dialog.locator('.form-modal-header :focus')).toBeAttached();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+  }
+
+  await expect(focus).toBeVisible();
+  await focus.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveClass(/todo-modal-focus/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('a new pick of a ticket replaces the one linked, and its chip removes it', async ({
@@ -798,6 +1013,22 @@ const headings = (page: Page) => page.locator('.todos-list .todo-group h2 .todo-
 // An option in the filter menu: a state, a project or General.
 const option = (page: Page, name: string) =>
   page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) });
+
+test("the open search types at the sidebar search's size", async ({ page, openFixture }) => {
+  await open(page, openFixture);
+  await searchButton(page).click();
+  await expect(search(page)).toBeVisible();
+
+  const text = (selector: string) =>
+    page.locator(selector).evaluate((input) => {
+      const style = getComputedStyle(input);
+
+      return [style.fontSize, style.lineHeight];
+    });
+
+  // The sidebar isn't in this fixture; its field reads the same base rule, at --text-md.
+  expect(await text('.todo-filters .search-field input')).toEqual(['16px', '24px']);
+});
 
 test('the search and filter buttons work from the keyboard, and the list follows', async ({
   page,

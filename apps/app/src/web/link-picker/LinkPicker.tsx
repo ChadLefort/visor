@@ -9,6 +9,10 @@ import type { LinkChoice } from './useLinkSearch';
 import '@/web/runs/assets/toolbar.css';
 import './assets/link-picker.css';
 
+// As tall as the app's menus get (`.popover`), or the room the window has, whichever is less. React
+// Aria writes the room as the popover's own max-height, so a cap in CSS alone would lose to it.
+const MENU_HEIGHT = 400;
+
 // The search and what it reads load when the picker first opens, which keeps them out of the
 // first page load.
 const LinkSearch = lazy(() =>
@@ -64,6 +68,7 @@ export const LinkPicker: FC<LinkPickerProps> = ({
         title={title}
         className="run-actions-popover link-picker-popover"
         placement={placement}
+        maxHeight={MENU_HEIGHT}
         dialogClassName="picker-dialog"
       >
         <Suspense fallback={<p className="picker-note">Searching…</p>}>

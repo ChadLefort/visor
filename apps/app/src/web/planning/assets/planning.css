@@ -60,21 +60,26 @@
   flex: 1;
   min-width: 0;
 }
-.item-title input {
+.item-title textarea {
+  display: block;
   width: 100%;
   min-height: 40px;
-  padding: 0;
+  padding: 6px 0;
   border: 0;
   background: transparent;
   color: var(--text);
   font-size: var(--text-xl);
   font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+  resize: none;
+  field-sizing: content;
   outline: none;
 }
-.item-title input::placeholder {
+.item-title textarea::placeholder {
   color: var(--dim);
 }
-:root[data-tab-focus] .item-title input:focus {
+:root[data-tab-focus] .item-title textarea:focus {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }

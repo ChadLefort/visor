@@ -1,5 +1,26 @@
 .link-picker-popover {
+  display: flex;
+  flex-direction: column;
   width: min(540px, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+/* The search stays at the top, and the list scrolls under it. */
+.link-picker-popover > .picker-dialog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.link-picker-popover .picker-search {
+  flex: none;
+}
+
+.link-picker-menu {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Dashed like an empty property chip, whether it's a composer chip or a header button. */

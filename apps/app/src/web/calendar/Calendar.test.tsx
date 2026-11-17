@@ -96,7 +96,7 @@ const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) =>
     await user.click(one('.calendar-agenda-item[data-kind="event"]'));
     await waitFor(() =>
       expect(
-        document.querySelector<HTMLInputElement>('.form-modal input[name="title"]')?.value,
+        document.querySelector<HTMLTextAreaElement>('.form-modal textarea[name="title"]')?.value,
       ).toBe('Design review'),
     );
   };
@@ -220,10 +220,10 @@ it('failed event saves retain the draft and retry without starting an agent', as
   const page = await openCalendar({ failSave: true });
 
   await page.openDetails();
-  await page.fill('input[name="title"]', 'Updated review');
+  await page.fill('textarea[name="title"]', 'Updated review');
   await page.clickText('Save');
   await waitText('Fixture save conflict');
-  expect(one<HTMLInputElement>('input[name="title"]').value).toBe('Updated review');
+  expect(one<HTMLTextAreaElement>('textarea[name="title"]').value).toBe('Updated review');
   await page.clickText('Save');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
   expect(page.saved).toHaveLength(2);
@@ -248,13 +248,13 @@ it('new event groups its fields, reuses searchable chat linking, and closes once
   const page = await openCalendar();
 
   await page.clickText('New event');
-  await waitFor(() => one('input[name="title"]'));
+  await waitFor(() => one('textarea[name="title"]'));
   expect(
     [...document.querySelectorAll('.form-modal [role="group"]')].map((group) =>
       group.getAttribute('aria-label'),
     ),
   ).toEqual(['Event details', 'Linked to this event']);
-  await page.fill('input[name="title"]', 'Created review');
+  await page.fill('textarea[name="title"]', 'Created review');
   await page.link();
   await waitFor(() => one('input[placeholder="Search todos and chats"]'));
   await page.fill('input[placeholder="Search todos and chats"]', 'Project notes');
@@ -349,9 +349,9 @@ it('a due todo opens its own dialog on the calendar', async () => {
   await waitText('Summarize supplied notes');
   await page.user.click(one('.calendar-agenda-item[data-kind="todo"]'));
   await waitFor(() =>
-    expect(document.querySelector<HTMLInputElement>('.form-modal input[name="title"]')?.value).toBe(
-      'Summarize supplied notes',
-    ),
+    expect(
+      document.querySelector<HTMLTextAreaElement>('.form-modal textarea[name="title"]')?.value,
+    ).toBe('Summarize supplied notes'),
   );
   expect(location()).toStartWith('/calendar?');
   await page.clickText('Close');
@@ -482,9 +482,9 @@ it('a new event can go to one of the agent’s writable Google calendars, withou
   await waitFor(() => one('.form-modal .property-chip[aria-label="Calendar: Visor"]'));
   // A fresh draft doesn't scold; it says what's missing once something changed.
   expect(problem()).toBeUndefined();
-  await page.fill('input[name="title"]', ' ');
+  await page.fill('textarea[name="title"]', ' ');
   await waitFor(() => expect(problem()).toBe('Add a title, valid dates and valid links.'));
-  await page.fill('input[name="title"]', 'Haircut');
+  await page.fill('textarea[name="title"]', 'Haircut');
   await page.user.click(one('.form-modal .property-chip[aria-label="Calendar: Visor"]'));
   await waitFor(() => one('.reminder-choices'));
   expect(
@@ -569,7 +569,7 @@ it('an open draft survives an event refresh and saves the current revision', asy
   const page = await openCalendar({ view: 'agenda' });
 
   await page.openDetails();
-  await page.fill('.form-modal input[name="title"]', 'My edit');
+  await page.fill('.form-modal textarea[name="title"]', 'My edit');
   page.reviseEvent();
   await act(() => page.queryClient.invalidateQueries({ queryKey: CALENDAR_KEY }));
   await waitText('Changed elsewhere');

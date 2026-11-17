@@ -107,10 +107,6 @@ body:has(.settings-page),
   flex-shrink: 0;
 }
 
-.settings-search .search-field input {
-  font-size: var(--input-text);
-}
-
 .settings-search input::-webkit-search-cancel-button {
   display: none;
 }

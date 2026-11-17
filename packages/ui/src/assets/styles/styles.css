@@ -37,7 +37,9 @@
   background: none;
   min-width: 0;
   width: 100%;
-  font-size: 11px;
+  /* Every search field types at one size, the sidebar's. */
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 .search-field input::placeholder {
@@ -52,10 +54,6 @@
   height: var(--control-height);
   margin: 0;
   padding: 0 var(--space-3);
-}
-
-.search-field-inline input {
-  font-size: var(--input-text);
 }
 
 @media (max-width: 760px) {
