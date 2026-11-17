@@ -1,7 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { DEFAULT_HOME_CARDS, HOME_CARDS_MAX, type HomeCard } from '@visor/shared/home-cards';
-import { homeCardPresets, overlappingHomeCards } from '@visor/shared/home-grid';
+import {
+  DEFAULT_HOME_CARDS,
+  HOME_CARD_KINDS,
+  HOME_CARDS_MAX,
+  HOME_GRID,
+  HOME_WEATHER_SHOWS,
+  type HomeCard,
+} from '@visor/shared/home-cards';
+import { findSpot, homeCardPresets, overlappingHomeCards } from '@visor/shared/home-grid';
 
 import {
   addCard,
@@ -167,4 +174,92 @@ test('a second server card starts on a system no server card shows yet', () => {
       systems,
     ),
   ).toBeUndefined();
+});
+
+// A seeded random number from 0 up to 1, so a failing layout comes back the same every run.
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+
+  let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+
+  value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+
+  return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+};
+
+const KINDS = HOME_CARD_KINDS;
+
+// A valid saved layout: up to 24 cards that don't overlap, each with its own fields kept, some
+// with a box and some packed, as Home saved them before the grid.
+const layout = (random: () => number): PlacedCard[] => {
+  const cards: HomeCard[] = [];
+  const count = Math.floor(random() * (HOME_CARDS_MAX + 1));
+
+  for (let index = 0; index < count; index++) {
+    const kind = KINDS[Math.floor(random() * KINDS.length)] ?? 'clock';
+
+    const card: HomeCard = {
+      id: `card-${index}`,
+      kind,
+      note: `kept ${index}`,
+      ...(kind === 'server' ? { system: `system${index}` } : {}),
+      ...(kind === 'weather' ? { shows: HOME_WEATHER_SHOWS[index % 3] ?? 'now' } : {}),
+    };
+
+    if (random() < 0.3) {
+      cards.push(card);
+      continue;
+    }
+
+    const size = { w: 1 + Math.floor(random() * 12), h: 1 + Math.floor(random() * 12) };
+    const spot = findSpot(placedCards(cards), size);
+
+    cards.push({ ...card, ...spot, ...size });
+  }
+
+  return placedCards(cards);
+};
+
+// Every rule a saved layout keeps.
+const expectValid = (next: readonly PlacedCard[], from: readonly HomeCard[]) => {
+  expect(next.length).toBeLessThanOrEqual(HOME_CARDS_MAX);
+  expect(new Set(next.map((card) => card.id)).size).toBe(next.length);
+  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(readsInOrder(next)).toBe(true);
+
+  for (const card of next) {
+    expect([card.x, card.y, card.w, card.h].every(Number.isInteger)).toBe(true);
+    expect(card.x + card.w).toBeLessThanOrEqual(HOME_GRID.columns);
+    expect(card.y + card.h).toBeLessThanOrEqual(HOME_GRID.rows);
+    expect(Math.min(card.x, card.y, card.w - 1, card.h - 1)).toBeGreaterThanOrEqual(0);
+
+    const was = from.find((item) => item.id === card.id);
+
+    // The fields an edit doesn't touch: one a newer build added, a server's and a weather card's.
+    for (const field of ['note', 'system', 'shows'] as const)
+      if (was?.[field] !== undefined) expect(card[field]).toBe(was[field]);
+  }
+};
+
+test('every edit of many generated layouts keeps a valid layout', () => {
+  const random = seeded(20_261_117);
+
+  for (let run = 0; run < 300; run++) {
+    const cards = layout(random);
+    const pick = cards[Math.floor(random() * cards.length)];
+    const cell = { x: Math.floor(random() * 14) - 1, y: Math.floor(random() * 30) - 1 };
+    const kind = KINDS[Math.floor(random() * KINDS.length)] ?? 'clock';
+
+    expectValid(cards, cards);
+    expectValid(addCard(cards, { kind })?.cards ?? cards, cards);
+    expectValid(addCard(cards, { kind }, cell)?.cards ?? cards, cards);
+
+    if (!pick) continue;
+
+    const box = { ...cell, w: 1 + Math.floor(random() * 14), h: Math.floor(random() * 14) };
+
+    expectValid(withBox(cards, { ...pick, ...box }), cards);
+    expectValid(reorderCard(cards, pick.id, Math.floor(random() * cards.length)), cards);
+    expectValid(restoreCard(removeCard(cards, pick.id), pick) ?? cards, cards);
+  }
 });

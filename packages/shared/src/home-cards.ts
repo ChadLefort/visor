@@ -95,8 +95,6 @@ export const DEFAULT_HOME_CARDS: HomeCard[] = [
   { id: 'todos', kind: 'todos' },
 ];
 
-export const homeCardWidth = (card: StoredHomeCard): HomeCardWidth => card.width ?? 1;
-
 /**
  * The cards of a stored or sent list, each id once, so a card from a newer build or a
  * broken one doesn't cost the rest.

@@ -53,6 +53,7 @@ type CardProps = {
   edit: Edit;
   onPick: () => void;
   onRemove: () => void;
+  onRest: () => void;
   dashboard: Dashboard;
   sources: HomeSources;
 };
@@ -71,7 +72,7 @@ const cardLabel = ({ card, name, hidden }: Pick<CardProps, 'card' | 'name' | 'hi
 // A card as Home draws it at its size, inert, so a press picks it rather than opening what it lists.
 // The button lies over the card rather than around it, since the cards hold buttons of their own.
 const PreviewCard: FC<CardProps> = (props) => {
-  const { card, picked, dragging, hidden, edit, onPick, onRemove } = props;
+  const { card, picked, dragging, hidden, edit, onPick, onRemove, onRest } = props;
   const editProps = useGridCard(card, edit, { onPick, onRemove });
   const { focusProps, isFocusVisible } = useFocusRing();
   const { pressProps } = usePress({ onPress: onPick });
@@ -95,6 +96,7 @@ const PreviewCard: FC<CardProps> = (props) => {
       <button
         {...mergeProps(focusProps, pressProps, {
           onFocus: onPick,
+          onBlur: onRest,
           onPointerDown: editProps.onPointerDown,
           onKeyDown: editProps.onKeyDown,
         })}
@@ -126,6 +128,8 @@ type GridPreviewProps = {
   onPick: (id: string | undefined) => void;
   /** A card moved or resized, once let go or stepped by a key. */
   onChange: (card: PlacedCard) => void;
+  /** Focus left a card, so what it was moved to saves now. */
+  onRest: () => void;
   onRemove: (id: string) => void;
   /** A kind from the library dropped on a cell. */
   onDrop: (kind: string, cell: { x: number; y: number }) => void;
@@ -138,7 +142,7 @@ type GridPreviewProps = {
  * what shows while dragging is what's saved, and no two cards ever overlap.
  */
 const Grid: FC<GridPreviewProps> = (props) => {
-  const { cards, picked, name, hiddenBy, onPick, onRemove } = props;
+  const { cards, picked, name, hiddenBy, onPick, onRemove, onRest } = props;
   const sources = useHomeSources(props.dashboard);
   const { grid, dragged, handlers, dropProps, isDropTarget } = useHomeGridEdit(props);
   // The room there is, which Home's grid is scaled down to.
@@ -184,6 +188,7 @@ const Grid: FC<GridPreviewProps> = (props) => {
             edit={handlers}
             onPick={() => onPick(card.id)}
             onRemove={() => onRemove(card.id)}
+            onRest={onRest}
             dashboard={props.dashboard}
             sources={sources}
           />

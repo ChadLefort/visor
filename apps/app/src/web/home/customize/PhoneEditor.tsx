@@ -96,7 +96,10 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
         aria-label="Cards on Home"
         items={rows.map((row) => ({ id: row.card.id, ...row }))}
         dragAndDropHooks={dragAndDropHooks}
-        onAction={(key) => setOpen(String(key))}
+        // A row turned off has no settings to open.
+        onAction={(key) => {
+          if (editor.cards.some((card) => card.id === key)) setOpen(String(key));
+        }}
       >
         {(row) => (
           <GridListItem

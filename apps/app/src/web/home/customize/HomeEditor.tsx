@@ -1,58 +1,68 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { HomeCard } from '@visor/shared/home-cards';
-import type { FC } from 'react';
+import { type FC, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
 import { useDashboard } from '@/web/data/dashboard';
 import { hiddenBy, useHomeCards } from '@/web/home/home-layout';
-import { useFrameWidth } from '@/web/settings/useFrameWidth';
 import { useViewsOff } from '@/web/views/useViews';
 
 import { useCardSources } from './card-sources';
 import { type CardChanges } from './CardSettings';
 import { CustomizeHomeSearchSchema } from './customize-search';
 import { DesktopEditor } from './DesktopEditor';
-import {
-  isDefault,
-  type PlacedCard,
-  placedCards,
-  showCard,
-  showSystem,
-  sizeCard,
-} from './home-edit';
-import { useKeepFocus } from './keep-focus';
+import { isDefault, type PlacedCard, showCard, showSystem, sizeCard } from './home-edit';
 import { PhoneEditor } from './PhoneEditor';
 import { TopBar } from './TopBar';
 import { cardName, useHomeEdits } from './use-home-edits';
 
-/** Narrower than this, the grid can't be shown at a size to work on, so the phone's list shows. */
-const PHONE_BELOW = 720;
+/**
+ * Narrower than this, the grid can't be shown at a size to work on, so the phone's list shows. The
+ * page fills the window, so the window's width is the page's: read before the first render, so a
+ * phone never loads the grid's code, and from the width alone, not the kind of device.
+ */
+const PHONE_WIDTH = '(max-width: 719px)';
 
-// The picked card, kept in the address so a reload keeps it; one Home no longer has is none.
-const usePicked = (cards: readonly HomeCard[]) => {
+const subscribeWidth = (listener: () => void) => {
+  const query = window.matchMedia(PHONE_WIDTH);
+
+  query.addEventListener('change', listener);
+
+  return () => query.removeEventListener('change', listener);
+};
+
+const usePhoneWidth = () =>
+  useSyncExternalStore(
+    subscribeWidth,
+    () => window.matchMedia(PHONE_WIDTH).matches,
+    () => false,
+  );
+
+// The picked card's id, kept in the address so a reload keeps it.
+const usePicked = () => {
   // Loose, since the Settings fixture mounts the page at the same path outside the app's routes.
   const search = z.parse(CustomizeHomeSearchSchema, useSearch({ strict: false }));
   const navigate = useNavigate({ from: '/settings/home' });
-  const picked = cards.find((card) => card.id === search.card)?.id;
 
   const pick = (card: string | undefined) => {
     if (card !== search.card)
       void navigate({ search: (previous) => ({ ...previous, card }), replace: true });
   };
 
-  return { picked, pick };
+  return { wanted: search.card, pick };
 };
 
 /** Everything the desktop and phone editors share: the cards, what they read and each change. */
 const useEditor = () => {
-  const cards = useHomeCards();
-  const placed = placedCards(cards);
+  const saved = useHomeCards();
   const off = useViewsOff();
   const dashboard = useDashboard().data;
-  const sources = useCardSources(dashboard, cards);
-  const { picked, pick } = usePicked(placed);
-  const keep = useKeepFocus(placed.map((card) => card.id).join('\n'));
-  const edits = useHomeEdits(cards, { pick, keep, newCard: sources.newCard });
+  const sources = useCardSources(dashboard, saved);
+  const { wanted, pick: setPicked } = usePicked();
+  const edits = useHomeEdits(saved, { pick: setPicked, newCard: sources.newCard });
+  const { cards } = edits;
+  // One Home no longer has is none.
+  const picked = cards.find((card) => card.id === wanted)?.id;
 
   const changesTo = (card: PlacedCard): CardChanges => ({
     size: (preset) => edits.save(sizeCard(cards, card.id, preset)),
@@ -61,9 +71,16 @@ const useEditor = () => {
     remove: () => edits.remove(card.id),
   });
 
+  // Picking another card saves what the keys left on the last one.
+  const pick = (id: string | undefined) => {
+    if (id !== picked) edits.flush();
+
+    setPicked(id);
+  };
+
   return {
-    cards: placed,
-    isDefault: isDefault(cards),
+    cards,
+    isDefault: isDefault(saved),
     picked,
     pick,
     edits,
@@ -83,12 +100,10 @@ export type Editor = ReturnType<typeof useEditor>;
  */
 export const HomeEditor: FC = () => {
   const editor = useEditor();
-  const [width, measure] = useFrameWidth();
-  // From the page's width, not the device; unmeasured, as without layout, the grid.
-  const phone = width > 0 && width < PHONE_BELOW;
+  const phone = usePhoneWidth();
 
   return (
-    <div ref={measure} className="se-page hb-page">
+    <div className="se-page hb-page">
       <TopBar {...(editor.isDefault ? {} : { onReset: editor.edits.reset })} />
       {phone ? <PhoneEditor editor={editor} /> : <DesktopEditor editor={editor} />}
     </div>

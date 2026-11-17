@@ -223,15 +223,64 @@ test.describe('at 1280', () => {
     });
 
     await expect(clock).toBeFocused();
-    // Each key steps the card from where the last one left it, so each waits for that to show.
+
+    // Keys pressed without a pause each step from the last, and save together once they rest.
     await page.keyboard.press('ArrowRight');
-    await expect.poll(() => boxes(settings)).toEqual(['clock 1,0 5x3']);
     await page.keyboard.press('ArrowDown');
-    await expect.poll(() => boxes(settings)).toEqual(['clock 1,1 5x3']);
     await page.keyboard.press('Shift+ArrowRight');
+    await expect(
+      grid.getByRole('button', { name: /^Clock, 6 wide and 3 tall at column 2, row 2/ }),
+    ).toBeFocused();
     await expect.poll(() => boxes(settings)).toEqual(['clock 1,1 6x3']);
+    expect(settings.saves).toHaveLength(2);
+
     await page.keyboard.press('Delete');
     await expect.poll(() => lastCards(settings)).toEqual([]);
+  });
+
+  test('a held arrow moves the card on every repeat and saves once', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+
+    await card(grid, 'To-dos').focus();
+
+    // A key held down repeats its keydown.
+    for (let repeat = 0; repeat < 6; repeat++) await page.keyboard.down('ArrowRight');
+
+    await page.keyboard.up('ArrowRight');
+    await expect(card(grid, 'To-dos')).toHaveAccessibleName(/at column 7, row 7/);
+    await expect
+      .poll(() => boxes(settings)?.find((box) => box.startsWith('todos')))
+      .toBe('todos 6,6 4x6');
+    expect(settings.saves).toHaveLength(1);
+  });
+
+  test('a key move that changes the reading order keeps focus on the card', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+    const needs = card(grid, 'Needs you');
+
+    // Needs you moves below the weather and the server, so it comes after them in reading order.
+    await needs.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(needs).toHaveAccessibleName(/at column 1, row 2/);
+    await expect(needs).toBeFocused();
+
+    // Focus didn't fall to the page, so the next key still moves it.
+    await page.keyboard.press('ArrowDown');
+    await expect(needs).toHaveAccessibleName(/at column 1, row 3/);
+    await expect(needs).toBeFocused();
+
+    // Leaving the card saves at once.
+    await card(grid, 'Weather').focus();
+    await expect
+      .poll(() => lastCards(settings)?.map((item) => item.id))
+      .toEqual(['weather', 'server', 'needs', 'todos']);
+    expect(settings.saves).toHaveLength(1);
   });
 
   test('a kind whose data is not set up says what it needs, and a hidden card says why', async ({
@@ -338,9 +387,12 @@ test.describe('at 390', () => {
       .toEqual(['needs', 'server', 'todos']);
     await expect(weather).not.toBeChecked();
 
+    // A row turned off has no settings to open, so turning it back on opens none.
+    await rows(page).filter({ hasText: 'Weather' }).locator('.hb-row-name').click();
     await toggle.click();
     await expect.poll(() => lastCards(settings)).toEqual(CARDS);
     await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'To-dos']);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test("a row opens its card's settings", async ({ page, openFixture }) => {

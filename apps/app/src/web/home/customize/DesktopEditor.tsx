@@ -59,7 +59,8 @@ export const DesktopEditor: FC<{ editor: Editor }> = ({ editor }) => {
               hiddenBy={editor.hiddenBy}
               dashboard={dashboard}
               onPick={editor.pick}
-              onChange={(card) => edits.save(withBox(cards, card))}
+              onChange={(card) => edits.step(card.id, withBox(cards, card))}
+              onRest={edits.flush}
               onRemove={edits.remove}
               onDrop={edits.drop}
             />

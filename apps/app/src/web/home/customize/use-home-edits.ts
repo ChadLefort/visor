@@ -1,5 +1,6 @@
 import { type HomeCard, type HomeCardKind, HomeCardKindSchema } from '@visor/shared/home-cards';
 import { toast } from '@visor/ui/toast';
+import { useEffect, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
 import { HOME_CARD_INFO } from '@/web/home/home-card-kinds';
@@ -16,6 +17,7 @@ import {
   restoreCard,
   sameCards,
 } from './home-edit';
+import { useKeepFocus } from './keep-focus';
 
 /** A card's name in a sentence: its kind's title, as the library names it. */
 const cardTitle = (card: Pick<HomeCard, 'kind'>) => HOME_CARD_INFO[card.kind].title;
@@ -35,47 +37,125 @@ export const cardName = (card: HomeCard, systems: readonly { id: string; name: s
   return system ? `Server, ${system}` : 'Server';
 };
 
+const FULL = 'Home holds 24 cards. Remove one to add another.';
+
+/** How long the keys rest before their steps save, so a held arrow saves once. */
+const KEY_SAVE_MS = 600;
+
+/**
+ * The cards as edited here, ahead of the saved ones until those catch up, so each edit starts from
+ * the one before it however soon it comes. A save shows only a moment later, and a key pressed in
+ * that moment would otherwise start from the cards before it.
+ */
+const useAheadCards = (cards: readonly HomeCard[]) => {
+  const saved = placedCards(cards);
+  const [ahead, setAhead] = useState<PlacedCard[]>();
+
+  // Once the saved cards are these, they lead again.
+  if (ahead && sameCards(ahead, saved)) setAhead(undefined);
+
+  return { saved, shown: ahead ?? saved, setAhead };
+};
+
+// Arrow key steps: shown at once, saved together once the keys rest, or at once on `flush`.
+const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; cards: PlacedCard[] }>(undefined);
+
+  const flush = () => {
+    const batch = waiting.current;
+
+    waiting.current = undefined;
+
+    if (!batch) return;
+
+    clearTimeout(batch.timer);
+    save(batch.cards);
+  };
+
+  const later = (next: PlacedCard[]) => {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+
+    waiting.current = { cards: next, timer: setTimeout(flush, KEY_SAVE_MS) };
+  };
+
+  const saveRef = useRef(save);
+
+  useEffect(() => {
+    saveRef.current = save;
+  });
+
+  // Leaving the page saves what the keys left.
+  useEffect(
+    () => () => {
+      const batch = waiting.current;
+
+      if (batch) {
+        clearTimeout(batch.timer);
+        saveRef.current(batch.cards);
+      }
+    },
+    [],
+  );
+
+  // A save of its own carries the steps too, so they're dropped here.
+  const cancel = () => {
+    clearTimeout(waiting.current?.timer);
+    waiting.current = undefined;
+  };
+
+  return { flush, later, cancel };
+};
+
 type EditOptions = {
   pick: (id: string | undefined) => void;
-  /** Where focus goes once a change shows: the card by its id, or the one at an index. */
-  keep: (focus: { id: string } | { index: number }) => void;
   /** A new card of a kind, with the system a server card starts on. */
   newCard: (kind: HomeCardKind) => NewCard;
 };
 
 /**
- * Each change to Home's cards, saved at once through Settings' changes and only when it changes
- * something, so an untouched Home keeps following the default. Every save is the whole layout,
- * boxed and in reading order. Removing, reordering and Reset offer Undo, which puts back the cards
- * as they were, or the default Home followed.
+ * Each change to Home's cards, saved through Settings' changes and only when it changes something,
+ * so an untouched Home keeps following the default. Every save is the whole layout, boxed and in
+ * reading order. Arrow keys save once they rest. Removing, reordering and Reset offer Undo, which
+ * puts back the cards as they were, or the default Home followed.
  */
-export const useHomeEdits = (cards: readonly HomeCard[], { pick, keep, newCard }: EditOptions) => {
+export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: EditOptions) => {
   const changes = useSettingChanges();
+  const { saved, shown, setAhead } = useAheadCards(cards);
+  const keep = useKeepFocus(shown.map((card) => card.id).join('\n'));
   const before = isDefault(cards) ? undefined : [...cards];
 
-  const save = (next: readonly HomeCard[], failed = "save Home's cards") => {
-    if (sameCards(next, placedCards(cards))) return false;
+  const send = (next: readonly HomeCard[], failed = "save Home's cards") => {
+    if (!sameCards(next, saved)) changes.set('homeCards', [...next], failed);
+  };
 
-    changes.set('homeCards', [...next], failed);
+  const batch = useBatchedSave(send);
+
+  const save = (next: PlacedCard[], failed?: string) => {
+    if (sameCards(next, shown)) return false;
+
+    batch.cancel();
+    setAhead(next);
+    send(next, failed);
 
     return true;
   };
 
-  const undoable = (next: readonly HomeCard[], text: string) => {
-    if (save(next))
-      toast.show(text, {
-        action: {
-          label: 'Undo',
-          onPress: () => changes.set('homeCards', before, "put Home's cards back"),
-        },
-      });
+  const undoable = (next: PlacedCard[], text: string) => {
+    if (!save(next)) return;
+
+    toast.show(text, {
+      action: {
+        label: 'Undo',
+        onPress: () => changes.set('homeCards', before, "put Home's cards back"),
+      },
+    });
   };
 
   // A card of a kind from the library, at a cell it was dropped on or the first free spot.
   const add = (kind: HomeCardKind, cell?: { x: number; y: number }) => {
-    const added = addCard(cards, newCard(kind), cell);
+    const added = addCard(shown, newCard(kind), cell);
 
-    if (!added) return void toast.info('Home holds 24 cards. Remove one to add another.');
+    if (!added) return void toast.info(FULL);
 
     keep({ id: added.card.id });
     save(added.cards, `add ${cardTitle(added.card)}`);
@@ -83,8 +163,20 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, keep, newCard }
   };
 
   return {
+    /** The cards as they stand here, boxed and in reading order. */
+    cards: shown,
     save,
     add,
+    /** A card moved or resized by a key: shown at once, saved once the keys rest. */
+    step: (id: string, next: PlacedCard[]) => {
+      if (sameCards(next, shown)) return;
+
+      keep({ id });
+      setAhead(next);
+      batch.later(next);
+    },
+    /** Saves what the keys left now, as when focus or the pick moves on. */
+    flush: batch.flush,
     /** A card's kind as a drag from the library carries it, dropped on a cell. */
     drop: (text: string, cell: { x: number; y: number }) => {
       const kind = z.safeParse(HomeCardKindSchema, text);
@@ -92,26 +184,29 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, keep, newCard }
       if (kind.success) add(kind.data, cell);
     },
     remove: (id: string) => {
-      const index = placedCards(cards).findIndex((card) => card.id === id);
-      const card = cards.find((item) => item.id === id);
+      const card = shown.find((item) => item.id === id);
 
-      keep({ index });
+      keep({ index: shown.findIndex((item) => item.id === id) });
       pick(undefined);
 
-      if (card) undoable(removeCard(cards, id), `Removed ${cardTitle(card)} from Home.`);
+      if (card) undoable(removeCard(shown, id), `Removed ${cardTitle(card)} from Home.`);
     },
+    /** A card turned back on, or a word that Home is full. */
     restore: (card: PlacedCard) => {
-      const next = restoreCard(cards, card);
+      const next = restoreCard(shown, card);
 
-      if (next) save(next, `put ${cardTitle(card)} back`);
+      if (!next) return void toast.info(FULL);
+
+      save(next, `put ${cardTitle(card)} back`);
     },
     reorder: (id: string, index: number) => {
-      const card = cards.find((item) => item.id === id);
+      const card = shown.find((item) => item.id === id);
 
-      if (card) undoable(reorderCard(cards, id, index), `Moved ${cardTitle(card)}.`);
+      if (card) undoable(reorderCard(shown, id, index), `Moved ${cardTitle(card)}.`);
     },
     reset: () => {
       pick(undefined);
+      batch.cancel();
 
       if (!before) return;
 
