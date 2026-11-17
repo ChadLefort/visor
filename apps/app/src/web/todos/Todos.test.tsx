@@ -1078,34 +1078,48 @@ const headings = () =>
     (heading) => heading.textContent,
   );
 
-const chip = (name: RegExp) => screen.getByRole('button', { name });
-
-// One state at a time, so the state chips are radios.
-const stateChip = (name: RegExp) => screen.getByRole('radio', { name });
-
-// A project in the Projects menu, which picks several with the menu left open.
+// The menu's options: the states, the projects and General, picked with the menu left open.
 const pick = async (name: string) => {
   const found = (await screen.findAllByRole('menuitemcheckbox')).find(
     (option) => option.querySelector('[slot=label]')?.textContent === name,
   );
 
-  if (!found) throw new Error(`No project reads ${name}.`);
+  if (!found) throw new Error(`No filter reads ${name}.`);
 
   return found;
 };
 
+const optionCount = async (name: string) =>
+  (await pick(name)).querySelector('.filter-chip-count')?.textContent;
+
+const filterButton = () => screen.getByRole('button', { name: /^Filter todos/ });
+
+// The search opens from its button, as the sidebar's does.
+const openSearch = async (page: Awaited<ReturnType<typeof open>>) => {
+  await page.click(screen.getByRole('button', { name: 'Search todos' }));
+
+  return screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
+};
+
 const searchOf = (page: Awaited<ReturnType<typeof open>>) => page.router.state.location.search;
 
-it('state chips count each state, narrow to one, and say how many open todos they hide', async () => {
+it('the filter menu counts each state, narrows to one, and says how many open todos it hides', async () => {
   const page = await open('', backlog);
 
-  await waitFor(() => expect(stateChip(/^Finished/).textContent).toBe('Finished1'));
-  expect(stateChip(/^All/).textContent).toBe('All5');
-  expect(stateChip(/^Not started/).textContent).toBe('Not started2');
-  await page.click(stateChip(/^Needs you/));
+  await waitFor(() => expect(titles()).toHaveLength(5));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Finished')).toBe('1'));
+  expect(await optionCount('Not started')).toBe('2');
+  await page.click(await pick('In progress'));
+  await page.click(await pick('Needs you'));
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
-  expect(stateChip(/^Needs you/).getAttribute('aria-checked')).toBe('true');
+  expect((await pick('Needs you')).getAttribute('aria-checked')).toBe('true');
+  expect((await pick('In progress')).getAttribute('aria-checked')).toBe('false');
   expect(searchOf(page)).toMatchObject({ state: 'needs-you' });
+  await page.user.keyboard('{Escape}');
+  // The button says a filter is on without opening the menu.
+  expect(filterButton().getAttribute('aria-label')).toBe('Filter todos: Needs you');
+  expect(filterButton().textContent).toBe('1');
   expect(page.query('.todos-hidden').textContent).toBe('4 open todos hidden by filters.Clear');
   await page.click(within(page.query('.todos-hidden')).getByRole('button', { name: 'Clear' }));
   await waitFor(() => expect(titles()).toHaveLength(5));
@@ -1114,10 +1128,12 @@ it('state chips count each state, narrow to one, and say how many open todos the
 });
 
 it('offers Finished only once an open todo has finished work', async () => {
-  await open('', { ...backlog, work: {} });
+  const page = await open('', { ...backlog, work: {} });
 
-  await waitFor(() => expect(stateChip(/^Not started/).textContent).toBe('Not started5'));
-  expect(screen.queryByRole('radio', { name: /^Finished/ })).toBeNull();
+  await waitFor(() => expect(titles()).toHaveLength(5));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Not started')).toBe('5'));
+  await expect(pick('Finished')).rejects.toThrow();
 });
 
 it("groups by project by name, a ticket under its ticket's project, No project last", async () => {
@@ -1135,24 +1151,24 @@ it("groups by project by name, a ticket under its ticket's project, No project l
 it('General and project picks are alternatives, each letting the other go', async () => {
   const page = await open('', backlog);
 
-  await page.click(chip(/^Projects/));
+  await page.click(filterButton());
   await page.click(await pick('visor'));
   await page.click(await pick('site'));
   await waitFor(() =>
     expect(titles()).toEqual(['Split the bundle', 'Write the launch post', 'Fix the login loop']),
   );
-  await page.user.keyboard('{Escape}');
   expect(searchOf(page)).toMatchObject({ projects: [SITE, '/repos/visor'] });
-  await page.click(chip(/^General/));
+  await page.click(await pick('General'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
   expect(searchOf(page).projects).toBeUndefined();
   expect(searchOf(page)).toMatchObject({ show: 'general' });
-  expect(chip(/^Projects/).textContent).toBe('Projects');
+  expect((await pick('visor')).getAttribute('aria-checked')).toBe('false');
+  expect((await pick('General')).getAttribute('aria-checked')).toBe('true');
 });
 
 it('search matches the title, notes and a ticket key as it is typed, with no request', async () => {
   const page = await open('', backlog);
-  const search = screen.getByRole('searchbox', { name: 'Search todos' });
+  const search = await openSearch(page);
 
   await page.user.type(search, 'FERN');
   await waitFor(() => expect(titles()).toEqual(['Water the plants']));
@@ -1176,7 +1192,7 @@ it('says when filters leave nothing, and Clear resets the filters but not the gr
   );
   await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
   expect(searchOf(page)).toEqual({ group: 'project' });
-  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search todos' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Search todos' }));
 });
 
 it('a linked view opens as the address says, and the last one comes back without the open todo', async () => {
@@ -1213,12 +1229,13 @@ it('Completed follows the search and project picks, without a count it cannot kn
 
   const toggle = () => page.query('[aria-controls="todos-completed"]');
 
-  await page.user.type(screen.getByRole('searchbox', { name: 'Search todos' }), 'water');
+  await page.user.type(await openSearch(page), 'water');
   await waitFor(() => expect(toggle().textContent).toBe('Completed'));
   await page.click(toggle());
   await waitFor(() => expect(rowTitles('Completed')).toEqual(['Water the lawn']));
   // The state filter leaves them, since only open todos have a state.
-  await page.click(stateChip(/^Not started/));
+  await page.click(filterButton());
+  await page.click(await pick('Not started'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Water the lawn']));
 });
 
@@ -1285,10 +1302,11 @@ it('a progress answer that moves a row out of the state filter leaves it until t
   work[item('a').id] = { state: 'needs-you', key: 'chat-1' };
   work[item('d').id] = { state: 'in-progress', key: 'chat-5' };
   await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
-  await waitFor(() => expect(stateChip(/^Needs you/).textContent).toBe('Needs you2'));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Needs you')).toBe('2'));
   expect(titles()).toEqual(['Split the bundle']);
-  await page.click(stateChip(/^All/));
-  await page.click(stateChip(/^In progress/));
+  await page.click(await pick('In progress'));
+  await page.click(await pick('In progress'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants']));
 });
 
@@ -1564,7 +1582,7 @@ it('the search follows Back to an older search typed here', async () => {
   const page = await open('', backlog);
   const search = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
 
-  await page.user.type(search(), 'fern');
+  await page.user.type(await openSearch(page), 'fern');
   await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'fern' }));
   await act(() => page.router.navigate({ to: '/todos', search: { q: 'login' } }));
   await waitFor(() => expect(search().value).toBe('login'));

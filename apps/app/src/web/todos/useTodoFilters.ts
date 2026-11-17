@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { TodoFilters, WorkState } from './todo-filters';
 import type { TodosSearch } from './todos-search';
 
-/** The search field's id, where focus goes once Clear has gone. */
+/** The search field's id, where focus goes once Clear has gone, or its button while it's folded. */
 export const TODO_SEARCH = 'todos-search';
 
 const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
@@ -76,11 +76,14 @@ export const useTodoFilters = () => {
     setGeneral: (on: boolean) => change({ show: on ? 'general' : undefined, projects: undefined }),
     search: typed.change,
     // Both clear the search, so whichever lands last leaves it clear. Clear itself goes away, so
-    // focus goes to the search.
+    // focus goes to the search, or the button that opens it.
     clear: () => {
       typed.change('');
       change(CLEARED);
-      document.getElementById(TODO_SEARCH)?.focus();
+      (
+        document.getElementById(TODO_SEARCH) ??
+        document.querySelector<HTMLElement>('.todo-filters .conversation-search-trigger')
+      )?.focus();
     },
   };
 };

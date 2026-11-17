@@ -377,13 +377,13 @@ export const TodosPage: FC = () => {
           ticketIn={(title) => typedTicketKey(title, ticketProjects)}
         />
         <GroupBy controls={page.controls} />
+        {!(page.loaded ? page.empty : wasEmpty) && (
+          <TodoFilterBar
+            controls={page.controls}
+            counts={page.loaded ? page.view.counts : undefined}
+          />
+        )}
       </header>
-      {!(page.loaded ? page.empty : wasEmpty) && (
-        <TodoFilterBar
-          controls={page.controls}
-          counts={page.loaded ? page.view.counts : undefined}
-        />
-      )}
       {page.loaded ? (
         <div
           className="todos-list"
