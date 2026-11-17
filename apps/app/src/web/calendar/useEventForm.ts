@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import type { CalendarEvent, Reminder } from '@visor/shared/calendar';
-import { draftForm, draftProblem } from '@visor/ui/form';
+import { draftForm, draftProblem, useDraftStatus } from '@visor/ui/form';
 import { useState } from 'react';
 
 import { eventDraft, eventInput, googleInput } from './event-draft';
@@ -49,8 +49,7 @@ export const useEventForm = ({
     },
   });
 
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const canSave = useSelector(form.store, (state) => state.canSubmit);
+  const { pending, canSave } = useDraftStatus(form);
 
   const problem = useSelector(form.store, (state) =>
     draftProblem(

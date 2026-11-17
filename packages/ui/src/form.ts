@@ -1,3 +1,4 @@
+import { useSelector } from '@tanstack/react-form';
 import type { FormEvent } from 'react';
 
 export type DraftForm = { state: { canSubmit: boolean }; handleSubmit: () => Promise<void> };
@@ -33,6 +34,18 @@ export const draftProblem = (
   state: { isDirty: boolean; submissionAttempts: number },
   problem: string | undefined,
 ) => (state.isDirty || state.submissionAttempts > 0 ? problem : undefined);
+
+type DraftStatusSource = Parameters<
+  typeof useSelector<{ isSubmitting: boolean; canSubmit: boolean }>
+>[0];
+
+/** Whether the draft is saving, and whether Save can take it now. */
+export const useDraftStatus = (form: { store: DraftStatusSource }) => {
+  const pending = useSelector(form.store, (state) => state.isSubmitting);
+  const canSave = useSelector(form.store, (state) => state.canSubmit);
+
+  return { pending, canSave };
+};
 
 type ResettableForm<T> = {
   reset: (values?: T) => void;

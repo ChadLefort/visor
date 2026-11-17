@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import type { Todo } from '@visor/shared/todo-list';
-import { draftForm, draftProblem } from '@visor/ui/form';
+import { draftForm, draftProblem, useDraftStatus } from '@visor/ui/form';
 import { useState } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
@@ -40,8 +40,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     },
   });
 
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const canSave = useSelector(form.store, (state) => state.canSubmit);
+  const { pending, canSave } = useDraftStatus(form);
 
   const problem = useSelector(form.store, (state) =>
     draftProblem(state, todoDraftProblem(state.values)),
