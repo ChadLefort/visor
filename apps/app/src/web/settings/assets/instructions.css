@@ -184,6 +184,28 @@ a.instructions-row:hover {
   color: var(--danger);
 }
 
+/* Beside the nav the card fills the page down to its bottom gutter, and the open file's editor
+   takes what its card leaves, scrolling inside rather than growing with the text, down to the
+   editor's own minimum on a short window, where the page scrolls instead. A height the owner
+   dragged still wins. */
+@media (min-width: 761px) {
+  .settings-outlet:not([hidden]):has(> [data-section='instructions']) {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+  }
+
+  [data-section='instructions'],
+  [data-section='instructions'] > .settings-page-body,
+  .instructions-panes {
+    flex-grow: 1;
+  }
+
+  .instructions-editor .markdown-editor-panel {
+    flex-basis: 0px;
+  }
+}
+
 @media (max-width: 760px) {
   .instructions-panes {
     grid-template-columns: minmax(0, 1fr);

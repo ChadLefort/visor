@@ -437,3 +437,95 @@ test("the list reads at Memory's sizes: headings, names and where each file is",
     }),
   );
 });
+
+// How far the card stops above the page's bottom gutter, how far the open file's editor stops
+// above what comes next (its actions, or a definition's check over them), and whether the page or
+// the editor's text scrolls.
+const fill = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('.settings-main');
+    const card = document.querySelector('.instructions-panes');
+
+    const next = document.querySelector(
+      '.instructions-editor > .markdown-editor',
+    )?.nextElementSibling;
+
+    const panel = [
+      ...document.querySelectorAll('.instructions-editor .markdown-editor-panel'),
+    ].find((each) => each.getBoundingClientRect().height > 0);
+
+    const scroller = panel?.querySelector('.cm-scroller') ?? panel;
+
+    if (!main || !card || !next || !panel || !scroller) throw new Error('The files are missing.');
+
+    const bottom =
+      main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+
+    return {
+      card: Math.round(bottom - card.getBoundingClientRect().bottom),
+      editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
+      height: Math.round(panel.getBoundingClientRect().height),
+      pageScrolls: main.scrollHeight > main.clientHeight,
+      textScrolls: scroller.scrollHeight > scroller.clientHeight,
+    };
+  });
+
+const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
+
+// The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
+const FILLED = { card: 0, editor: 12, pageScrolls: false, textScrolls: true };
+
+for (const [width, height] of [
+  [1214, 756],
+  [2024, 1260],
+])
+  test(`at ${width} × ${height} the files fill the page and the editor takes the rest of the card`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [{ ...REVIEWER, text: `${definition('Reviewer')}\n${LONG}` }],
+    });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    if (width === 1214) await settingsScreenshot(page, 'instructions-fill');
+
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    // A definition, with its own line and actions, fills the same; at 756 high that leaves its
+    // editor at its minimum, the toolbar over CodeMirror's 280px, so the page scrolls the last
+    // few pixels instead.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(
+      height > 756 ? FILLED : { editor: 12, textScrolls: true },
+    );
+
+    // And the same on a project's tab, whose file says where it is in two lines.
+
+    await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+    await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+    expect(await fill(page)).toMatchObject(
+      height > 756 ? { card: 0, editor: 12, pageScrolls: false } : { editor: 12 },
+    );
+  });
+
+test('on a short window the editor keeps its minimum and the page scrolls', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1214, height: 520 });
+  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+  expect(await fill(page)).toMatchObject({
+    height: 320,
+    editor: 12,
+    pageScrolls: true,
+    textScrolls: true,
+  });
+});
