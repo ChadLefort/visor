@@ -33,9 +33,12 @@ import {
 import type { Peer } from './remote-runs';
 import { bundleReply } from './run-bundle';
 import { lookOf } from './run-report';
-import { noteRunState, reopen, stopHere } from './runs';
+import { noteRunState, sendHere, stopHere } from './runs';
+import { admitStagedRun, startRunChat } from './split';
 
 const refused = (reason: string): LinkedRunReply => ({ refused: reason });
+
+type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
 /**
  * A run's key here, from who asked, the conversation there that split and the run's key there, so
@@ -49,7 +52,7 @@ const peerRunKey = (caller: Peer, request: Pick<LinkedRunRequest, 'origin' | 'ru
 // run's stages end where its lane hands back, whatever this instance's own switch says.
 const runPlan = async (
   dependencies: PeerRunDependencies,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ) => {
   const settings = await dependencies.readSettings();
@@ -72,17 +75,30 @@ const runPlan = async (
   return { workflow, plan: plan.map((stage) => stage.id) };
 };
 
-const runOfFor = (caller: Peer, request: Extract<LinkedRunRequest, { action: 'start' }>) => ({
-  key: request.origin,
-  summary: request.summary,
-  instance: { url: caller.url, name: caller.name, path: request.path },
-  state: 'working' as const,
+// The run as it starts here: its limits come with it, and a ticket's rules always do.
+const runStart = (caller: Peer, request: StartRequest, project: string | undefined) => ({
+  key: peerRunKey(caller, request),
+  title: request.title,
+  brief: request.brief,
+  project,
+  model: request.model,
+  runOf: {
+    key: request.origin,
+    summary: request.summary,
+    instance: { url: caller.url, name: caller.name, path: request.path },
+    state: 'working' as const,
+  },
+  limits: {
+    guarded: true as const,
+    ...(request.sandboxed ? { sandboxed: true as const } : {}),
+    ...(request.unattended ? { unattended: true as const } : {}),
+  },
 });
 
 const startStaged = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ): Promise<LinkedRunReply> => {
   const { owner } = dependencies;
@@ -94,25 +110,9 @@ const startStaged = async (
   if (!plan.length)
     return refused("This instance's workflow for that project has no stages a run does.");
 
-  const ticket = await dependencies.engine().admit(
-    {
-      key: peerRunKey(caller, request),
-      source: 'local',
-      kind: project ? 'coding' : 'general',
-      summary: request.title,
-      description: request.brief,
-      ...(project ? { sourceRepo: project } : {}),
-      ...(workflow ? { workflow } : {}),
-      plan,
-      ...(request.carry ? { carry: request.carry.branch } : {}),
-      mode: 'auto',
-      runOf: runOfFor(caller, request),
-      origin: 'agent',
-      guarded: true,
-      ...(request.sandboxed ? { sandboxed: true } : {}),
-      ...(request.unattended ? { unattended: true } : {}),
-      ...(request.model ? { agent: await dependencies.agentFor(request.model) } : {}),
-    },
+  const ticket = await admitStagedRun(
+    dependencies,
+    { ...runStart(caller, request, project), workflow, plan, carry: request.carry?.branch },
     owner,
   );
 
@@ -122,36 +122,17 @@ const startStaged = async (
 const startPlain = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ): Promise<LinkedRunReply> => {
-  const key = peerRunKey(caller, request);
+  const run = runStart(caller, request, project);
 
-  await dependencies.startChat(
-    {
-      content: request.brief,
-      asides: [
-        `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
-      ],
-      mode: project ? 'worktree' : 'folder',
-      ...(project ? { folder: project } : {}),
-    },
-    {
-      guarded: true,
-      ...(request.sandboxed ? { sandboxed: true } : {}),
-      ...(request.unattended ? { unattended: true } : {}),
-    },
-    request.model,
-    key,
-  );
+  await startRunChat(dependencies, {
+    ...run,
+    aside: `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
+  });
 
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = runOfFor(caller, request);
-  }, dependencies.context);
-
-  return { key };
+  return { key: run.key };
 };
 
 // A run in a repository works in this instance's checkout of it. One whose checkout has to be
@@ -161,7 +142,7 @@ const start = async (
   dependencies: PeerRunDependencies,
   starts: PeerStarts,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
 ): Promise<LinkedRunReply> => {
   const started = await ownRun(dependencies, caller, request);
 
@@ -184,7 +165,7 @@ const start = async (
 const startNow = (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ) =>
   (request.chat
@@ -325,16 +306,7 @@ const act = async (
     return { key: own.key };
   }
 
-  const instructions = await reopen(dependencies, own.key);
-
-  await dependencies
-    .engine()
-    .message(
-      own.key,
-      instructions ? `${request.message}\n\n${instructions}` : request.message,
-      'followUp',
-      `peer-message:${crypto.randomUUID()}`,
-    );
+  await sendHere(dependencies, own.key, request.message, 'peer-message');
 
   return { key: own.key };
 };

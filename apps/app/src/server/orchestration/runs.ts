@@ -47,7 +47,7 @@ const changeRun = (
 
 // A staged run that handed back goes back to its first stage that changes files, to fix its part
 // and hand back again; it's told that stage's instructions with the message.
-export const reopen = async (
+const reopen = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'readSettings' | 'context'>,
   key: string,
 ) => {
@@ -108,16 +108,22 @@ const watchAgain = (dependencies: SplitDependencies, conversation: Conversation,
     if (watcher) stored.watcher = watcher;
   });
 
-const sendHere = async (dependencies: SplitDependencies, run: StoredRun, message: string) => {
-  const instructions = await reopen(dependencies, run.key);
+/** Sends a run here a message, reopening it first when it had handed back. */
+export const sendHere = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'readSettings' | 'context'>,
+  key: string,
+  message: string,
+  request: string,
+) => {
+  const instructions = await reopen(dependencies, key);
 
   await dependencies
     .engine()
     .message(
-      run.key,
+      key,
       instructions ? `${message}\n\n${instructions}` : message,
       'followUp',
-      `message-run:${randomUUID()}`,
+      `${request}:${randomUUID()}`,
     );
 };
 
@@ -184,7 +190,7 @@ export const sendToRun = async (
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message);
+  if (!isRemote(run)) await sendHere(dependencies, run.key, message, 'message-run');
 
   await watchAgain(dependencies, conversation, run);
 };
