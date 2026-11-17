@@ -145,12 +145,15 @@
   flex-direction: column;
   min-height: 0;
 }
-/* Fills the box and scrolls, like the textarea it replaced, rather than growing with the text. */
+/* Fills the box and scrolls, like the textarea it replaced, rather than growing with the text.
+   Nerd Font icons, like a subagent's, come from the glyphs' own face, which has nothing else. */
 .markdown-editor-field .cm-editor {
   flex: 1 1 0px;
   min-height: 280px;
   color: var(--text);
-  font: var(--input-text) / 1.7 var(--mono);
+  font:
+    var(--input-text) / 1.7 'Nerd Glyphs',
+    var(--mono);
 }
 .markdown-editor-field .cm-editor.cm-focused {
   outline: none;
@@ -177,9 +180,17 @@
 .markdown-editor-field .cm-editor .cm-selectionLayer .cm-selectionBackground {
   background: color-mix(in srgb, var(--blue) 30%, transparent);
 }
+/* The page's own type, with Nerd Font icons from the glyphs' face as the text does. */
 .markdown-editor-preview {
   padding: var(--space-4) var(--space-5);
   overflow: auto;
+  font-family:
+    'Nerd Glyphs',
+    Roboto,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
 }
 .markdown-editor-empty {
   margin: 0;

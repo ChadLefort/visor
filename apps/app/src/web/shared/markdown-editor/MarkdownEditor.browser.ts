@@ -335,3 +335,70 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
   await handle.dblclick();
   await expect.poll(height).toBe(own);
 });
+
+// A Nerd Font icon as a subagent's front matter names one: a code point in the private use area.
+const ICON = '';
+
+// The fonts Chrome drew the text inside `selector` with, by family, and how many glyphs each drew.
+const drawnWith = async (page: Page, selector: string) => {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+
+  const fonts = await Promise.all(
+    nodeIds.map((nodeId) =>
+      cdp.send('CSS.enable').then(() => cdp.send('CSS.getPlatformFontsForNode', { nodeId })),
+    ),
+  );
+
+  return fonts.flatMap((each) => each.fonts);
+};
+
+// How many glyphs a Nerd Font drew, the app's subset (JetBrainsMono NFM) or one installed here.
+const nerdGlyphs = (fonts: readonly { familyName: string; glyphCount: number }[]) =>
+  fonts
+    .filter((font) => /\bNF|Nerd/.test(font.familyName))
+    .reduce((sum, font) => sum + font.glyphCount, 0);
+
+const nerdFace = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...document.fonts].find((face) => face.family.replaceAll('"', '') === 'Nerd Glyphs')?.status,
+  );
+
+test('a Nerd Font icon draws from the glyphs face, in Write and in Preview, and lines keep their height', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./MarkdownEditor.fixture.tsx', import.meta.url));
+  await expect(text(page)).toBeVisible();
+  await setValue(page, `---\nicon: "${ICON}"\n---\nPlain line`);
+  await expect(text(page)).toContainText(ICON);
+
+  // The editor's own text asks for the face, which only loads for a glyph that needs it.
+  await expect.poll(() => nerdFace(page)).toBe('loaded');
+  await page.evaluate(() => document.fonts.ready);
+
+  // JetBrains Mono draws the words, and the Nerd Font subset the icon.
+  const write = await drawnWith(
+    page,
+    '.markdown-editor .cm-content, .markdown-editor .cm-content *',
+  );
+
+  expect(write.some((font) => font.familyName === 'JetBrains Mono')).toBe(true);
+  expect(nerdGlyphs(write)).toBeGreaterThan(0);
+
+  // The icon's line is as tall as a plain one.
+  const heights = await page
+    .locator('.markdown-editor .cm-line')
+    .evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().height)));
+
+  expect(new Set(heights).size).toBe(1);
+
+  await page.getByRole('tab', { name: 'Preview' }).click();
+  await expect(page.locator('.markdown-editor-preview')).toContainText(ICON);
+
+  const preview = await drawnWith(page, '.markdown-editor-preview, .markdown-editor-preview *');
+
+  expect(nerdGlyphs(preview)).toBeGreaterThan(0);
+});
