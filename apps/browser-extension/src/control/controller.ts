@@ -265,14 +265,14 @@ export const createControl = (
     return output;
   };
 
-  // A stalled command (executeScript held by an alert()) would outlast the lease, so the lease is
-  // renewed while it runs. One renewal at a time, on a poll the broker never dispatches on.
   const requestOptions = (grant: Grant, controller = grant.controller) => ({
     pairingId: grant.entry.binding.pairingId,
     assertAuthority: () => assert(grant),
     controller,
   });
 
+  // A stalled command (executeScript held by an alert()) would outlast the lease, so the lease is
+  // renewed while it runs. One renewal at a time, on a poll the broker never dispatches on.
   const renewWhileBusy = (grant: Grant, grantId: string) => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
