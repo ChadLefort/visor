@@ -67,19 +67,17 @@ const repositoryOf = async (peers: TodoPeers, todo: Todo) => {
 };
 
 /** What another linked instance said of some to-dos' work there, by id; nothing when it didn't answer. */
-type Looked = { url: string; name: string; progress?: Record<string, TodoProgress> };
+type Looked = { url: string; progress?: Record<string, TodoProgress> };
 
 const lookOn = async (peers: TodoPeers, url: string, todos: string[]): Promise<Looked> => {
-  const name = peers.other(url)?.name ?? url;
-
   try {
     const reply = LinkedTodoReplySchema.safeParse(await peers.ask(url, { action: 'look', todos }));
 
     return reply.success && 'progress' in reply.data
-      ? { url, name, progress: reply.data.progress }
-      : { url, name };
+      ? { url, progress: reply.data.progress }
+      : { url };
   } catch {
-    return { url, name };
+    return { url };
   }
 };
 
@@ -87,15 +85,23 @@ const lookOn = async (peers: TodoPeers, url: string, todos: string[]): Promise<L
 const lookAround = (peers: TodoPeers | undefined, todos: string[]) =>
   peers ? Promise.all(peers.members().map((url) => lookOn(peers, url, todos))) : [];
 
-// A to-do's work on the first instance with some going, else unknown on one that didn't answer.
-const workAcross = (looked: readonly Looked[], id: string): TodoWork => {
+/**
+ * Whether a linked instance that doesn't answer leaves a to-do's work unknown, and so stops a press.
+ * Only one this instance asked to start the to-do may hold a run for it, so only its silence does;
+ * the rest are taken to hold none, and Start goes on without them.
+ */
+const silenceStops = (todo: Todo, url: string) => Boolean(todo.asked?.includes(url));
+
+// A to-do's work on the first instance with some going, else unknown on a silent one that may hold
+// a run for it, else not started.
+const workAcross = (looked: readonly Looked[], todo: Todo): TodoWork => {
   for (const { url, progress } of looked) {
-    const there = progress?.[id];
+    const there = progress?.[todo.id];
 
     if (there && there.state !== 'not-started') return { ...there, on: url };
   }
 
-  const silent = looked.find(({ progress }) => !progress);
+  const silent = looked.find(({ url, progress }) => !progress && silenceStops(todo, url));
 
   return silent ? { state: 'unknown', on: silent.url } : { state: 'not-started' };
 };
@@ -104,23 +110,19 @@ const workAcross = (looked: readonly Looked[], id: string): TodoWork => {
  * How each to-do's work stands on the other linked instances, from one look at each for the whole
  * list, kept a few seconds. Only the screens read it; a press always asks again.
  */
-export const createPeerProgress = (peers: TodoPeers | undefined) => {
-  const looks = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32 });
+export const createPeerProgress = (peers: TodoPeers | undefined, now = Date.now) => {
+  const looks = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32, now });
 
-  return async (ids: string[]) => {
+  return async (todos: readonly Todo[]) => {
+    const ids = todos.map(({ id }) => id);
+
     const looked = ids.length
       ? await looks.read(ids.join(' '), async () => lookAround(peers, ids))
       : [];
 
-    return Object.fromEntries(ids.map((id) => [id, workAcross(looked, id)]));
+    return Object.fromEntries(todos.map((todo) => [todo.id, workAcross(looked, todo)]));
   };
 };
-
-/**
- * Whether a linked instance that doesn't answer stops a press. Only one this instance asked to
- * start the to-do may hold a run for it, so only its silence does; Start goes on without the rest.
- */
-const silenceStops = (todo: Todo, url: string) => Boolean(todo.asked?.includes(url));
 
 /**
  * Work going for a to-do on another linked instance, each asked now, or nothing. Refused when one
@@ -128,20 +130,15 @@ const silenceStops = (todo: Todo, url: string) => Boolean(todo.asked?.includes(u
  */
 export const goingElsewhere = async (peers: TodoPeers | undefined, todo: Todo) => {
   const looked = await lookAround(peers, [todo.id]);
-  const work = workAcross(looked, todo.id);
+  const work = workAcross(looked, todo);
 
-  if (work.state === 'in-progress' || work.state === 'needs-you')
-    return { key: work.key, ...(work.on ? { on: work.on } : {}) };
-
-  const silent = looked.find(({ url, progress }) => !progress && silenceStops(todo, url));
-
-  if (silent)
+  if (work.state === 'unknown')
     throw new WorkflowControlError(
       'unavailable',
-      `${silent.name} doesn't answer, and it may still be working on this.`,
+      `${peers?.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
     );
 
-  return undefined;
+  return work.state === 'not-started' ? undefined : { key: work.key, on: work.on };
 };
 
 /**

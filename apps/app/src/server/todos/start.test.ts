@@ -14,6 +14,7 @@ import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
 import { linkTodoConversation } from './actions';
 import { occurrenceId } from './completion';
+import { TodoListDoc } from './documents';
 import {
   changeStored,
   cleanups,
@@ -697,4 +698,86 @@ it('a ticket started for another instance runs guarded, as Visor started it', as
 
   expect(item).toMatchObject({ guarded: true, origin: 'agent' });
   await settleChat(app, ticket.key);
+});
+
+it('a full record of runs forgets the oldest finished one to make room for the next', async () => {
+  const started = await fixture();
+  const { app, create } = started;
+  const todo = await create();
+  const first: Started = await (await press(started, todo)).json();
+
+  await settleChat(app, first.key);
+  await setArchived(app.context, { key: first.key, archived: true });
+
+  // 49 more, every one finished: none of them is on the board any more.
+  const gone = Array.from(
+    { length: 49 },
+    (_, index) => `chat-00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+  );
+
+  await changeStored(app, todo.id, (stored) => {
+    stored.started = [
+      ...(stored.started ?? []),
+      ...gone.map((key) => ({ key, at: '2026-11-17T00:00:00.000Z' })),
+    ];
+  });
+
+  const next: Started = await (await press(started, first.todo)).json();
+  const keys = (next.todo.started ?? []).map(({ key }) => key);
+
+  expect(next.key).not.toBe(first.key);
+  expect(keys).toHaveLength(50);
+  expect(keys).not.toContain(first.key);
+  expect(keys.at(-1)).toBe(next.key);
+  await settleChat(app, next.key);
+});
+
+it("a to-do in main's stored shape reads, edits, answers its progress and starts", async () => {
+  const started = await fixture();
+  const { app, request, cookie, owner } = started;
+  const plain = 'todo-12345678-1234-4234-8234-123456789abc';
+  const board = 'todo-12345678-1234-4234-8234-123456789abd';
+  const at = '2026-11-01T09:00:00.000Z';
+
+  // Main's shape: no `started`, `asked` or `ownerWrote`; one Board task on another instance.
+  await app.root.commit(async (tx) => {
+    const doc = await tx.doc(TodoListDoc, app.root.id);
+
+    doc.todos[plain] = {
+      id: plain,
+      title: 'Water the plants',
+      notes: '',
+      revision: 0,
+      owner: { ...owner },
+      createdAt: at,
+      updatedAt: at,
+    };
+    doc.todos[board] = {
+      ...doc.todos[plain],
+      id: board,
+      title: 'Ship the site',
+      workflow: TASK,
+      workflowOn: 'https://visor-mac.example.test',
+    };
+    doc.order.push(plain, board);
+  }, BACKGROUND_CONTEXT);
+
+  expect((await app.todos.listTodos(owner)).map(({ id }) => id)).toEqual([plain, board]);
+  expect(await (await request('/api/todos/progress', cookie)).json()).toEqual({
+    items: { [plain]: { state: 'not-started' }, [board]: { state: 'not-started' } },
+  });
+
+  const edited = await request(`/api/todos/${plain}/edit`, cookie, {
+    title: 'Water the ferns',
+    notes: '',
+    revision: 0,
+  });
+
+  expect(edited.status).toBe(200);
+
+  const run: Started = await (await press(started, await edited.json())).json();
+
+  expect(run.todo).toMatchObject({ started: [{ key: run.key }] });
+  expect((await press(started, { id: board, revision: 0 })).status).toBe(400);
+  await settleChat(app, run.key);
 });

@@ -4,7 +4,6 @@ import { afterEach, expect, test } from 'bun:test';
 
 import type { Todo } from '@visor/shared/todo-list';
 import type { TodoEdit } from '@visor/shared/todo-requests';
-import { isActiveTicket, needsOwner } from '@visor/shared/types';
 
 import { setArchived } from '@/server/archive/archive';
 import type { SyncRecord } from '@/server/link/record-store';
@@ -17,8 +16,8 @@ import {
   TOWER,
 } from '@/server/orchestration/peer-runs.fixture';
 import type { Application } from '@/server/runtime/application';
-import { BoardDoc } from '@/server/workflow/documents';
 
+import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { copy, pair, recordsOf } from './todo-peers.fixture';
 
 afterEach(closePeers);
@@ -57,6 +56,8 @@ type World = {
   revived: number;
   /** How often each outcome came up, so a seed that exercises nothing shows. */
   seen: Map<string, number>;
+  /** Moves both instances' clock on, past anything they keep for a few seconds. */
+  later: () => void;
 };
 
 const count = (world: World, outcome: string) =>
@@ -66,22 +67,6 @@ class Broken extends Error {}
 
 const fail = (message: string): never => {
   throw new Broken(message);
-};
-
-// Mulberry32: the same steps from the same seed on every machine.
-const random = (seed: number) => {
-  let state = seed >>> 0;
-
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-
-    let t = state;
-
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 };
 
 const WEIGHTS: [number, (pick: (n: number) => number) => Step][] = [
@@ -130,9 +115,6 @@ const generate = (seed: number, count: number): Step[] => {
   });
 };
 
-const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
-  `${todo.title.replace(/\s+/g, ' ').trim()}\n${todo.notes.replace(/\s+/g, ' ').trim()}`;
-
 // The open occurrence of the `index`th to-do on one instance, if it has one.
 const openCopy = async (world: World, side: Side, index: number) => {
   const series = world.series[index % world.series.length];
@@ -162,20 +144,6 @@ const wroteOn = (world: World, side: Side, id: string) => {
 
   return set;
 };
-
-// Whether a conversation still goes on its instance, as the dashboard shows it.
-const goingOn = async (app: Application) => {
-  const dashboard = await app.dashboard();
-
-  return new Set(
-    [...(dashboard.chats ?? []), ...dashboard.tickets].flatMap((row) =>
-      !row.archivedAt && (needsOwner(row) || isActiveTicket(row)) ? [row.key] : [],
-    ),
-  );
-};
-
-const keysOn = async (app: Application) =>
-  Object.keys((await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets ?? {});
 
 const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: number) => {
   const todo = await openCopy(world, step.on, step.todo);
@@ -434,26 +402,46 @@ const checkOwner = async (world: World) => {
         );
 };
 
-// (d): every run going is in its own instance's progress answer.
+const progressOn = (world: World, side: Side, id: string) =>
+  world.apps[side].todos
+    .todoProgress(id)
+    .catch((error: unknown) => ({ state: `refused: ${String(error)}` }));
+
+// (d): every run going is in the progress answer of the instance that holds it, and one that
+// asked it to start the to-do says it's going there, or unknown, never not started, while its
+// note stands.
 const checkProgress = async (world: World) => {
+  // The screens' brief answers from the others have run out, as they would between looks.
+  world.later();
+
   for (const side of SIDES) {
     const live = await goingOn(world.apps[side]);
+    const asker = across(side);
 
     for (const run of world.runs.filter((item) => item.side === side && live.has(item.key))) {
-      const progress = await world.apps[side].todos
-        .todoProgress(run.todo)
-        .catch((error: unknown) => ({ state: `refused: ${String(error)}` }));
+      const progress = await progressOn(world, side, run.todo);
 
       if (progress.state !== 'in-progress' && progress.state !== 'needs-you')
         fail(`(d) ${side} runs ${run.key} for ${run.todo} but says ${progress.state}`);
+
+      const [copy] = (await world.apps[asker].todos.findTodos([run.todo])).items;
+
+      const told =
+        copy?.asked?.includes(ADDRESS[side]) && (await progressOn(world, asker, run.todo));
+
+      if (told && told.state === 'not-started')
+        fail(
+          `(d) ${asker} asked ${side} to start ${run.todo}, which runs ${run.key}, but says not started`,
+        );
     }
   }
 };
 
 const open = async (): Promise<World> => {
   let clock = 0;
+  let ahead = 0;
   // One clock for both, always later, so no two edits are made at the same moment.
-  const { tower, mac } = await pair(() => (clock = Math.max(clock + 1, Date.now())));
+  const { tower, mac } = await pair(() => (clock = Math.max(clock + 1, Date.now() + ahead)));
   const towerServe = peers.get(TOWER);
   const macServe = peers.get(MAC);
 
@@ -471,6 +459,9 @@ const open = async (): Promise<World> => {
     wrote: new Map(),
     revived: 0,
     seen: new Map(),
+    later: () => {
+      ahead += 10_000;
+    },
   };
 
   for (const input of [

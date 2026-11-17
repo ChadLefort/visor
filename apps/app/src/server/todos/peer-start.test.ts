@@ -77,14 +77,16 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   await syncBack(mac, tower);
   expect(await tower.todos.todoProgress(todo.id)).toMatchObject({ key: started.key, on: MAC });
 
-  // The list asks Mac once for every open to-do, and while it's away its work there is unknown.
+  // The list asks Mac once for every open to-do. While it's away, the one Tower asked it to start
+  // is unknown there; one never sent there is answered from what Tower knows.
   const other = await onMac(tower, { title: 'Tidy the docs' });
 
   peers.delete(MAC);
   expect((await tower.todos.todosProgress()).items).toEqual({
     [todo.id]: { state: 'unknown', on: MAC },
-    [other.id]: { state: 'unknown', on: MAC },
+    [other.id]: { state: 'not-started' },
   });
+  expect(await tower.todos.todoProgress(other.id)).toEqual({ state: 'not-started' });
 });
 
 test("Mac starts nothing for a to-do it lacks, holds at another version, or can't be asked about", async () => {

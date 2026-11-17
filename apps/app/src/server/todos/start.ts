@@ -152,9 +152,38 @@ const recordStart = async (
 ) => {
   const todo = await storedTodo(options, tx, press.todo.id, press.owner);
   const start = { key, at: stamp(options), ...(press.attempt ? { attempt: press.attempt } : {}) };
+  const started = todo.started ?? [];
 
-  if (!todo.started?.some((made) => made.key === key))
-    todo.started = [...(todo.started ?? []), start].slice(-MAX_STARTS);
+  if (started.some((made) => made.key === key)) return;
+
+  todo.started = [
+    ...(started.length < MAX_STARTS ? started : await withoutOldestFinished(tx, options, started)),
+    start,
+  ];
+};
+
+// A full record makes room by forgetting the oldest run that has finished, never one still going.
+// A press answers work going here first, so a record of nothing but going runs is refused only
+// when presses race.
+const withoutOldestFinished = async (
+  tx: Tx,
+  options: TodoStartOptions,
+  started: NonNullable<Todo['started']>,
+) => {
+  const rows = await conversationsIn(
+    tx,
+    options.root().id,
+    started.map(({ key }) => key),
+  );
+
+  const finished = started.findIndex(
+    (made) => todoProgress({ started: [made] }, rows).state === 'not-started',
+  );
+
+  if (finished < 0)
+    throw invalid(`This to-do has ${MAX_STARTS} runs going here. Finish or archive one first.`);
+
+  return started.toSpliced(finished, 1);
 };
 
 // The instance asked to start it is noted the same way, before it's asked, and taken back when it
@@ -428,7 +457,7 @@ const workOf = async (
   context: Context,
 ): Promise<Record<string, TodoWork>> => {
   const here = await progressHere(options, todos, context);
-  const idle = todos.flatMap(({ id }) => (here[id]?.state === 'not-started' ? [id] : []));
+  const idle = todos.filter(({ id }) => here[id]?.state === 'not-started');
 
   return { ...here, ...(await elsewhere(idle)) };
 };
@@ -436,7 +465,7 @@ const workOf = async (
 // `elsewhere` is made once per instance, so the screens' answers from the others are shared.
 export const createTodoStart = (
   options: TodoStartOptions,
-  elsewhere = createPeerProgress(options.peers),
+  elsewhere = createPeerProgress(options.peers, options.now),
 ) => ({
   startTodo: (
     id: string,
