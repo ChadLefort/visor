@@ -257,20 +257,61 @@ it('forks the rail after the first stage, the split lane under the stages it sta
   const places = stagePlaces(forked(), 1440);
   const at = (id: string) => places.get(id);
 
-  // Both lanes start a step after Research, and rejoin at Validate past an empty column, where
-  // the lines come together clear of the names.
+  // Both lanes start a step after Research; the top row keeps one step to Babysit, then Add stage.
   expect(at('branch')).toEqual({ x: 104, y: 0 });
   expect(at('split')).toEqual({ x: 104, y: LANE_DROP });
   expect(at('combine')).toEqual({ x: 312, y: LANE_DROP });
-  expect(at('validate')).toEqual({ x: 520, y: 0 });
-  expect(at(ADD_NODE)).toEqual({ x: 936, y: 0 });
+  expect(at('validate')).toEqual({ x: 416, y: 0 });
+  expect(at('babysit')).toEqual({ x: 728, y: 0 });
+  expect(at(ADD_NODE)).toEqual({ x: 832, y: 0 });
   expect(canvasHeight(places)).toBe(310 + LANE_DROP);
 
   // Narrower, it wraps by steps, and the row the lane is in is taller by its drop.
   const narrow = stagePlaces(forked(), 480);
 
   expect(narrow.get('combine')).toEqual({ x: 312, y: LANE_DROP });
-  expect(narrow.get('validate')).toEqual({ x: 104, y: 320 + LANE_DROP });
+  expect(narrow.get('validate')).toEqual({ x: 0, y: 320 + LANE_DROP });
+});
+
+// The fork with only the `here` stages named, so its lane is longer or shorter than they are.
+const forkedWith = (here: readonly string[]) =>
+  forked().filter(
+    (stage, index) =>
+      index === 0 ||
+      stage.lane ||
+      !['branch', 'reproduce', 'implement'].includes(stage.id) ||
+      here.includes(stage.id),
+  );
+
+it('keeps a longer split lane under the stages it stands in for, the rejoin waiting for its end', () => {
+  const places = stagePlaces(forkedWith(['branch']), 1440);
+  const at = (id: string) => places.get(id);
+
+  // The lane runs on a step past Branch, and Validate waits a step after the lane's last stage.
+  expect([at('split'), at('run'), at('combine')]).toEqual([
+    { x: 104, y: LANE_DROP },
+    { x: 208, y: LANE_DROP },
+    { x: 312, y: LANE_DROP },
+  ]);
+  expect(at('branch')).toEqual({ x: 104, y: 0 });
+  expect(at('validate')).toEqual({ x: 416, y: 0 });
+  expect(at(ADD_NODE)).toEqual({ x: 832, y: 0 });
+  expect(canvasHeight(places)).toBe(310 + LANE_DROP);
+});
+
+it('hangs a shorter split lane under the first stages it stands in for, and rejoins the same', () => {
+  const stages = forked().filter((stage) => stage.id !== 'combine');
+  const places = stagePlaces(stages, 1440);
+
+  expect(places.get('split')).toEqual({ x: 104, y: LANE_DROP });
+  expect(places.get('validate')).toEqual({ x: 416, y: 0 });
+
+  // Its line back from the lane is the one that rises just before Validate.
+  const lines = canvasEdges(stages, undefined, true).filter(
+    (edge) => edge.data?.route === 'rejoin',
+  );
+
+  expect(lines.map((edge) => edge.id)).toEqual(['next:run:validate']);
 });
 
 it('draws the fork: the first stage into both lanes, each in order, both into Validate', () => {

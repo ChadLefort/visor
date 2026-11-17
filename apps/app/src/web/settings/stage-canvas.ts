@@ -135,7 +135,17 @@ export const canvasNodes = (
 
 export type LineKind = 'next' | 'skip' | 'back';
 
-export type LineData = { kind: LineKind; lift: number };
+export type LineData = {
+  kind: LineKind;
+  lift: number;
+  /**
+   * How a main line on a forked rail goes round: back from the split lane it rises just before the
+   * stage it rejoins at, and onto the next row it crosses over just above that row.
+   */
+  route?: Route;
+};
+
+export type Route = 'rejoin' | 'forked';
 
 export type CanvasEdge = Edge<LineData, 'line'>;
 
@@ -183,20 +193,28 @@ export const stageLinks = (stages: readonly StageDraft[]) => {
 };
 
 // The main line from each stage to the one that follows it.
-const nextLines = (stages: readonly StageDraft[]) =>
-  stageLinks(stages).flatMap(([from, to]) => {
+const nextLines = (stages: readonly StageDraft[]) => {
+  const fork = stageFork(stages);
+
+  return stageLinks(stages).flatMap(([from, to]) => {
     const stage = stages[from];
     const next = stages[to];
 
-    return stage && next
-      ? [
-          {
-            ...line('next', stage, next, 0),
-            ariaLabel: `${stageLabel(stage)}, then ${stageLabel(next)}`,
-          },
-        ]
-      : [];
+    if (!stage || !next) return [];
+
+    const drawn = line('next', stage, next, 0);
+    const rejoins = from === fork?.split.at(-1) && to === fork.rejoin;
+    const route: Route | undefined = fork && (rejoins ? 'rejoin' : 'forked');
+
+    return [
+      {
+        ...drawn,
+        ...(route && drawn.data ? { data: { ...drawn.data, route } } : {}),
+        ariaLabel: `${stageLabel(stage)}, then ${stageLabel(next)}`,
+      },
+    ];
   });
+};
 
 // An arc over each stage the first stage can leave out, from the stage before it to the one after.
 const skipLines = (stages: readonly StageDraft[]) => {
@@ -362,18 +380,37 @@ type Ends = { sourceX: number; sourceY: number; targetX: number; targetY: number
 // The gap a line leaves before the circle it leaves and the one it points at.
 const GAP = { start: 10, end: 7, head: 8 };
 
+// How far left of the circle it points at a line back from the split lane rises: between the
+// names under the stage before and the stage it rejoins at, so it crosses neither.
+const REJOIN_RISE = 24;
+
+// How far above the row it goes on to a line crosses back over, on a forked rail: below the split
+// lane's names and tags rather than through them.
+const WRAP_ABOVE = 96;
+
+// Where a main line on a forked rail turns, when its route says.
+const turns = ({ sourceX, sourceY, targetX, targetY }: Ends, route: Route | undefined) => {
+  const rise = targetX - REJOIN_RISE;
+
+  if (route === 'rejoin' && rise > sourceX + GAP.start) return { centerX: rise };
+
+  return route && targetY > sourceY && targetX < sourceX ? { centerY: targetY - WRAP_ABOVE } : {};
+};
+
 /**
  * A line's path and its arrowhead, in canvas units. The main line runs out of the right of one
- * circle into the left of the next, stepping round when the next is elsewhere; arcs rise from the
- * top of one circle and come down onto the top of another.
+ * circle into the left of the next, stepping round when the next is elsewhere, and a line back
+ * from the split lane runs along under the stages to rise just before the one it rejoins at; arcs
+ * rise from the top of one circle and come down onto the top of another.
  */
-export const linePath = (kind: LineKind, ends: Ends, lift: number) => {
+export const linePath = (kind: LineKind, ends: Ends, lift: number, route?: Route) => {
   const { sourceX, sourceY, targetX, targetY } = ends;
 
   if (kind === 'next') {
     const tip = targetX - GAP.end;
 
     const [path] = getSmoothStepPath({
+      ...turns(ends, route),
       sourceX: sourceX + GAP.start,
       sourceY,
       sourcePosition: Position.Right,

@@ -1,7 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW, type WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  withSplitLane,
+  type WorkflowConfig,
+} from '@visor/shared/workflow-config';
 import { moveTouches } from '@visor/testing/browser-touch.fixture';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
@@ -175,6 +179,76 @@ const extraStages = (count: number): WorkflowConfig => {
 
   return { ...DEFAULT_WORKFLOW, stages: [...DEFAULT_WORKFLOW.stages, ...extra] };
 };
+
+// How many points along a line fall on a stage's circle, name, tags or lane name, in any stage.
+const crossings = (page: Page, id: string) =>
+  canvas(page)
+    .locator(`.react-flow__edge[data-id="${id}"] .react-flow__edge-path`)
+    .evaluate((path) => {
+      if (!(path instanceof SVGPathElement)) throw new Error('Not a path.');
+
+      const matrix = path.getScreenCTM();
+
+      if (!matrix) throw new Error('Not drawn.');
+
+      const parts = [
+        ...document.querySelectorAll(
+          '.stage-node-circle, .stage-node-name, .stage-node-tags, .stage-node-lane',
+        ),
+      ].map((part) => part.getBoundingClientRect());
+
+      const length = path.getTotalLength();
+
+      return Array.from({ length: 200 }, (_, at) =>
+        path.getPointAtLength((length * at) / 199).matrixTransform(matrix),
+      ).filter((point) =>
+        parts.some(
+          (box) =>
+            point.x > box.left && point.x < box.right && point.y > box.top && point.y < box.bottom,
+        ),
+      ).length;
+    });
+
+// Whether any two stages' boxes, or a stage's and Add stage's, overlap on the canvas.
+const overlapping = (page: Page) =>
+  canvas(page)
+    .locator('.react-flow__node')
+    .evaluateAll((nodes) => {
+      const boxes = nodes.map((each) => each.getBoundingClientRect());
+
+      return boxes.some((box, at) =>
+        boxes
+          .slice(at + 1)
+          .some(
+            (other) =>
+              box.left < other.right &&
+              other.left < box.right &&
+              box.top < other.bottom &&
+              other.top < box.bottom,
+          ),
+      );
+    });
+
+// The default's stages with the split lane, keeping only the `here` stages named, so the lane is
+// longer or shorter than the stages it stands in for, or without the lane's stages named.
+const forkedWorkflow = (
+  here: readonly string[],
+  dropped: readonly string[] = [],
+): WorkflowConfig => ({
+  ...DEFAULT_WORKFLOW,
+  stages: withSplitLane(DEFAULT_WORKFLOW.stages)
+    .filter(
+      (stage) =>
+        !['branch', 'reproduce', 'implement'].includes(stage.id) || here.includes(stage.id),
+    )
+    .filter((stage) => !dropped.includes(stage.id))
+    .map((stage) => ({
+      ...stage,
+      returnsTo: stage.returnsTo.filter(
+        (id) => here.includes(id) || !['branch', 'reproduce', 'implement', ...dropped].includes(id),
+      ),
+    })),
+});
 
 const returnsOf = (workflow: WorkflowConfig | undefined, id: string) =>
   workflow?.stages.find((stage) => stage.id === id)?.returnsTo;
@@ -723,6 +797,29 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   for (const id of ['research', 'implement', 'split', 'combine', 'babysit', ':add'])
     expect(await insideCanvas(page, id)).toBe(true);
 
+  // Do it here keeps one step from Research to Babysit, with Add stage the next step on.
+  const top = await Promise.all(
+    [
+      'research',
+      'branch',
+      'reproduce',
+      'implement',
+      'validate',
+      'review',
+      'publish',
+      'babysit',
+      ':add',
+    ].map((id) => center(circle(page, id))),
+  );
+
+  const steps = top.slice(1).map((each, at) => Math.round(each.x - (top[at]?.x ?? 0)));
+
+  expect(new Set(steps)).toEqual(new Set([104]));
+  expect(new Set(top.map((each) => Math.round(each.y)))).toEqual(new Set([Math.round(research.y)]));
+  // The lane's line rises into Validate clear of every name, as does the line down into it.
+  expect(await crossings(page, 'next:combine:validate')).toBe(0);
+  expect(await crossings(page, 'next:research:split')).toBe(0);
+
   const [branchName, splitLabel] = await Promise.all([
     node(page, 'branch').locator('.stage-node-tags, .stage-node-name').last().boundingBox(),
     node(page, 'split').locator('.stage-node-lane').boundingBox(),
@@ -797,3 +894,54 @@ test('with Orchestrator on, a next line can’t take a stage into the split lane
   await expect(circle(page, 'split')).toHaveText('2');
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });
+
+for (const [lane, here, dropped] of [
+  ['longer than', ['branch'], []],
+  ['shorter than', ['branch', 'reproduce', 'implement'], ['combine']],
+  ['as long as', ['branch', 'reproduce', 'implement'], []],
+] as const)
+  test(`with Orchestrator on, a split lane ${lane} the stages it stands in for stays under them, its lines clear at 1214px`, async ({
+    page,
+    openFixture,
+  }) => {
+    const workflow = forkedWorkflow(here, dropped);
+    const ids = workflow.stages.map((stage) => stage.id);
+    const laneIds = workflow.stages.filter((stage) => stage.lane).map((stage) => stage.id);
+    const last = laneIds.at(-1) ?? '';
+
+    await openStages(page, openFixture, { width: 1214, height: 756, workflow, orchestrator: true });
+    await expect(canvas(page).locator('.react-flow__node-stage')).toHaveCount(ids.length);
+
+    const places = await Promise.all(ids.map((id) => center(circle(page, id))));
+    const at = (id: string) => places[ids.indexOf(id)] ?? { x: NaN, y: NaN };
+    const lastHere = at(here.at(-1) ?? '');
+
+    // The lane hangs below Do it here from Branch's column on, and Validate is the next step
+    // after whichever way through ends later, on Research's row.
+    const ends = Math.max(lastHere.x, at(last).x);
+
+    for (const id of laneIds) {
+      expect(at(id).y).toBeGreaterThan(at('research').y + 120);
+      expect(Math.round(at(id).x)).toBeGreaterThanOrEqual(Math.round(at('branch').x));
+      expect(at(id).x).toBeLessThan(at('validate').x);
+    }
+
+    expect(Math.round(at('validate').x - ends)).toBe(104);
+    expect(Math.round(at('validate').y)).toBe(Math.round(at('research').y));
+    expect(await overlapping(page)).toBe(false);
+    await canvas(page).screenshot({
+      path: `/private/tmp/claude-503/-Users-clefort-development-visor/0cd0bce6-30d2-406a-987e-99aac7c524bb/scratchpad/polish/work/lane-${lane}.png`,
+    });
+
+    // No main line, the one back from the lane or one onto the next row, crosses a stage's name.
+    const lines = await canvas(page)
+      .locator('.react-flow__edge.stage-line-next')
+      .evaluateAll((edges) => edges.map((edge) => edge.getAttribute('data-id') ?? ''));
+
+    expect(lines).toContain(`next:${last}:validate`);
+
+    for (const id of lines)
+      expect({ id, crossings: await crossings(page, id) }).toEqual({ id, crossings: 0 });
+
+    for (const id of [...ids, ':add']) expect(await insideCanvas(page, id)).toBe(true);
+  });

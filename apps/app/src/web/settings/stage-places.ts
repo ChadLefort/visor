@@ -47,21 +47,23 @@ export const LANE_DROP = 168;
 
 type Slot = { id: string; column: number; low: boolean };
 
-// Each stage's column on a forked rail, and whether it's in the split lane, which runs a little
-// below the rest. The stages after the lanes leave a column empty before them, so the line where
-// the lanes rejoin rises clear of the stages' names and tags.
+// Each stage's column on a forked rail, its step less one, and whether it's in the split lane,
+// which runs a little below the rest. The stages done in the conversation itself keep one even step
+// from the first to the last, then Add stage, and the lane runs under the stages it stands in for.
+// A lane longer than them would run past the stage they rejoin at, so that stage, and the ones
+// after it, wait until the lane ends, as their steps do.
 const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
   const steps = stageSteps(stages);
-  const rejoin = stageFork(stages)?.rejoin ?? stages.length;
-  const column = (index: number) => (steps[index] ?? 1) - (index < rejoin ? 1 : 0);
+
+  const slots = stages.map((stage, index) => ({
+    id: stage.id,
+    column: (steps[index] ?? 1) - 1,
+    low: Boolean(stage.lane),
+  }));
 
   return [
-    ...stages.map((stage, index) => ({
-      id: stage.id,
-      column: column(index),
-      low: Boolean(stage.lane),
-    })),
-    { id: ADD_NODE, column: column(stages.length - 1) + 1, low: false },
+    ...slots,
+    { id: ADD_NODE, column: Math.max(...slots.map((slot) => slot.column)) + 1, low: false },
   ];
 };
 
@@ -136,7 +138,7 @@ const placesWithFork = (stages: readonly StageDraft[], columns: number) => {
  * The rest follow the stage before them in order, left to right on one rail that wraps to further
  * rows when it's wider than `width`, and step down a row rather than land on a placed stage. With
  * nothing placed, that's the plain rail. A workflow with a split lane forks after its first stage:
- * the lane runs below the stages it stands in for, and both rejoin at the stage after it.
+ * the lane runs below the stages it stands in for, and both rejoin at the stage after them.
  */
 export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
   const columns = Math.max(1, Math.floor((width - 2 * MARGIN) / SLOT));
