@@ -190,6 +190,9 @@ const GROUP = {
 };
 
 // Each instance's API by its link address; one left out, or answering for itself, is offline.
+/** What a test may set on an instance beyond its settings. */
+type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number };
+
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
 
 const owners = new Map<string, (path: string, init?: RequestInit) => Promise<Response>>();
@@ -229,7 +232,7 @@ const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
   agent: (transcript: Transcript) => unknown,
-  extra: { cloneRepository?: CloneRepository } = {},
+  extra: Extra = {},
 ) => {
   const local = await createLocalFixture();
 
@@ -342,7 +345,7 @@ export const MAC_FLOW: NamedWorkflow = {
 export const openMac = async (
   repository: string | undefined,
   change: Partial<SettingsValues> = {},
-  extra: { cloneRepository?: CloneRepository } = {},
+  extra: Extra = {},
 ) => {
   const mac = await openInstance(
     MAC,
@@ -367,11 +370,16 @@ export const openMac = async (
   return mac.app;
 };
 
-export const openTower = async (repository: string, lines?: readonly JsonObject[]) => {
+export const openTower = async (
+  repository: string,
+  lines?: readonly JsonObject[],
+  extra: Extra = {},
+) => {
   const tower = await openInstance(
     TOWER,
     { orchestrator: true, workflowDefaultMode: 'auto', jiraProjects: { PROJ: [repository] } },
     agentFor(lines),
+    extra,
   );
 
   peers.set(TOWER, tower.serve);

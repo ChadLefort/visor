@@ -7,7 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { Application } from '@/server/runtime/application';
-import { requireItem } from '@/server/workflow/documents';
+import { BoardDoc, requireItem } from '@/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
 import {
@@ -595,6 +595,9 @@ test("a new run that can't get going leaves the old one stopped, with why and wh
 
   await commitOnBranch(tower, run.key, home, 'PROJ-1-api');
   breakBundles(TOWER);
+
+  const stops = countStops();
+
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
   const [old] = await eventually(async () => {
@@ -606,6 +609,8 @@ test("a new run that can't get going leaves the old one stopped, with why and wh
   expect(await runsOf(tower)).toHaveLength(1);
   expect(old?.note).toStartWith("It wasn't moved: ");
   expect(old?.note).toContain('Its work is on PROJ-1-api. Write to it to carry on here.');
+  // The new run, whose start failed on Mac, is told to stop there too.
+  expect(stops.count).toBeGreaterThan(0);
 
   // The conversation that split hears it, so nothing is left without anyone knowing.
   await eventually(async () =>
@@ -778,9 +783,21 @@ test('removing the conversation releases a new run still getting ready on Mac', 
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
   await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
   await tower.chats.remove('PROJ-1');
+
+  const serve = peers.get(TOWER);
+  let asked = 0;
+
+  if (!serve) throw new Error('Tower is not open.');
+
+  peers.set(TOWER, (request) => {
+    if (request.url.endsWith(LINK_RUN_BUNDLE_PATH)) asked += 1;
+
+    return serve(request);
+  });
   await cloned();
 
-  // Released before its clone finished: its branch never comes and it never starts.
+  // Released before its clone finished: it never asks for its branch, and never starts.
+  expect(asked).toBe(0);
   expect(() =>
     git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
@@ -914,4 +931,114 @@ test('the same start sent again after it failed says so again, and tries nothing
   });
   expect((await runsOf(tower))[0]?.note).toBe("Cloning failed: Git couldn't clone it.");
   expect(state.tries).toBe(1);
+}, 60_000);
+
+// Counts the stops Mac is sent from here on.
+const countStops = () => {
+  const serve = peers.get(MAC);
+  const stops = { count: 0 };
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, async (request) => {
+    if ((await actionOf(request)) === 'stop') stops.count += 1;
+
+    return serve(request);
+  });
+
+  return stops;
+};
+
+const ticketsOn = async (app: Application) =>
+  Object.keys((await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets ?? {});
+
+test('a run stopped while its new run is on the way to Mac never starts there', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home, HERE);
+
+  await waitingRun(tower);
+
+  const serve = peers.get(MAC);
+  const onTheWay = gate();
+  let held = false;
+  let answered = false;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // The start is on its way to Mac when the owner stops the run, and arrives after the stop.
+  peers.set(MAC, async (request) => {
+    if ((await actionOf(request)) !== 'start') return serve(request);
+
+    held = true;
+    await onTheWay.held;
+
+    const response = await serve(request);
+
+    answered = true;
+
+    return response;
+  });
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await eventually(() => held);
+  await tower.split.stopRun('PROJ-1', 'API part');
+  onTheWay.open();
+  await eventually(() => answered);
+
+  expect(await ticketsOn(mac)).toEqual([]);
+  expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
+}, 60_000);
+
+test('a move Mac never answers says it waits, then gives up and stops the new run there', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, HERE, { moveWaitMs: 1500 });
+
+  await waitingRun(tower);
+
+  const stops = countStops();
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, async (request) =>
+    (await actionOf(request)) === 'start'
+      ? Response.json({ error: 'Away.' }, { status: 503 })
+      : serve(request),
+  );
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await eventually(
+    async () =>
+      (await runsOf(tower))[0]?.note ===
+      'Waiting for Mac to take it. Stop the run to call the move off.',
+  );
+  await eventually(async () =>
+    (await runsOf(tower))[0]?.note?.startsWith("Mac didn't answer for 10 minutes"),
+  );
+  expect(await runsOf(tower)).toHaveLength(1);
+  expect(stops.count).toBeGreaterThan(0);
+}, 60_000);
+
+test('a run on Mac kept from moving still brings its branch home', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const run = await waitingRun(tower);
+  const head = await commitOnBranch(mac, run.instance?.key ?? '', there, 'PROJ-1-api');
+
+  // Changes it never commits keep it from moving.
+  await Bun.write(join(there, 'loose.txt'), 'not committed\n');
+  await tower.split.moveRun('PROJ-1', 'API part', TOWER);
+  await eventually(async () => (await runsOf(tower))[0]?.note?.includes("didn't commit"));
+
+  const [kept] = await eventually(async () => {
+    const runs = await runsOf(tower);
+
+    return runs[0]?.state === 'handed-back' ? runs : undefined;
+  });
+
+  expect(kept?.branch).toBe('PROJ-1-proj-1-api');
+  expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
 }, 60_000);

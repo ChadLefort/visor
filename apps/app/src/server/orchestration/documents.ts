@@ -38,6 +38,8 @@ export type StoredRun = Run & {
     branch?: string;
     note?: string;
     next?: StoredRun;
+    /** Since when the instance it moves to hasn't answered at all, to give up after a while. */
+    silentSince?: number;
     done?: true;
   };
 };

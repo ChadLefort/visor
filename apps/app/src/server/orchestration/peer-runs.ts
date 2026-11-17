@@ -212,7 +212,10 @@ const start = async (
   if (cloning || request.carry)
     return starts.begin(peerRunKey(caller, request), caller, request, cloning);
 
-  return startNow(dependencies, caller, request, project || undefined);
+  // Stopped before it got here, or failed before: that try never starts after all.
+  const replay = await starts.replay(peerRunKey(caller, request), request.attempt);
+
+  return replay ?? startNow(dependencies, caller, request, project || undefined);
 };
 
 // A run this instance won't take, like one with a model it can't use, is refused with the reason,

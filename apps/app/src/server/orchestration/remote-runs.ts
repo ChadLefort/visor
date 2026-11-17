@@ -47,6 +47,10 @@ const asked = async (
 ): Promise<PeerAnswer> => {
   const { name, url } = run.instance;
 
+  // An instance that left the group isn't one to ask, nor one too old to know runs.
+  if (!peers.other(url))
+    return { kind: 'refused', reason: `${name} isn't linked to this instance any more.` };
+
   try {
     const reply = LinkedRunReplySchema.safeParse(await peers.ask(url, request));
 
