@@ -30,7 +30,7 @@ export const absoluteLinks = (markdown: string) =>
   });
 
 const SUMMARY =
-  '> Visor is a local development agent. It walks Jira tickets and Kanban tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit to a green pull request, with one agent conversation per item. The desktop app is for macOS on Apple silicon and Linux on x86-64.';
+  '> Visor is a local development agent. It walks Jira tickets and todos through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit to a green pull request, with one agent conversation per item. The desktop app is for macOS on Apple silicon and Linux on x86-64.';
 
 /**
  * /llms.txt (llmstxt.org): the canonical reading list for agents, a summary and links, with the docs

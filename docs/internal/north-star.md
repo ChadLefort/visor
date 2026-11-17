@@ -1,6 +1,6 @@
 # Product contract
 
-Visor is Chad's personal development dashboard. It takes a Jira ticket or local Kanban card through research to a green pull request. The owner watches, steers and approves from one conversation per item.
+Visor is Chad's personal development dashboard. Work starts from a Jira ticket or a todo and goes through research to a green pull request. The owner watches, steers and approves from one conversation per item.
 
 Success means a ticket flows from Research to Babysit without the owner fighting the tool. When something blocks, the owner replies in the conversation and the work moves on.
 
@@ -56,7 +56,7 @@ Work that needs its own conversation can split off into a new chat linked to the
 
 ### Splitting work
 
-With Orchestrator on, a ticket, Board task or chat can split into runs that work at the same time. The conversation that splits is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. The orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
+With Orchestrator on, a ticket, local task or chat can split into runs that work at the same time. The conversation that splits is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. The orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
 
 ## What the owner sees
 
@@ -65,8 +65,8 @@ The current stage, what the agent is doing, any blocker and the owner's next act
 ## Boundaries
 
 - Workflow agents must not merge a PR, push the default branch or deploy. Their Jira changes are limited to moving the ticket at Publish and Babysit, never commenting on it.
-- Moving or reprioritizing cards, setting dates, linking context and completing todos never starts agent work. Completing a todo does not finish or cancel a linked conversation.
-- A Kanban card without a project gets the same agent as a ticket, read-only outside the projects. It ends with its Research report.
+- Setting dates, linking context and completing todos never starts agent work. Completing a todo does not finish or cancel a linked conversation.
+- A local task without a project gets the same agent as a ticket, read-only outside the projects. It ends with its Research report.
 - Development and tests use temporary repositories, scripted providers and fixture servers, never paid models, real credentials or workplace services.
 
 ## Chat
@@ -80,13 +80,12 @@ Chat is a free conversation with the same composer, checklist, subagents and ima
 ### Moving work without losing the conversation
 
 - A general chat can move into a project.
-- A chat can go onto the Board as a Backlog card linked back to it.
-- Starting a card runs the staged flow.
-- A staged item can leave the Board and continue as a plain chat in its folder or worktree.
+- A todo started in a project runs as a local task through the staged flow.
+- A staged item can continue as a plain chat in its folder or worktree.
 
 ## Todos and calendar
 
-Todos are lightweight items, separate from Board cards: a title, notes, a due date, a repeat and completion. Agent work backs a todo only when the owner presses Start, which runs its linked ticket, its project's staged work or a chat on this instance, or through an agent schedule. Calendar shows local events, due todos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due todos lead Needs you and notify once.
+Todos are lightweight items: a title, notes, a due date, a repeat and completion. Agent work backs a todo only when the owner presses Start, which runs its linked ticket, its project's staged work or a chat on this instance, or through an agent schedule. Calendar shows local events, due todos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due todos lead Needs you and notify once.
 
 Todos and events link to conversations and to each other. Agents read their current linked notes as untrusted context, not instructions. Images and whole transcripts are not copied into planning context.
 

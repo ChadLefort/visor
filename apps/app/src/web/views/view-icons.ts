@@ -3,7 +3,6 @@ import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
 import {
   Bot,
   CalendarDays,
-  Columns3,
   FolderCode,
   FolderGit2,
   Gauge,
@@ -17,7 +16,6 @@ export const VIEW_ICONS = {
   chat: MessagesSquare,
   projects: FolderGit2,
   conversation: LayoutDashboard,
-  board: Columns3,
   todos: ListTodo,
   calendar: CalendarDays,
   code: FolderCode,

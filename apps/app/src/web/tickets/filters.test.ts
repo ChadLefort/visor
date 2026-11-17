@@ -64,7 +64,6 @@ it('keeps an archived chat the dashboard has while it runs out of every list, an
     ],
     jira: { enabled: false, baseline: false },
     archivedCount: 2,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -143,7 +142,6 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
       ],
       jira: { enabled: false, baseline: false },
       archivedCount: 0,
-      archivedTickets: 0,
       doneTodos: 0,
       capabilities: { chrome: false },
     } satisfies Dashboard;

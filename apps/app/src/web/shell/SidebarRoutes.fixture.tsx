@@ -168,7 +168,6 @@ export const sidebarRoutesTree = (root: AnyRootRoute, focus = false) => {
     '/projects/$key',
     '/jira',
     '/jira/$key',
-    '/board',
     '/todos',
     '/calendar',
     '/github',

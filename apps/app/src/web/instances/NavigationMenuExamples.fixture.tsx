@@ -1,35 +1,12 @@
 import { FolderPicker } from '@visor/editor/testing/tree/FolderPicker.tsx';
-import { boardCards } from '@visor/shared/tasks/task-board';
 import { useState } from 'react';
 
 import { ArtifactViewer } from '@/web/artifacts/ArtifactViewer';
 import { ProjectList } from '@/web/chats/projects/ProjectList';
 import { DeployView } from '@/web/deploy/DeployView';
 import { JiraStack } from '@/web/jira/JiraStack';
-import { BoardLane } from '@/web/local-tasks/BoardLane';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import '@/web/local-tasks/assets/board.css';
 import '@/web/chats/assets/chat.css';
 import '@/web/runs/assets/toolbar.css';
-
-const BoardFixture = () => {
-  const [action, setAction] = useState('');
-
-  return (
-    <>
-      <output>{action}</output>
-      <BoardLane
-        column="Backlog"
-        cards={boardCards(dashboard)}
-        dashboard={dashboard}
-        pending={false}
-        onMove={(input) => setAction(JSON.stringify(input))}
-        onEdit={() => {}}
-        onSelect={() => {}}
-      />
-    </>
-  );
-};
 
 const JiraFixture = () => {
   const [action, setAction] = useState('');
@@ -124,8 +101,6 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
         onSelect={() => {}}
       />
     );
-
-  if (mode === 'board') return <BoardFixture />;
 
   if (mode === 'jira') return <JiraFixture />;
 

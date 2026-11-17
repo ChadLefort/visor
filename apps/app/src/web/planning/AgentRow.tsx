@@ -3,7 +3,7 @@ import { Button, IconButton } from '@visor/ui/controls';
 import { preloadable } from '@visor/ui/preloadable';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Clock, MoreHorizontal } from 'lucide-react';
-import { type FC, type ReactNode, Suspense, useState } from 'react';
+import { type FC, Suspense, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 
 import { useStartNewChat } from '@/web/chats/hooks';
@@ -32,23 +32,16 @@ type AgentRowProps = {
   isDisabled?: boolean;
   /** "Do with an agent", a new chat linked to it; a todo has Start in its place. */
   startsChat?: boolean;
-  /** More ways to get it done, as menu items after "Do on a schedule". */
-  menu?: ReactNode;
-  onMenu?: (key: string) => void;
-  children?: ReactNode;
 };
 
-type MoreWaysProps = { menu?: ReactNode; onAction: (key: string) => void };
-
-const MoreWays: FC<MoreWaysProps> = ({ menu, onAction }) => (
+const MoreWays: FC<{ onSchedule: () => void }> = ({ onSchedule }) => (
   <MenuTrigger>
     <IconButton label="More ways to do it">
       <MoreHorizontal size={18} />
     </IconButton>
     <ResponsivePopover title="More ways to do it" className="popover" placement="bottom end">
-      <Menu aria-label="More ways to do it" onAction={(key) => onAction(String(key))}>
+      <Menu aria-label="More ways to do it" onAction={onSchedule}>
         <MenuItem id="schedule">Do on a schedule</MenuItem>
-        {menu}
       </Menu>
     </ResponsivePopover>
   </MenuTrigger>
@@ -64,9 +57,6 @@ export const AgentRow: FC<AgentRowProps> = ({
   schedule,
   isDisabled,
   startsChat = true,
-  menu,
-  onMenu,
-  children,
 }) => {
   const dashboard = useDashboard().data;
   const startNew = useStartNewChat();
@@ -100,11 +90,7 @@ export const AgentRow: FC<AgentRowProps> = ({
           <span className="item-schedule-next">· {nextLabel(cron)}</span>
         </Button>
       ))}
-      <MoreWays
-        menu={menu}
-        onAction={(key) => (key === 'schedule' ? setScheduling(true) : onMenu?.(key))}
-      />
-      {children}
+      <MoreWays onSchedule={() => setScheduling(true)} />
       <Suspense fallback={null}>
         {scheduling && <ScheduledAgentDialog {...schedule} onClose={() => setScheduling(false)} />}
         {editing && <CronEditor cron={editing} onClose={() => setEditing(undefined)} />}

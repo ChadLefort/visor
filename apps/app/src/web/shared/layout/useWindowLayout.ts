@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 
-export type WindowLayout = 'board' | 'jira-board' | 'new-chat';
+export type WindowLayout = 'jira-board' | 'new-chat';
 
 /**
  * Marks the root with `data-layout` while a page that fills the window is shown, so the shell stops

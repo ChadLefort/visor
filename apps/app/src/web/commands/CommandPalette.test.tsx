@@ -119,11 +119,11 @@ it('filters real palette categories and opens the current match without activati
   expect(output()).toBe('/projects?project=%2Fworkspace%2Fpi');
 
   await open();
-  await user.keyboard('Board');
-  await waitForElement('[data-key="view-board"]');
-  await user.click(element('[data-key="view-board"]'));
+  await user.keyboard('Development');
+  await waitForElement('[data-key="view-conversation"]');
+  await user.click(element('[data-key="view-conversation"]'));
   await waitForElement('.command-palette-overlay', false);
-  expect(output()).toBe('/board');
+  expect(output()).toBe('/development');
 });
 
 it('searches Jira and GitHub from their chips and from All, and opens what they find', async () => {

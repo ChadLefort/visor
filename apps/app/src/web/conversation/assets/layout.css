@@ -70,7 +70,8 @@
     -webkit-backdrop-filter: var(--pinned-blur);
     backdrop-filter: var(--pinned-blur);
   }
-  .app-shell:not(.zen-mode, .code-mode) .main-content:not(.main-content-board) {
+  /* The class twice keeps the weight this rule needs over the Jira and new chat layouts. */
+  .app-shell:not(.zen-mode, .code-mode) .main-content.main-content {
     max-width: none;
     padding: 12px 20px 16px;
   }

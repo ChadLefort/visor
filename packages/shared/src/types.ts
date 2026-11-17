@@ -603,7 +603,7 @@ export const CreateTicketSchema = z.object({
 export type CreateTicket = z.infer<typeof CreateTicketSchema>;
 
 /**
- * A repository the owner added, which chats, tickets and Board tasks work in. `worktreeFolder` is
+ * A repository the owner added, which chats, tickets and local tasks work in. `worktreeFolder` is
  * where its worktrees go, when it doesn't use the default beside it.
  */
 export const ProjectSchema = z.object({
@@ -612,7 +612,7 @@ export const ProjectSchema = z.object({
   color: z.optional(ProjectColorSchema),
   icon: z.optional(ProjectIconSchema),
   worktreeFolder: z.optional(z.string()),
-  /** The workflow its chats and Board tasks follow, by id; unset is the default. */
+  /** The workflow its chats and local tasks follow, by id; unset is the default. */
   workflow: z.optional(z.string()),
   /** Why its own worktree folder isn't used, when the folder rules refuse it. */
   worktreeFolderRefused: z.optional(z.string()),

@@ -14,14 +14,14 @@ const Readers: FC<{ memory: MemorySummary }> = ({ memory }) => {
   if (memory.kind === 'project')
     return (
       <p className="settings-section-description">
-        Read by every chat, ticket and Board task in <code>{memory.id}</code> and its worktrees.
+        Read by every chat, ticket and local task in <code>{memory.id}</code> and its worktrees.
       </p>
     );
 
   return (
     <p className="settings-section-description">
       {memory.kind === 'projects'
-        ? "Read by every project's chats, tickets and Board tasks."
+        ? "Read by every project's chats, tickets and local tasks."
         : 'Read by chats without a project.'}
     </p>
   );

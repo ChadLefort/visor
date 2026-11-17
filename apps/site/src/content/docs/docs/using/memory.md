@@ -11,8 +11,8 @@ Memory is short notes Visor keeps between conversations, so a new one starts wit
 | --------------- | --------------------------- | -------------------------------------------------------------------------------------- |
 | About you       | `USER.md`                   | Chats without a project, including Discord, voice and crons without a project          |
 | Bot notes       | `MEMORY.md`                 | The same chats                                                                         |
-| All projects    | `PROJECTS.md`               | Every project chat, ticket and Board task                                              |
-| A project's own | `projects/<name>/MEMORY.md` | That project's chats, tickets and Board tasks, in the project folder and its worktrees |
+| All projects    | `PROJECTS.md`               | Every project chat, ticket and local task                                              |
+| A project's own | `projects/<name>/MEMORY.md` | That project's chats, tickets and local tasks, in the project folder and its worktrees |
 
 The files live in `~/.config/visor/memory`. The bot's memory and the projects' never mix: a project conversation doesn't read About you or Bot notes, and a chat without a project doesn't read a project's. Subagents read what the conversation that started them reads.
 

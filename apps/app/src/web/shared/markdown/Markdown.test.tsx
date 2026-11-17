@@ -26,13 +26,13 @@ it('renders GFM headings, tables, task lists, code and links', () => {
 
 it("opens links to other pages in a new tab and keeps the app's own links in place", () => {
   const html = renderToStaticMarkup(
-    <Markdown text={'[Paperless](https://paperless.test/documents/21) and [the board](/board)'} />,
+    <Markdown text={'[Paperless](https://paperless.test/documents/21) and [the todos](/todos)'} />,
   );
 
   expect(html).toContain(
     'href="https://paperless.test/documents/21" rel="noreferrer noopener" target="_blank"',
   );
-  expect(html).toContain('<a href="/board" rel="noreferrer noopener">');
+  expect(html).toContain('<a href="/todos" rel="noreferrer noopener">');
 });
 
 it('a link written without a scheme that still leaves for another site opens beside Visor too', () => {
@@ -255,12 +255,12 @@ it('keeps HTML links in GitHub text to web, mail and relative addresses', () => 
     <Markdown
       html
       text={
-        '<a href="javascript:evil()">bad</a> <a href="xmpp:x@y.test">chat</a> <a href="/board">ok</a>'
+        '<a href="javascript:evil()">bad</a> <a href="xmpp:x@y.test">chat</a> <a href="/todos">ok</a>'
       }
     />,
   );
 
   expect(html).not.toContain('javascript:');
   expect(html).not.toContain('xmpp:');
-  expect(html).toContain('<a href="/board" rel="noreferrer noopener">ok</a>');
+  expect(html).toContain('<a href="/todos" rel="noreferrer noopener">ok</a>');
 });

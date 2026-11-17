@@ -7,7 +7,7 @@ description: Add repositories from anywhere as projects, and choose whether work
 
 ## Add a project
 
-A project is a Git repository you've added once, wherever it is on your computer. Chats, Jira tickets and Board tasks work in your projects, and nothing else.
+A project is a Git repository you've added once, wherever it is on your computer. Chats, Jira tickets and local tasks work in your projects, and nothing else.
 
 1. Open **Projects** in the sidebar rail, or **Settings, Projects**.
 2. Choose **Add a project**, then **Choose a repository**.
@@ -43,7 +43,7 @@ Appearance stays on this instance and follows the project in sidebar rows, cards
 
 **Workflow** on the Edit project page picks the [workflow](/docs/settings/settings/#workflows) work in the project follows. It's **Default** until you pick another. The project's workflow applies when:
 
-- A Board task in the project starts, including a chat you put on the Board.
+- A todo started in the project runs its local task.
 - A chat in the project [splits its work](/docs/using/orchestration/).
 - A run of a split works in the project, unless its line names a workflow.
 
@@ -57,9 +57,9 @@ A new chat in a project asks "What are we working on in my-app?", with the proje
 - **New worktree** gives the chat its own Git worktree, so your checkout and its uncommitted changes stay as they are.
 - An existing worktree of the project picks up where it left off, linked to the ticket its branch names and its open pull request. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
-Jira tickets and Board tasks always work in a worktree. The agent prepares it at the first stage that can change files, Reproduce or Implement by default, installs dependencies and starts the dev servers the task needs. Several items can run at once, each with its own worktree and ports.
+Jira tickets and local tasks always work in a worktree. The agent prepares it at the first stage that can change files, Reproduce or Implement by default, installs dependencies and starts the dev servers the task needs. Several items can run at once, each with its own worktree and ports.
 
-A Board task without a project works read-only, outside your projects, and ends with its first stage's report, Research by default.
+A local task without a project works read-only, outside your projects, and ends with its first stage's report, Research by default.
 
 ## Where worktrees go
 
@@ -73,16 +73,8 @@ Two items can't share a branch's worktree. If another conversation already has i
 
 A worktree can run on your computer or in a container. See [dev containers](/docs/using/dev-containers/).
 
-![The Board, with Backlog, Ready, In progress, Review and Blocked columns and two tickets in Review waiting for approval](../../../../assets/screenshots/board.webp)
-
-## The Board
-
-The Board holds local tasks in columns: Backlog, Ready, In progress, Review, Blocked and Done. A task sits in Backlog or Ready until you start it. Once it runs, its column follows the agent: In progress while it works, Review while it waits for your approval or answer, Blocked when it's stopped or blocked, and Done when it completes. Moving or reprioritizing cards never starts agent work.
-
-An [archived](/docs/using/sidebar-and-needs-you/#archive) ticket leaves the columns. **Archived** under them counts those tickets. Open it to list them 50 at a time, with **Show more** for the rest, and open or unarchive one from there.
-
 ## Remove work and clean up
 
 **Remove** takes a ticket, task or chat off the list and stops its services. Files, worktrees and branches stay on disk. If its services won't stop, Remove says what may still be running and how to stop it, and trying again removes it anyway.
 
-[Chat cleanup](/docs/settings/settings/#chat-cleanup) never removes a chat whose worktree has uncommitted changes, or any ticket or Board task.
+[Chat cleanup](/docs/settings/settings/#chat-cleanup) never removes a chat whose worktree has uncommitted changes, or any ticket or local task.

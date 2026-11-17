@@ -13,7 +13,6 @@ import {
 import type { ArtifactSummary } from '@visor/shared/artifacts';
 import { RequestError } from '@visor/shared/responses';
 import { SEND_ENTRY } from '@visor/shared/send-notes';
-import type { BoardPlanning } from '@visor/shared/tasks/task-board';
 import type { ConversationTodo } from '@visor/shared/todos';
 import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/types';
 
@@ -22,7 +21,6 @@ import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import type { PlanningSources } from '@/server/planning/sources';
 
 type Board = {
-  planning?: BoardPlanning;
   tickets: Record<string, ConversationId>;
   /**
    * Where older profiles kept the Jira watcher's state and task and the chat pruner's task. Opening

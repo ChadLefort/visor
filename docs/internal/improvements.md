@@ -35,7 +35,7 @@ Agents should be able to start useful work on their own instead of waiting to be
 - A background triage run (a cron, for example each morning and ahead of due times) looks at opted-in open todos and starts a conversation for each one it can make progress on. Agents prepare by default and report in Needs you; finishing needs the owner's OK unless the item allows "Finish it if you can".
 - Events can prepare ahead, such as an hour before, through the event-linked agent.
 
-Board cards don't start themselves: that would break the [product contract](north-star.md).
+Todos don't start themselves: that would break the [product contract](north-star.md).
 
 ## Explorations
 

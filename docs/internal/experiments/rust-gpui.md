@@ -42,7 +42,7 @@ It concluded that GPUI works but isn't worth replacing Pierre, whose real view i
 
 ## What a rebuild would take
 
-As GPUI, the desktop would be one Rust process: native sidebar, conversations, Board, editor, diff and terminal views, a CEF browser pane, and a client for the Bun backend.
+As GPUI, the desktop would be one Rust process: native sidebar, conversations, editor, diff and terminal views, a CEF browser pane, and a client for the Bun backend.
 
 **The backend stays TypeScript.** Pi Durable owns persistence, recovery and scheduling; rewriting it would be the parallel system [AGENTS.md](../../../AGENTS.md) rules out. The GPUI app talks to the same daemon over its HTTP and stream APIs, as Herdr's window does to herdr-core.
 

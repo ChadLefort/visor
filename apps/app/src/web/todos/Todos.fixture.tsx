@@ -50,7 +50,7 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
         <aside aria-label="Sidebar" style={{ width: 280, padding: 16 }}>
           {/* Below the top bar, as the sidebar's lists are. */}
           <nav aria-label="Workspace views" style={{ marginTop: 80 }}>
-            <Link to="/board">Board</Link>
+            <Link to="/development">Development</Link>
           </nav>
         </aside>
       )}
@@ -59,7 +59,7 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
           <header className="topbar">
             {/* A pane of its own, so the top bar is a frame and moves start from its focus. */}
             <section aria-label="Overview">
-              <Link to="/board">2 need you</Link>
+              <Link to="/development">2 need you</Link>
             </section>
             <IconButton label="Notifications">
               <Bell size={18} aria-hidden="true" />

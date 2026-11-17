@@ -1020,7 +1020,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     conversations: {
       ...createConversationActions(core),
       ...parts.views,
-      ...createFlowActions(core, projects, localTasks),
+      ...createFlowActions(core, projects),
     },
     browser,
     devices: parts.devices,

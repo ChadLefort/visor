@@ -60,7 +60,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
     <fieldset className="settings-section">
       <legend>Projects</legend>
       <p className="settings-section-description">
-        The repositories chats, tickets and Board tasks work in, wherever they are on this computer.
+        The repositories chats, tickets and local tasks work in, wherever they are on this computer.
         Each project's worktrees go beside it, unless it names a folder of its own.
       </p>
       <ProjectList projects={shown} editable={editable} />

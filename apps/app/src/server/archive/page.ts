@@ -1,7 +1,7 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { type ArchivedPage, type ArchivedQuery, matchesConversation } from '@visor/shared/archive';
 import { withCompletionView } from '@visor/shared/completion-views';
-import { isChatKind, type Project } from '@visor/shared/types';
+import { type Project } from '@visor/shared/types';
 
 import { readArchiveMarks } from '@/server/archive/archive';
 import { readSurfaceReplies, withSurfaceReply } from '@/server/chats/surface-replies';
@@ -69,14 +69,13 @@ const worksOn = (item: StoredItem, linked: string) =>
 
 const matches = (
   item: StoredItem,
-  { q, kind, linked }: ArchivedQuery,
+  { q, linked }: ArchivedQuery,
   projectName: (path: string) => string | undefined,
 ) => {
   const text = q?.trim();
   const repository = item.sourceRepo ?? item.repository;
 
   return (
-    !(kind === 'tickets' && isChatKind(item.kind)) &&
     !(linked && !worksOn(item, linked)) &&
     !(text && !matchesConversation({ ...item, repository }, text, projectName))
   );
@@ -89,7 +88,7 @@ const matching = async (
   query: ArchivedQuery,
   projectName: (path: string) => string | undefined,
 ) => {
-  if (!query.q?.trim() && !query.kind && !query.linked) return rows;
+  if (!query.q?.trim() && !query.linked) return rows;
 
   const kept: Row[] = [];
 

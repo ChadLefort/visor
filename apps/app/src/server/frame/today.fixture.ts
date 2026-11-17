@@ -42,7 +42,6 @@ export const dashboard = (overrides: Partial<Dashboard> = {}): Dashboard => ({
   chats: [],
   jira: { enabled: false, baseline: false },
   archivedCount: 0,
-  archivedTickets: 0,
   doneTodos: 0,
   capabilities: { chrome: false },
   ...overrides,

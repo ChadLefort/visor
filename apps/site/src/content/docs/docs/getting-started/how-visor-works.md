@@ -3,7 +3,7 @@ title: How Visor works
 description: The staged flow, Manual and Auto, what blocked means, and the limits every agent works within.
 ---
 
-Visor keeps each piece of work in one conversation. A ticket or Board task moves through stages inside that conversation. A chat is the same conversation without stages. You watch, steer and approve from the same place. When something blocks, you reply and the work moves on.
+Visor keeps each piece of work in one conversation. A ticket or a todo started in a project moves through stages inside that conversation. A chat is the same conversation without stages. You watch, steer and approve from the same place. When something blocks, you reply and the work moves on.
 
 ## The stages
 
@@ -22,7 +22,7 @@ These are the stages of Default, the workflow Visor ships for coding work. Visor
 
 Stages are progress markers and approval points inside one agent session, not separate agents. The agent reports each stage as completed or blocked. Research can skip Reproduce, or finish the item when no change is needed. From Implement onward, the agent can go back to an earlier stage, for example when it missed an acceptance criterion or a ticket ships as stacked pull requests.
 
-You set your workflows in Settings, Workflow stages. Each covers the stages, their order and names, what the agent is told in each, the commands that check the work, and the rules Visor enforces in each, like read-only or where Jira tickets move. A Jira ticket follows its project key's workflow, and a Board task follows its project's. See [workflow stages](/docs/settings/settings/#workflow-stages).
+You set your workflows in Settings, Workflow stages. Each covers the stages, their order and names, what the agent is told in each, the commands that check the work, and the rules Visor enforces in each, like read-only or where Jira tickets move. A Jira ticket follows its project key's workflow, and a todo's staged work follows its project's. See [workflow stages](/docs/settings/settings/#workflow-stages).
 
 ## Manual and Auto
 
@@ -50,11 +50,11 @@ A chat is a free conversation with the same composer, checklist, subagents and i
 - A general chat has no repository. It works in its own folder without development tools. Discord, voice and the bot's memory live here.
 - A project is a repository you add once. A project chat edits in the repository folder, or in its own worktree when you ask. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
-Work can move without losing the conversation. A general chat can move into a project. A chat can go onto the Board as a Backlog card, and starting a card runs the staged flow. A staged item can leave the Board and continue as a plain chat.
+Work can move without losing the conversation. A general chat can move into a project. Staged work can continue as a plain chat.
 
 ## The limits
 
 - Workflow agents never merge a pull request, push the default branch or deploy. In Jira they only move the ticket, by default at Publish and Babysit, and never comment.
-- Moving cards, setting dates, linking context and completing todos never starts agent work. Agent work starts only from an explicit action: Start, Send, Run now or a schedule you turned on.
-- A Board task without a project gets the same agent, read-only outside your projects, and ends with its Research report.
+- Setting dates, linking context and completing todos never starts agent work. Agent work starts only from an explicit action: Start, Send, Run now or a schedule you turned on.
+- Staged work without a project gets the same agent, read-only outside your projects, and ends with its Research report.
 - Ordinary conversations aren't sandboxed, the same as Pi in a terminal. A scheduled cron can opt into a sandbox, and a memory review always runs in one. See [agent tools and sandboxing](/docs/using/agent-tools/#sandbox).
