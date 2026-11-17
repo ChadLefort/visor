@@ -1,6 +1,7 @@
 /** @jest-environment happy-dom */
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
+import { QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { Todo, TodoProgress } from '@visor/shared/todo-list';
@@ -9,11 +10,12 @@ import { toastViews } from '@visor/ui/toast';
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { planningOptions } from '@/web/planning/queries';
 import { filters } from '@/web/router/filter-preferences';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { PROGRESS_KEY } from './progress-cache';
-import { releaseStarts } from './start-hooks';
+import { isHeld, releaseStarts, SETTLE_MS, startHolder } from './start-hold';
 import { todo } from './todo.fixture';
 import { todosBackend, type TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';
@@ -35,6 +37,8 @@ const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
 
   await screen.findByRole('textbox', { name: 'Add a to-do' });
   await waitFor(() => expect(document.querySelector(shown)).not.toBeNull());
+  // Rows that just appeared hold every Start for a moment, as any move of the rows does.
+  await waitFor(() => expect(isHeld()).toBe(false));
 
   const location = () => document.querySelector<HTMLElement>('.app-shell')?.dataset.location ?? '';
 
@@ -1036,6 +1040,8 @@ it('a refused Start stays in the tab order, described by its reason, and a press
 // starts without them.
 afterEach(() => {
   filters.setState({ lists: {} });
+  // No press may still hold the Starts once a test is done; the moment after one is let go.
+  expect(startHolder()).toBeUndefined();
   releaseStarts();
 });
 
@@ -1221,8 +1227,13 @@ it('under a state filter a Start holds every other Start, and rows stay put as s
   });
 
   await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
+
+  const other = screen.getByRole('button', { name: 'Start chat' });
+
   await page.click(screen.getByRole('button', { name: 'Start in site' }));
-  await page.click(screen.getByRole('button', { name: 'Start chat' }));
+  // While the press is going the other Starts wait, drawn as their placeholder, and take no press.
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Start chat' })).toBeNull());
+  await page.click(other.isConnected ? other : page.query('.todo-start-waiting'));
   expect(startPaths(page)).toEqual(['/start']);
 
   // Where the work stands changes under the filter, as a Start or the next answer says.
@@ -1443,4 +1454,116 @@ it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing
     path: '/api/todos',
     body: { title: 'Look at TEST-5394 later', notes: '' },
   });
+});
+
+// Moves the clock on past every hold, as waiting that long would.
+const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
+
+afterEach(() => setSystemTime());
+
+it('a refused Start holds the other Starts for a second, then one press sends one Start', async () => {
+  const page = await open('', { todos: [item('a'), item('b')], refuse: 'Not now.' });
+  const [first, second] = await screen.findAllByRole('button', { name: 'Start chat' });
+
+  if (!first || !second) throw new Error('Both rows should offer Start.');
+
+  // The other Start waits while the press goes, and is drawn again once it's let go.
+  const other = () => screen.getAllByRole('button', { name: 'Start chat' })[1] ?? second;
+
+  await page.click(first);
+  await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
+  await waitFor(() => expect(startHolder()).toBeUndefined());
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: 'Start chat' })).toHaveLength(2),
+  );
+  await page.click(other());
+  expect(startPaths(page)).toEqual(['/start']);
+  later(1_100);
+  await page.click(other());
+  await waitFor(() => expect(startPaths(page)).toEqual(['/start', '/start']));
+});
+
+it('a row joining above holds every Start for a moment, whatever brought it', async () => {
+  const page = await open('', { todos: [item('a')] });
+  const start = await screen.findByRole('button', { name: 'Start chat' });
+  const list = [item('c'), item('a')];
+
+  // A todo synced in from elsewhere lands above the row under the pointer.
+  act(() => page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list }));
+  await waitFor(() => expect(titles()).toEqual(['To-do c', 'To-do a']));
+  await waitFor(() => expect(isHeld()).toBe(true));
+  await page.click(start);
+  expect(page.requests).toEqual([]);
+  later(SETTLE_MS + 100);
+  await page.click(start);
+  await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
+});
+
+it('under a state filter, a todo captured or synced in joins once its state is known', async () => {
+  const list = [...backlog.todos];
+  const page = await open('?state=not-started', { ...backlog, todos: list });
+
+  await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
+
+  // One synced in from another device, whose state the next answer brings.
+  list.push(item('f', { title: 'Renew the domain' }));
+  await act(() => page.queryClient.refetchQueries({ queryKey: DASHBOARD_KEY }));
+  await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
+  await waitFor(() =>
+    expect(titles()).toEqual(['Write the launch post', 'Water the plants', 'Renew the domain']),
+  );
+
+  await page.user.type(capture(), 'Book the dentist{Enter}');
+  await waitFor(() => expect(titles()).toContain('Book the dentist'));
+});
+
+it('between a Start answering and its chat opening, rows stay put and other Starts wait', async () => {
+  const planning = Promise.withResolvers<void>();
+  const progress = Promise.withResolvers<void>();
+  let reads = 0;
+  let progressReads = 0;
+
+  // The first planning read answers; the one the Start's settling waits for is held.
+  const page = await open('?state=not-started', {
+    ...backlog,
+    work: { ...backlog.work, [item('b').id]: { state: 'not-started' } },
+    planningHeld: () => (reads++ ? planning.promise : undefined),
+    // Where the work stands is read again after the Start, and held, so the row shows Start's own
+    // answer meanwhile.
+    progressHeld: () => (progressReads++ ? progress.promise : undefined),
+  });
+
+  // A planning read on screen, which the write's settling waits for.
+  const observer = new QueryObserver(page.queryClient, {
+    ...planningOptions('chat-planning'),
+    retry: false,
+  });
+
+  const stop = observer.subscribe(() => {});
+
+  await waitFor(() => expect(reads).toBe(1));
+
+  await page.click(screen.getByRole('button', { name: 'Start in site' }));
+  await waitFor(() => expect(page.query('.todo-row-start').textContent).toBe('Working'));
+  expect(titles()).toEqual(['Write the launch post', 'Water the plants']);
+  expect(page.location()).not.toStartWith('/chat/');
+  expect(screen.queryByRole('button', { name: 'Start chat' })).toBeNull();
+  expect(startPaths(page)).toEqual(['/start']);
+  progress.resolve();
+  planning.resolve();
+  await waitFor(() => expect(page.location()).toStartWith('/chat/'));
+  stop();
+});
+
+it('the search follows Back to an older search typed here', async () => {
+  const page = await open('', backlog);
+  const search = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
+
+  await page.user.type(search(), 'fern');
+  await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'fern' }));
+  await act(() => page.router.navigate({ to: '/todos', search: { q: 'login' } }));
+  await waitFor(() => expect(search().value).toBe('login'));
+  await act(() => page.router.navigate({ to: '/todos', search: { q: 'fern' } }));
+  await waitFor(() => expect(search().value).toBe('fern'));
+  expect(titles()).toEqual(['Water the plants']);
 });

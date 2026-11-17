@@ -10,25 +10,26 @@ export const TODO_SEARCH = 'todos-search';
 
 const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
 
-// Most of a search's own writes the address remembers, to tell them from one made elsewhere.
-const KEPT_WRITES = 20;
-
 /**
  * Search text led by the address. The router commits each write a few ticks after the keystroke,
- * so the field shows what's typed and the address follows; an address the field didn't write, as
- * Back or a link brings, replaces what it shows.
+ * so the field shows what's typed and the address follows. The field's own writes still on their
+ * way are known, in order; any other address, as Back or a link brings, replaces what it shows.
  */
 const useSearchText = (address: string, save: (next: string) => void) => {
   const [text, setText] = useState(address);
   const [seen, setSeen] = useState(address);
-  const [written, setWritten] = useState<readonly string[]>([]);
+  const [pending, setPending] = useState<readonly string[]>([]);
 
   if (address !== seen) {
     setSeen(address);
 
-    if (!written.includes(address)) {
+    const own = pending.indexOf(address);
+
+    if (own >= 0) {
+      setPending(pending.slice(own + 1));
+    } else {
       setText(address);
-      setWritten([]);
+      setPending([]);
     }
   }
 
@@ -36,7 +37,7 @@ const useSearchText = (address: string, save: (next: string) => void) => {
     text,
     change: (next: string) => {
       setText(next);
-      setWritten([...written.slice(1 - KEPT_WRITES), next]);
+      setPending([...pending, next]);
       save(next);
     },
   };

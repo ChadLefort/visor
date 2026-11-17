@@ -536,6 +536,10 @@
 .todo-start {
   white-space: nowrap;
 }
+/* While the rows settle after moving, Starts take no press, so they show none. */
+.todos-page[data-settling] .todo-start.button-approve[data-pressed] {
+  background: var(--accent);
+}
 /* A row's Start is the shared button, compact so a card stays one line tall. */
 .todo-row .todo-start {
   min-height: 30px;

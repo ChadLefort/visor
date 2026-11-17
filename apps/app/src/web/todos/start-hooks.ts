@@ -1,13 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { type Todo } from '@visor/shared/todo-list';
 import { todoStartRefusal } from '@visor/shared/todo-start';
 import { workflowChoices } from '@visor/shared/workflow-config';
+import { toast } from '@visor/ui/toast';
 import { useRef, useState } from 'react';
-import { createStore } from 'zustand';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { useSettings } from '@/web/settings/useSettings';
 
 import { useStartTodoWorkflow } from './hooks';
+import { refreshTodoProgress } from './progress-cache';
+import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
 import { startLabel } from './todo-start';
 
 /**
@@ -27,24 +30,6 @@ export const useStartPlan = (todo: Todo, finished?: string) => {
   };
 };
 
-// How long after a press settles every Start keeps waiting, past the list redrawing around it.
-const SETTLE_MS = 1_000;
-
-/**
- * The press going on any Start on the page, and until when a settled one holds the rest. A row that
- * moves under the pointer, as one leaving a filter would, can't take a press meant for another.
- */
-const startLock = createStore<{ holder?: string; until: number }>()(() => ({ until: 0 }));
-
-/** Lets every Start go again at once, as a new visit to the app would. */
-export const releaseStarts = () => startLock.setState({ holder: undefined, until: 0 });
-
-const isHeld = () => {
-  const { holder, until } = startLock.getState();
-
-  return holder !== undefined || Date.now() < until;
-};
-
 /** The revision a press starts from, or undefined when it can't, as after a save that failed. */
 type RevisionOf = () => Promise<number | undefined> | number | undefined;
 
@@ -55,6 +40,7 @@ type RevisionOf = () => Promise<number | undefined> | number | undefined;
  * press of any other Start on the page, until a moment after.
  */
 export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
+  const client = useQueryClient();
   const start = useStartTodoWorkflow(todo.id);
   const going = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -72,16 +58,27 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
     if (going.current || isHeld()) return;
 
     going.current = true;
-    startLock.setState({ holder: todo.id });
+    holdFor(todo.id);
     setBusy(true);
+
+    // An answer that never comes lets the other Starts go after a while, saying so, and reads where
+    // the work stands so the row shows what did happen. This one stays held until it answers.
+    const slow = setTimeout(() => {
+      letGo(todo.id);
+      toast.info('Starting is taking a while', {
+        detail: 'It may still be running. Where it stands shows once it answers.',
+      });
+      void refreshTodoProgress(client);
+    }, PRESS_LIMIT_MS);
 
     // A refused start says why in its own toast, and the press is still there.
     void Promise.resolve(revisionOf ? revisionOf() : todo.revision)
       .then((revision) => run(revision, onStarted))
       .catch(() => {})
       .finally(() => {
+        clearTimeout(slow);
         going.current = false;
-        startLock.setState({ holder: undefined, until: Date.now() + SETTLE_MS });
+        letGo(todo.id);
         setBusy(false);
       });
   };

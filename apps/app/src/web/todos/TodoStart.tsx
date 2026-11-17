@@ -5,6 +5,7 @@ import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
+import { useHeldByOther } from './start-hold';
 import { useStartPlan, useStartPress } from './start-hooks';
 import type { TodoState } from './todo-state';
 
@@ -143,6 +144,9 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   const plan = useStartPlan(todo, state?.finished);
   const start = useStartPress(todo, onSelect);
 
+  // Another press holds every Start, so this one waits as it does before its state is known.
+  const held = useHeldByOther(todo.id);
+
   return (
     <StartOrWork
       work={state?.work}
@@ -151,13 +155,17 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
       onSelect={onSelect}
       prominent
     >
-      <StartButton
-        label={plan.label}
-        refusal={plan.refusal}
-        pending={start.pending}
-        onPress={() => start.press()}
-        prominent
-      />
+      {held ? (
+        <StartWaiting label={plan.label} prominent />
+      ) : (
+        <StartButton
+          label={plan.label}
+          refusal={plan.refusal}
+          pending={start.pending}
+          onPress={() => start.press()}
+          prominent
+        />
+      )}
     </StartOrWork>
   );
 };

@@ -18,6 +18,8 @@ import { CaptureLinks } from './CaptureLinks';
 import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
+import { watchReflow } from './reflow-hold';
+import { useSettling } from './start-hold';
 import { dayLabel } from './todo-dates';
 import {
   admit,
@@ -117,7 +119,12 @@ const useFilteredList = (
     completed: done,
     states,
     filters,
-    members: useMembership(open, states, filters, membershipKey(filters, answers)),
+    members: useMembership(
+      open,
+      states,
+      filters,
+      membershipKey(filters, answers, controls.byProject),
+    ),
     answers,
     byProject: controls.byProject,
     nameOf,
@@ -307,12 +314,13 @@ const OpenList: FC<TodoGroupsProps> = ({ page }) => {
   // Without where the work stands, a state filter matches nothing, which is no reason to clear it.
   const unknown = view.failed && Boolean(page.controls.filters.state);
 
+  // The failure says so under the rows, so its going away when an answer comes moves none of them.
   return (
     <>
-      {view.failed && <StatesFailed onRetry={page.retryStates} />}
       {(view.shown.length > 0 || !view.filtered) &&
         (page.byProject ? <ProjectGroups page={page} /> : <OpenGroups page={page} />)}
       {view.filtered && !unknown && <HiddenByFilters page={page} />}
+      {view.failed && <StatesFailed onRetry={page.retryStates} />}
     </>
   );
 };
@@ -352,9 +360,15 @@ export const TodosPage: FC = () => {
   const ticketProjects = useTicketProjects();
   // An empty page has nothing to filter; while it loads, the outline says whether it was.
   const wasEmpty = useOutline().includes('empty');
+  const settling = useSettling();
 
   return (
-    <section className="todos-page" aria-label="To-dos">
+    <section
+      className="todos-page"
+      aria-label="To-dos"
+      ref={watchReflow}
+      data-settling={settling || undefined}
+    >
       <header className="todos-heading">
         <h1>Todos</h1>
         <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>

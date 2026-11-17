@@ -32,6 +32,8 @@ export type TodosSeed = {
   settings?: Partial<SettingsValues>;
   /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoProgress>;
+  /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
+  planningHeld?: () => Promise<void> | undefined;
   /** Settings answer only once this settles, to see the page before a ticket has its project. */
   settingsHeld?: Promise<void>;
   /** Reads of where the to-dos' work stands fail while this says so. */
@@ -49,8 +51,14 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, settings, settingsHeld }: TodosSeed,
+  { instances = [], unanswered, held, settings, settingsHeld, planningHeld }: TodosSeed,
 ) => {
+  if (path.startsWith('/api/planning/')) {
+    await planningHeld?.();
+
+    return Response.json({ error: 'No plan in the fixture.' }, { status: 404 });
+  }
+
   if (path === '/api/dashboard') {
     await held;
 
@@ -73,6 +81,9 @@ const read = async (
   if (path === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
   if (path === '/api/models/available') return Response.json({ models: [] });
+
+  // No archived conversations, in the shape the archive's reads take.
+  if (path === '/api/conversations/archived') return Response.json({ items: [] });
 
   if (path === '/api/tools') return Response.json({ cli: [] });
 

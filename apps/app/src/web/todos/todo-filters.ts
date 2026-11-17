@@ -133,9 +133,23 @@ export type Answers = { progress: 'ready' | 'failed' | 'waiting'; projects: bool
  */
 export type Membership = { key: string; kept: ReadonlySet<string>; seen: ReadonlySet<string> };
 
-/** What decides membership: the filters, and whether the answers they read have come. */
-export const membershipKey = ({ state, show, q, projects }: TodoFilters, answers: Answers) =>
-  JSON.stringify([state, show, q?.trim(), projects, answers.progress, answers.projects]);
+/**
+ * What decides membership: the filters, and whether the answers they read have come. Settings
+ * count only where a ticket's project matters, grouped by project or with projects picked.
+ */
+export const membershipKey = (
+  { state, show, q, projects }: TodoFilters,
+  answers: Answers,
+  byProject: boolean,
+) =>
+  JSON.stringify([
+    state,
+    show,
+    q?.trim(),
+    projects,
+    answers.progress,
+    (byProject || projects.length > 0) && answers.projects,
+  ]);
 
 export const membership = <T extends Filterable>(
   key: string,
@@ -158,7 +172,10 @@ export const admit = <T extends Filterable>(
   states: States,
   filters: TodoFilters,
 ): Membership => {
-  const fresh = open.filter((todo) => !members.seen.has(todo.id));
+  // Under a state filter, one whose state isn't known yet waits to be seen until it is.
+  const fresh = open.filter(
+    (todo) => !members.seen.has(todo.id) && (!filters.state || states.get(todo.id)?.work),
+  );
 
   if (!fresh.length) return members;
 

@@ -18,6 +18,9 @@ const open = async (
   await expect(page.locator('.todo-row').first()).toBeAttached();
 };
 
+// Rows that just appeared, or moved, hold every Start for a moment; a press waits it out.
+const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]')).toHaveCount(0);
+
 // The filter bar sits between quick capture and the list, a pane of its own.
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
 
@@ -377,6 +380,7 @@ test('Start on a row is one press from the keyboard, and opens the chat it makes
     await page.keyboard.press('ArrowRight');
 
   await expect(start).toBeFocused();
+  await settled(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-location',
@@ -444,6 +448,7 @@ test('with Vim on, j steps the rows with their Start, and l reaches Start for En
     await typeSequence(page, 'l');
 
   await expect(start).toBeFocused();
+  await settled(page);
   await page.keyboard.press('Enter');
   await expect
     .poll(() => backend.requests.map(({ path }) => path))

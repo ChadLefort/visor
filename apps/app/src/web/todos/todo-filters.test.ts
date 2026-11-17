@@ -3,11 +3,15 @@ import { expect, it } from 'bun:test';
 import type { Todo } from '@visor/shared/todo-list';
 
 import {
+  admit,
+  type Answers,
   filterByWhat,
   filterTodos,
   groupByProject,
   isFiltered,
   isGeneral,
+  membership,
+  membershipKey,
   projectOptions,
   stateCounts,
   type TodoFilters,
@@ -124,4 +128,36 @@ it('groups by project by name, keeping the order given, with those under none la
   expect(groupByProject(todos.slice(0, 1), states, nameOf).map(({ name }) => name)).toEqual([
     'visor',
   ]);
+});
+
+it('membership keeps what matched when the filters were set, and admits a new todo once its state is known', () => {
+  const filters: TodoFilters = { ...NONE, state: 'not-started' };
+  const members = membership('key', todos, states, filters);
+
+  expect([...members.kept]).toEqual(['plants', 'post']);
+  // The same todos never change membership, whatever their states become.
+  expect(admit(members, todos, new Map(), filters)).toBe(members);
+
+  const fresh = { id: 'fresh', title: 'Book the dentist', notes: '' };
+  const unknown = admit(members, [...todos, fresh], states, filters);
+
+  // Its state isn't known, so it isn't seen yet, and joins once it is.
+  expect(unknown).toBe(members);
+
+  const known = new Map(states).set('fresh', { work: { state: 'not-started' } });
+  const joined = admit(members, [...todos, fresh], known, filters);
+
+  expect([...joined.kept]).toEqual(['plants', 'post', 'fresh']);
+  expect(joined.seen.has('fresh')).toBe(true);
+});
+
+it("membership is worked out again for settings only where a ticket's project matters", () => {
+  const waiting: Answers = { progress: 'ready', projects: false };
+  const ready: Answers = { progress: 'ready', projects: true };
+
+  expect(membershipKey(NONE, waiting, false)).toBe(membershipKey(NONE, ready, false));
+  expect(membershipKey(NONE, waiting, true)).not.toBe(membershipKey(NONE, ready, true));
+  expect(membershipKey({ ...NONE, projects: [VISOR] }, waiting, false)).not.toBe(
+    membershipKey({ ...NONE, projects: [VISOR] }, ready, false),
+  );
 });

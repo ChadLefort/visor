@@ -86,6 +86,7 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
           id={todo.id}
           textValue={todo.title}
           className="todo-row"
+          data-todo={todo.id}
           data-done={todo.completedAt ? true : undefined}
           data-open={todo.id === context.open || undefined}
           data-overdue={dueLabel(todo)?.overdue || undefined}
