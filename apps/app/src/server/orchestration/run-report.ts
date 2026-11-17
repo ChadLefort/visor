@@ -49,9 +49,6 @@ type RunReportDependencies = {
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   /** Keeps a run here told where it stands as a run. */
   noteRunState: (key: string, state: RunState) => Promise<void>;
-  /** How long to wait between looks, which tests shorten. */
-  pollMs?: number;
-  idlePollMs?: number;
 };
 
 /** Where a run stands now, as the conversation that started it keeps it. */
@@ -370,11 +367,11 @@ const moveStep = async (
   return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
-export const createRunReportTask = (dependencies: RunReportDependencies) => {
-  const poll = dependencies.pollMs ?? 3000;
-  const idlePoll = dependencies.idlePollMs ?? 30_000;
+const POLL_MS = 3000;
+const IDLE_POLL_MS = 30_000;
 
-  return defineTask<RunWatchInput, { phase: 'wait' }, string>({
+export const createRunReportTask = (dependencies: RunReportDependencies) =>
+  defineTask<RunWatchInput, { phase: 'wait' }, string>({
     name: 'durable.run-report',
     version: 1,
     initial: () => ({ phase: 'wait' }),
@@ -409,7 +406,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         const remote = Boolean(stored.run.instance);
 
-        if (!look) return sleep(now + idlePoll);
+        if (!look) return sleep(now + IDLE_POLL_MS);
 
         if (look.state === 'working') {
           // Working again, as after the owner answered it there, or held up with a new note.
@@ -417,20 +414,20 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
             await record(context, orchestrator, run, look);
 
           // One on another instance is looked at again after a while; one here once it settles.
-          const idle = !remote && (await dependencies.waitForIdle(run, idlePoll, context));
+          const idle = !remote && (await dependencies.waitForIdle(run, IDLE_POLL_MS, context));
 
-          return sleep(runtime.now() + (remote ? idlePoll : idle ? poll : 0));
+          return sleep(runtime.now() + (remote ? IDLE_POLL_MS : idle ? POLL_MS : 0));
         }
 
         const seen = await moveStep(dependencies, task.input, stored.run, look);
 
-        if (seen === 'waiting') return sleep(now + idlePoll);
+        if (seen === 'waiting') return sleep(now + IDLE_POLL_MS);
 
         if (seen === 'moved') return finish('moved');
 
         // Nothing new: a run that handed back already said so, and its watch is over.
         if (stored.run.reported === seen.mark)
-          return seen.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
+          return seen.state === 'handed-back' ? finish('settled') : sleep(now + IDLE_POLL_MS);
 
         const more = await settled({
           dependencies,
@@ -441,9 +438,8 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           context,
         });
 
-        return more ? sleep(now + idlePoll) : finish('settled');
+        return more ? sleep(now + IDLE_POLL_MS) : finish('settled');
       },
     },
     abort: abortTask,
   });
-};

@@ -994,7 +994,7 @@ test('a move Mac never answers says it waits, then gives up and stops the new ru
 
   await openMac(there);
 
-  const tower = await openTower(home, HERE, { moveWaitMs: 1500 });
+  const tower = await openTower(home, HERE);
 
   await waitingRun(tower);
 

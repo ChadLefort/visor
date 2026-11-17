@@ -31,8 +31,7 @@ import {
 } from './split';
 
 export type MoveDependencies = SplitDependencies & {
-  /** How long a move waits on an instance that doesn't answer at all; tests shorten it. */
-  moveWaitMs?: number;
+  now: () => number;
   /** This instance, as the linked group names it, when it is linked. */
   self: () => Peer | undefined;
   landing: LandingDependencies;
@@ -374,7 +373,7 @@ const waitForNext = async (
   silent: boolean,
 ): Promise<MoveOutcome> => {
   const conversation = await conversationOf(dependencies, key);
-  const now = Date.now();
+  const now = dependencies.now();
   const waiting = `Waiting for ${next.instance.name} to take it. Stop the run to call the move off.`;
 
   const state = await changeMove(dependencies, conversation, run.key, (stored) => {
@@ -385,9 +384,7 @@ const waitForNext = async (
 
     stored.note = waiting;
 
-    return since !== undefined && now - since >= (dependencies.moveWaitMs ?? WAIT_MS)
-      ? 'silent'
-      : 'waiting';
+    return since !== undefined && now - since >= WAIT_MS ? 'silent' : 'waiting';
   });
 
   if (state === 'waiting') return 'waiting';
@@ -397,7 +394,7 @@ const waitForNext = async (
       dependencies,
       key,
       run,
-      `${next.instance.name} didn't answer for 10 minutes, so it wasn't moved.`,
+      `${next.instance.name} didn't answer for ${WAIT_MS / 60_000} minutes, so it wasn't moved.`,
     );
 
   await stopReplacement(dependencies, key, next);

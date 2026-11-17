@@ -47,10 +47,6 @@ export type ApplicationOptions = {
   signal?: AbortSignal;
   /** A stand-in for Visor's own CLI in tests. */
   workspaceExecutable?: string;
-  /** How long a split's run watchers wait between looks; tests shorten it. */
-  runPollMs?: number;
-  /** How long a move waits on an instance that doesn't answer at all; tests shorten it. */
-  moveWaitMs?: number;
   /** Clones a repository for a run another instance starts here; tests clone locally instead. */
   cloneRepository?: CloneRepository;
   /** Where a run's branch is written while it travels between instances; tests use their own. */

@@ -48,10 +48,8 @@ type OrchestrationOptions = {
   modelState: ApplicationModelState;
   readSettings: ReadSettings;
   startChat: StartChat;
-  /** How long a run's watcher waits between looks, which tests shorten. */
-  pollMs?: number;
-  /** How long a move waits on an instance that doesn't answer at all, which tests shorten. */
-  moveWaitMs?: number;
+  /** The Harness clock. */
+  now: () => number;
   /** What a folder the owner chooses is checked against, a clone folder included. */
   folderRules: () => FolderRules;
   /** Clones a repository a run here waits on. */
@@ -120,7 +118,7 @@ const createWatcher = (
   options: OrchestrationOptions,
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
-  const { late, readSettings, pollMs } = options;
+  const { late, readSettings } = options;
   const peers = peersOf(late.link);
 
   return createRunReportTask({
@@ -138,7 +136,6 @@ const createWatcher = (
     waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
     conversationFor: (key) => late.engine().conversationFor(key),
     readWorkflows: async () => workflowLookup(await readSettings()),
-    ...(pollMs === undefined ? {} : { pollMs, idlePollMs: pollMs }),
   });
 };
 
@@ -190,7 +187,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     ...dependencies,
     self: selfOf(late.link),
     landing: landingOf(options),
-    ...(options.moveWaitMs === undefined ? {} : { moveWaitMs: options.moveWaitMs }),
+    now: options.now,
   };
 
   const peerRuns = createReceiver(options, dependencies);
