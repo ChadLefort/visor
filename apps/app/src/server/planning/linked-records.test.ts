@@ -190,6 +190,26 @@ test("a to-do's ticket, project and start sync, and a plain one's record is as i
   expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
 });
 
+// The deploy risk: a copy without the fields, edited later, is the newest edit and wins whole.
+test('an edit made later on a copy without the new fields drops them everywhere', async () => {
+  const { macbook, imac } = await pair();
+  const plain = { title: 'Fix the login', notes: '' };
+  const made = await macbook.todos.createTodo(plain);
+
+  await copy(macbook, imac);
+  macbook.later();
+  await macbook.todos.editTodo(made.id, { ...plain, ...startFields, revision: 0 });
+  // An older iMac refuses that version, so it edits the copy it has.
+  imac.later(120_000);
+  await imac.todos.editTodo(made.id, { ...plain, title: 'Fix the login page', revision: 0 });
+  await copy(imac, macbook);
+
+  const [after] = await macbook.todos.listTodos();
+
+  expect(after).toMatchObject({ title: 'Fix the login page' });
+  expect(after).not.toContainAnyKeys(['ticket', 'project', 'start']);
+});
+
 // What a build without these fields does: it refuses that one record and keeps the rest.
 test('a record with a field this build does not know is refused alone', async () => {
   const { macbook, imac } = await pair();

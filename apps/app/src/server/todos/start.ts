@@ -6,6 +6,7 @@ import {
   todoMessage,
   todoProgress,
   type TodoRevision,
+  type TodoStartKind,
   todoStartKind,
   todoStartRefusal,
 } from '@visor/shared/todo-list';
@@ -61,13 +62,17 @@ const readTodo = async (
   return publicTodo(requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision));
 };
 
-// The conversations the to-do's work may already be in, as the board has them.
-const conversationsOf = async (options: TodoStartOptions, todo: Todo, context: Context) => {
+// The conversations with these keys that the board still has.
+const conversationsOf = async (
+  options: TodoStartOptions,
+  keys: readonly string[],
+  context: Context,
+) => {
   const harness = options.harness();
   const board = await harness.snapshot(BoardDoc, options.root().id, context);
 
   const items = await Promise.all(
-    todoConversationKeys(todo).map(async (key) => {
+    keys.map(async (key) => {
       const id = ticketId(board, key);
 
       return id ? (await harness.snapshot(ItemDoc, id, context))?.item : undefined;
@@ -103,10 +108,8 @@ const startChat = async (options: TodoStartOptions, press: Press) => {
 };
 
 const startTicket = async (options: TodoStartOptions, key: string, press: Press) => {
-  const board = await options.harness().snapshot(BoardDoc, options.root().id, press.context);
-
   // A ticket already on the board answers its conversation, linked to the to-do from now on.
-  if (ticketId(board, key)) {
+  if ((await conversationsOf(options, [key], press.context)).length) {
     await options
       .root()
       .commit(
@@ -187,9 +190,17 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
   return run.key;
 };
 
-const startAs = (options: TodoStartOptions, press: Press) => {
-  const kind = todoStartKind(press.todo);
+// Only the work this kind runs counts as going: its ticket's run, its Board task's, or for a chat,
+// the conversations it links, since one Start made can't be told from one linked by hand.
+const ownWork = (todo: Todo, kind: TodoStartKind) => {
+  if (kind === 'ticket') return { ticket: todo.ticket };
 
+  return kind === 'project'
+    ? { workflow: todo.workflow }
+    : { conversationKeys: todo.conversationKeys };
+};
+
+const startAs = (options: TodoStartOptions, kind: TodoStartKind, press: Press) => {
   if (kind === 'ticket' && press.todo.ticket) return startTicket(options, press.todo.ticket, press);
 
   return kind === 'project' ? startProject(options, press) : startChat(options, press);
@@ -209,7 +220,13 @@ const startTodo = async (
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const todo = await readTodo(options, id, principal, context, revision);
-  const going = todoProgress(todo, await conversationsOf(options, todo, context));
+  const kind = todoStartKind(todo);
+  const own = ownWork(todo, kind);
+
+  const going = todoProgress(
+    own,
+    await conversationsOf(options, todoConversationKeys(own), context),
+  );
 
   if (going.state !== 'not-started') return { todo, key: going.key };
 
@@ -222,7 +239,7 @@ const startTodo = async (
 
   const { model, workflow } = todo.start ?? {};
 
-  const key = await startAs(options, {
+  const key = await startAs(options, kind, {
     todo,
     owner: principal,
     revision,

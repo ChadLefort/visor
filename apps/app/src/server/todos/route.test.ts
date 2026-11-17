@@ -396,7 +396,18 @@ it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen
     error: 'This ticket is no longer assigned to you in In Progress. Refresh assigned tickets.',
   });
 
-  const todo = await create({ ...draft, ticket: 'PROJ-7', start: { model } });
+  // A chat linked by hand comes along, idle, and doesn't count as the ticket's work going.
+  const chat = await app.chats.createChat({ content: 'Hi.', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+
+  const todo = await create({
+    ...draft,
+    ticket: 'PROJ-7',
+    conversationKeys: [chat.key],
+    start: { model },
+  });
+
   const response = await press(started, todo);
 
   expect(response.status).toBe(200);
@@ -404,15 +415,19 @@ it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen
   const { todo: after, key }: Started = await response.json();
 
   expect(key).toBe('PROJ-7');
-  expect(after).toMatchObject({ conversationKeys: ['PROJ-7'], ticket: 'PROJ-7', revision: 1 });
+  expect(after).toMatchObject({ conversationKeys: [chat.key, 'PROJ-7'], revision: 1 });
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
   const agent = id && (await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT));
 
   expect(agent).toMatchObject({ thinkingLevel: 'high' });
   await settleChat(app, key);
+
   // The run starts from Jira's text; the to-do's notes are in its planning context to read.
-  expect(seen.join('\n')).toContain('From Jira.');
+  const run = seen.filter((request) => request.includes('From Jira.'));
+
+  expect(run).toHaveLength(1);
+  expect(run[0]).toContain('planning_context');
   expect(seen.join('\n')).not.toContain(draft.notes);
   expect(await app.planning.readPlanning(key, owner)).toMatchObject({ todos: [{ id: todo.id }] });
 
@@ -429,6 +444,7 @@ it('Start in a project makes its Board task once and runs it there', async () =>
 
   const started = await fixture({ workspace: project });
   const { app, create } = started;
+  const seen = modelRequests(started);
   const elsewhere = await create({ ...draft, project: '/nowhere/at/all' });
   const refused = await press(started, elsewhere);
 
@@ -460,6 +476,9 @@ it('Start in a project makes its Board task once and runs it there', async () =>
   expect(((await (await press(started, after)).json()) as Started).key).toBe(key);
   expect((await app.dashboard()).localTasks).toHaveLength(1);
   await settleChat(app, key);
+  // The notes are the task's description, which its run starts from once.
+  expect(seen).toHaveLength(1);
+  expect(seen[0]?.split(draft.notes)).toHaveLength(2);
 });
 
 it('a to-do that made a Board task before starts that task rather than another', async () => {
