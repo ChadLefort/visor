@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { FrameForecastSchema } from '@visor/shared/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import { FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameForecast } from './forecast';
 import { createForecastLease } from './forecast-lease';
@@ -30,10 +30,11 @@ const DAILY = Array.from({ length: 8 }, (_, index) => ({
   condition: 'sunny',
 }));
 
-const fixture = (configured = true) => {
+const fixture = (configured = true, options: FakeHomeOptions = {}) => {
   const home = startFakeHome({
     states: { 'weather.home': { s: 'sunny', a: { temperature: 44, temperature_unit: '°F' } } },
     forecasts: { hourly: HOURLY, daily: DAILY },
+    ...options,
   });
 
   const live = createHomeAssistantLive({
@@ -52,7 +53,7 @@ const fixture = (configured = true) => {
 
   cleanup.push(home.stop, live.close, forecast.close, lease.close);
 
-  return { home, lease };
+  return { home, forecast, lease };
 };
 
 test('the first ask follows Home Assistant and answers with the hours and days', async () => {
@@ -80,6 +81,80 @@ test('asks keep it followed, and it lets go once they stop', async () => {
   expect(
     home.received.filter((message) => message.type === 'weather/subscribe_forecast'),
   ).toHaveLength(2);
+  await eventually(() => home.forecastFollowers() === 0);
+});
+
+// Timed from the ask, which waits at most three seconds for the forecasts.
+const timedRead = async (lease: ReturnType<typeof fixture>['lease']) => {
+  const started = performance.now();
+  const answer = await lease.read();
+
+  return { answer, took: performance.now() - started };
+};
+
+test('a weather entity with days but no hours answers as soon as Home Assistant says so', async () => {
+  const { lease } = fixture(true, { forecasts: { daily: DAILY } });
+  const { answer, took } = await timedRead(lease);
+
+  expect(answer?.hourly).toEqual([]);
+  expect(answer?.daily.length).toBeGreaterThan(0);
+  expect(took).toBeLessThan(1500);
+});
+
+test('a Home Assistant that refuses the hours still answers with the days at once', async () => {
+  const { lease } = fixture(true, {
+    noForecastSubscribe: true,
+    commands: (message, send) => {
+      const data = message.service_data;
+
+      if (
+        message.service !== 'get_forecasts' ||
+        typeof data !== 'object' ||
+        data === null ||
+        !('type' in data) ||
+        data.type !== 'hourly'
+      )
+        return false;
+
+      send({
+        id: message.id,
+        type: 'result',
+        success: false,
+        error: { code: 'service_validation_error', message: 'No hourly forecast.' },
+      });
+
+      return true;
+    },
+  });
+
+  const { answer, took } = await timedRead(lease);
+
+  expect(answer?.hourly).toEqual([]);
+  expect(answer?.daily.length).toBeGreaterThan(0);
+  expect(took).toBeLessThan(1500);
+});
+
+test('two first asks at once follow Home Assistant once', async () => {
+  const { home, lease } = fixture();
+  const [one, two] = await Promise.all([lease.read(), lease.read()]);
+
+  expect(one?.daily.length).toBeGreaterThan(0);
+  expect(two).toEqual(one);
+  expect(
+    home.received.filter((message) => message.type === 'weather/subscribe_forecast'),
+  ).toHaveLength(2);
+});
+
+test('letting go leaves the forecast followed for whoever else follows it, like the frame', async () => {
+  const { home, forecast, lease } = fixture();
+  const frame = forecast.subscribe(() => {});
+
+  cleanup.push(frame);
+  await lease.read();
+  await Bun.sleep(400);
+  expect(home.forecastFollowers()).toBe(2);
+
+  frame();
   await eventually(() => home.forecastFollowers() === 0);
 });
 
