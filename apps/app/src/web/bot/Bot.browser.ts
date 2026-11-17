@@ -217,6 +217,30 @@ for (const width of [1280, 390])
       }
     });
 
+for (const [tab, route, text] of [
+  ['Persona', '/bot/persona', 'Never pads an answer.'],
+  ['Heartbeat', '/bot/heartbeat', 'Stay quiet otherwise.'],
+] as const)
+  test(`${tab} opens its saved text on Preview, and Enter goes to Write to type`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await open(page, openFixture, { route, width: 1280 });
+
+    release();
+    await settled(page);
+
+    const preview = page.getByRole('tab', { name: 'Preview' });
+
+    await expect(preview).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.markdown-editor-preview')).toContainText(text);
+
+    await preview.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.markdown-editor .cm-content')).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+  });
+
 test('missing speech set-up comes in below the voice cards, so nothing above it moves', async ({
   page,
   openFixture,

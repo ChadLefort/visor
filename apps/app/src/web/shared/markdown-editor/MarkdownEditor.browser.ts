@@ -156,6 +156,55 @@ for (const compact of [false, true])
     await value(page, 'one two');
   });
 
+// The page's hook for opening the editor again on Preview, as a page does for saved text.
+const openPreviewed = async (page: Page) => {
+  await page.evaluate('window.openMarkdownPreviewed()');
+  await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+};
+
+const tab = (page: Page, name: string) =>
+  page.locator('.markdown-editor-tabs > *').filter({ hasText: new RegExp(`^${name}$`) });
+
+for (const compact of [false, true])
+  test(`on Preview, Vim's i goes to Write and types${compact ? ' in a compact box' : ''}`, async ({
+    page,
+  }) => {
+    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
+
+    await vimOn(page);
+    await openPreviewed(page);
+    await tab(page, 'Preview').focus();
+
+    await page.keyboard.press('i');
+    await expect(page.locator('.markdown-editor-preview')).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+    await mode(page, 'insert');
+
+    await page.keyboard.type('x');
+    await value(page, 'xSome notes');
+  });
+
+test('on Preview, Enter on the tabs goes to Write and types, with Vim off', async ({ page }) => {
+  await openPreviewed(page);
+  await tab(page, 'Preview').focus();
+
+  await page.keyboard.press('Enter');
+  await expect(text(page)).toBeFocused();
+
+  await page.keyboard.type('x');
+  await value(page, 'xSome notes');
+});
+
+test('on Preview, a link in the text keeps its Enter', async ({ page }) => {
+  await setValue(page, '[Docs](#docs)');
+  await openPreviewed(page);
+  await page.locator('.markdown-editor-preview a').focus();
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#docs$/);
+  await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+});
+
 test('text already over its limit can be cut down but not grown', async ({ page }) => {
   // 1,010 characters against the box's 1,000, as a description written elsewhere can be.
   await replaceText(page, `ab\n${'x'.repeat(1007)}`);

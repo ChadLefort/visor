@@ -120,6 +120,8 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  // The definition New subagent just made, which opens on Write rather than Preview.
+  const [created, setCreated] = useState<string>();
   const scope = project ? 'project' : 'global';
 
   const subagent = subagents.files.find(
@@ -157,6 +159,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
           onMoved={open}
+          isNew={created === subagentFileId(subagent)}
         />
       )}
       {!subagent && file && (
@@ -177,6 +180,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           onClose={() => setAdding(false)}
           onCreated={(created) => {
             setAdding(false);
+            setCreated(subagentFileId(created));
             open(created);
           }}
         />

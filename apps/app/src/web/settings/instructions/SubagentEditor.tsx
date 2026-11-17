@@ -191,6 +191,8 @@ type SubagentEditorProps = {
   onDraft: (text: string | undefined) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: SubagentFile) => void;
+  /** Just made with New subagent, so its template opens on Write. */
+  isNew: boolean;
 };
 
 /** One definition: the whole file, front matter included, with what Visor reads from it above. */
@@ -200,11 +202,14 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
   draft,
   onDraft,
   onMoved,
+  isNew,
 }) => {
   const title = useId();
   const { look, error, checking } = useCheck(file, draft);
   const save = useSaveSubagent(file, project?.path, () => onDraft(undefined));
   const text = draft ?? file.text;
+  // A saved definition opens on Preview; a new one, or unsaved text, on Write.
+  const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -229,6 +234,7 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
         isDisabled={save.isPending || !file.writable}
         maxLength={SUBAGENT_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
+        defaultPreview={preview}
         placeholder="Front matter between --- lines, then the subagent's prompt."
       />
       {error ? (

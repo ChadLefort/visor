@@ -167,7 +167,9 @@ const editor = (page: Page) => page.locator('.cm-content');
 const row = (page: Page, name: string) =>
   page.locator('a.instructions-row').filter({ hasText: name }).first();
 
+// A saved file opens on Preview, so typing goes to Write first.
 const type = async (page: Page, text: string) => {
+  await page.getByRole('tab', { name: 'Write' }).click();
   await editor(page).focus();
   await expect(editor(page)).toBeFocused();
   await page.keyboard.insertText(text);
@@ -229,6 +231,64 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   // Saved, the page lets go.
   await goToModels(page);
   await expect.poll(() => page.evaluate('router.state.location.pathname')).toBe('/settings/models');
+});
+
+const selected = (page: Page, name: string) =>
+  expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+
+test('a saved file or definition opens on Preview, and unsaved text or a new definition on Write', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
+
+  await selected(page, 'Preview');
+  await expect(page.locator('.markdown-editor-preview')).toContainText('Use Bun.');
+
+  await row(page, 'Reviewer').click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+  await selected(page, 'Preview');
+
+  // Back to a definition with unsaved text, it's on Write.
+  await type(page, 'More. ');
+  await row(page, 'AGENTS.md').click();
+  await selected(page, 'Preview');
+  await row(page, 'Reviewer').click();
+  await selected(page, 'Write');
+
+  // Saving keeps the file where the owner typed.
+  await row(page, 'AGENTS.md').click();
+  await type(page, 'Hi. ');
+  await saveButton(page, 'AGENTS.md').click();
+  await expect(saveButton(page, 'AGENTS.md')).toBeDisabled();
+  await selected(page, 'Write');
+
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Scout');
+  await page.getByRole('button', { name: 'Add subagent' }).click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await selected(page, 'Write');
+});
+
+test('an AGENTS.md not made yet opens on Write', async ({ page, openFixture }) => {
+  await open(page, openFixture, { instructions: [{ ...LINKED, state: 'missing', text: '' }] });
+
+  await selected(page, 'Write');
+});
+
+test('with Vim on, i on a previewed file goes to Write and types', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED] });
+  await page.evaluate('setVimMode(true)');
+
+  await page.getByRole('tab', { name: 'Preview' }).focus();
+  await page.keyboard.press('i');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('Hi. ');
+  await expect(editor(page)).toHaveText('Hi. Use Bun.');
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 });
 
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {

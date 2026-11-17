@@ -20,7 +20,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { ChevronDown, Plus, X } from 'lucide-react';
-import type { FC, Key, ReactNode } from 'react';
+import { type FC, type Key, type ReactNode, useState } from 'react';
 import {
   DateInput,
   DateSegment,
@@ -394,7 +394,7 @@ const EditorFooter: FC<FooterProps> = ({ save, check, draft, reset, dirty }) => 
   );
 };
 
-type EditorProps = Actions & { saved: HeartbeatView };
+type EditorProps = Actions & { saved: HeartbeatView; defaultPreview: boolean };
 
 // Each setting is a field of its own, so one left out, like the model, matches one set to nothing.
 const useHeartbeatForm = (saved: HeartbeatView) => {
@@ -407,7 +407,7 @@ const useHeartbeatForm = (saved: HeartbeatView) => {
 
 type HeartbeatForm = ReturnType<typeof useHeartbeatForm>['form'];
 
-const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check }) => {
+const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview }) => {
   const { form, draft, dirty } = useHeartbeatForm(saved);
   const busy = save.isPending || check.isPending;
   const fields = { draft, form, disabled: busy };
@@ -428,6 +428,7 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check }) => {
               isDisabled={busy}
               maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
               placeholder="What's worth a message, and what isn't."
+              defaultPreview={defaultPreview}
             />
           </section>
         </div>
@@ -601,6 +602,11 @@ export const HeartbeatPanel: FC = () => {
   const heartbeat = useHeartbeat();
   const save = useSaveHeartbeat();
   const check = useCheckHeartbeat();
+  // The instructions the page opened with show on Preview, and empty ones on Write. A save starts
+  // the editor over on Write, so it stays where the owner was typing.
+  const [opened, setOpened] = useState<number>();
+
+  if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);
 
   return (
     <section className="bot-panel" aria-labelledby="heartbeat-title">
@@ -622,6 +628,10 @@ export const HeartbeatPanel: FC = () => {
             saved={heartbeat.data}
             save={save}
             check={check}
+            defaultPreview={
+              heartbeat.data.revision === opened &&
+              Boolean(heartbeat.data.settings.instructions.trim())
+            }
           />
           <RecentChecks beats={heartbeat.data.beats} />
         </>

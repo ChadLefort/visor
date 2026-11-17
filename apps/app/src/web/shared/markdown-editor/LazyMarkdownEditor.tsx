@@ -45,24 +45,31 @@ const EditorStandIn = ({
           </span>
         </div>
       </div>
-      <div className="markdown-editor-panel" data-markdown-editor-panel>
-        <div className="markdown-toolbar">
-          {/* A blank square the size of each formatting button, and one for attaching images. */}
-          {Array.from({ length: FORMATS.length + (onImagesChange ? 1 : 0) }, (_, index) => (
-            <span key={index} className="icon-button" />
-          ))}
+      {defaultPreview ? (
+        // The preview's own box, its text unformatted until the renderer arrives.
+        <div className="markdown-editor-panel markdown-editor-preview" data-markdown-editor-panel>
+          {value}
         </div>
-        {/* CodeMirror's own shape, so the editor's styles size it the same. */}
-        <div className="markdown-editor-field">
-          <div className="cm-editor">
-            <div className="cm-scroller">
-              <div className="cm-content markdown-editor-stand-in">
-                {value || <span className="cm-placeholder">{placeholder}</span>}
+      ) : (
+        <div className="markdown-editor-panel" data-markdown-editor-panel>
+          <div className="markdown-toolbar">
+            {/* A blank square the size of each formatting button, and one for attaching images. */}
+            {Array.from({ length: FORMATS.length + (onImagesChange ? 1 : 0) }, (_, index) => (
+              <span key={index} className="icon-button" />
+            ))}
+          </div>
+          {/* CodeMirror's own shape, so the editor's styles size it the same. */}
+          <div className="markdown-editor-field">
+            <div className="cm-editor">
+              <div className="cm-scroller">
+                <div className="cm-content markdown-editor-stand-in">
+                  {value || <span className="cm-placeholder">{placeholder}</span>}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
       {/* The editor's image chips, remove buttons and all, which inert keeps from doing anything. */}
       {onImagesChange && (
         <ImageAttachments

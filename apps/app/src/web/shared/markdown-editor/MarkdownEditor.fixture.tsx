@@ -38,13 +38,19 @@ const Fixture = () => {
   const [value, setValue] = useState('Some notes');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [compact, setCompact] = useState(false);
+  // Opens the editor again on Preview, as a page does for text that's already saved.
+  const [opened, setOpened] = useState({ times: 0, preview: false });
 
   useEffect(() => {
     document.body.dataset.value = value;
   }, [value]);
 
   useEffect(() => {
-    Object.assign(window, { setMarkdownValue: setValue, setMarkdownCompact: setCompact });
+    Object.assign(window, {
+      setMarkdownValue: setValue,
+      setMarkdownCompact: setCompact,
+      openMarkdownPreviewed: () => setOpened((last) => ({ times: last.times + 1, preview: true })),
+    });
     window.addEventListener('keydown', heard);
 
     return () => window.removeEventListener('keydown', heard);
@@ -55,6 +61,7 @@ const Fixture = () => {
       {/* In a form dialog, like the cron and task editors, whose focus rings it mustn't take. */}
       <div className="form-modal-dialog">
         <MarkdownEditor
+          key={opened.times}
           label="Notes"
           value={value}
           onChange={setValue}
@@ -63,6 +70,7 @@ const Fixture = () => {
           mentions={mentions}
           maxLength={1000}
           compact={compact}
+          defaultPreview={opened.preview}
         />
       </div>
     </QueryClientProvider>
