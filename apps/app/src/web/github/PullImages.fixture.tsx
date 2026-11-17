@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { GithubPullDetail } from '@visor/shared/github';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -94,12 +95,16 @@ const PullImagesFixture = () => {
   );
 };
 
+// The description's editor saves through the query client.
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const root = document.getElementById('root');
 
 if (root) {
   createRoot(root).render(
-    <PreferencesProvider>
-      <PullImagesFixture />
-    </PreferencesProvider>,
+    <QueryClientProvider client={client}>
+      <PreferencesProvider>
+        <PullImagesFixture />
+      </PreferencesProvider>
+    </QueryClientProvider>,
   );
 }

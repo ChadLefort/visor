@@ -151,7 +151,7 @@ Everything the canvas does, the stage's form does too: **Move earlier** and **Mo
 For the picked stage:
 
 - **Name** is what you see everywhere the stage shows.
-- **What the agent is told** at the start of the stage. Name your own skills here, like the ones your team uses for code style or browser sign-in, and any [add-on skill](/docs/install/first-launch/#6-skills) after the bundled skill it builds on. It's written in Markdown, in the same editor as Settings, Instructions, and **Preview** shows it rendered.
+- **What the agent is told** at the start of the stage. Name your own skills here, like the ones your team uses for code style or browser sign-in, and any [add-on skill](/docs/install/first-launch/#8-skills) after the bundled skill it builds on. It's written in Markdown, in the same editor as Settings, Instructions, and **Preview** shows it rendered.
 - **Commands that check the work** go one per line in a small shell editor with a number for each line. Visor names them to the agent in that stage. Up to 20, each up to 500 characters.
 - **Run this stage** off keeps it in the list without running it.
 - **Read-only** stops file edits, commands that change things, preparing a worktree and starting chats.
