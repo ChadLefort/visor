@@ -198,10 +198,6 @@
   flex-shrink: 0;
   margin-bottom: var(--space-1);
 }
-.sidebar .search-field input {
-  font-size: var(--text-md);
-  line-height: 1.5;
-}
 .ticket-heading-actions {
   display: flex;
   align-items: center;

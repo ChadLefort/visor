@@ -960,6 +960,22 @@ const headings = (page: Page) => page.locator('.todos-list .todo-group h2 .todo-
 const option = (page: Page, name: string) =>
   page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) });
 
+test("the open search types at the sidebar search's size", async ({ page, openFixture }) => {
+  await open(page, openFixture);
+  await searchButton(page).click();
+  await expect(search(page)).toBeVisible();
+
+  const text = (selector: string) =>
+    page.locator(selector).evaluate((input) => {
+      const style = getComputedStyle(input);
+
+      return [style.fontSize, style.lineHeight];
+    });
+
+  // The sidebar isn't in this fixture; its field reads the same base rule, at --text-md.
+  expect(await text('.todo-filters .search-field input')).toEqual(['16px', '24px']);
+});
+
 test('the search and filter buttons work from the keyboard, and the list follows', async ({
   page,
   openFixture,
