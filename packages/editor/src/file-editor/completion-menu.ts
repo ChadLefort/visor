@@ -27,6 +27,55 @@ const positionInfo = (_view: EditorView, list: Rect, option: Rect, info: Rect, s
   };
 };
 
+const menuTheme = EditorView.theme({
+  '.cm-tooltip.cm-tooltip-autocomplete.pi-completions': { overflow: 'visible' },
+  '.cm-tooltip.pi-completions > ul': {
+    minWidth: '260px',
+    maxHeight: '260px',
+    padding: 'var(--space-1)',
+    fontFamily: 'var(--mono)',
+    fontSize: 'var(--text-sm)',
+  },
+  '.cm-tooltip.pi-completions > ul > li': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+    padding: '2px var(--space-2)',
+    borderRadius: 'var(--radius-sm)',
+    lineHeight: '20px',
+  },
+  '.cm-tooltip.pi-completions > ul > li[aria-selected]': {
+    backgroundColor: 'var(--surface-active)',
+    color: 'var(--text)',
+  },
+  '.pi-completions .cm-completionIcon': {
+    width: '16px',
+    padding: '0',
+    color: 'var(--dim)',
+    textAlign: 'center',
+    opacity: '1',
+  },
+  '.pi-completions .cm-completionMatchedText': {
+    color: 'var(--accent)',
+    textDecoration: 'none',
+  },
+  '.pi-completions .cm-completionDetail': {
+    marginLeft: 'auto',
+    paddingLeft: 'var(--space-4)',
+    color: 'var(--dim)',
+    fontStyle: 'normal',
+    fontSize: 'var(--text-xs)',
+  },
+  '.cm-tooltip.cm-completionInfo': {
+    padding: '0',
+    margin: '0 var(--space-1)',
+    backgroundColor: 'var(--panel-solid)',
+    border: '1px solid var(--border)',
+    borderRadius: 'var(--radius-md)',
+    boxShadow: 'var(--shadow-popover)',
+  },
+});
+
 const closeThenPassOn = (view: EditorView) => {
   closeCompletion(view);
 
@@ -76,4 +125,5 @@ export const completionMenu = (config: NonNullable<Parameters<typeof autocomplet
   }),
   menuKeys,
   closesWithInsertMode,
+  menuTheme,
 ];

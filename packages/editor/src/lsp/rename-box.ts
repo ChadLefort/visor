@@ -1,5 +1,5 @@
 import { StateEffect, StateField } from '@codemirror/state';
-import { type EditorView, showTooltip, type Tooltip } from '@codemirror/view';
+import { EditorView, showTooltip, type Tooltip } from '@codemirror/view';
 
 const setBox = StateEffect.define<Tooltip | null>();
 
@@ -15,7 +15,30 @@ const box = StateField.define<Tooltip | null>({
   provide: (field) => showTooltip.from(field),
 });
 
-export const renameBox = box;
+const renameTheme = EditorView.theme({
+  '.cm-rename-box': { padding: 'var(--space-1)' },
+  '.cm-rename-box input': {
+    display: 'block',
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '2px var(--space-2)',
+    border: '0',
+    borderRadius: 'var(--radius-sm)',
+    outline: 'var(--focus-ring)',
+    outlineOffset: 'var(--focus-ring-offset)',
+    backgroundColor: 'transparent',
+    color: 'var(--file-editor-fg, var(--text))',
+    fontFamily: 'var(--mono)',
+    fontSize: 'var(--text-sm)',
+  },
+  '.cm-rename-hint': {
+    padding: '2px var(--space-2) 0',
+    color: 'var(--dim)',
+    fontSize: 'var(--text-xs)',
+  },
+});
+
+export const renameBox = [box, renameTheme];
 
 type RenameBoxOptions = { name: string; pos: number; onRename: (name: string) => void };
 

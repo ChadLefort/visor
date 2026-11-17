@@ -22,6 +22,7 @@ import {
   toDiagnostics,
 } from './diagnostics';
 import { renderDocs } from './docs';
+import { docsBox, docsTheme } from './docs-box';
 import { lspHighlights } from './highlights';
 import { lspInlayHints } from './inlay-hints';
 import { lspLint } from './lint';
@@ -159,6 +160,7 @@ export const lspExtension = (
   lspHighlights,
   lspInlayHints,
   renameBox,
+  docsTheme,
 
   EditorView.domEventHandlers({
     blur: (_event, view) => clearTips(view),
@@ -400,9 +402,8 @@ export const jumpToError = (view: EditorView, direction: 'next' | 'previous') =>
       setKeyHover.of({
         pos: error.from,
         create: () => {
-          const dom = document.createElement('div');
+          const dom = docsBox();
 
-          dom.className = 'cm-lsp-documentation';
           dom.textContent = error.message;
 
           return { dom };
