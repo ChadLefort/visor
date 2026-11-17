@@ -1,17 +1,10 @@
 import { createHash } from 'node:crypto';
 
-import type { Context } from '@earendil-works/chord/context';
-import {
-  type Conversation,
-  type ConversationId,
-  defineDoc,
-  type Harness,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
 import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import type { StoredItem } from '@/server/workflow/documents';
 
 /**
  * A run as the conversation that started it keeps it: what the owner sees, whether it's a plain
@@ -20,6 +13,8 @@ import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documen
  */
 export type StoredRun = Run & {
   chat?: true;
+  /** What its branch's name starts with, the split's when it started; else its orchestrator's key. */
+  stem?: string;
   brief?: string;
   watcher?: string;
   reported?: string;
@@ -51,24 +46,21 @@ export type StoredRun = Run & {
   };
 };
 
-/** A move to another instance still under way: not done, nor called off. */
-export type Moving = StoredRun & { move: NonNullable<StoredRun['move']> };
-
-export const isMoving = (run: StoredRun | undefined): run is Moving =>
-  Boolean(run?.move && !run.move.done);
-
 /**
  * A conversation's split, on its own conversation: the lines waiting for the owner's Start, and the
  * runs it started. `used` holds every line id it has had, so a later line never takes the key of a
  * run it already started.
  */
-type StoredSplit = {
+export const SplitDoc = defineDoc<{
   proposal?: { lines: SplitLine[] };
   runs: StoredRun[];
   used: string[];
-};
-
-export const SplitDoc = defineDoc<StoredSplit>({
+  /**
+   * What its branches' names start with, set once when its first runs start, so a rename doesn't
+   * change them. A split started before it had one names them by its key.
+   */
+  stem?: string;
+}>({
   kind: 'durable.split',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -179,43 +171,3 @@ export const runKey = (orchestrator: string, line: string, chat: boolean) => {
 
   return `${chat ? 'chat' : 'task'}-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
 };
-
-type Reading = { harness: () => Harness; context: Context };
-
-/** A conversation's item and split as last committed, read without a commit. */
-export const readStored = async ({ harness, context }: Reading, id: ConversationId) => {
-  const item = (await harness().snapshot(ItemDoc, id, context))?.item;
-  const split = await harness().snapshot(SplitDoc, id, context);
-
-  return { item, split, runs: split?.runs ?? [] };
-};
-
-type RunCommit = { tx: Tx; item: StoredItem; split: StoredSplit };
-
-/** Changes a run of the conversation's split, or what `change` makes of one it hasn't got. */
-export const withRun = <T>(
-  { context }: { context: Context },
-  conversation: Conversation,
-  key: string,
-  change: (run: StoredRun | undefined, commit: RunCommit) => T | Promise<T>,
-) =>
-  conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-    const split = await tx.doc(SplitDoc, conversation.id);
-
-    return change(
-      split.runs.find((each) => each.key === key),
-      { tx, item, split },
-    );
-  }, context);
-
-/** Changes a run's move while it is under way; once it ended or was called off, nothing changes. */
-export const changeMove = <T>(
-  dependencies: { context: Context },
-  conversation: Conversation,
-  key: string,
-  change: (run: Moving, commit: RunCommit) => T | Promise<T>,
-) =>
-  withRun(dependencies, conversation, key, (run, commit) =>
-    isMoving(run) ? change(run, commit) : undefined,
-  );

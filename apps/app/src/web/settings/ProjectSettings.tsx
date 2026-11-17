@@ -14,8 +14,7 @@ import { RemoveProject } from '@/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
-import type { SettingsGroupProps } from './draft';
-import { optionalText } from './prepare-settings';
+import { optionalText, type SettingsGroupProps } from './draft';
 import { ProjectRowBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';

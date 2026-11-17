@@ -34,6 +34,7 @@ Settings, Sidebar arranges the rail and turns features off. It needs no restart.
 
 - Each feature's switch applies at once. Drag a row, or focus it and press Alt+Up or Alt+Down, to move it. Add a divider to start a group and remove one to join two. The order and dividers wait for **Save changes**. Reset to default puts the rail's original groups back for you to save, and turns every feature back on at once.
 - Development and Chats are always on. A feature turned off leaves the rail, the command palette, the Mac app's Go menu and its key, its rows in Needs you, and the list of keys in Settings, Keyboard. Its pages say that it's turned off, with a link back here.
+- The Board is no longer in the rail, the command palette or the Go menu, and Sidebar has no switch for it. Its page still opens at /board.
 - Calendar off stops event reminders and their Needs you rows on every device. To-dos off does the same for to-dos.
 - Bot off hides the Bot's pages and its cron list, but its crons, heartbeat and connectors keep running.
 
@@ -45,7 +46,9 @@ Settings, Instructions and subagents edits your instructions files and your [sub
 
 An unsaved edit stays while you open another file or another project, and the list marks the file **Unsaved**. Visor asks before you leave the page with one. Edit project links here with its project picked.
 
-Drag the bar along the editor's bottom edge to make it taller or shorter. Every Markdown editor in Visor has the bar. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
+Beside the list, the editor fills the card down to Discard and Save, so it has no bar to drag. Where the list sits above it, on a narrow window, drag the bar along the editor's bottom edge to make it taller or shorter. The other Markdown editors in Visor have the bar too, and a stage's prompt has it once the stage's form stacks into one column. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
+
+A file with saved text opens on Preview, and a new or empty one, or one with unsaved text, on Write. Press Enter on its tabs, or `i` with Vim on, to start writing.
 
 ### Global instructions
 
@@ -86,17 +89,17 @@ A project's definitions are files in your checkout, like its `AGENTS.md`. A work
 
 ![Settings, Projects, with the project list and Add a project, and the visor CLI panel](../../../../assets/screenshots/settings-projects.webp)
 
-| Setting                       | Used for                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| Projects                      | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
-| Agents directory, under Tools | Global subagent definitions offered by `@` and `list_agents`                            |
-| Ports, under Advanced         | The range assigned to dev servers                                                       |
+| Setting                                            | Used for                                                                                |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Projects                                           | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
+| Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and `list_agents`                            |
+| Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
 Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder and a workflow of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in and the workflow they follow. See [Jira](/docs/connect/jira/#intake).
 
 **Clone folder**, under the project list, is where this instance clones a repository it hasn't got, when another of your linked instances sends it a run. It's empty by default, which refuses. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
 
-Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
+Agents directory sits under Subagents in Instructions and subagents, on the All projects tab. Skills directory is on the Skills tab of Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
 Project and folder changes apply to new tasks immediately. Network, browser and Jira intake changes need a restart.
 

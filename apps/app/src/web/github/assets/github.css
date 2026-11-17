@@ -674,6 +674,10 @@
   border-radius: 0;
 }
 
+.page-stack .pull-stack-toggle[data-focus-visible] {
+  border-radius: var(--radius-sm);
+}
+
 .page-stack .pull-stack-timeline {
   padding-inline-start: var(--space-3);
 }

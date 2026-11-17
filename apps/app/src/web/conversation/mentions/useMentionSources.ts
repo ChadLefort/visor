@@ -4,6 +4,7 @@ import {
   type MentionAgentDefinition,
   type MentionConversation,
   type MentionInstance,
+  mentionInstances,
   type MentionSources,
   resolveMention,
 } from '@visor/shared/mentions';
@@ -12,8 +13,8 @@ import type { ModelOption } from '@visor/shared/types';
 import { type WorkflowChoice, workflowChoices } from '@visor/shared/workflow-config';
 import { request } from '@visor/ui/api';
 
-import { useLinkedInstances } from '@/web/instances/linked-instances';
 import { useAvailableModelCatalog } from '@/web/runs/model/queries';
+import { linkOptions } from '@/web/settings/instances/link-hooks';
 import { useSettings } from '@/web/settings/useSettings';
 
 import { agentDefinitionsOptions } from './agent-definitions';
@@ -68,7 +69,7 @@ const mentionConversations = (
  * instances.
  */
 export const useMentionSources = (project?: string): MentionSources => {
-  const instances = useLinkedInstances();
+  const instances = useQuery({ ...linkOptions, select: mentionInstances, staleTime: 60_000 }).data;
   const catalog = useAvailableModelCatalog().data;
   const models = catalog?.models;
   const conversation = useConversationMentions();

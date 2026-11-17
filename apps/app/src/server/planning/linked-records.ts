@@ -1,6 +1,7 @@
 import type { Tx } from '@earendil-works/pi-durable';
 import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
-import { TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import { type Todo, TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import { sameWords } from '@visor/shared/todo-start';
 import type * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -13,7 +14,7 @@ import {
 import type { RecordStore, SyncRecord } from '@/server/link/record-store';
 import { isNewerRecord } from '@/server/link/records';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type StoredTodo, TodoListDoc } from '@/server/todos/documents';
+import { keepStarts, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 
@@ -32,12 +33,26 @@ const shared = ({
   revision: number;
 }) => value;
 
+// Whether the owner wrote a to-do's words here and what Start did here are this instance's own,
+// like its revision: never sent, and never taken from a copy.
+const synced = <T extends Todo>({ ownerWrote: _o, started: _s, ...todo }: T) => todo;
+
 // A to-do started as a workflow says which instance its Board task runs on, this one unless it came
 // from another. Here, one that runs on this instance doesn't name it.
-const todoRecord = (todo: StoredTodo, self: string): SyncRecord => ({
-  id: todo.id,
-  at: Date.parse(todo.updatedAt),
-  value: { ...shared(todo), ...(todo.workflow ? { workflowOn: todo.workflowOn ?? self } : {}) },
+const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
+  id: stored.id,
+  at: Date.parse(stored.updatedAt),
+  value: {
+    ...shared(synced(stored)),
+    ...(stored.workflow ? { workflowOn: stored.workflowOn ?? self } : {}),
+  },
+});
+
+// What this instance keeps of its own through a synced copy: what Start did here, and the owner's
+// marker while the words are still the ones the owner wrote.
+const ownHere = (existing: Todo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
+  ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
+  ...(existing?.started ? { started: existing.started } : {}),
 });
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({
@@ -152,12 +167,17 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       if (!owner || !todo) return false;
 
-      const { workflowOn, ...rest } = todo;
+      const { workflowOn, ...rest } = synced(todo);
       const list = await doc(tx);
+      // A to-do deleted here and brought back by a newer copy keeps what Start did for it here.
+      const kept = existing ?? (list.gone?.[todo.id] && { ...rest, ...list.gone[todo.id] });
+
+      if (list.gone) delete list.gone[todo.id];
 
       list.todos[todo.id] = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
+        ...ownHere(kept, rest),
         owner: { ...owner },
       };
 
@@ -167,6 +187,9 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
     },
     remove: async (tx, id) => {
       const list = await doc(tx);
+      const gone = list.todos[id];
+
+      if (gone) await keepStarts(tx, options.root().id, list, gone);
 
       delete list.todos[id];
       list.order = list.order.filter((item) => item !== id);

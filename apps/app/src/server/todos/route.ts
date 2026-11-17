@@ -1,9 +1,9 @@
+import { TODO_ID } from '@visor/shared/todo-list';
 import {
-  TODO_ID,
   TodoDoneQuerySchema,
   TodoLookupQuerySchema,
   type TodoRevision,
-} from '@visor/shared/todo-list';
+} from '@visor/shared/todo-requests';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
@@ -19,7 +19,14 @@ import {
 import { json } from '@/lib/http/response.server';
 
 import type { TodoActions } from './actions';
-import { parseTodo, parseTodoEdit, parseTodoMove, parseTodoRevision } from './documents';
+import {
+  parseTodo,
+  parseTodoEdit,
+  parseTodoMove,
+  parseTodoRevision,
+  parseTodoStart,
+} from './documents';
+import type { TodoStartActions } from './start';
 
 const notFound = () => json(404, { error: 'To-do endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
@@ -27,11 +34,30 @@ const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFo
 const signedIn = stillSignedIn('Sign in to manage to-dos.');
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
+/** Start, the one action that starts agent work, and how the work it made stands. */
+const createTodoStartRoutes = (app: TodoStartActions) =>
+  new Hono<ApiEnv>()
+    // Answers the to-do and the conversation its work is in, new or already going.
+    .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
+      c.json(
+        await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
+      ),
+    )
+    // Every open to-do's, by its id, in one answer for the whole list.
+    .get('/progress', signedIn, async (c) =>
+      c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
+    )
+    .get('/:id/progress', todo, signedIn, async (c) =>
+      c.json(
+        await app.todoProgress(c.req.valid('param').id, c.var.session.owner, requestContext(c)),
+      ),
+    );
+
 /**
  * The owner's to-dos: the open ones listed, completed ones a page at a time, any by id, and each
- * made, edited, completed, reordered and handed to the Board.
+ * made, edited, completed, reordered and started. Only Start starts agent work.
  */
-export const createTodoRoutes = (app: TodoActions) =>
+export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
   new Hono<ApiEnv>()
     .basePath('/todos')
     // The two reads that take a query come before the rule that every other takes none.
@@ -47,7 +73,7 @@ export const createTodoRoutes = (app: TodoActions) =>
     )
     .post('/', parsedBody(parseTodo), signedIn, async (c) =>
       c.json(
-        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c)),
+        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c), true),
         201,
       ),
     )
@@ -101,16 +127,7 @@ export const createTodoRoutes = (app: TodoActions) =>
         ),
       ),
     )
-    .post('/:id/start', todo, revision, signedIn, async (c) =>
-      c.json(
-        await app.startTodoWorkflow(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
-    )
+    .route('/', createTodoStartRoutes(app))
     .all('*', notFound);
 
 export type TodosApp = ReturnType<typeof createTodoRoutes>;

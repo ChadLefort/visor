@@ -1,17 +1,22 @@
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { VIEWS } from '@visor/shared/views';
+import { viewById, VIEWS } from '@visor/shared/views';
 import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
 import type { SettingsGroupProps } from './draft';
-import { STAGE_LABELS } from './stage-labels';
 
 export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
+  /** A theme being edited lives outside the draft, so it counts as unsaved too. */
+  /**
+   * `keptInPage` says the page keeps the edit through a move within it, like opening another of its
+   * files, so only leaving the page asks.
+   */
+  onEditingChange: (editing: boolean, keptInPage?: boolean) => void;
   snapshot: SettingsSnapshot;
   session: Session;
-  dirty: boolean;
+  unsaved: boolean;
 };
 
 export type SectionPlace = {
@@ -129,17 +134,20 @@ const SECTION_LIST = [
     group: 'General',
     title: 'Sidebar',
     settings: [
-      ...VIEWS.map(({ id, title, railLabel = title }) => ({
-        id: `sidebar.${id}` as const,
-        label: railLabel,
-      })),
+      ...VIEWS.flatMap(({ id, title, railLabel = title, retired }) =>
+        retired ? [] : [{ id: `sidebar.${id}` as const, label: railLabel }],
+      ),
       { id: 'sidebar.addDivider', label: 'Add divider' },
       { id: 'sidebar.reset', label: 'Reset to default' },
     ],
     terms: ['rail', 'divider', 'order', 'features', 'turn off', 'hide'],
     heading: true,
-    summary: (settings) =>
-      settings.sidebarOff?.length ? `${settings.sidebarOff.length} off` : undefined,
+    summary: (settings) => {
+      // A retired view has no switch left, so one saved off doesn't count.
+      const off = settings.sidebarOff?.filter((id) => !viewById(id).retired).length;
+
+      return off ? `${off} off` : undefined;
+    },
   },
   {
     id: 'models',
@@ -163,6 +171,7 @@ const SECTION_LIST = [
     settings: [
       { id: 'instructions.files', label: 'AGENTS.md' },
       { id: 'instructions.subagents', label: 'Subagents' },
+      { id: 'agentsRoot', label: 'Agents directory' },
     ],
     terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
     ownForms: true,
@@ -199,9 +208,8 @@ const SECTION_LIST = [
       { id: 'disabledSkills', label: 'Skills' },
       { id: 'disabledMcpServers', label: 'MCP servers' },
       { id: 'skillsRoot', label: 'Skills directory' },
-      { id: 'agentsRoot', label: 'Agents directory' },
     ],
-    terms: ['subagents', 'folders', 'brave', 'firecrawl'],
+    terms: ['folders', 'brave', 'firecrawl'],
     heading: true,
   },
   {
@@ -228,12 +236,12 @@ const SECTION_LIST = [
       { id: 'stages.workflows', label: 'Workflows' },
       { id: 'stages.file', label: 'Import or export a workflow file' },
       { id: 'stages.list', label: 'Stages' },
-      { id: 'stages.stage', label: STAGE_LABELS.instructions },
-      { id: 'stages.commands', label: STAGE_LABELS.commands },
-      { id: 'stages.rules', label: STAGE_LABELS.rules },
-      { id: 'stages.returns', label: STAGE_LABELS.returnsTo },
-      { id: 'stages.kind', label: STAGE_LABELS.kind },
-      { id: 'stages.handsBackAfter', label: STAGE_LABELS.handsBackAfter },
+      { id: 'stages.stage', label: 'What the agent is told' },
+      { id: 'stages.commands', label: 'Commands that check the work' },
+      { id: 'stages.rules', label: 'What Visor enforces here' },
+      { id: 'stages.returns', label: 'Can go back to' },
+      { id: 'stages.kind', label: 'What this stage does' },
+      { id: 'stages.handsBackAfter', label: 'A run hands back after' },
       { id: 'stages.draft', label: 'Open pull requests as drafts' },
       { id: 'stages.jira', label: 'Jira ticket moves' },
     ],

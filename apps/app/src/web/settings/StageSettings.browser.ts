@@ -5,7 +5,11 @@ import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
 
 import { serveSyntaxWorker } from '@/web/testing/syntax-worker.fixture';
 
-import { openSettingsLayout, settingsScreenshot } from './settings-layout.fixture';
+import {
+  keepDraggedHeights,
+  openSettingsLayout,
+  settingsScreenshot,
+} from './settings-layout.fixture';
 
 // Stays in Chrome: Vim keys, the phone sheet and layout need a real page. Saving, importing and the
 // stage actions are in StageSettings.test.tsx, and the canvas's own drags in StageCanvas.browser.ts.
@@ -25,6 +29,12 @@ const workflowTab = (page: Page, name: string) =>
 // What the agent is told: the Markdown editor's text, once it has loaded, not its stand-in.
 const told = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-content[contenteditable]');
+
+// A stage with instructions opens them on Preview, so these go to Write to type or measure the text.
+const write = (page: Page) => stageForm(page).getByRole('tab', { name: 'Write' }).click();
+
+const selected = (page: Page, name: string) =>
+  expect(stageForm(page).getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
 
 const toldScroller = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-scroller');
@@ -50,12 +60,16 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(stageNode(page, 'research')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
-  // Ctrl+J lands in the picked stage's Markdown editor, in normal mode, as Settings, Instructions
-  // lands in its own; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
+  // Ctrl+J lands on the picked stage's instructions, on Preview, and i writes them, as in Settings,
+  // Instructions; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
   // comes back.
   await page.locator('.settings-page-back').focus();
   await page.keyboard.press('Control+j');
+  await expect(stageForm(page).getByRole('tab', { name: 'Preview' })).toBeFocused();
+  await page.keyboard.press('i');
   await expect(told(page)).toBeFocused();
+  await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'insert');
+  await page.keyboard.press('Escape');
   await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+k');
   await expect(stageNode(page, 'research')).toBeFocused();
@@ -100,6 +114,7 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Branch');
 
   // In insert mode the editor keeps its keys, so j types rather than moving.
+  await write(page);
   await told(page).click();
   await page.keyboard.press('i');
   await page.keyboard.press('j');
@@ -251,6 +266,8 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
   await stageNode(page, 'review').click();
+  await selected(page, 'Preview');
+  await write(page);
   await expect(told(page)).toContainText('list_agents');
   // A short prompt gets a short box, not the tall one a whole file gets.
   expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThan(470);
@@ -264,12 +281,129 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });
 
+// Where the last thing in each of the form's columns ends, to the pixel.
+const columnEnds = (page: Page) =>
+  stageForm(page)
+    .locator('.stage-form-text, .stage-form-side')
+    .evaluateAll((columns) =>
+      columns.map((column) =>
+        Math.round(column.lastElementChild?.getBoundingClientRect().bottom ?? 0),
+      ),
+    );
+
+test('the prompt takes the rest of its column, so both columns end together, and scrolls past it', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1214, 756);
+  await write(page);
+  await expect(told(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  const [[text, side], textHeight] = await Promise.all([
+    columnEnds(page),
+    height(stageForm(page).locator('.stage-form-text')),
+  ]);
+
+  // The commands under the prompt end where Can go back to does.
+  expect(Math.abs((text ?? 0) - (side ?? 0))).toBeLessThanOrEqual(1);
+  await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
+  await settingsScreenshot(page, 'stage-form-fill');
+
+  // A prompt longer than the room scrolls inside the editor, and the columns still end together.
+  await told(page).click();
+  await page.keyboard.insertText('line\n'.repeat(80));
+  await expect
+    .poll(() => toldScroller(page).evaluate((node) => node.scrollHeight > node.clientHeight))
+    .toBe(true);
+
+  const [longText, longSide] = await columnEnds(page);
+
+  expect(Math.abs((longText ?? 0) - (longSide ?? 0))).toBeLessThanOrEqual(1);
+  expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  // Previewed, it fills the same room and scrolls the same way.
+  const preview = stageForm(page).locator('.markdown-editor-preview');
+
+  await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
+  await expect(preview).toContainText('line');
+  expect(await preview.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  const [previewText, previewSide] = await columnEnds(page);
+
+  expect(Math.abs((previewText ?? 0) - (previewSide ?? 0))).toBeLessThanOrEqual(1);
+});
+
+for (const [width, height] of [
+  [2536, 1385],
+  [1288, 704],
+])
+  test(`at ${width} × ${height} a prompt height dragged before still fills its column, with Vim on`, async ({
+    page,
+    openFixture,
+  }) => {
+    await keepDraggedHeights(page);
+    await openSettingsLayout(page, openFixture, 'stages', width, height);
+    await write(page);
+    await expect(told(page)).toBeVisible();
+    await page.evaluate('setVimMode(true)');
+    await page.evaluate(() => document.fonts.ready);
+
+    const ends = async () => {
+      const [text, side] = await columnEnds(page);
+
+      return Math.abs((text ?? 0) - (side ?? 0));
+    };
+
+    // The kept height doesn't pin it, and the fill has no handle to keep another.
+    expect(await ends()).toBeLessThanOrEqual(1);
+    await expect(stageForm(page).getByRole('separator', { name: 'Resize editor' })).toBeHidden();
+    await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
+
+    if (width === 1288) await settingsScreenshot(page, 'fill-stage-form');
+
+    // Longer than the room, and previewed, the same.
+    await told(page).click();
+    await page.keyboard.press('i');
+    await page.keyboard.insertText('line\n'.repeat(80));
+    expect(await ends()).toBeLessThanOrEqual(1);
+    await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
+    await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('line');
+    expect(await ends()).toBeLessThanOrEqual(1);
+  });
+
+test("a stage's unsaved instructions show on Preview when it's picked again, and Write has them whole", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
+  await stageNode(page, 'review').click();
+  await write(page);
+  await told(page).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Then stop.');
+
+  await stageNode(page, 'branch').click();
+  await stageNode(page, 'review').click();
+  await selected(page, 'Preview');
+  await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('Then stop.');
+
+  await write(page);
+  await expect(told(page)).toContainText('list_agents');
+  await expect(told(page)).toContainText('Then stop.');
+  await expect(page.getByRole('region', { name: 'Save workflow' }).getByRole('status')).toHaveText(
+    'Unsaved changes',
+  );
+});
+
 test('an edit brings Save into view at the bottom, as on the other sections', async ({
   page,
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
 
+  await write(page);
   await told(page).click();
   await page.keyboard.type(' Then stop.');
 
@@ -300,7 +434,8 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
   // A sheet still sliding in can take a key or a scroll meant for it as a reason to close.
   await sheetSettled(page);
   await expect(sheet).toBeVisible();
-  await expect(told(page)).toBeVisible();
+  await selected(page, 'Preview');
+  await expect(stageForm(page).locator('.markdown-editor-preview')).toBeVisible();
   await settingsScreenshot(page, 'stages-phone-sheet');
 
   for (const control of await sheet
@@ -310,6 +445,7 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
 
   // Its instructions grow with what they say up to a cap past which they scroll, and the editor
   // stays in view while it's typed in, where the on-screen keyboard would be.
+  await write(page);
   await told(page).click();
   await page.keyboard.insertText('line\n'.repeat(80));
   await expect(told(page)).toBeInViewport();
@@ -336,6 +472,8 @@ test('on a phone, Add stage opens the new stage in its sheet', async ({ page, op
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('New stage');
   await expect(stageItem(page, 'New stage')).toBeAttached();
+  // Nothing to preview yet, so it's ready to write.
+  await selected(page, 'Write');
 });
 
 // Whether the text holding `one` shows in another color than the text holding `other`.
@@ -549,12 +687,15 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
   await settingsScreenshot(page, 'stage-kind-phone');
 });
 
-test("a stage's instructions drag taller than the form caps them, and keep the height", async ({
+// Where the columns stack, the prompt doesn't fill one, so it has the handle; beside the rules it
+// fills, as above.
+test("stacked, a stage's instructions drag taller than the form caps them, and keep the height", async ({
   page,
   openFixture,
 }) => {
-  await openSettingsLayout(page, openFixture, 'stages', 1280, 900);
-  await expect(stageNode(page, 'research')).toBeVisible();
+  await openSettingsLayout(page, openFixture, 'stages', 820, 900);
+  await write(page);
+  await expect(told(page)).toBeVisible();
 
   const panel = stageForm(page).locator('.markdown-editor-panel').first();
   const handle = stageForm(page).getByRole('separator', { name: 'Resize editor' }).first();

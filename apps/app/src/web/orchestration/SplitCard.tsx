@@ -8,6 +8,7 @@ import { type FC, useId, useState } from 'react';
 import { Disclosure, DisclosurePanel, Heading, TextField } from 'react-aria-components';
 
 import { InstancePicker } from './InstancePicker';
+import { type LineReadiness, useLineReadiness } from './line-readiness';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
 import { startLabel } from './runs';
 import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';
@@ -19,6 +20,7 @@ type LineRowProps = {
   number: number;
   orchestrator: Ticket;
   removable: boolean;
+  readiness?: LineReadiness;
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
   onRemove: () => void;
 };
@@ -28,6 +30,7 @@ const LineRow: FC<LineRowProps> = ({
   number,
   orchestrator,
   removable,
+  readiness,
   onChange,
   onRemove,
 }) => (
@@ -69,6 +72,11 @@ const LineRow: FC<LineRowProps> = ({
       <ModelChoiceChips line={line} onChange={onChange} />
       <InstancePicker line={line} orchestrator={orchestrator} onChange={onChange} />
     </div>
+    {readiness && (
+      <p className="split-line-readiness" data-state={readiness.state}>
+        {readiness.text}
+      </p>
+    )}
   </li>
 );
 
@@ -131,6 +139,35 @@ const AddLine: FC<AddLineProps> = ({ onAdd }) => {
 
 type SplitCardProps = { orchestrator: Ticket; split: Split };
 
+type HeldStartProps = {
+  lines: readonly SplitLine[];
+  readiness: Map<string, LineReadiness | undefined>;
+};
+
+// Why Start waits, beside it: a part whose instance can't take it, or one still being asked.
+const HeldStart: FC<HeldStartProps> = ({ lines, readiness }) => {
+  const blocked = lines.find((line) => readiness.get(line.id)?.state === 'blocked');
+  const checking = lines.find((line) => readiness.get(line.id)?.state === 'checking');
+
+  if (blocked)
+    return (
+      <p className="split-card-held" role="status" data-state="blocked">
+        "{blocked.title}" can't start yet. {readiness.get(blocked.id)?.text}
+      </p>
+    );
+
+  if (!checking) return null;
+
+  return (
+    <p className="split-card-held" role="status">
+      {readiness.get(checking.id)?.text}
+    </p>
+  );
+};
+
+const holdsStart = (readiness: Map<string, LineReadiness | undefined>) =>
+  [...readiness.values()].some((item) => item?.state === 'blocked' || item?.state === 'checking');
+
 /**
  * The split the agent proposed, above the composer until the owner starts it: one part per run,
  * each one's title, brief, project, workflow and model theirs to change, while they can still
@@ -143,6 +180,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const { lines } = draft;
   const more = split.runs.length > 0;
   const used = split.runs.map((run) => run.line);
+  const readiness = useLineReadiness(lines, orchestrator.repository);
 
   if (!proposed.length) return null;
 
@@ -160,6 +198,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
             number={index + 1}
             orchestrator={orchestrator}
             removable={canRemoveLine(lines)}
+            readiness={readiness.get(line.id)}
             onChange={(change) => draft.change(changeLine(lines, line.id, change))}
             onRemove={() => draft.change(removeLine(lines, line.id))}
           />
@@ -170,11 +209,12 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
       <div className="split-card-foot">
         <Button
           className="button button-primary"
-          isDisabled={draft.starting || draft.invalid}
+          isDisabled={draft.starting || draft.invalid || holdsStart(readiness)}
           onPress={() => void draft.begin()}
         >
           {startLabel(lines.length, more)}
         </Button>
+        <HeldStart lines={lines} readiness={readiness} />
         <p className="split-card-hint">Or reply to change the split</p>
       </div>
     </section>

@@ -40,7 +40,8 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     },
   });
 
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
+  // Saving, by Save or by Start's save first.
+  const pending = useSelector(form.store, (state) => state.isSubmitting) || actions.isPending;
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
   const problem = useSelector(form.store, (state) =>
@@ -53,8 +54,26 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     form.setFieldValue('due', todoDateTime(updated.dueAt, form.state.values.timeZone));
   };
 
+  // Start sends the to-do as saved, so changes made here save first, keeping the dialog open.
+  const save = async () => {
+    const saved = await actions.mutateAsync({
+      action: 'edit',
+      input: { ...todoInput(form.state.values), revision: revision ?? 0 },
+    });
+
+    follow(saved);
+
+    return saved;
+  };
+
+  const changed = useSelector(form.store, (state) => state.isDirty);
+
   return {
     form,
+    /** The revision the draft was read at, or saved as since: what a press of Start sends. */
+    revision,
+    save,
+    changed,
     error: actions.error,
     pending,
     disabled: pending,

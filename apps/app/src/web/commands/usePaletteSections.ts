@@ -144,7 +144,7 @@ export const usePaletteSections = (category: PaletteCategory, query: string) => 
       entries: [
         { id: 'new-chat', label: 'New chat', icon: SquarePen, run: () => setView('chat') },
         ...commands
-          .filter((command) => command.keys !== 'app.palette')
+          .filter((command) => command.keys !== 'app.palette' && command.palette !== false)
           .map((command) => ({
             ...command,
             shortcut: command.id === SHOW_KEYS ? keyLabel('leader.keys') : undefined,

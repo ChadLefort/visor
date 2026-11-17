@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router';
 import { INSTRUCTIONS_NAMES, type InstructionsName } from '@visor/shared/instructions';
 import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { FORMATS } from '@/web/shared/markdown-editor/formats';
 import '@/web/shared/markdown-editor/assets/markdown-editor.css';
@@ -14,34 +14,43 @@ import { locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
 import './assets/instructions.css';
 
-// The Markdown editor's own shape, its text as lines, so the editor that loads takes its place.
-const EditorBones: FC<{ name: string }> = ({ name }) => (
+// The Markdown editor's own shape, its text as lines, so the editor that loads takes its place: on
+// Preview for a saved file, as it opens, and on Write for one not made yet.
+const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed }) => (
   <div className="markdown-editor" inert>
     <div className="markdown-editor-bar">
       <span className="markdown-editor-label">{name}</span>
       <div className="markdown-editor-tabs">
-        <span className="markdown-editor-tab" data-selected>
+        <span className="markdown-editor-tab" data-selected={!previewed || undefined}>
           Write
         </span>
-        <span className="markdown-editor-tab">Preview</span>
+        <span className="markdown-editor-tab" data-selected={previewed || undefined}>
+          Preview
+        </span>
       </div>
     </div>
-    <div className="markdown-editor-panel">
-      <div className="markdown-toolbar">
-        {range(FORMATS.length).map((index) => (
-          <span key={index} className="icon-button" />
-        ))}
+    {previewed ? (
+      <div className="markdown-editor-panel markdown-editor-preview">
+        <Lines count={4} />
       </div>
-      <div className="markdown-editor-field">
-        <div className="cm-editor">
-          <div className="cm-scroller">
-            <div className="cm-content">
-              <Lines count={4} />
+    ) : (
+      <div className="markdown-editor-panel">
+        <div className="markdown-toolbar">
+          {range(FORMATS.length).map((index) => (
+            <span key={index} className="icon-button" />
+          ))}
+        </div>
+        <div className="markdown-editor-field">
+          <div className="cm-editor">
+            <div className="cm-scroller">
+              <div className="cm-content">
+                <Lines count={4} />
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    )}
   </div>
 );
 
@@ -58,7 +67,7 @@ const RowBones: FC<{ index: number }> = ({ index }) => (
 );
 
 // The list as it was last time: as many instructions files and definitions, or none yet.
-const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
+const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
   const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
   const subagents = useRememberedCount('instructions:subagents', 0);
 
@@ -76,6 +85,7 @@ const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
           New
         </Button>
       </div>
+      {folder}
       {subagents ? (
         <ul>
           {range(subagents).map((index) => (
@@ -94,6 +104,7 @@ const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
 // The open instructions file: what it's for, its path as a bone, as tall as it was last time.
 const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
   const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
+  const empty = useRememberedCount(`instructions:${name}:empty`, 1) > 0;
   const heights = useRememberedHeights(locationHeights(name, inProject ? 'project' : undefined));
 
   return (
@@ -110,7 +121,7 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
           </>
         )}
       </p>
-      <EditorBones name={name} />
+      <EditorBones name={name} previewed={!missing && !empty} />
       <div className="settings-actions instructions-actions">
         <Button className="button button-quiet" isDisabled>
           Discard
@@ -124,17 +135,18 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
 };
 
 /**
- * The files while they load, in the shape they last had: the list with as many rows, and the open
- * instructions file with its text as lines and its actions as they'll be until there's an edit.
+ * The files while they load, in the shape they last had: the list with as many rows and the Agents
+ * directory field, and the open instructions file with its text as lines and its actions as they'll
+ * be until there's an edit.
  */
-export const InstructionsSkeleton: FC = () => {
+export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder }) => {
   const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
   const file = useSearch({ strict: false, select: (search) => search.file });
   const name = INSTRUCTIONS_NAMES.find((it) => it === file) ?? 'AGENTS.md';
 
   return (
     <div className="instructions-panes" {...skeleton('Loading instructions and subagents')}>
-      <ListBones inProject={inProject} />
+      <ListBones inProject={inProject} folder={folder} />
       <FileBones name={name} inProject={inProject} />
     </div>
   );

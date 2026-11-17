@@ -8,7 +8,7 @@ import { advanceTime } from '../../timers.fixture';
 await mock.module('execa', () => ({ execa: mock() }));
 
 const { execa } = await import('execa');
-const { ContainerFailure, installCredentials, PortConflict, runContainer } = await import('./run');
+const { ContainerFailure, installCredentials, runContainer } = await import('./run');
 
 type ContainerRun = Parameters<typeof installCredentials>[0];
 
@@ -31,10 +31,7 @@ it("keeps a failure's output with its credentials taken out, and names port conf
     child({ exitCode: 1, stdout: 'sensitive config', stderr: 'port is already allocated: secret' }),
   );
 
-  const conflict = runContainer('docker', ['fake']);
-
-  await expect(conflict).rejects.toThrow('fixed host port');
-  await expect(conflict).rejects.toBeInstanceOf(PortConflict);
+  await expect(runContainer('docker', ['fake'])).rejects.toThrow('fixed host port');
   mockedExeca.mockReturnValue(
     child({
       exitCode: 1,

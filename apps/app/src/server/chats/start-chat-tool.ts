@@ -22,7 +22,7 @@ import { isUnattended } from '@/server/automation/gate';
 import { readOwnedItem, type StoredItem } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { PRIMARY_ONLY } from '@/server/workflow/primary-only';
-import { handOffBar, type ReadWorkflows } from '@/server/workflow/transitions';
+import type { ReadWorkflows } from '@/server/workflow/transitions';
 
 import { RemoteChatsDoc } from './remote-chats';
 import { repositoryIdentity } from './repository-identity';
@@ -58,14 +58,14 @@ const ticketRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
   return stageRefusal(item, 'startChat', workflow);
 };
 
-// Whether this primary conversation may start a chat now: only one that may hand work on, with no
-// push held for the owner, and a ticket only once its stage may change code.
+// Whether this primary conversation may start a chat now: only one a person started, with no push
+// held for the owner, and a ticket only once its stage may change code.
 const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
-  const bar = handOffBar(item);
+  if (item.origin === 'agent')
+    return 'A chat Visor started cannot start more; ask the owner instead.';
 
-  if (bar === 'started') return 'A chat Visor started cannot start more; ask the owner instead.';
-
-  if (bar === 'reads') return 'A memory review only reads, so it cannot start chats.';
+  // A chat it started would work in the project without the review's limits.
+  if (item.readOnly) return 'A memory review only reads, so it cannot start chats.';
 
   // Worktrees share branches, so a new chat could push the fix that's waiting on the owner.
   return (

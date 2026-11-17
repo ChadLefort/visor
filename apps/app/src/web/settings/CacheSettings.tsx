@@ -1,11 +1,12 @@
 import type { FC } from 'react';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
-import { Segmented } from './Segmented';
 import { useSettingChanges } from './setting-changes';
 
 const LABELS = { '5m': '5 minutes', '1h': '1 hour' } as const;
 
+// A pick of two, which saves the moment it's made, like a switch.
 export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
   disabled,
@@ -13,23 +14,35 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
   const changes = useSettingChanges();
 
   return (
-    <Segmented
-      label="Keep conversations cached for"
-      setting="promptCache"
-      options={[
-        { id: '5m', label: LABELS['5m'] },
-        { id: '1h', label: LABELS['1h'] },
-      ]}
+    <RadioGroup
+      className="field"
+      name="promptCache"
+      data-setting-id="promptCache"
       value={value.promptCache ?? '1h'}
-      onChange={(promptCache) =>
-        changes.set(
-          'promptCache',
-          promptCache,
-          `keep conversations cached for ${LABELS[promptCache]}`,
-        )
-      }
-      disabled={disabled}
-      description="Replies within this time are faster and cheaper. The hour costs a little more to keep."
-    />
+      orientation="horizontal"
+      isDisabled={disabled}
+      onChange={(promptCache) => {
+        if (promptCache === '5m' || promptCache === '1h')
+          changes.set(
+            'promptCache',
+            promptCache,
+            `keep conversations cached for ${LABELS[promptCache]}`,
+          );
+      }}
+      data-setting-field
+    >
+      <Label>Keep conversations cached for</Label>
+      <div className="segmented">
+        <Radio className="segment" value="5m">
+          {LABELS['5m']}
+        </Radio>
+        <Radio className="segment" value="1h">
+          {LABELS['1h']}
+        </Radio>
+      </div>
+      <Text slot="description">
+        Replies within this time are faster and cheaper. The hour costs a little more to keep.
+      </Text>
+    </RadioGroup>
   );
 };

@@ -15,10 +15,15 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { setHandsBackAfter, setStageKind } from './stage-edits';
-import { STAGE_LABELS } from './stage-labels';
-import { stageLabel } from './stage-tags';
-import { type StageDraft, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
+import {
+  setHandsBackAfter,
+  setStageKind,
+  type StageDraft,
+  stageLabel,
+  stagesBase,
+  stagesOf,
+  type WorkflowSlot,
+} from './workflow-draft';
 import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
 
 const KINDS = [
@@ -72,7 +77,7 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
         data-setting-id="stages.handsBackAfter"
         data-setting-field
       >
-        <Label>{STAGE_LABELS.handsBackAfter}</Label>
+        <Label>A run hands back after</Label>
         <Button className="select-trigger">
           <SelectValue />
           <ChevronDown size={16} aria-hidden="true" />
@@ -119,7 +124,7 @@ export const StageKindFields: FC<KindFieldsProps> = (props) => {
         isInvalid={Boolean(error)}
         data-setting-field
       >
-        <Label>{STAGE_LABELS.kind}</Label>
+        <Label>What this stage does</Label>
         <div className="segmented">
           {KINDS.map((kind) => (
             <Radio key={kind.id} className="segment" value={kind.id}>

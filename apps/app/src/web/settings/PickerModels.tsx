@@ -1,10 +1,11 @@
 import { modelMatches } from '@visor/shared/models/model-search';
+import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, useId, useState } from 'react';
 import { Radio, RadioGroup, Switch } from 'react-aria-components';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { type ProviderGroup, providerGroups, toggled, usePickerModels } from './picker-models';
@@ -113,7 +114,11 @@ export const PickerModels: FC = () => {
       <p className="settings-section-description">
         Choose which models the picker offers. The model a chat is using always stays in its list.
       </p>
-      {visibility.error && <QueryErrorNotice query={visibility} />}
+      {visibility.error && (
+        <ErrorNotice retry={() => void visibility.refetch()}>
+          {errorText(visibility.error)}
+        </ErrorNotice>
+      )}
       {!visibility.error && !matching && <PickerModelsBones />}
       {matching && (
         <SettingsPanel

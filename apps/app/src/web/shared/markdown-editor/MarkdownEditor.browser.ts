@@ -156,6 +156,98 @@ for (const compact of [false, true])
     await value(page, 'one two');
   });
 
+// The page's hook for opening the editor again on Preview, as a page does for saved text.
+const openPreviewed = async (page: Page) => {
+  await page.evaluate('window.openMarkdownPreviewed()');
+  await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+};
+
+const tab = (page: Page, name: string) =>
+  page.locator('.markdown-editor-tabs > *').filter({ hasText: new RegExp(`^${name}$`) });
+
+for (const compact of [false, true])
+  test(`on Preview, Vim's i goes to Write and types${compact ? ' in a compact box' : ''}`, async ({
+    page,
+  }) => {
+    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
+
+    await vimOn(page);
+    await openPreviewed(page);
+    await tab(page, 'Preview').focus();
+
+    await page.keyboard.press('i');
+    await expect(page.locator('.markdown-editor-preview')).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+    await mode(page, 'insert');
+
+    await page.keyboard.type('x');
+    await value(page, 'xSome notes');
+  });
+
+for (const compact of [false, true])
+  test(`on Preview, Enter on the tabs goes to Write and types, with Vim off${compact ? ' in a compact box' : ''}`, async ({
+    page,
+  }) => {
+    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
+
+    await openPreviewed(page);
+    await tab(page, 'Preview').focus();
+
+    // Shift+Enter isn't the key, so the preview stays.
+    await page.keyboard.press('Shift+Enter');
+    await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+
+    await page.keyboard.press('Enter');
+    await expect(text(page)).toBeFocused();
+
+    await page.keyboard.type('x');
+    await value(page, 'xSome notes');
+  });
+
+test('on Preview, a link in the text keeps its Enter', async ({ page }) => {
+  await setValue(page, '[Docs](#docs)');
+  await openPreviewed(page);
+  await page.locator('.markdown-editor-preview a').focus();
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#docs$/);
+  await expect(page.locator('.markdown-editor-preview')).toBeVisible();
+});
+
+// Besides links, what takes focus inside a preview is a table's scroll region. A task list's boxes
+// are disabled, and the preview renders no HTML, so no summary, and no code Copy button.
+test('on Preview, a table in the text keeps i and Enter', async ({ page }) => {
+  await vimOn(page);
+  await setValue(page, '- [ ] Task\n\n| a |\n| - |\n| b |\n\n```ts\nconst a = 1;\n```');
+  await openPreviewed(page);
+
+  const preview = page.locator('.markdown-editor-preview');
+  const table = preview.getByRole('region', { name: 'Table' });
+
+  await expect(preview.locator('input[type="checkbox"]:not([disabled])')).toHaveCount(0);
+  await expect(preview.locator('button, summary')).toHaveCount(0);
+
+  await table.focus();
+  await page.keyboard.press('i');
+  await page.keyboard.press('Enter');
+  await expect(preview).toBeVisible();
+  await expect(table).toBeFocused();
+});
+
+test('a page changing its choice of tab leaves an open editor and its draft alone', async ({
+  page,
+}) => {
+  await focusText(page);
+  await page.keyboard.type('x');
+  await value(page, 'xSome notes');
+
+  await page.evaluate('window.setMarkdownDefaultPreview(true)');
+  await page.keyboard.type('y');
+  await value(page, 'xySome notes');
+  await expect(tab(page, 'Write')).toHaveAttribute('aria-selected', 'true');
+  await expect(text(page)).toBeFocused();
+});
+
 test('text already over its limit can be cut down but not grown', async ({ page }) => {
   // 1,010 characters against the box's 1,000, as a description written elsewhere can be.
   await replaceText(page, `ab\n${'x'.repeat(1007)}`);
@@ -334,4 +426,75 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
 
   await handle.dblclick();
   await expect.poll(height).toBe(own);
+});
+
+// A Nerd Font icon as a subagent's front matter names one: a code point in the private use area.
+const ICON = '';
+
+// The fonts Chrome drew the text inside `selector` with, by family, and how many glyphs each drew.
+const drawnWith = async (page: Page, selector: string) => {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+
+  const fonts = await Promise.all(
+    nodeIds.map((nodeId) =>
+      cdp.send('CSS.enable').then(() => cdp.send('CSS.getPlatformFontsForNode', { nodeId })),
+    ),
+  );
+
+  return fonts.flatMap((each) => each.fonts);
+};
+
+// How many glyphs the page's own 'Nerd Glyphs' face drew: the one web font with Nerd Font glyphs
+// (JetBrainsMono NFM inside). A Nerd Font installed on this Mac that Chrome falls back to isn't a
+// web font, so it doesn't count.
+const nerdGlyphs = (
+  fonts: readonly { familyName: string; isCustomFont: boolean; glyphCount: number }[],
+) =>
+  fonts
+    .filter((font) => font.isCustomFont && /\bNF|Nerd/.test(font.familyName))
+    .reduce((sum, font) => sum + font.glyphCount, 0);
+
+const nerdFace = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...document.fonts].find((face) => face.family.replaceAll('"', '') === 'Nerd Glyphs')?.status,
+  );
+
+test('a Nerd Font icon draws from the glyphs face, in Write and in Preview, and lines keep their height', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./MarkdownEditor.fixture.tsx', import.meta.url));
+  await expect(text(page)).toBeVisible();
+  await setValue(page, `---\nicon: "${ICON}"\n---\nPlain line`);
+  await expect(text(page)).toContainText(ICON);
+
+  // The editor's own text asks for the face, which only loads for a glyph that needs it.
+  await expect.poll(() => nerdFace(page)).toBe('loaded');
+  await page.evaluate(() => document.fonts.ready);
+
+  // JetBrains Mono draws the words, and the Nerd Font subset the icon.
+  const write = await drawnWith(
+    page,
+    '.markdown-editor .cm-content, .markdown-editor .cm-content *',
+  );
+
+  expect(write.some((font) => font.familyName === 'JetBrains Mono')).toBe(true);
+  expect(nerdGlyphs(write)).toBeGreaterThan(0);
+
+  // The icon's line is as tall as a plain one.
+  const heights = await page
+    .locator('.markdown-editor .cm-line')
+    .evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().height)));
+
+  expect(new Set(heights).size).toBe(1);
+
+  await page.getByRole('tab', { name: 'Preview' }).click();
+  await expect(page.locator('.markdown-editor-preview')).toContainText(ICON);
+
+  const preview = await drawnWith(page, '.markdown-editor-preview, .markdown-editor-preview *');
+
+  expect(nerdGlyphs(preview)).toBeGreaterThan(0);
 });

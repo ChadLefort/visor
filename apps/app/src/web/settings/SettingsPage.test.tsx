@@ -120,10 +120,11 @@ const authenticationActions = (client: QueryClient) => {
     const workspace = AccountSettings({
       session: owner,
       snapshot: settingsFixture,
-      dirty: false,
+      unsaved: false,
       disabled: false,
       value: settingsFixture.settings,
       onChange: () => {},
+      onEditingChange: () => {},
       local: {} as SectionProps['local'],
     });
 
@@ -305,12 +306,13 @@ it('renders real owner metadata, each section on its page, and honest saved vers
   expect(workflow).not.toContain('type="password"');
   expect(workflow).not.toContain('name="database"');
 
-  // The skills and agents folders sit with the tools they feed, and ports stay under Advanced.
-  const tools = await renderPage(owner, { section: 'tools' });
+  // The agents folder sits with the subagents it feeds (the skills folder is on the Skills tab of
+  // Tools, skills and MCP), and ports stay under Advanced.
+  const instructions = await renderPage(owner, { section: 'instructions' });
 
-  expect(tools).toContain('name="skillsRoot"');
-  expect(tools).toContain('name="agentsRoot"');
-  expect(tools).toContain('Agents directory');
+  expect(instructions).toContain('name="agentsRoot"');
+  expect(instructions).toContain('Agents directory');
+  expect(await renderPage(owner, { section: 'tools' })).not.toContain('name="agentsRoot"');
 
   const advanced = await renderPage(owner, { section: 'advanced' });
 

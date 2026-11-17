@@ -57,6 +57,7 @@ const timers = () => {
         if (index >= 0) queue.splice(index, 1);
       },
     },
+    /** Runs the next timer that waits `ms`. */
     run: (ms: number) => {
       const index = queue.findIndex((timer) => timer.ms === ms);
       const [timer] = queue.splice(index, 1);

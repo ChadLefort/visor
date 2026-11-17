@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Split, SplitLine } from '@visor/shared/orchestration';
-import { ApiError, call } from '@visor/ui/api';
+import { type Split, type SplitLine, SplitSchema } from '@visor/shared/orchestration';
+import { ApiError, call, post, ticketPath } from '@visor/ui/api';
+import * as z from 'zod/mini';
 
 import { conversation, keyed } from '@/web/data/conversations';
 import { snapshotKey } from '@/web/data/query-keys';
+
+import { REPOSITORY_INSTANCES_KEY } from './instances';
 
 // Each answer is the split as it stands, none once nothing's left of it, which the open
 // conversation shows at once.
@@ -27,6 +30,9 @@ export const useSaveSplit = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
+// What the split routes answer: the split as it stands after the change.
+const StartedSchema = z.object({ split: z.optional(SplitSchema) });
+
 /** Whether the server refused because the split changed since the card read it. */
 const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
@@ -40,10 +46,12 @@ export const useStartSplit = (key: string) => {
   return useMutation({
     retry: false,
     mutationFn: (lines: SplitLine[]) =>
-      call(conversation.split.start.$post({ ...keyed(key), json: { lines } })),
+      post(`${ticketPath(key)}/split/start`, StartedSchema, { lines }),
     onSuccess: useShowSplit(key),
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
+      // A part's instance may have stopped answering, or lost the repository, since the card asked.
+      else void client.invalidateQueries({ queryKey: REPOSITORY_INSTANCES_KEY });
     },
   });
 };
@@ -53,7 +61,7 @@ export const useMoveRun = (key: string) =>
   useMutation({
     retry: false,
     mutationFn: ({ run, instance }: { run: string; instance: string }) =>
-      call(conversation.runs[':run'].move.$post({ param: { key, run }, json: { instance } })),
+      post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/move`, StartedSchema, { instance }),
     onSuccess: useShowSplit(key),
   });
 

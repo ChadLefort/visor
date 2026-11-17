@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
-
-import { call, callToFile, type LinkOptions, type LinkState } from './trade';
+import { callToFile, type LinkOptions, type LinkState } from './trade';
 
 // An unlinked state whose calls all get `status` back with a plain error.
 const answering = (status: number): LinkState => ({
@@ -26,47 +24,4 @@ test("a file refused for itself is final; a sign-in turned away while relinking 
 
   for (const status of [400, 401, 403, 429, 500, 503])
     expect(await refusal(status)).toMatchObject({ code: 'unavailable' });
-});
-
-test('signed calls send the link key and never follow a redirect; joining sends no key', async () => {
-  const sent: RequestInit[] = [];
-
-  const state: LinkState = {
-    ...answering(204),
-    options: {
-      fetch: (async (_url: string, init: RequestInit) => {
-        sent.push(init);
-
-        return new Response(null, { status: 204 });
-      }) as unknown,
-    } as LinkOptions,
-    config: {
-      self: 'https://imac.example.test',
-      key: 'k'.repeat(43),
-      group: { master: 'https://imac.example.test', members: [], at: 1 },
-      shared: {},
-      invites: [],
-    },
-  };
-
-  const signed = {
-    redirect: 'error',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${'k'.repeat(43)}`,
-      [LINK_INSTANCE_HEADER]: 'https://imac.example.test',
-    },
-  };
-
-  await call(state, 'https://mac.example.test', '/api/x', {});
-  await callToFile(state, 'https://mac.example.test', '/api/x', {}, '/nonexistent/file', {
-    limit: 1024,
-    timeoutMs: 1000,
-  });
-  await call(state, 'https://mac.example.test', '/api/x', {}, { signed: false });
-
-  expect(sent[0]).toMatchObject(signed);
-  expect(sent[1]).toMatchObject(signed);
-  expect(sent[2]?.headers).toEqual({ 'Content-Type': 'application/json' });
-  expect(sent[2]?.redirect).toBeUndefined();
 });

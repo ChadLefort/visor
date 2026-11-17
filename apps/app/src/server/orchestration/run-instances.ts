@@ -5,35 +5,42 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { repositoryIdentity } from '@/server/chats/repository-identity';
 import type { LinkService } from '@/server/link/service';
 
-import type { Peer, Peers } from './remote-runs';
-
 /** How long an answer about which instances can take a run stays good. */
 const ANSWER_MS = 10_000;
 
+type Member = { url: string; name: string };
+
 type RunInstance = RunInstances['instances'][number];
 
-// One instance's answer: offline when it doesn't answer, unknown when it turns the question away,
-// as one from before runs does.
-const askOne = async (peers: Peers, member: Peer, repository: string) => {
+/** Asks one instance whether it has a repository or could clone it. */
+type AskRepository = (url: string, repository: string) => Promise<unknown>;
+
+/**
+ * One instance's answer: offline when it doesn't answer, unknown when it turns the question away,
+ * as one from before runs does.
+ */
+export const askInstance = async (
+  ask: AskRepository,
+  member: Member,
+  repository: string,
+): Promise<RunInstance> => {
   const base = { url: member.url, name: member.name, canClone: false };
 
   try {
-    const reply = LinkedRepositoryReplySchema.safeParse(
-      await peers.repository(member.url, repository),
-    );
+    const reply = LinkedRepositoryReplySchema.safeParse(await ask(member.url, repository));
 
-    if (!reply.success) return { ...base, online: true, repository: 'unknown' as const };
+    if (!reply.success) return { ...base, online: true, repository: 'unknown' };
 
     return {
       ...base,
       online: true,
-      repository: reply.data.has ? ('has' as const) : ('missing' as const),
+      repository: reply.data.has ? 'has' : 'missing',
       canClone: reply.data.canClone,
     };
   } catch (error) {
     const refused = error instanceof WorkflowControlError && error.code === 'invalid-request';
 
-    return { ...base, online: refused, repository: 'unknown' as const };
+    return { ...base, online: refused, repository: 'unknown' };
   }
 };
 
@@ -42,14 +49,10 @@ const askOne = async (peers: Peers, member: Peer, repository: string) => {
  * asked at once, briefly, and the answers are kept a little while. A project with no origin remote
  * can't be found elsewhere, so every instance answers unknown for it.
  */
-export const createRunInstances = (
-  link: () => LinkService,
-  peers: Peers,
-  projects: () => Promise<string[]>,
-) => {
+export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
   const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
 
-  return async (project: string): Promise<RunInstances> => {
+  const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project))
       throw new WorkflowControlError('invalid-request', `${project} isn't one of your projects.`);
 
@@ -70,12 +73,17 @@ export const createRunInstances = (
 
     const kept = answers.get(repository);
 
-    if (kept && Date.now() - kept.at < ANSWER_MS) return { instances: await kept.value };
+    if (kept && Date.now() - kept.at < ANSWER_MS)
+      return { repository, instances: await kept.value };
 
-    const value = Promise.all(members.map((member) => askOne(peers, member, repository)));
+    const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
+    const value = Promise.all(members.map((member) => askInstance(ask, member, repository)));
 
     answers.set(repository, { at: Date.now(), value });
 
-    return { instances: await value };
+    return { repository, instances: await value };
   };
+
+  // Start asks the instances afresh, so what's kept for its repositories is older than it knows.
+  return { answer, forget: (repository: string) => answers.delete(repository) };
 };

@@ -3,10 +3,11 @@ import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow-config';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { type FC, useId, useState } from 'react';
 import {
   FieldError,
   Label,
+  Switch,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -15,20 +16,22 @@ import {
 import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
-import { SettingSwitch } from './SettingSwitch';
+import { stageSteps } from './stage-lanes';
+import { StageKindFields } from './StageKindFields';
 import {
   canMove,
   duplicateStage,
+  makesWorktree,
   moveStage,
   removeStage,
   returnChoices,
   setStageRule,
-} from './stage-edits';
-import { STAGE_LABELS } from './stage-labels';
-import { stageSteps } from './stage-lanes';
-import { makesWorktree, stageLabel } from './stage-tags';
-import { StageKindFields } from './StageKindFields';
-import { type StageDraft, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
+  type StageDraft,
+  stageLabel,
+  stagesBase,
+  stagesOf,
+  type WorkflowSlot,
+} from './workflow-draft';
 import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
 
 type StageFormProps = {
@@ -53,25 +56,30 @@ const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
 type Rule = 'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'movesJira';
 
 // The switches, as the owner reads them, for what Visor enforces in the stage.
-const RULES: { rule: Rule; hint: string }[] = [
+const RULES: { rule: Rule; label: string; hint: string }[] = [
   {
     rule: 'enabled',
+    label: 'Run this stage',
     hint: 'Off keeps it in the pipeline without running it.',
   },
   {
     rule: 'readOnly',
+    label: 'Read-only',
     hint: 'No file edits, commands that change things, or worktree.',
   },
   {
     rule: 'skippable',
+    label: 'The first stage can leave it out',
     hint: 'For work that does not need it, like a fix with nothing to reproduce.',
   },
   {
     rule: 'requiresPullRequest',
+    label: 'Needs a pull request to finish',
     hint: 'The stage cannot be reported done until a pull request is linked.',
   },
   {
     rule: 'movesJira',
+    label: 'Jira tickets can move here',
     hint: 'The agent may move the ticket to an allowed status.',
   },
 ];
@@ -195,7 +203,7 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
       <form.Field name={name}>
         {(control) => (
           <LazyCodeField
-            label={STAGE_LABELS.commands}
+            label="Commands that check the work"
             value={control.state.value}
             onChange={control.handleChange}
             language={SHELL}
@@ -226,19 +234,22 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
 const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);
+  // A stage with instructions opens them on Preview; a new or empty one on Write.
+  const [preview] = useState(() => Boolean(form.getFieldValue(name).trim()));
 
   return (
     <div className="stage-form-instructions" data-setting-field>
       <form.Field name={name}>
         {(control) => (
           <LazyMarkdownEditor
-            label={STAGE_LABELS.instructions}
+            label="What the agent is told"
             value={control.state.value}
             onChange={control.handleChange}
             isDisabled={disabled}
             // Typing past the limit shows the workflow's own error under the field, as the
             // textarea did, rather than stopping at it without a word; this only bounds a paste.
             maxLength={STAGE_INSTRUCTIONS_LIMIT * 2}
+            defaultPreview={preview}
           />
         )}
       </form.Field>
@@ -271,16 +282,22 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
       aria-labelledby={headingId}
       data-setting-id="stages.rules"
     >
-      <h3 id={headingId}>{STAGE_LABELS.rules}</h3>
-      {RULES.map(({ rule, hint }) => (
+      <h3 id={headingId}>What Visor enforces here</h3>
+      {RULES.map(({ rule, label, hint }) => (
         <div key={rule} className="stage-form-rule">
-          <SettingSwitch
-            label={STAGE_LABELS[rule]}
-            description={hint}
+          <Switch
+            className="switch"
             isSelected={stage[rule]}
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
-          />
+            data-setting-field
+          >
+            <span className="settings-switch-label" data-setting-label>
+              <strong>{label}</strong>
+              <span>{hint}</span>
+            </span>
+            <span className="switch-track" aria-hidden="true" />
+          </Switch>
           {errors[rule] && <ErrorNotice>{errors[rule]}</ErrorNotice>}
         </div>
       ))}
@@ -302,7 +319,7 @@ const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
       aria-labelledby={headingId}
       data-setting-id="stages.returns"
     >
-      <h3 id={headingId}>{STAGE_LABELS.returnsTo}</h3>
+      <h3 id={headingId}>Can go back to</h3>
       <p className="settings-section-description">
         Earlier stages the agent may return to from here, like when a review finds real rework.
       </p>

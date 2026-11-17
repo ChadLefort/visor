@@ -50,6 +50,21 @@ test('Combine hears each run, its branch, the one it cannot combine and the one 
   );
   expect(note).toContain('"Web part" was stopped: leave it out');
   expect(note).toContain('`PROJ-1-combined`');
+  expect(note).not.toContain('fetch from the remote');
+});
+
+test('Combine hears that a run on another instance may start from another commit', () => {
+  const remote: StoredRun = {
+    ...RUNS[0],
+    key: 'task-4',
+    line: 'cake',
+    title: 'Cake part',
+    instance: { url: 'https://cake.example.test', name: 'Cake' },
+  } as StoredRun;
+
+  expect(splitStageNote([...RUNS, remote], orchestrator({}), workflow)).toContain(
+    "A run on another instance started from that instance's checkout, which may be ahead of or behind this one. Before you say a commit on its branch was never pushed, fetch from the remote and check.",
+  );
 });
 
 test('the Run stage reached by going back says how to send parts back, and nothing otherwise', () => {

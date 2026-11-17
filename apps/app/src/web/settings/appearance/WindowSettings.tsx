@@ -1,14 +1,12 @@
 import { WINDOW_BLUR, WINDOW_OPACITY, type WindowLook } from '@visor/shared/appearance/window-look';
 import type { FC } from 'react';
-import { Label, Slider, SliderOutput } from 'react-aria-components';
+import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
 
 import {
   changeWindowLook,
   useCanChangeWindowLook,
   useWindowLook,
 } from '@/web/window-look/useWindowLook';
-
-import { FilledSliderTrack } from '../FilledSliderTrack';
 
 type LookSliderProps = {
   id: string;
@@ -39,7 +37,17 @@ const LookSlider: FC<LookSliderProps> = ({
   >
     <Label>{label}</Label>
     <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <FilledSliderTrack />
+    <SliderTrack className="settings-slider-track">
+      {({ state }) => (
+        <>
+          <span
+            className="settings-slider-fill"
+            style={{ width: `${state.getThumbPercent(0) * 100}%` }}
+          />
+          <SliderThumb className="settings-slider-thumb" />
+        </>
+      )}
+    </SliderTrack>
   </Slider>
 );
 

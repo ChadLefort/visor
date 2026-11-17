@@ -4,8 +4,7 @@ import { FieldError, Label, TextField } from 'react-aria-components';
 
 import { HelpTip } from '@/web/shared/HelpTip';
 
-import type { SettingsGroupProps } from './draft';
-import { optionalText } from './prepare-settings';
+import { optionalText, type SettingsGroupProps } from './draft';
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <fieldset className="settings-section">

@@ -23,22 +23,26 @@ Off macOS, use Ctrl instead of ⌘. Settings, Keyboard changes or disables short
 
 With Vim mode on, Space is the leader outside text boxes and in normal mode in the composer and one-line fields. The Code view has its [own leader keys](/docs/using/code-editing/).
 
-| Sequence                          | Action                                              |
-| --------------------------------- | --------------------------------------------------- |
-| Space Space or Space `f f`        | Find files                                          |
-| Space `/`                         | Search code                                         |
-| Space `:` or Space `o`            | Open palette                                        |
-| Space `e`                         | Toggle sidebar                                      |
-| Space `t`                         | Toggle terminal                                     |
-| Space `g`, `d`, `b`, `z` on a run | Diff, details, browser, focus                       |
-| Space `a` on a run                | Archive or unarchive it                             |
-| Space `f`                         | Filter a list                                       |
-| Space `?`                         | Show all keys                                       |
-| Shift+H / Shift+L                 | Previous / next tab, or back / forward without tabs |
-| Ctrl+O / Ctrl+I                   | Back / forward                                      |
-| `i`                               | Focus the composer in insert mode                   |
+| Sequence                                     | Action                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Space Space or Space `f f`                   | Find files                                                                    |
+| Space `/`                                    | Search code                                                                   |
+| Space `:` or Space `o`                       | Open palette                                                                  |
+| Space `e`                                    | Toggle sidebar                                                                |
+| Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar or top bar                                            |
+| Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer or details |
+| Space `t`                                    | Toggle terminal                                                               |
+| Space `g`, `d`, `b`, `z` on a run            | Diff, details, browser, focus                                                 |
+| Space `a` on a run                           | Archive or unarchive it                                                       |
+| Space `f`                                    | Filter a list                                                                 |
+| Space `?`                                    | Show all keys                                                                 |
+| Shift+H / Shift+L                            | Previous / next tab, or back / forward without tabs                           |
+| Ctrl+O / Ctrl+I                              | Back / forward                                                                |
+| `i`                                          | Focus the composer in insert mode                                             |
 
 Which-key appears at the bottom right after a short pause on a leader sequence. It waits until the next key, Escape or a click.
+
+Ctrl+H/J/K/L move to the pane beside the one with focus. Space `w` keys go straight to an area, landing where focus last was there. Either way, the other areas dim so the one you landed in stands out. They stay dim while you move between areas, and come back when you type, press another key, click, scroll or move focus elsewhere.
 
 In a picker such as the palette, the finder or the Jira page's boards, Esc enters normal mode. Then `j`, `k`, `gg` and `G` move through results, and `q` or Esc closes it. `w`, `b`, `e`, `x`, `dw`, `ciw`, `cc` and `u` edit its search.
 
@@ -65,7 +69,7 @@ Visor checks a folder you choose before the chat starts. It must be an existing 
 
 Everything a new chat starts linked to shows as a chip in the row at the top of the composer, however it got there. Picking an existing worktree links the ticket its branch names at once, and its open pull request once GitHub answers. Until then the chip shows **finding PR…**, which never holds up sending.
 
-**+ Link** searches your open to-dos, Visor's events from the last month to three months ahead, Jira tickets and pull requests in one list. Before you type it shows the board and your open pull requests, and then it searches Jira and GitHub. A full key or pull request URL links as typed. A new chat starts with one ticket, one pull request and one to-do or event, so picking another of the same kind replaces it. Each chip has an ×, and Backspace or Delete on a chip removes it. Starting a chat from a ticket or pull request, as Linked work does, or from a to-do's or event's **Do with an agent**, fills its chip. Visor creates the chat already linked and reads its links with the first message.
+**+ Link** searches your open todos, Visor's events from the last month to three months ahead, Jira tickets and pull requests in one list. Before you type it shows the board and your open pull requests, and then it searches Jira and GitHub. A full key or pull request URL links as typed. A new chat starts with one ticket, one pull request and one todo or event, so picking another of the same kind replaces it. Each chip has an ×, and Backspace or Delete on a chip removes it. Starting a chat from a ticket or pull request, as Linked work does, or from a todo's Start or an event's **Do with an agent**, fills its chip. Visor creates the chat already linked and reads its links with the first message.
 
 The same **+ Link** picker adds links everywhere in Visor. It offers what that place can link and marks what's already linked. Every link that can come off has the same ×, named **Remove link to** what it links.
 

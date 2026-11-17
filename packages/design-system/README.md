@@ -59,7 +59,8 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 
 ### Focus
 
-- One ring everywhere: **2px solid `info`, drawn inside the element** (`focus-ring-offset` -2px) so it never covers a neighbor.
+- One ring everywhere: **2px solid `info`, drawn inside the element** (`focus-ring-offset` -2px) so it never covers a neighbor. A link in running text or a text button rings just outside its words instead.
+- Every ring has rounded corners: what has no radius of its own takes `radius-sm` while it shows one, and a link in running text or a text button takes `radius-xs`.
 - Rings show for keyboard focus only, through React Aria's `data-focus-visible`. A text field rings only when Tab brought focus there; a clicked field, or one a popover, menu or dialog focused, shows just its caret.
 - A multi-part field, such as search with an icon, gets one ring around the whole field.
 - Only Vim and shell mode recolor the ring. A Vim field always shows its ring in the mode's color (normal `info`, insert `accent`, visual `warning`), matching its Vim badge. Shell mode rings in `purple`.

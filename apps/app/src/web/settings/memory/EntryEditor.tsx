@@ -2,10 +2,9 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { MAX_MEMORY_ENTRY } from '@visor/shared/memory';
 import { Button, TextArea } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import type { FC } from 'react';
+import { type FC, useEffect, useEffectEvent } from 'react';
 import { FieldError, TextField } from 'react-aria-components';
 
-import { usePageHold } from '../draft-context';
 import { cleanEntry, entryProblem } from './entries';
 
 const UNCHANGED = 'Change the entry first.';
@@ -21,6 +20,7 @@ type EntryEditorProps = {
   onSave: (text: string) => Promise<unknown>;
   /** Closes the editor, with the text it saved, or nothing for Cancel. */
   onDone: (saved?: string) => void;
+  onEditingChange: (on: boolean) => void;
 };
 
 /** One entry as a text area in place, with Save and Cancel. */
@@ -31,9 +31,8 @@ export const EntryEditor: FC<EntryEditorProps> = ({
   entriesWith,
   onSave,
   onDone,
+  onEditingChange,
 }) => {
-  const hold = usePageHold();
-
   const problem = (text: string) =>
     cleanEntry(text) && cleanEntry(text) === cleanEntry(initial)
       ? UNCHANGED
@@ -41,15 +40,19 @@ export const EntryEditor: FC<EntryEditorProps> = ({
 
   const form = useForm({
     ...draftForm({ text: initial }, (draft) => problem(draft.text)),
-    listeners: { onChange: ({ formApi }) => hold(!formApi.state.isDefaultValue) },
+    listeners: { onChange: ({ formApi }) => onEditingChange(!formApi.state.isDefaultValue) },
     onSubmit: async ({ value }) => {
       const saved = cleanEntry(value.text);
 
       await onSave(saved);
-      hold(false);
+      onEditingChange(false);
       onDone(saved);
     },
   });
+
+  const editingGone = useEffectEvent(() => onEditingChange(false));
+
+  useEffect(() => () => editingGone(), []);
 
   const text = useSelector(form.store, (state) => state.values.text);
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
@@ -84,7 +87,7 @@ export const EntryEditor: FC<EntryEditorProps> = ({
           className="button button-quiet"
           isDisabled={saving}
           onPress={() => {
-            hold(false);
+            onEditingChange(false);
             onDone();
           }}
         >

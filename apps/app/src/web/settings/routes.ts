@@ -19,9 +19,6 @@ export const SectionSearchSchema = z.object({
   memory: param(MemoryIdSchema),
   /** An open memory shows only its flagged entries. */
   entries: param(z.literal('flagged')),
+  /** The part Tools, skills and MCP shows, when it's not Tools. */
+  part: param(z.enum(['skills', 'mcp'])),
 });
-
-/** Each of a section's own params left out, so a link opens the section afresh. */
-export const NO_SECTION_SEARCH = Object.fromEntries(
-  Object.keys(SectionSearchSchema.shape).map((key) => [key, undefined]),
-);

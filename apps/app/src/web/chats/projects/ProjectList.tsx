@@ -1,21 +1,21 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { type ContextMenuItem, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
+import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { SectionsMenu } from '@/web/conversation-actions/SectionsMenu';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '@/web/pins/hooks';
 import { layout, setProjectFolded } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { LIST_HEADING } from '@/web/shell/sidebar-headings';
-import { SidebarHeading } from '@/web/shell/SidebarHeading';
+import { SectionToggle } from '@/web/shared/SectionToggle';
 
 import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';
@@ -107,21 +107,31 @@ type ProjectActionsProps = ProjectMenuProps & { onOpenChange: (open: boolean) =>
 
 const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => {
   const { project } = props;
+  const items = useProjectMenu(props).flat();
 
   return (
-    <SectionsMenu
-      label={`${project.name} actions`}
-      sections={useProjectMenu(props)}
-      popoverClassName="run-actions-popover"
-      onOpenChange={onOpenChange}
-    >
+    <MenuTrigger onOpenChange={onOpenChange}>
       <Button
         className="sidebar-toggle project-new"
         aria-label={`More actions for ${project.name}`}
       >
         <Ellipsis size={16} />
       </Button>
-    </SectionsMenu>
+      <ResponsivePopover
+        title={`${project.name} actions`}
+        className="run-actions-popover"
+        placement="bottom end"
+      >
+        <Menu className="run-actions-menu" aria-label={`${project.name} actions`}>
+          {items.map(({ id, label, icon: Icon, onAction }) => (
+            <MenuItem key={id} id={id} textValue={label} onAction={onAction}>
+              {Icon && <Icon size={16} aria-hidden="true" />}
+              <Text slot="label">{label}</Text>
+            </MenuItem>
+          ))}
+        </Menu>
+      </ResponsivePopover>
+    </MenuTrigger>
   );
 };
 
@@ -256,6 +266,28 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   );
 };
 
+type ProjectsHeadingProps = {
+  projects: Project[];
+  collapsed: boolean;
+  listId: string;
+  onToggle: () => void;
+};
+
+const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId, onToggle }) => (
+  <div className="ticket-heading projects-heading">
+    <SectionToggle
+      label="Projects"
+      count={projects.length}
+      collapsed={collapsed}
+      controls={listId}
+      onToggle={onToggle}
+    />
+    <div className="ticket-heading-actions">
+      <AddProject projects={projects} />
+    </div>
+  </div>
+);
+
 const useProjectGroups = (projects: Project[], chats: Ticket[], excluded?: ReadonlySet<string>) => {
   // Pinned projects come first, in the order they were pinned; the rest keep theirs.
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
@@ -296,19 +328,17 @@ export const ProjectList: FC<ProjectListProps> = ({
 }) => {
   const startNew = useStartNewChat();
   const [removing, setRemoving] = useState<Project>();
-  const fold = useSectionFold('projectsCollapsed');
-  const { collapsed, listId } = fold;
+  const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
 
   const { listed, ordered, known } = useProjectGroups(projects, chats, excluded);
 
   return (
     <>
-      <SidebarHeading
-        label={LIST_HEADING.projects}
-        count={projects.length}
-        fold={fold}
-        className="projects-heading"
-        actions={<AddProject projects={projects} />}
+      <ProjectsHeading
+        projects={projects}
+        collapsed={collapsed}
+        listId={listId}
+        onToggle={onToggle}
       />
       <div id={listId} className="ticket-section" hidden={collapsed}>
         <nav className="ticket-list project-list" aria-label="Projects" {...{ [VIM.list]: true }}>

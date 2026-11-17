@@ -6,9 +6,8 @@ import {
 } from '@visor/shared/workflow-config';
 import { draftForm, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
+import { useEffect, useEffectEvent } from 'react';
 
-import { same } from './draft';
-import { usePageHold } from './draft-context';
 import type { SectionProps } from './sections';
 import { useSaveSettings } from './useSettings';
 import {
@@ -20,9 +19,10 @@ import {
   stagesDraft,
   withWorkflows,
   workflowDraft,
+  workflowFieldError,
+  workflowProblem,
   type WorkflowSlot,
 } from './workflow-draft';
-import { workflowFieldError, workflowProblem } from './workflow-problems';
 
 // What Discard and the leave guard both read. `useForm`'s own `options` is a copy from the first
 // render, so it never sees what a save starts the form over from; the form's state does.
@@ -32,9 +32,8 @@ const edited = ({ state }: { state: { isDefaultValue: boolean } }) => !state.isD
  * The workflows' own form, which saves apart from the rest of the page: the default's stages and
  * rules, and every workflow beside it, saved together.
  */
-export const useWorkflowForm = ({ snapshot, value }: SectionProps) => {
+export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionProps) => {
   const save = useSaveSettings();
-  const hold = usePageHold();
 
   const form = useForm({
     // What saves is checked too, with any split lane Orchestrator hides put back.
@@ -43,7 +42,7 @@ export const useWorkflowForm = ({ snapshot, value }: SectionProps) => {
       (draft, saved) => workflowProblem(draft, saved) ?? savingProblem(draft, snapshot.settings),
     ),
     // An edit here lives outside the page's draft, so it counts as unsaved until saved or discarded.
-    listeners: { onChange: ({ formApi }) => hold(edited(formApi)) },
+    listeners: { onChange: ({ formApi }) => onEditingChange(edited(formApi)) },
     onSubmit: async ({ value: draft, formApi }) => {
       const parsed = parseWorkflowDraft(draft);
 
@@ -56,14 +55,17 @@ export const useWorkflowForm = ({ snapshot, value }: SectionProps) => {
       );
 
       resetDraft(formApi, workflowDraft(saved.settings));
-      hold(false);
+      onEditingChange(false);
     },
   });
 
   const changed = useSelector(form.store, (state) => edited({ state }));
+  const editingGone = useEffectEvent(() => onEditingChange(false));
+
+  useEffect(() => () => editingGone(), []);
 
   // Saving writes every setting, so it waits while the page has other unsaved changes.
-  const pageDraft = !same(value, snapshot.settings);
+  const pageDraft = JSON.stringify(value) !== JSON.stringify(snapshot.settings);
 
   // A filled workflow shows as a saved one does, with or without the split lane.
   const shown = (stages: WorkflowStage[]) =>
@@ -85,20 +87,20 @@ export const useWorkflowForm = ({ snapshot, value }: SectionProps) => {
       form.setFieldValue('draft', workflow.pullRequests.draft);
     }
 
-    hold(edited(form));
+    onEditingChange(edited(form));
   };
 
   // A change to a workflow's stages as a whole, like adding or moving one, is an edit like any
   // other. Filling or changing fields directly says so itself.
   const setStages = (at: WorkflowSlot, stages: StageDraft[]) => {
     form.setFieldValue(stagesBase(at), stages);
-    hold(edited(form));
+    onEditingChange(edited(form));
   };
 
   // Adding, renaming, copying or removing a workflow beside the default.
   const setWorkflows = (workflows: NamedWorkflowDraft[]) => {
     form.setFieldValue('workflows', workflows);
-    hold(edited(form));
+    onEditingChange(edited(form));
   };
 
   return { form, fill, setStages, setWorkflows, save, changed, pageDraft };

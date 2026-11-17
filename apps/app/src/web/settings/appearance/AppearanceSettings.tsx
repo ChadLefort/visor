@@ -13,7 +13,7 @@ import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useEffect, useEffectEvent, useState } from 'react';
-import { Radio, RadioGroup, Switch } from 'react-aria-components';
+import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { preferences } from '@/web/preferences/store';
@@ -26,9 +26,6 @@ import {
   useThemeSync,
 } from '@/web/themes/apply';
 
-import { usePageHold } from '../draft-context';
-import { Segmented } from '../Segmented';
-import { SettingSwitch } from '../SettingSwitch';
 import { ThemeEditor } from './ThemeEditor';
 
 const ThemeSwatch: FC<{ theme: Theme }> = ({ theme: { palette } }) => (
@@ -79,18 +76,32 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
   </RadioGroup>
 );
 
+type AppearanceSettingsProps = {
+  /** Whether a theme is being edited, so leaving Settings asks first. */
+  onEditingChange: (editing: boolean) => void;
+};
+
 /** Working conversations' animated pets, which only this device turns off. */
 const PetsSwitch: FC = () => {
   const on = useStore(preferences, (state) => state.pets);
 
   return (
-    <SettingSwitch
+    <Switch
+      className="switch"
       isSelected={on}
       onChange={(pets) => preferences.setState({ pets })}
-      setting="appearance.pets"
-      label="Working pets"
-      description="Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on this device."
-    />
+      data-setting-id="appearance.pets"
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Working pets</strong>
+        <span>
+          Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on
+          this device.
+        </span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
   );
 };
 
@@ -137,37 +148,53 @@ const CardSize: FC = () => {
 
   return (
     <>
-      <Segmented
-        label="Sidebar"
-        setting="appearance.sidebar"
-        options={[
-          { id: 'comfortable', label: 'Comfortable' },
-          { id: 'compact', label: 'Compact' },
-        ]}
+      <RadioGroup
+        className="field"
         value={appearance?.sidebarDensity ?? 'compact'}
-        onChange={(sidebarDensity) =>
+        data-setting-id="appearance.sidebar"
+        isDisabled={!appearance || save.isPending}
+        orientation="horizontal"
+        onChange={(size) =>
           mutateWithRetry(
             save.mutate,
-            (saved: Appearance): Appearance => ({ ...saved, sidebarDensity }),
+            (saved: Appearance): Appearance => ({
+              ...saved,
+              sidebarDensity: size === 'compact' ? 'compact' : 'comfortable',
+            }),
             "Couldn't change the sidebar size",
           )
         }
-        disabled={!appearance || save.isPending}
-      />
+        data-setting-field
+      >
+        <Label>Sidebar</Label>
+        <div className="segmented">
+          <Radio className="segment" value="comfortable">
+            Comfortable
+          </Radio>
+          <Radio className="segment" value="compact">
+            Compact
+          </Radio>
+        </div>
+      </RadioGroup>
     </>
   );
 };
 
 // Leaving mid-edit drops the draft, so its preview goes back to the saved theme.
-const useEditEndsWithPage = (saved: Theme | undefined) => {
+const useEditEndsWithPage = (
+  onEditingChange: (editing: boolean) => void,
+  saved: Theme | undefined,
+) => {
   const editorGone = useEffectEvent(() => {
+    onEditingChange(false);
+
     if (saved) drawTheme(saved);
   });
 
   useEffect(() => () => editorGone(), []);
 };
 
-const useThemeSettings = () => {
+const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
   useThemeSync();
 
   const loaded = useAppearance();
@@ -175,17 +202,15 @@ const useThemeSettings = () => {
   const save = useSaveAppearance();
   const [draft, setDraft] = useState<Theme>();
   const [deleting, setDeleting] = useState(false);
-  // A theme being edited lives outside the draft, so leaving its page asks first.
-  const hold = usePageHold();
 
   const edit = (next?: Theme) => {
     setDraft(next);
-    hold(Boolean(next));
+    onEditingChange(Boolean(next));
   };
 
   const current = resolveTheme(appearance);
 
-  useEditEndsWithPage(draft && current);
+  useEditEndsWithPage(onEditingChange, draft && current);
 
   const stopEditing = () => {
     edit();
@@ -273,8 +298,8 @@ const ThemeActions: FC<ThemeActionsProps> = ({
   </div>
 );
 
-export const AppearanceSettings: FC = () => {
-  const settings = useThemeSettings();
+export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
+  const settings = useThemeSettings(props);
 
   const {
     loaded,

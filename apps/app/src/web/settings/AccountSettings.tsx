@@ -90,7 +90,7 @@ const Owner: FC<OwnerProps> = ({ session, saving }) => {
   );
 };
 
-export const AccountSettings: FC<SectionProps> = ({ session, snapshot, dirty, disabled }) => {
+export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, disabled }) => {
   const { metadata, reading, refreshMetadata, updateAuthentication } =
     useAuthenticationMetadata(session);
 
@@ -101,7 +101,7 @@ export const AccountSettings: FC<SectionProps> = ({ session, snapshot, dirty, di
         <legend>Profile</legend>
         <ProfileFields />
       </fieldset>
-      <RerunSetup snapshot={snapshot} dirty={dirty} />
+      <RerunSetup snapshot={snapshot} unsaved={unsaved} />
       <AuthenticationSettings
         key={session.owner?.id}
         metadata={metadata}

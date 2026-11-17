@@ -13,7 +13,9 @@ import { FieldError, Form, TextField } from 'react-aria-components';
 import { useTodoActions } from './hooks';
 import './assets/todos.css';
 
-const useQuickCapture = () => {
+type TicketIn = (title: string) => string | undefined;
+
+const useQuickCapture = (ticketIn: TicketIn) => {
   const actions = useTodoActions();
   const input = useRef<HTMLInputElement>(null);
   const vim = useTextFieldVim();
@@ -27,8 +29,13 @@ const useQuickCapture = () => {
     ),
     onSubmit: async ({ value }) => {
       // The title stays in the field, so Enter is there for another go.
+      const ticket = ticketIn(value.title);
+
       await actions.mutateAsync(
-        { action: 'create', input: { title: value.title.trim(), notes: '' } },
+        {
+          action: 'create',
+          input: { title: value.title.trim(), notes: '', ...(ticket ? { ticket } : {}) },
+        },
         { onError: (error) => toast.error("Couldn't add the to-do", { error }) },
       );
       setSaved(`Added ${value.title.trim()}.`);
@@ -42,13 +49,16 @@ const useQuickCapture = () => {
 
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+  const ticket = ticketIn(useSelector(form.store, (state) => state.values.title));
 
-  return { form, input, vim, saved, pending, canSubmit };
+  return { form, input, vim, saved, pending, canSubmit, ticket };
 };
 
 type QuickCaptureProps = {
   /** The add button sits inside the field's end, so the field spans a narrow card. */
   inset?: boolean;
+  /** The Jira ticket a title names, which the new to-do links. */
+  ticketIn?: TicketIn;
 };
 
 /** Where the field goes while its page loads, as tall as the field. */
@@ -58,8 +68,10 @@ export const QuickCaptureBone: FC<QuickCaptureProps> = ({ inset }) => (
   </div>
 );
 
-export const QuickCapture: FC<QuickCaptureProps> = ({ inset }) => {
-  const { form, input, vim, saved, pending, canSubmit } = useQuickCapture();
+const NO_TICKET: TicketIn = () => undefined;
+
+export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKET }) => {
+  const { form, input, vim, saved, pending, canSubmit, ticket } = useQuickCapture(ticketIn);
 
   return (
     <div className="todo-capture" data-inset={inset || undefined}>
@@ -94,6 +106,7 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset }) => {
           <Tooltip>Add to-do</Tooltip>
         </TooltipTrigger>
       </Form>
+      {ticket && <p className="todo-capture-ticket">Links {ticket}</p>}
       <span className="sr-only" role="status">
         {saved}
       </span>

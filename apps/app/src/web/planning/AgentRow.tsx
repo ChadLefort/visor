@@ -30,6 +30,8 @@ type AgentRowProps = {
   /** What a new schedule starts from: its context, name and time. */
   schedule: Omit<ScheduledAgentDialogProps, 'onClose'>;
   isDisabled?: boolean;
+  /** "Do with an agent", a new chat linked to it; a to-do has Start in its place. */
+  startsChat?: boolean;
   /** More ways to get it done, as menu items after "Do on a schedule". */
   menu?: ReactNode;
   onMenu?: (key: string) => void;
@@ -61,6 +63,7 @@ export const AgentRow: FC<AgentRowProps> = ({
   scheduleId = sourceId,
   schedule,
   isDisabled,
+  startsChat = true,
   menu,
   onMenu,
   children,
@@ -77,13 +80,15 @@ export const AgentRow: FC<AgentRowProps> = ({
 
   return (
     <div className="item-agent" role="group" aria-label="Agent work">
-      <StartChatPicker
-        label="Do with an agent"
-        trigger="button"
-        projects={dashboard?.projects ?? []}
-        isDisabled={isDisabled}
-        onStart={(project) => startNew(project, sourceId)}
-      />
+      {startsChat && (
+        <StartChatPicker
+          label="Do with an agent"
+          trigger="button"
+          projects={dashboard?.projects ?? []}
+          isDisabled={isDisabled}
+          onStart={(project) => startNew(project, sourceId)}
+        />
+      )}
       {schedules.map((cron) => (
         <Button
           key={cron.id}

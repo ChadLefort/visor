@@ -1,13 +1,14 @@
+import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import { RequestError } from '@visor/shared/responses';
 
-import type { Peer } from './remote-runs';
-import { fetchThenLand } from './run-bundle';
+import type { Peer } from './peer-starts';
+import { landBundle } from './run-bundle';
 
-/** What an error here reads as elsewhere when its own words can't go. */
-export const WENT_WRONG = 'something went wrong on this instance.';
+const FALLBACK = 'something went wrong on this instance.';
 
 /**
  * What may go back to another instance about an error here: only Visor's own words, and only when
@@ -17,7 +18,7 @@ export const WENT_WRONG = 'something went wrong on this instance.';
 export const plainReason = (
   error: unknown,
   folders: readonly (string | undefined)[] = [],
-  fallback = WENT_WRONG,
+  fallback = FALLBACK,
 ) =>
   error instanceof RequestError &&
   ![...folders, homedir()].some((folder) => folder && error.message.includes(folder))
@@ -47,6 +48,9 @@ export const carryBranch = async (
 
   if (!carry) return undefined;
 
+  const folder = await mkdtemp(join(temp, 'visor-run-carry-'));
+  const file = join(folder, 'run.bundle');
+
   const asked: LinkedRunBundleRequest = {
     origin: request.origin,
     run: carry.from,
@@ -55,21 +59,28 @@ export const carryBranch = async (
   };
 
   try {
-    const landing = await fetchThenLand(
-      temp,
-      'visor-run-carry-',
-      (full, file) => fetchBundle(caller.url, full ? { ...asked, full } : asked, file),
-      { repository: project, branch: carry.branch, local: carry.branch },
-    );
+    for (const full of [false, true]) {
+      // No commits past the base is nothing to carry: the new run starts the branch afresh.
+      if (!(await fetchBundle(caller.url, full ? { ...asked, full } : asked, file)))
+        return full ? `${caller.name} sent nothing for ${carry.branch}.` : undefined;
 
-    // No commits past the base is nothing to carry: the new run starts the branch afresh.
-    if ('nothing' in landing) return `${caller.name} sent nothing for ${carry.branch}.`;
+      const landing = await landBundle({
+        repository: project,
+        file,
+        branch: carry.branch,
+        local: carry.branch,
+      });
 
-    if ('thin' in landing) return `${carry.branch} couldn't arrive whole.`;
+      if ('landed' in landing) return undefined;
 
-    return 'refused' in landing ? landing.refused : undefined;
+      if ('refused' in landing) return landing.refused;
+    }
+
+    return `${carry.branch} couldn't arrive whole.`;
   } catch (error) {
     // Link errors name the other instance, never a folder here; anything else stays here.
     return `${carry.branch} didn't arrive: ${plainReason(error)}`;
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 };

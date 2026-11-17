@@ -13,15 +13,15 @@ import type { StoredItem } from '@/server/workflow/documents';
 
 import type { StoredRun } from './documents';
 import type { RunLook } from './run-report';
-
-/** A linked instance, by its address and the name the group gives it. */
-export type Peer = { url: string; name: string };
+import type { RunWatchInput } from './split';
 
 /** The other linked instances, as a split reaches them. */
 export type Peers = {
   /** Another linked instance by its address or name; never this one. */
-  other: (name: string) => Peer | undefined;
+  other: (name: string) => { url: string; name: string } | undefined;
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
+  /** A checkout's repository by its origin remote, which another instance finds its own by. */
+  identity: (path: string) => Promise<string | undefined>;
   /** Asks another instance whether it has a repository or could clone it. */
   repository: (url: string, repository: string) => Promise<unknown>;
 };
@@ -31,7 +31,7 @@ export type Peers = {
  * words, or that it didn't answer, which only means no news.
  */
 type PeerAnswer =
-  | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook }
+  | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook; removed?: true }
   | { kind: 'refused'; reason: string }
   | { kind: 'away'; reason: string };
 
@@ -100,7 +100,7 @@ export const startRemote = async (
   model: ModelChoice | undefined,
   carry?: { branch: string; from: string },
 ) => {
-  const repository = run.project && (await repositoryIdentity(run.project));
+  const repository = run.project && (await peers.identity(run.project));
 
   return asked(peers, run, {
     action: 'start',
@@ -112,6 +112,7 @@ export const startRemote = async (
     ...(model ? { model } : {}),
     ...(repository ? { repository } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...(run.stem ? { stem: run.stem } : {}),
     ...(carry ? { carry } : {}),
     ...inheritedBy(item),
   });
@@ -125,7 +126,7 @@ export const askRemote = (
   action:
     | { action: 'look' }
     | { action: 'stop' }
-    | { action: 'release' }
+    | { action: 'release'; remove?: true }
     | { action: 'message'; message: string },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
@@ -135,14 +136,20 @@ export const askRemote = (
  */
 export const lookRemote = async (
   peers: Peers,
-  origin: string,
-  run: StoredRun,
+  input: RunWatchInput,
 ): Promise<RunLook | undefined> => {
-  if (!isRemote(run)) return undefined;
+  if (!input.instance) return undefined;
 
-  // A look never names the try: any try's run answers how it stands.
-  const { attempt: _attempt, ...looked } = run;
-  const answer = await askRemote(peers, origin, looked, { action: 'look' });
+  const run: RemoteRun = {
+    key: input.run,
+    line: 'run',
+    title: input.title,
+    state: 'working',
+    instance: { url: input.instance, name: peers.other(input.instance)?.name ?? input.instance },
+    ...(input.chat ? { chat: true as const } : {}),
+  };
+
+  const answer = await askRemote(peers, input.orchestrator, run, { action: 'look' });
 
   if (answer.kind === 'away') return undefined;
 
@@ -161,18 +168,47 @@ export const peersOf = (link: () => LinkService): Peers => ({
   },
   ask: (url, request) => link().askRun(url, request),
   repository: (url, repository) => link().askRepository(url, { repository }),
+  identity: repositoryIdentity,
 });
+
+// Why a run on another instance stays there after the owner removed its orchestrator with it.
+const stayed = (run: RemoteRun, answer: PeerAnswer) => {
+  const { name } = run.instance;
+
+  if (answer.kind === 'away') return `${name} isn't answering, so ${run.title} stays there.`;
+
+  if (answer.kind === 'refused') return `${name} turned it away, so ${run.title} stays there.`;
+
+  return answer.removed
+    ? undefined
+    : `${name} needs updating to remove a run, so ${run.title} stays there as a conversation of its own.`;
+};
 
 /**
  * Tells the instances that hold a split's runs that its conversation is gone: each stops a run
- * still working and lets every one stand on its own. One that doesn't answer is left as it is.
+ * still working and lets every one stand on its own, or with `remove` removes it. One that doesn't
+ * answer is left as it is. Says which runs stay where when they were to go.
  */
-export const releaseRemote = async (peers: Peers, origin: string, runs: readonly StoredRun[]) => {
-  await Promise.all(
+export const releaseRemote = async (
+  peers: Peers,
+  origin: string,
+  runs: readonly StoredRun[],
+  remove = false,
+) => {
+  const released = await Promise.all(
     runs
       // A new run a move started, still getting ready, is released with the rest.
       .flatMap((run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]))
       .filter(isRemote)
-      .map((run) => askRemote(peers, origin, run, { action: 'release' })),
+      .map(async (run) => {
+        const answer = await askRemote(peers, origin, run, {
+          action: 'release',
+          ...(remove ? { remove: true as const } : {}),
+        });
+
+        return remove ? stayed(run, answer) : undefined;
+      }),
   );
+
+  return released.filter((note) => note !== undefined);
 };

@@ -61,6 +61,11 @@ type ChatActionOptions = {
    * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
    */
   ownerFolder?: (path: string) => Promise<string>;
+  /**
+   * The first message is text the owner didn't write, like an agent's to-do: it goes word for word,
+   * with no skill, workflow or mention read in it. Only a starter made for that text sets it.
+   */
+  literal?: true;
 };
 
 // A chat started from a to-do or event links to it as it's admitted, and reads it as context.
@@ -180,6 +185,24 @@ const firstMessage = async (
   };
 };
 
+// Text the owner didn't write, word for word: nothing in it is read as a skill, a subagent, a
+// workflow, a model, a file or another instance. Only what Visor adds itself goes beside it.
+const literalMessage = (
+  content: string,
+  input: Pick<StartingChat, 'context' | 'asides' | 'links'>,
+) => {
+  const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
+
+  return {
+    text: content,
+    note: (handOffs: HandOff[] = []) => ({
+      handOffs,
+      ...(input.context ? { context: input.context } : {}),
+      ...(asides.length ? { asides } : {}),
+    }),
+  };
+};
+
 // A workflow the owner's first message names gives the chat its stages once it exists; a chat
 // with no repository takes only one that changes no files.
 const namedWorkflow = async (
@@ -217,8 +240,12 @@ export const createChatStarter =
 
     const place = await placeOf(options, input);
 
-    const withFiles = await firstMessage(options, content, { ...input, folder: place.sourceRepo });
-    const workflow = origin ? undefined : await namedWorkflow(options, content, place);
+    const withFiles = options.literal
+      ? literalMessage(content, input)
+      : await firstMessage(options, content, { ...input, folder: place.sourceRepo });
+
+    const workflow =
+      origin || options.literal ? undefined : await namedWorkflow(options, content, place);
 
     const { handOff } = input;
     const { handOffs } = options;
@@ -241,6 +268,7 @@ export const createChatStarter =
         ...(linkedTicket ? { linkedTicket } : {}),
         ...(pullRequest ? { pullRequest } : {}),
         ...(origin ? { origin } : {}),
+        ...(options.literal ? { literal: options.literal } : {}),
         ...limits,
       },
       owner,

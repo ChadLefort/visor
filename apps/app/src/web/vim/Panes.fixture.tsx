@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { Square } from 'lucide-react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -9,16 +10,49 @@ import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { runHeaderProps } from '@/web/runs/header-pane';
 import { MarkdownEditor } from '@/web/shared/markdown-editor/MarkdownEditor';
 
+import { useLeaderKeys } from './useLeaderKeys';
+import { usePaneJump } from './usePaneJump';
 import { useVimNavigation } from './useVimNavigation';
 
 setVimMode(true);
+
+// A test switches Vim off partway through with this.
+Object.assign(window, { setVimMode });
+
+const Details = () => {
+  const jump = usePaneJump({ leader: 'leader.go-details', icon: Square });
+
+  return (
+    <aside id="details" aria-label="Run details" {...jump}>
+      <nav {...{ [VIM.list]: 'controls' }}>
+        <Button>Evidence</Button>
+        <Button>Files</Button>
+        <Button>History</Button>
+      </nav>
+    </aside>
+  );
+};
+
+// The Space w keys the app's areas register, apart from the details panel's.
+const usePaneJumps = () => ({
+  rail: usePaneJump({ leader: 'leader.go-rail', icon: Square }),
+  sidebar: usePaneJump({ leader: 'leader.go-sidebar', icon: Square }),
+  topBar: usePaneJump({ leader: 'leader.go-top-bar', icon: Square }),
+  runHeader: usePaneJump({ leader: 'leader.go-run-header', icon: Square }),
+  toolbar: usePaneJump({ leader: 'leader.go-conversation-toolbar', icon: Square }),
+  conversation: usePaneJump({ leader: 'leader.go-conversation', icon: Square }),
+  composer: usePaneJump({ leader: 'leader.go-composer', icon: Square }),
+});
 
 // The app's frame as panes see it: the rail, the sidebar's search row and lists, the top bar, and a
 // conversation's header rows, transcript, Todos, Agents, composer and details panel.
 const App = () => {
   const [details, setDetails] = useState(false);
   const [message, setMessage] = useState('');
+  const jumps = usePaneJumps();
 
+  // As in the app, the leader keys are heard before Vim navigation's, so l in Space w l isn't a motion.
+  useLeaderKeys();
   useVimNavigation();
 
   return (
@@ -27,6 +61,7 @@ const App = () => {
         <div
           id="rail"
           {...{ [VIM.pane]: true, [VIM.controls]: true }}
+          {...jumps.rail}
           style={{ display: 'flex', flexDirection: 'column' }}
         >
           <Button>Chat</Button>
@@ -47,7 +82,7 @@ const App = () => {
             <Button>Filter</Button>
           </div>
           {/* The lists run the sidebar's height, as they do in the app. */}
-          <div {...{ [VIM.pane]: 'sidebar-lists' }} style={{ flex: 1 }}>
+          <div {...{ [VIM.pane]: 'sidebar-lists' }} {...jumps.sidebar} style={{ flex: 1 }}>
             <nav {...{ [VIM.list]: true }} aria-label="Chats">
               <Button {...{ [VIM.item]: true }} aria-current="page">
                 Chat one
@@ -61,6 +96,7 @@ const App = () => {
         <header
           id="topbar"
           {...{ [VIM.pane]: true, [VIM.controls]: true }}
+          {...jumps.topBar}
           style={{ display: 'flex' }}
         >
           <strong>Development</strong>
@@ -79,7 +115,7 @@ const App = () => {
           }}
         >
           <section style={{ display: 'flex', flexDirection: 'column' }}>
-            <header {...runHeaderProps} style={{ display: 'flex' }}>
+            <header {...runHeaderProps} {...jumps.runHeader} style={{ display: 'flex' }}>
               <h1>Fixture run</h1>
               <a href="#jira">PROJ-1</a>
               <Button>Status</Button>
@@ -87,18 +123,18 @@ const App = () => {
               <Button>Approved</Button>
               <Button>Checks</Button>
             </header>
-            <section {...runHeaderProps} style={{ display: 'flex' }}>
+            <section {...runHeaderProps} {...jumps.runHeader} style={{ display: 'flex' }}>
               <Button>Research</Button>
               <Button>Plan</Button>
               <Button>Build</Button>
             </section>
-            <div {...runHeaderProps} style={{ display: 'flex' }}>
+            <div id="toolbar" {...runHeaderProps} {...jumps.toolbar} style={{ display: 'flex' }}>
               <Button id="details-toggle" onPress={() => setDetails(!details)}>
                 Details
               </Button>
               <Button>Diff</Button>
             </div>
-            <div {...{ [VIM.pane]: true }}>
+            <div id="conversation" {...{ [VIM.pane]: true }} {...jumps.conversation}>
               <div
                 id="timeline"
                 {...{ [VIM.scroll]: true }}
@@ -116,7 +152,7 @@ const App = () => {
             <div id="agents" {...{ [VIM.pane]: true }}>
               <Button>Agents</Button>
             </div>
-            <div id="composer" {...{ [VIM.pane]: true }}>
+            <div id="composer" {...{ [VIM.pane]: true }} {...jumps.composer}>
               <MarkdownEditor
                 compact
                 label="Message"
@@ -126,15 +162,7 @@ const App = () => {
               />
             </div>
           </section>
-          {details && (
-            <aside id="details" aria-label="Run details">
-              <nav {...{ [VIM.list]: 'controls' }}>
-                <Button>Evidence</Button>
-                <Button>Files</Button>
-                <Button>History</Button>
-              </nav>
-            </aside>
-          )}
+          {details && <Details />}
         </main>
       </div>
     </div>

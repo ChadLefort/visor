@@ -56,13 +56,6 @@ export const Location: FC<LocationProps> = ({ path, target, remember, children, 
   );
 };
 
-/** Why a file that Visor can't write can't be saved. */
-export const Unwritable: FC<{ path: string; target?: string }> = ({ path, target }) => (
-  <>
-    Visor can't write <code>{target ?? path}</code>, so changes can't be saved.
-  </>
-);
-
 const problemOf = (file: InstructionsFile) => {
   if (file.state === 'unreadable')
     return (
@@ -71,7 +64,12 @@ const problemOf = (file: InstructionsFile) => {
       </>
     );
 
-  if (!file.writable) return <Unwritable path={file.path} target={file.target} />;
+  if (!file.writable)
+    return (
+      <>
+        Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
+      </>
+    );
 
   if (file.text.length > INSTRUCTIONS_LIMIT)
     return (
@@ -89,34 +87,33 @@ type FileEditorProps = {
   /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
-  /** Clears the draft once `text` is saved, unless it has changed since. */
-  onSaved: (text: string) => void;
 };
 
 /** One instructions file: the AGENTS.md every project gets, or a project's own. */
-export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft, onSaved }) => {
+export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
   const client = useQueryClient();
   const title = useId();
   const about = aboutInstructions(file.name, Boolean(project));
   const problem = problemOf(file);
   const text = draft ?? file.text;
+  // Saved text opens on Preview; a missing or empty file, or unsaved text, on Write.
+  const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
 
   const save = useMutation({
     retry: false,
-    mutationFn: (saving: string) =>
+    mutationFn: () =>
       call(
         project
           ? projectInstructionsApi['project-instructions'].$post({
-              json: { project: project.path, text: saving },
+              json: { project: project.path, text },
             })
-          : instructionsApi.instructions.$post({ json: { name: file.name, text: saving } }),
+          : instructionsApi.instructions.$post({ json: { name: file.name, text } }),
       ),
-    // This editor may be gone by now, as after a look at another file and back.
-    onSuccess: (next, saving) => {
+    onSuccess: (next) => {
       client.setQueryData(instructionsOptions(project?.path).queryKey, (files) =>
         files?.map((it) => (it.name === next.name ? next : it)),
       );
-      onSaved(saving);
+      onDraft(undefined);
     },
     // The text stays in the editor, so Save is there for another go.
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
@@ -149,6 +146,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft,
         maxLength={INSTRUCTIONS_LIMIT}
         placeholder={about.placeholder}
         resizeKey={EDITOR_PLACE}
+        defaultPreview={preview}
       />
       <div
         className="settings-actions instructions-actions"
@@ -164,7 +162,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft,
         <Button
           className="button button-primary"
           isDisabled={draft === undefined || save.isPending || Boolean(problem)}
-          onPress={() => save.mutate(text)}
+          onPress={() => save.mutate()}
         >
           {save.isPending ? 'Saving...' : `Save ${file.name}`}
         </Button>

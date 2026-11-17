@@ -165,7 +165,7 @@ export const RunPeerSchema = z.object({
 });
 
 /** A run as lists show it, by the instance it works on. */
-const RunRowSchema = z.object({
+export const RunRowSchema = z.object({
   key: z.string(),
   title: z.string(),
   state: z.enum(RUN_STATES),
@@ -279,6 +279,8 @@ export const TicketSchema = z.object({
     z.object({
       key: z.string(),
       summary: z.string(),
+      /** What its branch's name starts with, when that isn't the key; older instances leave it out. */
+      stem: z.optional(z.string()),
       /**
        * The linked instance the conversation that started it is on, when it isn't this one, with
        * that conversation's page there.

@@ -1,4 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
+import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { NavigationSheet } from '@visor/ui/navigation-sheet';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -10,7 +11,6 @@ import { usePresence } from '@/web/notifications/usePresence';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
 import { SideChat } from '@/web/side-chats/SideChat';
@@ -26,7 +26,6 @@ import { ViewGate } from './ViewGate';
 import { WorkspaceContent } from './WorkspaceContent';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { ConnectionPill } from './WorkspaceStatus';
-import { WorkspaceUpkeep } from './WorkspaceUpkeep';
 import './assets/focus.css';
 
 type WorkspaceMainProps = { workspace: WorkspaceState };
@@ -44,7 +43,15 @@ const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
       tabIndex={-1}
     >
       {/* A failed refresh over data still shown is the connection notice's to mention. */}
-      {dashboard.error && !dashboard.data && <QueryErrorNotice query={dashboard} />}
+      {dashboard.error && !dashboard.data && (
+        <ErrorNotice
+          retry={() => {
+            void dashboard.refetch();
+          }}
+        >
+          {errorText(dashboard.error)}
+        </ErrorNotice>
+      )}
       {jira?.error && <ErrorNotice>Jira sync: {jira.error}</ErrorNotice>}
       {jira?.waiting && <ErrorNotice>Jira sync: {jira.waiting}</ErrorNotice>}
       <ViewGate view={view}>
@@ -118,7 +125,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         }
         data-app-shell
       >
-        <WorkspaceUpkeep loaded={Boolean(dashboard.data)} />
         <HostedCodeFinder />
         <SideChat />
         {isMobile && <SheetSwipe />}

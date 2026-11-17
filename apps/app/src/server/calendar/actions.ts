@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { parseDate } from '@internationalized/date';
 import {
   CALENDAR_EVENT_ID,
   type CalendarEvent,
@@ -28,7 +29,6 @@ import {
   publicCalendarEvent,
   requireCalendarEvent,
 } from './documents';
-import { calendarRangeInstants } from './range';
 
 /** Moves schedules in the edit transaction, then retires their old tasks after commit. */
 export type EventMoved = (
@@ -52,8 +52,10 @@ const requireEventId = (id: string) => {
   }
 };
 
-const nowAt = (options: CalendarActionOptions) =>
-  new Date(options.now?.() ?? Date.now()).toISOString();
+export const calendarRangeInstants = (range: CalendarRange) => ({
+  start: parseDate(range.start).toDate(range.timeZone).toISOString(),
+  end: parseDate(range.end).toDate(range.timeZone).toISOString(),
+});
 
 const calendarEventOverlaps = (event: CalendarEvent, range: CalendarRange) => {
   if (event.time.kind === 'all-day') {
@@ -116,7 +118,7 @@ const createCalendarEvent = async (
   const fields = parseCalendarEvent(input);
 
   return options.root().commit(async (tx) => {
-    const now = nowAt(options);
+    const now = new Date(options.now?.() ?? Date.now()).toISOString();
 
     const event = {
       ...(await seriesLinks(tx, options.root().id, fields)),
@@ -156,7 +158,7 @@ const editCalendarEvent = async (
       owner: { ...stored.owner },
       revision: revision + 1,
       createdAt: stored.createdAt,
-      updatedAt: changedAt(nowAt(options), stored.updatedAt),
+      updatedAt: changedAt(new Date(options.now?.() ?? Date.now()).toISOString(), stored.updatedAt),
     };
 
     events[id] = edited;
@@ -188,7 +190,7 @@ const deleteCalendarEvent = async (
     const { events } = await tx.doc(CalendarDoc, options.root().id);
 
     const stored = requireCalendarEvent(events[id], principal, revision);
-    const at = changedAt(nowAt(options), stored.updatedAt);
+    const at = changedAt(new Date(options.now?.() ?? Date.now()).toISOString(), stored.updatedAt);
 
     delete events[id];
     await bury(tx, options.root().id, 'events', id, at);

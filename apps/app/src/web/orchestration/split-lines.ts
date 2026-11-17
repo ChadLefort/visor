@@ -1,11 +1,5 @@
 import { SPLIT_LINE_LIMIT, type SplitLine, SplitLinesSchema } from '@visor/shared/orchestration';
 
-/**
- * The key of a line's choice that keeps its default, this folder or this instance. A folder is a
- * path and an instance an address, so neither can be it.
- */
-export const HERE = 'here';
-
 // The server's ids come from the title the same way; any id it takes is checked again there.
 const slug = (title: string) =>
   title

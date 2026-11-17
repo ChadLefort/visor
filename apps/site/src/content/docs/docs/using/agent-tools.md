@@ -125,7 +125,7 @@ With Orchestrator on, `stage_report` takes `split` at a ticket's or Board task's
 - `chat` takes the key of a chat this conversation started on another instance, from its report or the result that started it, and carries that chat on instead of starting one, as a message to a subagent would. The prompt is its next message, it keeps its context, and a `model` switches its model. An archived chat comes back. Passing a key the conversation didn't start lists the ones it did.
 - A chat Visor started can't start more chats. That covers a chat started for another instance, one an agent started here and every run of a [split](/docs/using/orchestration/). Read-only stages and tasks without a repository can't start chats anywhere.
 
-`list_agents` lists enabled global definitions and the project's `.visor/agents` and `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Settings, Tools, skills and MCP, Agents directory changes that global folder immediately. See [subagents](/docs/using/subagents/) for the folders and what a definition sets.
+`list_agents` lists enabled global definitions and the project's `.visor/agents` and `.pi/agents` together, including each definition's description and source. A project definition overrides a global one of the same name. A worktree uses its own catalog, or its source project's when it has none. Plain chats list only global definitions. Agents directory, in Settings, Instructions and subagents, changes that global folder immediately. See [subagents](/docs/using/subagents/) for the folders and what a definition sets.
 
 A leading definition mention or `@subagent` asks the conversation's agent to call `delegate` with `background: true`. The message includes the assignment and any model override as structured arguments. A definition mentioned anywhere else is only a reference.
 
@@ -143,7 +143,7 @@ Only linked instances can ask for a chat, carry one on, ask how their chats are,
 
 ## Enable tools and skills
 
-Settings, Tools, skills and MCP lists tools, skills and MCP servers, each with a switch. Above each list are a filter, which matches names and descriptions, and a menu. The menu shows all of them, only those on or only those off, and for tools, where they apply: **Every chat**, **Project chats and tickets** or **General chats**.
+Settings, Tools, skills and MCP has a tab each for tools, skills and MCP servers, each listed with a switch. The Skills tab also sets the Skills directory. Above each list are a filter, which matches names and descriptions, and a menu. The menu shows all of them, only those on or only those off, and for tools, where they apply: **Every chat**, **Project chats and tickets** or **General chats**.
 
 Tools are in two groups: **Sent with every chat**, and **Loaded on demand** for tools that load only when an agent asks for them. Skills are in **Bundled with Visor** and **Your own**. MCP servers are one list. Each group's heading shows how many it holds, how many are on, and about how many tokens the ones on add. Select a heading to fold its group.
 

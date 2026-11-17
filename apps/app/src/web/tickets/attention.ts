@@ -1,9 +1,18 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import { isChat, type RemoteWaiting, type Ticket, TICKET_KINDS } from '@visor/shared/types';
+import {
+  isChat,
+  type RemoteWaiting,
+  remoteWaitingLabel,
+  type Ticket,
+  TICKET_KINDS,
+} from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
-import { waitingOn } from '@/web/conversation-list/waiting-on';
-import { type InstancePage, useOpenConversation } from '@/web/instances/useOpenOnInstance';
+import { switchInstance } from '@/web/instances/useInstances';
+import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { orchestratorReason } from '@/web/orchestration/runs';
+import { useSelectedTicket } from '@/web/router/workspace-state';
+import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
 import { priorityItems } from './filters';
 import { type RemoteItem, useLinkedItems } from './linked-items';
@@ -28,17 +37,33 @@ export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.k
 const remotePath = (item: RemoteItem) =>
   TICKET_KINDS[item.kind ?? 'coding'].route.replace('$key', encodeURIComponent(item.key));
 
-/** The chat on another instance that waits on the owner, where the question is. */
-export const waitingPage = ({ instance, chat }: RemoteWaiting): InstancePage => ({
-  instance,
-  path: `/chat/${encodeURIComponent(chat.key)}`,
-});
+/**
+ * Opens the chat on another instance that waits on the owner, where the question is, or says false
+ * when that instance doesn't answer.
+ */
+export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
+  switchInstance(instance.url, `/chat/${encodeURIComponent(chat.key)}`, instance.name);
 
-/** A linked instance's item there, or, for one whose chat elsewhere waits on the owner, that one. */
-export const remotePage = (item: RemoteItem): InstancePage =>
-  item.remoteWaiting
-    ? waitingPage(item.remoteWaiting)
-    : { instance: item.instance, path: remotePath(item) };
+// The chat on another instance a linked item waits on, when Visor may go there: that instance
+// named it, so it has to be one linked here, or the item opens on its own instance instead.
+const waitingThere = (item: RemoteItem, linked: (url: string) => boolean) =>
+  item.remoteWaiting && linked(item.remoteWaiting.instance.url) ? item.remoteWaiting : undefined;
+
+/**
+ * Opens a linked instance's item there, or, for a chat whose chat on another linked instance waits
+ * on the owner, that one; false when the instance doesn't answer.
+ */
+export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) => {
+  const waiting = waitingThere(item, linked);
+
+  return waiting
+    ? openRemoteWaiting(waiting)
+    : switchInstance(item.instance.url, remotePath(item), item.instance.name);
+};
+
+/** The linked instance a linked item opens on: its own, or the one whose chat waits on the owner. */
+export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
+  (waitingThere(item, linked) ?? item).instance.name;
 
 /**
  * Opens an item where the sidebar opens it, switching instance for a linked one, and for a chat
@@ -46,22 +71,31 @@ export const remotePage = (item: RemoteItem): InstancePage =>
  * that didn't answer, for `InstanceUnanswered`.
  */
 export const useOpenAttention = () => {
-  const opener = useOpenConversation();
+  const [, select] = useSelectedTicket();
+  const instance = useOpenOnInstance();
+  const linked = useIsLinked();
 
   const open = (item: AttentionItem) => {
-    if (isRemote(item)) opener.open(remotePage(item));
-    else if (item.remoteWaiting) opener.open(waitingPage(item.remoteWaiting));
-    else opener.open(item.key);
+    const waiting = item.remoteWaiting;
+
+    if (isRemote(item))
+      void instance.open(remoteInstanceName(item, linked), () => openRemote(item, linked));
+    else if (waiting) void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
+    else select(item.key);
   };
 
-  return { ...opener, open };
+  return { ...instance, open };
 };
 
 /** What it's doing, or who or what it's waiting on the owner for. */
 export const attentionState = (item: AttentionItem) => {
-  const waiting = waitingOn(item);
+  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
 
-  if (waiting) return waiting;
+  const reason = orchestratorReason(item);
+
+  if (reason) return reason;
+
+  if (item.question) return 'Asked you';
 
   if (item.unseenCompletion) return 'Finished';
 

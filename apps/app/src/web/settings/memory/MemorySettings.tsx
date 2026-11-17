@@ -2,12 +2,13 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { MemoryOverview } from '@visor/shared/memory';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useRef, useState } from 'react';
 import { Switch } from 'react-aria-components';
 
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
 import { useRememberCounts } from '../remembered-counts';
+import type { SectionProps } from '../sections';
 import { useMemoryOverview, useMemorySwitches } from './memory-api';
 import {
   groupedMemories,
@@ -21,6 +22,20 @@ import { MemoryPage } from './MemoryPage';
 import { MemorySkeleton } from './MemorySkeleton';
 import { ReviewCard } from './ReviewCard';
 import './assets/memory.css';
+
+type Hold = (part: string) => (on: boolean) => void;
+
+// The review's form and an entry being edited each hold the page while they have unsaved changes.
+const useHold = (onEditingChange: (editing: boolean) => void): Hold => {
+  const editing = useRef(new Set<string>());
+
+  return (part) => (on) => {
+    if (on) editing.current.add(part);
+    else editing.current.delete(part);
+
+    onEditingChange(editing.current.size > 0);
+  };
+};
 
 type SwitchCardProps = { enabled: boolean; onChange: (enabled: boolean) => void };
 
@@ -40,9 +55,10 @@ type MemoryViewProps = {
   saved: MemoryOverview;
   open: string | undefined;
   showFlagged: boolean;
+  hold: Hold;
 };
 
-const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged }) => {
+const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => {
   const { overview, turn } = useMemorySwitches(saved);
   const memory = overview.memories.find((each) => each.id === open);
   const [view, setView] = useState<HTMLDivElement | null>(null);
@@ -74,6 +90,7 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged }) => {
           showFlagged={showFlagged}
           memoryOff={!overview.enabled}
           onTurn={onTurn}
+          onEditingChange={hold('entry')}
         />
       </div>
     );
@@ -82,17 +99,18 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged }) => {
     <div ref={setView} className="memory-settings">
       <p className="settings-section-description">{MEMORY_INTRO}</p>
       <MemorySwitchCard enabled={overview.enabled} onChange={(enabled) => turn({ enabled })} />
-      <ReviewCard overview={overview} />
+      <ReviewCard overview={overview} onEditingChange={hold('review')} />
       <MemoryList memories={overview.memories} off={!overview.enabled} onTurn={onTurn} />
     </div>
   );
 };
 
 /** Settings, Memory: the switch, the scheduled review, and every memory with its entries. */
-export const MemorySettings: FC = () => {
+export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
   const overview = useMemoryOverview();
   const open = useSearch({ strict: false, select: (search) => search.memory });
   const show = useSearch({ strict: false, select: (search) => search.entries });
+  const hold = useHold(onEditingChange);
 
   useRememberCounts(
     overview.data &&
@@ -116,7 +134,7 @@ export const MemorySettings: FC = () => {
   return (
     <>
       {notice}
-      <MemoryView saved={overview.data} open={open} showFlagged={show === 'flagged'} />
+      <MemoryView saved={overview.data} open={open} showFlagged={show === 'flagged'} hold={hold} />
     </>
   );
 };

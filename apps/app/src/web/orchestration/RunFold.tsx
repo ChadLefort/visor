@@ -43,9 +43,11 @@ export const RunsPill: FC<RunsPillProps> = ({ fold, children }) => {
   );
 };
 
+type Orchestrator = Pick<Ticket, 'summary' | 'repository'>;
+
 type RunRowProps = {
   run: Ticket;
-  orchestrator: Ticket;
+  orchestrator: Orchestrator;
   open: string;
   onSelect: (key: string) => void;
 };
@@ -81,7 +83,7 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
   );
 };
 
-type RemoteRunRowProps = { run: NonNullable<Ticket['runs']>[number]; orchestrator: Ticket };
+type RemoteRunRowProps = { run: NonNullable<Ticket['runs']>[number]; orchestrator: Orchestrator };
 
 /**
  * A run on another instance: not a conversation here, so it takes no pick and no bulk action, and
@@ -99,9 +101,14 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
       className="ticket-item run-row run-row-remote"
       {...{ [VIM.item]: true }}
       isDisabled
-      onAction={() => {
-        if (!opener.opening) opener.open(run);
-      }}
+      // A run on an instance that isn't linked here opens nowhere.
+      onAction={
+        opener.canOpen(run)
+          ? () => {
+              if (!opener.opening) opener.open(run);
+            }
+          : undefined
+      }
     >
       <StatusIcon status={status} label={label} />
       <span className="ticket-summary">{run.title}</span>
@@ -111,7 +118,11 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
   );
 };
 
-type RunRowsProps = { orchestrator: Ticket; fold: RunFold; onSelect: (key: string) => void };
+type RunRowsProps = {
+  orchestrator: Orchestrator;
+  fold: RunFold;
+  onSelect: (key: string) => void;
+};
 
 /** The runs under their orchestrator's row while they show, those here first. */
 export const RunRows: FC<RunRowsProps> = ({ orchestrator, fold, onSelect }) =>

@@ -12,6 +12,7 @@ import { snapshotKey } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
+import { linkedView, repositoryAnswer } from './instances-data.fixture';
 import { SplitCard } from './SplitCard';
 
 const orchestrator: Ticket = { ...generalTicket, kind: 'chat', key: 'chat-loader', lane: 'split' };
@@ -84,14 +85,16 @@ const Card: FC<{ fake: Fake }> = ({ fake }) => {
   return shown?.split ? <SplitCard orchestrator={orchestrator} split={shown.split} /> : null;
 };
 
-const render = async (fake: Fake) => {
+type Handler = (request: Request) => Response | Promise<Response> | undefined;
+
+const render = async (fake: Fake, instances?: Handler) => {
   const queryClient = testQueryClient();
 
   queryClient.setQueryData(KEY, { split: fake.store.split });
 
   const view = await renderWebComponent(<Card fake={fake} />, {
     queryClient,
-    handleRequest: fake.handleRequest,
+    handleRequest: (request) => instances?.(request) ?? fake.handleRequest(request),
   });
 
   return { ...view, queryClient };
@@ -214,4 +217,142 @@ it('offers the new runs of a split under way as more', async () => {
   );
 
   expect(screen.getByRole('button', { name: 'Start 2 more' })).toBeTruthy();
+});
+
+const TOWER = 'https://tower.example.test';
+const REPOSITORY = 'github.com/acme/chambers';
+
+type TowerAnswer = {
+  online: boolean;
+  repository: 'has' | 'missing' | 'unknown';
+  canClone: boolean;
+};
+
+// The linked instances, with Tower answering what the test holds, once `answered` lets it.
+const tower = (answer: TowerAnswer, answered: Promise<void> = Promise.resolve()) => {
+  const state = { answer, asked: 0 };
+
+  const handle: Handler = (request) => {
+    const path = new URL(request.url).pathname;
+
+    if (path === '/api/link') return Response.json(linkedView);
+
+    if (path !== '/api/link/repository') return undefined;
+
+    state.asked += 1;
+
+    return answered.then(() =>
+      Response.json({
+        repository: REPOSITORY,
+        instances: repositoryAnswer.instances.map((item) =>
+          item.url === TOWER ? { ...item, ...state.answer } : item,
+        ),
+      }),
+    );
+  };
+
+  return { state, handle };
+};
+
+const onTower = split(line('modules', 'Split the loader into modules'), {
+  ...line('tests', 'Update the loader tests'),
+  project: '/projects/chambers',
+  instance: TOWER,
+});
+
+const start = () => screen.getByRole('button', { name: 'Start 2 conversations' });
+
+it('holds Start while Tower has no checkout and no clone folder, and frees it once Tower has one', async () => {
+  const fake = backend({ initial: onTower });
+  const instances = tower({ online: true, repository: 'missing', canClone: false });
+  const { queryClient, user } = await render(fake, instances.handle);
+
+  const refusal = `Tower hasn't got ${REPOSITORY} and can't clone it. Add it as a project on Tower, or set a Clone folder in Tower's Settings, Projects. Or pick another instance.`;
+
+  await waitFor(() => expect(screen.getAllByText(refusal, { exact: false })).toHaveLength(2));
+  expect(screen.getByRole('status').textContent).toBe(
+    `"Update the loader tests" can't start yet. ${refusal}`,
+  );
+  expect(start().hasAttribute('disabled')).toBe(true);
+  await user.click(start());
+  expect(fake.sent).toEqual([]);
+
+  // The card asks again on its own; here the test asks for it.
+  instances.state.answer = { online: true, repository: 'has', canClone: false };
+  await act(() => queryClient.invalidateQueries({ queryKey: ['link', 'repository'] }));
+
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+  expect(screen.queryByText(refusal, { exact: false })).toBeNull();
+});
+
+it("holds Start while Tower doesn't answer, saying so", async () => {
+  await render(
+    backend({ initial: onTower }),
+    tower({ online: false, repository: 'unknown', canClone: false }).handle,
+  );
+
+  await waitFor(() =>
+    expect(
+      screen.getAllByText("Tower didn't answer. Wait until it does, or pick another instance.", {
+        exact: false,
+      }),
+    ).toHaveLength(2),
+  );
+  expect(start().hasAttribute('disabled')).toBe(true);
+});
+
+it('lets Start go to an instance that clones first, and says it will', async () => {
+  await render(
+    backend({ initial: onTower }),
+    tower({ online: true, repository: 'missing', canClone: true }).handle,
+  );
+
+  expect(
+    await screen.findByText(`Tower clones ${REPOSITORY} first, then starts the run.`),
+  ).toBeTruthy();
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+it("keeps Start as it was when Tower can't tell", async () => {
+  await render(
+    backend({ initial: onTower }),
+    tower({ online: true, repository: 'unknown', canClone: false }).handle,
+  );
+
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('holds Start while Tower is still being asked', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  await render(
+    backend({ initial: onTower }),
+    tower({ online: true, repository: 'has', canClone: false }, promise).handle,
+  );
+
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Checking Tower'));
+  expect(start().hasAttribute('disabled')).toBe(true);
+
+  resolve();
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+});
+
+it('reads the instances again at once when Start is refused', async () => {
+  const instances = tower({ online: true, repository: 'has', canClone: false });
+  const away = "Tower didn't answer. Wait until it does, or pick another instance.";
+
+  const { user } = await render(backend({ initial: onTower, refuse: away }), instances.handle);
+
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
+
+  const asked = instances.state.asked;
+
+  instances.state.answer = { online: false, repository: 'unknown', canClone: false };
+  await user.click(start());
+
+  // The card says what Start found, without waiting for its next look.
+  await waitFor(() => expect(instances.state.asked).toBeGreaterThan(asked));
+  await waitFor(() => expect(start().hasAttribute('disabled')).toBe(true));
 });

@@ -1,13 +1,22 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
+import { repositoryAnswer } from './instances-data.fixture';
+
 // Where the card and the panel sit, what fits a phone and Vim's panes need a browser;
 // SplitCard.test.tsx and RunsPanel.test.tsx cover what they send.
 
 const card = (page: Page) => page.getByRole('region', { name: /Split into|More runs/ });
 
-const open = async (page: Page, openFixture: OpenFixture, search = '') => {
-  await fakeBackend(page, () => Response.json({ error: 'Not in this fixture.' }, { status: 404 }));
+const notHere = () => Response.json({ error: 'Not in this fixture.' }, { status: 404 });
+
+const open = async (
+  page: Page,
+  openFixture: OpenFixture,
+  search = '',
+  handleRequest: (request: Request) => Response | undefined = notHere,
+) => {
+  await fakeBackend(page, handleRequest);
   await openFixture(new URL('./Orchestrator.fixture.tsx', import.meta.url), { search });
   await expect(card(page)).toBeVisible();
 };
@@ -111,4 +120,71 @@ test('Ctrl+J reaches the runs and then the split, as panes of their own', async 
   }
 
   expect(reached).toEqual({ runs: true, split: true });
+});
+
+const GLADOS = 'https://glados.example.test';
+
+test("a part on an instance that doesn't answer holds Start until it answers again", async ({
+  page,
+  openFixture,
+}) => {
+  const answer = { online: false, repository: 'unknown', canClone: false };
+
+  // GLaDOS answers as the test says when the card asks again.
+  const handleRequest = (request: Request) =>
+    new URL(request.url).pathname === '/api/link/repository'
+      ? Response.json({
+          ...repositoryAnswer,
+          instances: repositoryAnswer.instances.map((item) =>
+            item.url === GLADOS ? { ...item, ...answer } : item,
+          ),
+        })
+      : notHere();
+
+  await page.clock.install();
+  await open(page, openFixture, `?linked&on=${encodeURIComponent(GLADOS)}`, handleRequest);
+
+  const start = card(page).getByRole('button', { name: 'Start 3 conversations' });
+  const away = "GLaDOS didn't answer. Wait until it does, or pick another instance.";
+
+  await expect(card(page).getByRole('status')).toHaveText(
+    `"Update the loader tests" can't start yet. ${away}`,
+  );
+  await expect(card(page).locator('.split-line').last()).toContainText(away);
+  await expect(start).toBeDisabled();
+
+  Object.assign(answer, { online: true, repository: 'missing', canClone: true });
+  await page.clock.runFor(16_000);
+
+  await expect(start).toBeEnabled();
+  await expect(card(page).getByRole('status')).toHaveCount(0);
+  await expect(card(page).locator('.split-line').last()).toContainText(
+    'GLaDOS clones github.com/acme/chambers first, then starts the run.',
+  );
+});
+
+test('a part on an instance with no checkout and no clone folder holds Start, saying how to fix it', async ({
+  page,
+  openFixture,
+}) => {
+  const handleRequest = (request: Request) =>
+    new URL(request.url).pathname === '/api/link/repository'
+      ? Response.json({
+          ...repositoryAnswer,
+          instances: repositoryAnswer.instances.map((item) =>
+            item.url === GLADOS
+              ? { ...item, online: true, repository: 'missing', canClone: false }
+              : item,
+          ),
+        })
+      : notHere();
+
+  await page.clock.install();
+  await open(page, openFixture, `?linked&on=${encodeURIComponent(GLADOS)}`, handleRequest);
+  await page.clock.runFor(16_000);
+
+  await expect(card(page).getByRole('status')).toContainText(
+    "GLaDOS hasn't got github.com/acme/chambers and can't clone it. Add it as a project on GLaDOS, or set a Clone folder in GLaDOS's Settings, Projects. Or pick another instance.",
+  );
+  await expect(card(page).getByRole('button', { name: 'Start 3 conversations' })).toBeDisabled();
 });

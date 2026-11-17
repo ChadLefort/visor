@@ -28,6 +28,8 @@ import {
 } from '@visor/shared/frame-layout';
 import type { CSSProperties } from 'react';
 
+import { type GridEditMode, stepBox } from '@/web/shared/grid-edit';
+
 /** Which screen the grid editor shows: a tab by its id, or the cards over the idle photos. */
 export const IDLE_SCREEN = 'idle';
 
@@ -279,26 +281,16 @@ export const nudgeCard = (
   card: FrameCard,
   { dx = 0, dy = 0, dw = 0, dh = 0 }: { dx?: number; dy?: number; dw?: number; dh?: number },
   idle: boolean,
-) => {
-  const top = firstRow(idle);
-
-  if (dw || dh)
-    return clampCard(
-      {
-        ...card,
-        w: Math.min(Math.max(1, card.w + dw), FRAME_GRID.columns - card.x),
-        h: Math.min(Math.max(1, card.h + dh), FRAME_GRID.rows - card.y),
-      },
-      top,
-    );
-
-  return clampCard({ ...card, x: card.x + dx, y: card.y + dy }, top);
-};
-
-type DragMode = 'move' | 'resize';
+) =>
+  clampCard(
+    dw || dh
+      ? stepBox(card, { dx: dw, dy: dh }, 'resize', FRAME_GRID)
+      : stepBox(card, { dx, dy }, 'move', FRAME_GRID),
+    firstRow(idle),
+  );
 
 // Every place a card may move to, or every size it may grow or shrink to from its top left.
-const dragOptions = (card: FrameCard, mode: DragMode, top: number) => {
+const dragOptions = (card: FrameCard, mode: GridEditMode, top: number) => {
   const options: FrameCard[] = [];
 
   if (mode === 'move') {
@@ -322,7 +314,7 @@ export const dragCard = (
   cards: readonly FrameCard[],
   card: FrameCard,
   { dx, dy }: { dx: number; dy: number },
-  mode: DragMode,
+  mode: GridEditMode,
   { idle, center }: { idle: boolean; center: boolean },
 ) => {
   const [x, y] = [Math.round(dx), Math.round(dy)];

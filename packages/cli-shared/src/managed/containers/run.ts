@@ -44,15 +44,6 @@ export class ContainerFailure extends ManagedError {
   }
 }
 
-/** A container that couldn't publish a host port because something else holds it. */
-export class PortConflict extends ManagedError {
-  constructor() {
-    super(
-      'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
-    );
-  }
-}
-
 /** Where an install's registry logins live while it runs, in memory, removed when it exits. */
 export const CREDENTIALS_FILE = '/dev/shm/managed-npmrc';
 
@@ -160,7 +151,9 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
             `${result.stderr ?? ''}${result.stdout ?? ''}`,
           )
         )
-          throw new PortConflict();
+          throw new ManagedError(
+            'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
+          );
 
         throw new ContainerFailure(
           'Container command failed. Check Docker Desktop, images and private package access.',

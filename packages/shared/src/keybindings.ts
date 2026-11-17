@@ -87,6 +87,31 @@ const GO_ACTIONS = Object.fromEntries(
   ]),
 ) as Record<GoAction, KeyActionDefinition>;
 
+// Elsewhere Space w goes to an area of the screen, where Code has its splits.
+const AREAS = [
+  ['rail', 'the rail', 'n'],
+  ['sidebar', 'the sidebar', 's'],
+  ['top-bar', 'the top bar', 't'],
+  ['run-header', 'the run header', 'l'],
+  ['conversation-toolbar', 'the conversation toolbar', 'a'],
+  ['conversation', 'the conversation', 'c'],
+  ['composer', 'the message box', 'i'],
+  ['details', 'the details', 'd'],
+] as const;
+
+const AREA_ACTIONS = Object.fromEntries(
+  AREAS.map(([area, label, key]): [string, KeyActionDefinition] => [
+    `leader.go-${area}`,
+    {
+      group: 'leader',
+      label: `Go to ${label}`,
+      keys: [`Space w ${key}`],
+      page: 'outside-code',
+      chain: 'Windows',
+    },
+  ]),
+) as Record<`leader.go-${(typeof AREAS)[number][0]}`, KeyActionDefinition>;
+
 /**
  * Every key that can be changed, with its default. A key is a chord like `Mod+p` (⌘ on macOS,
  * Ctrl elsewhere), `Ctrl+d` or `G`, or up to four chords in a row like `g g`. A letter with ⌘, Ctrl or
@@ -289,6 +314,7 @@ const KEY_ACTIONS = {
     page: 'code',
     chain: 'Windows',
   },
+  ...AREA_ACTIONS,
   'leader.code-terminal': {
     group: 'leader',
     label: 'Terminal beside the file',

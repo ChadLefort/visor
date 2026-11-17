@@ -2,12 +2,11 @@ import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
+import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useJiraSet } from './jira-set';
-import { Segmented } from './Segmented';
 import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
 
 type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
@@ -22,20 +21,24 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 
   return (
     <>
-      <SettingSwitch
+      <Switch
+        className="switch"
         name="jiraEnabled"
-        setting="jiraEnabled"
+        data-setting-id="jiraEnabled"
         isSelected={value.jiraEnabled}
         onChange={(on) => (on ? setAsking(true) : turn(false))}
         isDisabled={disabled}
-        label={JIRA_INTAKE}
-        description={
-          <>
+        data-setting-field
+      >
+        <span className="settings-switch-label" data-setting-label>
+          <strong>{JIRA_INTAKE}</strong>
+          <span>
             New tickets assigned to you in {statuses} start on their own, except sub-tasks and
             epics.
-          </>
-        }
-      />
+          </span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </Switch>
       <ConfirmDialog
         isOpen={asking}
         onOpenChange={setAsking}
@@ -72,6 +75,7 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
         Visor never merges a pull request or pushes the default branch. In Jira it only moves a
         ticket, in the stages Workflow stages allows.
       </p>
+      {/* A pick of two, which saves the moment it's made, like the switches. */}
       <DefaultModeField
         value={value}
         onChange={({ workflowDefaultMode: mode }) => {
@@ -110,9 +114,10 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
   return (
-    <SettingSwitch
+    <Switch
+      className="switch"
       name="automaticRunsPaused"
-      setting="automaticRunsPaused"
+      data-setting-id="automaticRunsPaused"
       isSelected={value.automaticRunsPaused === true}
       onChange={(paused) =>
         changes.set(
@@ -122,9 +127,14 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         )
       }
       isDisabled={disabled}
-      label="Pause automatic runs"
-      description="Scheduled crons and heartbeat checks skip. Run now and Check now still work."
-    />
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Pause automatic runs</strong>
+        <span>Scheduled crons and heartbeat checks skip. Run now and Check now still work.</span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
   );
 };
 
@@ -194,16 +204,30 @@ const ChatCleanupFields: FC<SettingsGroupProps> = (group) => (
 );
 
 export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
-  <Segmented
-    label="Default mode for new tasks"
-    setting="workflowDefaultMode"
-    options={[
-      { id: 'manual', label: 'Manual' },
-      { id: 'auto', label: 'Auto' },
-    ]}
+  <RadioGroup
+    className="field"
+    name="workflowDefaultMode"
+    data-setting-id="workflowDefaultMode"
     value={value.workflowDefaultMode}
-    onChange={(workflowDefaultMode) => onChange({ workflowDefaultMode })}
-    disabled={disabled}
-    description="Manual pauses after each stage. Auto keeps going until Visor needs you."
-  />
+    orientation="horizontal"
+    isDisabled={disabled}
+    onChange={(workflowDefaultMode) => {
+      if (workflowDefaultMode === 'manual' || workflowDefaultMode === 'auto')
+        onChange({ workflowDefaultMode });
+    }}
+    data-setting-field
+  >
+    <Label>Default mode for new tasks</Label>
+    <div className="segmented">
+      <Radio className="segment" value="manual">
+        Manual
+      </Radio>
+      <Radio className="segment" value="auto">
+        Auto
+      </Radio>
+    </div>
+    <Text slot="description">
+      Manual pauses after each stage. Auto keeps going until Visor needs you.
+    </Text>
+  </RadioGroup>
 );

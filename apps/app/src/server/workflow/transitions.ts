@@ -178,53 +178,18 @@ const workflowChoiceNote = (
   return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before your first \`stage_report\`. Once the first stage is reported the workflow can't change.`;
 };
 
-type HandOffFields = Pick<StoredItem, 'runOf' | 'origin' | 'sandboxed' | 'readOnly'>;
-
-/**
- * Why a conversation can't hand its work to conversations of its own: Visor started it, a run
- * included, so it would hand work on without the owner; it only reads, as a memory review does, and
- * what it started would work in the project without its limits; or it is sandboxed, and can't
- * prepare the worktrees runs need. A chat it starts stays in the sandbox, so only splitting minds
- * that one.
- */
-export const handOffBar = (item: Partial<HandOffFields>) => {
-  if (item.runOf || item.origin === 'agent') return 'started';
-
-  if (item.readOnly) return 'reads';
-
-  return item.sandboxed ? 'sandboxed' : undefined;
-};
-
-const SPLIT_REFUSALS: Record<NonNullable<ReturnType<typeof handOffBar>>, string> = {
-  started:
-    "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart.",
-  reads: "A memory review only reads, so it can't split its work.",
-  sandboxed: "A sandboxed conversation can't split its work: each run needs a worktree of its own.",
-};
-
-/** Why the conversation can't split its work, whatever stage it is in. */
-export const splitRefusal = (item: Partial<HandOffFields>) => {
-  const bar = handOffBar(item);
-
-  return bar && SPLIT_REFUSALS[bar];
-};
-
-/** Whether a chat hears it can split: only with Orchestrator on, which gives every workflow a lane. */
-export const chatSplits = (workflowOf: WorkflowOf, chat: Partial<HandOffFields>) =>
-  Boolean(splitStage(workflowOf())) && !handOffBar(chat);
+type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandboxed'>;
 
 /**
  * Whether the work may take its workflow's split lane at its first report: only with Orchestrator
- * on, which gives the workflow one, and only for work that may hand its work on. Work with no
- * repository splits only when no stage of the lane changes files.
+ * on, which gives the workflow one, and only for work that isn't a run already or sandboxed, which
+ * can't prepare the worktrees runs need. Work with no repository splits only when no stage of the
+ * lane changes files.
  */
-export const canSplit = (
-  item: Partial<HandOffFields & Pick<StoredItem, 'kind' | 'lane'>>,
-  workflow: WorkflowConfig,
-) => {
+export const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
   const split = splitStage(workflow);
 
-  if (!split || item.lane || handOffBar(item)) return false;
+  if (!split || item.lane || item.runOf || item.sandboxed) return false;
 
   return (
     item.kind === 'coding' ||
@@ -238,9 +203,6 @@ const TOOLS_GUIDANCE =
 const SPLIT_NOTE =
   'When the owner asks for the work to be split into parts that run at the same time, report this stage with `split: true`. The work then goes on through its split stages: you propose the parts, and each runs in a conversation of its own once the owner starts them. When the work clearly comes apart on its own, like a Jira ticket with sub-tasks, ask first: end your turn with `suggest_replies` and a question like "Split this into 3 conversations?", and report `split: true` only once the owner says yes. Otherwise leave `split` out.';
 
-export const SPLIT_GUIDANCE =
-  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
-
 export const kickoffPrompt = (
   item: {
     key: string;
@@ -251,7 +213,8 @@ export const kickoffPrompt = (
     projectChoices?: readonly string[];
     workflow?: string;
     workflowChoices?: readonly WorkflowChoice[];
-  } & Partial<HandOffFields>,
+    sandboxed?: true;
+  },
   workflow: WorkflowConfig,
 ) =>
   [
@@ -283,7 +246,7 @@ export const runKickoffPrompt = (
     summary: string;
     description: string;
     kind: 'coding' | 'general';
-    runOf: { key: string; summary: string };
+    runOf: { key: string; summary: string; stem?: string };
     /** The branch a run that moved carries on from. */
     carry?: string;
   },
@@ -300,7 +263,7 @@ export const runKickoffPrompt = (
     item.carry
       ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
       : item.kind === 'coding'
-        ? `Name your branch \`${item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
+        ? `Name your branch \`${item.runOf.stem ?? item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
         : undefined,
     workflowRestrictions(workflow),
     ARTIFACT_GUIDANCE,
@@ -578,49 +541,37 @@ export const returnStageRefusal = (
   return args.nextBranch ? nextPartRefusal(item, args, targets[0]) : undefined;
 };
 
-type StageEnd = Omit<StoredItem['results'][number], 'stage' | 'recordedAt'>;
-
-/** Records how the current stage ended, and the work runs on in `to`, or where it is. */
-export const leaveStage = (item: StoredItem, ended: StageEnd, to?: Stage) => {
-  const now = new Date().toISOString();
-
-  item.results.push({ stage: item.stage, ...ended, recordedAt: now });
-
-  if (to) item.stage = to;
-
-  item.status = 'running';
-  item.updatedAt = now;
-  delete item.blocker;
-};
-
 // Records why the work went back, moves the item there, and says what comes next. A next part
 // takes over the item's branch, and its pull request replaces the finished part's once published;
 // the finished part stays in the results, where the heartbeat still watches it.
 export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConfig) => {
+  const now = new Date().toISOString();
   const plan = args.nextBranch ? nextPartPlan(item, args.nextBranch, workflow) : '';
 
-  leaveStage(
-    item,
-    {
-      outcome: 'returned',
-      summary: args.reason,
-      returnedTo: args.stage,
-      ...(args.nextBranch
-        ? {
-            part: {
-              ...(item.branch ? { branch: item.branch } : {}),
-              ...(item.pullRequest ? { pullRequest: { ...item.pullRequest } } : {}),
-            },
-          }
-        : {}),
-    },
-    args.stage,
-  );
+  item.results.push({
+    stage: item.stage,
+    outcome: 'returned',
+    summary: args.reason,
+    recordedAt: now,
+    returnedTo: args.stage,
+    ...(args.nextBranch
+      ? {
+          part: {
+            ...(item.branch ? { branch: item.branch } : {}),
+            ...(item.pullRequest ? { pullRequest: { ...item.pullRequest } } : {}),
+          },
+        }
+      : {}),
+  });
 
   if (args.nextBranch) {
     item.branch = args.nextBranch;
     delete item.pullRequest;
   }
+
+  item.stage = args.stage;
+  item.updatedAt = now;
+  delete item.blocker;
 
   if (item.mode === 'manual') {
     item.status = 'approval';
@@ -630,6 +581,8 @@ export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: Work
       ends: true,
     };
   }
+
+  item.status = 'running';
 
   return {
     reply: `Recorded. Back to ${args.stage}.${plan ? ` ${plan}` : ''}\n\n${stageInstructions(args.stage, workflow)}`,

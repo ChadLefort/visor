@@ -1,4 +1,8 @@
-import { stageLanes } from '@visor/shared/workflow-config';
+import {
+  stageLanes,
+  type WorkflowSettings,
+  type WorkflowStage,
+} from '@visor/shared/workflow-config';
 
 type LaneStage = { enabled: boolean; lane?: 'split' };
 
@@ -51,4 +55,68 @@ export const stageSteps = (stages: readonly LaneStage[]): number[] => {
 
     return index <= first ? index + 1 : after + index - last;
   });
+};
+
+type Orchestrator = Pick<WorkflowSettings, 'orchestrator'>;
+
+// A stage's ways back as saved, with the ones to the hidden lane put back in their saved order.
+const returnsWith = (
+  stage: WorkflowStage,
+  saved: WorkflowStage | undefined,
+  lane: ReadonlySet<string>,
+  earlier: ReadonlySet<string>,
+) => {
+  const back = (saved?.returnsTo ?? []).filter((id) => lane.has(id) && earlier.has(id));
+
+  if (!saved || back.every((id) => stage.returnsTo.includes(id))) return stage;
+
+  const keep = new Set([...stage.returnsTo, ...back]);
+
+  return {
+    ...stage,
+    returnsTo: [
+      ...saved.returnsTo.filter((id) => keep.has(id)),
+      ...stage.returnsTo.filter((id) => !saved.returnsTo.includes(id)),
+    ],
+  };
+};
+
+/**
+ * The stages to save, with the split lane the saved ones have and Orchestrator off hides put back:
+ * before the stage that followed it, or at the end once that one's gone, with the ways back to it.
+ */
+export const withHiddenLane = (
+  stages: WorkflowStage[],
+  saved: readonly WorkflowStage[],
+  settings: Orchestrator,
+): WorkflowStage[] => {
+  const hidden = saved.filter((stage) => stage.lane);
+
+  if (settings.orchestrator || !hidden.length || stages.some((stage) => stage.lane)) return stages;
+
+  const next = saved
+    .slice(saved.findLastIndex((stage) => stage.lane) + 1)
+    .find((stage) => stages.some((other) => other.id === stage.id));
+
+  const at = next ? stages.findIndex((stage) => stage.id === next.id) : stages.length;
+  const ids = new Set([...stages, ...hidden].map((stage) => stage.id));
+
+  // A run can't hand back after a stage removed while the lane was hidden.
+  const lane = hidden.map(({ handsBackAfter, ...stage }) =>
+    handsBackAfter && ids.has(handsBackAfter) ? { ...stage, handsBackAfter } : stage,
+  );
+
+  const all = [...stages.slice(0, at), ...lane, ...stages.slice(at)];
+  const laneIds = new Set(lane.map((stage) => stage.id));
+
+  return all.map((stage, index) =>
+    stage.lane
+      ? stage
+      : returnsWith(
+          stage,
+          saved.find((other) => other.id === stage.id),
+          laneIds,
+          new Set(all.slice(0, index).map((other) => other.id)),
+        ),
+  );
 };

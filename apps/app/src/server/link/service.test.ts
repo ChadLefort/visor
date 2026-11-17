@@ -139,14 +139,7 @@ const network = () => {
             available: true,
             restarting: false,
           }),
-          // As the backend's own restart does, a request for a boot that's gone is refused.
-          request: (bootId) => {
-            if (bootId !== `${name}-${node.restarts}`)
-              throw new WorkflowControlError(
-                'invalid-request',
-                'This backend has changed. Refresh before restarting it.',
-              );
-
+          request: () => {
             node.restarts += 1;
 
             return { bootId: `${name}-${node.restarts}`, available: true, restarting: true };

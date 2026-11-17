@@ -4,24 +4,30 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { MAX_LINKS } from '@visor/shared/links';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { recentTodo, type TodoInput, type TodoPage } from '@visor/shared/todo-list';
 import {
-  recentTodo,
   type TodoDoneQuery,
   type TodoEdit,
-  type TodoInput,
   type TodoMove,
-  type TodoPage,
   type TodoRevision,
-} from '@visor/shared/todo-list';
+} from '@visor/shared/todo-requests';
+import { sameWords } from '@visor/shared/todo-start';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { addLocalTask } from '@/server/local-tasks/actions';
 import { bury, changedAt } from '@/server/planning/tombstones';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 import { changeCompletion } from './completion';
-import { bumpRevision, publicTodo, requireTodo, type StoredTodo, TodoListDoc } from './documents';
+import {
+  bumpRevision,
+  keepStarts,
+  parseTodo,
+  publicTodo,
+  requireTodo,
+  type StoredTodo,
+  TodoListDoc,
+} from './documents';
 
 type TodoActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;
@@ -158,15 +164,20 @@ const createTodo = async (
   input: TodoInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
+  ownerWrote: boolean,
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
+
+  // A tool's input is read as the route reads it, so no one stores text the app wouldn't.
+  const parsed = parseTodo(input);
 
   return options.root().commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, options.root().id);
     const now = timestamp(options);
 
     const todo = {
-      ...input,
+      ...parsed,
+      ...(ownerWrote ? { ownerWrote: true as const } : {}),
       id: `todo-${randomUUID()}`,
       revision: 0,
       owner: { ...principal },
@@ -221,8 +232,12 @@ const editTodo = (
   const { revision, ...fields } = input;
 
   return change(options, id, revision, owner, context, (todo, doc) => {
+    // Text the owner wrote stays theirs; an agent's stays its own until the owner changes its words.
+    const kept = sameWords(fields, todo);
+
     const edited: StoredTodo = {
       ...fields,
+      ...(kept && !todo.ownerWrote ? {} : { ownerWrote: true as const }),
       id: todo.id,
       owner: { ...todo.owner },
       revision: todo.revision,
@@ -230,6 +245,7 @@ const editTodo = (
       ...(todo.workflow ? { workflow: todo.workflow } : {}),
       ...(todo.workflowOn ? { workflowOn: todo.workflowOn } : {}),
       ...(todo.series ? { series: todo.series } : {}),
+      ...(todo.started ? { started: todo.started.map((start) => ({ ...start })) } : {}),
       createdAt: todo.createdAt,
       updatedAt: todo.updatedAt,
     };
@@ -268,6 +284,7 @@ const deleteTodo = (
   context: Context,
 ) =>
   change(options, id, input.revision, owner, context, async (todo, doc, tx) => {
+    await keepStarts(tx, options.root().id, doc, todo);
     delete doc.todos[id];
     doc.order = doc.order.filter((item) => item !== id);
     await bury(tx, options.root().id, 'todos', id, changedAt(timestamp(options), todo.updatedAt));
@@ -313,53 +330,20 @@ const moveTodo = async (
   }, context);
 };
 
-const requireStartable = (todo: StoredTodo) => {
-  if (todo.completedAt)
-    throw new WorkflowControlError('stale', 'Reopen this to-do before starting a workflow.');
-
-  if (todo.workflow)
-    throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
-};
-
-// Hands the to-do to the Board as a local task: the explicit way to run the staged workflow.
-const startTodoWorkflow = async (
-  options: TodoActionOptions,
-  id: string,
-  input: TodoRevision,
-  owner: OwnerPrincipal | undefined,
-  context: Context,
-) => {
-  const principal = ownerOf(options, OWNER_REQUIRED, owner);
-  const { revision } = input;
-
-  // The card and the to-do's record of it land together, so a second press can't add another.
-  return change(options, id, revision, principal, context, async (todo, _doc, tx) => {
-    requireStartable(todo);
-
-    const task = await addLocalTask(
-      tx,
-      options.root().id,
-      { title: todo.title, body: todo.notes, planning: 'backlog' },
-      principal,
-    );
-
-    todo.workflow = task.id;
-    bumpRevision(todo, timestamp(options));
-
-    return { todo: publicTodo(todo), task };
-  });
-};
-
-/** Links a chat to a to-do inside a commit that may change other documents too. */
+/**
+ * Links a chat to a to-do inside a commit that may change other documents too. With `revision`, it
+ * refuses a to-do that changed since, so a second press of Start makes nothing.
+ */
 export const linkTodoConversation = async (
   tx: Tx,
   root: ConversationId,
   id: string,
   owner: OwnerPrincipal,
   key: string,
+  revision?: number,
 ) => {
   const { todos } = await tx.doc(TodoListDoc, root);
-  const todo = requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner);
+  const todo = requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision);
   const keys = todo.conversationKeys ?? [];
 
   if (keys.includes(key)) return;
@@ -382,8 +366,13 @@ export const createTodoActions = (options: TodoActionOptions) => ({
     listDoneTodos(options, query, owner, context),
   findTodos: (ids: readonly string[], owner?: OwnerPrincipal, context = options.context) =>
     findTodos(options, ids, owner, context),
-  createTodo: (input: TodoInput, owner?: OwnerPrincipal, context = options.context) =>
-    createTodo(options, input, owner, context),
+  /** `ownerWrote` when the owner wrote it in the app, rather than an agent through a tool. */
+  createTodo: (
+    input: TodoInput,
+    owner?: OwnerPrincipal,
+    context = options.context,
+    ownerWrote = false,
+  ) => createTodo(options, input, owner, context, ownerWrote),
   editTodo: (id: string, input: TodoEdit, owner?: OwnerPrincipal, context = options.context) =>
     editTodo(options, id, input, owner, context),
   deleteTodo: (
@@ -406,12 +395,6 @@ export const createTodoActions = (options: TodoActionOptions) => ({
   ) => setCompleted(options, id, input, false, owner, context),
   moveTodo: (id: string, input: TodoMove, owner?: OwnerPrincipal, context = options.context) =>
     moveTodo(options, id, input, owner, context),
-  startTodoWorkflow: (
-    id: string,
-    input: TodoRevision,
-    owner?: OwnerPrincipal,
-    context = options.context,
-  ) => startTodoWorkflow(options, id, input, owner, context),
 });
 
 export type TodoActions = ReturnType<typeof createTodoActions>;

@@ -19,7 +19,9 @@ import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '@/web/data/query-keys';
 import { useHostPaused } from '@/web/instances/useHostPaused';
 import {
   isChatKey,
+  movedItemView,
   useDashboardView,
+  useFollowItem,
   useSelectedTicket,
   useTerminalLayout,
   useZenMode,
@@ -112,8 +114,15 @@ export const useWorkspace = () => {
     requestedKey && !CHAT_ID.test(requestedKey) ? [requestedKey] : [],
   );
 
+  // One that changed kind stays open while its address catches up, rather than the list showing.
+  const moved = movedItemView(dashboard.data, requestedKey, view);
+
+  useFollowItem(requestedKey, moved);
+
   const chatKey =
-    requestedKey && isChatKey(dashboard.data, requestedKey, archived) ? requestedKey : '';
+    requestedKey && (moved || isChatKey(dashboard.data, requestedKey, archived))
+      ? requestedKey
+      : '';
 
   // Development's items are tickets; the other item views' are chats.
   const chatView = carriesItem(view) && view !== 'conversation';

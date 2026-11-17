@@ -12,8 +12,6 @@ import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { useSettings } from '@/web/settings/useSettings';
 
-import { HERE } from './split-lines';
-
 type Choice = { id: string; name: string };
 
 type ChoiceChipProps = {
@@ -57,6 +55,9 @@ type LineChoiceProps = {
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
 };
 
+// A folder is a path, so this can't be one.
+const HERE = 'here';
+
 /** Where the line works: one of the owner's projects, this conversation's unless it says. */
 export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChange }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
@@ -82,20 +83,31 @@ export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChang
 const AUTO = 'auto';
 const CHAT = 'chat';
 
+type WorkflowChoiceProps = {
+  line: Pick<SplitLine, 'chat' | 'workflow'>;
+  onChange: (change: Pick<SplitLine, 'chat' | 'workflow'>) => void;
+  /** What unset runs, the project's workflow unless it says; one that's a chat leaves Chat out. */
+  auto?: { name: string; chat?: true };
+};
+
 /** The workflow it follows, a plain chat, or whichever its project picks. */
-export const WorkflowChoice: FC<Omit<LineChoiceProps, 'orchestrator'>> = ({ line, onChange }) => {
+export const WorkflowChoice: FC<WorkflowChoiceProps> = ({
+  line,
+  onChange,
+  auto = { name: "Project's workflow" },
+}) => {
   const settings = useSettings().data?.settings;
 
   const choices = [
-    { id: AUTO, name: "Project's workflow" },
-    { id: CHAT, name: 'Chat' },
+    { id: AUTO, name: auto.name },
+    ...(auto.chat ? [] : [{ id: CHAT, name: 'Chat' }]),
     ...(settings ? workflowChoices(settings) : []).map(({ id, name }) => ({
       id: `workflow:${id}`,
       name,
     })),
   ];
 
-  const value = line.chat ? CHAT : line.workflow ? `workflow:${line.workflow}` : AUTO;
+  const value = line.chat && !auto.chat ? CHAT : line.workflow ? `workflow:${line.workflow}` : AUTO;
 
   return (
     <ChoiceChip
@@ -119,8 +131,19 @@ const modelChoice = (settings: ModelChoice) => ({
   ...(settings.thinkingLevel ? { thinkingLevel: settings.thinkingLevel } : {}),
 });
 
+type ModelChoiceProps = {
+  line: Pick<SplitLine, 'title' | 'model'>;
+  onChange: (change: Pick<SplitLine, 'model'>) => void;
+  /** What unset starts on, this conversation's model unless it says. */
+  placeholder?: string;
+};
+
 /** The model and thinking level it starts on, this conversation's unless it says. */
-export const ModelChoiceChips: FC<Omit<LineChoiceProps, 'orchestrator'>> = ({ line, onChange }) => {
+export const ModelChoiceChips: FC<ModelChoiceProps> = ({
+  line,
+  onChange,
+  placeholder = "This conversation's model",
+}) => {
   const catalog = useAvailableModelCatalog().data;
   const models = catalog?.models ?? [];
   const chosen = line.model;
@@ -138,7 +161,7 @@ export const ModelChoiceChips: FC<Omit<LineChoiceProps, 'orchestrator'>> = ({ li
         models={models}
         hidden={catalog?.hidden}
         selected={model}
-        placeholder="This conversation's model"
+        placeholder={placeholder}
         preferences={catalog?.preferences}
         isDisabled={!catalog}
         onClear={() => onChange({ model: undefined })}

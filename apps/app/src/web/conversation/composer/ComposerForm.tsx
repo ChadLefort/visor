@@ -31,10 +31,11 @@ import { useSpeechReady } from '@/web/speech/hooks';
 import { RecordButton } from '@/web/speech/RecordButton';
 import { useVoiceInput } from '@/web/speech/useVoiceInput';
 import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
-import { useComposerHandle } from '../ComposerContext';
 import { MentionMenu } from '../mentions/MentionMenu';
 import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';
+import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
@@ -376,11 +377,11 @@ const useComposerOpen = () => {
 
 export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const { error, images, files } = props;
-  const quote = useComposerHandle();
+  const quote = useMessageQuote();
   const form = useRef<HTMLFormElement>(null);
   const ownField = useRef<ComposerField>(null);
-  // The conversation's handle, like the quote menu's, focuses this editor, so share its ref.
-  const field = quote?.field ?? props.field ?? ownField;
+  // The quote menu focuses the same editor, so share its ref when there is one.
+  const field = quote?.composer ?? props.field ?? ownField;
   const composer = useComposerForm(props, form, field);
   const { attachment } = composer;
   const hearing = useSpeechReady()?.hearing;
@@ -389,11 +390,14 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   // A phone rests an empty, idle box as one row until it's opened; see composer.css.
   const resting = !hasDraft(props, Boolean(quote?.quote)) && !isBusy(props, composer, voice);
 
+  const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
+
   return (
     <Form
       ref={form}
       className="composer-wrap"
       {...{ [VIM.pane]: true }}
+      {...jump}
       {...PINNED_BAR}
       data-resting={resting || undefined}
       data-open={open || undefined}
@@ -725,7 +729,7 @@ const SendButton = ({ pending, sendDisabled, label = 'Send message' }: SendButto
 };
 
 const ComposerQuote = () => {
-  const quote = useComposerHandle();
+  const quote = useMessageQuote();
 
   if (!quote?.quote) return null;
 
@@ -739,7 +743,7 @@ const ComposerQuote = () => {
         label="Remove quote"
         onPress={() => {
           quote.clear();
-          quote.field.current?.focus();
+          quote.composer.current?.focus();
         }}
       >
         <X size={18} />

@@ -72,16 +72,17 @@ test('capture Settings layouts', async ({ page, openFixture }) => {
 
       if (section !== 'tools') continue;
 
-      for (const label of ['Skills', 'MCP servers']) {
-        await page
-          .locator('.settings-section')
-          .filter({ has: page.locator('legend').getByText(label, { exact: true }) })
-          .evaluate((element) => element.scrollIntoView({ block: 'start' }));
-        await settingsScreenshot(
-          page,
-          `${phase}-${label === 'Skills' ? 'skills' : 'mcp'}-${width}`,
-        );
+      // Skills and MCP servers each have a tab of their own.
+      for (const part of ['skills', 'mcp']) {
+        await page.evaluate(`router.navigate({ href: '/settings/tools?part=${part}' })`);
+        await expect(
+          page.locator('.capability-tree, .settings-section-description').first(),
+        ).toBeAttached();
+        await settingsScreenshot(page, `${phase}-${part}-${width}`);
       }
+
+      await navigate(page, '/settings/tools');
+      await expect(page.locator('.capability-tree').first()).toBeAttached();
     }
   }
 });
@@ -91,7 +92,8 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'tools', 1920, 1000);
-  await expect(page.locator('.capability-tree')).toHaveCount(3);
+  // The Tools tab's one long list.
+  await expect(page.locator('.capability-tree')).toHaveCount(1);
 
   const navTop = () =>
     page.locator('.settings-nav').evaluate((nav) => nav.getBoundingClientRect().top);

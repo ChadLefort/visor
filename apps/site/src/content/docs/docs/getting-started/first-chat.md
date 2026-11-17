@@ -31,8 +31,8 @@ Type `@` in the composer to mention a file, a model, a subagent or a linked inst
 
 Tickets and Board tasks go through [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat.
 
-1. Choose **Board** (⌘4) and **New local task**. Give it a title, a description and a repository, then save. With [Jira connected](/docs/connect/jira/), **Development** (⌘3) lists your tickets too.
-2. Choose **Start** on the item. Beside it you can pick **Host** or **Dev container** for its worktree.
+1. Open **Todos** and add one with a title and notes, then link a project with **+ Link**. With [Jira connected](/docs/connect/jira/), **Development** (⌘3) lists your tickets too.
+2. Choose **Start** on the item: **Start in** and the project's name on the todo, or **Start** on a ticket, where you can pick **Host** or **Dev container** for its worktree beside it.
 3. Research starts. In Manual mode Visor pauses after each stage, and you approve to continue. In Auto it keeps going until it needs you.
 4. When a stage blocks, it asks you in the conversation. Reply there and the stage continues.
 5. At Publish, the agent opens a pull request. Babysit then watches CI and review feedback until it's green. You merge it yourself from the pull request's page, or on GitHub.

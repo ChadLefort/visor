@@ -26,7 +26,7 @@ import type { Need } from '@/web/tickets/needs-you';
 import { useOpenTarget } from '@/web/tickets/needs-you-target';
 import { NeedsMenu } from '@/web/tickets/NeedsMenu';
 
-import { HOME_ROWS } from './home-rows';
+import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { ConversationLink, HomeCard, HomeEmpty } from './HomeCard';
 import { NeedsYouBones } from './HomeSkeleton';
 
@@ -102,6 +102,7 @@ const RemoteRow: FC<{ item: AttentionItem }> = ({ item }) => {
         className="home-row"
         data-status={item.status}
         isDisabled={opening}
+        {...{ [VIM.item]: true }}
         onPress={() => open(item)}
       >
         <ItemText item={item} />
@@ -123,7 +124,12 @@ const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
 
   return (
     <li data-context-menu onContextMenu={(event) => openMenu?.(event, needMenu(need, onDismiss))}>
-      <Button className="home-row" data-state={need.state} onPress={() => open(need.target)}>
+      <Button
+        className="home-row"
+        data-state={need.state}
+        onPress={() => open(need.target)}
+        {...{ [VIM.item]: true }}
+      >
         <NeedIcon item={need} className="needs-you-mark" />
         <RowBody
           title={
@@ -148,16 +154,23 @@ type NeedsYouCardProps = {
 
 type NeedRowProps = { need: Need; dashboard: Dashboard; onDismiss: Dismiss };
 
-const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) => {
-  if (need.kind === 'need') return <HandoffRow need={need.need} onDismiss={onDismiss} />;
+type AttentionRowProps = { item: AttentionItem; dashboard: Dashboard };
 
+/** A chat or ticket's row, here or on a linked instance, opening where it lives. */
+export const AttentionRow: FC<AttentionRowProps> = ({ item, dashboard }) =>
   // A chat whose chat on another instance waits on the owner opens that one, like a linked row.
-  return isRemote(need.item) || need.item.remoteWaiting ? (
-    <RemoteRow item={need.item} />
+  isRemote(item) || item.remoteWaiting ? (
+    <RemoteRow item={item} />
   ) : (
-    <TicketRow item={need.item} dashboard={dashboard} />
+    <TicketRow item={item} dashboard={dashboard} />
   );
-};
+
+const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) =>
+  need.kind === 'need' ? (
+    <HandoffRow need={need.need} onDismiss={onDismiss} />
+  ) : (
+    <AttentionRow item={need.item} dashboard={dashboard} />
+  );
 
 type Leaving = { id: string; index: number };
 
@@ -203,7 +216,8 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
   onDismiss,
   loading = false,
 }) => {
-  const shown = needs.slice(0, HOME_ROWS);
+  const rows = rowsThatFit(useHomeCardSize(), 'detail');
+  const shown = needs.slice(0, rows);
   const { list, empty, leave } = useKeepFocus(shown);
   const waiting = loading && !needs.length;
 
@@ -213,8 +227,8 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
       icon={ShieldCheck}
       busy={waiting}
       link={
-        needs.length > HOME_ROWS && (
-          <NeedsMenu title="Needs you" needs={needs} placement="bottom end">
+        needs.length > rows && (
+          <NeedsMenu needs={needs} placement="bottom end">
             <Button className="home-card-link" {...{ [VIM.stop]: true }}>
               All {needs.length}
             </Button>
@@ -237,7 +251,7 @@ export const NeedsYouCard: FC<NeedsYouCardProps> = ({
           ))}
         </ul>
       ) : waiting ? (
-        <NeedsYouBones alone />
+        <NeedsYouBones alone rows={rows} />
       ) : (
         <HomeEmpty
           ref={empty}

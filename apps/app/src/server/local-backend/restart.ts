@@ -1,6 +1,5 @@
 import { getLogger } from '@logtape/logtape';
 import type { BackendStatus } from '@visor/shared/link';
-import { WorkflowControlError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'backend']);
 
@@ -8,12 +7,6 @@ export type BackendRestart = {
   status: () => BackendStatus;
   request: (bootId: unknown) => BackendStatus;
 };
-
-export const restartUnavailable = () =>
-  new WorkflowControlError(
-    'unavailable',
-    'Restart is unavailable on this instance. Update Visor or restart it locally.',
-  );
 
 export const createBackendRestart = (options: {
   available: () => boolean;
@@ -58,13 +51,10 @@ export const createBackendRestart = (options: {
   return {
     status,
     request: (expected) => {
-      if (!options.available()) throw restartUnavailable();
+      if (!options.available()) throw new Error('Restart is unavailable in this build.');
 
       if (expected !== bootId)
-        throw new WorkflowControlError(
-          'invalid-request',
-          'This backend has changed. Refresh before restarting it.',
-        );
+        throw new Error('This backend has changed. Refresh before restarting it.');
 
       if (restarting) return status();
 

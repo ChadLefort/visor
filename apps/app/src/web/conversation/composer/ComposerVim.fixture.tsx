@@ -21,7 +21,7 @@ import { DashboardSearchSchema } from '@/web/router/search';
 import { useWithdrawMessage } from '@/web/runs/ticket-actions';
 import { LeaderKeys } from '@/web/vim/LeaderKeys';
 
-import { ComposerProvider } from '../ComposerContext';
+import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { stashes, useComposerDraft } from './useComposerDraft';
 
@@ -211,9 +211,9 @@ const Fixture = () => (
   <QueryClientProvider client={client}>
     <div className="conversation-panel" data-conversation-panel>
       <div {...{ [VIM.scroll]: true }} tabIndex={-1} />
-      <ComposerProvider>
+      <QuoteProvider>
         <FixtureComposer />
-      </ComposerProvider>
+      </QuoteProvider>
     </div>
     <LeaderKeys />
   </QueryClientProvider>

@@ -258,7 +258,7 @@ const reorderRail = async (page: Page) => {
   await expect
     .poll(() => rows(page))
     .toBe(
-      'chat bot divider-0 conversation board todos calendar jira divider-1 projects code github divider-2 servers usage',
+      'chat bot divider-0 conversation todos calendar jira divider-1 projects code github divider-2 servers usage',
     );
 
   await drag(page, 'usage', 'bot');
@@ -379,8 +379,11 @@ test('on a page with both, a switch saves at once while a typed change waits for
   expect(settings.saves.map(({ revision }) => revision)).toEqual([4, 5]);
 });
 
-for (const width of [1920, 2560]) {
-  test(`section column stays wide and centered at ${width}px`, async ({ page, openFixture }) => {
+for (const width of [1214, 1920, 2560]) {
+  test(`section column fills the page to its cap, centered, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
     await open(page, openFixture, '/settings/editor');
     await page.setViewportSize({ width, height: 1400 });
     await expect(page.locator('.settings-section-page .settings-section').first()).toBeAttached();
@@ -398,8 +401,8 @@ for (const width of [1920, 2560]) {
       };
     });
 
-    expect(layout.width).toBeGreaterThanOrEqual(1000);
-    expect(layout.width).toBeLessThanOrEqual(1080);
+    // Beside the nav it takes the page less its 40px gutters, up to 1200px on a wide screen.
+    expect(layout.width).toBe(width < 1400 ? width - 320 - 2 * 40 : 1200);
     expect(Math.abs(layout.left - layout.right)).toBeLessThanOrEqual(1);
   });
 }

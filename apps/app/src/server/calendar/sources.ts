@@ -8,28 +8,20 @@ import {
 } from '@visor/shared/calendar';
 import {
   calendarHidden,
+  type CalendarInfo,
+  calendarKey,
   type CalendarList,
   type CalendarSource,
   type CalendarSources,
   type CalendarStyle,
-  type GoogleCalendarEvent,
-  type HomeCalendarEvent,
 } from '@visor/shared/calendar-sources';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { createPromiseCache, within } from '@/server/cache/promises';
 import type { GoogleCalendar } from '@/server/google/calendar';
 
-import { googleProvider, type GoogleSource } from './google-source';
-import { type HomeCalendars, homeProvider } from './home-source';
-import {
-  type CalendarProvider,
-  type Listed,
-  listProvider,
-  type ProviderCalendar,
-  type ProviderRead,
-  readProvider,
-} from './provider';
+import { googleListError, type GoogleRead, type GoogleSource, readGoogle } from './google-source';
+import { failure, type HomeCalendars, homeCalendars, type HomeRead, readHome } from './home-source';
 
 // Other calendars are read again after this long, however often Visor asks.
 const TTL_MS = 2 * 60_000;
@@ -41,7 +33,6 @@ const FIRST_READ_MS = 2_000;
 
 const NO_REMINDERS: Record<string, Reminder> = {};
 const NOTHING_HIDDEN: readonly string[] = [];
-const NOTHING_LISTED: Listed = { calendars: [] };
 
 // The owner's own reminders, on events from another calendar they can't change there.
 const withReminders = <T extends { id: string }>(
@@ -107,6 +98,8 @@ const createReadCache = (now: () => number, firstReadMs: number) => {
   };
 };
 
+type ReadCache = ReturnType<typeof createReadCache>;
+
 /** How a read gets the other calendars' answer for a key: waiting on it, or a glance. */
 type Remember = <T>(key: string, read: () => Promise<T>, missing: T) => Promise<T>;
 
@@ -115,30 +108,45 @@ const rangeKey = (range: CalendarRange) => `${range.start}/${range.end}/${range.
 /** A glance that stopped waiting says the read is still going. */
 type Reading = Pick<CalendarSources, 'reading'>;
 
-const providerRead = async <C extends ProviderCalendar, E>(
-  provider: CalendarProvider<C, E> | undefined,
+const homeRead = async (
+  options: CalendarSourcesOptions,
   remember: Remember,
   range: CalendarRange,
-  calendars?: () => Promise<C[]>,
-): Promise<ProviderRead<E> & Reading> =>
-  provider && (await provider.configured())
-    ? remember<ProviderRead<E> & Reading>(
-        `${provider.source}/${rangeKey(range)}`,
-        () => readProvider(provider, range, calendars),
-        { events: [], reading: true },
-      )
-    : { events: [] };
+): Promise<HomeRead & Reading> =>
+  (await options.home.configured())
+    ? remember<HomeRead & Reading>(`home/${rangeKey(range)}`, () => readHome(options.home, range), {
+        home: [],
+        reading: true,
+      })
+    : { home: [] };
 
-type Providers = {
-  home: CalendarProvider<ProviderCalendar, HomeCalendarEvent>;
-  google?: CalendarProvider<GoogleCalendar, GoogleCalendarEvent>;
-  /** Each provider's calendars, read once for a couple of minutes. */
-  listed: <C extends ProviderCalendar, E>(provider: CalendarProvider<C, E>) => () => Promise<C[]>;
+const googleCalendars = (source: GoogleSource, cache: ReadCache) =>
+  cache.remember<GoogleCalendar[]>('google/calendars', () => source.client.calendars());
+
+const googleRead = async (
+  { google }: CalendarSourcesOptions,
+  cache: ReadCache,
+  remember: Remember,
+  range: CalendarRange,
+): Promise<GoogleRead & Reading> => {
+  if (!google || !(await google.configured())) return { google: [] };
+
+  return remember<GoogleRead & Reading>(
+    `google/${rangeKey(range)}`,
+    async (): Promise<GoogleRead> => {
+      try {
+        return await readGoogle(google.client, await googleCalendars(google, cache), range);
+      } catch (error) {
+        return { google: [], googleError: googleListError(error) };
+      }
+    },
+    { google: [], reading: true },
+  );
 };
 
 const collect = async (
   options: CalendarSourcesOptions,
-  providers: Providers,
+  cache: ReadCache,
   remember: Remember,
   read: {
     range: CalendarRange;
@@ -147,12 +155,10 @@ const collect = async (
     hidden: readonly string[];
   },
 ): Promise<CalendarSources> => {
-  const { home: homeProvider, google: googleProvider, listed } = providers;
-
   const [events, home, google, reminders, reminder] = await Promise.all([
     options.events(read.range, read.owner, read.context),
-    providerRead(homeProvider, remember, read.range),
-    providerRead(googleProvider, remember, read.range, googleProvider && listed(googleProvider)),
+    homeRead(options, remember, read.range),
+    googleRead(options, cache, remember, read.range),
     options.reminders?.(read.owner, read.context) ?? NO_REMINDERS,
     options.reminder?.() ?? DEFAULT_REMINDER,
   ]);
@@ -162,27 +168,75 @@ const collect = async (
   const shown = (source: CalendarSource) => (event: { calendar: { id: string } }) =>
     !calendarHidden(hidden, source, event.calendar.id);
 
+  const { reading: homeReading, ...homeRest } = home;
+  const { reading: googleReading, ...googleRest } = google;
+
   return {
     events: hidden.has('pi') ? [] : events,
-    ...(home.error ? { homeError: home.error } : {}),
-    home: withReminders(home.events.filter(shown('home-assistant')), reminders),
-    ...(google.error ? { googleError: google.error } : {}),
-    google: withReminders(google.events.filter(shown('google')), reminders),
+    ...homeRest,
+    home: withReminders(home.home.filter(shown('home-assistant')), reminders),
+    ...googleRest,
+    google: withReminders(google.google.filter(shown('google')), reminders),
     reminder,
-    ...(home.reading || google.reading ? { reading: true } : {}),
+    ...(homeReading || googleReading ? { reading: true } : {}),
   };
+};
+
+type Listed = { calendars: Omit<CalendarInfo, 'hidden'>[]; error?: string };
+
+const listHome = async (options: CalendarSourcesOptions, cache: ReadCache): Promise<Listed> => {
+  if (!(await options.home.configured())) return { calendars: [] };
+
+  try {
+    const calendars = await cache.remember('home/calendars', () => homeCalendars(options.home));
+
+    return {
+      calendars: calendars.map(({ id, name }) => ({
+        key: calendarKey('home-assistant', id),
+        source: 'home-assistant',
+        name,
+        writable: false,
+      })),
+    };
+  } catch (error) {
+    return {
+      calendars: [],
+      error: `Home Assistant's calendars couldn't be read: ${failure(error)}`,
+    };
+  }
+};
+
+const listGoogle = async (
+  { google }: CalendarSourcesOptions,
+  cache: ReadCache,
+): Promise<Listed> => {
+  if (!google || !(await google.configured())) return { calendars: [] };
+
+  try {
+    return {
+      calendars: (await googleCalendars(google, cache)).map(({ id, name, writable, color }) => ({
+        key: calendarKey('google', id),
+        source: 'google',
+        name,
+        writable,
+        ...(color ? { color } : {}),
+      })),
+    };
+  } catch (error) {
+    return { calendars: [], error: googleListError(error) };
+  }
 };
 
 const listCalendars = async (
   options: CalendarSourcesOptions,
-  { home: homeProvider, google: googleProvider, listed }: Providers,
+  cache: ReadCache,
 ): Promise<CalendarList> => {
   const [hidden, chosen, styles, home, google] = await Promise.all([
     options.hidden?.() ?? NOTHING_HIDDEN,
     options.newEvents?.(),
     options.styles?.(),
-    listProvider(homeProvider, listed(homeProvider)),
-    googleProvider ? listProvider(googleProvider, listed(googleProvider)) : NOTHING_LISTED,
+    listHome(options, cache),
+    listGoogle(options, cache),
   ]);
 
   const hiddenKeys = new Set(hidden);
@@ -223,19 +277,12 @@ const listCalendars = async (
  */
 export const createCalendarSources = (options: CalendarSourcesOptions) => {
   const cache = createReadCache(options.now ?? Date.now, options.firstReadMs ?? FIRST_READ_MS);
-
-  const providers: Providers = {
-    home: homeProvider(options.home),
-    google: options.google && googleProvider(options.google),
-    listed: (provider) => () => cache.remember(`${provider.source}/calendars`, provider.calendars),
-  };
-
   const waiting: Remember = (key, read) => cache.remember(key, read);
   const glancing: Remember = (key, read, missing) => cache.glance(key, read, missing);
 
   return {
     read: async (range: CalendarRange, owner?: OwnerPrincipal, context?: Context) =>
-      collect(options, providers, waiting, {
+      collect(options, cache, waiting, {
         range,
         owner,
         context,
@@ -246,25 +293,25 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
      * while they're read again behind it.
      */
     glance: async (range: CalendarRange) =>
-      collect(options, providers, glancing, {
+      collect(options, cache, glancing, {
         range,
         hidden: (await options.hidden?.()) ?? NOTHING_HIDDEN,
       }),
     /** Every calendar's events, hidden ones too, for the heartbeat, which keeps its own choices. */
     readAll: (range: CalendarRange) =>
-      collect(options, providers, waiting, { range, hidden: NOTHING_HIDDEN }),
+      collect(options, cache, waiting, { range, hidden: NOTHING_HIDDEN }),
     /** Whether Home Assistant's or Google's calendars are read, which change without Visor knowing. */
     external: async () =>
       (await options.home.configured()) || Boolean(await options.google?.configured()),
     /** Every calendar Visor can see, hidden or not, and where new events go. */
-    calendars: () => listCalendars(options, providers),
+    calendars: () => listCalendars(options, cache),
     /** The agent's Google calendar with this id, if it can add events to it. */
     writableGoogle: async (id: string) => {
-      const { google, listed } = providers;
+      if (!options.google || !(await options.google.configured())) return undefined;
 
-      if (!google || !(await google.configured())) return undefined;
-
-      return (await listed(google)()).find((calendar) => calendar.id === id && calendar.writable);
+      return (await googleCalendars(options.google, cache)).find(
+        (calendar) => calendar.id === id && calendar.writable,
+      );
     },
     /** Forgets what the other calendars said, as when a connection changes or an event is added. */
     clear: () => cache.clear(),

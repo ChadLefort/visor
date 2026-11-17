@@ -1,6 +1,5 @@
 import { type Todo, type TodoInput, TodoInputSchema } from '@visor/shared/todo-list';
 
-import { browserTimeZone } from '@/web/shared/time-zone';
 import { tryParse } from '@/web/shared/try-parse';
 
 import { todoDateTime, todoDueAt } from './todo-dates';
@@ -12,7 +11,7 @@ export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
 };
 
 export const todoDraft = (todo?: Todo): TodoDraft => {
-  const timeZone = todo?.timeZone ?? browserTimeZone();
+  const timeZone = todo?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return {
     title: todo?.title ?? '',
@@ -22,6 +21,9 @@ export const todoDraft = (todo?: Todo): TodoDraft => {
     repeat: todo?.repeat,
     conversationKeys: todo?.conversationKeys ?? [],
     urlsText: todo?.urls?.join('\n') ?? '',
+    ticket: todo?.ticket,
+    project: todo?.project,
+    start: todo?.start,
   };
 };
 
@@ -36,6 +38,9 @@ export const todoInput = (draft: TodoDraft): TodoInput => ({
     .split('\n')
     .map((url) => url.trim())
     .filter(Boolean),
+  ticket: draft.ticket,
+  project: draft.project,
+  start: draft.start,
 });
 
 export const todoDraftProblem = (draft: TodoDraft) => {

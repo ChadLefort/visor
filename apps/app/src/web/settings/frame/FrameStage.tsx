@@ -6,11 +6,18 @@ import {
 } from '@visor/shared/frame';
 import { frameCondition } from '@visor/shared/frame-conditions';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import { type CSSProperties, type FC, type ReactNode, type Ref } from 'react';
+import {
+  type CSSProperties,
+  type FC,
+  type ReactNode,
+  type Ref,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useNow } from '@/web/shared/useNow';
 
-import { useBoxSize } from '../useBoxSize';
 import { FrameIcon } from './FrameIcon';
 import { clockFace, longDay } from './layout-editor';
 import './frame-stage.css';
@@ -18,12 +25,35 @@ import './frame-stage.css';
 const WIDTH = FRAME_GRID.columns * FRAME_GRID.cell;
 const HEIGHT = FRAME_GRID.rows * FRAME_GRID.cell;
 
-// The largest scale at which the frame's 1280 by 800 fits the box it's given, less the frame's
-// 6 px bezel each side.
+// The largest scale at which the frame's 1280 by 800 fits the box it's given.
 const useFit = () => {
-  const [{ width, height }, box] = useBoxSize();
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
 
-  return { box, scale: Math.max(0, Math.min((width - 12) / WIDTH, (height - 12) / HEIGHT)) };
+  useLayoutEffect(() => {
+    const node = box.current;
+
+    if (!node) return;
+
+    const read = () => {
+      const { width, height } = node.getBoundingClientRect();
+
+      // Less the frame's 6 px bezel each side.
+      setScale(Math.max(0, Math.min((width - 12) / WIDTH, (height - 12) / HEIGHT)));
+    };
+
+    read();
+
+    if (typeof ResizeObserver !== 'function') return;
+
+    const observer = new ResizeObserver(read);
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return { box, scale };
 };
 
 /** A room as its chip shows it. */

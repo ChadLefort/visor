@@ -16,6 +16,14 @@ export const VIM_ATTRIBUTE = {
   pending: 'data-vim-pending',
   mode: 'data-vim-mode',
   prompt: 'data-vim-prompt',
+  /** The leader action, like Space w c's, that goes to this pane or part of one. */
+  jump: 'data-vim-jump',
+  /** On the pane, or part of one, a pane key landed in; the panes around it dim until you act. */
+  landed: 'data-vim-landed',
+  /** On the root while a pane has landed, so the dim's rule is skipped the rest of the time. */
+  dimmed: 'data-vim-dimmed',
+  /** On a pane's own view, like a transcript, while it has the focus a pane key gave it: no ring. */
+  quiet: 'data-vim-quiet',
   /** The editing surfaces whose normal mode can take the leader: the file editor's, */
   fileEditor: 'data-file-editor',
   /** the message box's, */

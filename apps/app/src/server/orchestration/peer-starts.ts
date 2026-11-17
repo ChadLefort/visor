@@ -1,25 +1,20 @@
-import type { Context } from '@earendil-works/chord/context';
-import { type Conversation, defineDoc, defineTask, type Harness } from '@earendil-works/pi-durable';
-import type { LinkMember } from '@visor/shared/link';
+import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import {
   type LinkedRunReply,
   type LinkedRunRequest,
   PENDING_MARK,
 } from '@visor/shared/linked-runs';
-import type { SettingsValues } from '@visor/shared/settings';
-import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { StartChat } from '@/server/chats/start-chat-tool';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { checkOwnerFolder, type FolderRules } from '@/server/folders/owner-folders';
 import { abortTask, ensureTask } from '@/server/runtime/harness';
-import type { Engine } from '@/server/workflow/engine';
 
 import { type CloneRepository, createCloner, repositoryAddress } from './clone';
-import { carryBranch, type FetchBundle, plainReason } from './peer-carry';
-import type { Peer } from './remote-runs';
-import type { RunRead } from './run-report';
+import { carryBranch, plainReason } from './peer-carry';
+import type { PeerRunDependencies } from './peer-runs';
+
+/** The linked instance a request came from, as this one keeps it. */
+export type Peer = { url: string; name: string };
 
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
@@ -48,24 +43,7 @@ export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>
   initial: () => ({ clones: {} }),
 });
 
-export type PeerRunDependencies = {
-  engine: () => Engine;
-  harness: () => Harness;
-  root: () => Conversation;
-  context: Context;
-  readSettings: () => Promise<SettingsValues>;
-  /** The linked instance a call comes from. */
-  caller: (headers: Headers) => LinkMember | undefined;
-  /** This instance's checkout of a repository, by its origin remote. */
-  projectFor: (repository: string) => Promise<string | undefined>;
-  agentFor: (model: ModelChoice) => Promise<AgentSettings>;
-  startChat: StartChat;
-  readRun: (key: string) => Promise<RunRead | null>;
-  /** Saves a run's branch from another instance to a file, for a run that moved here. */
-  fetchBundle: FetchBundle;
-  /** Where a run's branch is written while it travels between instances. */
-  temp: string;
-  owner?: OwnerPrincipal;
+export type CloneDependencies = PeerRunDependencies & {
   clone: CloneRepository;
   folderRules: () => FolderRules;
   addProject: (path: string) => Promise<unknown>;
@@ -90,14 +68,14 @@ const CANCELLED = { state: 'stopped' as const, mark: 'cancelled' };
 type StartInput = { key: string; caller: Peer; request: StartRequest };
 
 // The pending starts as the root conversation keeps them.
-const startsStore = (dependencies: PeerRunDependencies) => {
+const startsStore = (dependencies: CloneDependencies) => {
   const root = () => dependencies.root();
 
   return {
     read: async (key: string) =>
       (await dependencies.harness().snapshot(PeerStartsDoc, root().id, dependencies.context))
         ?.clones[key],
-    note: (change: (clones: Record<string, PendingStart>) => void) =>
+    note: (key: string, change: (clones: Record<string, PendingStart>) => void) =>
       root().commit(async (tx) => {
         change((await tx.doc(PeerStartsDoc, root().id)).clones);
       }, dependencies.context),
@@ -107,7 +85,7 @@ const startsStore = (dependencies: PeerRunDependencies) => {
 type StartsStore = ReturnType<typeof startsStore>;
 
 type Preparing = {
-  dependencies: PeerRunDependencies;
+  dependencies: CloneDependencies;
   store: StartsStore;
   starter: Starter;
   cloneOnce: ReturnType<typeof createCloner>;
@@ -158,7 +136,7 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
 };
 
 // Why this instance can't clone the repository, or nothing when it can.
-const cloneRefusal = async (dependencies: PeerRunDependencies, repository: string) => {
+const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
   if (!(await dependencies.readSettings()).cloneFolder)
     return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
 
@@ -195,7 +173,7 @@ const startTask = (preparing: Preparing) =>
           ? undefined
           : await prepareThenStart(preparing, input);
 
-        await store.note((clones) => {
+        await store.note(input.key, (clones) => {
           // A try that was called off, or replaced, leaves the record to what came after it.
           if (calledOff(clones[input.key], attempt)) return;
 
@@ -222,7 +200,7 @@ const startTask = (preparing: Preparing) =>
  * task does it, since either outlasts the call that asked, then starts the run unless it was
  * stopped or released meanwhile.
  */
-export const createPeerStarts = (dependencies: PeerRunDependencies, starter: Starter) => {
+export const createPeerStarts = (dependencies: CloneDependencies, starter: Starter) => {
   const root = () => dependencies.root();
   const store = startsStore(dependencies);
   const { read, note } = store;
@@ -293,7 +271,7 @@ export const createPeerStarts = (dependencies: PeerRunDependencies, starter: Sta
     cancel: async (key: string, attempt: string | undefined) => {
       let known = false;
 
-      await note((clones) => {
+      await note(key, (clones) => {
         const pending = clones[key];
 
         // A late stop meant for an earlier try leaves a newer one be.
@@ -323,7 +301,7 @@ export const createPeerStarts = (dependencies: PeerRunDependencies, starter: Sta
 export type PeerStarts = ReturnType<typeof createPeerStarts>;
 
 /** Whether this instance has a checkout of a repository, or could clone one for a run. */
-export const repositoryAnswer = async (dependencies: PeerRunDependencies, repository: string) => {
+export const repositoryAnswer = async (dependencies: CloneDependencies, repository: string) => {
   const has = Boolean(await dependencies.projectFor(repository));
   const { cloneFolder } = await dependencies.readSettings();
 

@@ -71,3 +71,30 @@ it('carries no more in the dashboard for more done to-dos than their count', asy
   // A count of done to-dos may grow by a digit; a to-do is a few hundred bytes.
   expect(many.bytes - few.bytes).toBeLessThan(100);
 });
+
+// Only Start starts work: the rest reads no conversation and spawns nothing, links and all.
+it('edits, links, moves and dates a to-do with a ticket and project without any work', async () => {
+  const counted = await open();
+  const fields = { title: 'Fix the login', notes: '', ticket: 'PROJ-7', project: '/work/app' };
+  const created = await counted.request('POST', '/api/todos', fields);
+  const todo: Todo = JSON.parse(created.text);
+
+  const { result, work } = await counted.work(async () => {
+    const edited = await counted.request('POST', `/api/todos/${todo.id}/edit`, {
+      ...fields,
+      dueAt: '2099-01-05T09:00:00.000Z',
+      timeZone: 'UTC',
+      conversationKeys: ['PROJ-9'],
+      start: { workflow: 'build' },
+      revision: todo.revision,
+    });
+
+    await counted.request('POST', `/api/todos/${todo.id}/move`, { beforeId: null });
+
+    return edited;
+  });
+
+  expect(result.status).toBe(200);
+  expect(work.scans).toBe(0);
+  expect(work.spawned).toEqual([]);
+});

@@ -9,11 +9,18 @@ import {
   type XYPosition,
 } from '@xyflow/react';
 
-import { canPlaceAfter, placeAfter, returnChoices, setReturn } from './stage-edits';
 import { stageFork, stageSteps } from './stage-lanes';
-import { ADD_NODE } from './stage-places';
-import { stageLabel, type StageTag, stageTags } from './stage-tags';
-import { type StageDraft } from './workflow-draft';
+import { ADD_NODE, NODE_WIDTH } from './stage-places';
+import {
+  canPlaceAfter,
+  placeAfter,
+  returnChoices,
+  setReturn,
+  type StageDraft,
+  stageLabel,
+  type StageTag,
+  stageTags,
+} from './workflow-draft';
 
 /**
  * The handles on a stage: `next` and `back` start the owner's connections, `drop` covers the stage
@@ -128,7 +135,20 @@ export const canvasNodes = (
 
 export type LineKind = 'next' | 'skip' | 'back';
 
-export type LineData = { kind: LineKind; lift: number };
+export type LineData = {
+  kind: LineKind;
+  lift: number;
+  /** A main line on a forked rail, which crosses onto the next row just above that row. */
+  forked?: boolean;
+  /**
+   * Where a line into or out of the split lane runs up or down, in canvas units: midway between
+   * the stages either side of it, so it runs straight through the space between them.
+   */
+  rise?: number;
+};
+
+/** What a line's way round depends on. */
+export type LineWay = Pick<LineData, 'forked' | 'rise'>;
 
 export type CanvasEdge = Edge<LineData, 'line'>;
 
@@ -176,20 +196,70 @@ export const stageLinks = (stages: readonly StageDraft[]) => {
 };
 
 // The main line from each stage to the one that follows it.
-const nextLines = (stages: readonly StageDraft[]) =>
-  stageLinks(stages).flatMap(([from, to]) => {
+type Places = ReadonlyMap<string, XYPosition>;
+
+// Midway between the right of the furthest of `before` and the left of `after`, where a line into
+// or out of the split lane runs up or down.
+const between = (
+  places: Places,
+  before: readonly (StageDraft | undefined)[],
+  after?: StageDraft,
+) => {
+  const rights = before.flatMap((stage) => {
+    const place = stage && places.get(stage.id);
+
+    return place ? [place.x + NODE_WIDTH] : [];
+  });
+
+  const left = after && places.get(after.id)?.x;
+
+  return rights.length && left !== undefined ? (Math.max(...rights) + left) / 2 : undefined;
+};
+
+// Where the lines into and out of the split lane run up or down: down between the first stage and
+// the lane's, and up between the last stages of both lanes and the stage they rejoin at.
+const rises = (stages: readonly StageDraft[], places: Places) => {
+  const fork = stageFork(stages);
+
+  if (!fork) return [];
+
+  const { first, here, split, rejoin } = fork;
+  const at = (index: number | undefined) => (index === undefined ? undefined : stages[index]);
+
+  return [
+    { from: first, to: split[0], rise: between(places, [at(first)], at(split[0])) },
+    {
+      from: split.at(-1),
+      to: rejoin,
+      rise: between(places, [at(here.at(-1)), at(split.at(-1))], at(rejoin)),
+    },
+  ];
+};
+
+const nextLines = (stages: readonly StageDraft[], places: Places) => {
+  const forked = Boolean(stageFork(stages));
+  const lane = rises(stages, places);
+
+  return stageLinks(stages).flatMap(([from, to]) => {
     const stage = stages[from];
     const next = stages[to];
 
-    return stage && next
-      ? [
-          {
-            ...line('next', stage, next, 0),
-            ariaLabel: `${stageLabel(stage)}, then ${stageLabel(next)}`,
-          },
-        ]
-      : [];
+    if (!stage || !next) return [];
+
+    const drawn = line('next', stage, next, 0);
+    const rise = lane.find((each) => each.from === from && each.to === to)?.rise;
+
+    return [
+      {
+        ...drawn,
+        ...(forked && drawn.data
+          ? { data: { ...drawn.data, forked, ...(rise === undefined ? {} : { rise }) } }
+          : {}),
+        ariaLabel: `${stageLabel(stage)}, then ${stageLabel(next)}`,
+      },
+    ];
   });
+};
 
 // An arc over each stage the first stage can leave out, from the stage before it to the one after.
 const skipLines = (stages: readonly StageDraft[]) => {
@@ -250,8 +320,9 @@ export const canvasEdges = (
   stages: readonly StageDraft[],
   picked: string | undefined,
   editable: boolean,
+  places: Places = new Map(),
 ): CanvasEdge[] => [
-  ...nextLines(stages),
+  ...nextLines(stages, places),
   ...skipLines(stages),
   ...backLines(stages, picked, editable),
 ];
@@ -355,12 +426,33 @@ type Ends = { sourceX: number; sourceY: number; targetX: number; targetY: number
 // The gap a line leaves before the circle it leaves and the one it points at.
 const GAP = { start: 10, end: 7, head: 8 };
 
+// How far above the row it goes on to a line crosses back over, on a forked rail: below the split
+// lane's names and tags rather than through them.
+const WRAP_ABOVE = 96;
+
+// The most a main line runs on out of a circle, or before one, ahead of turning.
+const RUN = 16;
+
+// Where a main line on a forked rail turns: up or down at its rise, running out of and into the
+// circles no further than the rise leaves room for, when there's room at all; else as any other.
+const turns = ({ sourceX, sourceY, targetX, targetY }: Ends, { forked, rise }: LineWay) => {
+  const room =
+    rise === undefined
+      ? 0
+      : Math.min(rise - sourceX - GAP.start, targetX - GAP.end - GAP.head - rise);
+
+  if (rise !== undefined && room > 0) return { centerX: rise, offset: Math.min(RUN, room) };
+
+  return forked && targetY > sourceY && targetX < sourceX ? { centerY: targetY - WRAP_ABOVE } : {};
+};
+
 /**
  * A line's path and its arrowhead, in canvas units. The main line runs out of the right of one
- * circle into the left of the next, stepping round when the next is elsewhere; arcs rise from the
- * top of one circle and come down onto the top of another.
+ * circle into the left of the next, stepping round when the next is elsewhere, and a line into or
+ * out of the split lane runs up or down at its rise; arcs
+ * rise from the top of one circle and come down onto the top of another.
  */
-export const linePath = (kind: LineKind, ends: Ends, lift: number) => {
+export const linePath = (kind: LineKind, ends: Ends, lift: number, lane: LineWay = {}) => {
   const { sourceX, sourceY, targetX, targetY } = ends;
 
   if (kind === 'next') {
@@ -374,7 +466,8 @@ export const linePath = (kind: LineKind, ends: Ends, lift: number) => {
       targetY,
       targetPosition: Position.Left,
       borderRadius: 12,
-      offset: 16,
+      offset: RUN,
+      ...turns(ends, lane),
     });
 
     return {

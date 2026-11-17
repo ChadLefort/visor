@@ -15,12 +15,15 @@ const LinkSearch = lazy(() =>
   import('./LinkSearch').then((module) => ({ default: module.LinkSearch })),
 );
 
-/** "Link a chat", "Link a ticket, pull request, to-do or event": what the "+ Link" button does. */
-const linkTitle = (offer: LinkOffer) =>
-  `Link a ${listed(
+/** "Link a chat", "Link an event, ticket or project": what the "+ Link" button does. */
+const linkTitle = (offer: LinkOffer) => {
+  const kinds = listed(
     offered(offer).map(({ one }) => one),
     'or',
-  )}`;
+  );
+
+  return `Link ${/^[aeiou]/.test(kinds) ? 'an' : 'a'} ${kinds}`;
+};
 
 type LinkPickerProps = {
   offer: LinkOffer;

@@ -1,8 +1,8 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
 
-import { attentionDetail, remotePage } from './attention';
+import { attentionDetail, openRemote } from './attention';
 import { priorityItems } from './filters';
 import type { RemoteItem } from './linked-items';
 
@@ -47,7 +47,13 @@ test("a chat whose chat on another instance waits on the owner is one row, sayin
   expect(attentionDetail(asking)).toBe('GLaDOS asks a question');
 });
 
-test('on another instance, that chat is still one row saying who is waiting, and opens the question', () => {
+const page = globalThis as { window?: unknown };
+
+afterEach(() => {
+  delete page.window;
+});
+
+test('on another instance, that chat is still one row saying who is waiting, and opens the question', async () => {
   const remoteWaiting = {
     instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
     chat: { key: 'chat-remote', summary: 'Run the audit' },
@@ -69,8 +75,18 @@ test('on another instance, that chat is still one row saying who is waiting, and
 
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
   expect(attentionDetail(item)).toBe('MacBook · GLaDOS asks a question');
-  expect(remotePage(item)).toEqual({
-    instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
-    path: '/chat/chat-remote',
-  });
+
+  const opened: string[] = [];
+
+  // A desktop window that knows neither instance opens the page in the browser.
+  page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
+
+  // GLaDOS is linked here, so the question opens there; one named by an address that isn't opens
+  // the chat on its own instance instead.
+  expect(await openRemote(item, (url) => url === remoteWaiting.instance.url)).toBe(true);
+  expect(await openRemote(item, () => false)).toBe(true);
+  expect(opened).toEqual([
+    'https://glados.example.test/chat/chat-remote',
+    'https://macbook.example.test/chat/chat-1',
+  ]);
 });

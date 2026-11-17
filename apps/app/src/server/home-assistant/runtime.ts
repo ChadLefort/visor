@@ -13,6 +13,7 @@ import { startDailyChat } from '@/server/chats/daily';
 import type { ChatTurn } from '@/server/chats/turn';
 import { type HomeAssistantClient } from '@/server/home-assistant/client';
 import { type HomeAssistantConfigStore } from '@/server/home-assistant/config';
+import { createForecastLease } from '@/server/home-assistant/frame/forecast-lease';
 import { openHomeAssistantFrame } from '@/server/home-assistant/frame/runtime';
 import { createHomeAssistantLive, type HomeAssistantLive } from '@/server/home-assistant/live';
 import { createHomeAssistantService, type LanAddress } from '@/server/home-assistant/service';
@@ -143,6 +144,11 @@ export const openHomeAssistant = (
 
   const weather = createHomeWeather(dependencies.client);
 
+  const forecast = createForecastLease({
+    forecast: frame.forecast,
+    configured: () => dependencies.client.configured(),
+  });
+
   return {
     ...service,
     start: async () => {
@@ -150,6 +156,8 @@ export const openHomeAssistant = (
       await voicePe.refresh();
     },
     weather,
+    /** The weather now with its hours and days, for Home; null while Home Assistant isn't set up. */
+    forecast: forecast.read,
     /** What the frame reads from and does through Home Assistant. */
     frame: frame.sources(voice),
     save: async (input: HomeAssistantUpdate) => {
@@ -172,6 +180,7 @@ export const openHomeAssistant = (
     },
     close: () => {
       voicePe.close();
+      forecast.close();
       frame.close();
       live.close();
     },

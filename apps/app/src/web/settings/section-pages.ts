@@ -2,11 +2,7 @@ import { type AsyncRouteComponent, lazyRouteComponent } from '@tanstack/react-ro
 
 import { sectionById, type SectionId, type SectionProps } from './sections';
 
-/**
- * Each section's page loads when it opens, so Settings loads only the open section's code; the
- * pages SettingsSections puts together share one chunk. The list stays out of `sections`, which
- * every page loads first through the route's checks.
- */
+/** Each section's page in a chunk of its own, so Settings loads only the open section's code. */
 export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>> = {
   account: lazyRouteComponent(() => import('./AccountSettings'), 'AccountSettings'),
   appearance: lazyRouteComponent(

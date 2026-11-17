@@ -8,10 +8,10 @@ import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useSnoozeConversation } from '@/web/notifications/snooze';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { SidebarHeading } from '@/web/shell/SidebarHeading';
+import { SectionToggle } from '@/web/shared/SectionToggle';
 
 import { linkedRowKey } from './attention';
-import { useLinkedItems } from './linked-items';
+import { type RemoteItem, useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
 import { LocalRow } from './PriorityList';
 
@@ -39,21 +39,35 @@ const Unsnooze: FC<{ item: Ticket }> = ({ item }) => {
 
 type SnoozedListProps = {
   items: Ticket[];
+  remote?: RemoteItem[];
   selected: string;
   onSelect: (key: string) => void;
 };
 
-export const SnoozedList: FC<SnoozedListProps> = ({ items, selected, onSelect }) => {
-  const remote = useLinkedItems().snoozed;
-  const fold = useSectionFold('snoozedCollapsed');
-  const { collapsed, listId } = fold;
+export const SnoozedList: FC<SnoozedListProps> = ({
+  items,
+  remote: provided,
+  selected,
+  onSelect,
+}) => {
+  const linked = useLinkedItems();
+  const remote = provided ?? linked.snoozed;
+  const { collapsed, listId, onToggle } = useSectionFold('snoozedCollapsed');
   const total = items.length + remote.length;
 
   if (!total) return null;
 
   return (
     <>
-      <SidebarHeading label="Snoozed" count={total} fold={fold} />
+      <div className="ticket-heading">
+        <SectionToggle
+          label="Snoozed"
+          count={total}
+          collapsed={collapsed}
+          controls={listId}
+          onToggle={onToggle}
+        />
+      </div>
       <ConversationList
         id={listId}
         className="ticket-list priority-list"
@@ -72,7 +86,7 @@ export const SnoozedList: FC<SnoozedListProps> = ({ items, selected, onSelect })
           />
         ))}
         {remote.map((item) => (
-          <LinkedRow key={linkedRowKey(item)} item={item} />
+          <LinkedRow key={linkedRowKey(item)} item={item} onSelect={onSelect} />
         ))}
       </ConversationList>
     </>

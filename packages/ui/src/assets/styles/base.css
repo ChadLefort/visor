@@ -98,6 +98,37 @@ select {
 [data-rac]:focus:not([data-focus-visible]) {
   outline: none;
 }
+/* A ring follows its element's corners, so whatever has none of its own gets small ones while it
+   shows a ring. The layer puts this under every component's radius, Tailwind's included. A link in
+   running text gets smaller ones, and a clicked text field, which shows no ring, keeps its own. */
+@layer base {
+  :where(
+    :is(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible,
+    [data-focus-visible],
+    /* A multi-part field rings on its wrapper, which never has focus itself (components.css). */
+    :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
+    .field-ring[data-vim-mode]:has(input:focus),
+    [data-vim-mode] > .field-ring:has(input:focus),
+    .search-field:has(> input[data-vim]:focus)
+  ) {
+    border-radius: var(--radius-sm);
+  }
+  :where(p, li, dd, td, th, blockquote, figcaption)
+    :where(a:not([class])):is(:focus-visible, [data-focus-visible]),
+  :where(.text-button):is(:focus-visible, [data-focus-visible]) {
+    border-radius: var(--radius-xs);
+  }
+  :root:not([data-tab-focus]) :where(input, textarea):focus {
+    border-radius: revert-layer;
+  }
+}
+/* A link in running text or a text button has no padding, so its ring sits just outside the words
+   rather than over them. */
+:where(p, li, dd, td, th, blockquote, figcaption)
+  a:not([class]):is(:focus-visible, [data-focus-visible]),
+.text-button:is(:focus-visible, [data-focus-visible]) {
+  outline-offset: 2px;
+}
 /* React Aria's switches, checkboxes and radios hide their input with position: absolute. Their own
    row holds it, so it scrolls with the row; otherwise it sits at an unscrolled offset in the
    nearest positioned ancestor, often outside the scroller, which then scrolls to show it on focus. */

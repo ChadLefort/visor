@@ -6,12 +6,11 @@ import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
-import { type InstanceTarget, useInstanceTargets } from './instances';
-import { HERE } from './split-lines';
+import { type InstanceChoice, useInstanceChoices } from './instances';
 import './assets/instances.css';
 
 /** An instance as a list offers it: its badge, its name, and what it can do with the work. */
-export const InstanceTargetOption: FC<{ choice: InstanceTarget }> = ({ choice }) => (
+export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
   <>
     <InstanceBadge name={choice.name} color={choice.color} icon={choice.icon} />
     <span className="instance-option-text">
@@ -20,6 +19,8 @@ export const InstanceTargetOption: FC<{ choice: InstanceTarget }> = ({ choice })
     </span>
   </>
 );
+
+const HERE = 'here';
 
 type InstancePickerProps = {
   line: SplitLine;
@@ -32,7 +33,7 @@ type InstancePickerProps = {
  * Shown only while this instance is linked. Another instance follows its own workflow there.
  */
 export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, onChange }) => {
-  const { choices } = useInstanceTargets(line.project ?? orchestrator.repository);
+  const { choices } = useInstanceChoices(line.project ?? orchestrator.repository);
   const chosen = choices.find((choice) => choice.url === line.instance);
 
   if (!choices.length) return null;
@@ -69,7 +70,7 @@ export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, on
                 textValue={choice.name}
                 className="instance-option"
               >
-                <InstanceTargetOption choice={choice} />
+                <InstanceOption choice={choice} />
               </ListBoxItem>
             ))}
           </ListBox>

@@ -69,7 +69,6 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     workflows: async () => () => DEFAULT_WORKFLOW,
     chatWorkspace: async () => folder,
     scopes: createChatScopes([]),
-    releaseRuns: async () => {},
   });
 
   return {
@@ -490,4 +489,41 @@ test('a reply while a stage waits for approval tells the agent not to start it, 
       'What would you change?\n\n(Asked Friday.)\n\n(The implement stage is not approved yet. Answer without starting it.)',
     shown: 'What would you change?',
   });
+});
+
+test("a literal chat's first message leaves its comment ids unread", async () => {
+  const f = await fixture();
+
+  f.faux.setResponses([fauxAssistantMessage('Read.'), fauxAssistantMessage('Read.')]);
+
+  const description = '### 1. Fix the header\n<!-- comment: c-1 -->';
+
+  for (const literal of [undefined, true] as const) {
+    const key = `chat-${randomUUID()}`;
+
+    await f.engine.admit(
+      {
+        key,
+        source: 'local',
+        kind: 'chat',
+        summary: 'Comments',
+        description,
+        sourceRepo: f.folder,
+        workspaceMode: 'folder',
+        ...(literal ? { literal } : {}),
+      },
+      owner,
+    );
+
+    const conversation = await f.engine.conversationFor(key);
+
+    await conversation.waitForIdle(context);
+
+    const item = (await f.harness.snapshot(ItemDoc, conversation.id, context))?.item;
+
+    if (literal) expect(item).not.toHaveProperty('commentIds');
+    else expect(item?.commentIds).toEqual(['c-1']);
+
+    expect(item).not.toHaveProperty('literal');
+  }
 });

@@ -1,9 +1,10 @@
 import type { FC } from 'react';
+import { Switch } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
-import { SettingSwitch } from './SettingSwitch';
 
+// A switch on its own, so it saves the moment it changes, like the other switches.
 export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
   disabled,
@@ -13,17 +14,26 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
   return (
     <fieldset className="settings-section">
       <legend>Orchestrator</legend>
-      <SettingSwitch
+      <Switch
+        className="switch"
         name="orchestrator"
-        setting="orchestrator"
+        data-setting-id="orchestrator"
         isSelected={value.orchestrator === true}
         onChange={(on) =>
           changes.set('orchestrator', on || undefined, turnFailure(on, 'Orchestrator'))
         }
         isDisabled={disabled}
-        label="Orchestrator"
-        description="Let a conversation split its work into separate conversations and bring it back together. Workflows gain a split lane."
-      />
+        data-setting-field
+      >
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Orchestrator</strong>
+          <span>
+            Let a conversation split its work into separate conversations and bring it back
+            together. Workflows gain a split lane.
+          </span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </Switch>
     </fieldset>
   );
 };

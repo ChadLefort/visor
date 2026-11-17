@@ -19,8 +19,9 @@ import { type ConnectionHealth, useConnectionHealth } from '@/web/data/connectio
 import type { useEventStream } from '@/web/data/event-stream';
 import { Notifications } from '@/web/notifications/Notifications';
 import { useOpenNotification } from '@/web/notifications/useNotificationNavigation';
-import { useWorking } from '@/web/tickets/attention';
-import { fromItem, type Need, useNeeds } from '@/web/tickets/needs-you';
+import { type AttentionItem, useWorking } from '@/web/tickets/attention';
+import { AttentionMenu } from '@/web/tickets/AttentionMenu';
+import { type Need, useNeeds } from '@/web/tickets/needs-you';
 import { NeedsMenu } from '@/web/tickets/NeedsMenu';
 
 const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retrying' };
@@ -106,20 +107,11 @@ type SummaryBadgeProps = {
   /** The label's plural ending, kept in place but unseen for one, so the chip never changes width. */
   plural?: string;
   loaded: boolean;
-  title: string;
-  needs: Need[];
-};
+} & ({ title: string; items: AttentionItem[] } | { needs: Need[] });
 
 // With items to go to, it opens them; with none, it's only a count.
-const SummaryBadge: FC<SummaryBadgeProps> = ({
-  icon: Icon,
-  label,
-  plural,
-  loaded,
-  title,
-  needs,
-}) => {
-  const count = needs.length;
+const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded, ...list }) => {
+  const count = 'needs' in list ? list.needs.length : list.items.length;
 
   const content = (
     <>
@@ -141,10 +133,17 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({
 
   const button = <Button className="summary-badge">{content}</Button>;
 
+  if ('needs' in list)
+    return (
+      <NeedsMenu needs={list.needs} placement="bottom start">
+        {button}
+      </NeedsMenu>
+    );
+
   return (
-    <NeedsMenu title={title} needs={needs} placement="bottom start">
+    <AttentionMenu title={list.title} items={list.items}>
       {button}
-    </NeedsMenu>
+    </AttentionMenu>
   );
 };
 
@@ -162,15 +161,9 @@ export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) =>
         plural="s"
         loaded={Boolean(dashboard)}
         title="Active runs"
-        needs={working.map(fromItem)}
+        items={working}
       />
-      <SummaryBadge
-        icon={ShieldCheck}
-        label="need you"
-        loaded={Boolean(dashboard)}
-        title="Needs you"
-        needs={needs}
-      />
+      <SummaryBadge icon={ShieldCheck} label="need you" loaded={Boolean(dashboard)} needs={needs} />
       {/* Only a server that watches Jira says so; one that doesn't has nothing to show. */}
       {jira?.enabled && (
         <div className="jira-summary">

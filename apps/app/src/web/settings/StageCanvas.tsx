@@ -29,11 +29,10 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import { placeStages, tidyStages } from './stage-edits';
 import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import { CanvasBar, CanvasLegend } from './StageCanvasFrame';
 import { AddNode, StageLine, StageNode } from './StageNode';
-import { type StageDraft } from './workflow-draft';
+import { placeStages, type StageDraft, tidyStages } from './workflow-draft';
 import '@xyflow/react/dist/base.css';
 
 const NODE_TYPES = { stage: StageNode, add: AddNode };
@@ -206,9 +205,12 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
     return { ...node, ...touch, position, ...(size ? { measured: size } : {}) };
   });
 
-  const edges = canvasEdges(stages, picked, editable).map((edge) =>
-    edge.id === chosenLine ? { ...edge, selected: true } : edge,
-  );
+  const edges = canvasEdges(
+    stages,
+    picked,
+    editable,
+    new Map(nodes.map((node) => [node.id, node.position])),
+  ).map((edge) => (edge.id === chosenLine ? { ...edge, selected: true } : edge));
 
   // Fitted on load, when the stages or the width change, and after Tidy up; never after a drag.
   useEffect(() => {

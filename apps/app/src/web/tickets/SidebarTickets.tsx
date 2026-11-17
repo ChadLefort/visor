@@ -15,8 +15,6 @@ import { emptyListText } from '@/web/pins/hooks';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
 import { SectionToggle } from '@/web/shared/SectionToggle';
-import { LIST_HEADING } from '@/web/shell/sidebar-headings';
-import { SidebarHeading } from '@/web/shell/SidebarHeading';
 
 import { TicketItem } from './TicketItem';
 
@@ -51,37 +49,60 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
 
 type SidebarTickets = ReturnType<typeof useSidebarTickets>;
 
-type TicketActionsProps = { assigned: SidebarTickets['assigned']; onCreate: () => void };
+type TicketHeadingProps = {
+  total: number;
+  assigned: SidebarTickets['assigned'];
+  onCreate: () => void;
+  collapsed: boolean;
+  listId: string;
+  onToggle: () => void;
+};
 
-const TicketActions = ({ assigned, onCreate }: TicketActionsProps) => (
-  <>
-    <TooltipTrigger>
-      <Button
-        className="sidebar-toggle ticket-refresh"
-        aria-label="New local task"
-        onPress={onCreate}
-      >
-        <Plus size={18} />
-      </Button>
-      <Tooltip placement="bottom">New local task</Tooltip>
-    </TooltipTrigger>
-    <TooltipTrigger>
-      <Button
-        className="sidebar-toggle ticket-refresh"
-        aria-label={
-          assigned.isFetching ? 'Refreshing assigned tickets' : 'Refresh assigned tickets'
-        }
-        aria-busy={assigned.isFetching}
-        onPress={() => {
-          void assigned.refetch();
-        }}
-        isDisabled={assigned.isFetching}
-      >
-        <RefreshCw size={17} />
-      </Button>
-      <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
-    </TooltipTrigger>
-  </>
+const TicketHeading = ({
+  total,
+  assigned,
+  onCreate,
+  collapsed,
+  listId,
+  onToggle,
+}: TicketHeadingProps) => (
+  <div className="ticket-heading">
+    <SectionToggle
+      label="Tickets"
+      count={total}
+      collapsed={collapsed}
+      controls={listId}
+      onToggle={onToggle}
+    />
+    <div className="ticket-heading-actions">
+      <TooltipTrigger>
+        <Button
+          className="sidebar-toggle ticket-refresh"
+          aria-label="New local task"
+          onPress={onCreate}
+        >
+          <Plus size={18} />
+        </Button>
+        <Tooltip placement="bottom">New local task</Tooltip>
+      </TooltipTrigger>
+      <TooltipTrigger>
+        <Button
+          className="sidebar-toggle ticket-refresh"
+          aria-label={
+            assigned.isFetching ? 'Refreshing assigned tickets' : 'Refresh assigned tickets'
+          }
+          aria-busy={assigned.isFetching}
+          onPress={() => {
+            void assigned.refetch();
+          }}
+          isDisabled={assigned.isFetching}
+        >
+          <RefreshCw size={17} />
+        </Button>
+        <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
+      </TooltipTrigger>
+    </div>
+  </div>
 );
 
 type JiraCandidatesProps = Pick<SidebarTickets, 'assigned' | 'candidates' | 'read'> & {
@@ -162,17 +183,19 @@ export const TicketsPanel = ({
     excluded,
   );
 
-  const fold = useSectionFold('ticketsCollapsed');
+  const { collapsed, listId, onToggle } = useSectionFold('ticketsCollapsed');
 
   return (
     <>
-      <SidebarHeading
-        label={LIST_HEADING.tickets}
-        count={tickets.length}
-        fold={fold}
-        actions={<TicketActions assigned={assigned} onCreate={onCreate} />}
+      <TicketHeading
+        total={tickets.length}
+        assigned={assigned}
+        onCreate={onCreate}
+        collapsed={collapsed}
+        listId={listId}
+        onToggle={onToggle}
       />
-      <div id={fold.listId} className="ticket-section" hidden={fold.collapsed}>
+      <div id={listId} className="ticket-section" hidden={collapsed}>
         <ConversationList
           className="ticket-list"
           aria-label="Tickets"

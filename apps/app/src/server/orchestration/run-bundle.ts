@@ -281,34 +281,3 @@ export const landBundle = async ({
     ? { landed: local }
     : { refused: "The run's branch didn't pass Git's checks." };
 };
-
-/**
- * Fetches a run's branch as a bundle into `temp` and lands it: the bundle cut against the branch's
- * base first, then the whole branch when this repository lacks that base. `empty` when there was
- * nothing past the base, `nothing` when the whole branch came empty, and `thin` when even that
- * one lacked a base.
- */
-export const fetchThenLand = async (
-  temp: string,
-  prefix: string,
-  fetch: (full: boolean, file: string) => Promise<boolean>,
-  target: { repository: string; branch: string; local: string },
-) => {
-  const folder = await mkdtemp(join(temp, prefix));
-  const file = join(folder, 'run.bundle');
-
-  try {
-    for (const full of [false, true]) {
-      if (!(await fetch(full, file)))
-        return full ? { nothing: true as const } : { empty: true as const };
-
-      const landing = await landBundle({ ...target, file });
-
-      if (!('thin' in landing)) return landing;
-    }
-
-    return { thin: true as const };
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
-};

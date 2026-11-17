@@ -1,4 +1,4 @@
-import { useComposerHandle } from '@/web/conversation/ComposerContext';
+import { useMessageQuote } from '@/web/conversation/QuoteContext';
 
 const ADD_RUN = 'Add a run: ';
 
@@ -11,10 +11,16 @@ const withAddRun = (content: string) =>
  * the caret after it, since the agent proposes runs and the owner starts them.
  */
 export const useAddRun = (content: string, changeContent: (value: string) => void) => {
-  const composer = useComposerHandle();
+  const composer = useMessageQuote()?.composer;
 
   return () => {
     changeContent(withAddRun(content));
-    composer?.focus(ADD_RUN.length);
+    // After the box shows its new text, as a closing menu or sheet hands focus back a frame later.
+    requestAnimationFrame(() => {
+      const field = composer?.current;
+
+      field?.focus();
+      field?.setSelectionRange(ADD_RUN.length, ADD_RUN.length);
+    });
   };
 };

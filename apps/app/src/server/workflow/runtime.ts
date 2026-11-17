@@ -1,6 +1,5 @@
 import { mkdir } from 'node:fs/promises';
 
-import type { Conversation } from '@earendil-works/pi-durable';
 import { type AgentSettings } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
@@ -10,6 +9,7 @@ import { type ApplicationModelState } from '@/server/models/application-models';
 import { type ModelAvailabilityStore } from '@/server/models/model-availability';
 import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { requireRunnable } from '@/server/models/unattended-model';
+import type { StoredRun } from '@/server/orchestration/documents';
 import type { Config } from '@/server/runtime/config';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { type ReadSettings } from '@/server/settings/repository';
@@ -51,10 +51,15 @@ export const createWorkflow = ({
   managedCli,
   sendNow,
   scopes,
-  releaseRuns,
+  releaseRemote,
   ...late
 }: FeatureContext & {
-  releaseRuns: (key: string, conversation: Conversation) => Promise<void>;
+  /** Tells other instances a split's runs there have nobody to hand back to. */
+  releaseRemote?: (
+    origin: string,
+    runs: readonly StoredRun[],
+    remove?: boolean,
+  ) => Promise<string[]>;
   workspaces: () => Workspaces;
   config: Config;
   readSettings: ReadSettings;
@@ -91,7 +96,7 @@ export const createWorkflow = ({
     workflows: async () => workflowLookup(await readSettings()),
     chatWorkspace,
     scopes,
-    releaseRuns,
+    ...(releaseRemote ? { releaseRemote } : {}),
   });
 
   return { workspaces, engine };

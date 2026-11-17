@@ -38,6 +38,7 @@ import {
   splitStage,
   stageOutline,
   type WorkflowChoice,
+  type WorkflowOf,
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
@@ -45,7 +46,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { FastDoc } from '@/server/models/fast-mode';
-import { SplitDoc } from '@/server/orchestration/documents';
+import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -72,11 +73,9 @@ import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
 import {
   ARTIFACT_GUIDANCE,
-  chatSplits,
   kickoffPrompt,
   type ReadWorkflows,
   runKickoffPrompt,
-  SPLIT_GUIDANCE,
   stageInstructions,
   workflowContext,
 } from './transitions';
@@ -123,6 +122,8 @@ type Admission = {
   planningSources?: StoredItem['planningSources'];
   /** A chat a ticket's agent started keeps the ticket's hard rules (see guard.ts). */
   guarded?: true;
+  /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
+  literal?: true;
   /** A sandboxed cron's chat, or one a sandboxed chat started: its tools work in the sandbox. */
   sandboxed?: true;
   /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
@@ -145,6 +146,21 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
     ? 'Work in your own worktree. If it does not exist yet, call `prepare_workspace` with a short branch name before editing.'
     : 'Edit directly in the working directory unless the owner asks for a worktree; then call `prepare_workspace` with a short branch name.';
 };
+
+const SPLIT_GUIDANCE =
+  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
+
+// A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
+// and never one Visor started, a sandboxed one or a memory review that only reads, which can't.
+const splitsHere = (
+  workflowOf: WorkflowOf,
+  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>,
+) =>
+  Boolean(splitStage(workflowOf())) &&
+  chat.origin !== 'agent' &&
+  !chat.sandboxed &&
+  !chat.readOnly &&
+  !chat.runOf;
 
 // A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
@@ -200,8 +216,13 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Lets a split's runs stand on their own once the conversation that started them is gone. */
-  releaseRuns: (key: string, conversation: Conversation) => Promise<void>;
+  /** Tells other instances a split's runs there have nobody to hand back to. */
+  /** Releases, or with `remove` removes, runs on other instances; says which stay where. */
+  releaseRemote?: (
+    origin: string,
+    runs: readonly StoredRun[],
+    remove?: boolean,
+  ) => Promise<string[]>;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -348,6 +369,7 @@ const admissionFields = ({
   images: _images,
   agent: _agent,
   sendNote: _sendNote,
+  literal: _literal,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -375,7 +397,7 @@ const createItem = async (
   const agent = await options.agentDefaults(input.agent);
   const mode = input.mode ?? (await options.defaultMode());
   const general = isGeneralChat(input);
-  const splits = chatSplits(await options.workflows(), input);
+  const splits = splitsHere(await options.workflows(), input);
 
   const cwd =
     (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
@@ -416,7 +438,7 @@ const createItem = async (
       updatedAt: now,
     };
 
-    if (isChat(input)) noteSentComments(item, input.description);
+    if (isChat(input) && !input.literal) noteSentComments(item, input.description);
 
     (await tx.doc(ItemDoc, conversation.id)).item = item;
     board.tickets[input.key] = conversation.id;
@@ -631,7 +653,7 @@ const approve = async (options: EngineOptions, key: string) => {
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
   const workflow = itemWorkflow(await options.workflows(), item);
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-  const note = splitStageNote(split?.runs ?? [], item, workflow);
+  const note = splitStageNote(split?.runs ?? [], item, workflow, split?.stem);
   const instructions = stageInstructions(stage, workflow, pullRequestsOf(item));
 
   await instruct(
@@ -727,18 +749,64 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
   if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
 };
 
-// Removes the ticket from the board; its conversation and worktree stay on disk.
-const remove = async (options: EngineOptions, key: string) => {
+/**
+ * A split's runs here outlive the conversation that started them once it is gone or a chat again:
+ * the ones still working stop, having nobody to hand back to, and every one stands on its own,
+ * in Needs you and notices like any other work. Its split is cleared.
+ */
+const releaseRuns = async (
+  options: EngineOptions,
+  key: string,
+  conversation: Conversation,
+  remove = false,
+) => {
+  const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
+  const stayed = (await options.releaseRemote?.(key, split?.runs ?? [], remove)) ?? [];
+
+  for (const run of split?.runs ?? []) {
+    const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
+
+    if (!found) continue;
+
+    if (run.state === 'working') await found.abort(options.context, { background: true });
+
+    await found.commit(async (tx) => {
+      const item = await requireItem(tx, found.id);
+
+      if (run.state === 'working') item.status = 'stopped';
+
+      delete item.runOf;
+    }, options.context);
+  }
+
+  if (split?.runs.length || split?.proposal)
+    await conversation.commit(async (tx) => {
+      const stored = await tx.doc(SplitDoc, conversation.id);
+
+      stored.runs = [];
+      delete stored.proposal;
+    }, options.context);
+
+  return stayed;
+};
+
+/**
+ * Removes the ticket from the board; its conversation and worktree stay on disk. With `runs`, its
+ * runs on other instances go too, and it says which stay where.
+ */
+const remove = async (options: EngineOptions, key: string, runs = false) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
+  const stayed = await releaseRuns(options, key, conversation, runs);
 
-  await options.releaseRuns(key, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
   await options.root().commit(async (tx) => {
     delete (await tx.doc(BoardDoc, options.root().id)).tickets[key];
   }, context);
+
+  return stayed;
 };
 
 // A general chat moves into a project: Visor carries on in that repository's folder.
@@ -757,7 +825,7 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
       cwd: folder,
-      instructions: chatInstructions('folder', chatSplits(workflowOf, item)),
+      instructions: chatInstructions('folder', splitsHere(workflowOf, item)),
       ...options.scopes.work,
     });
 
@@ -777,7 +845,7 @@ const continueAsChat = async (
   const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
-  await options.releaseRuns(key, conversation);
+  await releaseRuns(options, key, conversation);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -798,7 +866,7 @@ const continueAsChat = async (
     delete item.blocker;
     item.updatedAt = new Date().toISOString();
 
-    const splits = chatSplits(workflowOf, item);
+    const splits = splitsHere(workflowOf, item);
 
     // Without a repository it's a general chat now, so it becomes the bot's.
     await configure(
@@ -1049,7 +1117,7 @@ export const createEngine = (options: EngineOptions) => {
     sendAllNow: async (key: string, ids: string[]) =>
       send(await conversationFor(options, key), ids, options.context),
     setMode: (key: string, mode: WorkflowMode) => setMode(options, key, mode),
-    remove: (key: string) => remove(options, key),
+    remove: (key: string, runs?: boolean) => remove(options, key, runs),
     moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),

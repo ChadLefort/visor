@@ -1,16 +1,13 @@
 import { ShieldCheck } from 'lucide-react';
-import { type FC, useState } from 'react';
+import type { FC } from 'react';
 
 import { useDashboard } from '@/web/data/dashboard';
-import { useRememberHeights } from '@/web/shared/remembered-heights';
-import { useNeeds } from '@/web/tickets/needs-you';
-import { useViewOn } from '@/web/views/useViews';
 
+import { useShownHomeCards } from './home-layout';
+import { useHomeSources } from './home-sources';
+import { HomeCardView } from './HomeCardView';
+import { HomeGrid } from './HomeGrid';
 import { HomeSkeleton, WeatherBone } from './HomeSkeleton';
-import { NeedsYouCard } from './NeedsYouCard';
-import { useToday } from './today';
-import { TodayCard } from './TodayCard';
-import { TodosCard } from './TodosCard';
 import { useHomeWeather, weatherCondition } from './weather';
 import './assets/home.css';
 
@@ -53,40 +50,31 @@ const Summary: FC<SummaryProps> = ({ needs, next }) => {
 };
 
 /**
- * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and cards for
- * what needs the owner, the rest of today and open to-dos. The cards stay put with a quiet line when
- * empty, so the layout doesn't jump; Today and To-dos follow their views being turned off.
+ * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and the cards
+ * the owner picked in Customize Home, in their places on Home's grid. The cards stay put with a
+ * quiet line when empty, so the layout doesn't jump; Today and To-dos follow their views being
+ * turned off.
  */
 export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
-  const { all: needs, loading, dismiss } = useNeeds();
-  const today = useToday(data);
-  const calendarOn = useViewOn('calendar');
-  const todosOn = useViewOn('todos');
-  const [cards, setCards] = useState<HTMLDivElement | null>(null);
-
-  // Each card's height once all of them have what they list, for the next visit's skeleton.
-  useRememberHeights(
-    'home:cards',
-    calendarOn && todosOn && !loading && !today.loading ? cards : null,
-  );
+  const sources = useHomeSources(data);
+  const { needs, today } = sources;
+  const { shown, hidden } = useShownHomeCards();
 
   // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
-  if (isPending) return <HomeSkeleton />;
+  if (isPending) return <HomeSkeleton cards={shown} hidden={hidden} />;
 
   if (!data) return null;
 
   return (
     <>
       <Weather connected={data.homeAssistant?.connected === true} />
-      <Summary needs={needs.length} next={today.next?.label} />
-      <div ref={setCards} className="home-cards">
-        <NeedsYouCard needs={needs} dashboard={data} onDismiss={dismiss} loading={loading} />
-        {calendarOn && (
-          <TodayCard events={today.events} crons={today.crons} loading={today.loading} />
+      <Summary needs={needs.all.length} next={today.next?.label} />
+      <HomeGrid cards={shown} hiddenCards={hidden}>
+        {(card, size) => (
+          <HomeCardView key={card.id} card={card} size={size} dashboard={data} sources={sources} />
         )}
-        {todosOn && <TodosCard todos={data.todos} />}
-      </div>
+      </HomeGrid>
     </>
   );
 };

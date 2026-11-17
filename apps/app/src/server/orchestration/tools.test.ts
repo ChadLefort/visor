@@ -1,7 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
@@ -10,24 +7,19 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { ItemDoc } from '@/server/workflow/documents';
 
 import type { MoveDependencies } from './move';
-import { git } from './peer-runs.fixture';
 import { createOrchestrationTools } from './tools';
-
-const folders: string[] = [];
-
-afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
-});
 
 const propose = (item: Record<string, unknown>, line: Record<string, unknown> = {}) => {
   const dependencies = {
     readSettings: async () => ({ workflow: DEFAULT_WORKFLOW, orchestrator: true }),
     projectFolders: async () => [],
+    checkModel: async () => undefined,
     peers: {
       other: (name: string) =>
         ['Mac', 'https://mac.example.test'].includes(name)
           ? { url: 'https://mac.example.test', name: 'Mac' }
           : undefined,
+      identity: async () => undefined,
     },
     engine: () => {
       throw new Error('Nothing may take on stages.');
@@ -70,13 +62,8 @@ test('a part for another instance names a linked one, in a repository it can fin
   await expect(propose({}, { instance: 'Studio' })).rejects.toThrow(
     "Studio isn't another linked instance.",
   );
-
-  const site = await mkdtemp(join(tmpdir(), 'visor-no-origin-'));
-
-  folders.push(site);
-  git(site, 'init', '-q');
-  await expect(propose({ sourceRepo: site }, { instance: 'Mac' })).rejects.toThrow(
-    `${site} has no origin remote`,
+  await expect(propose({ sourceRepo: '/fixture/site' }, { instance: 'Mac' })).rejects.toThrow(
+    '/fixture/site has no origin remote',
   );
 });
 

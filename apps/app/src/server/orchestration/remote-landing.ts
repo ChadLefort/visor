@@ -1,13 +1,16 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '@/server/processes/git';
-import type { StoredItem } from '@/server/workflow/documents';
+import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
-import { isMoving, readStored, type StoredRun } from './documents';
-import { fetchThenLand } from './run-bundle';
+import { SplitDoc, type StoredRun } from './documents';
+import { landBundle } from './run-bundle';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
@@ -45,14 +48,31 @@ const freeName = async (repository: string, base: string) => {
   return `${base}-${Date.now()}`;
 };
 
+const stored = async (dependencies: LandingDependencies, input: RunWatchInput) => {
+  const conversation = await dependencies.conversationFor(input.orchestrator);
+  const harness = dependencies.harness();
+  const item = (await harness.snapshot(ItemDoc, conversation.id, dependencies.context))?.item;
+  const split = await harness.snapshot(SplitDoc, conversation.id, dependencies.context);
+
+  return { item, run: split?.runs.find((each) => each.key === input.run) };
+};
+
 // Fetches the bundle, and the full one when this repository lacks the base it was cut against.
 export const fetchAndLand = async (
   dependencies: LandingDependencies,
-  context: { item: StoredItem; run: StoredRun; repository: string; branch: string },
+  context: {
+    input: RunWatchInput;
+    item: StoredItem;
+    run: StoredRun;
+    repository: string;
+    branch: string;
+  },
 ) => {
-  const { item, run, repository, branch } = context;
+  const { input, item, run, repository, branch } = context;
   const identity = await dependencies.identity(repository);
-  const local = await freeName(repository, `${item.key}-${slug(branch)}`);
+  const folder = await mkdtemp(join(dependencies.temp, 'visor-run-landing-'));
+  const file = join(folder, 'run.bundle');
+  const local = await freeName(repository, `${run.stem ?? item.key}-${slug(branch)}`);
 
   const request: LinkedRunBundleRequest = {
     origin: item.key,
@@ -61,22 +81,29 @@ export const fetchAndLand = async (
     ...(run.chat ? { chat: true as const } : {}),
   };
 
-  const landing = await fetchThenLand(
-    dependencies.temp,
-    'visor-run-landing-',
-    (full, file) =>
-      dependencies.fetchBundle(
-        run.instance?.url ?? '',
+  try {
+    for (const full of [false, true]) {
+      const sent = await dependencies.fetchBundle(
+        input.instance ?? '',
         { ...request, ...(full ? { full } : {}) },
         file,
-      ),
-    { repository, branch, local },
-  );
+      );
 
-  // Nothing past the base is no commits; nothing at all for the whole branch is wrong.
-  if ('nothing' in landing) return { refused: 'It sent nothing for the whole branch.' };
+      // Nothing past the base is no commits; nothing at all for the whole branch is wrong.
+      if (!sent)
+        return full
+          ? { refused: 'It sent nothing for the whole branch.' }
+          : { empty: true as const };
 
-  return 'thin' in landing ? { refused: "The run's branch couldn't be fetched whole." } : landing;
+      const landing = await landBundle({ repository, file, branch, local });
+
+      if (!('thin' in landing)) return landing;
+    }
+
+    return { refused: "The run's branch couldn't be fetched whole." };
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 };
 
 const unlanded = (look: RunLook, note: string): RunLook => ({
@@ -108,9 +135,7 @@ export const landRemote = async (
 ): Promise<RunLook> => {
   if (look.state !== 'handed-back' || !look.branch || !look.head) return look;
 
-  const conversation = await dependencies.conversationFor(input.orchestrator);
-  const { item, runs } = await readStored(dependencies, conversation.id);
-  const run = runs.find((each) => each.key === input.run);
+  const { item, run } = await stored(dependencies, input);
   const repository = run?.project ?? item?.sourceRepo;
 
   if (!item || !run || !repository) return look;
@@ -120,10 +145,11 @@ export const landRemote = async (
 
   // A run moving brings its branch here once, as the move goes on; landing it on every look meanwhile
   // would land it again under a new name each time.
-  if (isMoving(run)) return look;
+  if (run.move && !run.move.done) return look;
 
   try {
     const landing = await fetchAndLand(dependencies, {
+      input,
       item,
       run,
       repository,

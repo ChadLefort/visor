@@ -10,7 +10,7 @@ import { ProjectRow } from '@/web/chats/projects/ProjectList';
 import { RemoveProject } from '@/web/chats/projects/RemoveProject';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SidebarHeading } from '@/web/shell/SidebarHeading';
+import { SectionToggle } from '@/web/shared/SectionToggle';
 import { TicketItem } from '@/web/tickets/TicketItem';
 
 import './assets/pins.css';
@@ -63,14 +63,21 @@ export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect 
   const [removing, setRemoving] = useState<Project>();
   const pins = dashboard.pins ?? [];
   const chats = dashboard.chats ?? [];
-  const fold = useSectionFold('pinnedCollapsed');
-  const { collapsed, listId } = fold;
+  const { collapsed, listId, onToggle } = useSectionFold('pinnedCollapsed');
 
   if (!pins.length) return null;
 
   return (
     <>
-      <SidebarHeading label="Pinned" count={pins.length} fold={fold} />
+      <div className="ticket-heading">
+        <SectionToggle
+          label="Pinned"
+          count={pins.length}
+          collapsed={collapsed}
+          controls={listId}
+          onToggle={onToggle}
+        />
+      </div>
       <ConversationList
         id={listId}
         className="ticket-list pinned-list"

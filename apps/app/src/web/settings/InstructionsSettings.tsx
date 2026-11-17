@@ -5,12 +5,14 @@ import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, type ReactNode, use, useEffect, useEffectEvent, useState } from 'react';
+import { Form } from 'react-aria-components';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { PageTabs } from '@/web/panels/PageTabs';
 
-import { usePageHold } from './draft-context';
+import { SettingsDraftContext } from './draft-context';
+import { AgentsRootField } from './FolderSettings';
 import {
   draftKey,
   draftProject,
@@ -24,52 +26,26 @@ import { NewSubagent } from './instructions/SubagentDialogs';
 import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
+import type { SectionProps } from './sections';
 import './assets/instructions.css';
 
 // Unsaved text by file, kept while the page is open, so a look at another file or project loses
 // nothing and any of them holds the page.
-const useDrafts = () => {
+const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
-  const hold = usePageHold(true);
+  const pageGone = useEffectEvent(() => onEditingChange(false));
 
-  // Any file's unsaved text holds the page.
-  useEffect(() => hold(Object.keys(drafts).length > 0), [hold, drafts]);
+  useEffect(() => () => pageGone(), []);
 
-  const set = (key: string, text: string | undefined) =>
-    setDrafts((previous) => {
-      const rest = Object.entries(previous).filter(([kept]) => kept !== key);
+  const set = (key: string, text: string | undefined) => {
+    const rest = Object.entries(drafts).filter(([kept]) => kept !== key);
+    const next = Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
 
-      return Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
-    });
+    setDrafts(next);
+    onEditingChange(Object.keys(next).length > 0, true);
+  };
 
-  // A save that ends after more typing leaves the newer text unsaved.
-  const saved = (key: string, text: string) =>
-    setDrafts((previous) => {
-      if (previous[key] !== text) return previous;
-
-      return Object.fromEntries(Object.entries(previous).filter(([kept]) => kept !== key));
-    });
-
-  return { drafts, set, saved };
-};
-
-// The files with a save on its way, kept here since the editor that started one may be gone.
-const useSaving = () => {
-  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
-
-  const mark = (key: string, on: boolean) =>
-    setSaving((previous) => {
-      if (previous.has(key) === on) return previous;
-
-      const next = new Set(previous);
-
-      if (on) next.add(key);
-      else next.delete(key);
-
-      return next;
-    });
-
-  return { saving, mark };
+  return { drafts, set };
 };
 
 // Only the link to exactly this page is the router's active one; each names its own state.
@@ -135,25 +111,17 @@ type FilesProps = {
   subagents: SubagentFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
-  onSaved: (key: string, text: string) => void;
-  saving: ReadonlySet<string>;
-  onSaving: (key: string, on: boolean) => void;
+  /** Where the subagents every project gets are read from, set under their heading. */
+  folder: ReactNode;
 };
 
 // The list beside the file the page's `file` names, or the first instructions file without one.
-const Files: FC<FilesProps> = ({
-  project,
-  instructions,
-  subagents,
-  drafts,
-  onDraft,
-  onSaved,
-  saving,
-  onSaving,
-}) => {
+const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft, folder }) => {
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  // The definition New subagent just made, which opens on Write rather than Preview until it's saved.
+  const [created, setCreated] = useState<string>();
   const scope = project ? 'project' : 'global';
 
   const subagent = subagents.files.find(
@@ -181,6 +149,7 @@ const Files: FC<FilesProps> = ({
         current={current}
         unsaved={new Set(Object.keys(drafts))}
         onNew={() => setAdding(true)}
+        folder={folder}
       />
       {subagent && (
         <SubagentEditor
@@ -189,10 +158,9 @@ const Files: FC<FilesProps> = ({
           project={project}
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
-          onSaved={(text) => onSaved(key, text)}
-          pending={saving.has(key)}
-          onSaving={(on) => onSaving(key, on)}
           onMoved={open}
+          isNew={created === subagentFileId(subagent)}
+          onSaved={() => setCreated(undefined)}
         />
       )}
       {!subagent && file && (
@@ -202,7 +170,6 @@ const Files: FC<FilesProps> = ({
           project={project}
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
-          onSaved={(text) => onSaved(key, text)}
         />
       )}
       {adding && (
@@ -214,6 +181,7 @@ const Files: FC<FilesProps> = ({
           onClose={() => setAdding(false)}
           onCreated={(created) => {
             setAdding(false);
+            setCreated(subagentFileId(created));
             open(created);
           }}
         />
@@ -226,10 +194,15 @@ const Files: FC<FilesProps> = ({
  * The owner's instructions files and subagent definitions, for every project or for one: what's
  * there on the left, and the open file in the Markdown editor on the right.
  */
-export const InstructionsSettings: FC = () => {
+export const InstructionsSettings: FC<SectionProps> = ({
+  value,
+  onChange,
+  disabled,
+  onEditingChange,
+}) => {
   const { projects, project, instructions, subagents } = useScope();
-  const { drafts, set, saved } = useDrafts();
-  const { saving, mark } = useSaving();
+  const draft = use(SettingsDraftContext);
+  const { drafts, set } = useDrafts(onEditingChange);
   const error = instructions.error ?? subagents.error;
 
   useRememberCounts(
@@ -237,10 +210,11 @@ export const InstructionsSettings: FC = () => {
       subagents.data && {
         'instructions:files': instructions.data.length,
         'instructions:subagents': subagents.data.files.length,
+        // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
-          instructions.data.map((file) => [
-            `instructions:${file.name}:missing`,
-            Number(file.state === 'missing'),
+          instructions.data.flatMap((file) => [
+            [`instructions:${file.name}:missing`, Number(file.state === 'missing')],
+            [`instructions:${file.name}:empty`, Number(!file.text.trim())],
           ]),
         ),
       },
@@ -256,6 +230,16 @@ export const InstructionsSettings: FC = () => {
       {errorText(error)}
     </ErrorNotice>
   );
+
+  // A setting like any other, saved with the page's Save bar, so it's every project's alone. While
+  // the files load it's a stand-in of the same shape, which a settings search waits past, since
+  // the field that loads takes its place.
+  const folder = (standIn: boolean) =>
+    !project && (
+      <Form className="instructions-folder" onSubmit={draft?.submit} inert={standIn}>
+        <AgentsRootField value={value} onChange={onChange} disabled={disabled} standIn={standIn} />
+      </Form>
+    );
 
   return (
     <>
@@ -273,12 +257,13 @@ export const InstructionsSettings: FC = () => {
           subagents={subagents.data}
           drafts={drafts}
           onDraft={set}
-          onSaved={saved}
-          saving={saving}
-          onSaving={mark}
+          folder={folder(false)}
         />
+      ) : error ? (
+        // An agents folder Visor can't read is put right here, so its field stays when the files fail.
+        folder(false)
       ) : (
-        !error && <InstructionsSkeleton />
+        <InstructionsSkeleton folder={folder(true)} />
       )}
     </>
   );

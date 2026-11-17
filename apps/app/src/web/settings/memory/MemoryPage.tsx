@@ -98,10 +98,17 @@ type MemoryPageProps = {
   /** Memory is off as a whole, so nothing reads this one either. */
   memoryOff: boolean;
   onTurn: (id: string, enabled: boolean) => void;
+  onEditingChange: (on: boolean) => void;
 };
 
 /** One memory: who reads it, its switch, how full it is and its entries. */
-export const MemoryPage: FC<MemoryPageProps> = ({ memory, showFlagged, memoryOff, onTurn }) => {
+export const MemoryPage: FC<MemoryPageProps> = ({
+  memory,
+  showFlagged,
+  memoryOff,
+  onTurn,
+  onEditingChange,
+}) => {
   const flagged = flaggedCount(memory);
   const flaggedOnly = showFlagged && flagged > 0;
   const [editing, setEditing] = useState<Editing>();
@@ -159,6 +166,7 @@ export const MemoryPage: FC<MemoryPageProps> = ({ memory, showFlagged, memoryOff
           flaggedOnly={flaggedOnly}
           editing={editing}
           onEdit={setEditing}
+          onEditingChange={onEditingChange}
         />
       </section>
     </>

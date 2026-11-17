@@ -5,16 +5,16 @@ import {
   type Ticket,
   TICKET_KINDS,
 } from '@visor/shared/types';
-import { Ticket as TicketIcon } from 'lucide-react';
+import { Heading, Ticket as TicketIcon } from 'lucide-react';
 
+import { LinkedFromLink } from '@/web/chats/LinkedFromLink';
 import { TicketLinks } from '@/web/ci/TicketLinks';
-import { OrchestratorBadge } from '@/web/orchestration/Marks';
-import { isOrchestrator } from '@/web/orchestration/runs';
+import { OrchestratorBadge, RunOfLink } from '@/web/orchestration/Marks';
 import { runHeaderProps } from '@/web/runs/header-pane';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { Lifecycle } from './Lifecycle';
 import { lifecycleSteps } from './lifecycle-steps';
-import { LinkedFromLink, RunOfLink } from './OriginLink';
 import './assets/header.css';
 
 // A chat shows the key of the ticket its agent linked, or nothing, since the top bar already says
@@ -29,14 +29,16 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
   const linked = ticket.source !== 'local' || Boolean(ticket.linkedTicket);
   const key = headerKey(ticket);
 
+  const jump = usePaneJump({ leader: 'leader.go-run-header', icon: Heading });
+
   return (
     <>
-      <header className="run-header" {...runHeaderProps}>
+      <header className="run-header" {...runHeaderProps} {...jump}>
         <div className="run-heading-row">
           <h1 title={ticket.summary} data-run-title={ticket.key}>
             {ticket.summary}
           </h1>
-          {isOrchestrator(ticket) && <OrchestratorBadge />}
+          {ticket.lane === 'split' && <OrchestratorBadge />}
           {key && (
             <span className="mono ticket-key">
               {linked && <TicketIcon size={14} aria-hidden="true" />}
@@ -48,7 +50,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
           {supportsRepository(ticket) && <TicketLinks ticket={ticket} />}
         </div>
       </header>
-      {hasStages(ticket) && <Lifecycle ticket={ticket} />}
+      {hasStages(ticket) && <Lifecycle ticket={ticket} jump={jump} />}
     </>
   );
 };
@@ -79,7 +81,7 @@ export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
         {ticket.summary}
       </span>
       <span className="run-title-meta">
-        {isOrchestrator(ticket) && <OrchestratorBadge />}
+        {ticket.lane === 'split' && <OrchestratorBadge />}
         {!key && !detail && ticket.linkedFrom ? (
           <LinkedFromLink from={ticket.linkedFrom} />
         ) : (

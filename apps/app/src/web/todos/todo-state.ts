@@ -1,0 +1,73 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
+import type { SettingsValues } from '@visor/shared/settings';
+import type { Todo, TodoProgress } from '@visor/shared/todo-list';
+import { call } from '@visor/ui/api';
+import { hc } from 'hono/client';
+
+import type { TodosApp } from '@/server/todos/route';
+import { useSettings } from '@/web/settings/useSettings';
+
+import { PROGRESS_KEY } from './progress-cache';
+
+const todos = hc<TodosApp>('/api').todos;
+
+/** Where a to-do's work stands, whether it ran before, and the project it counts under. */
+export type TodoState = {
+  /** Where its work stands, as the server answers: undefined until it has. */
+  work?: TodoProgress;
+  /** The finished run a press now opens, or for a chat follows on from, as the server says. */
+  finished?: string;
+  /** Its own project, or else the one its ticket's Jira project starts tickets in. */
+  project?: string;
+};
+
+type JiraProjects = SettingsValues['jiraProjects'];
+
+/** The project a to-do counts under: its own, or else where its ticket would start. */
+const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
+  todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
+
+// Every open to-do's work in one answer, read from this instance's own conversations. It's cheap, so
+// it's read again on focus, after every write and gently while the page is open.
+const progressOptions = queryOptions({
+  queryKey: PROGRESS_KEY,
+  queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
+  staleTime: 1_000,
+  refetchInterval: 15_000,
+  refetchOnWindowFocus: true,
+  retry: false,
+});
+
+/**
+ * The states of a list of to-dos, from one answer for the whole list: the rows, their chips and
+ * the filters read the same map, by each to-do's id.
+ */
+export const useTodoStates = (list: readonly Todo[]) => {
+  const jira = useSettings().data?.settings.jiraProjects;
+  const items = useQuery(progressOptions).data?.items;
+
+  return new Map(
+    list.map((todo): [string, TodoState] => {
+      const work = items?.[todo.id];
+
+      return [
+        todo.id,
+        {
+          ...(work ? { work } : {}),
+          ...(work?.state === 'finished' ? { finished: work.key } : {}),
+          project: todoProject(todo, jira),
+        },
+      ];
+    }),
+  );
+};
+
+/** The Jira project keys this instance links tickets from, while Jira is on. */
+export const useTicketProjects = () => {
+  const settings = useSettings().data?.settings;
+
+  return settings?.jiraEnabled
+    ? linkedProjectKeys([settings.jiraBoard, ...(settings.jiraBoards ?? [])])
+    : [];
+};

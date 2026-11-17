@@ -1,10 +1,12 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import { viewById, type ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { List } from 'lucide-react';
 import { useState } from 'react';
 
 import { ArchivedList } from '@/web/archive/ArchivedList';
+import { useAutoArchive } from '@/web/archive/auto-archive';
 import { ChatSidebarList } from '@/web/chats/ChatSidebarList';
 import { useGlobalChatSearch } from '@/web/chats/search/global-chat-search';
 import { GlobalChatResults } from '@/web/chats/search/GlobalChatResults';
@@ -13,26 +15,28 @@ import { CronSidebarList } from '@/web/crons/CronSidebarList';
 import { GithubSidebarList } from '@/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '@/web/instances/InstanceSwitcher';
 import { JiraSidebarList } from '@/web/jira/JiraSidebarList';
+import { linkedRows } from '@/web/orchestration/fold';
 import { PinnedList } from '@/web/pins/PinnedList';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
 import { useLinkedItems } from '@/web/tickets/linked-items';
+import { usePruneDismissals } from '@/web/tickets/need-dismissals';
 import { useNeeds } from '@/web/tickets/needs-you';
-import { NeedsYouList, WorkingList } from '@/web/tickets/PriorityList';
+import { PriorityList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
-import { LIST_HEADING } from './sidebar-headings';
-import { useListsShape, useNeedsShape, useRememberLists } from './sidebar-shape';
+import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
-  chat: LIST_HEADING.chats,
-  projects: LIST_HEADING.projects,
-  conversation: LIST_HEADING.tickets,
-  board: LIST_HEADING.tickets,
+  chat: 'Recent',
+  projects: 'Projects',
+  conversation: 'Tickets',
+  board: 'Tickets',
 };
 
 type SidebarListsProps = {
@@ -98,20 +102,34 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
   const needs = useNeeds();
-  const { priority, remote, attentionKeys, handoffs, dismissed, dismiss } = needs;
+  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
 
+  useAutoArchive();
+  usePruneDismissals(stale);
+  useRememberNeeds(
+    settled
+      ? {
+          rows: Math.min(needs.all.length, NEEDS_YOU_SHOWN),
+          more: needs.all.length > NEEDS_YOU_SHOWN,
+          dismissed: dismissed.length > 0,
+        }
+      : undefined,
+  );
+
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
+
+  const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
 
   return (
     <div className="sidebar-work-list" id={contentId}>
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
-      <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
-        <NeedsYouList
-          items={priority.waiting}
-          remote={remote.waiting}
+      <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
+        <PriorityList
+          items={priority}
+          remote={remote}
           handoffs={handoffs}
           dismissed={dismissed}
           onDismiss={dismiss}
@@ -119,9 +137,10 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
           onSelect={props.onSelect}
           onNavigate={props.onNavigate}
           pending={settled ? undefined : last}
+          working={false}
         />
       </div>
-      <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
+      <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <SidebarSearchSlot value={searchSlot}>
           <ScopedLists
             {...props}
@@ -176,15 +195,16 @@ const SidebarLists = ({
 
   if (!dashboard) return <ListsSkeleton view={view} />;
 
-  const { priority, pins, excluded } = sidebarItems(dashboard, view);
+  const { priority, pins, excluded } = sidebarItems(dashboard, view, linkedRows(remote));
 
   return (
     <>
-      <WorkingList
-        items={priority.working}
-        remote={remote.working}
+      <PriorityList
+        items={priority}
+        remote={remote}
         selected={selected}
         onSelect={onSelect}
+        waiting={false}
       />
       <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
       {(view === 'chat' || view === 'projects') && (

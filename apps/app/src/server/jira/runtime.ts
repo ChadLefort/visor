@@ -1,24 +1,35 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Conversation, Harness, type TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { ticketProjectKey } from '@visor/shared/jira-panel';
+import { type JiraBoard, ticketProjectKey } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type CreateTicket } from '@visor/shared/types';
+import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { projectFolders } from '@/server/chats/projects';
-import { createJiraWatcher, JiraDoc } from '@/server/jira/jira';
+import { JiraIntakeError, startAssignedTicket } from '@/server/jira/intake';
+import { createJiraWatcher, JiraDoc, type JiraReader } from '@/server/jira/jira';
 import { recordJiraAdmission } from '@/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '@/server/jira/ticket-projects';
 import type { Config } from '@/server/runtime/config';
 import { ensureTask } from '@/server/runtime/harness';
 import { type ReadSettings } from '@/server/settings/repository';
-import { type Engine } from '@/server/workflow/engine';
+import { type AdmissionLink, type Engine } from '@/server/workflow/engine';
 import { workflowStart } from '@/server/workflow/starting';
 
 const logger = getLogger(['visor', 'jira', 'runtime']);
 
 const context = BACKGROUND_CONTEXT;
+
+/**
+ * What a ticket starts with beyond Jira's details: a link its new conversation records as it's
+ * made, and the model and workflow chosen for it.
+ */
+type TicketStart = {
+  link?: AdmissionLink;
+  agent?: AgentSettings;
+  workflow?: string;
+};
 
 export const createTicketAdmission =
   (dependencies: {
@@ -32,6 +43,7 @@ export const createTicketAdmission =
     input: CreateTicket,
     owner = dependencies.owner,
     workspaceRuntime = input.workspaceRuntime,
+    start: TicketStart = {},
   ) => {
     const { engine, harness, root, readSettings } = dependencies;
 
@@ -58,10 +70,18 @@ export const createTicketAdmission =
         kind: 'coding',
         sourceRepo: first,
         ...(choices.length > 1 ? { projectChoices: choices } : {}),
-        // Its Jira key's workflow, whatever the project it starts in follows.
-        ...workflowStart(settings, { jiraProjectKey: ticketProjectKey(input.key) }),
+        // Its Jira key's workflow, whatever the project it starts in follows, unless one was chosen;
+        // the default's id, which no workflow stores, is the default itself.
+        ...workflowStart(
+          settings,
+          start.workflow === undefined
+            ? { jiraProjectKey: ticketProjectKey(input.key) }
+            : { projectWorkflow: start.workflow },
+        ),
+        ...(start.agent ? { agent: start.agent } : {}),
       },
       owner,
+      start.link,
     );
 
     const conversation = await engine.conversationFor(ticket.key);
@@ -70,6 +90,40 @@ export const createTicketAdmission =
 
     return ticket;
   };
+
+type AssignedJira = {
+  createTicket: TicketAdmission;
+  readAssignedJiraTickets: JiraReader;
+  readJiraBoard: () => Promise<JiraBoard>;
+};
+
+/**
+ * Starts a ticket by Jira's rule: one of the board's projects, still assigned to the owner in a
+ * building status. The session is checked again after Jira is read, so a sign-out meanwhile wins.
+ */
+export const startJiraTicket = async (
+  jira: AssignedJira,
+  key: string,
+  run: {
+    owner?: OwnerPrincipal;
+    authorized: () => Promise<boolean>;
+    signal: AbortSignal;
+    workspaceRuntime?: WorkspaceRuntime;
+    start?: TicketStart;
+  },
+) =>
+  startAssignedTicket(
+    key,
+    async (input) => {
+      if (!(await run.authorized())) throw new JiraIntakeError('Sign in again before starting.');
+
+      // The source link is keyed on this exact ticket object, so pass the runtime beside it.
+      return jira.createTicket(input, run.owner, run.workspaceRuntime ?? 'host', run.start);
+    },
+    run.signal,
+    (signal) => jira.readAssignedJiraTickets(signal),
+    await jira.readJiraBoard(),
+  );
 
 // The watcher follows the Jira setting at startup: on, it runs (again, if an old one ended); off,
 // a watcher left over from before, or from a copied profile, stops polling.

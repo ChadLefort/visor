@@ -8,13 +8,9 @@ import { type Context, Hono } from 'hono';
 import * as z from 'zod';
 
 import { type ApiEnv, jsonBody, noQuery, paramOf } from '@/lib/http/middleware.server';
-import {
-  JiraIntakeError,
-  refreshAssignedTickets,
-  startAssignedTicket,
-} from '@/server/jira/intake.ts';
+import { JiraIntakeError, refreshAssignedTickets } from '@/server/jira/intake.ts';
 import type { JiraReader } from '@/server/jira/jira';
-import type { TicketAdmission } from '@/server/jira/runtime';
+import { startJiraTicket, type TicketAdmission } from '@/server/jira/runtime';
 
 type AssignedJira = {
   createTicket: TicketAdmission;
@@ -46,18 +42,12 @@ const assignedStart = async (
 ) => {
   const { authorized, session } = c.var;
 
-  const ticket = await startAssignedTicket(
-    key,
-    async (input) => {
-      if (!(await authorized())) throw new JiraIntakeError('Sign in again before starting.');
-
-      // The source link is keyed on this exact ticket object, so pass the runtime beside it.
-      return app.createTicket(input, session.owner, workspaceRuntime);
-    },
-    c.req.raw.signal,
-    (signal) => app.readAssignedJiraTickets(signal),
-    await app.readJiraBoard(),
-  );
+  const ticket = await startJiraTicket(app, key, {
+    owner: session.owner,
+    authorized,
+    signal: c.req.raw.signal,
+    workspaceRuntime,
+  });
 
   return c.json(ticket, 201);
 };

@@ -8,11 +8,11 @@ import {
   NumberField,
   Slider,
   SliderOutput,
+  SliderThumb,
+  SliderTrack,
   TextField,
 } from 'react-aria-components';
 import * as z from 'zod/mini';
-
-import { FilledSliderTrack } from '../FilledSliderTrack';
 
 type NameProps = {
   label: string;
@@ -82,7 +82,17 @@ export const LookSlider: FC<SliderProps> = ({
   >
     <Label className="se-label">{label}</Label>
     <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <FilledSliderTrack />
+    <SliderTrack className="settings-slider-track">
+      {({ state }) => (
+        <>
+          <span
+            className="settings-slider-fill"
+            style={{ width: `${state.getThumbPercent(0) * 100}%` }}
+          />
+          <SliderThumb className="settings-slider-thumb" />
+        </>
+      )}
+    </SliderTrack>
   </Slider>
 );
 

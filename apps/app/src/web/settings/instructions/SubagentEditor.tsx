@@ -19,7 +19,7 @@ import { AgentGlyph } from '@/web/runs/agents/agent-identity';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EDITOR_PLACE, refreshSubagents, subagentFilesApi } from './data';
-import { Location, Unwritable } from './FileEditor';
+import { Location } from './FileEditor';
 import { DeleteSubagent, RenameSubagent } from './SubagentDialogs';
 
 const CHECK_WAIT = 300;
@@ -87,13 +87,22 @@ const Standing: FC<{ file: SubagentFile; look: SubagentLook | undefined }> = ({ 
   </>
 );
 
+// Under the text: its mistake, or that Visor can read it, once the check has caught up.
+const CheckNote: FC<{ error: string | undefined; checking: boolean }> = ({ error, checking }) =>
+  error ? (
+    <ErrorNotice>{error} No subagent from this folder loads until it's fixed.</ErrorNotice>
+  ) : (
+    <p className="instructions-check" data-checking={checking || undefined}>
+      <Check size={16} aria-hidden="true" />
+      {checking ? 'Checking the front matter…' : 'Visor can read this definition.'}
+    </p>
+  );
+
 type SubagentActionsProps = {
   file: SubagentFile;
   project?: string;
   dirty: boolean;
   saving: boolean;
-  /** A save of this file on its way, perhaps from before a look at another file. */
-  pending: boolean;
   /** Off while the text has a mistake, is being checked, or can't be written. */
   canSave: boolean;
   onSave: () => void;
@@ -107,16 +116,12 @@ const SubagentActions: FC<SubagentActionsProps> = ({
   project,
   dirty,
   saving,
-  pending,
   canSave,
   onSave,
   onDiscard,
   onMoved,
 }) => {
   const [dialog, setDialog] = useState<'rename' | 'delete'>();
-  const waiting = useId();
-  // A delete or rename that beat the save would leave the save nowhere to land.
-  const describedBy = pending ? waiting : undefined;
 
   return (
     <div
@@ -125,16 +130,14 @@ const SubagentActions: FC<SubagentActionsProps> = ({
     >
       <Button
         className="button button-quiet instructions-delete"
-        isDisabled={saving || pending}
-        aria-describedby={describedBy}
+        isDisabled={saving}
         onPress={() => setDialog('delete')}
       >
         Delete
       </Button>
       <Button
         className="button button-quiet"
-        isDisabled={dirty || saving || pending}
-        aria-describedby={describedBy}
+        isDisabled={dirty || saving}
         onPress={() => setDialog('rename')}
       >
         Rename
@@ -145,16 +148,11 @@ const SubagentActions: FC<SubagentActionsProps> = ({
       </Button>
       <Button
         className="button button-primary"
-        isDisabled={!dirty || saving || pending || !canSave}
+        isDisabled={!dirty || saving || !canSave}
         onPress={onSave}
       >
-        {saving || pending ? 'Saving...' : `Save ${file.name}.md`}
+        {saving ? 'Saving...' : `Save ${file.name}.md`}
       </Button>
-      {pending && (
-        <span id={waiting} className="sr-only">
-          Delete and Rename wait until the save is done.
-        </span>
-      )}
       {dialog === 'rename' && (
         <RenameSubagent
           file={file}
@@ -177,12 +175,7 @@ const SubagentActions: FC<SubagentActionsProps> = ({
   );
 };
 
-const useSaveSubagent = (
-  file: SubagentFile,
-  project: string | undefined,
-  onSaved: (text: string) => void,
-  onSaving: (on: boolean) => void,
-) => {
+const useSaveSubagent = (file: SubagentFile, project: string | undefined, onSaved: () => void) => {
   const client = useQueryClient();
 
   return useMutation({
@@ -193,14 +186,11 @@ const useSaveSubagent = (
           json: { project, folder: file.folder, name: file.name, text },
         }),
       ),
-    onMutate: () => onSaving(true),
-    // This editor may be gone by now, as after a look at another file and back.
-    onSuccess: async (_saved, text) => {
+    onSuccess: async () => {
       await refreshSubagents(client);
-      onSaved(text);
+      onSaved();
     },
     onError: (error) => toast.error(`Couldn't save ${file.name}.md`, { error }),
-    onSettled: () => onSaving(false),
   });
 };
 
@@ -210,13 +200,12 @@ type SubagentEditorProps = {
   /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
-  /** Clears the draft once `text` is saved, unless it has changed since. */
-  onSaved: (text: string) => void;
-  /** Whether a save of this file is on its way, which this editor may not have started. */
-  pending: boolean;
-  onSaving: (on: boolean) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: SubagentFile) => void;
+  /** Just made with New subagent, so its template opens on Write. */
+  isNew: boolean;
+  /** After its text is saved, when it's no longer new. */
+  onSaved: () => void;
 };
 
 /** One definition: the whole file, front matter included, with what Visor reads from it above. */
@@ -225,15 +214,21 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
   project,
   draft,
   onDraft,
-  onSaved,
-  pending,
-  onSaving,
   onMoved,
+  isNew,
+  onSaved,
 }) => {
   const title = useId();
   const { look, error, checking } = useCheck(file, draft);
-  const save = useSaveSubagent(file, project?.path, onSaved, onSaving);
+
+  const save = useSaveSubagent(file, project?.path, () => {
+    onDraft(undefined);
+    onSaved();
+  });
+
   const text = draft ?? file.text;
+  // A saved definition opens on Preview; a new one, or unsaved text, on Write.
+  const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -248,7 +243,7 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
       <Standing file={file} look={look} />
       {!file.writable && (
         <ErrorNotice>
-          <Unwritable path={file.path} target={file.target} />
+          Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
         </ErrorNotice>
       )}
       <LazyMarkdownEditor
@@ -258,22 +253,15 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
         isDisabled={save.isPending || !file.writable}
         maxLength={SUBAGENT_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
+        defaultPreview={preview}
         placeholder="Front matter between --- lines, then the subagent's prompt."
       />
-      {error ? (
-        <ErrorNotice>{error} No subagent from this folder loads until it's fixed.</ErrorNotice>
-      ) : (
-        <p className="instructions-check" data-checking={checking || undefined}>
-          <Check size={16} aria-hidden="true" />
-          {checking ? 'Checking the front matter…' : 'Visor can read this definition.'}
-        </p>
-      )}
+      <CheckNote error={error} checking={checking} />
       <SubagentActions
         file={file}
         project={project?.path}
         dirty={draft !== undefined}
         saving={save.isPending}
-        pending={pending}
         canSave={file.writable && !checking && !error}
         onSave={() => save.mutate(text)}
         onDiscard={() => onDraft(undefined)}

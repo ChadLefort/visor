@@ -32,7 +32,7 @@ import { carryOverProjectsFolder } from '@/server/chats/projects-folder';
 import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
 import { createChatTurnReader } from '@/server/chats/read-turn';
-import { createChatRemoval } from '@/server/chats/remove';
+import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/server/chats/remove';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
 import { createLspSessions } from '@/server/code/lsp/sessions';
@@ -89,13 +89,12 @@ import { createFastMode } from '@/server/models/fast-mode';
 import { createModelAvailability } from '@/server/models/model-availability';
 import { createModelReads, createUsageReader } from '@/server/models/runtime';
 import { createPromptCache } from '@/server/models/settings/prompt-cache';
-import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
+import { chosenAgentSettings, requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
 import { cloneRepository } from '@/server/orchestration/clone';
-import { peersOf } from '@/server/orchestration/remote-runs';
-import { releaseRuns } from '@/server/orchestration/runs';
+import { peersOf, releaseRemote } from '@/server/orchestration/remote-runs';
 import { createOrchestration } from '@/server/orchestration/runtime';
 import { createPiFork } from '@/server/pi-handoff/runtime';
 import { createPinContext } from '@/server/pins/context';
@@ -126,11 +125,12 @@ import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
+import { createTodoStart } from '@/server/todos/start';
 import { createUploads } from '@/server/uploads/uploads';
 import { createVault } from '@/server/vault/bitwarden';
 import { createVaultConfigStore } from '@/server/vault/config';
 import { createVaultService } from '@/server/vault/service';
-import { type Engine } from '@/server/workflow/engine';
+import { type AdmissionLink, type Engine } from '@/server/workflow/engine';
 import { createWorkflow } from '@/server/workflow/runtime';
 import { createSendNow } from '@/server/workflow/send-now';
 import { createWorkspaceActions } from '@/server/workspaces/actions';
@@ -148,7 +148,7 @@ const context = BACKGROUND_CONTEXT;
 type LateParts = {
   runtime: Runtime;
   discord: DiscordService;
-  removeChat: (key: string) => Promise<void>;
+  removeChat: ChatRemoval;
   link: LinkService;
   connectedTabs: ConnectedTabControl;
   deviceScreens: DeviceScreens;
@@ -169,7 +169,7 @@ type LateServices = FeatureContext & {
   discord: () => DiscordService;
   createTicket: (input: CreateTicket) => ReturnType<TicketAdmission>;
   /** Removes a chat with its browser pane and Chrome context, as the owner's Remove does. */
-  removeChat: (key: string) => Promise<void>;
+  removeChat: ChatRemoval;
   link: () => LinkService;
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
@@ -194,7 +194,7 @@ const createLateServices = () => {
     workspaces: () => get('runtime').workspaces,
     discord: () => get('discord'),
     createTicket: (input) => get('runtime').createTicket(input),
-    removeChat: (key) => get('removeChat')(key),
+    removeChat: (key, options) => get('removeChat')(key, options),
     link: () => get('link'),
     connectedTabs: () => get('connectedTabs'),
     deviceScreens: () => get('deviceScreens'),
@@ -299,7 +299,8 @@ const createStartedChats = (
     modelState,
     readSettings,
     startChat: scheduled.startChat,
-    now: options.now ?? Date.now,
+    pollMs: options.runPollMs,
+    moveWaitMs: options.moveWaitMs,
     ...(options.owner ? { owner: options.owner } : {}),
     folderRules: ownerFolderRules(options),
     clone: options.cloneRepository ?? cloneRepository,
@@ -396,7 +397,9 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     root: late.root,
     readSettings,
     readTurn: readChatTurn,
-    remove: late.removeChat,
+    remove: async (key) => {
+      await late.removeChat(key);
+    },
     retained: scheduled.planning.retainedConversations,
     context,
   });
@@ -560,8 +563,8 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
-    releaseRuns: (key, conversation) =>
-      releaseRuns({ ...late, peers: peersOf(late.link) }, key, conversation),
+    releaseRemote: (origin, runs, remove) =>
+      releaseRemote(peersOf(late.link), origin, runs, remove),
   });
 
   const createTicket = createTicketAdmission({
@@ -711,7 +714,16 @@ const createInstanceServices = (
     settings: core.settings,
     profile: core.options.linkedProfile,
     backendRestart: core.options.backendRestart,
-    nowItems: async () => linkedItems(await dashboard()),
+    // Its runs here open on this instance, which the asking one knows by its address and name.
+    nowItems: async () => {
+      const view = link.view();
+
+      const self = view.linked
+        ? view.members.find((member) => member.url === view.self)
+        : undefined;
+
+      return linkedItems(await dashboard(), self);
+    },
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(
@@ -769,7 +781,9 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   const projects = createProfileProjects({
     ...late,
-    removeChat: core.removeChat,
+    removeChat: async (key) => {
+      await core.removeChat(key);
+    },
     folderRules: ownerFolderRules(options),
   });
 
@@ -947,13 +961,60 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
+// The owner's chat starter for a to-do, linking the chat to it as it's made. It works only in a
+// project, never a folder that isn't one.
+const todoChatStarter = (
+  chatOptions: ReturnType<typeof ownerChatOptions>,
+  link: AdmissionLink,
+  literal: boolean,
+) =>
+  createChatStarter({
+    ...chatOptions,
+    ownerFolder: undefined,
+    linkAdmittedChat: () => link,
+    ...(literal ? { literal: true as const } : {}),
+  });
+
+// What the owner's own chat starters share, bar how a chat links to a to-do or event.
+const ownerChatOptions = (
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  folderRules: ReturnType<typeof ownerFolderRules>,
+) => {
+  const { readSettings, options } = core;
+  const projectFolders = readProjectFolders(core.late);
+
+  return {
+    ownerFolder: (path: string) => checkOwnerFolder(path, folderRules()),
+    engine: core.late.engine,
+    settings: readSettings,
+    profileAgents: profilePaths(options.config.database).agents,
+    projects: projectFolders,
+    owner: options.owner,
+    readFile: core.tools.codeFinders.read,
+    handOffs: core.handOffs,
+    mentionInstances: () => mentionInstances(parts.link.view()),
+    worktrees: async () => [
+      ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
+        item.workspace ? [item.workspace] : [],
+      ),
+      ...(await projectWorktrees(await projectFolders())),
+    ],
+    linkPullTicket: createPullTicketLinker({
+      engine: core.late.engine,
+      readPull: core.integrations.github.readPull,
+      findTicket: core.integrations.findTicket,
+      context,
+    }),
+  };
+};
+
 const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts) => {
   const { readSettings, options } = core;
   const { browser, projects, lifecycle } = parts;
   const localTasks = localTaskActions(core);
-  const projectFolders = readProjectFolders(core.late);
-
   const folderRules = ownerFolderRules(options);
+  const chatOptions = ownerChatOptions(core, parts, folderRules);
 
   return {
     conversations: {
@@ -976,36 +1037,33 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
     calendar: createCalendarFeature(core),
-    todos: createTodoActions({ ...core.late, owner: options.owner, now: options.now }),
+    todos: {
+      ...createTodoActions({ ...core.late, owner: options.owner, now: options.now }),
+      ...createTodoStart({
+        ...core.late,
+        owner: options.owner,
+        now: options.now,
+        readSettings,
+        startChat: (link, literal) => todoChatStarter(chatOptions, link, literal),
+        jira: {
+          createTicket: core.createTicket,
+          readAssignedJiraTickets: core.integrations.jiraReader,
+          readJiraBoard: () => core.integrations.jiraBoard(),
+        },
+        startLocalTask: localTasks.startLocalTask,
+        agentFor: (model) => chosenAgentSettings(core.modelState, model),
+      }),
+    },
     planning: { ...core.planningActions, readPlanning: core.planning.read },
     projects: createProjectActionsView(projects),
     folders: { rules: folderRules },
     chats: {
       remove: core.removeChat,
+      removableRuns: createRemovableRuns(core.late),
       // The owner's own new chats, the only ones that may work in any folder they choose.
       createChat: createChatStarter({
-        ownerFolder: (path) => checkOwnerFolder(path, folderRules()),
-        engine: core.late.engine,
-        settings: readSettings,
-        profileAgents: profilePaths(options.config.database).agents,
-        projects: projectFolders,
-        owner: options.owner,
-        readFile: core.tools.codeFinders.read,
-        handOffs: core.handOffs,
-        mentionInstances: () => mentionInstances(parts.link.view()),
+        ...chatOptions,
         linkAdmittedChat: core.planningActions.linkAdmittedChat,
-        worktrees: async () => [
-          ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
-            item.workspace ? [item.workspace] : [],
-          ),
-          ...(await projectWorktrees(await projectFolders())),
-        ],
-        linkPullTicket: createPullTicketLinker({
-          engine: core.late.engine,
-          readPull: core.integrations.github.readPull,
-          findTicket: core.integrations.findTicket,
-          context,
-        }),
       }),
     },
     crons: core.crons,

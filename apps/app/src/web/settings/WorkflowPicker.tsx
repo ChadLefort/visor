@@ -12,11 +12,11 @@ import {
   addWorkflow,
   duplicateWorkflow,
   type NamedWorkflowDraft,
+  renameProblem,
+  workflowFieldError,
   type WorkflowSlot,
 } from './workflow-draft';
 import type { WorkflowForm, WorkflowFormState } from './workflow-form';
-import { renameProblem } from './workflow-names';
-import { workflowFieldError } from './workflow-problems';
 
 const KEYS = new Intl.ListFormat('en', { type: 'conjunction' });
 

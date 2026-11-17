@@ -6,11 +6,13 @@ import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 import { settingsFixture } from './fixtures.test-utils';
 import {
   expectSectionStill,
+  keepDraggedHeights,
   openHeldSection,
   openSettings,
   rememberCounts,
   settingsScreenshot,
 } from './settings-layout.fixture';
+import { fakeSettings } from './settings-server.fixture';
 
 const LINKED: InstructionsFile = {
   name: 'AGENTS.md',
@@ -74,7 +76,7 @@ const fakeFiles = (initial: Backend) => {
   let instructions = initial.instructions;
   let subagents = initial.subagents ?? [];
   const sent: Sent[] = [];
-  const backend: { down: boolean; held?: Promise<void> } = { down: false };
+  const backend = { down: false };
 
   const post = (path: string, body: Record<string, unknown>) => {
     const { name, text, to } = body as { name: string; text: string; to: string };
@@ -131,14 +133,7 @@ const fakeFiles = (initial: Backend) => {
 
     if (backend.down) return Response.json({ error: 'Backend restarting' }, { status: 503 });
 
-    if (request.method === 'POST') {
-      const body = await request.json();
-
-      // A held save waits; checking the front matter never does.
-      if (!pathname.endsWith('/check')) await backend.held;
-
-      return Response.json(post(pathname, body));
-    }
+    if (request.method === 'POST') return Response.json(post(pathname, await request.json()));
 
     if (pathname === '/api/instructions') return Response.json(instructions);
 
@@ -172,7 +167,9 @@ const editor = (page: Page) => page.locator('.cm-content');
 const row = (page: Page, name: string) =>
   page.locator('a.instructions-row').filter({ hasText: name }).first();
 
+// A saved file opens on Preview, so typing goes to Write first.
 const type = async (page: Page, text: string) => {
+  await page.getByRole('tab', { name: 'Write' }).click();
   await editor(page).focus();
   await expect(editor(page)).toBeFocused();
   await page.keyboard.insertText(text);
@@ -236,152 +233,73 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   await expect.poll(() => page.evaluate('router.state.location.pathname')).toBe('/settings/models');
 });
 
-test('a save that ends after a look away and more typing leaves the newer text unsaved', async ({
+const selected = (page: Page, name: string) =>
+  expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+
+test('a saved file or definition opens on Preview, and unsaved text or a new definition on Write', async ({
   page,
   openFixture,
 }) => {
-  const { sent, backend } = await open(page, openFixture, {
-    instructions: [LINKED],
-    subagents: [REVIEWER],
-  });
+  await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
 
-  let release = () => {};
+  await selected(page, 'Preview');
+  await expect(page.locator('.markdown-editor-preview')).toContainText('Use Bun.');
 
-  backend.held = new Promise((resolve) => {
-    release = resolve;
-  });
-  await type(page, 'Prefer short replies. ');
-  await saveButton(page, 'AGENTS.md').click();
-  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
-
-  await row(page, 'Reviewer').click();
-  await row(page, 'AGENTS.md').click();
-  await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
-  await type(page, 'Be kind. ');
-  await expect(editor(page)).toHaveText('Be kind. Prefer short replies. Use Bun.');
-
-  release();
-  await expect.poll(() => sent.at(-1)?.body.text).toBe('Prefer short replies. Use Bun.');
-  // Once the save's answer is in the cache, its success has run.
-  await expect
-    .poll(() =>
-      page.evaluate(`queryClient.getQueryData(['instructions', 'files', null])?.[0]?.text`),
-    )
-    .toBe('Prefer short replies. Use Bun.');
-
-  await expect(editor(page)).toHaveText('Be kind. Prefer short replies. Use Bun.');
-  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
-  await expect(row(page, 'AGENTS.md')).toContainText('Unsaved');
-});
-
-test('a definition save that ends after a look away and more typing leaves the newer text unsaved', async ({
-  page,
-  openFixture,
-}) => {
-  const { sent, backend } = await open(
-    page,
-    openFixture,
-    { instructions: [LINKED], subagents: [REVIEWER] },
-    '?file=pi/Reviewer',
-  );
-
-  let release = () => {};
-  const saved = `${definition('Reviewer')} Be brief.`;
-  const newer = `${saved} Cite files.`;
-  // CodeMirror draws each line apart, so its text has no line breaks.
-  const shown = (text: string) => text.replaceAll('\n', '');
-
-  backend.held = new Promise((resolve) => {
-    release = resolve;
-  });
-  await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.insertText(' Be brief.');
-  await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
-  await saveButton(page, 'Reviewer.md').click();
-  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
-
-  await row(page, 'AGENTS.md').click();
-  await row(page, 'Reviewer').click();
-  await expect(editor(page)).toHaveText(shown(saved));
-  await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.insertText(' Cite files.');
-  await expect(editor(page)).toHaveText(shown(newer));
-
-  release();
-  await expect.poll(() => sent.at(-1)?.body.text).toBe(saved);
-  // Once the list read again has the saved text, the save's success has run.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        `queryClient.getQueryData(['instructions', 'subagents', null])?.files?.[0]?.text`,
-      ),
-    )
-    .toBe(saved);
-  await page.evaluate('new Promise((done) => requestAnimationFrame(() => done(null)))');
-
-  await expect(editor(page)).toHaveText(shown(newer));
-  await expect(saveButton(page, 'Reviewer.md')).toBeEnabled();
-  await expect(row(page, 'Reviewer')).toContainText('Unsaved');
-});
-
-// Reviewer.md with a save held on its way, after a look at another file and back.
-const heldReviewerSave = async (page: Page, openFixture: OpenFixture) => {
-  const files = await open(
-    page,
-    openFixture,
-    { instructions: [LINKED], subagents: [REVIEWER] },
-    '?file=pi/Reviewer',
-  );
-
-  let release = () => {};
-
-  files.backend.held = new Promise((resolve) => {
-    release = resolve;
-  });
-  await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.insertText(' Be brief.');
-  await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
-  await saveButton(page, 'Reviewer.md').click();
-  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
-  await row(page, 'AGENTS.md').click();
   await row(page, 'Reviewer').click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+  await selected(page, 'Preview');
 
-  return { ...files, release };
-};
+  // Back to a definition with unsaved text, it's on Write.
+  await type(page, 'More. ');
+  await row(page, 'AGENTS.md').click();
+  await selected(page, 'Preview');
+  await row(page, 'Reviewer').click();
+  await selected(page, 'Write');
 
-const WAITING = 'Delete and Rename wait until the save is done.';
+  // Saving keeps the file where the owner typed.
+  await row(page, 'AGENTS.md').click();
+  await type(page, 'Hi. ');
+  await saveButton(page, 'AGENTS.md').click();
+  await expect(saveButton(page, 'AGENTS.md')).toBeDisabled();
+  await selected(page, 'Write');
 
-test("a definition can't be deleted while its save is on its way, even after a look away", async ({
-  page,
-  openFixture,
-}) => {
-  const { release } = await heldReviewerSave(page, openFixture);
-  const remove = page.getByRole('button', { name: 'Delete', exact: true });
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Scout');
+  await page.getByRole('button', { name: 'Add subagent' }).click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await selected(page, 'Write');
 
-  await expect(remove).toBeDisabled();
-  await expect(remove).toHaveAccessibleDescription(WAITING);
-
-  release();
-  await expect(remove).toBeEnabled();
+  // Saved, it's no longer new, so it opens on Preview like the rest.
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('More help.');
+  await saveButton(page, 'Scout.md').click();
+  await expect(saveButton(page, 'Scout.md')).toBeDisabled();
+  await row(page, 'AGENTS.md').click();
+  await row(page, 'Scout').click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await selected(page, 'Preview');
 });
 
-test("a definition can't be renamed while its save is on its way, even with its draft discarded", async ({
+test('an AGENTS.md not made yet opens on Write', async ({ page, openFixture }) => {
+  await open(page, openFixture, { instructions: [{ ...LINKED, state: 'missing', text: '' }] });
+
+  await selected(page, 'Write');
+});
+
+test('with Vim on, i on a previewed file goes to Write and types', async ({
   page,
   openFixture,
 }) => {
-  const { release } = await heldReviewerSave(page, openFixture);
-  const rename = page.getByRole('button', { name: 'Rename', exact: true });
+  await open(page, openFixture, { instructions: [LINKED] });
+  await page.evaluate('setVimMode(true)');
 
-  await page.getByRole('button', { name: 'Discard', exact: true }).click();
-  await expect(rename).toBeDisabled();
-  await expect(rename).toHaveAccessibleDescription(WAITING);
-
-  release();
-  await expect(rename).toBeEnabled();
+  await page.getByRole('tab', { name: 'Preview' }).focus();
+  await page.keyboard.press('i');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('Hi. ');
+  await expect(editor(page)).toHaveText('Hi. Use Bun.');
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 });
 
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {
@@ -495,6 +413,7 @@ for (const width of [1440, 390])
       'instructions:files': 1,
       'instructions:subagents': 1,
       'instructions:AGENTS.md:missing': 0,
+      'instructions:AGENTS.md:empty': 0,
     });
 
     const release = await openHeldSection(page, openFixture, 'instructions', files.handleRequest, {
@@ -535,4 +454,360 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   await expect(editor(page)).toBeFocused();
   await page.keyboard.press('Control+h');
   await expect(focused).toHaveText(/^Reviewer/u);
+});
+
+// Each part's size, weight and line height, as the page draws it.
+const typeOf = (page: Page, selectors: Record<string, string>) =>
+  page.evaluate(
+    (parts) =>
+      Object.fromEntries(
+        Object.entries(parts).map(([part, selector]) => {
+          const element = document.querySelector(selector);
+
+          if (!element) throw new Error(`Nothing matches ${selector}.`);
+
+          const { fontSize, fontWeight, lineHeight, fontFamily } = getComputedStyle(element);
+
+          return [part, { fontSize, fontWeight, lineHeight, mono: fontFamily.includes('Mono') }];
+        }),
+      ),
+    selectors,
+  );
+
+// Five of a project's own subagents and three every project gets, each in its own color and
+// glyph, as on the owner's Mac.
+const looked = (
+  name: string,
+  color: NonNullable<SubagentFile['look']>['color'],
+  icon: string,
+  file: Partial<SubagentFile> = {},
+) => subagent({ name, look: { description: name, color, icon, enabled: true }, ...file });
+
+const PROJECT_AGENTS = (
+  [
+    ['Backend', 'red', '\u{f048b}'],
+    ['Explore', 'purple', '\u{f021e}'],
+    ['Frontend', 'blue', '\u{f01c4}'],
+    ['Reviewer', 'yellow', '\u{f0562}'],
+    ['Test-Writer', 'green', '\u{f0668}'],
+  ] as const
+).map(([name, color, icon]) =>
+  looked(`Pi-${name}`, color, icon, {
+    scope: 'project',
+    folder: 'pi',
+    path: `${PROJECT}/.pi/agents/Pi-${name}.md`,
+  }),
+);
+
+const GLOBAL_AGENTS = [
+  looked('Coder', 'green', '\u{eac4}'),
+  looked('Explore', 'purple', '\u{f021e}'),
+  looked('Reviewer', 'yellow', '\u{f0562}'),
+];
+
+// The list's rhythm: a heading's room above it and its color, each row's height, and the room
+// between two rows' names, in px.
+const rhythm = (page: Page) =>
+  page.evaluate(() => {
+    const box = (element: Element | null | undefined) => {
+      if (!element) throw new Error('The list is missing.');
+
+      return element.getBoundingClientRect();
+    };
+
+    const rows = [...document.querySelectorAll('.instructions-list a.instructions-row')];
+    const names = rows.map((each) => box(each.querySelector('.instructions-row-name')));
+    const heading = document.querySelectorAll('.instructions-list h3')[2];
+    const navRows = [...document.querySelectorAll('.settings-nav .settings-rows a')];
+
+    return {
+      row: Math.round(box(rows[1]).height),
+      rowGap: Math.round(box(rows[2]).top - box(rows[1]).bottom),
+      namePitch: Math.round((names[2]?.top ?? 0) - (names[1]?.top ?? 0)),
+      headingAbove: Math.round(
+        box(heading).top -
+          Math.max(
+            ...rows.map((each) => box(each).bottom).filter((bottom) => bottom <= box(heading).top),
+          ),
+      ),
+      headingColor: getComputedStyle(heading as Element).color,
+      navPitch: Math.round(box(navRows[2]).top - box(navRows[1]).top),
+      navHeadingColor: getComputedStyle(
+        document.querySelector('.settings-nav-groups h2') as Element,
+      ).color,
+    };
+  });
+
+test('the list reads apart: headings as labels, names at a row size, places one step smaller', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1288, height: 704 });
+  await open(page, openFixture, {
+    instructions: [LINKED],
+    subagents: [...PROJECT_AGENTS, ...GLOBAL_AGENTS],
+  });
+  await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+  await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
+  // The agents' colors come from the app's Tailwind theme, which this page doesn't build.
+  await page.addStyleTag({
+    content: `:root { ${['teal', 'blue', 'purple', 'yellow', 'red']
+      .map((color) => `--color-one-${color}: var(--${color});`)
+      .join(' ')} }`,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  // Both groups in view on a laptop's window.
+  await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();
+  await settingsScreenshot(page, 'instructions-list-sizes');
+
+  const type = await typeOf(page, {
+    heading: '.instructions-list h3',
+    name: '.instructions-list a.instructions-row:not([aria-current]) .instructions-row-name',
+    where: '.instructions-row-note',
+    nav: '.settings-nav .settings-rows a:not([aria-current])',
+    label: '.settings-nav-groups h2',
+  });
+
+  // A name at a Settings nav row's type, its place one step smaller and not mono, and the
+  // headings as the nav labels its groups.
+  expect(type.name).toEqual(type.nav);
+  expect(type.where).toMatchObject({ fontSize: '12px', fontWeight: '400', mono: false });
+  expect(type.heading).toEqual(type.label);
+
+  // Rows with a nav row's room above and below each line, apart from each other, and more room
+  // above a heading than between two rows.
+  const sizes = await rhythm(page);
+
+  expect(sizes.headingColor).toBe(sizes.navHeadingColor);
+  expect(sizes).toMatchObject({
+    row: 56,
+    rowGap: 4,
+    namePitch: 60,
+    headingAbove: 20,
+    navPitch: 40,
+  });
+
+  // At the owner's window, the whole list in view.
+  await page.setViewportSize({ width: 2536, height: 1385 });
+  await page.evaluate(() => document.fonts.ready);
+  await settingsScreenshot(page, 'instructions-list-wide');
+});
+
+// How far the card stops above the page's bottom gutter, how far the open file's editor stops
+// above what comes next (its actions, or a definition's check over them), how far the last of
+// those stops above the card's inner bottom, and whether the page or the editor's text scrolls.
+const fill = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('.settings-main');
+    const card = document.querySelector('.instructions-panes');
+
+    const next = document.querySelector(
+      '.instructions-editor > .markdown-editor',
+    )?.nextElementSibling;
+
+    const panel = [
+      ...document.querySelectorAll('.instructions-editor .markdown-editor-panel'),
+    ].find((each) => each.getBoundingClientRect().height > 0);
+
+    const scroller = panel?.querySelector('.cm-scroller') ?? panel;
+    const column = document.querySelector('.instructions-editor');
+    const last = column?.lastElementChild;
+
+    if (!main || !card || !next || !panel || !scroller || !column || !last)
+      throw new Error('The files are missing.');
+
+    const bottom =
+      main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+
+    return {
+      card: Math.round(bottom - card.getBoundingClientRect().bottom),
+      editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
+      foot: Math.round(
+        column.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(column).paddingBottom) -
+          last.getBoundingClientRect().bottom,
+      ),
+      height: Math.round(panel.getBoundingClientRect().height),
+      pageScrolls: main.scrollHeight > main.clientHeight,
+      textScrolls: scroller.scrollHeight > scroller.clientHeight,
+    };
+  });
+
+const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
+
+// The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
+const FILLED = { card: 0, editor: 12, foot: 0, pageScrolls: false, textScrolls: true };
+
+for (const [width, height] of [
+  [1214, 756],
+  [2024, 1260],
+])
+  test(`at ${width} × ${height} the files fill the page and the editor takes the rest of the card`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [{ ...REVIEWER, text: `${definition('Reviewer')}\n${LONG}` }],
+    });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    if (width === 1214) await settingsScreenshot(page, 'instructions-fill');
+
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    // A definition, with its own line and actions, fills the same.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    // And so does a project's own file, on its tab.
+    await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+    await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, foot: 0, pageScrolls: false });
+  });
+
+for (const [width, height] of [
+  [2536, 1385],
+  [1288, 704],
+])
+  test(`at ${width} × ${height} a height dragged before still fills, with Vim on, long or short`, async ({
+    page,
+    openFixture,
+  }) => {
+    await keepDraggedHeights(page);
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [REVIEWER],
+    });
+    await page.evaluate('setVimMode(true)');
+    await page.evaluate(() => document.fonts.ready);
+
+    // On a laptop's window the card's room is a little under the editor's floor, so the editor
+    // keeps that and the page scrolls the rest.
+    const filled =
+      width === 1288
+        ? { editor: 12, foot: 0, height: 280, pageScrolls: true }
+        : { card: 0, editor: 12, foot: 0, pageScrolls: false };
+
+    // The kept height doesn't pin it, and the fill has no handle to keep another.
+    expect(await fill(page)).toMatchObject(filled);
+    await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
+
+    if (width === 1288) await settingsScreenshot(page, 'fill-instructions');
+
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(filled);
+
+    // A short definition fills the same.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(filled);
+  });
+
+test('on a short window the editor keeps its minimum and the page scrolls', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1214, height: 520 });
+  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+  expect(await fill(page)).toMatchObject({
+    height: 280,
+    editor: 12,
+    pageScrolls: true,
+    textScrolls: true,
+  });
+});
+
+test('Agents directory sits under Subagents for every project, and saves as a setting beside an unsaved file', async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const settings = fakeSettings(settingsFixture);
+  let listReads = 0;
+
+  await openSettings(page, openFixture, '/settings/instructions', (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/subagent-files' && request.method === 'GET') listReads += 1;
+
+    return files.handleRequest(request);
+  });
+  await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+
+  // Under the Subagents heading, over the list it fills.
+  const folder = page.getByRole('textbox', { name: 'Agents directory' });
+  const list = page.getByRole('navigation', { name: 'Files' });
+
+  await expect(list.getByRole('textbox', { name: 'Agents directory' })).toHaveValue(
+    settingsFixture.settings.agentsRoot,
+  );
+
+  // A file's edit and the folder's are kept apart: the file has its own Save, the folder the
+  // page's Save bar, which saves the folder alone and reads the list again.
+  await type(page, ' Always.');
+  await folder.fill('/elsewhere/agents');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+
+  const reads = listReads;
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => settings.saves.length).toBe(1);
+  expect(settings.saves[0]?.settings.agentsRoot).toBe('/elsewhere/agents');
+  await expect.poll(() => listReads).toBeGreaterThan(reads);
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+  expect(files.sent).toEqual([]);
+
+  // The unsaved file still holds the page.
+  await leaveHeld(page);
+  await keepEditing(page);
+
+  // A project's tab has its own subagents, not every project's folder.
+  await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+  await expect(folder).toHaveCount(0);
+});
+
+test('a settings search for Agents directory opens Instructions and subagents on it', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED] }, '?project=%2Fworkspace%2Fpi');
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
+});
+
+test("when the subagents can't be read, Agents directory is still there to put right, and search finds it", async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED] });
+
+  await openSettings(page, openFixture, '/settings/models', (request) =>
+    new URL(request.url).pathname === '/api/subagent-files'
+      ? Response.json({ error: "Visor can't read /missing/agents" }, { status: 500 })
+      : files.handleRequest(request),
+  );
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByText("Visor can't read /missing/agents")).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
 });

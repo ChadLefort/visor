@@ -36,7 +36,7 @@ A worktree uses its own `.visor/agents` and `.pi/agents`, or its source project'
 
 You can add, edit, rename and delete definitions in Settings, Instructions and subagents, or in any editor. See [instructions and subagents](/docs/settings/settings/#subagents).
 
-Visor reads the folders each time it lists agents or delegates, so a new or changed file applies without a restart. Settings, Tools, skills and MCP sets the Agents directory. See [paths and ports](/docs/settings/settings/#paths-and-ports).
+Visor reads the folders each time it lists agents or delegates, so a new or changed file applies without a restart. Settings, Instructions and subagents sets the Agents directory, on its All projects tab. See [paths and ports](/docs/settings/settings/#paths-and-ports).
 
 A folder can be a symbolic link. So can each file, as long as the link leads to a `.md` file, which suits dotfiles linked one file at a time. A folder holds up to 100 definitions, and a file up to 64 KB.
 

@@ -265,7 +265,7 @@ const requireRepositoryFolder = async (options: ProjectOptions, path: string) =>
 };
 
 /** Adds a repository folder as a project, as the owner's pick or a clone for a run. */
-export const addProject = async (options: ProjectOptions, path: string) =>
+const addProject = async (options: ProjectOptions, path: string) =>
   include(options, [await requireRepositoryFolder(options, path)]);
 
 /** This instance's checkout of a repository, by its origin remote, among the owner's projects. */

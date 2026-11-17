@@ -42,6 +42,7 @@ import { loadDesktopNotifications } from './notifications';
 import type { StartupFailure } from './startup';
 import { setWindowBlur } from './window-blur';
 import { clearWindowBackground, fillWindowBackground } from './window-clear';
+import { hideWritingToolsAffordance } from './writing-tools-affordance';
 
 export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   const { response } = await Utils.showMessageBox({
@@ -448,6 +449,9 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const window = openVisorWindow(options, preload);
   const view = window.webview;
+
+  hideWritingToolsAffordance();
+
   const isOwnedView = () => window.webview === view && !view.isRemoved;
 
   const load = (url: string) => {

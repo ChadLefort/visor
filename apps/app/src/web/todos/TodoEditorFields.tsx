@@ -1,26 +1,22 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
-import { MAX_LINKS } from '@visor/shared/links';
-import type { Todo } from '@visor/shared/todo-list';
 import { Button } from '@visor/ui/controls';
 import { DatePickerField } from '@visor/ui/DatePickerField';
 import { PropertyChip, PropertyChips } from '@visor/ui/PropertyChip';
 import { TimeZoneField } from '@visor/ui/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 
-import { LinkedTodoEvents } from '@/web/calendar/LinkedTodoEvents';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import { ItemNotes, ItemTitle } from '@/web/planning/ItemFields';
-import { conversationChip, webLinkChip, webLinks } from '@/web/planning/link-chip-data';
-import { LinkChips, WebLinkChip } from '@/web/planning/LinkChips';
+import { ItemTitle } from '@/web/planning/ItemFields';
+import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { tryParse } from '@/web/shared/try-parse';
 
 import { dueLabel, repeatLabel, todoDueAt } from './todo-dates';
+import { useTodoMentions } from './todo-mentions';
 import { TodoRepeat } from './TodoRepeat';
 import type { useTodoForm } from './useTodoForm';
 
-type TodoDraftProps = { draft: ReturnType<typeof useTodoForm> };
+export type TodoDraftProps = { draft: ReturnType<typeof useTodoForm> };
 
 const dueValue = (value: string) => (value && tryParse(() => parseDateTime(value))) || null;
 
@@ -135,69 +131,41 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
   </PropertyChips>
 );
 
-export const TodoNotes: FC<TodoDraftProps> = ({ draft: { form, disabled } }) => (
-  <form.Field name="notes">
-    {(field) => (
-      <ItemNotes
-        value={field.state.value}
-        onChange={field.handleChange}
-        maxLength={30_000}
-        isDisabled={disabled}
-      />
-    )}
-  </form.Field>
-);
+type TodoNotesProps = TodoDraftProps & { isNew: boolean };
 
-type TodoLinksProps = TodoDraftProps & {
-  todo?: Todo;
-  onOpen?: (key: string) => void;
-};
-
-/** Chats and web links the to-do keeps, and the events that name it. */
-export const TodoLinks: FC<TodoLinksProps> = ({ draft, todo, onOpen }) => {
-  const { form, disabled, conversations } = draft;
-  const keys = useSelector(form.store, (state) => state.values.conversationKeys) ?? [];
-  const urls = webLinks(useSelector(form.store, (state) => state.values.urlsText));
-
-  const links = [
-    ...keys.map((key) => conversationChip(key, conversations, onOpen)),
-    ...urls.map(webLinkChip),
-  ];
+/**
+ * The text Start sends, in the app's Markdown editor with `@` for what a to-do can mention. A new
+ * to-do opens on Write; one with text already opens on Preview.
+ */
+export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled }, isNew }) => {
+  const project = useSelector(form.store, (state) => state.values.project);
+  const mentions = useTodoMentions(project);
+  const [preview] = useState(() => !isNew && Boolean(form.state.values.notes.trim()));
 
   return (
-    <div className="item-links">
-      <LinkChips
-        label="Linked to this to-do"
-        links={links}
-        disabled={disabled}
-        onRemove={(id) => {
-          form.setFieldValue(
-            'conversationKeys',
-            keys.filter((key) => key !== id),
-          );
-          form.setFieldValue('urlsText', urls.filter((url) => url !== id).join('\n'));
-        }}
-        picker={
-          <>
-            <LinkPicker
-              className="filter-chip"
-              placement="bottom start"
-              offer={{ chats: conversations }}
-              linked={{ chat: keys }}
-              isDisabled={disabled || keys.length >= MAX_LINKS}
-              onLink={(choice) => {
-                if (choice.kind === 'chat')
-                  form.setFieldValue('conversationKeys', [...keys, choice.key]);
-              }}
-            />
-            <WebLinkChip
-              isDisabled={disabled}
-              onAdd={(url) => form.setFieldValue('urlsText', [...urls, url].join('\n'))}
-            />
-          </>
-        }
-      />
-      {todo && <LinkedTodoEvents todoId={todo.id} />}
+    // An Esc the editor used, closing the @ list or leaving insert mode, stays out of the dialog,
+    // which would close and lose the draft.
+    <div
+      className="todo-notes"
+      role="group"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.defaultPrevented) event.stopPropagation();
+      }}
+    >
+      <form.Field name="notes">
+        {(field) => (
+          <LazyMarkdownEditor
+            label="Notes"
+            value={field.state.value}
+            onChange={field.handleChange}
+            maxLength={30_000}
+            isDisabled={disabled}
+            mentions={mentions}
+            defaultPreview={preview}
+            resizeKey="todo-notes"
+          />
+        )}
+      </form.Field>
     </div>
   );
 };
