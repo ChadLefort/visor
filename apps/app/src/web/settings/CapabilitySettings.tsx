@@ -6,9 +6,9 @@ import {
   WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings';
 import { toolInfo } from '@visor/shared/tool-catalog';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, Fragment, type ReactNode } from 'react';
+
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import {
   type CapabilityGroup,
@@ -389,9 +389,7 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
   if (capabilities.error)
     return (
       <div className="settings-group">
-        <ErrorNotice retry={() => void capabilities.refetch()}>
-          {errorText(capabilities.error)}
-        </ErrorNotice>
+        <QueryErrorNotice query={capabilities} />
       </div>
     );
 
