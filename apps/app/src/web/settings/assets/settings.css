@@ -1200,6 +1200,21 @@ body:has(.settings-page),
     font-size: var(--text-md);
   }
 
+  /* A focused row's ring is rounded, and follows the group's own curve at either end. */
+  .settings-rows a:is([data-focus-visible], :focus-visible) {
+    border-radius: var(--radius-sm);
+  }
+
+  .settings-rows li:first-child a:is([data-focus-visible], :focus-visible) {
+    border-top-left-radius: calc(var(--radius-lg) - 1px);
+    border-top-right-radius: calc(var(--radius-lg) - 1px);
+  }
+
+  .settings-rows li:last-child a:is([data-focus-visible], :focus-visible) {
+    border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+    border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+  }
+
   .settings-rows a[aria-current='page'] {
     background: none;
     color: var(--text);

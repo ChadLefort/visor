@@ -55,7 +55,7 @@ Approval and waiting use `--warning`. Blockers and errors use `--danger`. The ne
 
 ## Focus and menus
 
-Draw focus rings inside the element with `--focus-ring` and `--focus-ring-offset`, so they never cover a neighbor. A multi-part field, such as search with an icon, gets one ring around the whole field. Only Vim-mode fields and the composer's shell mode, which uses `--purple` for its ring and **bash** badge in every Vim mode, change the ring's color.
+Draw focus rings inside the element with `--focus-ring` and `--focus-ring-offset`, so they never cover a neighbor. Every ring has rounded corners: what has no radius of its own takes `--radius-sm` while it shows one (`base.css`). A link in running text or a text button rings just outside its words instead, with `--radius-xs`. A multi-part field, such as search with an icon, gets one ring around the whole field. Only Vim-mode fields and the composer's shell mode, which uses `--purple` for its ring and **bash** badge in every Vim mode, change the ring's color.
 
 Controls show rings for keyboard focus through React Aria's `data-focus-visible`, not `:focus` or `data-focused`. Text fields need an extra check because browsers treat them as focus-visible even after a click:
 
