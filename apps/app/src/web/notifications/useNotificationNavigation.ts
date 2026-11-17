@@ -50,7 +50,7 @@ const workerTarget = (event: MessageEvent<unknown>): NoticeTarget | undefined =>
   return path ? { path } : undefined;
 };
 
-// Opens a ticket, or a reminder's event or to-do, from the notification list, a service worker
+// Opens a ticket, or a reminder's event or todo, from the notification list, a service worker
 // click or a native notification, closing another instance shown in front of this one first.
 export const useOpenNotification = () => {
   const [, select] = useSelectedTicket();

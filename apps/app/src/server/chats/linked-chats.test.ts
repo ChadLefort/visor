@@ -64,7 +64,7 @@ const MAC = 'https://pi-mac.example.test';
 const STUDIO = 'https://visor-studio.example.test';
 const BRIEF = 'Run the migration audit.';
 // What the owner asks the agent here to do with an answer once it's back.
-const THEN = 'then add a to-do for each table';
+const THEN = 'then add a todo for each table';
 
 type Transcript = {
   messages: ({ role: string; content: unknown } & Parameters<typeof offeredIn>[0][number])[];
@@ -154,7 +154,7 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
         return transcript.messages.some(
           (message) => message.role === 'user' && said(message).includes(THEN),
         )
-          ? fauxAssistantMessage('Added a to-do for each of the 3 tables.')
+          ? fauxAssistantMessage('Added a todo for each of the 3 tables.')
           : fauxAssistantMessage(fauxToolCall(TOOL_NAMES.nothing_to_add, {}), {
               stopReason: 'toolUse',
             });
@@ -593,7 +593,7 @@ test('the agent speaks once a report is in when the owner asked it to act on the
 
   expect(woken).toHaveLength(1);
   expect(afterReports(await app.conversations.snapshot(chat.key)).map(({ text }) => text)).toEqual([
-    'Added a to-do for each of the 3 tables.',
+    'Added a todo for each of the 3 tables.',
   ]);
 });
 

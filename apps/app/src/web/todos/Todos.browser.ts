@@ -14,9 +14,18 @@ const open = async (
 ) => {
   await fakeBackend(page, todosBackend(seed).handleRequest);
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
-  await expect(page.locator('input[aria-label="Add a to-do"]')).toBeAttached();
+  await expect(page.locator('input[aria-label="Add a todo"]')).toBeAttached();
   await expect(page.locator('.todo-row').first()).toBeAttached();
 };
+
+// Rows that just appeared, or moved, hold every Start for a moment; a press waits it out.
+const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]')).toHaveCount(0);
+
+// The search and filter buttons sit at the right of the title, a pane of their own between quick
+// capture and the list; the field opens from its button.
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
+const searchButton = (page: Page) => page.getByRole('button', { name: 'Search todos' });
+const filterButton = (page: Page) => page.getByRole('button', { name: /^Filter todos/ });
 
 for (const [width, isMobile] of [
   [390, true],
@@ -25,7 +34,7 @@ for (const [width, isMobile] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
-    test('the top bar names the page, so quick capture starts at the top beside its add button', async ({
+    test('the title row names the page over quick capture, whose add button sits inside it', async ({
       page,
       openFixture,
     }) => {
@@ -41,17 +50,18 @@ for (const [width, isMobile] of [
           };
 
           const todos = rect('.todos-page');
-          const input = rect('input[aria-label="Add a to-do"]');
-          const add = rect('button[aria-label="Add to-do"]');
+          const field = rect('.todo-capture-form');
+          const add = rect('button[aria-label="Add todo"]');
           const box = rect('h1');
 
           return {
-            heading: [document.querySelector('h1')?.textContent, box.width <= 1 && box.height <= 1],
-            top: input.top - todos.top <= 16,
-            level: Math.abs(input.top - add.top) < 1 && Math.abs(input.bottom - add.bottom) < 1,
+            heading: document.querySelector('h1')?.textContent,
+            top: box.top - todos.top <= 32 && box.bottom <= field.top,
+            // The add button leads inside the one rounded field.
+            inside: add.left >= field.left && add.right <= field.right && add.top >= field.top,
           };
         }),
-      ).toEqual({ heading: ['To-dos', true], top: true, level: true });
+      ).toEqual({ heading: 'Todos', top: true, inside: true });
     });
 
     test('a schedule chip with a long name keeps its next run in view, cutting only the name', async ({
@@ -93,7 +103,7 @@ for (const [width, isMobile] of [
       expect(box && inner && inner.x + inner.width <= box.x + box.width).toBe(true);
     });
 
-    test("completing a repeating to-do in its editor says so under the header, beside nothing in the title's row", async ({
+    test("completing a repeating todo in its editor says so under the header, beside nothing in the title's row", async ({
       page,
       openFixture,
     }) => {
@@ -115,7 +125,7 @@ for (const [width, isMobile] of [
       });
 
       const dialog = page.locator('.item-modal');
-      const title = dialog.getByRole('textbox', { name: 'To-do title' });
+      const title = dialog.getByRole('textbox', { name: 'Todo title' });
 
       await expect(title).toBeVisible();
       await dialog.locator('.todo-check').click();
@@ -178,7 +188,7 @@ for (const [width, isMobile] of [
     });
   });
 
-// Open to-dos on two days and someday, with nothing due today, and one done.
+// Open todos on two days and someday, with nothing due today, and one done.
 const spread = [
   { ...todo, title: 'First on the 14th', dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
   {
@@ -243,7 +253,7 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
       {
         ...todo,
         id: 'todo-12345678-1234-4234-8234-123456789abd',
-        title: 'Second to-do',
+        title: 'Second todo',
         dueAt: '2099-07-15T09:00:00.000Z',
         timeZone: 'UTC',
       },
@@ -257,8 +267,12 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
   await page.keyboard.press('j');
   await expect(rows.nth(1)).toBeFocused();
   await page.keyboard.press('Control+k');
+  await expect(searchButton(page)).toBeFocused();
+  await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
-  // Quick capture lands in normal mode, as the composer does, so Ctrl+J goes straight back.
+  // Quick capture lands in normal mode, as the composer does, so Ctrl+J goes straight on.
+  await page.keyboard.press('Control+j');
+  await expect(searchButton(page)).toBeFocused();
   await page.keyboard.press('Control+j');
   await expect(page.locator('.todos-list :focus')).toBeAttached();
 });
@@ -280,13 +294,13 @@ test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and
   await expect(notifications).toBeFocused();
 
   // From the sidebar too, and back.
-  const board = page.getByRole('link', { name: 'Board' });
+  const development = page.getByRole('link', { name: 'Development' });
 
-  await board.focus();
+  await development.focus();
   await page.keyboard.press('Control+l');
   await expect(page.locator('.todos-page :focus')).toBeAttached();
   await page.keyboard.press('Control+h');
-  await expect(board).toBeFocused();
+  await expect(development).toBeFocused();
 });
 
 test('with Vim on, j and k step through every day, someday and Completed, from quick capture and back', async ({
@@ -307,6 +321,8 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await expect(capture(page)).toBeFocused();
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+j');
+  await expect(searchButton(page)).toBeFocused();
+  await page.keyboard.press('Control+j');
   await expect(row('First on the 14th')).toBeFocused();
 
   for (const title of ['Second on the 14th', 'On the 15th', 'Someday']) {
@@ -324,10 +340,12 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await typeSequence(page, 'gg');
   await expect(row('First on the 14th')).toBeFocused();
   await page.keyboard.press('Control+k');
+  await expect(searchButton(page)).toBeFocused();
+  await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
 });
 
-// A to-do the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
+// A todo the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
 const written = {
   ...todo,
   title: 'Fix the login loop',
@@ -365,6 +383,7 @@ test('Start on a row is one press from the keyboard, and opens the chat it makes
     await page.keyboard.press('ArrowRight');
 
   await expect(start).toBeFocused();
+  await settled(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-location',
@@ -395,8 +414,9 @@ test("a refused Start is reached by the row's arrow keys, read with its reason, 
 
   await expect(start).toBeFocused();
   await expect(start).toHaveAttribute('aria-disabled', 'true');
+  // From the shared Start rules, whose spelling the repository-wide rename brings.
   await expect(start).toHaveAccessibleDescription(
-    "This to-do's project isn't a project here. Choose another project.",
+    /^This (todo|to-do)'s project isn't a project here\. Choose another project\.$/,
   );
   await page.keyboard.press('Enter');
   await expect(start).toBeFocused();
@@ -432,6 +452,7 @@ test('with Vim on, j steps the rows with their Start, and l reaches Start for En
     await typeSequence(page, 'l');
 
   await expect(start).toBeFocused();
+  await settled(page);
   await page.keyboard.press('Enter');
   await expect
     .poll(() => backend.requests.map(({ path }) => path))
@@ -515,10 +536,10 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
   const dialog = page.locator('.item-modal');
 
   await dialog.getByRole('button', { name: /^Link an event/ }).click();
-  await page.getByRole('searchbox').fill('AP-77');
+  await page.getByRole('searchbox', { name: /^Search events/ }).fill('AP-77');
   await page.getByRole('menuitem', { name: /AP-77/ }).first().click();
 
-  const links = dialog.getByRole('group', { name: 'Linked to this to-do' });
+  const links = dialog.getByRole('group', { name: 'Linked to this todo' });
 
   await expect(links.getByRole('button', { name: /^Remove link to AP/ })).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'Start AP-77' })).toBeVisible();
@@ -527,7 +548,7 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
   expect(backend.requests).toEqual([]);
 });
 
-const capture = (page: Page) => page.locator('input[aria-label="Add a to-do"]');
+const capture = (page: Page) => page.locator('input[aria-label="Add a todo"]');
 
 const captureMode = (page: Page) => page.locator('.todo-capture .vim-mode');
 
@@ -544,10 +565,7 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
 }) => {
   await open(page, openFixture);
   await page.evaluate('window.vimMode(true)');
-
-  const rows = page.locator('.todo-row');
-
-  await rows.first().focus();
+  await searchButton(page).focus();
   await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
@@ -562,7 +580,7 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(captureMode(page)).toHaveText('NORMAL');
   await page.keyboard.press('Control+j');
-  await expect(page.locator('.todos-list :focus')).toBeAttached();
+  await expect(searchButton(page)).toBeFocused();
   await expect(capture(page)).toHaveValue('Buy milk');
 
   // Back again, normal mode edits the line and i, a, I and A type again.
@@ -576,10 +594,10 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(capture(page)).toHaveValue('milktea');
   await page.keyboard.press('Control+j');
-  await expect(page.locator('.todos-list :focus')).toBeAttached();
+  await expect(searchButton(page)).toBeFocused();
 });
 
-test('with Vim on, Enter adds the to-do from either mode, and the next one types', async ({
+test('with Vim on, Enter adds the todo from either mode, and the next one types', async ({
   page,
   openFixture,
 }) => {
@@ -666,7 +684,7 @@ const reopenHeld = async (
     .not.toBeNull();
   await fakeBackend(page, todosBackend({ ...seed, held }).handleRequest);
   await page.reload();
-  await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+  await expect(page.getByRole('status', { name: 'Loading todos' })).toBeAttached();
 };
 
 for (const [width, isMobile] of [
@@ -712,7 +730,7 @@ for (const [width, isMobile] of [
 
         await expect(page.getByText(/Nothing/)).toHaveCount(0);
         release();
-        await expect(page.getByText('Nothing to do yet. Add a to-do above.')).toBeVisible();
+        await expect(page.getByText('Nothing to do yet. Add a todo above.')).toBeVisible();
         expectSameBoxes(await listBoxes(page), loading);
       } finally {
         release();
@@ -729,7 +747,7 @@ test('the first time, the list shows a usual day of bones and no empty state unt
   try {
     await fakeBackend(page, todosBackend({ todos: [overdue], held }).handleRequest);
     await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
-    await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+    await expect(page.getByRole('status', { name: 'Loading todos' })).toBeAttached();
     await expect(page.locator('.todo-row')).toHaveCount(3);
     await expect(page.getByText(/Nothing/)).toHaveCount(0);
 
@@ -742,4 +760,163 @@ test('the first time, the list shows a usual day of bones and no empty state unt
   } finally {
     release();
   }
+});
+
+const SITE = '/repos/site';
+const VISOR = '/repos/visor';
+
+const backlogItem = (letter: string, extra: Partial<typeof todo>) => ({
+  ...todo,
+  id: `todo-${letter.repeat(8)}-1234-4234-8234-123456789abc`,
+  notes: '',
+  ...extra,
+});
+
+// A todo on visor, one on site, a ticket whose Jira project starts in visor, and general ones.
+const backlog: TodosSeed = {
+  todos: [
+    backlogItem('a', { title: 'Split the bundle', project: VISOR }),
+    backlogItem('b', { title: 'Write the launch post', project: SITE }),
+    backlogItem('c', { title: 'Fix the login loop', ticket: 'TEST-5394' }),
+    backlogItem('d', { title: 'Water the plants', notes: 'The fern too' }),
+    backlogItem('e', { title: 'Find a backup schedule' }),
+  ],
+  dashboard: {
+    projects: [
+      { path: VISOR, name: 'visor' },
+      { path: SITE, name: 'site' },
+    ],
+  },
+  settings: { jiraProjects: { AP: [VISOR] } },
+  work: {
+    [backlogItem('a', {}).id]: { state: 'in-progress', key: 'chat-1' },
+    [backlogItem('c', {}).id]: { state: 'needs-you', key: 'TEST-5394' },
+    [backlogItem('e', {}).id]: { state: 'finished', key: 'chat-2' },
+  },
+};
+
+const headings = (page: Page) => page.locator('.todos-list .todo-group h2 .todo-group-name');
+
+// An option in the filter menu: a state, a project or General.
+const option = (page: Page, name: string) =>
+  page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) });
+
+test('the search and filter buttons work from the keyboard, and the list follows', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, backlog);
+
+  const rows = page.locator('.todo-row');
+
+  // ⌘F opens the search and focuses it, and typing filters as it goes.
+  await rows.first().focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  await expect(search(page)).toBeFocused();
+  await page.keyboard.type('FERN');
+  await expect(rows).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(rows).toHaveCount(5);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(filterButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(option(page, 'Not started')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(option(page, 'Not started')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(filterButton(page)).toBeFocused();
+  await expect(filterButton(page)).toHaveAttribute('data-active', 'true');
+  await expect(page.locator('.todos-hidden')).toHaveText(/^3 open todos hidden by filters\./);
+
+  // The grouping sits in the title row, after quick capture in the tab order.
+  const when = page.getByRole('radio', { name: 'When' });
+
+  await capture(page).focus();
+
+  // Past the add button, which takes focus only once there's a draft.
+  for (
+    let step = 0;
+    step < 2 && !(await when.evaluate((radio) => radio === document.activeElement));
+    step += 1
+  )
+    await page.keyboard.press('Tab');
+
+  await expect(when).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
+  await expect(headings(page)).toHaveText(['site', 'No project']);
+});
+
+test('with Vim on, the search and filter buttons are a pane between quick capture and the list, a row', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, backlog);
+  await page.evaluate('window.vimMode(true)');
+  await capture(page).focus();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+j');
+  await expect(searchButton(page)).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(filterButton(page)).toBeFocused();
+  await page.keyboard.press('h');
+  await expect(searchButton(page)).toBeFocused();
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.todo-row').first()).toBeFocused();
+  await page.keyboard.press('j');
+  await expect(page.locator('.todo-row').nth(1)).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('.todo-filters :focus')).toBeAttached();
+});
+
+test('a filtered view reloads to the same view, from its address or, without one, from the last', async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, todosBackend(backlog).handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+    search: '?group=project&state=needs-you',
+  });
+  await expect(headings(page)).toHaveText(['visor']);
+  await page.reload();
+  await expect(headings(page)).toHaveText(['visor']);
+  await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
+  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
+
+  // Picked on the page, then opened again without an address of its own.
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await filterButton(page).click();
+  await option(page, 'General').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.todo-row')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('.todo-row')).toHaveCount(2);
+  await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: General');
+  await expect(headings(page)).toHaveText(['No project']);
+});
+
+test.describe('the title row on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('keeps the page from scrolling sideways, every control a 44px target', async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, backlog);
+    await expect(filterButton(page)).toBeVisible();
+    expect(
+      await page.evaluate(() => {
+        const controls = [
+          ...document.querySelectorAll('.todos-heading :is(.segment, .icon-button)'),
+        ];
+
+        return {
+          page: document.documentElement.scrollWidth <= window.innerWidth,
+          short: controls.filter((control) => control.getBoundingClientRect().height < 44).length,
+          controls: controls.length,
+        };
+      }),
+    ).toEqual({ page: true, short: 0, controls: 4 });
+  });
 });

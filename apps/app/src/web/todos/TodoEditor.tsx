@@ -12,7 +12,7 @@ import { useTodoForm } from './useTodoForm';
 import './assets/todos.css';
 
 type TodoEditorProps = {
-  /** An existing to-do; without one the dialog creates a to-do. */
+  /** An existing todo; without one the dialog creates a todo. */
   todo?: Todo;
   onClose: () => void;
   onSelect?: (key: string) => void;
@@ -29,12 +29,12 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
 
   return (
     <FormModal
-      title={todo ? 'To-do' : 'New to-do'}
+      title={todo ? 'Todo' : 'New todo'}
       className="item-modal"
       form={draft.form}
       pending={draft.pending}
       canSave={draft.canSave}
-      saveLabel={todo ? 'Save' : 'Add to-do'}
+      saveLabel={todo ? 'Save' : 'Add todo'}
       error={draft.error}
       problem={draft.problem}
       heading={

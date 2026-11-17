@@ -7,7 +7,7 @@ import { closeTodos, draft, fixture } from './todos.fixture';
 
 afterEach(closeTodos);
 
-it('makes, lists and edits to-dos behind a session, a trusted origin and strict input', async () => {
+it('makes, lists and edits todos behind a session, a trusted origin and strict input', async () => {
   const { app, models, request, cookie, create } = await fixture();
 
   expect((await request('/api/todos', undefined, draft)).status).toBe(401);
@@ -47,7 +47,7 @@ it('makes, lists and edits to-dos behind a session, a trusted origin and strict 
     (await request(`/api/todos/${todo.id}/edit`, cookie, { ...draft, revision: 1 })).status,
   ).toBe(409);
 
-  // An edit sends the whole to-do, so what it leaves out is cleared.
+  // An edit sends the whole todo, so what it leaves out is cleared.
   const edited = await request(`/api/todos/${todo.id}/edit`, cookie, { ...draft, revision: 0 });
 
   expect(edited.status).toBe(200);
@@ -101,7 +101,7 @@ it('completes and reopens with revision checks and never starts agent work', asy
   expect(models.faux.state.callCount).toBe(0);
 });
 
-it('completing a repeating to-do adds its next occurrence, named from its series', async () => {
+it('completing a repeating todo adds its next occurrence, named from its series', async () => {
   const { app, request, cookie, create } = await fixture();
 
   const monthly = await create({
@@ -154,7 +154,7 @@ it('completing a repeating to-do adds its next occurrence, named from its series
   });
 });
 
-it('a repeating to-do moved earlier and completed still goes on to its next date', async () => {
+it('a repeating todo moved earlier and completed still goes on to its next date', async () => {
   const { app, request, cookie, create } = await fixture();
   const repeat = { kind: 'weekly' as const, days: [1, 4], times: ['09:00'] };
   const todos = async () => (await app.dashboard()).todos ?? [];
@@ -194,7 +194,7 @@ it('a repeating to-do moved earlier and completed still goes on to its next date
   expect(next[0]?.id).not.toBe(thursday?.id);
 });
 
-it('reorders and deletes to-dos in the owner list', async () => {
+it('reorders and deletes todos in the owner list', async () => {
   const { app, request, cookie, create } = await fixture();
   const first = await create({ ...draft, title: 'First' });
   const second = await create({ ...draft, title: 'Second' });
@@ -230,7 +230,7 @@ it('reorders and deletes to-dos in the owner list', async () => {
   expect(await titles()).toEqual(['Third', 'First']);
 });
 
-it('a run linked to a completed or deleted to-do skips with its reason', async () => {
+it('a run linked to a completed or deleted todo skips with its reason', async () => {
   const { app, request, cookie, create, owner } = await fixture();
   const todo = await create();
 
@@ -250,7 +250,7 @@ it('a run linked to a completed or deleted to-do skips with its reason', async (
   await app.crons.runCron(cron.id);
   expect((await app.crons.listCrons())[0]?.runs[0]).toMatchObject({
     status: 'skipped',
-    error: 'A linked to-do was completed, removed, or is unavailable.',
+    error: 'A linked todo was completed, removed, or is unavailable.',
   });
 
   await request(`/api/todos/${todo.id}/delete`, cookie, { revision: 1 });
@@ -259,7 +259,7 @@ it('a run linked to a completed or deleted to-do skips with its reason', async (
   expect((await app.dashboard()).chats).toEqual([]);
 });
 
-it('lists open to-dos, pages completed ones newest first, and finds any by id until deleted', async () => {
+it('lists open todos, pages completed ones newest first, and finds any by id until deleted', async () => {
   const { request, cookie, create } = await fixture();
   const open1 = await create({ ...draft, title: 'Book the hall' });
   const done: Todo[] = [];
@@ -276,7 +276,7 @@ it('lists open to-dos, pages completed ones newest first, and finds any by id un
 
   const deleted = done.pop();
 
-  if (!deleted) throw new Error('No to-do was completed.');
+  if (!deleted) throw new Error('No todo was completed.');
 
   expect(
     (await request(`/api/todos/${deleted.id}/delete`, cookie, { revision: deleted.revision }))

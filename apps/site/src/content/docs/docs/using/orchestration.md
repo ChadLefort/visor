@@ -1,6 +1,6 @@
 ---
 title: Splitting work
-description: Start runs from a chat, or split a ticket or Board task into runs that work at the same time, steer them from one conversation and bring their work back together.
+description: Start runs from a chat, or split a ticket or local task into runs that work at the same time, steer them from one conversation and bring their work back together.
 ---
 
 A conversation can hand parts of its work to separate conversations that work at the same time. Each of those is a run, and the conversation that started them is the orchestrator. You steer every run from the orchestrator. The runs report there, and their questions come to you there.
@@ -8,18 +8,18 @@ A conversation can hand parts of its work to separate conversations that work at
 There are two ways to start runs:
 
 - **From a chat.** Any chat can start runs when you ask, with Orchestrator on or off. The chat stays a chat. Each run stops after the stage its line says and reports back, and you can take a run further or stack several runs' branches later. See [runs from a chat](#runs-from-a-chat).
-- **From a ticket or Board task.** Staged work splits at its first stage and goes through its workflow's [split lane](#the-split-lane), which brings the runs' work back together as one change. This needs Orchestrator on.
+- **From a ticket or local task.** Staged work splits at its first stage and goes through its workflow's [split lane](#the-split-lane), which brings the runs' work back together as one change. This needs Orchestrator on.
 
 ## Turn on Orchestrator
 
-Orchestrator is off by default. Turn it on with the **Orchestrator** switch in Settings, Advanced. It saves the moment you flip it. With it on, every workflow gains a [split lane](/docs/settings/settings/#the-split-lane), and tickets and Board tasks can split. A chat doesn't need it.
+Orchestrator is off by default. Turn it on with the **Orchestrator** switch in Settings, Advanced. It saves the moment you flip it. With it on, every workflow gains a [split lane](/docs/settings/settings/#the-split-lane), and tickets and local tasks can split. A chat doesn't need it.
 
 ## Ask for runs
 
 Visor tells agents to propose runs only when you ask for them or agree to them. When the work comes apart and you haven't asked, the agent ends its turn with a suggested reply, like "Split this into 3 runs?" in a chat or "Split this into 3 conversations?" in staged work.
 
 - A chat starts runs when you ask in plain words, like "start a run for the API part and one for the page". Its agent proposes them with `propose_split`, and the chat takes on no stages.
-- A ticket or Board task splits at its first stage, Research by default. Ask for the split there, and the agent reports the stage with the split. The work then goes on through the split lane instead of the stages it would have done itself. In Manual, Visor waits for your approval before the Split stage, as before any stage. Approving doesn't start any runs.
+- A ticket or local task splits at its first stage, Research by default. Ask for the split there, and the agent reports the stage with the split. The work then goes on through the split lane instead of the stages it would have done itself. In Manual, Visor waits for your approval before the Split stage, as before any stage. Approving doesn't start any runs.
 
 Past its first stage, staged work can't split. With Orchestrator off it can't split at all, and the agent hears "Only a chat starts runs while Orchestrator is off." A sandboxed conversation can't start runs either, because each run needs a worktree of its own. Nor can a [memory review](/docs/using/memory/), which only reads, or a chat Visor started. Staged work shows an **Orchestrator** badge in its header once it has split.
 
@@ -43,9 +43,9 @@ When you press Start, Visor starts a run for each line, and the agent hears whic
 
 ## Runs
 
-Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or Board task has no ticket key, so its runs' branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
+Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or local task has no ticket key, so its runs' branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
 
-A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. A chat's run with no project follows Research only. A staged run always runs in Auto. A run of a ticket or Board task does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. It never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together. A chat's run stops where [its line says](#where-a-chats-run-stops) instead.
+A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. A chat's run with no project follows Research only. A staged run always runs in Auto. A run of a ticket or local task does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. It never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together. A chat's run stops where [its line says](#where-a-chats-run-stops) instead.
 
 A line whose workflow is **Chat** runs as a plain chat with no stages, in a new worktree of its project or in a folder when it has none. It hands back when its turn ends without a question.
 
@@ -114,7 +114,7 @@ Combine starts one more run, titled like "Combine: API part, Web part". On a bra
 
 ## The split lane
 
-A ticket or Board task that splits goes through its workflow's split lane. In a workflow that changes files, like Default, the lane has three stages:
+A ticket or local task that splits goes through its workflow's split lane. In a workflow that changes files, like Default, the lane has three stages:
 
 | Stage   | The agent                                                                                                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -143,7 +143,7 @@ The stages after the lane can go back to Run and Combine. In Default, Review can
 
 A chat with no project starts runs that follow Research only. Each run does that workflow's one read-only stage, Research, for its part. A line can still name a project. A line with neither a project nor a repository in the orchestrator can only follow a workflow that changes no files. Otherwise the card names the line and says it "has no project, so it can only follow a workflow that changes no files."
 
-A ticket or Board task without a repository can split only when every stage of its split lane is read-only.
+A ticket or local task without a repository can split only when every stage of its split lane is read-only.
 
 ## Runs on other instances
 
@@ -216,7 +216,7 @@ Choose **Continue as chat** on staged work, or remove the orchestrator and leave
 
 When you remove an orchestrator that has runs, the dialog asks whether they go too, like **Remove its 2 runs too**. The box starts ticked when every run has finished, and off while any run still works or waits on you, since ticking it stops that work. Ticked, each run is removed as removing it yourself would, here and on its instance, and its files, worktree and branch stay on disk. A run on an instance that doesn't answer stays there, and Visor says so, like "Cake isn't answering, so Note from Cake stays there." An instance on an older version only releases its run. Removing several selected rows at once leaves their runs.
 
-Turning Orchestrator off doesn't change a ticket's or Board task's split that's under way, and a chat's runs don't depend on it. The orchestrator keeps its split lane, waits on its runs and goes on through Combine. A split waiting for Start can still start. The agent can't propose new lines, but it can still message, stop and move the runs it has.
+Turning Orchestrator off doesn't change a ticket's or local task's split that's under way, and a chat's runs don't depend on it. The orchestrator keeps its split lane, waits on its runs and goes on through Combine. A split waiting for Start can still start. The agent can't propose new lines, but it can still message, stop and move the runs it has.
 
 ## Limits
 

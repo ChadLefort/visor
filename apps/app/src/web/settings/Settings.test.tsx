@@ -90,15 +90,15 @@ it('Settings opens its first section, and the nav moves between pages', async ()
 it('search finds a setting by its label, opens its page and focuses it', async () => {
   const settings = await open('/settings');
 
-  await search(settings, 'to-do rem');
+  await search(settings, 'todo rem');
   expect(
     [...document.querySelectorAll('.settings-results a')].map((link) => link.textContent),
-  ).toEqual(['To-do reminders']);
-  expect(settings.element('.settings-results mark').textContent).toBe('To-do rem');
+  ).toEqual(['Todo reminders']);
+  expect(settings.element('.settings-results mark').textContent).toBe('Todo rem');
 
-  await settings.clickText('.settings-results a', 'To-do reminders');
+  await settings.clickText('.settings-results a', 'Todo reminders');
   await waitFor(() =>
-    expect(document.activeElement?.closest('label')?.textContent).toStartWith('To-do reminders'),
+    expect(document.activeElement?.closest('label')?.textContent).toStartWith('Todo reminders'),
   );
   expect(settings.path()).toBe('/settings/notifications?setting=todoNotifications');
   expect(document.activeElement?.getAttribute('role')).toBe('switch');
@@ -241,12 +241,12 @@ it('Workflow says Visor only moves Jira tickets, as Workflow stages lets it', as
   expect(intro.textContent).toContain('In Jira it only moves a ticket');
 });
 
-it('Orchestrator says it splits tickets and Board tasks, and chats start runs without it', async () => {
+it('Orchestrator says it splits tickets and local tasks, and chats start runs without it', async () => {
   const settings = await open('/settings/advanced');
 
   const label = await waitFor(() => settings.byText('.settings-switch-label', 'Orchestrator'));
 
-  expect(label.textContent).toContain('Let tickets and Board tasks split into runs');
+  expect(label.textContent).toContain('Let tickets and local tasks split into runs');
   expect(label.textContent).toContain('Any chat can start runs without it.');
   expect(label.textContent).not.toContain('separate conversations');
 });

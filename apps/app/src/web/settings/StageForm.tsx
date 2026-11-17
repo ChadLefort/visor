@@ -3,7 +3,7 @@ import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow-config';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { type FC, useId, useState } from 'react';
 import {
   FieldError,
   Label,
@@ -235,6 +235,8 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
 const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);
+  // A stage with instructions opens them on Preview; a new or empty one on Write.
+  const [preview] = useState(() => Boolean(form.getFieldValue(name).trim()));
 
   return (
     <div className="stage-form-instructions" data-setting-field>
@@ -248,6 +250,7 @@ const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) =>
             // Typing past the limit shows the workflow's own error under the field, as the
             // textarea did, rather than stopping at it without a word; this only bounds a paste.
             maxLength={STAGE_INSTRUCTIONS_LIMIT * 2}
+            defaultPreview={preview}
           />
         )}
       </form.Field>

@@ -6,30 +6,25 @@ import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
-import { ArrowLeft, Columns3, FolderGit2, MessagesSquare } from 'lucide-react';
+import { ArrowLeft, FolderGit2, MessagesSquare } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
 import { conversation, keyed } from '@/web/data/conversations';
 import { refreshDashboard } from '@/web/data/update-dashboard';
-import { useDashboardView, useSelectedTicket } from '@/web/router/workspace-state';
+import { useSelectedTicket } from '@/web/router/workspace-state';
 
-type FlowMove =
-  | { action: 'move-to-project'; folder: string }
-  | { action: 'add-to-board' }
-  | { action: 'continue-as-chat' };
+type FlowMove = { action: 'move-to-project'; folder: string } | { action: 'continue-as-chat' };
 
 const MOVE_FAILURES: Record<FlowMove['action'], string> = {
   'move-to-project': "Couldn't move it to the project",
-  'add-to-board': "Couldn't add it to the Board",
   'continue-as-chat': "Couldn't continue it as a chat",
 };
 
-// Chat → Project → Board → Development, and Development back to a chat. Each keeps its conversation.
+// Chat → Project, and Development back to a chat. Each keeps its conversation.
 export const useFlowMove = (ticket: Ticket) => {
   const client = useQueryClient();
   const [, select] = useSelectedTicket();
-  const [, setView] = useDashboardView();
 
   return useMutation({
     mutationKey: ['flow-move', ticket.key],
@@ -41,15 +36,13 @@ export const useFlowMove = (ticket: Ticket) => {
         await call(
           conversation['move-to-project'].$post({ ...key, json: { folder: move.folder } }),
         );
-      else if (move.action === 'add-to-board') await call(conversation['add-to-board'].$post(key));
       else await call(conversation['continue-as-chat'].$post(key));
     },
-    onSuccess: async (_result, { action }) => {
+    onSuccess: async () => {
       await refreshDashboard(client, { conversation: ticket.key });
 
-      // The new card waits in the Backlog; a moved conversation reopens where it now lives.
-      if (action === 'add-to-board') setView('board');
-      else select(ticket.key);
+      // A moved conversation reopens where it now lives.
+      select(ticket.key);
     },
     // The menu has closed by now, so the toast says what didn't move.
     onError: (error, { action }) => toast.error(MOVE_FAILURES[action], { error }),
@@ -180,14 +173,6 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
           </Popover>
         </SubmenuTrigger>
       )}
-      <MenuItem
-        id="add-to-board"
-        textValue="Add to board"
-        onAction={() => onMove({ action: 'add-to-board' })}
-      >
-        <Columns3 size={16} aria-hidden="true" />
-        <Text slot="label">Add to board</Text>
-      </MenuItem>
     </>
   );
 };

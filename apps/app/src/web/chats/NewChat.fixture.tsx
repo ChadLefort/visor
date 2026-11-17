@@ -55,7 +55,7 @@ client.setQueryData(DASHBOARD_KEY, {
   ...dashboard,
   tickets: params.has('next') ? [generalTicket, { ...generalTicket, key: 'second-ticket' }] : [],
   projects: [{ name: 'Example project', path: '/tmp/example-project' }],
-  // A to-do a chat can start from, whose title the composer shows.
+  // A todo a chat can start from, whose title the composer shows.
   todos: [{ ...todo, title: 'Plan the release' }],
 });
 

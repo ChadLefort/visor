@@ -28,7 +28,7 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
         <span className="settings-switch-label" data-setting-label>
           <strong>Orchestrator</strong>
           <span>
-            Let tickets and Board tasks split into runs through a split lane in their workflow. Any
+            Let tickets and local tasks split into runs through a split lane in their workflow. Any
             chat can start runs without it.
           </span>
         </span>

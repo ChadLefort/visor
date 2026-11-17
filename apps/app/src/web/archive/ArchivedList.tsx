@@ -43,8 +43,6 @@ type ArchivedListProps = {
   /** How many there are, from the dashboard, which the heading shows before any is read. */
   count: number;
   fold: SectionFold;
-  /** Tickets only, for the Board. */
-  kind?: 'tickets';
   selected: string;
   onSelect: (key: string) => void;
 };
@@ -53,9 +51,9 @@ type ArchivedListProps = {
  * Archived conversations, folded away until opened, then read 50 at a time: Show more after the
  * last row reads the next 50, and goes once there are no more.
  */
-export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, kind, selected, onSelect }) => {
+export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onSelect }) => {
   const { collapsed, listId, onToggle } = fold;
-  const list = useInfiniteQuery({ ...archivedListOptions(kind), enabled: !collapsed && count > 0 });
+  const list = useInfiniteQuery({ ...archivedListOptions(), enabled: !collapsed && count > 0 });
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 
   // The first page failing leaves the section empty, so the toast says so and offers it again.
@@ -97,7 +95,7 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, kind, selecte
       <ConversationList
         id={listId}
         className="ticket-list priority-list"
-        aria-label={kind ? 'Archived tickets' : 'Archived conversations'}
+        aria-label="Archived conversations"
         hidden={collapsed}
         selected={selected}
       >

@@ -33,11 +33,11 @@ const shared = ({
   revision: number;
 }) => value;
 
-// Whether the owner wrote a to-do's words here and what Start did here are this instance's own,
+// Whether the owner wrote a todo's words here and what Start did here are this instance's own,
 // like its revision: never sent, and never taken from a copy.
-const synced = <T extends Todo>({ ownerWrote: _o, started: _s, ...todo }: T) => todo;
+const synced = <T extends Todo>({ ownerWrote: _o, started: _s, asked: _a, ...todo }: T) => todo;
 
-// A to-do started as a workflow says which instance its Board task runs on, this one unless it came
+// A todo started as a workflow says which instance its local task runs on, this one unless it came
 // from another. Here, one that runs on this instance doesn't name it.
 const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
   id: stored.id,
@@ -53,6 +53,7 @@ const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
 const ownHere = (existing: Todo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
   ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
   ...(existing?.started ? { started: existing.started } : {}),
+  ...(existing?.asked ? { asked: existing.asked } : {}),
 });
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({
@@ -169,7 +170,7 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       const { workflowOn, ...rest } = synced(todo);
       const list = await doc(tx);
-      // A to-do deleted here and brought back by a newer copy keeps what Start did for it here.
+      // A todo deleted here and brought back by a newer copy keeps what Start did for it here.
       const kept = existing ?? (list.gone?.[todo.id] && { ...rest, ...list.gone[todo.id] });
 
       if (list.gone) delete list.gone[todo.id];
@@ -228,7 +229,7 @@ const eventKind = (options: LinkedRecordsOptions): Kind<StoredCalendarEvent> => 
 };
 
 /**
- * Where this instance's to-dos and Visor calendar events meet the linked group's: every one, with
+ * Where this instance's todos and Visor calendar events meet the linked group's: every one, with
  * the tombstones of those deleted. A record from another instance becomes this owner's.
  */
 export const createLinkedRecords = (options: LinkedRecordsOptions) => {

@@ -34,7 +34,7 @@ export const worktreePull = (pulls: GithubPull[], project: string, branch: strin
       pull.repository.split('/').at(-1) === repositoryName(project),
   );
 
-// What a link from elsewhere, like a to-do's "Do with an agent" or a deep link, starts the chat with.
+// What a link from elsewhere, like a todo's "Do with an agent" or a deep link, starts the chat with.
 const seeded = (link?: string): NonNullable<ChatLink['links']> & { source?: PlanningSource } => {
   const parsed = parseChatLink(link);
 
@@ -62,7 +62,7 @@ const pullTarget = (url: string | undefined) => {
 };
 
 /**
- * What a new chat starts linked to: where it works, a Jira ticket, a pull request and a to-do or
+ * What a new chat starts linked to: where it works, a Jira ticket, a pull request and a todo or
  * event, one of each, whichever way each was linked. Picking a worktree links the ticket its branch
  * names at once, and its open pull request once GitHub says.
  */
@@ -75,7 +75,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
   // The worktree branch whose pull request is still to be found, until it's found or removed.
   const [awaiting, setAwaiting] = useState<string>();
 
-  // Starting from another ticket, pull request, to-do or event, the chat links that one instead.
+  // Starting from another ticket, pull request, todo or event, the chat links that one instead.
   if (seed !== link) {
     setSeed(link);
     setTicket(seeded(link).linkedTicket);
@@ -109,7 +109,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
     else if (ticket?.fromWorktree) setTicket(undefined);
   };
 
-  // A second of a kind takes the first one's place; a to-do and an event take each other's.
+  // A second of a kind takes the first one's place; a todo and an event take each other's.
   const add = (choice: LinkChoice) => {
     if (choice.kind === 'todo' || choice.kind === 'event')
       setSource({ kind: choice.kind, id: choice.item.id });

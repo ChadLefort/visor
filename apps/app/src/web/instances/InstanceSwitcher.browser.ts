@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
 
-import { dashboard, task } from '@/web/local-tasks/test-fixtures';
+import { dashboard } from '@/web/local-tasks/test-fixtures';
 
 type FixtureState = {
   refreshes: number;
@@ -355,24 +355,6 @@ test('mobile project actions retain confirmation and add failures stay open for 
   await sheetClosed(page);
   expect(state.additions).toBe(2);
   expect(state.removals).toBe(0);
-});
-
-test('mobile board move menus preserve destinations, ordering boundaries and card revision', async ({
-  page,
-  openFixture,
-}) => {
-  await fixture(page, openFixture, 'board');
-  await page.locator('.board-move-menu-button').click();
-  await sheetSettled(page);
-  await expect(page.locator('[role=menuitem][aria-disabled="true"]')).toHaveText([
-    'Move up',
-    'Move down',
-  ]);
-  await menuAction(page, 'Move to Ready');
-  await sheetClosed(page);
-  await expect(output(page)).toHaveText(
-    JSON.stringify({ id: task.id, revision: 0, column: 'Ready', beforeId: null }),
-  );
 });
 
 test('mobile Jira move menus offer only the statuses the workflow reaches, and move the intended issue', async ({

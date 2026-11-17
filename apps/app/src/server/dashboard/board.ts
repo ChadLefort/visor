@@ -5,7 +5,7 @@ import {
   Harness,
   type Tx,
 } from '@earendil-works/pi-durable';
-import { isChat, type Ticket, type TicketState } from '@visor/shared/types';
+import { type Ticket, type TicketState } from '@visor/shared/types';
 import type { WorkflowOf } from '@visor/shared/workflow-config';
 
 import { readArchivedTickets, readArchiveMarks } from '@/server/archive/archive';
@@ -63,16 +63,10 @@ export type DashboardReuse = {
   archived: ConversationReuse<Ticket>;
 };
 
-const tally = (counts: { chats: number; tickets: number }, chat: boolean) => {
-  if (chat) counts.chats++;
-  else counts.tickets++;
-};
-
 /**
  * The board as the dashboard shows it: open tickets and chats, and archived ones only while they
  * run, so a reply that brings one back is seen ending, or while `browsing` says the desktop app has
- * a browser open for one, so its pane and sign-ins stay. The rest are counted, and the keys of every
- * archived one are given for the dashboard's own marks.
+ * a browser open for one, so its pane and sign-ins stay. The rest are counted.
  */
 export const readDashboardBoard = async (
   harness: Harness,
@@ -85,8 +79,7 @@ export const readDashboardBoard = async (
   return harness.commit(async (tx) => {
     // Read once as plain keys; the marks document is large and each look into it costs.
     const marked = new Set(Object.keys(await readArchiveMarks(tx, root.id)));
-    const archived = { chats: 0, tickets: 0 };
-    const archivedKeys = new Set<string>();
+    let archived = 0;
     const shown: Ticket[] = [];
     const read: Record<string, ConversationId> = {};
 
@@ -98,8 +91,7 @@ export const readDashboardBoard = async (
         continue;
       }
 
-      tally(archived, isChat(checked));
-      archivedKeys.add(key);
+      archived++;
 
       if (browsing(String(id))) shown.push(checked);
     }
@@ -115,8 +107,7 @@ export const readDashboardBoard = async (
 
       const id = read[ticket.key];
 
-      tally(archived, isChat(ticket));
-      archivedKeys.add(ticket.key);
+      archived++;
 
       if (id && ticket.status !== 'running') reuse.archived.set(id, ticket);
     }
@@ -129,7 +120,7 @@ export const readDashboardBoard = async (
       ...shown,
     ];
 
-    return { board, items, archived, archivedKeys };
+    return { board, items, archived };
   }, context);
 };
 

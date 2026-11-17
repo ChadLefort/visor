@@ -1,11 +1,15 @@
-import type { Todo, TodoProgress } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
-import { useStartPlan, useStartPress } from './start-hooks';
+import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+
+import { useOpenThere } from './open-there';
+import { useHeldByOther } from './start-hold';
+import { useInstanceNames, useStartPlan, useStartPress } from './start-hooks';
 import type { TodoState } from './todo-state';
 
 type StartButtonProps = {
@@ -15,7 +19,7 @@ type StartButtonProps = {
   /** A press is going, so another does nothing. */
   pending: boolean;
   onPress: () => void;
-  /** The details' Start leads; a row's is quieter. */
+  /** Start leads as the filled primary button, unless it's refused, when it reads as disabled. */
   prominent?: boolean;
 };
 
@@ -36,7 +40,7 @@ export const StartButton: FC<StartButtonProps> = ({
   return (
     <>
       <Button
-        className={`button ${prominent ? 'button-approve' : ''} todo-start`}
+        className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
         aria-disabled={blocked || undefined}
         aria-describedby={refusal ? reason : undefined}
         onPress={() => {
@@ -55,7 +59,7 @@ export const StartButton: FC<StartButtonProps> = ({
   );
 };
 
-type Going = Extract<TodoProgress, { state: 'in-progress' | 'needs-you' }>;
+type Going = Extract<TodoWork, { state: 'in-progress' | 'needs-you' }>;
 
 const progressWords = (progress: Going, conversation: Ticket | undefined) => {
   if (progress.state === 'needs-you') return 'Needs you';
@@ -71,24 +75,42 @@ type ProgressChipProps = {
   onSelect: (key: string) => void;
 };
 
-/** Where the work Start made stands, opening its conversation. */
+/** Where the work Start made stands, opening its conversation, here or on its instance. */
 const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect }) => {
+  const { on } = progress;
+  const name = useInstanceNames();
+  const there = useOpenThere();
   const conversation = conversations.find((item) => item.key === progress.key);
-  const words = progressWords(progress, conversation);
+  const words = progressWords(progress, on ? undefined : conversation);
+  const label = on ? `${words} on ${name(on)}` : words;
 
   return (
-    <Button
-      className="todo-chip"
-      data-tone={progress.state === 'needs-you' ? 'warning' : 'accent'}
-      aria-label={`${words}: open ${conversation?.summary ?? 'its conversation'}`}
-      onPress={() => onSelect(progress.key)}
-    >
-      <StatusIcon
-        status={conversation?.status ?? (progress.state === 'needs-you' ? 'waiting' : 'running')}
-        label={words}
-      />
-      <span>{words}</span>
-    </Button>
+    <>
+      <Button
+        className="todo-chip"
+        data-tone={progress.state === 'needs-you' ? 'warning' : 'accent'}
+        aria-label={`${label}: open ${conversation?.summary ?? 'its conversation'}`}
+        onPress={() => (on ? void there.open(on, progress.key, name(on)) : onSelect(progress.key))}
+      >
+        <StatusIcon
+          status={conversation?.status ?? (progress.state === 'needs-you' ? 'waiting' : 'running')}
+          label={words}
+        />
+        <span>{label}</span>
+      </Button>
+      <InstanceUnanswered name={there.unanswered} />
+    </>
+  );
+};
+
+/** Work on a linked instance that didn't answer: where it stands is unknown, not "not started". */
+const UnknownChip: FC<{ on: string }> = ({ on }) => {
+  const name = useInstanceNames();
+
+  return (
+    <span className="todo-chip">
+      <span>Unknown on {name(on)}</span>
+    </span>
   );
 };
 
@@ -102,7 +124,7 @@ const StartWaiting: FC<{ label: string; prominent?: boolean }> = ({ label, promi
 );
 
 type StartOrWorkProps = {
-  work: TodoProgress | undefined;
+  work: TodoWork | undefined;
   /** What Start would say, for the size of its place while the answer is awaited. */
   label: string;
   conversations: Ticket[];
@@ -113,8 +135,8 @@ type StartOrWorkProps = {
 };
 
 /**
- * Start while a to-do's work hasn't started, or else where that work stands: on a row and in the
- * details alike. A quiet placeholder until the server has said.
+ * Start while a todo's work hasn't started, or else where that work stands: on a row and in the
+ * details alike. A quiet placeholder while the instance it's on hasn't said yet.
  */
 export const StartOrWork: FC<StartOrWorkProps> = ({
   work,
@@ -125,6 +147,8 @@ export const StartOrWork: FC<StartOrWorkProps> = ({
   children,
 }) => {
   if (!work) return <StartWaiting label={label} prominent={prominent} />;
+
+  if (work.state === 'unknown') return <UnknownChip on={work.on} />;
 
   if (work.state === 'in-progress' || work.state === 'needs-you')
     return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
@@ -143,23 +167,32 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   const plan = useStartPlan(todo, state?.finished);
   const start = useStartPress(todo, onSelect);
 
+  // Another press holds every Start, so this one waits as it does before its state is known.
+  const held = useHeldByOther(todo.id);
+
   return (
     <StartOrWork
       work={state?.work}
       label={plan.label}
       conversations={conversations}
       onSelect={onSelect}
+      prominent
     >
-      <StartButton
-        label={plan.label}
-        refusal={plan.refusal}
-        pending={start.pending}
-        onPress={() => start.press()}
-      />
+      {held ? (
+        <StartWaiting label={plan.label} prominent />
+      ) : (
+        <StartButton
+          label={plan.label}
+          refusal={plan.refusal}
+          pending={start.pending}
+          onPress={() => start.press()}
+          prominent
+        />
+      )}
     </StartOrWork>
   );
 };
 
-/** A row's Start, or where its work stands; nothing once the to-do is done. */
+/** A row's Start, or where its work stands; nothing once the todo is done. */
 export const RowStart: FC<RowStartProps> = (props) =>
   props.todo.completedAt ? null : <OpenRowStart {...props} />;

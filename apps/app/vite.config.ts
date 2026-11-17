@@ -101,7 +101,7 @@ const CHUNK_GROUPS = [
   // off without what it depends on, so it imports from the rest and never the other way:
   // no page but those with a date field loads it, and no chunk cycle can run code before
   // it's ready. Every component formats dates, so the formatter stays with the rest.
-  // The date arithmetic goes apart from the fields, as Home's to-dos and other everyday
+  // The date arithmetic goes apart from the fields, as Home's todos and other everyday
   // code use it without a date field on the page.
   {
     name: 'dates',

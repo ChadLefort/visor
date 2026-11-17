@@ -34,7 +34,7 @@ type TodoActionOptions = FeatureContext & {
   now?: () => number;
 };
 
-const OWNER_REQUIRED = 'Sign in to manage to-dos.';
+const OWNER_REQUIRED = 'Sign in to manage todos.';
 
 const timestamp = (options: TodoActionOptions) =>
   new Date(options.now?.() ?? Date.now()).toISOString();
@@ -64,7 +64,7 @@ export const orderedTodos = (
 };
 
 /**
- * The to-dos the dashboard carries: open ones in the owner's order, and ones completed in the last
+ * The todos the dashboard carries: open ones in the owner's order, and ones completed in the last
  * week, with a count of every completed one. Older ones are read a page at a time.
  */
 export const dashboardTodos = (
@@ -93,7 +93,7 @@ const afterCursor = (cursor: string) => {
   return (todo: Done) => latestDone(todo, last) > 0;
 };
 
-/** A page of completed to-dos after the cursor a previous page gave, and the next one's cursor. */
+/** A page of completed todos after the cursor a previous page gave, and the next one's cursor. */
 export const donePage = <T extends Done>(done: readonly T[], { cursor, limit }: TodoDoneQuery) => {
   const sorted = done.toSorted(latestDone);
   const start = cursor ? sorted.findIndex(afterCursor(cursor)) : 0;
@@ -118,7 +118,7 @@ const readList = async (
   return { principal, doc };
 };
 
-// The open to-dos, in the owner's order; completed ones come from `listDoneTodos`.
+// The open todos, in the owner's order; completed ones come from `listDoneTodos`.
 const listTodos = async (
   options: TodoActionOptions,
   owner: OwnerPrincipal | undefined,
@@ -142,7 +142,7 @@ const listDoneTodos = async (
   return { items: page.map(publicTodo), total, ...(next ? { next } : {}) };
 };
 
-// Any of the owner's to-dos by id, open or completed; one left out was deleted.
+// Any of the owner's todos by id, open or completed; one left out was deleted.
 const findTodos = async (
   options: TodoActionOptions,
   ids: readonly string[],
@@ -192,7 +192,7 @@ const createTodo = async (
   }, context);
 };
 
-// Changes one to-do inside a commit that checked who owns it and which revision was seen.
+// Changes one todo inside a commit that checked who owns it and which revision was seen.
 const change = async <T>(
   options: TodoActionOptions,
   id: string,
@@ -246,6 +246,7 @@ const editTodo = (
       ...(todo.workflowOn ? { workflowOn: todo.workflowOn } : {}),
       ...(todo.series ? { series: todo.series } : {}),
       ...(todo.started ? { started: todo.started.map((start) => ({ ...start })) } : {}),
+      ...(todo.asked ? { asked: [...todo.asked] } : {}),
       createdAt: todo.createdAt,
       updatedAt: todo.updatedAt,
     };
@@ -302,7 +303,7 @@ const moveTodo = async (
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const { beforeId } = input;
 
-  if (beforeId === id) throw new WorkflowControlError('invalid-request', 'Choose another to-do.');
+  if (beforeId === id) throw new WorkflowControlError('invalid-request', 'Choose another todo.');
 
   return options.root().commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, options.root().id);
@@ -313,7 +314,7 @@ const moveTodo = async (
       requireTodo(Object.hasOwn(doc.todos, beforeId) ? doc.todos[beforeId] : undefined, principal);
     }
 
-    // Starts from the listed order, so to-dos the stored order lost keep their place.
+    // Starts from the listed order, so todos the stored order lost keep their place.
     const order = orderedTodos(doc, principal)
       .map((todo) => todo.id)
       .filter((item) => item !== id);
@@ -331,8 +332,8 @@ const moveTodo = async (
 };
 
 /**
- * Links a chat to a to-do inside a commit that may change other documents too. With `revision`, it
- * refuses a to-do that changed since, so a second press of Start makes nothing.
+ * Links a chat to a todo inside a commit that may change other documents too. With `revision`, it
+ * refuses a todo that changed since, so a second press of Start makes nothing.
  */
 export const linkTodoConversation = async (
   tx: Tx,
@@ -351,7 +352,7 @@ export const linkTodoConversation = async (
   if (keys.length >= MAX_LINKS) {
     throw new WorkflowControlError(
       'invalid-request',
-      `This to-do already has ${MAX_LINKS} conversation links. Remove a link before adding another.`,
+      `This todo already has ${MAX_LINKS} conversation links. Remove a link before adding another.`,
     );
   }
 

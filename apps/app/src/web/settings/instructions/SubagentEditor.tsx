@@ -25,7 +25,7 @@ const off = (look: SubagentLook | undefined) => Boolean(look && !look.enabled);
 
 type SubagentEditorProps = Pick<
   DefinitionEditorProps<SubagentFile, SubagentLook>,
-  'file' | 'project' | 'draft' | 'onDraft' | 'onMoved'
+  'file' | 'project' | 'draft' | 'onDraft' | 'onMoved' | 'isNew' | 'onSaved'
 >;
 
 /** One subagent definition, with its model and thinking above. */

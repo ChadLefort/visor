@@ -13,7 +13,7 @@ export type TodoGroups<T> = {
   completed: T[];
 };
 
-/** A to-do list's groups, by the owner's day. Within a group, to-dos keep the order given. */
+/** A todo list's groups, by the owner's day. Within a group, todos keep the order given. */
 export const groupTodos = <T extends Groupable>(
   todos: readonly T[],
   timeZone = getLocalTimeZone(),
@@ -48,7 +48,7 @@ export const groupTodos = <T extends Groupable>(
 };
 
 /**
- * The to-do a move goes before in the whole list, from a drop beside a row in one group. A drop
+ * The todo a move goes before in the whole list, from a drop beside a row in one group. A drop
  * after a group's last row lands before whatever follows it in the list, so other groups keep their
  * order.
  */

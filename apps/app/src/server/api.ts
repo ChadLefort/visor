@@ -164,7 +164,7 @@ const signedIn = (context: ApiContext) =>
 
 type Hooks = (c: Context<ApiEnv>) => StreamHooks;
 
-/** Every conversation's routes: tickets, Kanban tasks and chats alike, by their key. */
+/** Every conversation's routes: tickets, local tasks and chats alike, by their key. */
 const conversationRoutes = (app: Application, events: Events) =>
   new Hono<ApiEnv>()
     .route('/', createAssignedRoutes(app.jira))

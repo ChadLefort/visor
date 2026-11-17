@@ -316,7 +316,7 @@ test('Sidebar reorders the rail, edits dividers, and turns a feature off everywh
 
   const listed = (await options.allTextContents()).join('|');
 
-  expect(listed).toContain('To-dos');
+  expect(listed).toContain('Todos');
   expect(listed).not.toContain('Calendar');
 });
 
@@ -342,7 +342,7 @@ test('a Sidebar switch takes its view off the rail before the save answers, with
   await page.evaluate(`router.navigate({ to: '/chat' })`);
   await expect(page.locator('.workspace-views button').first()).toBeAttached();
   expect(await railLabels(page)).not.toContain('Calendar');
-  expect(await railLabels(page)).toContain('To-dos');
+  expect(await railLabels(page)).toContain('Todos');
 
   settings.release();
   await expect.poll(() => settings.snapshot().settings.sidebarOff).toEqual(['calendar']);

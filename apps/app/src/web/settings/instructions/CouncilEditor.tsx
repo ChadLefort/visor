@@ -15,7 +15,7 @@ export const CouncilGlyph: FC = () => (
 
 type CouncilEditorProps = Pick<
   DefinitionEditorProps<CouncilFile, CouncilLook>,
-  'file' | 'project' | 'draft' | 'onDraft' | 'onMoved' | 'defaultPreview'
+  'file' | 'project' | 'draft' | 'onDraft' | 'onMoved' | 'isNew' | 'onSaved'
 >;
 
 const heading = (look: CouncilLook | undefined, file: CouncilFile) => ({

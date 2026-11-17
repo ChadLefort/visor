@@ -92,7 +92,7 @@ const dueTodo = (dueAt: string, id = 'todo-1'): NeedsYouItem => ({
   label: '9:00 AM',
   title: 'Take out the bins',
   action: 'Due',
-  reason: 'To-do due 9:00 AM',
+  reason: 'Todo due 9:00 AM',
   pulls: [],
   target: { kind: 'todo', id },
 });
@@ -124,7 +124,7 @@ describe('Dismiss', () => {
     expect(hides([dismissal], today, Date.parse('2026-11-10T05:00:00.000Z'))).toBe(false);
   });
 
-  test('hides a due to-do until the end of today', () => {
+  test('hides a due todo until the end of today', () => {
     const todo = dueTodo('2026-11-09T14:00:00.000Z');
     const dismissal = stored(todo, 'dismiss');
 
@@ -237,7 +237,7 @@ describe("Don't suggest this", () => {
     );
   });
 
-  test('hides a to-do whenever it comes due', () => {
+  test('hides a todo whenever it comes due', () => {
     const mute = stored(dueTodo('2026-11-09T14:00:00.000Z'), 'mute');
 
     expect(hides([mute], dueTodo('2026-11-16T14:00:00.000Z'))).toBe(true);

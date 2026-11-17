@@ -39,7 +39,7 @@ test('empty linked context adds no empty panel', () => {
 
 // The calendar reads days in the browser's zone, which is the process's here, so both the process
 // and the date library are set to it.
-test('to-do and event links use stable IDs and the calendar’s local date', () => {
+test('todo and event links use stable IDs and the calendar’s local date', () => {
   const zone = process.env.TZ;
 
   process.env.TZ = 'America/New_York';
@@ -48,8 +48,8 @@ test('to-do and event links use stable IDs and the calendar’s local date', () 
   try {
     const html = render({
       todos: [
-        { id: 'todo-open', title: 'Open to-do', completed: false },
-        { id: 'todo-done', title: 'Done to-do', completed: true },
+        { id: 'todo-open', title: 'Open todo', completed: false },
+        { id: 'todo-done', title: 'Done todo', completed: true },
       ],
       events: [
         {

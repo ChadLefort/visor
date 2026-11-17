@@ -180,7 +180,7 @@ test('opened, it stays open through the editor blurring as iOS does, so the mode
   await expectResting(page);
 });
 
-test('opened, the Link row links a to-do after the editor blurs as iOS does', async ({
+test('opened, the Link row links a todo after the editor blurs as iOS does', async ({
   page,
   openFixture,
 }) => {
@@ -189,7 +189,7 @@ test('opened, the Link row links a to-do after the editor blurs as iOS does', as
   await blurAsIos(page);
   await expectOpen(page);
 
-  await page.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' }).tap();
+  await page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }).tap();
   await sheetSettled(page);
   await screenshot(page, 'link-picker-open');
   await page.getByRole('menuitem', { name: /Plan the release/ }).tap();

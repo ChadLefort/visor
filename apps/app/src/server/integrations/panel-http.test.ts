@@ -302,6 +302,8 @@ test('bad input answers with the message for what was wrong', async () => {
     ['reviewers', { action: 'request', login: 'octocat', team: '../x' }, 'Pick a team to review.'],
     ['description', {}, 'Write a description.'],
     ['comments', { body: ' ' }, 'Write up to 65000 characters.'],
+    ['threads/resolve', { thread: 'a b' }, 'Pick a thread.'],
+    ['threads/resolve', {}, 'Pick a thread.'],
   ] as const) {
     const path = `${pull}/${part}`;
 

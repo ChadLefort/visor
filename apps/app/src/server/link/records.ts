@@ -330,7 +330,7 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
 };
 
 /**
- * The group's to-do and calendar sync on this instance: its switches, its rounds with the leader and
+ * The group's todo and calendar sync on this instance: its switches, its rounds with the leader and
  * the reminders it leaves to the leader.
  */
 export const createRecordSync = (state: LinkState, settle: () => Promise<void>) => {
@@ -387,7 +387,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       await setSwitches(choice);
       await round();
     },
-    /** Synced to-dos and events another linked instance offers or gives. */
+    /** Synced todos and events another linked instance offers or gives. */
     receive: (headers: Headers, input: unknown) => receiveRecords(state, refused, headers, input),
     /**
      * Which synced reminders this instance holds back, since only the leader fires them, and

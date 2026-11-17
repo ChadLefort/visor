@@ -416,7 +416,7 @@
     inset: -11px calc(-1 * var(--space-2));
   }
 }
-/* "To-do completed." is for screen readers here: the row leaving shows it, and the card's rows are
+/* "Todo completed." is for screen readers here: the row leaving shows it, and the card's rows are
    counted to fit without it. */
 .home-card .todo-completion-status {
   position: absolute;

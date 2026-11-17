@@ -290,7 +290,7 @@ test('confirms local task deletion and limits chat actions without workflow mode
   await moreFocused(page);
   await clickText(page, 'Chat');
   await openMenu(page);
-  expect(await menuItems(page)).toEqual(['Add to board', 'Archive', 'Rename', 'Remove']);
+  expect(await menuItems(page)).toEqual(['Archive', 'Rename', 'Remove']);
   await expect(page.getByRole('menuitemradio')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await moreFocused(page);

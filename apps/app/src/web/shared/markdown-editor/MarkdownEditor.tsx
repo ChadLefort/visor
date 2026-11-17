@@ -382,10 +382,15 @@ const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, children }) => (
   </div>
 );
 
-const EditorTabs: FC<{ label: string }> = ({ label }) => (
+// While the text is hidden, a pane key lands on Preview rather than the text, where `i` writes.
+const landing = (previewing: boolean) => (previewing ? { [VIM.paneFocus]: true } : {});
+
+const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, previewing }) => (
   <TabList aria-label={`${label} view`} className="markdown-editor-tabs">
     <Tab id="write">Write</Tab>
-    <Tab id="preview">Preview</Tab>
+    <Tab id="preview" {...landing(previewing)}>
+      Preview
+    </Tab>
   </TabList>
 );
 
@@ -423,6 +428,7 @@ const PlainTabs: FC<{ previewing: boolean; onPreview: (previewing: boolean) => v
       aria-pressed={previewing}
       data-selected={previewing || undefined}
       onPress={() => onPreview(true)}
+      {...landing(previewing)}
     >
       Preview
     </Button>
@@ -480,48 +486,85 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   attachments: ReactNode;
   /** Back from Preview to the text. */
   onWrite: () => void;
+  /** Enter, or Vim's `i`, on the tabs or the preview, which goes back to Write and types. */
+  onStartWriting: () => void;
   /** How tall the owner dragged the editors here, when they have. */
   height: number | undefined;
   defaultPreview: boolean;
 };
 
+// Enter, or Vim's `i` with Vim on, on a previewed editor's tabs or the preview itself, so a link, a
+// table or a disclosure in the text keeps its keys.
+const startsWriting = (event: KeyboardEvent, vim: boolean) =>
+  !event.defaultPrevented &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  !event.altKey &&
+  !event.shiftKey &&
+  (event.key === 'Enter' || (vim && event.key === 'i')) &&
+  event.target instanceof Element &&
+  event.target.matches('[role="tab"], .markdown-editor-tab, .markdown-editor-preview');
+
+type PreviewingOptions = Pick<
+  EditorLayoutProps,
+  'defaultPreview' | 'onWrite' | 'onStartWriting'
+> & {
+  vim: boolean;
+};
+
+// Which tab shows, chosen when the editor opens, for this open only; nothing flips it but the
+// owner, by a tab or by a key that starts writing.
+const usePreviewing = ({ defaultPreview, vim, onWrite, onStartWriting }: PreviewingOptions) => {
+  const [previewing, setPreviewing] = useState(defaultPreview);
+
+  const preview = (next: boolean) => {
+    setPreviewing(next);
+
+    if (!next) onWrite();
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!previewing || !startsWriting(event, vim)) return;
+
+    // Kept from React Aria too, whose Enter on the Preview tab would pick it again.
+    event.preventDefault();
+    event.stopPropagation();
+    setPreviewing(false);
+    onStartWriting();
+  };
+
+  // A listener of its own, since React Aria's Tabs doesn't pass a key handler to its element.
+  const keys = (root: HTMLElement | null) => {
+    root?.addEventListener('keydown', onKeyDown);
+
+    return () => root?.removeEventListener('keydown', onKeyDown);
+  };
+
+  return { previewing, preview, keys };
+};
+
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
 const CompactEditorLayout: FC<
-  Pick<EditorLayoutProps, 'onWrite' | 'value' | 'write' | 'attachments'> & {
+  Pick<EditorLayoutProps, 'value' | 'write' | 'attachments'> & {
     bar: EditorBarProps;
     previewing: boolean;
-    setPreviewing: (value: boolean) => void;
+    onPreview: (previewing: boolean) => void;
+    keys: (root: HTMLElement | null) => (() => void) | undefined;
     vimAttributes: { [VIM.editor]?: string; [VIM.pending]?: boolean; [VIM.pane]: string };
     /** The dragged height, where there is one. */
     sized: ReturnType<typeof editorHeightProps>;
   }
-> = ({
-  bar,
-  previewing,
-  setPreviewing,
-  onWrite,
-  value,
-  vimAttributes,
-  sized,
-  write,
-  attachments,
-}) => {
+> = ({ bar, previewing, onPreview, keys, value, vimAttributes, sized, write, attachments }) => {
   return (
     <div
+      ref={keys}
       className="markdown-editor"
       {...vimAttributes}
       {...sized}
       {...{ [VIM.markdownEditor]: true }}
     >
       <EditorBar {...bar}>
-        <PlainTabs
-          previewing={previewing}
-          onPreview={(next) => {
-            setPreviewing(next);
-
-            if (!next) onWrite();
-          }}
-        />
+        <PlainTabs previewing={previewing} onPreview={onPreview} />
       </EditorBar>
       <div
         className="markdown-editor-panel"
@@ -544,6 +587,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   write,
   attachments,
   onWrite,
+  onStartWriting,
   height,
   defaultPreview,
   ...bar
@@ -555,30 +599,35 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     [VIM.pane]: 'off',
   };
 
-  const [previewing, setPreviewing] = useState(defaultPreview);
   const sized = editorHeightProps(height);
+
+  const { previewing, preview, keys } = usePreviewing({
+    defaultPreview,
+    vim: Boolean(bar.mode),
+    onWrite,
+    onStartWriting,
+  });
 
   if (compact)
     return (
       <CompactEditorLayout
-        {...{ bar, previewing, setPreviewing, onWrite, value, vimAttributes, sized, write }}
-        attachments={attachments}
+        {...{ bar, previewing, value, vimAttributes, sized, write, attachments, keys }}
+        onPreview={preview}
       />
     );
 
   return (
     <Tabs
       className="markdown-editor"
-      defaultSelectedKey={defaultPreview ? 'preview' : 'write'}
+      selectedKey={previewing ? 'preview' : 'write'}
       {...vimAttributes}
       {...sized}
-      onSelectionChange={(key) => {
-        if (key === 'write') onWrite();
-      }}
+      onSelectionChange={(key) => preview(key === 'preview')}
+      ref={keys}
       {...{ [VIM.markdownEditor]: true }}
     >
       <EditorBar {...bar}>
-        <EditorTabs label={bar.label} />
+        <EditorTabs label={bar.label} previewing={previewing} />
       </EditorBar>
       <TabPanel
         id="write"
@@ -710,6 +759,11 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
       // A box that takes focus when it appears takes it back from Preview once the text shows again.
       onWrite={() => {
         if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
+      }}
+      onStartWriting={() => {
+        vim.insert();
+
+        if (editor.view.current) focusWhenMounted(editor.view.current);
       }}
     />
   );

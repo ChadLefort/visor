@@ -1,33 +1,28 @@
 import { Link } from '@tanstack/react-router';
 import type { Cron } from '@visor/shared/crons';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
-import { hasAnswered, type Ticket } from '@visor/shared/types';
+import { hasAnswered, type Project, type Ticket } from '@visor/shared/types';
+import { JiraIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
-import {
-  CalendarDays,
-  Check,
-  Clock,
-  Columns3,
-  FolderGit2,
-  Link2,
-  Repeat2,
-  Ticket as TicketIcon,
-} from 'lucide-react';
+import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { nextLabel } from '@/web/crons/next-run';
 import { useDashboardPart } from '@/web/data/dashboard';
 
 import { useTodoActions } from './hooks';
+import { projectTint } from './project-look';
 import { useRemoteBoard } from './remote-board';
 import { RemoteBoardChip } from './RemoteBoard';
 import { dueLabel, repeatLabel } from './todo-dates';
 import { projectName } from './todo-start';
 import type { TodoState } from './todo-state';
+import { TodoProjectIcon } from './TodoProject';
 
-const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
+/** When a todo is due, opening that day in the calendar. */
+export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
 
   if (!due) return null;
@@ -48,7 +43,7 @@ const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   );
 };
 
-/** Offers to check the to-do off once its chats have finished. It never completes on its own. */
+/** Offers to check the todo off once its chats have finished. It never completes on its own. */
 const CheckOff: FC<{ todo: Todo }> = ({ todo }) => {
   const actions = useTodoActions(todo.id);
 
@@ -103,6 +98,20 @@ const ChatChip: FC<ChatChipProps> = ({ conversation, onSelect }) => (
   </Button>
 );
 
+type ProjectChipProps = { path: string; projects: readonly Project[] };
+
+// The project in its own icon and colour, tinted as a coloured project's chats are.
+const ProjectChip: FC<ProjectChipProps> = ({ path, projects }) => {
+  const project = projects.find((item) => item.path === path);
+
+  return (
+    <span className="todo-chip todo-project" {...projectTint(project)}>
+      <TodoProjectIcon project={project} />
+      <span>{projectName(path, projects)}</span>
+    </span>
+  );
+};
+
 /** What Start runs from: the ticket, opening it, and the project. */
 const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
@@ -111,30 +120,26 @@ const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
     <>
       {todo.ticket && (
         <Link to="/jira/$key" params={{ key: todo.ticket }} className="todo-chip todo-ticket">
-          <TicketIcon size={14} aria-hidden="true" />
+          <JiraIcon size={13} />
           <span>{todo.ticket}</span>
         </Link>
       )}
-      {todo.project && (
-        <TodoChip icon={<FolderGit2 size={14} aria-hidden="true" />}>
-          {projectName(todo.project, projects)}
-        </TodoChip>
-      )}
+      {todo.project && <ProjectChip path={todo.project} projects={projects} />}
     </>
   );
 };
 
-/** A Board task Start as workflow made before Start ran it, on the Board here or elsewhere. */
+/** A local task Start made before it ran, here or on another instance. */
 const BoardChip: FC<{ todo: Todo }> = ({ todo }) => {
   const board = useRemoteBoard(todo);
 
   return board ? (
     <RemoteBoardChip board={board} />
   ) : (
-    <Link to="/board" className="todo-chip">
+    <span className="todo-chip">
       <Columns3 size={14} aria-hidden="true" />
-      <span>On the Board</span>
-    </Link>
+      <span>Task ready</span>
+    </span>
   );
 };
 
@@ -153,7 +158,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
   const linked = conversations.filter((item) => keys.has(item.key));
   const series = todoSeries(todo);
 
-  // A repeating to-do's schedules show on the occurrence still open, not on those completed.
+  // A repeating todo's schedules show on the occurrence still open, not on those completed.
   const runs =
     todo.completedAt && todo.repeat
       ? []
@@ -164,7 +169,6 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
 
   return (
     <div className="todo-chips">
-      <DueChip todo={todo} />
       <StartLinks todo={todo} />
       {repeat && <TodoChip icon={<Repeat2 size={14} aria-hidden="true" />}>{repeat}</TodoChip>}
       {linked.map((conversation) => (

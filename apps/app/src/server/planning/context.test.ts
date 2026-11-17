@@ -103,9 +103,9 @@ test('linked planning loads through tool_search before reading the owning conver
     notes: 'Owner release notes',
   });
 
-  await app.todos.createTodo({ title: 'Unlinked to-do', notes: 'Not linked to this conversation' });
+  await app.todos.createTodo({ title: 'Unlinked todo', notes: 'Not linked to this conversation' });
   await app.todos.createTodo(
-    { title: 'Foreign to-do', notes: 'Another owner’s private notes' },
+    { title: 'Foreign todo', notes: 'Another owner’s private notes' },
     OTHER,
   );
 
@@ -146,7 +146,7 @@ test('linked planning loads through tool_search before reading the owning conver
   expect(await app.crons.listCrons()).toEqual([]);
 });
 
-test('conversation context follows owned to-do and event links without starting work', async () => {
+test('conversation context follows owned todo and event links without starting work', async () => {
   const { app, planning } = await fixture();
 
   expect(
@@ -196,7 +196,7 @@ test('conversation context follows owned to-do and event links without starting 
   ).toEqual([]);
 });
 
-test('a chat started from a to-do or event links as it is admitted, without starting a workflow', async () => {
+test('a chat started from a todo or event links as it is admitted, without starting a workflow', async () => {
   const { app } = await fixture();
 
   const todo = await app.todos.createTodo({
@@ -250,7 +250,7 @@ test('a chat started from a to-do or event links as it is admitted, without star
     expect(linked.events.map((item) => item.id)).toEqual([event.id]);
 
     if (source.kind === 'todo') {
-      // The to-do's link is the only record, so removing it there unlinks the chat.
+      // The todo's link is the only record, so removing it there unlinks the chat.
       const current = (await app.todos.listTodos(FIXTURE_OWNER)).find(
         (item) => item.id === todo.id,
       );
@@ -279,21 +279,21 @@ test('a chat started from a to-do or event links as it is admitted, without star
       mode: 'folder',
       planningSource: { kind: 'todo', id: todo.id },
     }),
-  ).rejects.toThrow('To-do not found.');
+  ).rejects.toThrow('Todo not found.');
   expect((await app.dashboard()).chats).toHaveLength(2);
 });
 
-test('event-linked to-do context stays current and excludes foreign to-dos and events', async () => {
+test('event-linked todo context stays current and excludes foreign todos and events', async () => {
   const { app, planning } = await fixture();
   const chat = await app.chats.createChat({ content: 'Review the event.', mode: 'folder' });
 
   const todo = await app.todos.createTodo({
-    title: 'Owned to-do',
+    title: 'Owned todo',
     notes: 'Initial notes',
   });
 
   const foreign = await app.todos.createTodo(
-    { title: 'Private to-do', notes: 'Private notes' },
+    { title: 'Private todo', notes: 'Private notes' },
     OTHER,
   );
 
@@ -370,12 +370,12 @@ test('linked cron runs resolve current context and skip completed or removed sou
   await app.crons.runCron(cron.id);
   expect((await app.crons.listCrons()).find((item) => item.id === cron.id)?.runs[0]).toMatchObject({
     status: 'skipped',
-    error: 'A linked to-do was completed, removed, or is unavailable.',
+    error: 'A linked todo was completed, removed, or is unavailable.',
   });
   expect((await app.dashboard()).chats).toHaveLength(1);
 });
 
-test('schedules and links follow a repeating to-do to its open occurrence, its first one gone', async () => {
+test('schedules and links follow a repeating todo to its open occurrence, its first one gone', async () => {
   const { app } = await fixture();
 
   const first = await app.todos.createTodo({
@@ -425,7 +425,7 @@ test('schedules and links follow a repeating to-do to its open occurrence, its f
   expect(linked.events.map((item) => item.id)).toEqual([event.id]);
 });
 
-test('a chat linked to a repeating to-do sees only its open occurrence, however many are done', async () => {
+test('a chat linked to a repeating todo sees only its open occurrence, however many are done', async () => {
   const { app, planning } = await fixture();
   const chat = await app.chats.createChat({ content: 'Keep me on track.', mode: 'folder' });
 

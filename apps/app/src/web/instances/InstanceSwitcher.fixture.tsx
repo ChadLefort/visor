@@ -56,7 +56,7 @@ window.visorDesktop = fakeDesktopBridge({
   },
 });
 
-const EXAMPLES = ['projects', 'board', 'jira', 'folders', 'deploy', 'artifact', 'artifact-page'];
+const EXAMPLES = ['projects', 'jira', 'folders', 'deploy', 'artifact', 'artifact-page'];
 
 const Fixture = () => {
   if (EXAMPLES.includes(mode)) return <NavigationMenuExamples mode={mode} />;

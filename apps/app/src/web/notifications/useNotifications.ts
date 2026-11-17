@@ -198,7 +198,7 @@ export const useClearNotices = () => {
 
 type ReminderQueue = ReturnType<typeof createReminderQueue>;
 
-// Events about to start and to-dos that came due, as the owner's switches allow, less what this
+// Events about to start and todos that came due, as the owner's switches allow, less what this
 // instance leaves to the linked leader.
 const reminderNotices = (dashboard: Dashboard, now: number, queue: ReminderQueue): SystemNotice[] =>
   queue(calendarNeedsInput(dashboard, now), dashboard.reminderNotices).map((need) => ({

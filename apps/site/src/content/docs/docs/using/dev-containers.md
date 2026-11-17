@@ -7,7 +7,7 @@ A worktree can run on your computer, the default, or in a dev container. Dev con
 
 ## Choose Host or Dev container
 
-Start offers **Host / Dev container** for each Jira ticket or Board task. Chats offer the same choice in their details until a worktree is prepared. Agents can't choose it for you.
+Start offers **Host / Dev container** for each Jira ticket. Chats offer the same choice in their details until a worktree is prepared. Agents can't choose it for you.
 
 Once the worktree is prepared, its choice is fixed and shows read-only in details. If preparing fails, Visor doesn't claim a worktree, so you can change the choice before trying again.
 

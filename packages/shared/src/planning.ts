@@ -10,7 +10,7 @@ export const PlanningSourceSchema = z.discriminatedUnion('kind', [
 
 export type PlanningSource = z.infer<typeof PlanningSourceSchema>;
 
-/** A to-do as a conversation's linked context lists it. */
+/** A todo as a conversation's linked context lists it. */
 export const PlanningTodoSchema = z.object({
   id: z.string().check(z.regex(TODO_ID)),
   title: z.string().check(z.maxLength(300)),

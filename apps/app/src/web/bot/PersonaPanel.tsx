@@ -11,9 +11,13 @@ import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEdi
 import { EditorSkeleton } from './EditorSkeleton';
 import { useMemory, useSaveMemory } from './memory-hooks';
 
-type PersonaEditorProps = { saved: MemorySettings; save: ReturnType<typeof useSaveMemory> };
+type PersonaEditorProps = {
+  saved: MemorySettings;
+  save: ReturnType<typeof useSaveMemory>;
+  defaultPreview: boolean;
+};
 
-const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save }) => {
+const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) => {
   const [soul, setSoul] = useState(saved.soul);
   const dirty = soul !== saved.soul;
 
@@ -26,6 +30,7 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save }) => {
         isDisabled={save.isPending}
         maxLength={saved.limits.soul}
         placeholder="How Visor talks, what it cares about, and how it treats you."
+        defaultPreview={defaultPreview}
       />
       <footer className="bot-card-footer">
         <span className="bot-count">
@@ -61,6 +66,11 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save }) => {
 export const PersonaPanel: FC = () => {
   const memory = useMemory();
   const save = useSaveMemory();
+  // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
+  // editor starts over on Write, so it stays where the owner was typing.
+  const [opened, setOpened] = useState<string>();
+
+  if (memory.data && opened === undefined) setOpened(memory.data.soul);
 
   return (
     <section className="bot-panel" aria-labelledby="persona-title">
@@ -94,7 +104,12 @@ export const PersonaPanel: FC = () => {
       )}
       {memory.data && (
         // Visor can rewrite the files, so a change on disk starts the editor over.
-        <PersonaEditor key={memory.data.soul} saved={memory.data} save={save} />
+        <PersonaEditor
+          key={memory.data.soul}
+          saved={memory.data}
+          save={save}
+          defaultPreview={save.isIdle && memory.data.soul === opened && Boolean(opened.trim())}
+        />
       )}
     </section>
   );

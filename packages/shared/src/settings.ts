@@ -230,7 +230,7 @@ export const SETTINGS = {
   eventReminder: { schema: z.optional(ReminderSchema), restart: 'live' },
   /** False stops notifications for calendar events on every device; Needs you still lists them. */
   eventNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** False stops notifications for due to-dos on every device; Needs you still lists them. */
+  /** False stops notifications for due todos on every device; Needs you still lists them. */
   todoNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Calendars kept out of Calendar, Needs you and reminders, by key, like `google:team@…`. */
   hiddenCalendars: {

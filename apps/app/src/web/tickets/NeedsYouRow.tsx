@@ -41,7 +41,7 @@ const CalendarTooltip: FC<CalendarTooltipProps> = ({ row, open, text }) => (
 
 /**
  * A Jira handoff or review request, which opens the issue or pull request to act on, or an event
- * starting soon or a due to-do, which opens it in Calendar or To-dos.
+ * starting soon or a due todo, which opens it in Calendar or Todos.
  */
 export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss }) => {
   const current = useLocation({

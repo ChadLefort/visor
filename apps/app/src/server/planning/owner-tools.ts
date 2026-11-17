@@ -23,7 +23,7 @@ import { createTodoActions, type TodoActions } from '@/server/todos/actions';
 import { textOutput } from '@/server/tools/text-output';
 import { ItemDoc } from '@/server/workflow/documents';
 
-const WHAT = 'To-do and calendar tools';
+const WHAT = 'Todo and calendar tools';
 
 type CalendarTime = CalendarEventInput['time'];
 
@@ -32,17 +32,17 @@ const requireOwnChat = async (api: ToolExecutionApi, context: Context) => {
   await requirePersonal(api, api.conversationId, WHAT, context);
 
   if (await sandboxedConversation(api, context))
-    throw new Error("A sandboxed chat can't reach the owner's to-dos or calendar.");
+    throw new Error("A sandboxed chat can't reach the owner's todos or calendar.");
 };
 
-/** The owner's to-dos and calendar, which the app, the frame and Today all show. */
+/** The owner's todos and calendar, which the app, the frame and Today all show. */
 export type OwnerPlanning = {
   todos: Pick<TodoActions, 'listTodos' | 'createTodo' | 'completeTodo'>;
   events: Pick<CalendarActions, 'createCalendarEvent'>;
   calendars: Pick<CalendarSourcesReader, 'read'>;
 };
 
-/** The same to-dos, owner's calendar and calendar sources the app's pages use. */
+/** The same todos, owner's calendar and calendar sources the app's pages use. */
 export const ownerPlanning = (
   late: FeatureContext,
   { owner, now }: { owner?: OwnerPrincipal; now?: () => number },
@@ -127,7 +127,7 @@ const listTodosTool = (planning: OwnerPlanning) =>
   defineTool({
     ...toolRegistration('todo_list'),
     description:
-      "List the owner's to-dos in their order, with ids, due times and the first line of their notes. Done ones say so.",
+      "List the owner's todos in their order, with ids, due times and the first line of their notes. Done ones say so.",
     parameters: obj({}),
     replay: 'safe',
     execute: async (_args, api, context) => {
@@ -135,7 +135,7 @@ const listTodosTool = (planning: OwnerPlanning) =>
 
       const todos = await planning.todos.listTodos(undefined, context);
 
-      return textOutput(todos.length ? todos.map(todoLine).join('\n') : 'There are no to-dos.');
+      return textOutput(todos.length ? todos.map(todoLine).join('\n') : 'There are no todos.');
     },
   });
 
@@ -143,7 +143,7 @@ const addTodoTool = (planning: OwnerPlanning) =>
   defineTool({
     ...toolRegistration('todo_add'),
     description:
-      "Add a to-do to the owner's list, which the app and the frame show. Give dueAt and timeZone together when it has a time; leave both out when it doesn't. Say what you added.",
+      "Add a todo to the owner's list, which the app and the frame show. Give dueAt and timeZone together when it has a time; leave both out when it doesn't. Say what you added.",
     parameters: schema(AddTodoSchema),
     execute: async ({ notes, ...fields }, api, context) => {
       await requireOwnChat(api, context);
@@ -161,7 +161,7 @@ const addTodoTool = (planning: OwnerPlanning) =>
 const completeTodoTool = (planning: OwnerPlanning) =>
   defineTool({
     ...toolRegistration('todo_complete'),
-    description: "Mark one of the owner's to-dos done, by the id todo_list gives. Say which one.",
+    description: "Mark one of the owner's todos done, by the id todo_list gives. Say which one.",
     parameters: schema(CompleteSchema),
     execute: async ({ id }, api, context) => {
       await requireOwnChat(api, context);
@@ -170,7 +170,7 @@ const completeTodoTool = (planning: OwnerPlanning) =>
         (each) => each.id === id,
       );
 
-      if (!todo) throw new Error(`There's no to-do ${id}. List them with todo_list.`);
+      if (!todo) throw new Error(`There's no todo ${id}. List them with todo_list.`);
 
       const done = await planning.todos.completeTodo(
         id,
@@ -218,7 +218,7 @@ const addEventTool = (planning: OwnerPlanning) =>
     },
   });
 
-/** The owner's to-dos and calendar for their own chats, the day's voice chat among them. */
+/** The owner's todos and calendar for their own chats, the day's voice chat among them. */
 export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
   defineExtension({
     name: 'durable.owner-planning',
@@ -228,7 +228,7 @@ export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
         const item = (await input.read.snapshot(ItemDoc, input.conversationId, context))?.item;
         const loaded = item?.origin === 'voice' ? '' : ', loaded with tool_search';
 
-        return `You keep the owner's to-dos and calendar with todo_list, todo_add, todo_complete, calendar_list and calendar_add${loaded}.`;
+        return `You keep the owner's todos and calendar with todo_list, todo_add, todo_complete, calendar_list and calendar_add${loaded}.`;
       }),
     ],
     tools: [

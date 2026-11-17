@@ -156,7 +156,7 @@ describe("the frame's Today", () => {
 
   const todoId = (n: number) => `todo-11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
 
-  test('lists every open to-do: overdue oldest first, today, upcoming, then undated', () => {
+  test('lists every open todo: overdue oldest first, today, upcoming, then undated', () => {
     const today = buildToday(
       dashboard({
         todos: [
@@ -194,7 +194,7 @@ describe("the frame's Today", () => {
     expect(z.safeParse(FrameTodaySchema, today).success).toBe(true);
   });
 
-  test("a to-do's day is the owner's, not UTC's", () => {
+  test("a todo's day is the owner's, not UTC's", () => {
     // 3 AM on the 12th in UTC is still the evening of the 11th in New York.
     const late = todo({ id: todoId(1), dueAt: '2026-11-12T03:00:00Z' });
     const tomorrow = todo({ id: todoId(2), dueAt: '2026-11-12T15:00:00Z' });
@@ -226,7 +226,7 @@ describe("the frame's Today", () => {
     expect(listed[0]?.due).toBe('2026-11-02');
   });
 
-  test('to-dos turned off in the sidebar leave the frame too', () => {
+  test('todos turned off in the sidebar leave the frame too', () => {
     const today = buildToday(
       dashboard({ todos: [todo({ dueAt: '2026-11-10T09:00:00Z' })], sidebar: { off: ['todos'] } }),
       undefined,
@@ -346,7 +346,7 @@ describe("the frame's Today", () => {
     });
   });
 
-  test('gives each to-do its notes, clipped, and whether it repeats', () => {
+  test('gives each todo its notes, clipped, and whether it repeats', () => {
     const today = buildToday(
       dashboard({
         todos: [
@@ -480,7 +480,7 @@ describe("the frame's Today", () => {
     expect(linkedChatOf(today.working[0]?.chat ?? '', [other])).toBeUndefined();
   });
 
-  test("gives a to-do its links: chats by title, the frame's own when it may show them, then sites", () => {
+  test("gives a todo its links: chats by title, the frame's own when it may show them, then sites", () => {
     const board = dashboard({
       tickets: [ticket()],
       chats: [
@@ -593,7 +593,7 @@ describe("the frame's Today", () => {
 });
 
 describe("the frame's Needs you", () => {
-  test('orders due to-dos, then agents longest waiting, with the actions each allows', () => {
+  test('orders due todos, then agents longest waiting, with the actions each allows', () => {
     const board = dashboard({
       tickets: [
         ticket({
@@ -658,7 +658,7 @@ describe("the frame's Needs you", () => {
     const board = dashboard({ todos: [todo({ dueAt: '2026-11-11T11:00:00Z' })] });
     const [need] = frameNeeds(board, CLOCK, noAnswers);
 
-    if (need?.source.kind !== 'item') throw new Error('Expected a to-do need.');
+    if (need?.source.kind !== 'item') throw new Error('Expected a todo need.');
 
     const dismissed = dashboard({
       ...board,

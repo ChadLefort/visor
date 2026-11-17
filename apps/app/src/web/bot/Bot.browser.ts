@@ -91,25 +91,51 @@ const CONNECTORS: Record<string, unknown> = {
   '/api/vault': { secretSet: false, passwordSet: false },
 };
 
-type BotOptions = { crons?: Cron[]; missing?: string[] };
+type BotOptions = { crons?: Cron[]; missing?: string[]; soul?: string; instructions?: string };
 
-/** Bot's reads, every one answered only once `held` settles. */
-const botBackend = (held: Promise<void>, { crons = CRONS, missing = [] }: BotOptions = {}) => {
+// What a save answers: the persona with the new text, or the heartbeat at its next revision.
+const saved = (path: string, body: Record<string, unknown>, answers: Record<string, unknown>) => {
+  if (path === '/api/memory') return { ...MEMORY, ...body };
+
+  const { settings, revision } = answers[path] as HeartbeatView;
+
+  return { ...HEARTBEAT, settings: { ...settings, ...body }, revision: revision + 1 };
+};
+
+/** Bot's reads, every one answered only once `held` settles, and the persona's and heartbeat's saves. */
+const botBackend = (
+  held: Promise<void>,
+  { crons = CRONS, missing = [], soul = MEMORY.soul, instructions }: BotOptions = {},
+) => {
   const answers: Record<string, unknown> = {
     '/api/dashboard': {
       ...dashboard,
       crons,
       homeAssistant: { connected: true },
     } satisfies Dashboard,
-    '/api/memory': MEMORY,
-    '/api/heartbeat': HEARTBEAT,
+    '/api/memory': { ...MEMORY, soul },
+    '/api/heartbeat': {
+      ...HEARTBEAT,
+      settings: {
+        ...HEARTBEAT.settings,
+        instructions: instructions ?? HEARTBEAT.settings.instructions,
+      },
+    },
     '/api/speech': speech(missing),
     '/api/models/available': { models: [] },
     ...CONNECTORS,
   };
 
   return async (request: Request) => {
-    const answer = answers[new URL(request.url).pathname];
+    const path = new URL(request.url).pathname;
+
+    if (request.method === 'POST' && (path === '/api/memory' || path === '/api/heartbeat')) {
+      answers[path] = saved(path, await request.json(), answers);
+
+      return Response.json(answers[path]);
+    }
+
+    const answer = answers[path];
 
     if (answer === undefined || request.method !== 'GET') return undefined;
 
@@ -216,6 +242,49 @@ for (const width of [1280, 390])
         release();
       }
     });
+
+for (const [tab, route, text, save] of [
+  ['Persona', '/bot/persona', 'Never pads an answer.', 'Save persona'],
+  ['Heartbeat', '/bot/heartbeat', 'Stay quiet otherwise.', 'Save'],
+] as const)
+  test(`${tab} opens its saved text on Preview, Enter goes to Write, and a save stays there`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await open(page, openFixture, { route, width: 1280 });
+
+    release();
+    await settled(page);
+
+    const preview = page.getByRole('tab', { name: 'Preview' });
+
+    await expect(preview).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.markdown-editor-preview')).toContainText(text);
+
+    await preview.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.markdown-editor .cm-content')).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+
+    // A save starts the editor over, on Write where the owner was typing.
+    await page.keyboard.type('More. ');
+    await page.getByRole('button', { name: save, exact: true }).click();
+    await expect(page.getByRole('button', { name: save, exact: true })).toBeDisabled();
+    await expect(page.locator('.markdown-editor-preview')).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+for (const [tab, route, options] of [
+  ['Persona', '/bot/persona', { soul: '' }],
+  ['Heartbeat', '/bot/heartbeat', { instructions: '' }],
+] as const)
+  test(`${tab} with nothing written yet opens on Write`, async ({ page, openFixture }) => {
+    const release = await open(page, openFixture, { route, width: 1280, options });
+
+    release();
+    await settled(page);
+    await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+  });
 
 test('missing speech set-up comes in below the voice cards, so nothing above it moves', async ({
   page,

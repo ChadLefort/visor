@@ -40,7 +40,7 @@ export const CARD_LABELS: Record<FrameCardKind, string> = {
   needs: 'Needs you',
   events: 'Events',
   working: 'Working',
-  todos: 'To-dos',
+  todos: 'Todos',
   clock: 'Clock',
   'weather-now': 'Weather now',
   'weather-hourly': 'Hourly forecast',

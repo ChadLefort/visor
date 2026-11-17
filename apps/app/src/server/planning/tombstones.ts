@@ -3,7 +3,7 @@ import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-dura
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 
 /**
- * When each deleted to-do and event went, by id, so a linked instance's older copy can't bring one
+ * When each deleted todo and event went, by id, so a linked instance's older copy can't bring one
  * back. Kept whether or not the group syncs, since a switch turned on later still needs them.
  */
 export const TombstonesDoc = defineDoc<{
@@ -17,7 +17,7 @@ export const TombstonesDoc = defineDoc<{
 });
 
 /**
- * When a change to a to-do or event happens, for sync: now, or just after the version it replaces
+ * When a change to a todo or event happens, for sync: now, or just after the version it replaces
  * when that's stamped later, as one from a linked instance whose clock runs fast can be. Newest
  * wins, so a change stamped earlier than what it replaced would be undone by the next trade.
  */

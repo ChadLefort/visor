@@ -25,7 +25,7 @@ const STOP = [
 /** Where focus can be for j and k to step through the pane's rows. */
 export const ROW_TARGET = `${STOP}, ${VIM_SELECTOR.list}`;
 
-// Dialogs and menus keep their keys, the Board's lanes step their own way, and views that scroll
+// Dialogs and menus keep their keys, a board's lanes step their own way, and views that scroll
 // themselves or own all their keys aren't rows.
 const APART = `${KEY_OVERLAY}, ${VIM_SELECTOR.columns}, ${VIM_SELECTOR.scroll}, ${VIM_SELECTOR.scope}`;
 

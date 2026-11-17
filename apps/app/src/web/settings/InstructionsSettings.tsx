@@ -193,7 +193,7 @@ const Files: FC<FilesProps> = ({
 }) => {
   const navigate = useNavigate();
   const [adding, setAdding] = useState<'subagent' | 'council'>();
-  // A council just made opens on its text, to write; one already there opens on its preview.
+  // The definition New just made, which opens on Write rather than Preview until it's saved.
   const [created, setCreated] = useState<string>();
   const opened = useOpened(project, { instructions, subagents, councils });
   const key = draftKey(project?.path, opened.id);
@@ -225,6 +225,8 @@ const Files: FC<FilesProps> = ({
           key={key}
           {...edits}
           file={opened.subagent}
+          isNew={created === opened.id}
+          onSaved={() => setCreated(undefined)}
           onMoved={(next) => open(next && subagentFileId(next))}
         />
       )}
@@ -233,7 +235,8 @@ const Files: FC<FilesProps> = ({
           key={key}
           {...edits}
           file={opened.council}
-          defaultPreview={created !== opened.id}
+          isNew={created === opened.id}
+          onSaved={() => setCreated(undefined)}
           onMoved={(next) => open(next && councilFileId(next))}
         />
       )}
@@ -280,10 +283,11 @@ export const InstructionsSettings: FC<SectionProps> = ({
         'instructions:files': instructions.data.length,
         'instructions:subagents': subagents.data.files.length,
         'instructions:councils': councils.data.files.length,
+        // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
-          instructions.data.map((file) => [
-            `instructions:${file.name}:missing`,
-            Number(file.state === 'missing'),
+          instructions.data.flatMap((file) => [
+            [`instructions:${file.name}:missing`, Number(file.state === 'missing')],
+            [`instructions:${file.name}:empty`, Number(!file.text.trim())],
           ]),
         ),
       },

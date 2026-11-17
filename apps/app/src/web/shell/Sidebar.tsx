@@ -1,8 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { carriesItem } from '@visor/shared/web-shell';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
-import { LazyTaskEditor } from '@/web/local-tasks/LazyTaskEditor';
 import { useDashboardView } from '@/web/router/workspace-state';
 
 import { SidebarWorkList } from './SidebarLists';
@@ -14,21 +13,13 @@ type SidebarProps = {
   dashboard?: Dashboard;
   selected: string;
   onSelect: (key: string) => void;
-  onTaskCreated?: () => void;
   onNavigate?: () => void;
 };
 
-export const Sidebar = ({
-  dashboard,
-  selected,
-  onSelect,
-  onTaskCreated,
-  onNavigate,
-}: SidebarProps) => {
+export const Sidebar = ({ dashboard, selected, onSelect, onNavigate }: SidebarProps) => {
   const contentId = useId();
-  const [view, setView] = useDashboardView();
+  const [view] = useDashboardView();
   const layout = useSidebarLayout();
-  const [creating, setCreating] = useState(false);
   const compact = dashboard?.appearance?.sidebarDensity !== 'comfortable';
   const conversation = carriesItem(view);
 
@@ -47,17 +38,7 @@ export const Sidebar = ({
         selected={conversation ? selected : ''}
         onSelect={onSelect}
         onNavigate={onNavigate}
-        onCreate={() => setCreating(true)}
       />
-      {creating && (
-        <LazyTaskEditor
-          onClose={() => setCreating(false)}
-          onSaved={() => {
-            setView('board');
-            onTaskCreated?.();
-          }}
-        />
-      )}
     </aside>
   );
 };

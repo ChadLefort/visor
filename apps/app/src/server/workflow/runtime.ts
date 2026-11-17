@@ -73,7 +73,7 @@ export const createWorkflow = ({
   /** Puts up the card of the council a stage names as work reaches it. */
   stageCouncil: StageCouncil;
 }) => {
-  // General chats live beside the database, away from every repository. Board tasks without a
+  // General chats live beside the database, away from every repository. Local tasks without a
   // project research there too.
   const chatFolder = profilePaths(config.database).chats;
 

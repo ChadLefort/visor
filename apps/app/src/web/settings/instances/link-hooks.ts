@@ -92,12 +92,12 @@ const SyncChangeSchema = z.strictObject({ key: z.enum(['todos', 'calendar']), on
 type SyncChange = z.infer<typeof SyncChangeSchema>;
 
 const SYNC_NAMES: Record<SyncChange['key'], string> = {
-  todos: 'to-do sync',
+  todos: 'todo sync',
   calendar: 'calendar sync',
 };
 
 /**
- * The group's to-do and calendar sync as they show, with a switch flipped a moment ago laid over
+ * The group's todo and calendar sync as they show, with a switch flipped a moment ago laid over
  * what the group last said, and `set` to flip one, which flips back with a toast if refused.
  */
 export const useLinkSync = (reported: LinkSync) => {

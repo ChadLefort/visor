@@ -38,7 +38,7 @@ const addTodos = async ({ request }: CountedApplication, count: number, done: bo
   }
 };
 
-it('checks a to-do off without reading a conversation or starting a program', async () => {
+it('checks a todo off without reading a conversation or starting a program', async () => {
   const counted = await open();
   const created = await counted.request('POST', '/api/todos', { title: 'Buy candles', notes: '' });
   const todo: Todo = JSON.parse(created.text);
@@ -52,8 +52,8 @@ it('checks a to-do off without reading a conversation or starting a program', as
   expect(work.spawned).toEqual([]);
 });
 
-// The dashboard carries open to-dos and ones completed in the last week; older ones are counted.
-it('carries no more in the dashboard for more done to-dos than their count', async () => {
+// The dashboard carries open todos and ones completed in the last week; older ones are counted.
+it('carries no more in the dashboard for more done todos than their count', async () => {
   const counted = await open();
 
   await addTodos(counted, 2, false);
@@ -68,12 +68,12 @@ it('carries no more in the dashboard for more done to-dos than their count', asy
 
   const many = await counted.request('GET', '/api/dashboard');
 
-  // A count of done to-dos may grow by a digit; a to-do is a few hundred bytes.
+  // A count of done todos may grow by a digit; a todo is a few hundred bytes.
   expect(many.bytes - few.bytes).toBeLessThan(100);
 });
 
 // Only Start starts work: the rest reads no conversation and spawns nothing, links and all.
-it('edits, links, moves and dates a to-do with a ticket and project without any work', async () => {
+it('edits, links, moves and dates a todo with a ticket and project without any work', async () => {
   const counted = await open();
   const fields = { title: 'Fix the login', notes: '', ticket: 'PROJ-7', project: '/work/app' };
   const created = await counted.request('POST', '/api/todos', fields);

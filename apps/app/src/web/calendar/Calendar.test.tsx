@@ -256,8 +256,8 @@ it('new event groups its fields, reuses searchable chat linking, and closes once
   ).toEqual(['Event details', 'Linked to this event']);
   await page.fill('input[name="title"]', 'Created review');
   await page.link();
-  await waitFor(() => one('input[placeholder="Search to-dos and chats"]'));
-  await page.fill('input[placeholder="Search to-dos and chats"]', 'Project notes');
+  await waitFor(() => one('input[placeholder="Search todos and chats"]'));
+  await page.fill('input[placeholder="Search todos and chats"]', 'Project notes');
   await page.choose('Project notes');
   await page.user.click(
     await screen.findByRole('button', { name: 'Remove link to Project notes' }),
@@ -311,7 +311,7 @@ it('the event dialog links and removes chats in its draft and saves them togethe
   expect(page.chats).toEqual([]);
 });
 
-it('the link picker offers a repeating to-do once, as its open occurrence, marked once any of it is linked', async () => {
+it('the link picker offers a repeating todo once, as its open occurrence, marked once any of it is linked', async () => {
   const page = await openCalendar();
   const id = (letter: string) => `todo-${letter.repeat(8)}-1234-4234-8234-123456789abc`;
   const done = { title: 'Take the vitamins', completedAt: '2030-04-14T09:00:00.000Z' };
@@ -343,7 +343,7 @@ it('the link picker offers a repeating to-do once, as its open occurrence, marke
   expect(await offered()).toEqual([expect.stringContaining('Linked')]);
 });
 
-it('a due to-do opens its own dialog on the calendar', async () => {
+it('a due todo opens its own dialog on the calendar', async () => {
   const page = await openCalendar({ view: 'agenda' });
 
   await waitText('Summarize supplied notes');
@@ -379,7 +379,7 @@ it('Home Assistant events show in the month with their own kind and open read-on
     agenda: one('.calendar-agenda-item[data-kind="home"]').textContent,
   }).toEqual({
     days: ['16 Dentist', '17 Lake trip', '18 Lake trip'],
-    legend: ['Event', 'Due to-do', 'Wakes', 'Agent run'],
+    legend: ['Event', 'Due todo', 'Wakes', 'Agent run'],
     kind: calendarLook(HOME_CALENDAR, (color) => color).color,
     tip: '2:00 PM · Dentist · Family',
     notice: true,

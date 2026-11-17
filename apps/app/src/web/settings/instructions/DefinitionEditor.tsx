@@ -72,6 +72,28 @@ const Standing = ({ file, off }: { file: DefinitionFile; off: boolean }) => (
   </>
 );
 
+type CheckNoteProps = {
+  error: string | undefined;
+  checking: boolean;
+  /** What a mistake stops, after the mistake. */
+  broken: string;
+  /** What it says once Visor has read it. */
+  readable: string;
+};
+
+// Under the text: its mistake, or that Visor can read it, once the check has caught up.
+const CheckNote = ({ error, checking, broken, readable }: CheckNoteProps) =>
+  error ? (
+    <ErrorNotice>
+      {error} {broken}
+    </ErrorNotice>
+  ) : (
+    <p className="instructions-check" data-checking={checking || undefined}>
+      <Check size={16} aria-hidden="true" />
+      {checking ? 'Checking the front matter…' : readable}
+    </p>
+  );
+
 type ActionsProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;
   file: F;
@@ -184,11 +206,13 @@ export type DefinitionEditorProps<F extends Looked<L>, L> = {
   onDraft: (text: string | undefined) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: F) => void;
+  /** Just made with New, so its template opens on Write. */
+  isNew: boolean;
+  /** After its text is saved, when it's no longer new. */
+  onSaved: () => void;
   heading: (look: L | undefined, file: F) => DefinitionHeading;
   /** Turned off in its front matter, so conversations aren't offered it. */
   off?: (look: L | undefined) => boolean;
-  /** Opens on its preview rather than its text. */
-  defaultPreview?: boolean;
 };
 
 /** One definition: the whole file, front matter included, with what Visor reads from it above. */
@@ -199,14 +223,22 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   draft,
   onDraft,
   onMoved,
+  isNew,
+  onSaved,
   heading,
   off,
-  defaultPreview,
 }: DefinitionEditorProps<F, L>) => {
   const title = useId();
   const { look, error, checking } = useCheck(kind, file, draft);
-  const save = useSave(kind, file, project?.path, () => onDraft(undefined));
+
+  const save = useSave(kind, file, project?.path, () => {
+    onDraft(undefined);
+    onSaved();
+  });
+
   const text = draft ?? file.text;
+  // A saved definition opens on Preview; a new one, or unsaved text, on Write.
+  const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
   const { glyph, color, summary } = heading(look, file);
 
   return (
@@ -233,18 +265,9 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         maxLength={SUBAGENT_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
         placeholder={kind.placeholder}
-        defaultPreview={defaultPreview}
+        defaultPreview={preview}
       />
-      {error ? (
-        <ErrorNotice>
-          {error} {kind.broken}
-        </ErrorNotice>
-      ) : (
-        <p className="instructions-check" data-checking={checking || undefined}>
-          <Check size={16} aria-hidden="true" />
-          {checking ? 'Checking the front matter…' : kind.readable}
-        </p>
-      )}
+      <CheckNote error={error} checking={checking} broken={kind.broken} readable={kind.readable} />
       <Actions
         kind={kind}
         file={file}

@@ -529,7 +529,7 @@ test('phones keep the legend behind a filter that names each kind and calendar',
   // Chrome's tree doesn't keep page order, so the names are compared as a set.
   expect((await announced(page, 'checkbox')).toSorted()).toEqual([
     'Agent run',
-    'Due to-do',
+    'Due todo',
     'Event',
     'Family',
     'Home Assistant',
@@ -570,7 +570,7 @@ test('a hidden cron and kind leave every view, stay hidden after a reload, and S
   await expectEveryView(true);
   await button(page, 'Calendar filter').click();
   await expect(page.locator('.calendar-filter-option').first()).toBeVisible();
-  await toggleOption(page, 'Due to-do');
+  await toggleOption(page, 'Due todo');
   await toggleOption(page, 'Morning briefing');
   await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Calendar filter, 2 hidden');
   await page.keyboard.press('Escape');
@@ -871,7 +871,7 @@ test('moving an event keeps its length, and an end before the start is flagged b
 
 const linkChips = (page: Page) => page.locator('.item-links .link-chip');
 
-test('the event dialog links a to-do by searching for it', async ({ page, openCalendar }) => {
+test('the event dialog links a todo by searching for it', async ({ page, openCalendar }) => {
   const backend = await openCalendar();
 
   await openDetails(page);
@@ -905,7 +905,7 @@ test('on a phone, new event links, removes and relinks a chat from its sheet, an
   await page.locator('input[name="title"]').fill('Created review');
   await linkButton(page).click();
   await sheetSettled(page);
-  await page.locator('input[placeholder="Search to-dos and chats"]').fill('Project notes');
+  await page.locator('input[placeholder="Search todos and chats"]').fill('Project notes');
   await choose(page, 'Project notes');
   await expect(remove).toBeAttached();
   await remove.click();

@@ -9,6 +9,7 @@ import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import type { FavoriteRepository } from '@/server/models/settings/favorites';
 import { createSettingsRepository, type SettingsRepository } from '@/server/settings/repository';
@@ -258,10 +259,9 @@ test('saved model repairs an unavailable startup default without restarting', as
 
   expect(saved.restartRequired).toBe(false);
 
-  const task = await app.localTasks.createLocalTask({
+  const task = await storeLocalTask(app, {
     title: 'Repaired model fixture',
     body: '',
-    planning: 'ready',
   });
 
   await app.localTasks.startLocalTask(task.id, { revision: task.revision });

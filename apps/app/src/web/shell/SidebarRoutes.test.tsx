@@ -265,7 +265,7 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
   await assertGithubSidebar(sidebar);
 });
 
-it('leads Needs you with a meeting starting soon and a due to-do, in seven rows', async () => {
+it('leads Needs you with a meeting starting soon and a due todo, in seven rows', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
 
   expect(attention()).toMatchObject({
@@ -295,7 +295,7 @@ it('gives a calendar row’s title the room, with its time, calendar and reminde
     /^In 10 min Dentist, .+ to .+ · Family · Reminder 15 min before$/,
   );
   expect(todo.querySelector('.mono')).toBeNull();
-  expect(todo.getAttribute('aria-label')).toMatch(/^Due Water the plants, To-do due /);
+  expect(todo.getAttribute('aria-label')).toMatch(/^Due Water the plants, Todo due /);
 
   // The event's mark is its own calendar's icon and color, as Calendar shows it.
   const mark = one('.needs-you-mark', meeting);

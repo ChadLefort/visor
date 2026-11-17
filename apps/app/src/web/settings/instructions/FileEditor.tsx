@@ -96,6 +96,8 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
   const about = aboutInstructions(file.name, Boolean(project));
   const problem = problemOf(file);
   const text = draft ?? file.text;
+  // Saved text opens on Preview; a missing or empty file, or unsaved text, on Write.
+  const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
 
   const save = useMutation({
     retry: false,
@@ -144,6 +146,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         maxLength={INSTRUCTIONS_LIMIT}
         placeholder={about.placeholder}
         resizeKey={EDITOR_PLACE}
+        defaultPreview={preview}
       />
       <div
         className="settings-actions instructions-actions"

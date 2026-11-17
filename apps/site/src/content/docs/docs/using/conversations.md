@@ -14,7 +14,7 @@ Off macOS, use Ctrl instead of ⌘. Settings, Keyboard changes or disables short
 | ⌘P  | Open the command palette for chats, tickets, projects and actions                         |
 | ⌘E  | Toggle sidebar                                                                            |
 | ⌘D  | Toggle run details                                                                        |
-| ⌘F  | Focus conversation, or the page filter on GitHub, Jira, Crons and Board                   |
+| ⌘F  | Focus conversation, or the page filter on GitHub, Jira and Crons                          |
 | ⌘B  | Toggle the desktop browser                                                                |
 | ⌘G  | Toggle diff                                                                               |
 | ⌘T  | Toggle terminal in the desktop app. Browsers keep this for a new tab, so use Ctrl+` there |
@@ -65,7 +65,7 @@ A new chat's composer starts with a row of chips above the text. The first, **Wh
 
 Visor checks a folder you choose before the chat starts. It must be an existing folder Visor can read. It can't be your home folder itself, a folder that holds your home or Visor's data, a system folder like `/usr`, `/etc` or `/System`, `~/Library`, or a hidden folder in your home like `~/.ssh` or `~/.config`. Visor follows links first, so a link can't lead into one of those. Only you choose a chat's folder. Agents, links and other instances never do. Another of your instances can only make Visor clone a repository into the [clone folder](/docs/using/orchestration/#the-clone-folder) you set, for a run it sends here. A folder that isn't a Git repository works too. The chat edits it directly and has no worktree options.
 
-### Link a chat to tickets, pull requests, to-dos and events
+### Link a chat to tickets, pull requests, todos and events
 
 Everything a new chat starts linked to shows as a chip in the row at the top of the composer, however it got there. Picking an existing worktree links the ticket its branch names at once, and its open pull request once GitHub answers. Until then the chip shows **finding PR…**, which never holds up sending.
 
@@ -75,7 +75,7 @@ The same **+ Link** picker adds links everywhere in Visor. It offers what that p
 
 ### Link a running chat
 
-Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, pull request, to-do and event, each opening what it names, then a dashed **+ Link** with the same search. Linking a ticket replaces the chat's ticket. Pull requests, to-dos and events add to the ones it has. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A to-do or event linked only through another, like an event's to-do, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show. To-dos and events reach it as linked context.
+Once a chat has started, its links live in the conversation header. It has a chip for each linked Jira ticket, pull request, todo and event, each opening what it names, then a dashed **+ Link** with the same search. Linking a ticket replaces the chat's ticket. Pull requests, todos and events add to the ones it has. A link shows at once. If Visor can't save it, it comes off again with a message saying why. Hover or focus a chip for its × (always shown on touch), or right-click it for **Open**, **Open in Jira** or **Open in GitHub**, and **Remove link**. A todo or event linked only through another, like an event's todo, shows without an ×. With several pull requests, the header's pull request menu holds them and can remove the ones you linked. Visor hears about each ticket or pull request you link or remove at its next step, in a note the transcript doesn't show. Todos and events reach it as linked context.
 
 ### Stash a draft
 
@@ -187,7 +187,7 @@ The menu lists your [workflows](/docs/settings/settings/#workflows) under **Work
 
 - Staged work whose first stage hasn't reported moves to the workflow and starts again at its first stage. The note says "Now follows" and the workflow.
 - Staged work past its first stage keeps its workflow. The note says "Its workflow can no longer change".
-- A chat in a project takes on the workflow's stages from its first stage, as it would when started on the Board. That includes a new chat's first message.
+- A chat in a project takes on the workflow's stages from its first stage, as a local task does when it starts. That includes a new chat's first message.
 - A chat with no project takes on a workflow whose stages are all read-only, like Research only. A workflow that changes files leaves it a chat, and the note says the workflow "needs a project here".
 
 When a message names several workflows, the first one counts. Plain words work too, like "use the Research only workflow". The agent then switches with [`choose_workflow`](/docs/using/agent-tools/#workflows-and-splits), on staged work before its first stage reports.

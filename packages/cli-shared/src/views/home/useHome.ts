@@ -34,7 +34,7 @@ const homeSpacing = (height: number) => {
 
 const noJira = async () => ({ ok: true as const, data: [] });
 
-// Visor's calendar and to-dos have no view here.
+// Visor's calendar and todos have no view here.
 const targetView = ({ target }: NeedsYouItem, jira: AppDefinition['jira']): View | undefined => {
   if (target.kind === 'pull')
     return { name: 'github-pr-detail', repo: target.repository, prNumber: target.number };

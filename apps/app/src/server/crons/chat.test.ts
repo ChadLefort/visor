@@ -198,7 +198,7 @@ test('cancelling during model selection never admits a chat', async () => {
   }
 });
 
-test('to-do-only and event-only schedules omit absent source arrays from admission', async () => {
+test('todo-only and event-only schedules omit absent source arrays from admission', async () => {
   for (const context of [
     { todoIds: ['todo-00000000-0000-4000-8000-000000000001'] },
     { eventIds: ['event-00000000-0000-4000-8000-000000000002'] },
