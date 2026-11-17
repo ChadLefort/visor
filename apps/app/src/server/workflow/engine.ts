@@ -38,7 +38,6 @@ import {
   splitStage,
   stageOutline,
   type WorkflowChoice,
-  type WorkflowOf,
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
@@ -73,9 +72,11 @@ import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
 import {
   ARTIFACT_GUIDANCE,
+  chatSplits,
   kickoffPrompt,
   type ReadWorkflows,
   runKickoffPrompt,
+  SPLIT_GUIDANCE,
   stageInstructions,
   workflowContext,
 } from './transitions';
@@ -144,21 +145,6 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
     ? 'Work in your own worktree. If it does not exist yet, call `prepare_workspace` with a short branch name before editing.'
     : 'Edit directly in the working directory unless the owner asks for a worktree; then call `prepare_workspace` with a short branch name.';
 };
-
-const SPLIT_GUIDANCE =
-  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
-
-// A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
-// and never one Visor started, a sandboxed one or a memory review that only reads, which can't.
-const splitsHere = (
-  workflowOf: WorkflowOf,
-  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>,
-) =>
-  Boolean(splitStage(workflowOf())) &&
-  chat.origin !== 'agent' &&
-  !chat.sandboxed &&
-  !chat.readOnly &&
-  !chat.runOf;
 
 // A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
@@ -389,7 +375,7 @@ const createItem = async (
   const agent = await options.agentDefaults(input.agent);
   const mode = input.mode ?? (await options.defaultMode());
   const general = isGeneralChat(input);
-  const splits = splitsHere(await options.workflows(), input);
+  const splits = chatSplits(await options.workflows(), input);
 
   const cwd =
     (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
@@ -806,7 +792,7 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
       cwd: folder,
-      instructions: chatInstructions('folder', splitsHere(workflowOf, item)),
+      instructions: chatInstructions('folder', chatSplits(workflowOf, item)),
       ...options.scopes.work,
     });
 
@@ -847,7 +833,7 @@ const continueAsChat = async (
     delete item.blocker;
     item.updatedAt = new Date().toISOString();
 
-    const splits = splitsHere(workflowOf, item);
+    const splits = chatSplits(workflowOf, item);
 
     // Without a repository it's a general chat now, so it becomes the bot's.
     await configure(
