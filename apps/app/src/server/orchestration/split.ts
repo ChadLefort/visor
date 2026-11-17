@@ -334,8 +334,12 @@ const admitChat = async (
 
   const conversation = await dependencies.engine().conversationFor(run.key);
 
+  // A chat takes its first line for a title, which for a run is its brief; it goes by its part's.
   await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = { key: item.key, summary: item.summary };
+    const started = await requireItem(tx, conversation.id);
+
+    started.runOf = { key: item.key, summary: item.summary };
+    started.summary = run.title;
   }, dependencies.context);
 };
 

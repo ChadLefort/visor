@@ -160,6 +160,24 @@ test("the owner's Start refuses, starting nothing, while a part's instance can't
   expect((await tower.split.startSplit('PROJ-1', lines))?.runs[0]?.instance?.key).toBeTruthy();
 }, 30_000);
 
+test('a chat part on another instance goes by its title there, not its brief', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+
+  const tower = await openTower(home, [
+    {
+      title: 'Note from Mac',
+      brief: 'Goal: write a note.\nThen stop.',
+      chat: true,
+      instance: 'Mac',
+    },
+  ]);
+
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  expect((await itemOf(mac, run?.instance?.key ?? '')).item?.summary).toBe('Note from Mac');
+}, 30_000);
+
 test('a part on another instance stops there', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

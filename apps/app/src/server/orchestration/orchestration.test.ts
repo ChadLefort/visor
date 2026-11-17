@@ -471,8 +471,10 @@ test('Start makes a chat of a chat line, and runs a line on its own workflow and
   if (!chat || !research) throw new Error('No runs.');
 
   expect(chat.key).toStartWith('chat-');
+  // It goes by its part's title, not the first line of its brief.
   expect(await item(app, chat.key)).toMatchObject({
     kind: 'chat',
+    summary: 'Ask around',
     runOf: { key: 'PROJ-1' },
     origin: 'agent',
   });

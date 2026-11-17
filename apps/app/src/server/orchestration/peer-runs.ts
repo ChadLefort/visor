@@ -186,8 +186,12 @@ const startPlain = async (
 
   const conversation = await dependencies.engine().conversationFor(key);
 
+  // A chat takes its first line for a title, which for a run is its brief; it goes by its part's.
   await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = runOfFor(caller, request);
+    const started = await requireItem(tx, conversation.id);
+
+    started.runOf = runOfFor(caller, request);
+    started.summary = request.title;
   }, dependencies.context);
 
   return { key };
