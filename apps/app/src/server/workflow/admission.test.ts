@@ -69,6 +69,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     workflows: async () => () => DEFAULT_WORKFLOW,
     chatWorkspace: async () => folder,
     scopes: createChatScopes([]),
+    releaseRuns: async () => {},
   });
 
   return {

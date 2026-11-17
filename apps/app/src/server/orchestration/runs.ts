@@ -9,8 +9,16 @@ import { ItemDoc, requireItem, type StoredItem, unlessGone } from '@/server/work
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { leaveStage, stageInstructions } from '@/server/workflow/transitions';
 
-import { isMoving, noteRuns, runCopy, type StoredRun, withRun } from './documents';
-import { askRemote, isRemote } from './remote-runs';
+import {
+  isMoving,
+  noteRuns,
+  readStored,
+  runCopy,
+  SplitDoc,
+  type StoredRun,
+  withRun,
+} from './documents';
+import { askRemote, isRemote, releaseRemote } from './remote-runs';
 import { orchestratorOf, type SplitDependencies, watchInput } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
@@ -244,6 +252,46 @@ export const stopReplacement = async (
   return unanswered && next.instance
     ? `${next.instance.name} didn't answer, so the new run there may still start.`
     : undefined;
+};
+
+/**
+ * A split's runs outlive the conversation that started them once it is gone or a chat again: the
+ * ones still working stop, having nobody to hand back to, and every one stands on its own, in
+ * Needs you and notices like any other work. Its split is cleared.
+ */
+export const releaseRuns = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'harness' | 'context' | 'peers'>,
+  key: string,
+  conversation: Conversation,
+) => {
+  const { split, runs } = await readStored(dependencies, conversation.id);
+
+  await releaseRemote(dependencies.peers, key, runs);
+
+  for (const run of runs) {
+    const found =
+      !run.instance && (await unlessGone(dependencies.engine().conversationFor(run.key)));
+
+    if (!found) continue;
+
+    if (run.state === 'working') await found.abort(dependencies.context, { background: true });
+
+    await found.commit(async (tx) => {
+      const item = await requireItem(tx, found.id);
+
+      if (run.state === 'working') item.status = 'stopped';
+
+      delete item.runOf;
+    }, dependencies.context);
+  }
+
+  if (runs.length || split?.proposal)
+    await conversation.commit(async (tx) => {
+      const stored = await tx.doc(SplitDoc, conversation.id);
+
+      stored.runs = [];
+      delete stored.proposal;
+    }, dependencies.context);
 };
 
 /** Stops a run here so it reads as stopped, until the owner writes to it there. */

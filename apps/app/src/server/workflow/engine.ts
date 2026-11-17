@@ -45,7 +45,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { FastDoc } from '@/server/models/fast-mode';
-import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
+import { SplitDoc } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -63,7 +63,6 @@ import {
   type StoredItem,
   ticketId,
   TodosDoc,
-  unlessGone,
   userText,
   WORKFLOW_ENTRY,
   WorkspaceDoc,
@@ -201,8 +200,8 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Tells other instances a split's runs there have nobody to hand back to. */
-  releaseRemote?: (origin: string, runs: readonly StoredRun[]) => Promise<void>;
+  /** Lets a split's runs stand on their own once the conversation that started them is gone. */
+  releaseRuns: (key: string, conversation: Conversation) => Promise<void>;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -728,47 +727,12 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
   if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
 };
 
-/**
- * A split's runs here outlive the conversation that started them once it is gone or a chat again:
- * the ones still working stop, having nobody to hand back to, and every one stands on its own,
- * in Needs you and notices like any other work. Its split is cleared.
- */
-const releaseRuns = async (options: EngineOptions, key: string, conversation: Conversation) => {
-  const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-
-  await options.releaseRemote?.(key, split?.runs ?? []);
-
-  for (const run of split?.runs ?? []) {
-    const found = !run.instance && (await unlessGone(conversationFor(options, run.key)));
-
-    if (!found) continue;
-
-    if (run.state === 'working') await found.abort(options.context, { background: true });
-
-    await found.commit(async (tx) => {
-      const item = await requireItem(tx, found.id);
-
-      if (run.state === 'working') item.status = 'stopped';
-
-      delete item.runOf;
-    }, options.context);
-  }
-
-  if (split?.runs.length || split?.proposal)
-    await conversation.commit(async (tx) => {
-      const stored = await tx.doc(SplitDoc, conversation.id);
-
-      stored.runs = [];
-      delete stored.proposal;
-    }, options.context);
-};
-
 // Removes the ticket from the board; its conversation and worktree stay on disk.
 const remove = async (options: EngineOptions, key: string) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
 
-  await releaseRuns(options, key, conversation);
+  await options.releaseRuns(key, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
@@ -813,7 +777,7 @@ const continueAsChat = async (
   const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
-  await releaseRuns(options, key, conversation);
+  await options.releaseRuns(key, conversation);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
