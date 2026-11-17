@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import {
+  sameWords,
   type Todo,
   type TodoConversation,
   TodoInputSchema,
@@ -164,6 +165,27 @@ it('counts a to-do as started while the work Start made works or waits on the ow
     'https://cake.example',
   );
   expect(todoWorkOn(task)).toBeUndefined();
+});
+
+// Title and notes pairs, and whether they say the same: spacing never counts, words always do.
+const SAME_WORDS_CASES: [Pick<Todo, 'title' | 'notes'>, Pick<Todo, 'title' | 'notes'>, boolean][] =
+  [
+    [{ title: 'Plan it', notes: '' }, { title: 'Plan it', notes: '' }, true],
+    [{ title: 'Plan  it', notes: '' }, { title: 'Plan it', notes: '' }, true],
+    [{ title: ' Plan it\t', notes: '' }, { title: 'Plan it', notes: '' }, true],
+    [{ title: 'Plan it', notes: 'One\n\ntwo' }, { title: 'Plan it', notes: 'One two' }, true],
+    [{ title: 'Plan it', notes: 'One\r\ntwo\n' }, { title: 'Plan it', notes: 'One\ntwo' }, true],
+    [{ title: 'Plan it', notes: ' One two' }, { title: 'Plan it', notes: 'One two' }, true],
+    [{ title: 'Plan it', notes: '   ' }, { title: 'Plan it', notes: '' }, true],
+    [{ title: 'Plan it', notes: '' }, { title: 'Plan it now', notes: '' }, false],
+    [{ title: 'Plan it', notes: 'One two' }, { title: 'Plan it', notes: 'Onetwo' }, false],
+    [{ title: 'Plan it', notes: 'One' }, { title: 'Plan it', notes: 'one' }, false],
+    [{ title: 'Plan it', notes: 'One' }, { title: 'One', notes: 'Plan it' }, false],
+  ];
+
+it.each(SAME_WORDS_CASES)('reads %j and %j as the same words: %p', (a, b, same) => {
+  expect(sameWords(a, b)).toBe(same);
+  expect(sameWords(b, a)).toBe(same);
 });
 
 it('runs staged work for a workflow chosen without a ticket or project', () => {

@@ -123,6 +123,13 @@ export const todoStartKind = (
   return todo.project || todo.start?.workflow ? 'project' : 'chat';
 };
 
+// What the text says, whatever its spacing: every run of spaces, tabs and line breaks reads as one.
+const words = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** Whether a to-do's title and notes say the same as another's, as the owner would read them. */
+export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>
+  words(a.title) === words(b.title) && words(a.notes) === words(b.notes);
+
 /** The first message of the chat Start makes from a to-do: its title, then its notes. */
 export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
   [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
