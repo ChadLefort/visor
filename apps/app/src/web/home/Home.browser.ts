@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import type { HomeCard } from '@visor/shared/home-cards';
+import { type HomeCardPreset, homeCardPresets } from '@visor/shared/home-grid';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { todo } from '@/web/todos/todo.fixture';
 
-import { homeBackend, MINUTE, noonZone } from './home-backend.fixture';
+import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 
 // What Home shows and does is in Home.test.tsx; this is its layout at each width, a load without a
 // shift, and where focus goes from the keyboard and Vim.
@@ -586,10 +587,224 @@ for (const width of [1440, 1024, 780, 700, 390])
 
     expect(overflow).toEqual([0, 0]);
     expect(cards.every((card) => card.left >= grid.left && card.right <= grid.right)).toBe(true);
-    // The clock takes the whole row, however many columns there are.
+    // The clock takes the whole row, however wide the grid is.
     expect(cards[0]?.width).toBe(grid.width);
 
-    // A phone stacks them all full width; wider, Working takes one column of two or three.
-    if (width < 500) expect(cards.every((card) => card.width === grid.width)).toBe(true);
-    else expect(cards[2]?.width).toBeLessThan(grid.width / 1.5);
+    // With less than 752px for them the cards stack full width; wider, Working takes a third.
+    if (grid.width < 752) expect(cards.every((card) => card.width === grid.width)).toBe(true);
+    else expect(Math.abs((cards[2]?.width ?? 0) - (grid.width - 32) / 3)).toBeLessThan(1);
   });
+
+type Placed = { title: string; left: number; top: number; width: number; height: number };
+
+// Each card's title and box against the grid's corner, in the page's order, and the grid's width.
+const placed = (page: Page) =>
+  page.locator('.home-cards').evaluate((grid) => {
+    const origin = grid.getBoundingClientRect();
+
+    return {
+      width: origin.width,
+      cards: [...grid.querySelectorAll(':scope > .home-card')].map((card): Placed => {
+        const box = card.getBoundingClientRect();
+
+        return {
+          title: card.querySelector('h2')?.textContent ?? '',
+          left: box.left - origin.left,
+          top: box.top - origin.top,
+          width: box.width,
+          height: box.height,
+        };
+      }),
+    };
+  });
+
+// Where a box of cells lands on a grid this wide: 12 columns and rows of 46px, 16px apart.
+const cellsAt = (width: number, [x, y, w, h]: readonly number[]) => {
+  const column = (width - 11 * 16) / 12;
+
+  return {
+    left: (x ?? 0) * (column + 16),
+    top: (y ?? 0) * 62,
+    width: (w ?? 0) * column + ((w ?? 0) - 1) * 16,
+    height: (h ?? 0) * 46 + ((h ?? 0) - 1) * 16,
+  };
+};
+
+const expectAt = (card: Placed | undefined, cells: ReturnType<typeof cellsAt>) => {
+  for (const side of ['left', 'top', 'width', 'height'] as const)
+    expect(Math.abs((card?.[side] ?? Number.NaN) - cells[side])).toBeLessThan(0.6);
+};
+
+test('lays a Home saved before the grid on 12 columns, as Home showed it, at 1280px', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { cards: CUSTOM, shown: 4 });
+
+  const { width, cards } = await placed(page);
+
+  // The clock across the top, three rows tall; Needs you two thirds wide, Working and To-dos a
+  // third, six rows each, under it.
+  expect(cards.map(({ title }) => title)).toEqual(['Clock', 'Needs you', 'Working', 'To-dos']);
+  expectAt(cards[0], cellsAt(width, [0, 0, 12, 3]));
+  expectAt(cards[1], cellsAt(width, [0, 3, 8, 6]));
+  expectAt(cards[2], cellsAt(width, [8, 3, 4, 6]));
+  expectAt(cards[3], cellsAt(width, [0, 9, 4, 6]));
+});
+
+// A Home laid out on the grid, saved in another order than it reads: To-dos first across the top
+// right, Needs you to its left, then Today under both.
+const BOXED: HomeCard[] = [
+  { id: 'today', kind: 'today', x: 0, y: 6, w: 12, h: 3 },
+  { id: 'todos', kind: 'todos', x: 6, y: 0, w: 6, h: 6 },
+  { id: 'needs', kind: 'needs', x: 0, y: 0, w: 6, h: 6 },
+];
+
+test('Tab and Vim go through the cards in reading order, not the order they were saved in', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { cards: BOXED, shown: 3 });
+
+  const { width, cards } = await placed(page);
+
+  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'To-dos', 'Today']);
+  expectAt(cards[1], cellsAt(width, [6, 0, 6, 6]));
+  expectAt(cards[2], cellsAt(width, [0, 6, 12, 3]));
+
+  // Tab from the page's start: each card's links in turn.
+  const seen: string[] = [];
+
+  await page.locator('.new-chat-splash h1').click();
+
+  for (let step = 0; step < 24 && seen.length < 3; step++) {
+    await page.keyboard.press('Tab');
+
+    const title = await page
+      .locator('.home-card:has(:focus) h2')
+      .textContent({ timeout: 1000 })
+      .catch(() => '');
+
+    if (title && seen.at(-1) !== title) seen.push(title);
+  }
+
+  expect(seen).toEqual(['Needs you', 'To-dos', 'Today']);
+
+  // Vim: right from Needs you is To-dos, saved before it but to its right.
+  await page.evaluate('window.vimMode(true)');
+  await page.locator('.home-card .home-row').first().focus();
+
+  const card = page.locator('.home-card:has(:focus) h2');
+
+  await expect(card).toHaveText('Needs you');
+  await page.keyboard.press('Control+l');
+  await expect(card).toHaveText('To-dos');
+  await page.keyboard.press('Control+h');
+  await expect(card).toHaveText('Needs you');
+});
+
+test('stacks the same layout on a phone in reading order, each card at its phone height', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { cards: BOXED, shown: 3, width: 390 });
+
+  const { width, cards } = await placed(page);
+
+  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'To-dos', 'Today']);
+  // Six rows, six rows, then Today's three: no taller than a list's medium.
+  expect(cards.map((card) => Math.round(card.height))).toEqual([356, 356, 170]);
+  expect(cards.every((card) => card.left === 0 && Math.abs(card.width - width) < 0.6)).toBe(true);
+  expect(cards.map((card) => Math.round(card.top))).toEqual([0, 372, 744]);
+});
+
+// One card of every kind, the weather's three ways.
+const KINDS: HomeCard[] = [
+  { id: 'needs', kind: 'needs' },
+  { id: 'today', kind: 'today' },
+  { id: 'todos', kind: 'todos' },
+  { id: 'working', kind: 'working' },
+  { id: 'clock', kind: 'clock' },
+  { id: 'now', kind: 'weather' },
+  { id: 'hours', kind: 'weather', shows: 'hourly' },
+  { id: 'days', kind: 'weather', shows: 'daily' },
+  { id: 'server', kind: 'server' },
+  { id: 'busy', kind: 'containers' },
+];
+
+// Every kind stacked down the grid, each at the size `sized` gives it.
+const stacked = (sized: Sized) => {
+  let y = 0;
+
+  return KINDS.map((card) => {
+    const { w, h } = sized(card);
+    const boxed = { ...card, x: 0, y, w, h };
+
+    y += h;
+
+    return boxed;
+  });
+};
+
+// Whether anything a card shows reaches past its padding, down or across.
+const overflowing = (page: Page) =>
+  page.locator('.home-card').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      const inset = Number.parseFloat(getComputedStyle(card).paddingBottom) + 1;
+
+      const shown = [...card.querySelectorAll('*')].filter(
+        (element) =>
+          element.getBoundingClientRect().height > 0 &&
+          getComputedStyle(element).position !== 'absolute' &&
+          !element.closest('.sr-only'),
+      );
+
+      const bottom = Math.max(...shown.map((element) => element.getBoundingClientRect().bottom));
+      const title = card.querySelector('h2')?.textContent ?? '';
+
+      return bottom > box.bottom - inset + 0.5 || card.scrollWidth > card.clientWidth
+        ? [`${title}: ${Math.round(bottom - (box.bottom - inset))}px past`]
+        : [];
+    }),
+  );
+
+type Sized = (card: HomeCard) => { w: number; h: number };
+
+const PRESETS: HomeCardPreset[] = ['small', 'medium', 'large'];
+
+const SIZES: (readonly [string, Sized])[] = [
+  ...PRESETS.map((preset) => [preset, (card: HomeCard) => homeCardPresets(card)[preset]] as const),
+  ['one row across', () => ({ w: 12, h: 1 })],
+  ['two rows, a third across', () => ({ w: 4, h: 2 })],
+  ['tall and narrow', () => ({ w: 2, h: 12 })],
+];
+
+for (const [name, sized] of SIZES)
+  test(`every kind fits its box ${name}`, async ({ page, openFixture }) => {
+    await open(page, openFixture, {
+      cards: stacked(sized),
+      shown: KINDS.length,
+      homeAssistant: true,
+      working: true,
+      servers: SERVERS,
+    });
+    await expect(page.getByRole('list', { name: 'Next days' })).toBeAttached();
+    await expect(page.locator('.server-meter, .home-server-line').first()).toBeAttached();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await overflowing(page)).toEqual([]);
+  });
+
+test('every kind fits its box stacked on a phone', async ({ page, openFixture }) => {
+  await open(page, openFixture, {
+    cards: stacked((card) => homeCardPresets(card).large),
+    shown: KINDS.length,
+    homeAssistant: true,
+    working: true,
+    servers: SERVERS,
+    width: 390,
+  });
+  await expect(page.getByRole('list', { name: 'Next days' })).toBeAttached();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(await overflowing(page)).toEqual([]);
+});
