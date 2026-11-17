@@ -365,8 +365,10 @@
     display: none;
   }
 
-  /* Previewed, the same: the room the column leaves, scrolling inside past it. */
-  .stage-form-instructions .markdown-editor-preview {
+  /* Previewed, the same: the room the column leaves, scrolling inside past it. A dragged height
+     doesn't take its floor away either. */
+  .stage-form-instructions .markdown-editor-preview,
+  .stage-form-instructions .markdown-editor[data-resized] .markdown-editor-preview {
     flex-basis: 0px;
     min-height: 10rem;
   }
