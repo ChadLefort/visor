@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { parseDate } from '@internationalized/date';
 import {
   CALENDAR_EVENT_ID,
   type CalendarEvent,
@@ -29,6 +28,7 @@ import {
   publicCalendarEvent,
   requireCalendarEvent,
 } from './documents';
+import { calendarRangeInstants } from './range';
 
 /** Moves schedules in the edit transaction, then retires their old tasks after commit. */
 export type EventMoved = (
@@ -51,11 +51,6 @@ const requireEventId = (id: string) => {
     throw new WorkflowControlError('invalid-request', 'Calendar event not found.');
   }
 };
-
-export const calendarRangeInstants = (range: CalendarRange) => ({
-  start: parseDate(range.start).toDate(range.timeZone).toISOString(),
-  end: parseDate(range.end).toDate(range.timeZone).toISOString(),
-});
 
 const calendarEventOverlaps = (event: CalendarEvent, range: CalendarRange) => {
   if (event.time.kind === 'all-day') {

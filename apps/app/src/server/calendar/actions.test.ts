@@ -6,8 +6,8 @@ import { CalendarEventInputSchema, CalendarRangeSchema } from '@visor/shared/cal
 import { CronsDoc } from '@/server/crons/documents';
 import { BoardDoc } from '@/server/workflow/documents';
 
-import { calendarRangeInstants } from './actions';
 import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';
+import { calendarRangeInstants } from './range';
 
 // A well-formed id that no to-do has.
 const MISSING_TODO = 'todo-00000000-0000-4000-8000-000000000000';
