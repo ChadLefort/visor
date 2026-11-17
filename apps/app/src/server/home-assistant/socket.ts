@@ -1,6 +1,7 @@
-import { record } from '@visor/shared/json-shape';
 // One connection to Home Assistant's websocket API: authentication, numbered commands, event
 // subscriptions and a heartbeat. Reconnecting is the caller's job.
+
+import { record } from '@visor/shared/json-shape';
 
 // Bun's client socket can drop a connection without the closing handshake, which a dead link never
 // answers; the DOM types don't declare it.
