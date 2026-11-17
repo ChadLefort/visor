@@ -1,6 +1,6 @@
 import { capture } from '@/server/processes/capture';
 import { homeDirectory } from '@/server/runtime/home';
-import { searchPath } from '@/server/setup/search-path';
+import { searchPath, which } from '@/server/setup/search-path';
 
 import type { GoogleAccount } from './account';
 
@@ -18,7 +18,7 @@ type GwsOptions = { account: GoogleAccount; binary?: string };
 export const createGwsRunner =
   ({ account, binary }: GwsOptions): GwsRunner =>
   async (args, { cwd, signal } = {}) => {
-    const executable = binary ?? Bun.which('gws', { PATH: searchPath() });
+    const executable = binary ?? which('gws');
 
     if (!executable)
       throw new Error('Install the Google Workspace CLI (gws) on this machine first.');

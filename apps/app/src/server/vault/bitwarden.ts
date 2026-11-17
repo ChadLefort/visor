@@ -3,7 +3,7 @@ import type { VaultStatus } from '@visor/shared/integrations/vault';
 
 import { capture } from '@/server/processes/capture';
 import { homeDirectory } from '@/server/runtime/home';
-import { searchPath } from '@/server/setup/search-path';
+import { searchPath, which } from '@/server/setup/search-path';
 
 import { type VaultConfig, vaultReady } from './config';
 
@@ -117,7 +117,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
   let queue: Promise<unknown> = Promise.resolve();
 
   const executable = () => {
-    const found = binary ?? Bun.which('bw', { PATH: searchPath() });
+    const found = binary ?? which('bw');
 
     if (!found) throw new Error('Install the Bitwarden CLI (bw) on this machine first.');
 

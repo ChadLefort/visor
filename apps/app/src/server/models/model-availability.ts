@@ -1,5 +1,5 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { defineDoc, defineExtension, GenerationTask, hook } from '@earendil-works/pi-durable';
+import { defineExtension, GenerationTask, hook } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import {
   type ModelAvailability,
@@ -9,7 +9,7 @@ import {
   refusedReason,
 } from '@visor/shared/models/model-availability';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 import { refusalOf } from './refusal';
@@ -18,30 +18,25 @@ const logger = getLogger(['visor', 'models', 'availability']);
 
 type ModelRef = { provider: string; modelId: string };
 
-/**
- * Models Visor can't run, by `provider/model`, and what runs on its own that fell back to the
- * default model or stopped because of one, by source.
- */
-const ModelAvailabilityDoc = defineDoc<{
-  marks: Record<string, ModelMark>;
-  fallbacks: Record<string, ModelFallback>;
-}>({
-  kind: 'durable.model-availability',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ marks: {}, fallbacks: {} }),
-});
-
 type AvailabilityState = {
   marks: Record<string, ModelMark>;
   fallbacks: Record<string, ModelFallback>;
 };
 
+/**
+ * Models Visor can't run, by `provider/model`, and what runs on its own that fell back to the
+ * default model or stopped because of one, by source.
+ */
+const availabilityDoc = ownerDoc<AvailabilityState>('durable.model-availability', () => ({
+  marks: {},
+  fallbacks: {},
+}));
+
 const sameModel = (a: ModelRef, b: ModelRef) =>
   a.provider === b.provider && a.modelId === b.modelId;
 
-const readState = async ({ harness, root, context }: FeatureContext) => {
-  const doc = await harness().snapshot(ModelAvailabilityDoc, root().id, context);
+const readState = async (store: FeatureContext) => {
+  const doc = await availabilityDoc.read(store);
 
   return { marks: { ...doc?.marks }, fallbacks: { ...doc?.fallbacks } };
 };
@@ -54,13 +49,9 @@ const change = async (
 ) => {
   if (!needed(await readState(store))) return;
 
-  const conversation = store.root();
-
-  await conversation.commit(async (tx) => {
-    const doc = await tx.doc(ModelAvailabilityDoc, conversation.id);
-
+  await availabilityDoc.write(store, (doc) => {
     if (needed(doc)) edit(doc);
-  }, store.context);
+  });
 };
 
 const dropFallbacks = (state: AvailabilityState, test: (fallback: ModelFallback) => boolean) => {

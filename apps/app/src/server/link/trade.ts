@@ -23,6 +23,7 @@ import {
   FIELDS,
   type Group,
   type LinkConfig,
+  memberFrom,
   mergeShared,
   newerGroup,
   parseGroup,
@@ -132,6 +133,46 @@ export const save = async (state: LinkState) => {
   state.saved = value;
 };
 
+/** The link key and address that sign a call from this instance. */
+export const signature = (config: LinkConfig) => ({
+  Authorization: `Bearer ${config.key}`,
+  [LINK_INSTANCE_HEADER]: config.self,
+});
+
+/** The linked instance a call comes from, while this one is linked. */
+export const callerOf = (state: LinkState, headers: Headers) =>
+  state.config ? memberFrom(state.config.group, headers) : undefined;
+
+/**
+ * Posts to another instance, signed when given this one's config. A signed call never follows a
+ * redirect, so the key only ever reaches the address it was meant for.
+ */
+export const post = (
+  state: LinkState,
+  url: string,
+  path: string,
+  body: unknown,
+  { signal, signedBy }: { signal: AbortSignal; signedBy?: LinkConfig },
+) =>
+  (state.options.fetch ?? fetch)(`${url}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(signedBy ? signature(signedBy) : {}) },
+    body: JSON.stringify(body),
+    ...(signedBy ? { redirect: 'error' as const } : {}),
+    signal,
+  });
+
+const send = (
+  state: LinkState,
+  url: string,
+  path: string,
+  body: unknown,
+  options: { signal: AbortSignal; signedBy?: LinkConfig },
+) =>
+  post(state, url, path, body, options).catch(() => {
+    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+  });
+
 type CallOptions = {
   /** Signed with this instance's link key, as every call is but joining. */
   signed?: boolean;
@@ -148,21 +189,11 @@ export const call = async (
   body: unknown,
   { signed = true, limit = LINK_BODY_BYTES, timeoutMs = CALL_MS }: CallOptions = {},
 ) => {
-  const { config } = state;
   const signal = AbortSignal.timeout(timeoutMs);
 
-  const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(signed && config
-        ? { Authorization: `Bearer ${config.key}`, [LINK_INSTANCE_HEADER]: config.self }
-        : {}),
-    },
-    body: JSON.stringify(body),
+  const response = await send(state, url, path, body, {
     signal,
-  }).catch(() => {
-    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
+    signedBy: signed ? state.config : undefined,
   });
 
   // Malformed or oversized peer JSON is rejected by the exchange schema or the failure below.
@@ -379,22 +410,8 @@ export const callToFile = async (
   dest: string,
   options: FileCallOptions,
 ) => {
-  const { config } = state;
   const signal = AbortSignal.timeout(options.timeoutMs);
-
-  const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(config
-        ? { Authorization: `Bearer ${config.key}`, [LINK_INSTANCE_HEADER]: config.self }
-        : {}),
-    },
-    body: JSON.stringify(body),
-    signal,
-  }).catch(() => {
-    throw new WorkflowControlError('unavailable', `${new URL(url).host} isn't answering.`);
-  });
+  const response = await send(state, url, path, body, { signal, signedBy: state.config });
 
   if (response.status === 204) return false;
 

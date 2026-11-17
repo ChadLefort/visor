@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { AppManifest } from '@visor/shared/app-manifest';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup';
 
-import { cliExecutable } from '@/server/cli/executable';
+import { cliExecutable, namedCli } from '@/server/cli/executable';
 import { capture } from '@/server/processes/capture';
 import { homeDirectory } from '@/server/runtime/home';
 
@@ -38,6 +38,19 @@ type ToolSpec = {
   signIn?: string[];
   install: string;
   login?: string;
+  /** What runs it, when that isn't its name. */
+  command?: (setup: ToolSetup) => string | Error;
+  /** Every release carries it, for the owner's terminal. */
+  carried?: boolean;
+};
+
+// An unusable VISOR_CLI_PATH is what setup reports, rather than a visor it didn't name.
+const setupCli = ({ bundled, ownCli }: ToolSetup) => {
+  try {
+    return cliExecutable(undefined, bundled, ownCli);
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
 };
 
 const TOOLS: Record<SetupTool, ToolSpec> = {
@@ -57,6 +70,8 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
   visor: {
     version: ['--version'],
     install: 'Comes with Visor. In a checkout, run bun run cli:build.',
+    command: setupCli,
+    carried: true,
   },
 };
 
@@ -81,9 +96,8 @@ type ToolSetup = {
 
 const firstLine = (output: string) => output.trim().split('\n')[0]?.slice(0, 120);
 
-// Every release carries visor for the owner's terminal, and nothing else.
 const carried = (manifest: AppManifest | undefined, tool: SetupTool) =>
-  tool === 'visor' && manifest !== undefined;
+  Boolean(TOOLS[tool].carried) && manifest !== undefined;
 
 const fromApp = (tool: SetupTool, setup: ToolSetup, executable?: string) =>
   Boolean(
@@ -94,22 +108,13 @@ const fromApp = (tool: SetupTool, setup: ToolSetup, executable?: string) =>
     existsSync(join(setup.bundled, tool)),
   );
 
-// An unusable VISOR_CLI_PATH is what setup reports, rather than a visor it didn't name.
-const setupCli = ({ bundled, ownCli }: ToolSetup) => {
-  try {
-    return cliExecutable(undefined, bundled, ownCli);
-  } catch (error) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-};
-
 const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
   const spec = TOOLS[tool];
   const run = setup.run ?? runTool;
   // Tests inject stand-ins so setup never executes an installed CLI.
   const executable = setup.executables?.[tool];
 
-  const command = executable ?? (tool === 'visor' ? setupCli(setup) : tool);
+  const command = executable ?? spec.command?.(setup) ?? tool;
 
   if (command instanceof Error) return { tool, installed: false, fix: command.message };
 
@@ -138,7 +143,7 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
 };
 
 /** Each tool Visor works through, whether it is installed and, where it has one, signed in. */
-export const checkTools = ({ ownCli = process.env.VISOR_CLI_PATH, ...setup }: ToolSetup = {}) =>
+export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
   Promise.all((Object.keys(TOOLS) as SetupTool[]).map((tool) => check(tool, { ...setup, ownCli })));
 
 const MARK = '__VISOR_PATH__';

@@ -1,11 +1,49 @@
+import {
+  type ChosenModels,
+  ChosenModelsSchema,
+  ModelReferenceSchema,
+} from '@visor/shared/models/model-preferences';
 import { RequestError } from '@visor/shared/responses';
 import { restartSettings, type SettingsValues } from '@visor/shared/settings';
+import * as z from 'zod/mini';
 
-import { createMemoryChosenModels } from '@/server/models/settings/chosen-models';
-import { createMemoryFavorites } from '@/server/models/settings/favorites';
+import type { ChosenModelRepository } from '@/server/models/settings/chosen-models';
+import {
+  FAVORITE_LIMIT,
+  type FavoriteRepository,
+  favoritesFull,
+} from '@/server/models/settings/favorites';
 
 import type { SettingsRepository } from './repository';
 import { parseSettings } from './settings';
+
+const createMemoryFavorites = (): FavoriteRepository => {
+  const values = new Set<string>();
+
+  return {
+    read: async () => [...values],
+    set: async (reference, favorite) => {
+      z.parse(ModelReferenceSchema, reference);
+
+      if (!favorite) values.delete(reference);
+      else if (values.size >= FAVORITE_LIMIT && !values.has(reference)) throw favoritesFull();
+      else values.add(reference);
+
+      return [...values];
+    },
+  };
+};
+
+const createMemoryChosenModels = (): ChosenModelRepository => {
+  let saved: ChosenModels | undefined;
+
+  return {
+    read: async () => saved && structuredClone(saved),
+    write: async (chosen) => {
+      saved = structuredClone(z.parse(ChosenModelsSchema, chosen));
+    },
+  };
+};
 
 /**
  * Settings held in memory for tests that don't need the profile's settings file. A

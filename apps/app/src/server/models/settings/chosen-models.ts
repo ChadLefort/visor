@@ -40,14 +40,3 @@ export const createChosenModelRepository = ({
         .run();
     }),
 });
-
-export const createMemoryChosenModels = (): ChosenModelRepository => {
-  let saved: ChosenModels | undefined;
-
-  return {
-    read: async () => saved && structuredClone(saved),
-    write: async (chosen) => {
-      saved = structuredClone(z.parse(ChosenModelsSchema, chosen));
-    },
-  };
-};

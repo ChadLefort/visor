@@ -9,7 +9,6 @@ import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
-  LINK_INSTANCE_HEADER,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
@@ -49,6 +48,7 @@ import { createRecordSync, linkSync } from './records';
 import {
   adopt,
   call,
+  callerOf,
   callToFile,
   exchangeBody,
   type LinkOptions,
@@ -59,14 +59,13 @@ import {
   publicMember,
   save,
   serial,
+  signature,
   tick,
   trade,
   unlink,
 } from './trade';
 
 const logger = getLogger(['visor', 'link', 'service']);
-
-export type { FieldStore } from './trade';
 
 const INVITE_MS = 10 * 60_000;
 
@@ -317,8 +316,8 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 };
 
 const NOW_MS = 10_000;
-/** How long another instance has to say what it has on now: the sidebar polls, and waits on it. */
-const NOW_CALL_MS = 2500;
+/** How long another instance has for a quick question the owner waits on, like what it has on now. */
+const BRIEF_CALL_MS = 2500;
 /** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
 export const NOW_AWAY_MS = 30_000;
 
@@ -326,7 +325,7 @@ type Instance = LinkedNow[number]['instance'];
 
 const askNow = async (state: LinkState, instance: Instance) => {
   const now = LinkedItemsSchema.safeParse(
-    await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: NOW_CALL_MS }),
+    await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: BRIEF_CALL_MS }),
   );
 
   return now.success
@@ -433,7 +432,7 @@ const peerCalls = (state: LinkState) => ({
     call(state, member(state, url).url, LINK_RUN_PATH, body),
   /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
   askRepository: (url: string, body: { repository: string }) =>
-    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),
+    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: BRIEF_CALL_MS }),
   /**
    * Saves a run's branch from another linked instance to `dest` as a Git bundle; false when it
    * had no commits to send.
@@ -495,13 +494,11 @@ export const createLinkService = (options: LinkOptions) => {
     remove: ({ url }: { url?: string }) => remove(state, url),
     /** A one-time sign-in here, for a linked instance the owner is switching from. */
     claim: (headers: Headers) =>
-      state.config && options.issueClaim && memberFrom(state.config.group, headers)
-        ? { claim: options.issueClaim() }
-        : undefined,
+      options.issueClaim && callerOf(state, headers) ? { claim: options.issueClaim() } : undefined,
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
     /** This instance's items on now, for a linked instance asking. */
     nowFor: async (headers: Headers) =>
-      state.config && options.nowItems && memberFrom(state.config.group, headers)
+      options.nowItems && callerOf(state, headers)
         ? { items: await options.nowItems() }
         : undefined,
     ...createLinkedFrameChats(state),
@@ -514,16 +511,15 @@ export const createLinkService = (options: LinkOptions) => {
       return config && config.group.master !== config.self
         ? {
             url: config.group.master,
-            headers: { Authorization: `Bearer ${config.key}`, [LINK_INSTANCE_HEADER]: config.self },
+            headers: signature(config),
           }
         : undefined;
     },
     /** The linked instance sending a notice, if it is one. */
-    sender: (headers: Headers) =>
-      state.config ? memberFrom(state.config.group, headers)?.url : undefined,
+    sender: (headers: Headers) => callerOf(state, headers)?.url,
     /** The linked instance a call comes from, with its name. */
     caller: (headers: Headers) => {
-      const found = state.config && memberFrom(state.config.group, headers);
+      const found = callerOf(state, headers);
 
       return found ? publicMember(found) : undefined;
     },

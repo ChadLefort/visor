@@ -6,6 +6,7 @@ import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/sh
 import { ACTION_STEPS_LIMIT, type ActionJob, checkState } from '@visor/shared/github';
 import { strictShape, UNSAFE_NAME_CHARACTERS } from '@visor/shared/json-shape';
 
+import { abortable } from '@/server/cache/promises';
 import { readActionJobs, readActionRun } from '@/server/github/actions';
 import {
   CI_READ_DEADLINE_MS,
@@ -16,7 +17,7 @@ import {
   withGhEnvironment,
 } from '@/server/github/commands';
 
-import { abortable, createCiReadCache } from './ci-read-cache';
+import { createCiReadCache } from './ci-read-cache';
 import {
   capturePullRequest,
   captureRemotePullRequest,

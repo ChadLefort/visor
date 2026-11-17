@@ -16,7 +16,7 @@ import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
 import { refuseIgnored } from '@/server/code/files/code-access';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { canonicalPath } from '@/server/files/access';
-import { within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 import { hiddenBy, type SandboxRule } from '@/server/sandbox/rules';
 import { readOwnedItem } from '@/server/workflow/documents';
 
@@ -78,9 +78,9 @@ type Places = {
  * or the folder itself outside a repository. Home and the profile have none.
  */
 export const projectRootOf = async (folder: string, { home, profile }: Places) => {
-  if (within(folder, home) || within(profile, folder)) return undefined;
+  if (contains(folder, home) || contains(profile, folder)) return undefined;
 
-  for (let at = resolve(folder); at !== dirname(at) && !within(at, home); at = dirname(at))
+  for (let at = resolve(folder); at !== dirname(at) && !contains(at, home); at = dirname(at))
     if (await exists(join(at, '.git'))) return at;
 
   return resolve(folder);
@@ -118,7 +118,7 @@ export const folderInstructionFiles = async (
 ) => {
   const root = await projectRootOf(folder, places);
 
-  if (!root || !within(folder, file) || resolve(folder) === resolve(dirname(file))) return [];
+  if (!root || !contains(folder, file) || resolve(folder) === resolve(dirname(file))) return [];
 
   const found = (
     await Promise.all(foldersBetween(resolve(folder), resolve(dirname(file))).map(instructionsIn))

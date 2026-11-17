@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { isAbsolute } from 'node:path';
 
-import { within } from '@/server/files/paths';
+import { contains as within } from '@/server/files/paths';
 
 import {
   dynamic,
