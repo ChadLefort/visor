@@ -14,34 +14,43 @@ import { locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
 import './assets/instructions.css';
 
-// The Markdown editor's own shape, its text as lines, so the editor that loads takes its place.
-const EditorBones: FC<{ name: string }> = ({ name }) => (
+// The Markdown editor's own shape, its text as lines, so the editor that loads takes its place: on
+// Preview for a saved file, as it opens, and on Write for one not made yet.
+const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed }) => (
   <div className="markdown-editor" inert>
     <div className="markdown-editor-bar">
       <span className="markdown-editor-label">{name}</span>
       <div className="markdown-editor-tabs">
-        <span className="markdown-editor-tab" data-selected>
+        <span className="markdown-editor-tab" data-selected={!previewed || undefined}>
           Write
         </span>
-        <span className="markdown-editor-tab">Preview</span>
+        <span className="markdown-editor-tab" data-selected={previewed || undefined}>
+          Preview
+        </span>
       </div>
     </div>
-    <div className="markdown-editor-panel">
-      <div className="markdown-toolbar">
-        {range(FORMATS.length).map((index) => (
-          <span key={index} className="icon-button" />
-        ))}
+    {previewed ? (
+      <div className="markdown-editor-panel markdown-editor-preview">
+        <Lines count={4} />
       </div>
-      <div className="markdown-editor-field">
-        <div className="cm-editor">
-          <div className="cm-scroller">
-            <div className="cm-content">
-              <Lines count={4} />
+    ) : (
+      <div className="markdown-editor-panel">
+        <div className="markdown-toolbar">
+          {range(FORMATS.length).map((index) => (
+            <span key={index} className="icon-button" />
+          ))}
+        </div>
+        <div className="markdown-editor-field">
+          <div className="cm-editor">
+            <div className="cm-scroller">
+              <div className="cm-content">
+                <Lines count={4} />
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    )}
   </div>
 );
 
@@ -95,6 +104,7 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, f
 // The open instructions file: what it's for, its path as a bone, as tall as it was last time.
 const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
   const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
+  const empty = useRememberedCount(`instructions:${name}:empty`, 1) > 0;
   const heights = useRememberedHeights(locationHeights(name, inProject ? 'project' : undefined));
 
   return (
@@ -111,7 +121,7 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
           </>
         )}
       </p>
-      <EditorBones name={name} />
+      <EditorBones name={name} previewed={!missing && !empty} />
       <div className="settings-actions instructions-actions">
         <Button className="button button-quiet" isDisabled>
           Discard

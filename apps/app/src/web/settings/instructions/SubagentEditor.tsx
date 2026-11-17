@@ -87,6 +87,17 @@ const Standing: FC<{ file: SubagentFile; look: SubagentLook | undefined }> = ({ 
   </>
 );
 
+// Under the text: its mistake, or that Visor can read it, once the check has caught up.
+const CheckNote: FC<{ error: string | undefined; checking: boolean }> = ({ error, checking }) =>
+  error ? (
+    <ErrorNotice>{error} No subagent from this folder loads until it's fixed.</ErrorNotice>
+  ) : (
+    <p className="instructions-check" data-checking={checking || undefined}>
+      <Check size={16} aria-hidden="true" />
+      {checking ? 'Checking the front matter…' : 'Visor can read this definition.'}
+    </p>
+  );
+
 type SubagentActionsProps = {
   file: SubagentFile;
   project?: string;
@@ -191,6 +202,10 @@ type SubagentEditorProps = {
   onDraft: (text: string | undefined) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: SubagentFile) => void;
+  /** Just made with New subagent, so its template opens on Write. */
+  isNew: boolean;
+  /** After its text is saved, when it's no longer new. */
+  onSaved: () => void;
 };
 
 /** One definition: the whole file, front matter included, with what Visor reads from it above. */
@@ -200,11 +215,20 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
   draft,
   onDraft,
   onMoved,
+  isNew,
+  onSaved,
 }) => {
   const title = useId();
   const { look, error, checking } = useCheck(file, draft);
-  const save = useSaveSubagent(file, project?.path, () => onDraft(undefined));
+
+  const save = useSaveSubagent(file, project?.path, () => {
+    onDraft(undefined);
+    onSaved();
+  });
+
   const text = draft ?? file.text;
+  // A saved definition opens on Preview; a new one, or unsaved text, on Write.
+  const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -229,16 +253,10 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
         isDisabled={save.isPending || !file.writable}
         maxLength={SUBAGENT_FILE_LIMIT}
         resizeKey={EDITOR_PLACE}
+        defaultPreview={preview}
         placeholder="Front matter between --- lines, then the subagent's prompt."
       />
-      {error ? (
-        <ErrorNotice>{error} No subagent from this folder loads until it's fixed.</ErrorNotice>
-      ) : (
-        <p className="instructions-check" data-checking={checking || undefined}>
-          <Check size={16} aria-hidden="true" />
-          {checking ? 'Checking the front matter…' : 'Visor can read this definition.'}
-        </p>
-      )}
+      <CheckNote error={error} checking={checking} />
       <SubagentActions
         file={file}
         project={project?.path}

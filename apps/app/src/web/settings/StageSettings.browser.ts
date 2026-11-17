@@ -30,6 +30,12 @@ const workflowTab = (page: Page, name: string) =>
 const told = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-content[contenteditable]');
 
+// A stage with instructions opens them on Preview, so these go to Write to type or measure the text.
+const write = (page: Page) => stageForm(page).getByRole('tab', { name: 'Write' }).click();
+
+const selected = (page: Page, name: string) =>
+  expect(stageForm(page).getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+
 const toldScroller = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-scroller');
 
@@ -54,12 +60,16 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(stageNode(page, 'research')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
-  // Ctrl+J lands in the picked stage's Markdown editor, in normal mode, as Settings, Instructions
-  // lands in its own; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
+  // Ctrl+J lands on the picked stage's instructions, on Preview, and i writes them, as in Settings,
+  // Instructions; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
   // comes back.
   await page.locator('.settings-page-back').focus();
   await page.keyboard.press('Control+j');
+  await expect(stageForm(page).getByRole('tab', { name: 'Preview' })).toBeFocused();
+  await page.keyboard.press('i');
   await expect(told(page)).toBeFocused();
+  await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'insert');
+  await page.keyboard.press('Escape');
   await expect(stageForm(page).locator('.markdown-editor')).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+k');
   await expect(stageNode(page, 'research')).toBeFocused();
@@ -104,6 +114,7 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Branch');
 
   // In insert mode the editor keeps its keys, so j types rather than moving.
+  await write(page);
   await told(page).click();
   await page.keyboard.press('i');
   await page.keyboard.press('j');
@@ -255,6 +266,8 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
   await stageNode(page, 'review').click();
+  await selected(page, 'Preview');
+  await write(page);
   await expect(told(page)).toContainText('list_agents');
   // A short prompt gets a short box, not the tall one a whole file gets.
   expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThan(470);
@@ -283,6 +296,7 @@ test('the prompt takes the rest of its column, so both columns end together, and
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1214, 756);
+  await write(page);
   await expect(told(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
@@ -331,6 +345,7 @@ for (const [width, height] of [
   }) => {
     await keepDraggedHeights(page);
     await openSettingsLayout(page, openFixture, 'stages', width, height);
+    await write(page);
     await expect(told(page)).toBeVisible();
     await page.evaluate('setVimMode(true)');
     await page.evaluate(() => document.fonts.ready);
@@ -358,12 +373,37 @@ for (const [width, height] of [
     expect(await ends()).toBeLessThanOrEqual(1);
   });
 
+test("a stage's unsaved instructions show on Preview when it's picked again, and Write has them whole", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
+  await stageNode(page, 'review').click();
+  await write(page);
+  await told(page).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Then stop.');
+
+  await stageNode(page, 'branch').click();
+  await stageNode(page, 'review').click();
+  await selected(page, 'Preview');
+  await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('Then stop.');
+
+  await write(page);
+  await expect(told(page)).toContainText('list_agents');
+  await expect(told(page)).toContainText('Then stop.');
+  await expect(page.getByRole('region', { name: 'Save workflow' }).getByRole('status')).toHaveText(
+    'Unsaved changes',
+  );
+});
+
 test('an edit brings Save into view at the bottom, as on the other sections', async ({
   page,
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
 
+  await write(page);
   await told(page).click();
   await page.keyboard.type(' Then stop.');
 
@@ -394,7 +434,8 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
   // A sheet still sliding in can take a key or a scroll meant for it as a reason to close.
   await sheetSettled(page);
   await expect(sheet).toBeVisible();
-  await expect(told(page)).toBeVisible();
+  await selected(page, 'Preview');
+  await expect(stageForm(page).locator('.markdown-editor-preview')).toBeVisible();
   await settingsScreenshot(page, 'stages-phone-sheet');
 
   for (const control of await sheet
@@ -404,6 +445,7 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
 
   // Its instructions grow with what they say up to a cap past which they scroll, and the editor
   // stays in view while it's typed in, where the on-screen keyboard would be.
+  await write(page);
   await told(page).click();
   await page.keyboard.insertText('line\n'.repeat(80));
   await expect(told(page)).toBeInViewport();
@@ -430,6 +472,8 @@ test('on a phone, Add stage opens the new stage in its sheet', async ({ page, op
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('New stage');
   await expect(stageItem(page, 'New stage')).toBeAttached();
+  // Nothing to preview yet, so it's ready to write.
+  await selected(page, 'Write');
 });
 
 // Whether the text holding `one` shows in another color than the text holding `other`.
@@ -650,6 +694,7 @@ test("stacked, a stage's instructions drag taller than the form caps them, and k
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 820, 900);
+  await write(page);
   await expect(told(page)).toBeVisible();
 
   const panel = stageForm(page).locator('.markdown-editor-panel').first();
