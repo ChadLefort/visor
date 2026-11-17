@@ -545,7 +545,8 @@ test.describe('on a touch screen', () => {
     page,
     openFixture,
   }) => {
-    await openStages(page, openFixture, { width: 1440, height: 700 });
+    // Tall enough that the canvas, under the row of workflows, sits clear of the bottom edge.
+    await openStages(page, openFixture, { width: 1440, height: 800 });
     await fittedZoom(page);
 
     const scroller = page.locator('.settings-main');
