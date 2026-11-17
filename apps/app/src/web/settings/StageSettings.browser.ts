@@ -2,11 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import * as z from 'zod';
 
 import { serveSyntaxWorker } from '@/web/testing/syntax-worker.fixture';
 
+import { settingsFixture } from './fixtures.test-utils';
 import {
   keepDraggedHeights,
+  openSettings,
   openSettingsLayout,
   settingsScreenshot,
 } from './settings-layout.fixture';
@@ -716,4 +719,73 @@ test("stacked, a stage's instructions drag taller than the form caps them, and k
 
   await handle.dblclick();
   await expect.poll(tall).toBe(capped);
+});
+
+test("the save key saves the workflow with a stage's instructions from focus mode", async ({
+  page,
+  openFixture,
+}) => {
+  const puts: unknown[] = [];
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSettings(page, openFixture, '/settings/stages', async (request) => {
+    if (new URL(request.url).pathname !== '/api/settings') return undefined;
+
+    const snapshot = { ...settingsFixture, restartRequired: false };
+
+    if (request.method !== 'PUT') return Response.json(snapshot);
+
+    const update = z
+      .object({ settings: z.record(z.string(), z.unknown()) })
+      .parse(await request.json());
+
+    puts.push(update.settings.workflow);
+
+    return Response.json({ ...snapshot, settings: { ...snapshot.settings, ...update.settings } });
+  });
+  await stageNode(page, 'review').click();
+  await write(page);
+
+  await stageForm(page).getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(page.locator('.markdown-focus')).toBeVisible();
+  await page.locator('.markdown-focus .cm-content').click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Focused.');
+  await expect(
+    page.locator('.markdown-focus').getByRole('button', { name: 'Save workflow' }),
+  ).toBeEnabled();
+
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.locator('.markdown-focus').getByRole('status')).toHaveText('Workflow saved.');
+  await expect(page.locator('.markdown-focus')).toBeVisible();
+
+  const stages = z
+    .object({ stages: z.array(z.object({ id: z.string(), instructions: z.string() })) })
+    .parse(puts.at(-1)).stages;
+
+  expect(stages.find((stage) => stage.id === 'review')?.instructions).toMatch(/ Focused\.$/);
+});
+
+test("on a phone, a stage's instructions fill the window over its sheet, and Esc comes back to it", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 390, 844);
+  await stageItem(page, 'Review').click();
+  await sheetSettled(page);
+  await write(page);
+
+  await stageForm(page).getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(page.locator('.markdown-focus')).toBeVisible();
+
+  const top = await page.evaluate(() =>
+    Boolean(document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.markdown-focus')),
+  );
+
+  expect(top).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.markdown-focus')).toHaveCount(0);
+  await expect(page.locator('.bottom-sheet')).toBeVisible();
+  await expect(stageForm(page).getByRole('button', { name: 'Focus', exact: true })).toBeFocused();
 });

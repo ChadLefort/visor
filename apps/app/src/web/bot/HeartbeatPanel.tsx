@@ -35,6 +35,7 @@ import {
 } from 'react-aria-components';
 
 import { DayPicker } from '@/web/shared/DayPicker';
+import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { browserTimeZone } from '@/web/shared/time-zone';
 
@@ -367,28 +368,32 @@ type FooterProps = Actions & {
   dirty: boolean;
 };
 
-const EditorFooter: FC<FooterProps> = ({ save, check, draft, reset, dirty }) => {
-  const busy = save.isPending || check.isPending;
+// Save as the footer shows it, which the instructions' editor runs and shows in focus mode too.
+const heartbeatSave = ({ save, check, draft, dirty }: Omit<FooterProps, 'reset'>): EditorSave => ({
+  run: () =>
+    save.mutate(
+      { ...draft, timeZone: browserTimeZone() },
+      { onError: (error) => toast.error("Couldn't save the heartbeat", { error }) },
+    ),
+  label: save.isPending ? 'Saving...' : 'Save',
+  canSave: dirty && !save.isPending && !check.isPending,
+  status: save.isSuccess && !dirty ? 'Saved' : undefined,
+});
+
+const EditorFooter: FC<FooterProps> = ({ reset, ...props }) => {
+  const busy = props.save.isPending || props.check.isPending;
+  const { run, label, canSave, status } = heartbeatSave(props);
 
   return (
     <footer className="bot-card-footer">
       <span className="bot-saved" role="status">
-        {save.isSuccess && !dirty && 'Saved'}
+        {status}
       </span>
-      <Button className="button button-quiet" isDisabled={!dirty || busy} onPress={reset}>
+      <Button className="button button-quiet" isDisabled={!props.dirty || busy} onPress={reset}>
         Discard
       </Button>
-      <Button
-        className="button button-primary"
-        isDisabled={!dirty || busy}
-        onPress={() =>
-          save.mutate(
-            { ...draft, timeZone: browserTimeZone() },
-            { onError: (error) => toast.error("Couldn't save the heartbeat", { error }) },
-          )
-        }
-      >
-        {save.isPending ? 'Saving...' : 'Save'}
+      <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
+        {label}
       </Button>
     </footer>
   );
@@ -429,6 +434,7 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview }
               maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
               placeholder="What's worth a message, and what isn't."
               defaultPreview={defaultPreview}
+              save={heartbeatSave({ save, check, draft, dirty })}
             />
           </section>
         </div>

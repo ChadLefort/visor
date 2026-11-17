@@ -239,6 +239,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   // A saved definition opens on Preview; a new one, or unsaved text, on Write.
   const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
   const { glyph, color, summary } = heading(look, file);
+  const canSave = file.writable && !checking && !error;
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
@@ -265,6 +266,12 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         resizeKey={EDITOR_PLACE}
         placeholder={kind.placeholder}
         defaultPreview={preview}
+        save={{
+          run: () => save.mutate(text),
+          label: save.isPending ? 'Saving...' : `Save ${file.name}.md`,
+          canSave: draft !== undefined && !save.isPending && canSave,
+          error: draft === undefined ? undefined : error,
+        }}
       />
       <CheckNote error={error} checking={checking} broken={kind.broken} readable={kind.readable} />
       <Actions
@@ -273,7 +280,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
         project={project?.path}
         dirty={draft !== undefined}
         saving={save.isPending}
-        canSave={file.writable && !checking && !error}
+        canSave={canSave}
         onSave={() => save.mutate(text)}
         onDiscard={() => onDraft(undefined)}
         onMoved={onMoved}

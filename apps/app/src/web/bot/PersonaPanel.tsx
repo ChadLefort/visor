@@ -20,6 +20,15 @@ type PersonaEditorProps = {
 const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) => {
   const [soul, setSoul] = useState(saved.soul);
   const dirty = soul !== saved.soul;
+  const canSave = dirty && !save.isPending;
+  const status = save.isSuccess && !dirty ? 'Saved' : undefined;
+  const saveLabel = save.isPending ? 'Saving...' : 'Save persona';
+
+  const run = () =>
+    save.mutate(
+      { soul },
+      { onError: (error) => toast.error("Couldn't save the persona", { error }) },
+    );
 
   return (
     <div className="bot-card">
@@ -31,13 +40,14 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
         maxLength={saved.limits.soul}
         placeholder="How Visor talks, what it cares about, and how it treats you."
         defaultPreview={defaultPreview}
+        save={{ run, label: saveLabel, canSave, status }}
       />
       <footer className="bot-card-footer">
         <span className="bot-count">
           {soul.length.toLocaleString()} of {saved.limits.soul.toLocaleString()} characters
         </span>
         <span className="bot-saved" role="status">
-          {save.isSuccess && !dirty && 'Saved'}
+          {status}
         </span>
         <Button
           className="button button-quiet"
@@ -46,17 +56,8 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
         >
           Discard
         </Button>
-        <Button
-          className="button button-primary"
-          isDisabled={!dirty || save.isPending}
-          onPress={() =>
-            save.mutate(
-              { soul },
-              { onError: (error) => toast.error("Couldn't save the persona", { error }) },
-            )
-          }
-        >
-          {save.isPending ? 'Saving...' : 'Save persona'}
+        <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
+          {saveLabel}
         </Button>
       </footer>
     </div>

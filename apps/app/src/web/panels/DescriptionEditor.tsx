@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
+import { draftForm, onDraftSubmit, submitDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import type { ComponentProps, FC } from 'react';
 
@@ -58,6 +58,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
   ...props
 }) => {
   const { form, pending, canSave } = useDescriptionForm(props);
+  const saveLabel = pending ? 'Saving…' : 'Save';
 
   return (
     <form className="feed-card-body description-editor" onSubmit={onDraftSubmit(form)}>
@@ -72,6 +73,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
             placeholder={placeholder}
             mentions={mentions}
             autoFocus
+            save={{ run: () => submitDraft(form), label: saveLabel, canSave }}
           />
         )}
       </form.Field>
@@ -80,7 +82,7 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
           Cancel
         </Button>
         <Button className="button button-primary" type="submit" isDisabled={!canSave}>
-          {pending ? 'Saving…' : 'Save'}
+          {saveLabel}
         </Button>
       </div>
     </form>

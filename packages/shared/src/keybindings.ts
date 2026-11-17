@@ -147,7 +147,11 @@ const KEY_ACTIONS = {
     label: 'Previous tab, or back without tabs',
     keys: ['H'],
   },
-  'editor.save': { group: 'editing', label: 'Save file', keys: ['Ctrl+s', 'Mod+s'] },
+  'editor.save': {
+    group: 'editing',
+    label: 'Save the file or form you’re editing',
+    keys: ['Ctrl+s', 'Mod+s'],
+  },
   'editor.accept-suggestion': {
     group: 'editing',
     label: 'Take Copilot’s suggestion',
