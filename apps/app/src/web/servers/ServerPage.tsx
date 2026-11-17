@@ -22,9 +22,10 @@ import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { ChartSkeleton, LineChart, ServerMeter, ServerMeterSkeleton } from './charts';
+import { ChartSkeleton, LineChart } from './charts';
 import { RangePicker } from './parts';
 import { serverOptions } from './queries';
+import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 import { RANGE_SPANS } from './text';
 
 import '@/web/panels/assets/panels.css';
