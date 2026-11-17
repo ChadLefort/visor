@@ -40,6 +40,8 @@ export const parseSettings = (input: unknown): SettingsValues => {
 
   if (provided.instanceName === '') delete provided.instanceName;
 
+  if (provided.instanceShortName === '') delete provided.instanceShortName;
+
   if (!Object.hasOwn(provided, 'origin')) {
     if (typeof provided.host === 'string' && !isLoopbackHost(provided.host)) {
       throw new RequestError('invalid-request', 'LAN access requires an explicit public origin.');

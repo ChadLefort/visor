@@ -57,7 +57,7 @@ A run's header says "Run of" and the orchestrator's title. Select it to open the
 
 ### The Runs panel
 
-The Runs panel heads the conversation's progress, titled like "Runs · 3 · 1 needs you". Each run shows its status, the title, and a line with its stage, its project when it differs from the orchestrator's, and its instance. A chat's run adds its workflow and where it stops. Select the title to open the run. A note under a run says why it failed or what holds it up.
+The Runs panel heads the conversation's progress, titled like "Runs · 3 · 1 needs you". Each run shows its status, the title, and a line with its stage and its project when it differs from the orchestrator's. A run on another instance ends with that instance's badge and [short name](/docs/settings/instances/#name-and-switch-instances). A chat's run adds its workflow and where it stops. Select the title to open the run. A note under a run says why it failed or what holds it up.
 
 | Status                                                           | Means                                                  |
 | ---------------------------------------------------------------- | ------------------------------------------------------ |
@@ -167,7 +167,7 @@ If the other instance stops answering after that check, before its run starts, t
 
 A run that has to clone its repository first, or bring a branch with it, shows a note while the other instance gets ready, like "Cloning github.com/acme/site here before the run starts."
 
-Reports and questions come back as they do for a run here, with the instance's name after the run's title. Visor looks at a run on another instance every 30 seconds. On that instance, the run is an ordinary conversation. Its header reads like "Run of Fix the login bug on MacBook".
+Reports and questions come back as they do for a run here, with the instance's name after the run's title. Visor looks at a run on another instance every 30 seconds. On that instance, the run is an ordinary conversation. Its header reads like "Run of Fix the login bug", followed by MacBook's badge and short name.
 
 ### The branch comes home
 

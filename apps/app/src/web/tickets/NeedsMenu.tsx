@@ -4,7 +4,8 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { UnansweredBeside } from '@/web/instances/InstanceUnanswered';
 
-import { attentionDetail, useOpenAttention } from './attention';
+import { useOpenAttention } from './attention';
+import { AttentionDetail } from './AttentionDetail';
 import { AttentionIcon } from './AttentionIcon';
 import { NeedIcon } from './NeedIcon';
 import type { Need } from './needs-you';
@@ -52,7 +53,9 @@ export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) =>
                 <MenuItem id={need.id} textValue={need.item.summary}>
                   <AttentionIcon item={need.item} />
                   <Text slot="label">{need.item.summary}</Text>
-                  <Text slot="description">{attentionDetail(need.item)}</Text>
+                  <Text slot="description">
+                    <AttentionDetail item={need.item} />
+                  </Text>
                 </MenuItem>
               )
             }

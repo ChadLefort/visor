@@ -4,7 +4,8 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { UnansweredBeside } from '@/web/instances/InstanceUnanswered';
 
-import { attentionDetail, type AttentionItem, isRemote, useOpenAttention } from './attention';
+import { type AttentionItem, isRemote, useOpenAttention } from './attention';
+import { AttentionDetail } from './AttentionDetail';
 import { AttentionIcon } from './AttentionIcon';
 
 const itemId = (item: AttentionItem) => `${isRemote(item) ? item.instance.url : ''}:${item.key}`;
@@ -33,7 +34,9 @@ export const AttentionMenu: FC<AttentionMenuProps> = ({ title, items, children }
               <MenuItem key={itemId(item)} id={itemId(item)} textValue={item.summary}>
                 <AttentionIcon item={item} />
                 <Text slot="label">{item.summary}</Text>
-                <Text slot="description">{attentionDetail(item)}</Text>
+                <Text slot="description">
+                  <AttentionDetail item={item} />
+                </Text>
               </MenuItem>
             ))}
           </Menu>

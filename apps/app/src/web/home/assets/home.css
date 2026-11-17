@@ -346,6 +346,15 @@
   align-items: center;
   height: 1lh;
 }
+/* Another instance's mark ends the title's line, centred on it as the icon is. */
+.home-row:has(> .needs-you-row-body) > .instance-mark {
+  height: 1lh;
+  font-size: inherit;
+  line-height: inherit;
+}
+.home-row:has(> .needs-you-row-body) > .instance-mark > .mono {
+  font-size: var(--text-xs);
+}
 .needs-you-row-body {
   display: flex;
   flex: 1;

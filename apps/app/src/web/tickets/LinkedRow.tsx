@@ -1,4 +1,5 @@
 import { ProviderIcon } from '@visor/ui/BrandIcons';
+import { InstanceMark } from '@visor/ui/InstanceMark';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -35,6 +36,8 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
   );
 
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
+  // It isn't on this instance, so it ends with that instance's mark, before its runs.
+  const mark = <InstanceMark {...item.instance} />;
 
   return (
     <>
@@ -43,14 +46,14 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
         textValue={label}
         className="ticket-item"
         {...{ [VIM.item]: true }}
-        data-trailing={fold.count ? true : undefined}
+        data-trailing
         isDisabled={opening}
         onAction={() => void open(remoteInstanceName(item, linked), () => openRemote(item, linked))}
       >
         <ConversationRowContent
           header={
             <>
-              <span className="mono">{item.instance.name}</span>
+              {item.kind !== 'chat' && <span className="mono">{item.key}</span>}
               <span className="ticket-item-marks">
                 {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
                 {item.remoteWaiting || item.runsWaiting?.length ? (
@@ -70,7 +73,11 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
           }
           summary={item.summary}
         />
-        {fold.count > 0 && <RunsPill fold={fold} />}
+        {fold.count > 0 ? (
+          <RunsPill fold={fold} lead={mark} />
+        ) : (
+          <span className="row-trailing">{mark}</span>
+        )}
         <InstanceUnanswered name={unanswered} />
       </GridListItem>
       <RunRows orchestrator={item} fold={fold} onSelect={onSelect} />

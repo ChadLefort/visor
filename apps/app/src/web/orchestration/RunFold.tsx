@@ -11,8 +11,8 @@ import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { currentRow, useRowPress } from '@/web/conversation-list/row';
 import { usePrefetchSnapshot } from '@/web/data/snapshots';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 
-import { RunInstanceBadge } from './RunInstanceBadge';
 import { runRowStatus, runStatus, runTitle } from './runs';
 import { useOpenRun } from './useOpenRun';
 import type { useRunFold } from './useRunFold';
@@ -20,14 +20,18 @@ import './assets/run-fold.css';
 
 type RunFold = ReturnType<typeof useRunFold>;
 
-type RunsPillProps = { fold: RunFold; children?: ReactNode };
+type RunsPillProps = { fold: RunFold; lead?: ReactNode; children?: ReactNode };
 
-/** The orchestrator row's end: how many runs it has, which shows or folds them. */
-export const RunsPill: FC<RunsPillProps> = ({ fold, children }) => {
+/**
+ * The orchestrator row's end: how many runs it has, which shows or folds them, after `lead`, like
+ * the mark of the instance the row is on.
+ */
+export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
   const { count } = fold;
 
   return (
     <span className="row-trailing run-fold-end">
+      {lead}
       <Button
         className="run-fold-pill"
         aria-label={count === 1 ? '1 run' : `${count} runs`}
@@ -112,7 +116,7 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
     >
       <StatusIcon status={status} label={label} />
       <span className="ticket-summary">{run.title}</span>
-      {instance && <RunInstanceBadge url={instance.url} name={instance.name} />}
+      {instance && <LinkedInstanceMark url={instance.url} name={instance.name} />}
       <InstanceUnanswered name={opener.unanswered} />
     </GridListItem>
   );

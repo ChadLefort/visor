@@ -47,6 +47,8 @@ Add other instances under Settings, Instances, then use the switcher at the top 
 
 Give this instance a name and badge, and add badges for the others. A badge can be a color with the name's first letter, a machine icon such as laptop, desktop or server, or a system icon such as Apple, Ubuntu, Debian, Fedora, Arch, NixOS, Linux or Raspberry Pi.
 
+Give this instance a short name of up to 5 characters, like M3. Tight rows, like the sidebar's and Needs you's, show it after the badge, so two instances with the same badge still read apart. Left empty, it's the name's last word when that's 5 characters or fewer, otherwise the name's first 5 characters.
+
 The switcher shows green online, red offline and gray checking dots, with status labels for screen readers. Unreachable instances stay listed but can't be selected. Opening the dropdown checks them again. A connection failure doesn't prove that Local Network permission was denied.
 
 In the desktop app, **This Mac** stays first so the window can return to its own backend. The app reads the instance list at startup.

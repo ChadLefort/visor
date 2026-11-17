@@ -148,13 +148,31 @@ for (const width of [1280, 390]) {
     const rows = await needsYouRows(page);
 
     // GLaDOS's long titles leave no room beside them, so each detail takes a line of its own, keys
-    // and all.
+    // and all. GLaDOS itself is each row's mark, at its end on the title's line.
     expect(rows.map(({ detail }) => detail).sort()).toEqual([
-      'Needs approval · GLaDOS · TEST-412',
-      'Wheatley asks a question · GLaDOS',
+      'Needs approval · TEST-412',
+      'Wheatley asks a question',
     ]);
     expect(rows.every((row) => row.whole && row.wrapped && row.aligned && row.centred)).toBe(true);
-    await expect(page.getByText('GLaDOS · TEST-412', { exact: true })).toBeVisible();
+    await expect(page.getByText('TEST-412', { exact: true })).toBeVisible();
+
+    const marks = page.locator('.home-card:first-child .home-row').getByRole('img', {
+      name: 'On GLaDOS',
+    });
+
+    await expect(marks).toHaveCount(2);
+
+    for (const mark of await marks.all()) {
+      const [end, title] = await Promise.all([
+        mark.boundingBox(),
+        mark.locator('xpath=..').locator('.home-row-text').boundingBox(),
+      ]);
+
+      expect(end && title && end.x >= title.x + title.width - 1).toBe(true);
+      expect(
+        end && title && Math.abs(end.y + end.height / 2 - (title.y + title.height / 2)),
+      ).toBeLessThan(2);
+    }
   });
 
   test(`a Needs you row's detail shares the title's line only when the whole title fits beside it, at ${width}px`, async ({
@@ -211,7 +229,15 @@ test("picking a linked instance's item from All says when that instance does not
 }) => {
   await open(page, openFixture, { linked: true });
   await page.getByRole('button', { name: /^All/ }).click();
-  await page.getByRole('menuitem').filter({ hasText: 'TEST-412' }).click();
+
+  // The menu has room, so its line names the instance in full beside its badge.
+  const item = page.getByRole('menuitem').filter({ hasText: 'TEST-412' });
+  const named = item.locator('.instance-name');
+
+  await expect(named.locator('.instance-badge + span')).toHaveText('GLaDOS');
+  await expect(named.locator('.instance-badge')).toBeVisible();
+  await expect(item.locator('[slot="description"]')).toContainText('GLaDOS · TEST-412');
+  await item.click();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.locator('.home-card').first().getByRole('status')).toHaveText(
     "GLaDOS isn't answering.",
@@ -479,7 +505,7 @@ for (const width of [1280, 390])
       for (const text of EMPTY.slice(0, 2)) await expect(page.getByText(text)).toHaveCount(0);
 
       linked.resolve();
-      await expect(needsYou.getByText('GLaDOS · TEST-412', { exact: true })).toBeVisible();
+      await expect(needsYou.getByText('TEST-412', { exact: true })).toBeVisible();
 
       backend.finishReading();
       await page.evaluate('window.refetchDashboard()');

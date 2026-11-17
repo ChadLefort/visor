@@ -4,6 +4,7 @@ import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
@@ -22,9 +23,9 @@ export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, cha
         }
       >
         <CornerUpLeft size={14} aria-hidden="true" />
-        <span className="linked-from-text">
-          from {instance.name} · {chat.summary}
-        </span>
+        from
+        <LinkedInstanceMark url={instance.url} name={instance.name} label={instance.name} />
+        <span className="linked-from-text">{chat.summary}</span>
       </Button>
       <InstanceUnanswered name={unanswered} />
     </>

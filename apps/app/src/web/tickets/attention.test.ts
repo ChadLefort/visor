@@ -74,7 +74,8 @@ test('on another instance, that chat is still one row saying who is waiting, and
   } satisfies RemoteItem;
 
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
-  expect(attentionDetail(item)).toBe('MacBook · GLaDOS asks a question');
+  // The row's mark names MacBook, so its words don't.
+  expect(attentionDetail(item)).toBe('GLaDOS asks a question');
 
   const opened: string[] = [];
 

@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { InstanceName } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
 import { type FC, type ReactNode, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
@@ -210,7 +211,11 @@ const RestartConfirmation: FC<RestartConfirmationProps> = ({
         onConfirm(members?.map((member) => member.url) ?? []);
       }}
     >
-      <p>{members?.map((member) => member.name).join(', ')}</p>
+      <p className="settings-restart-names">
+        {members?.map((member) => (
+          <InstanceName key={member.url} {...member} />
+        ))}
+      </p>
       <p>
         Connected windows will briefly disconnect. Running conversations resume through Pi Durable
         after a safe shutdown. A backend that cannot close safely will not be replaced.

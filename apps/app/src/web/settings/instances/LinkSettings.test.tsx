@@ -113,3 +113,40 @@ test('a sync flip the group refuses flips back with a toast', async () => {
     { kind: 'error', title: "Couldn't turn off todo sync", detail: 'Tower is not reachable.' },
   ]);
 });
+
+test("restarting a member's backend names it with its badge in the dialog", async () => {
+  const backend = { bootId: 'boot-1', available: true, restarting: false };
+
+  const { user } = renderComponent(<LinkSettings />, {
+    handleRequest: async (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/link')
+        return Response.json({
+          linked: true,
+          self: macbook.url,
+          master: tower.url,
+          members: [{ ...tower, icon: 'server', shortName: 'Twr' }, macbook],
+          sync: { todos: false, calendar: false },
+        });
+
+      if (pathname === '/api/link/backends')
+        return Response.json([
+          { url: tower.url, backend },
+          { url: macbook.url, backend },
+        ]);
+
+      return undefined;
+    },
+  });
+
+  const restart = await screen.findByRole('button', { name: 'Restart Tower backend' });
+
+  await waitFor(() => expect(restart.hasAttribute('disabled')).toBe(false));
+  await user.click(restart);
+
+  const named = (await screen.findByRole('alertdialog')).querySelector('.instance-name');
+
+  expect(named?.textContent).toBe('Tower');
+  expect(named?.querySelector('.instance-badge svg')).not.toBeNull();
+});

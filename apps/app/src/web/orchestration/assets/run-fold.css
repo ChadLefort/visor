@@ -90,7 +90,3 @@
 .sidebar .conversation-list .ticket-item.run-row-remote {
   cursor: pointer;
 }
-
-.ticket-item.run-row-remote .instance-badge {
-  flex: none;
-}

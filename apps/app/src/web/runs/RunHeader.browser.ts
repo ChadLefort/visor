@@ -35,7 +35,8 @@ test.beforeEach(async ({ page, openFixture }) => {
 test("the run header's origin link ends its long title with an ellipsis", async ({ page }) => {
   const link = page.locator('[aria-label="Desktop header"] .linked-from');
 
-  await expect(link).toContainText('from GLaDOS · Audit the staging');
+  await expect(link).toContainText(/^from.*Audit the staging/);
+  await expect(link.getByRole('img', { name: 'GLaDOS' })).toHaveAttribute('title', 'GLaDOS');
   expect(await truncated(link)).toBe(true);
 });
 
@@ -49,7 +50,8 @@ test.describe('on a phone', () => {
     const link = title.locator('.run-title-meta .linked-from');
 
     await expect(link).toBeVisible();
-    await expect(link).toContainText('from GLaDOS · Audit the staging');
+    await expect(link).toContainText('Audit the staging');
+    await expect(link.getByRole('img', { name: 'GLaDOS' })).toBeVisible();
     expect(await truncated(link)).toBe(true);
 
     // GLaDOS doesn't answer, and the title says so rather than doing nothing.

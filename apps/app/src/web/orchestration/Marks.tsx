@@ -4,6 +4,7 @@ import { CornerUpLeft, GitFork } from 'lucide-react';
 import type { FC } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { useSelectedTicket } from '@/web/router/workspace-state';
@@ -48,10 +49,8 @@ export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }
         onPress={open}
       >
         <CornerUpLeft size={14} aria-hidden="true" />
-        <span className="linked-from-text">
-          Run of {runOf.summary}
-          {where}
-        </span>
+        <span className="linked-from-text">Run of {runOf.summary}</span>
+        {instance && <LinkedInstanceMark url={instance.url} name={instance.name} />}
       </Button>
       <InstanceUnanswered name={elsewhere.unanswered} />
     </>

@@ -6,6 +6,7 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
   instanceOrigin,
+  InstanceShortNameSchema,
 } from '@visor/shared/instances';
 import { LINK_INSTANCE_HEADER, type LinkMember } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -65,15 +66,23 @@ const MemberSchema = z.object({
   name: InstanceNameSchema,
   color: z.optional(InstanceColorSchema).catch(undefined),
   icon: z.optional(InstanceIconSchema).catch(undefined),
+  shortName: z.optional(InstanceShortNameSchema).catch(undefined),
 });
 
 const StoredMemberSchema = MemberSchema.extend({ keyHash: z.string().regex(/^[0-9a-f]{64}$/) });
 
-const memberOf = ({ url, name, color, icon }: z.infer<typeof MemberSchema>): LinkMember => ({
+const memberOf = ({
+  url,
+  name,
+  color,
+  icon,
+  shortName,
+}: z.infer<typeof MemberSchema>): LinkMember => ({
   url,
   name,
   ...(color ? { color } : {}),
   ...(icon ? { icon } : {}),
+  ...(shortName ? { shortName } : {}),
 });
 
 export const parseMember = (value: unknown): LinkMember | undefined => {

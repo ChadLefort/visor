@@ -115,6 +115,15 @@ const orchestrator: LinkedItem = {
   ],
 };
 
+/** With `runs` too: a Jira ticket on Cake that waits on the owner there, its one run folded away. */
+const cakeTicket: LinkedItem = {
+  key: 'TEST-1042',
+  summary: 'Approve the payments provider migration plan',
+  status: 'approval',
+  updatedAt: generalTicket.updatedAt,
+  runs: [{ key: 'run-ledger', title: 'Port the ledger', state: 'working', instance: CAKE }],
+};
+
 const runHere: Ticket = {
   ...chat,
   key: 'chat-on-mac',
@@ -134,7 +143,7 @@ const withRuns = search.has('runs');
 
 const remote = priorityItems({
   tickets: withRuns
-    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }])]
+    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator, cakeTicket] }])]
     : linked,
 });
 

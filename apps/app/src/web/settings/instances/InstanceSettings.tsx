@@ -1,15 +1,62 @@
-import { type Instance, MAX_INSTANCES } from '@visor/shared/instances';
+import {
+  type Instance,
+  instanceShortName,
+  InstanceShortNameSchema,
+  MAX_INSTANCES,
+  MAX_SHORT_NAME,
+} from '@visor/shared/instances';
 import { Button, IconButton, Input } from '@visor/ui/controls';
+import { InstanceMark } from '@visor/ui/InstanceMark';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Text, TextField } from 'react-aria-components';
+import { FieldError, Label, Text, TextField } from 'react-aria-components';
+import * as z from 'zod/mini';
 
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 
-import type { SettingsGroupProps } from '../draft';
+import { optionalText, type SettingsGroupProps } from '../draft';
 import { InstanceBadgePicker } from './InstanceBadgePicker';
 import { useLink } from './link-hooks';
 import { LinkSettings } from './LinkSettings';
+
+// What tight rows on the other instances call this one, with the mark they'll show as it's typed.
+const ShortName: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
+  const name = value.instanceName || 'Visor';
+  const typed = value.instanceShortName?.trim();
+
+  return (
+    <TextField
+      className="field settings-instance-short"
+      name="instanceShortName"
+      data-setting-id="instanceShortName"
+      value={value.instanceShortName ?? ''}
+      onChange={(short) => onChange({ instanceShortName: optionalText(short) })}
+      isDisabled={disabled}
+      maxLength={MAX_SHORT_NAME}
+      validate={(short) =>
+        !short.trim() || z.safeParse(InstanceShortNameSchema, short.trim()).success
+          ? null
+          : 'Use letters, digits, or . + # & _ -'
+      }
+      data-setting-field
+    >
+      <Label>Short name</Label>
+      <span className="settings-instance-short-row">
+        <Input placeholder={instanceShortName({ name })} />
+        <InstanceMark
+          name={name}
+          shortName={
+            typed && z.safeParse(InstanceShortNameSchema, typed).success ? typed : undefined
+          }
+          color={value.instanceColor}
+          icon={value.instanceIcon}
+        />
+      </span>
+      <Text slot="description">Up to 5 characters, shown in tight rows.</Text>
+      <FieldError />
+    </TextField>
+  );
+};
 
 const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <div className="settings-instance-own">
@@ -34,6 +81,7 @@ const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
       onIconChange={(instanceIcon) => onChange({ instanceIcon })}
       disabled={disabled}
     />
+    <ShortName {...{ value, onChange, disabled }} />
   </div>
 );
 

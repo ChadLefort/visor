@@ -4,6 +4,7 @@ import type { NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
 import { stageNameOf, type Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
+import { InstanceMark } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldCheck } from 'lucide-react';
@@ -106,6 +107,7 @@ const RemoteRow: FC<{ item: AttentionItem }> = ({ item }) => {
         onPress={() => open(item)}
       >
         <ItemText item={item} />
+        {isRemote(item) && <InstanceMark {...item.instance} />}
       </Button>
       <InstanceUnanswered name={unanswered} />
     </li>
