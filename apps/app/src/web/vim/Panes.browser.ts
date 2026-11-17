@@ -233,6 +233,46 @@ test('Ctrl+L leaves a dialog’s tree inside a shadow root for the pane beside i
   await spotlit(page, [...AREAS, '[role="dialog"] [aria-label="Files"]'], []);
 });
 
+test('a pane’s own view in a dialog keeps its ring, as nothing dims there', async ({ page }) => {
+  await page.evaluate(() => {
+    const dialog = document.createElement('div');
+
+    dialog.setAttribute('role', 'dialog');
+    dialog.style.cssText = 'position: fixed; inset: 40px; display: flex; background: white';
+    dialog.innerHTML =
+      '<div role="region" aria-label="Files" style="width: 200px"><button>Tree row</button></div>' +
+      '<div id="preview" data-vim-pane data-vim-scroll tabindex="-1" style="flex: 1; overflow: auto">' +
+      '<p style="height: 2000px">Preview</p></div>';
+    document.body.append(dialog);
+    dialog.querySelector('button')?.focus();
+  });
+  await page.keyboard.press('Control+l');
+  await expect(page.locator('#preview')).toBeFocused();
+  await ringed(page, true);
+  await spotlit(page, [...AREAS, '#preview'], []);
+});
+
+const dimmedRoot = (page: Page) => page.locator('html[data-vim-dimmed]');
+
+test('the dim can’t outlast the pane it landed in, or Vim mode', async ({ page }) => {
+  await openDetails(page);
+  await timeline(page).focus();
+  await typeSequence(page, ' wd');
+  await spotlit(page, ['#details'], ['#conversation']);
+  await expect(dimmedRoot(page)).toHaveCount(1);
+  // Gone as the pane goes, as a route change takes it.
+  await page.evaluate(() => document.querySelector('#details')?.remove());
+  await undimmed(page);
+  await page.keyboard.press('j');
+  await expect(dimmedRoot(page)).toHaveCount(0);
+
+  await typeSequence(page, ' ws');
+  await spotlit(page, ['[data-vim-pane="sidebar-lists"]'], ['#conversation']);
+  await page.evaluate('window.setVimMode(false)');
+  await expect(dimmedRoot(page)).toHaveCount(0);
+  await undimmed(page);
+});
+
 test('Space w goes to each area, and to each part of the run header’s pane', async ({ page }) => {
   await timeline(page).focus();
   await typeSequence(page, ' wn');

@@ -32,22 +32,28 @@
  * and never what's opened beside the page, like a menu or which-key. Not on a phone's layout.
  */
 @media (min-width: 761px) {
-  body :has([data-vim-landed]) > :not([data-vim-landed], :has([data-vim-landed])) {
+  html[data-vim-dimmed]
+    body
+    :has([data-vim-landed])
+    > :not([data-vim-landed], :has([data-vim-landed])) {
     opacity: 0.7;
+  }
+
+  /* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
+     over the base ring for anything focusable. */
+  [data-vim-quiet]:focus,
+  [data-vim-quiet]:focus:focus-visible {
+    outline: none;
   }
 }
 
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  body :has([data-vim-landed]) > :not([data-vim-landed], :has([data-vim-landed])) {
+  html[data-vim-dimmed]
+    body
+    :has([data-vim-landed])
+    > :not([data-vim-landed], :has([data-vim-landed])) {
     transition: opacity 120ms ease;
   }
-}
-
-/* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
-   over the base ring for anything focusable. */
-[data-vim-quiet]:focus,
-[data-vim-quiet]:focus:focus-visible {
-  outline: none;
 }
 
 .which-key {

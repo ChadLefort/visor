@@ -276,10 +276,14 @@ export const useVimNavigation = () => {
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('focusin', reset);
     window.addEventListener('pointerdown', reset, true);
-    window.addEventListener('focusin', lift);
-    window.addEventListener('pointerdown', lift, true);
-    window.addEventListener('wheel', lift, { passive: true });
     window.addEventListener('blur', reset);
+
+    // Only Vim's pane keys dim, so only then is there a dim to lift.
+    if (enabled) {
+      window.addEventListener('focusin', lift);
+      window.addEventListener('pointerdown', lift, true);
+      window.addEventListener('wheel', lift, { passive: true });
+    }
 
     const unsubscribe = subscribeKeybindings(reset);
 

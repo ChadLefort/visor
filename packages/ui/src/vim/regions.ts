@@ -77,6 +77,9 @@ type Pane = { key: HTMLElement; elements: HTMLElement[]; box: Box };
 const paneFocus = new WeakMap<HTMLElement, HTMLElement>();
 let lastMove: { from: HTMLElement; to: HTMLElement; direction: PaneDirection } | undefined;
 
+// The pane, or the parts of one, a pane key landed in, which the rest of the page dims around.
+let landed: readonly Element[] = [];
+
 /**
  * Lifts the dim around the pane a pane key landed in, as you act, unless focus only moved inside
  * that pane.
@@ -84,10 +87,12 @@ let lastMove: { from: HTMLElement; to: HTMLElement; direction: PaneDirection } |
 export const liftPane = (focus?: EventTarget | null) => {
   const light = focus instanceof Node ? lightNode(focus) : undefined;
 
-  if (light instanceof Element && light.closest(VIM_SELECTOR.landed)) return;
+  if (!landed.length || landed.some((element) => light && element.contains(light))) return;
 
-  for (const element of document.querySelectorAll(VIM_SELECTOR.landed))
-    element.removeAttribute(VIM_ATTRIBUTE.landed);
+  for (const element of landed) element.removeAttribute(VIM_ATTRIBUTE.landed);
+
+  landed = [];
+  document.documentElement.removeAttribute(VIM_ATTRIBUTE.dimmed);
 };
 
 /**
@@ -389,6 +394,23 @@ const paneHolding = (panes: readonly Pane[], target: Element) => {
   );
 };
 
+// Marks where a pane key landed for the page to dim around. A pane's own view it focused, like the
+// transcript, shows no ring for that focus; the dim shows the way.
+const dim = (elements: readonly HTMLElement[], destination: HTMLElement) => {
+  landed = elements;
+
+  for (const element of elements) element.setAttribute(VIM_ATTRIBUTE.landed, '');
+
+  document.documentElement.setAttribute(VIM_ATTRIBUTE.dimmed, '');
+
+  if (!destination.matches(VIM_SELECTOR.scroll) && !isVimPane(destination)) return;
+
+  destination.setAttribute(VIM_ATTRIBUTE.quiet, '');
+  destination.addEventListener('blur', () => destination.removeAttribute(VIM_ATTRIBUTE.quiet), {
+    once: true,
+  });
+};
+
 // Marks the pane focus landed in, which the panes around it dim for outside a dialog, and tells a Vim
 // field it's there, so it starts in normal mode as a Neovim window does.
 const arrive = (pane: Pane, destination: HTMLElement) => {
@@ -398,16 +420,7 @@ const arrive = (pane: Pane, destination: HTMLElement) => {
 
   liftPane();
 
-  if (!pane.key.closest(MODAL))
-    for (const element of pane.elements) element.setAttribute(VIM_ATTRIBUTE.landed, '');
-
-  // A pane's own view, like the transcript, shows no ring for that focus; the dim shows the way.
-  if (destination.matches(VIM_SELECTOR.scroll) || isVimPane(destination)) {
-    destination.setAttribute(VIM_ATTRIBUTE.quiet, '');
-    destination.addEventListener('blur', () => destination.removeAttribute(VIM_ATTRIBUTE.quiet), {
-      once: true,
-    });
-  }
+  if (!pane.key.closest(MODAL)) dim(pane.elements, destination);
 
   destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
 };

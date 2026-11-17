@@ -16,6 +16,9 @@ import { useVimNavigation } from './useVimNavigation';
 
 setVimMode(true);
 
+// A test switches Vim off partway through with this.
+Object.assign(window, { setVimMode });
+
 const Details = () => {
   const jump = usePaneJump({ leader: 'leader.go-details', icon: Square });
 
