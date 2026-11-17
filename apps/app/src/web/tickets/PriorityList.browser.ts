@@ -117,6 +117,14 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   const orchestrator = row(page, 'Split this into two conversations');
   const pill = orchestrator.getByRole('button', { name: '2 runs' });
 
+  // Still working itself, it waits on the owner for its run, so it's in Needs you, naming the run.
+  await expect(
+    page.getByRole('grid', { name: 'Needs you' }).getByRole('row', { name: /^Split this/ }),
+  ).toBeVisible();
+  await expect(
+    orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
+  ).toBeVisible();
+
   // A run waits on the owner, so the runs show; the one here has no row of its own besides.
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([/Note from this Mac/, /Note from Cake/]);

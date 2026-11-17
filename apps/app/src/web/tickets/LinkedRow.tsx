@@ -51,7 +51,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
               <span className="mono">{item.instance.name}</span>
               <span className="ticket-item-marks">
                 {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-                {item.remoteWaiting ? (
+                {item.remoteWaiting || item.runsWaiting?.length ? (
                   <AttentionIcon item={item} />
                 ) : item.question ? (
                   <StatusIcon status="waiting" label="Asked you" />

@@ -5,6 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { LinkedItem } from '@visor/shared/link';
 import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -20,7 +21,7 @@ import '@visor/ui/assets/styles/components.css';
 import '@/web/shell/assets/sidebar.css';
 
 import { priorityItems } from './filters';
-import type { RemoteItem } from './linked-items';
+import { type RemoteItem, remoteItems } from './linked-items';
 import { PriorityList } from './PriorityList';
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
@@ -80,15 +81,16 @@ const search = new URLSearchParams(location.search);
 const HERE = { url: 'https://here.example.test', name: 'MacBook' };
 const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
 
-/** With `runs`: Cake's orchestrator, with one run on Cake and one here, which waits on the owner. */
-const orchestrator: RemoteItem = {
+/**
+ * With `runs`: Cake's orchestrator, still working, with one run on Cake and one here, which waits
+ * on the owner, as Cake sends it.
+ */
+const orchestrator: LinkedItem = {
   key: 'chat-split',
   kind: 'chat',
   summary: 'Split this into two conversations',
-  status: 'waiting',
-  question: 'Which note goes first?',
+  status: 'running',
   updatedAt: generalTicket.updatedAt,
-  instance: CAKE,
   runs: [
     {
       key: 'chat-split-cake',
@@ -121,7 +123,13 @@ const runHere: Ticket = {
 };
 
 const withRuns = search.has('runs');
-const remote = priorityItems({ tickets: withRuns ? [...linked, orchestrator] : linked });
+
+const remote = priorityItems({
+  tickets: withRuns
+    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }])]
+    : linked,
+});
+
 const local = withRuns ? [...waiting, runHere] : waiting;
 
 // The sidebar's list beside its rail, at the width and density the address asks for, and which row
