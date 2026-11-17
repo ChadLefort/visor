@@ -326,6 +326,64 @@ test('a definition save that ends after a look away and more typing leaves the n
   await expect(row(page, 'Reviewer')).toContainText('Unsaved');
 });
 
+// Reviewer.md with a save held on its way, after a look at another file and back.
+const heldReviewerSave = async (page: Page, openFixture: OpenFixture) => {
+  const files = await open(
+    page,
+    openFixture,
+    { instructions: [LINKED], subagents: [REVIEWER] },
+    '?file=pi/Reviewer',
+  );
+
+  let release = () => {};
+
+  files.backend.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Be brief.');
+  await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
+  await saveButton(page, 'Reviewer.md').click();
+  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
+  await row(page, 'AGENTS.md').click();
+  await row(page, 'Reviewer').click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+
+  return { ...files, release };
+};
+
+const WAITING = 'Delete and Rename wait until the save is done.';
+
+test("a definition can't be deleted while its save is on its way, even after a look away", async ({
+  page,
+  openFixture,
+}) => {
+  const { release } = await heldReviewerSave(page, openFixture);
+  const remove = page.getByRole('button', { name: 'Delete', exact: true });
+
+  await expect(remove).toBeDisabled();
+  await expect(remove).toHaveAccessibleDescription(WAITING);
+
+  release();
+  await expect(remove).toBeEnabled();
+});
+
+test("a definition can't be renamed while its save is on its way, even with its draft discarded", async ({
+  page,
+  openFixture,
+}) => {
+  const { release } = await heldReviewerSave(page, openFixture);
+  const rename = page.getByRole('button', { name: 'Rename', exact: true });
+
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await expect(rename).toBeDisabled();
+  await expect(rename).toHaveAccessibleDescription(WAITING);
+
+  release();
+  await expect(rename).toBeEnabled();
+});
+
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {
   const { backend } = await open(page, openFixture, { instructions: [LINKED] });
 

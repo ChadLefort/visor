@@ -53,6 +53,25 @@ const useDrafts = () => {
   return { drafts, set, saved };
 };
 
+// The files with a save on its way, kept here since the editor that started one may be gone.
+const useSaving = () => {
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+
+  const mark = (key: string, on: boolean) =>
+    setSaving((previous) => {
+      if (previous.has(key) === on) return previous;
+
+      const next = new Set(previous);
+
+      if (on) next.add(key);
+      else next.delete(key);
+
+      return next;
+    });
+
+  return { saving, mark };
+};
+
 // Only the link to exactly this page is the router's active one; each names its own state.
 const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
 
@@ -117,10 +136,21 @@ type FilesProps = {
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
   onSaved: (key: string, text: string) => void;
+  saving: ReadonlySet<string>;
+  onSaving: (key: string, on: boolean) => void;
 };
 
 // The list beside the file the page's `file` names, or the first instructions file without one.
-const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft, onSaved }) => {
+const Files: FC<FilesProps> = ({
+  project,
+  instructions,
+  subagents,
+  drafts,
+  onDraft,
+  onSaved,
+  saving,
+  onSaving,
+}) => {
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
@@ -160,6 +190,8 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
           onSaved={(text) => onSaved(key, text)}
+          pending={saving.has(key)}
+          onSaving={(on) => onSaving(key, on)}
           onMoved={open}
         />
       )}
@@ -197,6 +229,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
 export const InstructionsSettings: FC = () => {
   const { projects, project, instructions, subagents } = useScope();
   const { drafts, set, saved } = useDrafts();
+  const { saving, mark } = useSaving();
   const error = instructions.error ?? subagents.error;
 
   useRememberCounts(
@@ -241,6 +274,8 @@ export const InstructionsSettings: FC = () => {
           drafts={drafts}
           onDraft={set}
           onSaved={saved}
+          saving={saving}
+          onSaving={mark}
         />
       ) : (
         !error && <InstructionsSkeleton />

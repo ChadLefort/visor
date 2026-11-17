@@ -92,6 +92,8 @@ type SubagentActionsProps = {
   project?: string;
   dirty: boolean;
   saving: boolean;
+  /** A save of this file on its way, perhaps from before a look at another file. */
+  pending: boolean;
   /** Off while the text has a mistake, is being checked, or can't be written. */
   canSave: boolean;
   onSave: () => void;
@@ -105,12 +107,16 @@ const SubagentActions: FC<SubagentActionsProps> = ({
   project,
   dirty,
   saving,
+  pending,
   canSave,
   onSave,
   onDiscard,
   onMoved,
 }) => {
   const [dialog, setDialog] = useState<'rename' | 'delete'>();
+  const waiting = useId();
+  // A delete or rename that beat the save would leave the save nowhere to land.
+  const describedBy = pending ? waiting : undefined;
 
   return (
     <div
@@ -119,14 +125,16 @@ const SubagentActions: FC<SubagentActionsProps> = ({
     >
       <Button
         className="button button-quiet instructions-delete"
-        isDisabled={saving}
+        isDisabled={saving || pending}
+        aria-describedby={describedBy}
         onPress={() => setDialog('delete')}
       >
         Delete
       </Button>
       <Button
         className="button button-quiet"
-        isDisabled={dirty || saving}
+        isDisabled={dirty || saving || pending}
+        aria-describedby={describedBy}
         onPress={() => setDialog('rename')}
       >
         Rename
@@ -137,11 +145,16 @@ const SubagentActions: FC<SubagentActionsProps> = ({
       </Button>
       <Button
         className="button button-primary"
-        isDisabled={!dirty || saving || !canSave}
+        isDisabled={!dirty || saving || pending || !canSave}
         onPress={onSave}
       >
-        {saving ? 'Saving...' : `Save ${file.name}.md`}
+        {saving || pending ? 'Saving...' : `Save ${file.name}.md`}
       </Button>
+      {pending && (
+        <span id={waiting} className="sr-only">
+          Delete and Rename wait until the save is done.
+        </span>
+      )}
       {dialog === 'rename' && (
         <RenameSubagent
           file={file}
@@ -168,6 +181,7 @@ const useSaveSubagent = (
   file: SubagentFile,
   project: string | undefined,
   onSaved: (text: string) => void,
+  onSaving: (on: boolean) => void,
 ) => {
   const client = useQueryClient();
 
@@ -179,12 +193,14 @@ const useSaveSubagent = (
           json: { project, folder: file.folder, name: file.name, text },
         }),
       ),
+    onMutate: () => onSaving(true),
     // This editor may be gone by now, as after a look at another file and back.
     onSuccess: async (_saved, text) => {
       await refreshSubagents(client);
       onSaved(text);
     },
     onError: (error) => toast.error(`Couldn't save ${file.name}.md`, { error }),
+    onSettled: () => onSaving(false),
   });
 };
 
@@ -196,6 +212,9 @@ type SubagentEditorProps = {
   onDraft: (text: string | undefined) => void;
   /** Clears the draft once `text` is saved, unless it has changed since. */
   onSaved: (text: string) => void;
+  /** Whether a save of this file is on its way, which this editor may not have started. */
+  pending: boolean;
+  onSaving: (on: boolean) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: SubagentFile) => void;
 };
@@ -207,11 +226,13 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
   draft,
   onDraft,
   onSaved,
+  pending,
+  onSaving,
   onMoved,
 }) => {
   const title = useId();
   const { look, error, checking } = useCheck(file, draft);
-  const save = useSaveSubagent(file, project?.path, onSaved);
+  const save = useSaveSubagent(file, project?.path, onSaved, onSaving);
   const text = draft ?? file.text;
 
   return (
@@ -252,6 +273,7 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
         project={project?.path}
         dirty={draft !== undefined}
         saving={save.isPending}
+        pending={pending}
         canSave={file.writable && !checking && !error}
         onSave={() => save.mutate(text)}
         onDiscard={() => onDraft(undefined)}
