@@ -29,21 +29,21 @@ import { highlightYank, yankHighlight } from './yank';
 
 export type FileEditorVim = {
   navigation: EditorNavigation;
-  save: (view: EditorView, overwrite: boolean) => void;
+  save: (overwrite: boolean) => void;
   /** `:w path`, which stays on this file, and `:saveas path`, which moves on to the new one. */
   saveAs: (path: string, options: { stay: boolean; forced: boolean }) => void;
-  mode: (view: EditorView, mode: VimModeName) => void;
+  mode: (mode: VimModeName) => void;
   prompt: (prompt: VimPrompt | undefined) => void;
   /** Yanked, so also on the clipboard. */
-  yank: (view: EditorView, text: string) => void;
+  yank: (text: string) => void;
   /** Picked out with `gs`, which leaves the registers alone. */
-  pick: (view: EditorView, text: string) => void;
-  ask: (view: EditorView, question: string, first: number, last: number) => void;
+  pick: (text: string) => void;
+  ask: (question: string, first: number, last: number) => void;
   /** What `:ask` would go to, shown as it's typed. */
   askTarget: () => string | undefined;
   /** Opens the comment box on these lines, counting from one. */
-  comment: (view: EditorView, first: number, last: number) => void;
-  saveAndClose: (view: EditorView, overwrite: boolean) => void;
+  comment: (first: number, last: number) => void;
+  saveAndClose: (overwrite: boolean) => void;
   say: (text: string) => void;
   /** Vim's own jump, like G or a search, leaving from this line and column, counting from one. */
   jumped: (line: number, column: number) => void;
@@ -52,7 +52,7 @@ export type FileEditorVim = {
   /** What's half typed, for which-key, or undefined once there's nothing waiting. */
   pending: (keys: PendingKeys | undefined) => void;
   /** Adds a comment that's already written, as `:comment why?` does. */
-  note: (view: EditorView, note: string, first: number, last: number) => void;
+  note: (note: string, first: number, last: number) => void;
 };
 
 const handlers = new WeakMap<object, FileEditorVim>();
@@ -79,25 +79,18 @@ const paramLines = (cm: CodeMirror, { line, lineEnd }: AskParams) => {
   return [Math.min(first, last) + 1, Math.max(first, last) + 1] as const;
 };
 
-type LineSend = (
-  handler: FileEditorVim,
-  view: EditorView,
-  text: string,
-  first: number,
-  last: number,
-) => void;
+type LineSend = (handler: FileEditorVim, text: string, first: number, last: number) => void;
 
 // With nothing written yet, both open the box to write it in.
 const lineCommand = (send: LineSend) => (cm: CodeMirror, params: AskParams) => {
-  const view = viewOf(cm);
-  const handler = handlers.get(view);
+  const handler = handlers.get(viewOf(cm));
   const [first, last] = paramLines(cm, params);
   const text = params.argString?.trim();
 
   if (!handler) return;
 
-  if (text) send(handler, view, text, first, last);
-  else handler.comment(view, first, last);
+  if (text) send(handler, text, first, last);
+  else handler.comment(first, last);
 };
 
 const commentOnSelection = (
@@ -109,7 +102,7 @@ const commentOnSelection = (
   const view = viewOf(cm);
   const { first, last } = selectedLines(view);
 
-  handlers.get(view)?.comment(view, first, last);
+  handlers.get(view)?.comment(first, last);
 
   return oldAnchor;
 };
@@ -119,7 +112,7 @@ const pickForAgent = (cm: CodeMirror, _args: unknown, _ranges: unknown, oldAncho
   const editor = cm as unknown as VimEditor;
   const view = viewOf(cm);
 
-  handlers.get(view)?.pick(view, cm.getSelection());
+  handlers.get(view)?.pick(cm.getSelection());
 
   return editor.state.vim?.visualMode
     ? editor.posFromIndex(view.state.selection.main.from)
@@ -240,7 +233,7 @@ const defineFileEditorKeys = () => {
     const { path, overwrite } = writeTarget(params.argString);
 
     if (path) handlers.get(view)?.saveAs(path, { stay: true, forced: overwrite });
-    else handlers.get(view)?.save(view, wantsOverwrite(params));
+    else handlers.get(view)?.save(wantsOverwrite(params));
   };
 
   const saveAs = (cm: CodeMirror, params: WriteParams) => {
@@ -251,11 +244,8 @@ const defineFileEditorKeys = () => {
     else handler?.say('Name a file to save as');
   };
 
-  const writeAndClose = (cm: CodeMirror, params: WriteParams) => {
-    const view = viewOf(cm);
-
-    handlers.get(view)?.saveAndClose(view, wantsOverwrite(params));
-  };
+  const writeAndClose = (cm: CodeMirror, params: WriteParams) =>
+    handlers.get(viewOf(cm))?.saveAndClose(wantsOverwrite(params));
 
   Vim.defineEx('write', 'w', write);
   Vim.defineEx('saveas', 'sav', saveAs);
@@ -265,12 +255,12 @@ const defineFileEditorKeys = () => {
   Vim.defineEx(
     'ask',
     'ask',
-    lineCommand((handler, view, text, first, last) => handler.ask(view, text, first, last)),
+    lineCommand((handler, text, first, last) => handler.ask(text, first, last)),
   );
   Vim.defineEx(
     'comment',
     'comment',
-    lineCommand((handler, view, text, first, last) => handler.note(view, text, first, last)),
+    lineCommand((handler, text, first, last) => handler.note(text, first, last)),
   );
   Vim.defineOperator('commentOnSelection', commentOnSelection);
   Vim.defineOperator('pickForAgent', pickForAgent);
@@ -343,11 +333,11 @@ export const connectVim = (view: EditorView, connected: FileEditorVim) => {
   const onBlur = () => connected.pending(undefined);
 
   const disconnect = connectVimEditor(view, {
-    mode: (mode) => connected.mode(view, mode),
+    mode: connected.mode,
     key: onKey,
     yank: (text) => {
       highlightYank(view);
-      connected.yank(view, text);
+      connected.yank(text);
     },
   });
 

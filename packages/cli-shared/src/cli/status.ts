@@ -11,6 +11,8 @@ import { filterByPortRange, getRunningProcesses } from '@visor/cli-shared/utils/
 import type { PortRange } from '@visor/shared/network';
 import chalk from 'chalk';
 
+import { errorMessage } from '../utils/error-message';
+
 export type StatusOptions = {
   diagnostics?: NonNullable<ManagedProvider['maintenance']>['diagnostics'];
   processMatchers: string[];
@@ -49,7 +51,7 @@ const printProcesses = async ({ processMatchers, portRange }: StatusOptions) => 
 
     for (const process of processes) console.log(`  ${formatProcess(process)}`);
   } catch (error) {
-    console.error(`  ${icons.error} ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`  ${icons.error} ${errorMessage(error)}`);
   }
 };
 

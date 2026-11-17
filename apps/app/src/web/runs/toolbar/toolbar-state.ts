@@ -3,10 +3,10 @@ import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
-import { Archive, ArchiveRestore, FileDiff, GitFork, Pencil } from 'lucide-react';
+import { FileDiff, GitFork, Pencil } from 'lucide-react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
-import { archiveLabel, useArchiveConversations } from '@/web/archive/archive';
+import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
 import { useOpenCode } from '@/web/code/hooks';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
@@ -34,12 +34,16 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const row = conversationsOf(dashboard).find((item) => item.key === ticket.key) ?? ticket;
   const archived = isArchived(row);
 
-  const toggleArchive = () =>
-    mutateWithRetry(
-      archive.mutate,
-      [{ key: ticket.key, archived: !archived }],
-      `Couldn't ${archived ? 'unarchive' : 'archive'} ${ticket.summary}`,
-    );
+  const archiveItem = archiveMenuItem(
+    row,
+    (requests) =>
+      mutateWithRetry(
+        archive.mutate,
+        requests,
+        `Couldn't ${archived ? 'unarchive' : 'archive'} ${ticket.summary}`,
+      ),
+    archive.isPending,
+  );
 
   const openRename = () => {
     titleRef.current = shownTitle(ticket.key);
@@ -64,10 +68,10 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
     ...(chat ? [{ id: 'rename-chat', label: 'Rename chat', icon: Pencil, run: openRename }] : []),
     {
       id: 'archive',
-      label: `${archiveLabel(row)} conversation`,
-      icon: archived ? ArchiveRestore : Archive,
+      label: `${archiveItem.label} conversation`,
+      icon: archiveItem.icon,
       leader: 'leader.archive',
-      run: toggleArchive,
+      run: archiveItem.onAction,
     },
   ]);
 
@@ -91,7 +95,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
     forkLabel: chat ? 'this chat' : ticket.key,
     folder: coding ? (ticket.workspace ?? ticket.repository) : undefined,
     localTask: ticket.source === 'local' ? task : undefined,
-    archive: { archived, toggle: toggleArchive, pending: archive.isPending },
+    archive: archiveItem,
   };
 };
 

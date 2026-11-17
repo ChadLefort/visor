@@ -1,8 +1,5 @@
-import { resolve } from 'node:path';
-
-import { readable } from './check-output';
-
-const REPO = resolve(import.meta.dir, '..');
+import { HEALTH_SCORE, readable, SKIPPED } from './check-output';
+import { ROOT } from './repo';
 
 /**
  * The stages of `bun run check`, in order, each a package script a person can run on its own. CI's
@@ -23,8 +20,7 @@ type Stage = (typeof STAGES)[number];
 
 export type Result = { stage: Stage; passed: boolean; output: string; seconds: number };
 
-// What a passing stage still says: a part it skipped on this machine, and the health score.
-const NOTE = /skipped:|^Health score /;
+const NOTE = new RegExp(`${SKIPPED}|^${HEALTH_SCORE}`);
 
 const WIDTH = Math.max(...STAGES.map(({ name }) => name.length));
 
@@ -67,7 +63,7 @@ const run = async (stage: Stage): Promise<Result> => {
   const started = performance.now();
 
   const child = Bun.spawn(['sh', '-c', 'exec "$0" run "$1" 2>&1', process.execPath, stage.script], {
-    cwd: REPO,
+    cwd: ROOT,
     env: process.env,
     stdout: 'pipe',
     stderr: 'inherit',

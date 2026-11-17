@@ -15,9 +15,7 @@ import {
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
 import { type ServerContainer } from '@visor/shared/integrations/beszel-system';
-import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -30,6 +28,8 @@ import { RANGE_SPANS } from './text';
 
 import '@/web/panels/assets/panels.css';
 import './assets/servers.css';
+
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 /** Containers shown before Show all. */
 const CONTAINERS_SHOWN = 8;
@@ -297,9 +297,7 @@ export const ServerPage: FC = () => {
       </nav>
       <Header id={id} name={detail?.system.name} range={range} />
       {server.isPending && <ServerSkeleton />}
-      {server.error && (
-        <ErrorNotice retry={() => void server.refetch()}>{errorText(server.error)}</ErrorNotice>
-      )}
+      {server.error && <QueryErrorNotice query={server} />}
       {detail && (
         <>
           <p className="page-title-detail server-status">

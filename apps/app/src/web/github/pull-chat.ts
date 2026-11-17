@@ -82,7 +82,6 @@ export const usePullChat = (detail: PullChatDetail | undefined) => {
   const guide = linked.find(({ summary }) => summary.startsWith(GUIDED_REVIEW));
 
   const start = useMutation({
-    retry: false,
     mutationFn: async ({ guided, detail }: { guided: boolean; detail: PullChatDetail }) => {
       const review = await readPullReview(detail.pull.repository, detail.pull.number);
 

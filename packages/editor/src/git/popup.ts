@@ -4,6 +4,7 @@ import type { CodeBlame } from '@visor/shared/code/code';
 import { displayTime } from '@visor/ui/display-time';
 
 import { colorCode } from '../file-editor/file-syntax';
+import { docsBox, docsTheme } from '../lsp/docs-box';
 
 const setPopup = StateEffect.define<Tooltip | null>();
 
@@ -35,12 +36,13 @@ export const gitPopup: Extension = [
     blur: (_event, view) => closePopup(view),
     keydown: (event, view) => event.key === 'Escape' && closePopup(view),
   }),
+  docsTheme,
 ];
 
 const popupBox = () => {
-  const dom = document.createElement('div');
+  const dom = docsBox();
 
-  dom.className = 'cm-lsp-documentation cm-git-popup';
+  dom.classList.add('cm-git-popup');
 
   return dom;
 };

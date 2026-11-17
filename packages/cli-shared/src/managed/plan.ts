@@ -8,7 +8,8 @@ import { ManagedError, type ManagedProvider } from './provider';
 
 export type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
 
-const lockfiles: Array<{ file: string; manager: PackageManager }> = [
+/** The lockfile each package manager writes, in the order they're looked for. */
+export const LOCKFILES: Array<{ file: string; manager: PackageManager }> = [
   { file: 'bun.lock', manager: 'bun' },
   { file: 'bun.lockb', manager: 'bun' },
   { file: 'pnpm-lock.yaml', manager: 'pnpm' },
@@ -37,7 +38,7 @@ const packageSelection = (cwd: string): { manager: PackageManager; declaration?:
 
     if (existsSync(join(directory, 'pnpm-workspace.yaml'))) return { manager: 'pnpm' };
 
-    const lockfileManager = lockfiles.find(({ file }) =>
+    const lockfileManager = LOCKFILES.find(({ file }) =>
       existsSync(join(directory, file)),
     )?.manager;
 
@@ -59,7 +60,7 @@ export const getPackageManagerLockfile = (cwd: string): string | null => {
   let directory = startDirectory;
 
   while (true) {
-    const lockfile = lockfiles.find(
+    const lockfile = LOCKFILES.find(
       ({ file, manager: owner }) => owner === manager && existsSync(join(directory, file)),
     )?.file;
 

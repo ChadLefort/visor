@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
 import { canDo, groupCall, mediaLine, mediaPosition, nextRepeat, playOn, trackTime } from './media';
 import { PlayPause } from './PlayPause';
+import { useAreaName } from './useAreaName';
 import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 import { useThrottled } from './useThrottled';
@@ -354,7 +355,7 @@ const UpNext = ({ entity }: { entity: FrameEntity }) => {
 /** A speaker: its artwork and track, the transport, and the queue, volume and which speakers play. */
 export const MediaDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { state, send } = useHomeCall(entity);
-  const area = useFrame('home')?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
   const [broken, setBroken] = useState<string>();
   const art = entity.mediaArt && entity.mediaArt !== broken ? entity.mediaArt : undefined;
   const byline = [entity.mediaArtist, entity.mediaAlbum].filter(Boolean).join(', ');
@@ -363,7 +364,7 @@ export const MediaDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
     <div className="detail media-detail">
       <DetailHeader
         title={entity.shortName ?? entity.name}
-        subtitle={mediaLine(area?.name, entity, state)}
+        subtitle={mediaLine(area, entity, state)}
         onBack={onBack}
       />
       <div className="detail-body">

@@ -1,5 +1,6 @@
+import { record } from '@visor/shared/json-shape';
+
 import type { FakeHomeOptions } from './fake-home.fixture';
-import { record } from './socket';
 
 type Send = (message: unknown) => void;
 

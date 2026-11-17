@@ -6,6 +6,8 @@ import { getLogger } from '@logtape/logtape';
 import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
 import * as z from 'zod';
 
+import { within } from '@/server/cache/promises';
+
 import {
   type ImmichClient,
   type ImmichFace,
@@ -112,14 +114,6 @@ export const faceFocus = (
   return total > 0 ? [round(x / total), round(y / total)] : undefined;
 };
 
-// Waits for `work` at most `ms`, without leaving a timer behind.
-const within = async (work: Promise<void>, ms: number) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  await Promise.race([work, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
-  clearTimeout(timer);
-};
-
 const FocusSchema = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 
 const EntrySchema = z.object({
@@ -211,7 +205,6 @@ type FaceCacheOptions = {
   budgetMs?: number;
 };
 
-// Runs `work` on each item, `concurrency` at a time, until the items run out or `stopped` says so.
 const eachOf = async <T>(
   items: T[],
   concurrency: number,
@@ -435,7 +428,7 @@ export const createFaceCache = ({
 
       if (due.length && !running) running = work(held, due, at);
 
-      if (running) await within(running.faces, budgetMs);
+      if (running) await within(running.faces, budgetMs, undefined);
 
       return new Map(
         photos.flatMap((photo) => {

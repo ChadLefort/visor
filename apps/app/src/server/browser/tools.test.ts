@@ -17,7 +17,8 @@ import { toolSearchTool } from '@/server/runtime/tool-search';
 import type { NewLogin, Vault } from '@/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
-import { type BrowserConfig, createBrowserTools } from './tools';
+import type { BrowserConfig } from './page';
+import { createBrowserTools } from './tools';
 
 const cleanup: (() => Promise<unknown>)[] = [];
 

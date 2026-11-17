@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { sharedStatePath } from '../../cli/state';
 import { withJsonFileLock, writeJsonFile } from '../../utils/json-file';
-import { isListening, isPortFree } from '../../utils/ports';
+import { isListening, isPortFree, READY_TIMEOUT_MS } from '../../utils/ports';
 import {
   ownsProcess as alive,
   type ProcessOwner as Owner,
@@ -26,7 +26,6 @@ import {
 import { isContainer } from '../containers/container';
 import { type ContainerRun, runContainer } from '../containers/run';
 import { exists, hasPackages } from '../files';
-import { gitDir } from '../git-dir';
 import { planServices } from '../plan';
 import { type Launch, ManagedError, type ManagedProvider } from '../provider';
 import {
@@ -39,10 +38,26 @@ import {
   serviceOrigin,
   writeRoutes,
 } from '../proxy/proxy';
+import { type WorkspaceFiles, workspaceFiles } from '../workspace-files';
 
 const RecordedSchema = z.object({ ...ManagedEndpointSchema.shape, ...ProcessOwnerSchema.shape });
 
 type Recorded = z.infer<typeof RecordedSchema>;
+
+const endpointOf = ({ pid: _, started: __, ...endpoint }: Recorded): Endpoint => endpoint;
+
+const ownerOf = ({ pid, started }: Owner): Owner => ({ pid, started });
+
+/** Whether the recorded process still runs and answers on its port. */
+const serving = async (record: Recorded) => (await alive(record)) && isListening(record.port);
+
+const signalGroup = (pid: number, signal: NodeJS.Signals) => {
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    // Already gone.
+  }
+};
 
 // The worktree's own managed.json, which only visor writes.
 const StateSchema = z.object({
@@ -62,14 +77,11 @@ const reservationsSchema = z.object({ reservations: z.array(reservationSchema) }
 
 type Reservation = z.infer<typeof reservationSchema>;
 
-const READY_TIMEOUT_MS = 180_000;
 const STOP_TIMEOUT_MS = 10_000;
 const PORT_RELEASE_TIMEOUT_MS = 2_000;
 
-const statePath = async (workspace: string) => join(await gitDir(workspace), 'managed.json');
-
-const readState = async (workspace: string): Promise<State | undefined> =>
-  readFile(await statePath(workspace), 'utf8').then(
+const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
+  readFile(files.state, 'utf8').then(
     (text) => StateSchema.parse(JSON.parse(text)),
     () => undefined,
   );
@@ -77,32 +89,31 @@ const readState = async (workspace: string): Promise<State | undefined> =>
 export const describeWorkspace = async (workspace: string) => {
   if (await isContainer(workspace)) return { mode: 'container' as const, managed: true };
 
-  const recorded = await exists(await statePath(workspace));
+  const recorded = await exists((await workspaceFiles(workspace)).state);
   const managed = recorded || (await hasRouting(workspace));
   const host = recorded || (await hasPackages(workspace));
 
   return { mode: host ? ('host' as const) : ('new' as const), managed };
 };
 
-const withWorkspaceLock = async <T>(workspace: string, action: () => Promise<T>): Promise<T> => {
-  const result = await withJsonFileLock(await statePath(workspace), action);
+const withWorkspaceLock = async <T>(
+  workspace: string,
+  action: (files: WorkspaceFiles) => Promise<T>,
+): Promise<T> => {
+  const files = await workspaceFiles(workspace);
+  const result = await withJsonFileLock(files.state, () => action(files));
 
   if (result === null) throw new ManagedError("Couldn't lock the worktree's managed state.");
 
   return result;
 };
 
-const saveState = async (workspace: string, state: State) => {
-  if (!writeJsonFile(await statePath(workspace), state))
-    throw new ManagedError("Couldn't save managed state.");
+const saveState = (files: WorkspaceFiles, state: State) => {
+  if (!writeJsonFile(files.state, state)) throw new ManagedError("Couldn't save managed state.");
 };
 
 const allReady = async (services: Recorded[]) =>
-  (
-    await Promise.all(
-      services.map(async (service) => (await alive(service)) && (await isListening(service.port))),
-    )
-  ).every(Boolean);
+  (await Promise.all(services.map(serving))).every(Boolean);
 
 // A port remains free until its server listens, so concurrent CLIs need shared reservations.
 const reservationsPath = () => sharedStatePath('managed-ports.json');
@@ -164,13 +175,11 @@ const allocate = async (
 
 const logTail = async (path: string) => (await readFile(path, 'utf8').catch(() => '')).slice(-2000);
 
-export const status = async (workspace: string) => {
-  const state = await readState(workspace);
+const statusOf = async (files: WorkspaceFiles) => {
+  const state = await readState(files);
   const phones = state?.phone ?? [];
 
-  const checks = await Promise.all(
-    phones.map(async (item) => (await alive(item)) && (await isListening(item.port))),
-  );
+  const checks = await Promise.all(phones.map(serving));
 
   const phone = phones.filter((_, index) => checks[index]).map(phoneEndpoint);
   const running = Boolean(state?.services.length && (await allReady(state.services)));
@@ -178,11 +187,11 @@ export const status = async (workspace: string) => {
   return {
     running,
     ...(phone.length ? { phone } : {}),
-    services: running
-      ? (state?.services ?? []).map(({ pid: _, started: __, ...endpoint }) => endpoint)
-      : [],
+    services: running ? (state?.services ?? []).map(endpointOf) : [],
   };
 };
+
+export const status = async (workspace: string) => statusOf(await workspaceFiles(workspace));
 
 export const runningWorkspaces = async () => {
   const workspaces = new Set(
@@ -229,13 +238,7 @@ const stopProcesses = async (services: Recorded[]) => {
   };
 
   const signal = async (name: NodeJS.Signals) => {
-    for (const { pid } of await running()) {
-      try {
-        process.kill(-pid, name);
-      } catch {
-        // Already gone.
-      }
-    }
+    for (const { pid } of await running()) signalGroup(pid, name);
   };
 
   await signal('SIGTERM');
@@ -249,31 +252,29 @@ const stopProcesses = async (services: Recorded[]) => {
   await signal('SIGKILL');
 };
 
-const stopWorkspace = async (workspace: string) => {
-  const state = await readState(workspace);
+const stopWorkspace = async (workspace: string, files: WorkspaceFiles) => {
+  const state = await readState(files);
   const services = [...(state?.services ?? []), ...(state?.phone ?? [])];
 
   await stopProcesses(services);
   await removeRoutes(workspace);
-  await rm(await statePath(workspace), { force: true });
+  await rm(files.state, { force: true });
   await reserve(workspace, async () => undefined).catch(() => undefined);
 
   return { stopped: services.length };
 };
 
 export const stop = (workspace: string) =>
-  withWorkspaceLock(workspace, () => stopWorkspace(workspace));
+  withWorkspaceLock(workspace, (files) => stopWorkspace(workspace, files));
 
 const spawnService = (
   launch: Launch,
   workspace: string,
   endpoint: Endpoint,
-  directory: string,
+  files: WorkspaceFiles,
   foreground = false,
 ) => {
-  const log = foreground
-    ? undefined
-    : openSync(join(directory, `managed-${launch.service}.log`), 'w');
+  const log = foreground ? undefined : openSync(files.serviceLog(launch.service), 'w');
 
   const child = spawn(launch.command, launch.args, {
     cwd: launch.cwd ?? workspace,
@@ -298,12 +299,12 @@ const spawnService = (
 
 const launchServices = async (
   workspace: string,
+  files: WorkspaceFiles,
   endpoints: Endpoint[],
   launches: Launch[],
   state: State = { services: [] },
   onRecord?: () => Promise<void>,
 ) => {
-  const directory = await gitDir(workspace);
   const byService = new Map(endpoints.map((endpoint) => [endpoint.service, endpoint]));
 
   for (const launch of launches) {
@@ -311,7 +312,7 @@ const launchServices = async (
 
     if (!endpoint) throw new ManagedError(`No port for ${launch.service}.`);
 
-    const { child } = spawnService(launch, workspace, endpoint, directory);
+    const { child } = spawnService(launch, workspace, endpoint, files);
 
     if (!child.pid) throw new ManagedError(`${launch.service} did not start.`);
 
@@ -321,23 +322,21 @@ const launchServices = async (
     if (index < 0) state.services.push(record);
     else state.services[index] = record;
 
-    await saveState(workspace, state);
+    saveState(files, state);
     await onRecord?.();
   }
 
   return state;
 };
 
-const waitForServices = async (workspace: string, state: State) => {
-  const directory = await gitDir(workspace);
-
+const waitForServices = async (files: WorkspaceFiles, state: State) => {
   for (const deadline = Date.now() + READY_TIMEOUT_MS; ; await sleep(500)) {
     const checks = await Promise.all(state.services.map(alive));
     const exited = state.services.find((_, index) => !checks[index]);
 
     if (exited) {
       throw new ManagedError(
-        `${exited.service} exited before it was ready:\n${await logTail(join(directory, `managed-${exited.service}.log`))}`,
+        `${exited.service} exited before it was ready:\n${await logTail(files.serviceLog(exited.service))}`,
       );
     }
 
@@ -352,7 +351,7 @@ const waitForServices = async (workspace: string, state: State) => {
         .join(', ');
 
       throw new ManagedError(
-        `${pending} didn't listen within ${READY_TIMEOUT_MS / 1000} seconds. Check managed-<service>.log in ${directory}.`,
+        `${pending} didn't listen within ${READY_TIMEOUT_MS / 1000} seconds. Check managed-<service>.log in ${files.directory}.`,
       );
     }
   }
@@ -361,6 +360,7 @@ const waitForServices = async (workspace: string, state: State) => {
 const startWorkspace = async (
   provider: ManagedProvider,
   input: ManagedRequest<'start'>,
+  files: WorkspaceFiles,
   run: ContainerRun,
 ) => {
   const services = planServices(provider, input.services);
@@ -368,7 +368,7 @@ const startWorkspace = async (
 
   if (routing) await ensureProxy(run);
 
-  const current = await status(input.workspace);
+  const current = await statusOf(files);
 
   if (
     current.running &&
@@ -388,7 +388,7 @@ const startWorkspace = async (
     return { services: current.services };
   }
 
-  await stopWorkspace(input.workspace);
+  await stopWorkspace(input.workspace, files);
 
   try {
     const range = input.portRange ?? { min: 3000, max: 3999 };
@@ -410,14 +410,14 @@ const startWorkspace = async (
     });
 
     const launches = await provider.launches(input.workspace, endpoints);
-    const state = await launchServices(input.workspace, endpoints, launches);
+    const state = await launchServices(input.workspace, files, endpoints, launches);
 
     await reserve(input.workspace, async () => ({
       workspace: input.workspace,
       ports: endpoints.map(({ port }) => port),
-      owners: state.services.map(({ pid, started }) => ({ pid, started })),
+      owners: state.services.map(ownerOf),
     }));
-    await waitForServices(input.workspace, state);
+    await waitForServices(files, state);
 
     if (routing) {
       await awaitRoutes(await writeRoutes(routing, endpoints), run);
@@ -425,7 +425,7 @@ const startWorkspace = async (
 
     return { services: endpoints };
   } catch (error) {
-    await stopWorkspace(input.workspace);
+    await stopWorkspace(input.workspace, files);
     throw error;
   }
 };
@@ -434,7 +434,7 @@ export const start = (
   provider: ManagedProvider,
   input: ManagedRequest<'start'>,
   run: ContainerRun = runContainer,
-) => withWorkspaceLock(input.workspace, () => startWorkspace(provider, input, run));
+) => withWorkspaceLock(input.workspace, (files) => startWorkspace(provider, input, files, run));
 
 // A killed process group can hold its port for a moment after it exits.
 const occupiedPort = async (services: Recorded[]) => {
@@ -478,9 +478,10 @@ const restartPlan = async (
 const restartWorkspace = async (
   provider: ManagedProvider,
   input: ManagedRequest<'restart'>,
+  files: WorkspaceFiles,
   run: ContainerRun,
 ) => {
-  const state = await readState(input.workspace);
+  const state = await readState(files);
 
   if (!state?.services.length)
     throw new ManagedError('No managed services are recorded. Use managed start first.');
@@ -500,13 +501,13 @@ const restartWorkspace = async (
         `Port ${occupied.port} for ${occupied.service} is still in use. No unowned process was stopped; free the port before retrying.`,
       );
 
-    await launchServices(input.workspace, state.services, launches, state, () =>
+    await launchServices(input.workspace, files, state.services, launches, state, () =>
       reserveState(input.workspace, state, self),
     );
 
     const restarted = state.services.filter(({ service }) => requested.has(service));
 
-    await waitForServices(input.workspace, { services: restarted });
+    await waitForServices(files, { services: restarted });
 
     const routing = await readRouting(input.workspace);
 
@@ -516,7 +517,7 @@ const restartWorkspace = async (
 
     await reserveState(input.workspace, state);
 
-    return { services: restarted.map(({ pid: _, started: __, ...endpoint }) => endpoint) };
+    return { services: restarted.map(endpointOf) };
   } catch (error) {
     await reserveState(input.workspace, state).catch(() => undefined);
     throw error;
@@ -527,7 +528,7 @@ export const restart = (
   provider: ManagedProvider,
   input: ManagedRequest<'restart'>,
   run: ContainerRun = runContainer,
-) => withWorkspaceLock(input.workspace, () => restartWorkspace(provider, input, run));
+) => withWorkspaceLock(input.workspace, (files) => restartWorkspace(provider, input, files, run));
 
 const phoneUrls = (port: number) => [
   ...new Set(
@@ -555,10 +556,7 @@ const reserveState = (workspace: string, state: State, starting?: Owner) =>
     return {
       workspace,
       ports: records.map(({ port }) => port),
-      owners: [
-        ...records.map(({ pid, started }) => ({ pid, started })),
-        ...(starting ? [starting] : []),
-      ],
+      owners: [...records.map(ownerOf), ...(starting ? [starting] : [])],
     };
   });
 
@@ -570,9 +568,7 @@ const phoneDependencies = async (provider: ManagedProvider, requested: string[],
   const byService = new Map(state.services.map((item) => [item.service, item]));
   const apis = dependencies.map((id) => byService.get(id));
 
-  const checks = await Promise.all(
-    apis.map(async (api) => Boolean(api && (await alive(api)) && (await isListening(api.port)))),
-  );
+  const checks = await Promise.all(apis.map(async (api) => Boolean(api && (await serving(api)))));
 
   const missing = dependencies.find((_, index) => !checks[index]);
 
@@ -606,13 +602,7 @@ const reservePhone = async (workspace: string, service: string, state: State) =>
 };
 
 const forwardPhoneSignals = (pid: number) => {
-  const signal = () => {
-    try {
-      process.kill(-pid, 'SIGTERM');
-    } catch {
-      /* Already gone. */
-    }
-  };
+  const signal = () => signalGroup(pid, 'SIGTERM');
 
   process.once('SIGINT', signal);
   process.once('SIGTERM', signal);
@@ -626,6 +616,7 @@ const forwardPhoneSignals = (pid: number) => {
 const startPhone = async (
   provider: ManagedProvider,
   workspace: string,
+  files: WorkspaceFiles,
   service: string,
   foreground: boolean,
 ) => {
@@ -633,11 +624,11 @@ const startPhone = async (
 
   if (!entry || !provider.phone) throw new ManagedError(`Phone mode does not support ${service}.`);
 
-  const state = (await readState(workspace)) ?? { services: [] };
+  const state = (await readState(files)) ?? { services: [] };
   const endpoints = await phoneDependencies(provider, entry.dependencies, state);
   const existing = state.phone?.find((item) => item.service === service);
 
-  if (existing && (await alive(existing)) && (await isListening(existing.port))) {
+  if (existing && (await serving(existing))) {
     if (foreground)
       throw new ManagedError(`${service} phone mode is already running on port ${existing.port}.`);
 
@@ -653,14 +644,19 @@ const startPhone = async (
   let detachSignals = () => {};
 
   try {
-    const directory = await gitDir(workspace);
-    const launch = await provider.phone(workspace, service, endpoints, endpoint.port, directory);
+    const launch = await provider.phone(
+      workspace,
+      service,
+      endpoints,
+      endpoint.port,
+      files.directory,
+    );
 
     const { child, completion } = spawnService(
       { ...launch, service: `phone-${service}` },
       workspace,
       endpoint,
-      directory,
+      files,
       foreground,
     );
 
@@ -672,9 +668,9 @@ const startPhone = async (
 
     record = { ...endpoint, ...(await readProcessOwner(pid)) };
     state.phone.push(record);
-    await saveState(workspace, state);
+    saveState(files, state);
     await reserveState(workspace, state);
-    await waitForServices(workspace, { services: [{ ...record, service: `phone-${service}` }] });
+    await waitForServices(files, { services: [{ ...record, service: `phone-${service}` }] });
 
     return {
       endpoint: phoneEndpoint(endpoint),
@@ -688,7 +684,7 @@ const startPhone = async (
     if (record) await stopProcesses([record]);
 
     state.phone = state.phone.filter((item) => item !== record);
-    await saveState(workspace, state);
+    saveState(files, state);
     await reserveState(workspace, state);
     throw error;
   }
@@ -697,8 +693,11 @@ const startPhone = async (
 export const phone = async (provider: ManagedProvider, input: ManagedRequest<'phone'>) => {
   const { workspace, service } = input;
 
-  return (await withWorkspaceLock(workspace, () => startPhone(provider, workspace, service, false)))
-    .endpoint;
+  return (
+    await withWorkspaceLock(workspace, (files) =>
+      startPhone(provider, workspace, files, service, false),
+    )
+  ).endpoint;
 };
 
 export const foregroundPhone = async (
@@ -707,8 +706,8 @@ export const foregroundPhone = async (
 ) => {
   const { workspace, service } = input;
 
-  const started = await withWorkspaceLock(workspace, () =>
-    startPhone(provider, workspace, service, true),
+  const started = await withWorkspaceLock(workspace, (files) =>
+    startPhone(provider, workspace, files, service, true),
   );
 
   if (!started.completion) throw new ManagedError('Phone mode did not start in the foreground.');
@@ -717,15 +716,15 @@ export const foregroundPhone = async (
     return await started.completion;
   } finally {
     started.detachSignals?.();
-    await withWorkspaceLock(workspace, async () => {
-      const state = await readState(workspace);
+    await withWorkspaceLock(workspace, async (files) => {
+      const state = await readState(files);
 
       if (!state) return;
 
       state.phone = state.phone?.filter(
         (item) => item.pid !== started.record?.pid || item.started !== started.record?.started,
       );
-      await saveState(workspace, state);
+      saveState(files, state);
       await reserveState(workspace, state);
     });
   }

@@ -5,29 +5,24 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createGraph } from './import-graph';
-import { changedFiles } from './test-lanes';
-
-const ROOT = join(import.meta.dir, '..');
-const BASE = 'main';
+import { changeReach, UNIMPORTED } from './import-graph';
+import { BASE, changedFiles, git, ROOT } from './repo';
 
 /**
  * Tests of an app the run builds whole before any test, the site and the frame, open that build
  * rather than a fixture page. Anything in the app or in a package it's built from reaches them.
  */
-const BUILT_APPS = ['apps/site/', 'apps/frame/'];
+const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
 
 /**
- * Files every browser test depends on without importing them: the installed dependencies, the
- * configs Bun, TypeScript and Playwright read, this script, and what the run sets up before any
- * test. A change to one of these runs every browser test.
+ * Files every browser test depends on without importing them: those of every affected run, the
+ * config Playwright reads, this script, and what the run sets up before any test. A change to one
+ * of these runs every browser test.
  */
 const RUNS_EVERYTHING = [
-  /^bun\.lock$/,
-  /(^|\/)bunfig\.toml$/,
-  /(^|\/)tsconfig[^/]*\.json$/,
+  ...UNIMPORTED,
   /^playwright\.config\.ts$/,
-  /^tooling\/(browser-affected|import-graph|playwright-shared)\.ts$/,
+  /^tooling\/(browser-affected|playwright-shared)\.ts$/,
   /^packages\/testing\/src\/(browser-setup\.fixture|browser-builds\.fixture|isolation|isolation-preload)\.ts$/,
 ];
 
@@ -41,35 +36,20 @@ export const affectedBrowserTests = (
   tests: readonly string[],
   changed: readonly string[],
 ) => {
-  const { reaches } = createGraph(root);
-  const absolute = new Set(changed.map((file) => join(root, file)));
-  const packages = changed.some((file) => file.startsWith('packages/'));
+  const { reaches, builds } = changeReach(root, changed);
 
   return tests.filter((test) => {
-    const app = BUILT_APPS.find((folder) => test.startsWith(folder));
+    const app = BUILT_APPS.find((folder) => folder.test(test));
 
-    if (app && (packages || changed.some((file) => file.startsWith(app)))) return true;
-
-    return reaches(join(root, test), absolute);
+    return (app && builds(app)) || reaches(test);
   });
 };
 
 const browserTests = () =>
-  Bun.spawnSync(
-    [
-      'git',
-      '-C',
-      ROOT,
-      'ls-files',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '--',
-      '*.browser.ts',
-    ],
-    { stdout: 'pipe' },
+  (
+    git(ROOT, ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.browser.ts']) ??
+    ''
   )
-    .stdout.toString()
     .split('\n')
     .filter((file) => file && existsSync(join(ROOT, file)));
 

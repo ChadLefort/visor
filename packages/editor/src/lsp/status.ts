@@ -1,8 +1,6 @@
 import { CodeLspUnavailableSchema } from '@visor/shared/code/code';
 
-import { lspServerOf } from './language';
-
-export const NO_SERVER = 'No language server for this file';
+import { lspServerOf, NO_SERVER } from './language';
 
 // Why each language has no server right now, as the backend said it. Only ever said when asked.
 const reasons = new Map<string, string>();

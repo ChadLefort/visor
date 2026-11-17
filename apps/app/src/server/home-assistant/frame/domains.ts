@@ -161,7 +161,6 @@ export const kindOf = (entityId: string): FrameEntity['kind'] | undefined => {
   return kind === 'camera' ? undefined : kind;
 };
 
-/** Whether the entity's `supported_features` include `bit`. */
 const supports = ({ supported_features: features }: Record<string, unknown>, bit: number) =>
   typeof features === 'number' && (features & bit) !== 0;
 

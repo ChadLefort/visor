@@ -216,7 +216,6 @@ export const test = base.extend<{
 
 export { expect };
 
-/** The review bar over the file. */
 export const bar = (page: Page) => page.locator('.file-review-bar');
 
 /** Old lines the review shows, and the lines it marks as changed. */

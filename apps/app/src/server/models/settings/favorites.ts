@@ -6,7 +6,7 @@ import * as z from 'zod/mini';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { favorites } from '@/server/database/schema';
 
-const LIMIT = 2048;
+export const FAVORITE_LIMIT = 2048;
 
 export type FavoriteRepository = {
   /** Every model the owner starred, as `provider/modelId`. */
@@ -15,7 +15,7 @@ export type FavoriteRepository = {
   set: (reference: string, favorite: boolean) => Promise<string[]>;
 };
 
-const full = () =>
+export const favoritesFull = () =>
   new WorkflowControlError('invalid-request', 'The favorite limit has been reached.');
 
 /** The models the owner starred in a picker, kept in the database. */
@@ -51,30 +51,13 @@ export const createFavoriteRepository = ({
 
           if (starred) return;
 
-          if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= LIMIT)
-            throw full();
+          if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= FAVORITE_LIMIT)
+            throw favoritesFull();
 
           tx.insert(favorites).values({ reference }).run();
         });
 
         return read();
       }),
-  };
-};
-
-export const createMemoryFavorites = (): FavoriteRepository => {
-  const values = new Set<string>();
-
-  return {
-    read: async () => [...values],
-    set: async (reference, favorite) => {
-      z.parse(ModelReferenceSchema, reference);
-
-      if (!favorite) values.delete(reference);
-      else if (values.size >= LIMIT && !values.has(reference)) throw full();
-      else values.add(reference);
-
-      return [...values];
-    },
   };
 };

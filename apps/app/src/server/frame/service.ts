@@ -38,6 +38,7 @@ import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 
+import { createPromiseCache } from '@/server/cache/promises';
 import { clip } from '@/server/chats/text';
 import type { SecretRows } from '@/server/database/secret-rows';
 
@@ -81,7 +82,6 @@ export type FrameHomeSource = {
 /** What Home Assistant's voice satellites are doing (home-assistant/frame/voice.ts). */
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
-  /** Every satellite's name. */
   satellites?: () => string[];
   subscribe: (listener: () => void) => () => void;
   close?: () => void;
@@ -127,7 +127,6 @@ export type FramePhotoLibrary = {
   searchRefused?: () => boolean;
 };
 
-/** The owner's icons for area chips, by area id. */
 export type AreaIcons = Readonly<Record<string, FrameIconName>>;
 
 export type FrameDependencies = {
@@ -167,7 +166,6 @@ export type FrameDependencies = {
   camera?: FrameCameraSource;
   /** The camera cards' cameras: their last ring and motion, and each doorbell press. */
   cameraEvents?: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
-  /** Visor's active theme, and what says it may have changed. */
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
@@ -200,6 +198,7 @@ export const settledDashboard = async (
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
 const NO_HOME: FrameHome = { connected: false, areas: [], entities: [] };
+const NO_HOME_ASSISTANT = 'Connect Home Assistant in Connectors first.';
 // A fixed time, so an idle reading doesn't look like a change.
 const IDLE_VOICE: FrameVoice = { phase: 'idle', at: new Date(0).toISOString() };
 const NO_FORECAST: FrameForecast = { hourly: [], daily: [] };
@@ -238,8 +237,10 @@ const sourceKey = (source: FramePhotoSource) =>
 // The source's name and photos, read again every quarter hour or when the owner picks another. The
 // read is shared, so no one request's going away cancels it; Immich's client bounds it itself.
 const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => number) => {
-  let held:
-    { key: string; at: number; value: Promise<Omit<FramePhotos, 'seconds' | 'order'>> } | undefined;
+  const held = createPromiseCache<string, Omit<FramePhotos, 'seconds' | 'order'>>({
+    ttlMs: ALBUM_REFRESH_MS,
+    now,
+  });
 
   const load = async (photos: FramePhotoLibrary, source: FramePhotoSource) => {
     if (source.kind === 'recent')
@@ -254,21 +255,12 @@ const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => nu
   const read = (source: FramePhotoSource | undefined) => {
     if (!source || !library) return Promise.resolve({ photos: [] });
 
-    const key = sourceKey(source);
-
-    if (held?.key !== key || now() - held.at >= ALBUM_REFRESH_MS) {
-      const value = load(library, source).then(({ photos, ...named }) => ({
+    return held.read(sourceKey(source), () =>
+      load(library, source).then(({ photos, ...named }) => ({
         ...named,
         photos: photos.map(({ id, focus }) => ({ id, ...(focus ? { focus } : {}) })),
-      }));
-
-      held = { key, at: now(), value };
-      value.catch(() => {
-        if (held?.value === value) held = undefined;
-      });
-    }
-
-    return held.value;
+      })),
+    );
   };
 
   return {
@@ -298,7 +290,6 @@ const clockOf = ({ dependencies, now }: Parts) => ({
   timeZone: dependencies.timeZone(),
 });
 
-// What the linked instances have on now, without the ones that didn't answer; none unlinked.
 /**
  * What the linked instances have on now, as last asked. Today reads it without waiting on a peer
  * that's asleep or gone; Today's watch asks again every few seconds, and says when it changed.
@@ -629,7 +620,7 @@ const photoActions = (
  */
 const homeActions = (home: FrameHomeSource | undefined) => {
   const connected = () => {
-    if (!home) throw unavailable('Connect Home Assistant in Connectors first.');
+    if (!home) throw unavailable(NO_HOME_ASSISTANT);
 
     return home;
   };
@@ -658,7 +649,7 @@ const cameraActions = (
     if (!settings.cameras().includes(entity))
       throw new RequestError('not-found', 'That camera is not on the frame.');
 
-    if (!cameraEvents) throw unavailable('Connect Home Assistant in Connectors first.');
+    if (!cameraEvents) throw unavailable(NO_HOME_ASSISTANT);
 
     return cameraEvents;
   };
@@ -728,7 +719,7 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     listen: async (key: string) => {
       await shownChat(key);
 
-      if (!dependencies.listen) throw unavailable('Connect Home Assistant in Connectors first.');
+      if (!dependencies.listen) throw unavailable(NO_HOME_ASSISTANT);
 
       return dependencies.listen(key);
     },
@@ -796,7 +787,8 @@ export const createFrame = (dependencies: FrameDependencies) => {
   pairings.onRevoke(presence.forget);
   pairings.onRevoke(appUpdates.updates.forget);
 
-  // Pinned entities are read synchronously, so they're loaded before anything asks.
+  // `pinned`, `areaIcons` and `cameras` read the cached settings synchronously, so they're loaded
+  // before anything asks; until they are, no camera is on the frame.
   void settings.read().catch(() => {});
 
   const actions = createFrameActions({

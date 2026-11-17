@@ -1,7 +1,7 @@
 import type { Project } from '@visor/shared/types';
 
+import { readBoardKeys } from '@/server/dashboard/board';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { BoardDoc } from '@/server/workflow/documents';
 
 export const createPinContext = (
   store: FeatureContext,
@@ -9,11 +9,7 @@ export const createPinContext = (
 ) => ({
   ...store,
   pinnable: async () => ({
-    keys: new Set(
-      Object.keys(
-        (await store.harness().snapshot(BoardDoc, store.root().id, store.context))?.tickets ?? {},
-      ),
-    ),
+    keys: await readBoardKeys(store.harness(), store.root()),
     projects: (await readProjects()).map((project) => project.path),
   }),
 });

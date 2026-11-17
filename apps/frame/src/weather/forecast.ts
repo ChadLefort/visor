@@ -1,6 +1,6 @@
 import type { FrameForecast } from '@visor/shared/frame';
 
-import { localDateKey } from '../time/format';
+import { clock, fromKey, localDateKey, shortWeekday } from '../time/format';
 import { degrees } from '../today/weather';
 import type { IconName } from '../ui/Icon';
 
@@ -15,18 +15,11 @@ const HOUR_MS = 3_600_000;
 // Made once, as the frame's formatters are.
 const hourOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
 
-const withPeriod = new Intl.DateTimeFormat(undefined, {
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
-const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-
 /** An hour on the forecast's axis: "4 PM". */
 export const hourText = (date: Date) => hourOnly.format(date);
 
 /** A time with its half of the day, as sunrise and sunset read: "6:52 AM". */
-export const timeWithPeriod = (date: Date) => withPeriod.format(date);
+export const timeWithPeriod = (date: Date) => clock.format(date);
 
 /** The rain chance from which rain counts as likely. */
 const LIKELY = 50;
@@ -72,12 +65,6 @@ export const uvText = (uv: number) => {
 
 /** A rain chance worth the rain color. */
 export const wet = (precipitation: number | undefined) => (precipitation ?? 0) >= 10;
-
-const fromKey = (key: string) => {
-  const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
-
-  return new Date(year, month - 1, day);
-};
 
 /** A day's row label: "Today", then short weekdays. */
 export const dayText = (day: Day, now: Date) =>

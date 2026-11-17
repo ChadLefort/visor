@@ -10,11 +10,10 @@ import {
   onLane,
   subtaskCards,
 } from '@visor/shared/jira-panel';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -34,6 +33,7 @@ import { valueOptions } from '@/web/shared/filters/filters';
 import { PageSearch } from '@/web/shared/filters/PageSearch';
 import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
@@ -46,7 +46,7 @@ import {
   useBoardShape,
 } from './board-shape';
 import { BoardPicker } from './BoardPicker';
-import { usePendingIssueChanges } from './issue-changes';
+import { rereadIssue, usePendingIssueChanges } from './issue-changes';
 import {
   BacklogCountBone,
   BoardFilterBones,
@@ -56,13 +56,7 @@ import {
 import { type JiraBoardColumn, JiraStack } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
-import {
-  BOARD_ISSUES_KEY,
-  issueOptions,
-  issues,
-  searchOptions,
-  transitionsOptions,
-} from './queries';
+import { issues, searchOptions, transitionsOptions } from './queries';
 import { reachableStatuses } from './reachable';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
@@ -116,7 +110,6 @@ const useMoveIssue = () => {
   const options = useBoardIssuesOptions();
 
   return useMutation({
-    retry: false,
     mutationFn: async ({ issue, status }: { issue: JiraIssue; status: string }) => {
       const transitions = await client.fetchQuery(transitionsOptions(issue.key, issue.status));
       const transition = transitions.find((item) => item.status === status);
@@ -146,8 +139,7 @@ const useMoveIssue = () => {
     onError: (error, { issue, status }) =>
       toast.error(`Couldn't move ${issue.key} to ${status}`, { error }),
     onSettled: (_result, _error, { issue }) => {
-      void client.invalidateQueries({ queryKey: BOARD_ISSUES_KEY });
-      void client.invalidateQueries({ queryKey: issueOptions(issue.key).queryKey });
+      void rereadIssue(client, issue.key);
     },
   });
 };
@@ -350,15 +342,7 @@ export const JiraView: FC = () => {
       />
       <JiraToolbar view={view} />
       {tab === 'search' && query.isFetching && !query.data && <SearchSkeleton />}
-      {query.error && (
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
-      )}
+      {query.error && <QueryErrorNotice query={query} />}
       {tab !== 'search' && <BoardArea view={view} />}
       {tab === 'search' && (
         <SearchResults
@@ -388,15 +372,7 @@ const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
           shape={view.shape}
         />
       )}
-      {!board.error && subtasks.error && (
-        <ErrorNotice
-          retry={() => {
-            void subtasks.refetch();
-          }}
-        >
-          {errorText(subtasks.error)}
-        </ErrorNotice>
-      )}
+      {!board.error && subtasks.error && <QueryErrorNotice query={subtasks} />}
       {board.data && !loading && (
         <JiraBoard
           issues={view.movable}

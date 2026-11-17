@@ -2,8 +2,7 @@ import type { EditorDialog } from '../file-editor/file-opener';
 import { languageServerReady, loadLanguageServer } from '../file-editor/session';
 import type { FileSession } from '../file-editor/session';
 import { goToLocation } from '../lsp/file-editor-language';
-import { lspServerOf } from '../lsp/language';
-import { NO_SERVER } from '../lsp/status';
+import { lspServerOf, NO_SERVER } from '../lsp/language';
 
 const loadSymbols = () => import('../lsp/symbols');
 
@@ -52,9 +51,9 @@ export const projectSymbolsHere = async (session: FileSession) => {
 
   await languageServerReady(session);
 
-  const { hasLanguageServer, projectSymbols } = await loadSymbols();
+  const { serverAttached, projectSymbols } = await loadSymbols();
 
-  if (!hasLanguageServer(view)) {
+  if (!serverAttached(view)) {
     session.announce(NO_SERVER);
 
     return;
@@ -78,13 +77,13 @@ export const problemsHere = async (session: FileSession) => {
 
   await languageServerReady(session);
 
-  const [{ problemRows }, { hasLanguageServer }] = await Promise.all([
+  const [{ problemRows }, { serverAttached }] = await Promise.all([
     loadLanguageServer(),
     loadSymbols(),
   ]);
 
   // Without a server nothing's looked, which isn't the same as there being nothing wrong.
-  if (!hasLanguageServer(view)) {
+  if (!serverAttached(view)) {
     session.announce(NO_SERVER);
 
     return;
@@ -143,7 +142,7 @@ export const restartServerHere = async (session: FileSession) => {
 
   session.announce('Restarting the language server…');
 
-  const [{ stopLspServer }, { forgetKnownSymbols }, { hasLanguageServer }] = await Promise.all([
+  const [{ stopLspServer }, { forgetKnownSymbols }, { serverAttached }] = await Promise.all([
     import('../lsp/sessions'),
     import('../lsp/outline'),
     loadSymbols(),
@@ -157,13 +156,11 @@ export const restartServerHere = async (session: FileSession) => {
   await languageServerReady(session);
 
   // A start already under way finishes with no server when this stops it, so it takes another.
-  if (!hasLanguageServer(view)) await languageServerReady(session);
+  if (!serverAttached(view)) await languageServerReady(session);
 
   if (!view.dom.isConnected) return;
 
-  session.announce(
-    hasLanguageServer(view) ? 'Language server restarted' : 'No language server for this file',
-  );
+  session.announce(serverAttached(view) ? 'Language server restarted' : NO_SERVER);
 };
 
 /** Whether this file's server is up, and if it isn't, why, which asks for it first. */
@@ -174,9 +171,9 @@ export const serverStatusHere = async (session: FileSession) => {
 
   await languageServerReady(session);
 
-  const { hasLanguageServer } = await loadSymbols();
+  const { serverAttached } = await loadSymbols();
 
-  session.announce(hasLanguageServer(view) ? 'The language server is running' : NO_SERVER);
+  session.announce(serverAttached(view) ? 'The language server is running' : NO_SERVER);
 };
 
 export const toggleInlayHintsHere = async (session: FileSession) => {

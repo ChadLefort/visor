@@ -15,7 +15,7 @@ import { singleQuote } from '@visor/shared/shell-quote';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import * as z from 'zod';
 
-import { within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 
 import { buildPiForkJsonl, PI_FORK_MAX_BYTES, type PiForkSource, sha256 } from './context';
 
@@ -71,7 +71,7 @@ export const assertPiStorageOutside = async (root: string, forbiddenRoots: reado
   for (const forbidden of forbiddenRoots) {
     const canonical = await realpath(forbidden);
 
-    if (within(canonical, root))
+    if (contains(canonical, root))
       throw new Error('Pi fork storage must be outside checkouts and application bundles.');
   }
 };

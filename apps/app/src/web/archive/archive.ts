@@ -288,14 +288,14 @@ export const useArchiveConversations = () => {
   });
 };
 
-export const archiveLabel = (ticket: Pick<Ticket, 'archivedAt'>) =>
+const archiveLabel = (ticket: Pick<Ticket, 'archivedAt'>) =>
   isArchived(ticket) ? 'Unarchive' : 'Archive';
 
 export const archiveMenuItem = (
   ticket: Pick<Ticket, 'key' | 'archivedAt'>,
   setArchived: (requests: readonly ArchiveRequest[]) => void,
   pending = false,
-): ContextMenuItem => {
+): ContextMenuItem & Required<Pick<ContextMenuItem, 'icon' | 'onAction'>> => {
   const archived = isArchived(ticket);
 
   return {

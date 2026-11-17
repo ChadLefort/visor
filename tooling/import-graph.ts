@@ -2,7 +2,18 @@
 // `bun test --changed` and Playwright's `--only-changed` follow imports alone, so the affected runs
 // use this for the tests that open a page or start code they only name.
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+
+/**
+ * Files every test depends on without importing them: the installed dependencies, the configs Bun
+ * and TypeScript read, and what the affected runs themselves follow imports with.
+ */
+export const UNIMPORTED = [
+  /^bun\.lock$/,
+  /(^|\/)bunfig\.toml$/,
+  /(^|\/)tsconfig[^/]*\.json$/,
+  /^tooling\/(import-graph|repo)\.ts$/,
+];
 
 const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
 
@@ -56,8 +67,12 @@ const resolve = (root: string, name: string, folder: string) => {
   }
 };
 
-/** Reads which of the repository's files each file imports or opens as a page, once per file. */
-export const createGraph = (folder: string) => {
+/**
+ * What `changed` reaches, all paths relative to `folder`: `reaches(test)` whether the test, or
+ * anything it imports or opens as a page, changed, reading each file once. `builds(app)` whether an
+ * app built whole from the files `app` matches changed, or any package it's built from.
+ */
+export const changeReach = (folder: string, changed: readonly string[]) => {
   // Without a slash at its end, as the files Bun resolves are compared with it.
   const root = folder.replace(/\/+$/, '');
   const known = new Map<string, string[]>();
@@ -80,13 +95,15 @@ export const createGraph = (folder: string) => {
     return found;
   };
 
-  /** Whether `entry`, or anything it reaches, is one of `changed`. */
-  const reaches = (entry: string, changed: ReadonlySet<string>) => {
+  const absolute = new Set(changed.map((file) => join(root, file)));
+  const packages = changed.some((file) => file.startsWith('packages/'));
+
+  const reaches = (test: string) => {
     const visited = new Set<string>();
-    const queue = [entry];
+    const queue = [join(root, test)];
 
     for (let file = queue.pop(); file; file = queue.pop()) {
-      if (changed.has(file)) return true;
+      if (absolute.has(file)) return true;
 
       if (visited.has(file)) continue;
 
@@ -97,5 +114,7 @@ export const createGraph = (folder: string) => {
     return false;
   };
 
-  return { reaches };
+  const builds = (app: RegExp) => packages || changed.some((file) => app.test(file));
+
+  return { reaches, builds };
 };

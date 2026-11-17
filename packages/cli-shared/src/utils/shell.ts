@@ -1,6 +1,7 @@
 import { execa } from 'execa';
 
 import { normalizeSubprocessColorEnv } from './color-env';
+import { errorMessage } from './error-message';
 
 export type ExecResult = {
   exitCode: number;
@@ -32,9 +33,6 @@ const toExecResult = (result: {
   stderr: result.stderr ?? '',
 });
 
-const getErrorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 // Inherited stdio is only suitable outside the TUI.
 export const runForeground = async (
   command: string,
@@ -49,7 +47,7 @@ export const runForeground = async (
 
     return result.exitCode ?? 1;
   } catch (error) {
-    process.stderr.write(`runForeground failed: ${getErrorMessage(error)}\n`);
+    process.stderr.write(`runForeground failed: ${errorMessage(error)}\n`);
 
     return 1;
   }
@@ -69,7 +67,7 @@ export const runCapture = async (
       }),
     );
   } catch (error) {
-    return { exitCode: 1, stdout: '', stderr: getErrorMessage(error) };
+    return { exitCode: 1, stdout: '', stderr: errorMessage(error) };
   }
 };
 
@@ -84,6 +82,6 @@ export const runShell = async (command: string, options?: ExecOptions): Promise<
       }),
     );
   } catch (error) {
-    return { exitCode: 1, stdout: '', stderr: getErrorMessage(error) };
+    return { exitCode: 1, stdout: '', stderr: errorMessage(error) };
   }
 };

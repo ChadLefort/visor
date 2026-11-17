@@ -39,7 +39,6 @@ export const useSignOut = () => {
 
       return signOut();
     },
-    retry: false,
     onError: (error) => toast.error("Couldn't sign out", { error }),
     onSuccess: () => {
       clearPersistedStores(WRITTEN_HERE);

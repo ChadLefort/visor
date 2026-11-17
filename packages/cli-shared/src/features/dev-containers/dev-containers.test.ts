@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import { execa } from 'execa';
 
 import { managedClient, type ManagedRunner } from '../../managed/client';
+import { splitFailure } from '../../managed/containers/failure';
 import {
   type DevWorktree,
   listDevWorktrees,
   restartContainer,
   runningServices,
-  splitFailure,
   startContainer,
 } from './dev-containers';
 

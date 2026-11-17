@@ -29,17 +29,14 @@ import {
 } from '@/web/shared/remembered-heights';
 
 import { BeszelConnector } from './BeszelConnector';
-import { useConnectorsDraft, useDiscord } from './connectors-draft';
+import { useConnector } from './connector-hooks';
+import { useConnectorsDraft } from './connectors-draft';
 import { DiscordConnector } from './DiscordConnector';
-import { useGoogle } from './google-hooks';
 import { GoogleConnector } from './GoogleConnector';
-import { useHomeAssistant } from './home-assistant-hooks';
 import { HomeAssistantConnector } from './HomeAssistantConnector';
 import { useHomepage } from './homepage-hooks';
 import { HomepageConnector } from './HomepageConnector';
-import { useHub } from './hub-hooks';
 import { ImmichConnector } from './ImmichConnector';
-import { useVault } from './vault-hooks';
 import { VaultConnector } from './VaultConnector';
 
 type ConnectorsFormProps = {
@@ -331,13 +328,13 @@ const allLoaded = (views: Views) =>
 
 export const ConnectorsPanel: FC = () => {
   const queries = {
-    beszel: useHub('beszel'),
-    discord: useDiscord(),
-    home: useHomeAssistant(),
-    vault: useVault(),
-    google: useGoogle(),
+    beszel: useConnector('beszel'),
+    discord: useConnector('discord'),
+    home: useConnector('home-assistant'),
+    vault: useConnector('vault'),
+    google: useConnector('google'),
     homepage: useHomepage(),
-    immich: useHub('immich'),
+    immich: useConnector('immich'),
   };
 
   const error = Object.values(queries).find((query) => query.error)?.error;

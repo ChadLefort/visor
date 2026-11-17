@@ -3,7 +3,7 @@ import { isChat } from '@visor/shared/types';
 import type { AutomaticRunGate } from '@/server/automation/gate';
 import { type CalendarSourcesReader } from '@/server/calendar/sources';
 import { startDailyChat } from '@/server/chats/daily';
-import { type ChatTurnReader, waitForIdleChat } from '@/server/chats/read-turn';
+import { type ChatTurnReader, idleChatWait } from '@/server/chats/read-turn';
 import { readBoard } from '@/server/dashboard/board';
 import { type DiscordService } from '@/server/discord/service';
 import { type GithubPanel } from '@/server/github/panel';
@@ -67,7 +67,7 @@ export const createHeartbeat = (
     handOff: (key, content, pull, requestId) =>
       late.engine().handOff(key, content, pull, requestId),
     readTurn,
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late.engine),
     gate,
     // Discord is the only channel so far; the settings name it so others can join.
     send: (chat, text) => late.discord().notify(chat, text),

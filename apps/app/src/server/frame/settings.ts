@@ -25,7 +25,6 @@ import * as mini from 'zod/mini';
 import type { SecretRow } from '@/server/database/secret-rows';
 import { serialize } from '@/server/runtime/serialize';
 
-/** What the owner chose for the frame: its photos and their timing, night, brightness and the layout. */
 export type FrameSettings = {
   photoSeconds: number;
   photoOrder: FramePhotoOrder;
@@ -59,7 +58,6 @@ const StoredSchema = z.strictObject({
 const unreadable = () =>
   new WorkflowControlError('unavailable', 'Frame settings could not be read.');
 
-// A part of the record kept as it was sent, read by its own schema; undefined when left out.
 const part = <S extends mini.ZodMiniType>(schema: S, value: unknown) => {
   if (value === undefined) return undefined;
 
@@ -167,7 +165,6 @@ export const createFrameSettings = (row: SecretRow) => {
       change(({ layout }) => ({ layout: withCameraRing(layout, camera, ring) })),
     /** The entity cards' entities as last read, for Home Assistant's frame snapshot to read synchronously. */
     pinned: () => (cached ? pinnedEntities(cached.layout) : []),
-    /** The owner's icons for area chips, by area id. */
     areaIcons: (): Readonly<Record<string, FrameIconName>> => cached?.layout.areaIcons ?? {},
     /** The cameras the layout's camera cards name, the only ones a frame may watch. */
     cameras: () =>

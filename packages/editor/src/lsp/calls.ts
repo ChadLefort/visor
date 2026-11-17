@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { relativePath, stillAt } from './file-editor-lsp';
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { placeRow } from './symbols';
 
@@ -25,7 +26,6 @@ type IncomingCall = { from: CallItem; fromRanges: Range[] };
 
 type OutgoingCall = { to: CallItem; fromRanges: Range[] };
 
-const NO_SERVER = 'No language server for this file';
 const NO_FUNCTION = 'No function here';
 
 const MODULE = 2;

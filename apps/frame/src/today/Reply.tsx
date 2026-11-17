@@ -100,7 +100,6 @@ const LINK: CSSProperties = {
   cursor: 'pointer',
 };
 
-/** A tapped link: where it points and its words. */
 export type TappedLink = { href: string; words: string };
 
 /** What a tapped link does: `ChatDetail` decides. */

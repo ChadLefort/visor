@@ -116,7 +116,6 @@ const agentDetail = (ticket: Ticket) => {
   return ticket.unseenCompletion ? 'Finished' : 'Replied';
 };
 
-/** A conversation that needs the owner, as the frame shows it. */
 const agentNeed = (ticket: Ticket, answers: string[]): TodayNeed => {
   const offered = ticket.question ? answers : [];
 
@@ -269,7 +268,6 @@ export const frameNeeds = (
   ];
 };
 
-/** Today's events, all day first, then what hasn't ended, soonest first. */
 type Occurrence = { key: string; title: string; start: string; end: string };
 
 // Every calendar's timed events as Visor reads them, from yesterday through tomorrow, by the same
@@ -462,7 +460,6 @@ const todoLinks = (todo: Todo, dashboard: Dashboard, archived: readonly Ticket[]
   return links.length ? { links } : {};
 };
 
-// What a todo's details show beside its title and day.
 const todoDetails = (
   todo: Todo,
   dashboard: Dashboard,
@@ -517,11 +514,6 @@ const todos = (
   return [...dated, ...undated].slice(0, FRAME_LIMITS.todos);
 };
 
-/**
- * A chat outside every project, repository and sandbox, whose conversation the frame may show:
- * one about the home, Discord or the day, never a ticket's or a project's work.
- */
-
 const shown = (item: Ticket, now: number) => !isArchived(item) && !isSnoozed(item, now);
 
 /**
@@ -554,7 +546,6 @@ const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameTod
       },
     }));
 
-  // What runs on the linked instances, by the instance it runs on.
   const there = linkedOf(linked, now)
     .filter(({ item }) => item.status === 'running' && !needsOwner(item))
     .map(({ item, on, badge, chat }) => ({

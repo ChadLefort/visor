@@ -177,7 +177,6 @@ export class ResponseTooLarge extends Error {
   }
 }
 
-/** The DevTools socket closed or broke under a command. */
 class ConnectionClosed extends Error {
   constructor() {
     super('Chrome connection closed.');

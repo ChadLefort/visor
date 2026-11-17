@@ -44,6 +44,9 @@ export class ContainerFailure extends ManagedError {
   }
 }
 
+/** Where an install's registry logins live while it runs, in memory, removed when it exits. */
+export const CREDENTIALS_FILE = '/dev/shm/managed-npmrc';
+
 // Token shapes, credential assignments like an npmrc's `_authToken=…`, and `Bearer …` headers.
 const CREDENTIALS =
   /\b(?:gh[pousr]_\w{20,}|github_pat_\w{20,}|npm_\w{20,}|glpat-[\w-]{20,})|((?:_authToken|_auth|_password|password|passwd|token|secret|api[_-]?key)["']?\s*[=:]\s*["']?)[^\s"',]+|(\bBearer\s+)\S+/gi;
@@ -243,7 +246,7 @@ export const installCredentials = async (
 export const withCredentials = (install: string[]) => [
   'sh',
   '-ec',
-  'umask 077; f=/dev/shm/managed-npmrc; trap \'rm -f "$f"\' EXIT; trap \'exit 130\' INT; trap \'exit 143\' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"',
+  `umask 077; f=${CREDENTIALS_FILE}; trap 'rm -f "$f"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"`,
   'install',
   ...install,
 ];

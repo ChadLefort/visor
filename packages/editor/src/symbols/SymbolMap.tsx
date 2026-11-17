@@ -15,6 +15,7 @@ import { TextField, Tree, TreeItem, TreeItemContent } from 'react-aria-component
 
 import { TreeResize } from '../code-view/TreeResize';
 import { SYMBOL_MAP_WIDTH, useEditorLayout } from '../layout';
+import { NO_SERVER } from '../lsp/language';
 import { useSymbolKeys } from './map-keys';
 import { askOutlineAgain, type OutlineFile, showingSymbolPanel, useOutline } from './outline-feed';
 import { SymbolIcon } from './SymbolIcon';
@@ -191,7 +192,7 @@ const noteFor = ({ file, status, symbols }: Outline) => {
 
   switch (status) {
     case 'no-server':
-      return 'No language server for this file';
+      return NO_SERVER;
     case 'no-answer':
       return 'The language server didn’t answer';
     case 'stopped':

@@ -1,6 +1,7 @@
 import type { FrameSensorDays } from '@visor/shared/frame-devices';
 
 import type { GraphDomain, Point } from '../cards/graph';
+import { midnight, monthDay, shortWeekday } from '../time/format';
 import type { IconName } from '../ui/Icon';
 import { hourText, timeWithPeriod } from '../weather/forecast';
 
@@ -22,18 +23,12 @@ export const sensorLook = (unit: string | undefined): { icon: IconName; tone: st
   return { icon: 'gauge', tone: 'is-reading' };
 };
 
-// Made once, as the frame's formatters are, here rather than with the idle page's.
-const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-
 const shortWeekdayText = (date: Date) => shortWeekday.format(date);
 const monthDayText = (date: Date) => monthDay.format(date);
 
 const HOURS: Record<SensorRange, number> = { '24h': 24, 7: 7 * 24, 30: 30 * 24 };
 
 const round = (value: number) => Math.round(value * 10) / 10;
-
-const midnight = (now: Date) => new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
 type Stat = { label: string; value: number; note: string };
 
@@ -52,7 +47,7 @@ export const sensorStats = (
 ): Stat[] | undefined => {
   if (!points.length) return undefined;
 
-  const start = midnight(now).getTime() / 1000;
+  const start = midnight(now) / 1000;
   const today = range === '24h' ? points.filter(([time]) => time >= start) : [];
   const span = today.length ? today : points;
   const low = extreme(span, (a, b) => a < b);

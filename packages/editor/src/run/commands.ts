@@ -2,6 +2,7 @@ import type { Command } from '@visor/ui/commands/registry';
 import { FlaskConical, TestTubeDiagonal } from 'lucide-react';
 
 import type { FileSession } from '../file-editor/session';
+import { cursorPlace } from '../file-editor/status';
 import { RUN_TEST, RUN_TEST_FILE } from '../tab-commands';
 import { typeInTerminal } from './terminal-typing';
 import { testCommand } from './test-commands';
@@ -13,7 +14,7 @@ const namesHere = ({ path, view }: FileSession) => {
   if (!language || !view) return [];
 
   const { state } = view;
-  const line = state.doc.lineAt(state.selection.main.head).number - 1;
+  const line = cursorPlace(state).line - 1;
 
   return testsAround(language, state.doc.toString(), line);
 };

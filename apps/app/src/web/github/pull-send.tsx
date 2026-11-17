@@ -77,7 +77,6 @@ export const usePullSendNow = (pull: Pull) => {
   const to = target?.key ?? NEW_SIDE_CHAT;
 
   const send = useMutation({
-    retry: false,
     mutationFn: (comment: CodeComment) => sendPullComment(client, dashboard, pull, to, comment),
     // No Try again: a comment that went would go twice.
     onError: (error) => toast.error("Couldn't send the comment", { error }),

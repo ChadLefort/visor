@@ -2,8 +2,9 @@ import type { Command } from '@visor/ui/commands/registry';
 import { ArrowDown, ArrowUp, Check, CheckCheck, Undo2, X } from 'lucide-react';
 
 import type { FileEditorStatus, FileSession } from '../file-editor/session';
+import { cursorPlace } from '../file-editor/status';
 import { changeAt } from '../git/changes';
-import { cursorLine, walkChanges } from '../git/commands';
+import { walkChanges } from '../git/commands';
 import {
   ACCEPT_ALL_REVIEW,
   ACCEPT_REVIEW,
@@ -32,7 +33,7 @@ const regionHere = (session: FileSession) => {
   if (!view) return undefined;
 
   const changes = shownChanges(view);
-  const change = changeAt(changes, cursorLine(view));
+  const change = changeAt(changes, cursorPlace(view.state).line);
 
   if (!change) session.announce('No change on this line');
 

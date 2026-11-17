@@ -1,7 +1,5 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup';
-import { errorText } from '@visor/ui/api';
 import { Button, IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Loading } from '@visor/ui/ui';
 import { copyText } from '@visor/ui/useCopy';
 import {
@@ -17,6 +15,7 @@ import type { FC } from 'react';
 
 import { PermissionsSection } from '@/web/settings/permissions/PermissionsSection';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { useLinkTool, useToolChecks } from './api';
 import { neededTools, OPTIONAL_TOOLS } from './tools';
@@ -160,9 +159,7 @@ export const ToolsStep: FC = () => {
         </Button>
       </div>
       {tools.isPending && <Loading label="Checking tools" rows={4} />}
-      {tools.error && (
-        <ErrorNotice retry={() => void tools.refetch()}>{errorText(tools.error)}</ErrorNotice>
-      )}
+      {tools.error && <QueryErrorNotice query={tools} />}
       {link.data && <Linked linked={link.data} />}
       {tools.data && (
         <ul className="setup-rows">

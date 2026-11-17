@@ -7,6 +7,7 @@ import {
 } from '@visor/shared/managed-protocol';
 import * as z from 'zod/mini';
 
+import { errorMessage } from '../utils/error-message';
 import { containerCommand, containerExec, isContainer } from './containers/container';
 import { findGitDir } from './git-dir';
 import { hostRequired, ManagedError, type ManagedProvider } from './provider';
@@ -212,9 +213,7 @@ const message = (error: unknown) => {
   if (error instanceof z.core.$ZodError)
     return `Invalid input: ${error.issues.map((issue) => issue.path.join('.') || issue.message).join(', ')}`;
 
-  if (error instanceof ManagedError) return error.message;
-
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 };
 
 /** Picks the provider for the repository a request names. */

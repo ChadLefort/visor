@@ -9,10 +9,9 @@ import {
   LinkedReportsDoc,
 } from '@/server/chats/linked-chats';
 import { createLinkedFrom } from '@/server/chats/linked-from';
-import { projectFolders } from '@/server/chats/projects';
-import { type ChatTurnReader, waitForIdleChat } from '@/server/chats/read-turn';
+import { checkoutFor } from '@/server/chats/projects';
+import { type ChatTurnReader, idleChatWait } from '@/server/chats/read-turn';
 import { createRemoteChats } from '@/server/chats/remote-chats';
-import { checkoutOf } from '@/server/chats/repository-identity';
 import { type StartChat } from '@/server/chats/start-chat-tool';
 import { type Targets } from '@/server/chats/targets-section';
 import { ownerTickets } from '@/server/dashboard/board';
@@ -40,7 +39,7 @@ export const createLinkedChatServices = (
 ) => {
   const linkedReportTask = createLinkedReportTask({
     readTurn,
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late.engine),
     send: (url, report) => late.link().ask(url, LINK_REPORT_PATH, report),
   });
 
@@ -65,8 +64,7 @@ export const createLinkedChatServices = (
   const linkedChats = createLinkedChats({
     link: late.link,
     start: startChat,
-    projectFor: async (repository) =>
-      checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+    projectFor: (repository) => checkoutFor(late, repository),
     track: (input) =>
       late.root().commit(async (tx) => {
         const { tracked } = await tx.doc(LinkedReportsDoc, late.root().id);

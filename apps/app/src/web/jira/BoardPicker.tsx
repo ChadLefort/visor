@@ -24,6 +24,7 @@ import {
 } from 'react-aria-components';
 
 import { useSettings } from '@/web/settings/useSettings';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { useRecentBoards } from './board-choice';
 import { boardSearchOptions, useBoardList, useDefaultBoard, useOpenBoard } from './board-queries';
@@ -245,11 +246,7 @@ const BoardList: FC<BoardListProps> = ({ onPicked, onClose }) => {
     <>
       <BoardSearch query={picker.query} onChange={picker.setQuery} onClose={onClose} />
       {picker.list.isPending && <Loading label="Reading boards" rows={4} />}
-      {picker.list.error && (
-        <ErrorNotice retry={() => void picker.list.refetch()}>
-          {errorText(picker.list.error)}
-        </ErrorNotice>
-      )}
+      {picker.list.error && <QueryErrorNotice query={picker.list} />}
       {picker.error && <ErrorNotice>{errorText(picker.error)}</ErrorNotice>}
       {picker.searchError && <ErrorNotice>{errorText(picker.searchError)}</ErrorNotice>}
       {picker.none && <p className="picker-note">{NO_BOARDS}</p>}

@@ -546,7 +546,6 @@
   flex: 1 1 auto;
 }
 
-/* A cover's up, stop and down: boxes like the header's icon, left with it, 10 px apart. */
 /*
  * A cover's up, stop and down: 40 px boxes like the header's icon, its radius and surface, left
  * with it and 10 px apart, each in a 48 px hit area that reaches 4 px past the box.

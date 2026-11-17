@@ -2,7 +2,7 @@ import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { isChat, isIdleChat, stageNameOf } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Brain, FolderGit2, Gauge, GitBranch } from 'lucide-react';
+import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -15,9 +15,9 @@ import { useAgentPicks, useModelCatalog } from '@/web/runs/model/queries';
 import { FastToggle } from '../model/FastToggle';
 import { ModelPicker } from '../model/ModelPicker';
 import { modelKey } from '../model/runtime-model';
-import { RuntimePicker } from '../model/RuntimePicker';
+import { ThinkingPicker } from '../model/ThinkingPicker';
 import { AccountLimits } from './AccountLimits';
-import { contextColor, contextPercent, thinkingColor } from './color';
+import { contextColor, contextPercent } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { contextText } from './format';
 import { RuntimeError } from './RuntimeError';
@@ -192,7 +192,16 @@ const ModelGroup = ({
           if (modelKey(model) !== modelKey(agent.model)) picks.model(agent, model);
         }}
       />
-      <ThinkingPicker agent={agent} picks={picks} disabled={disabled} />
+      <ThinkingPicker
+        levels={agent.model.thinkingLevels}
+        value={agent.thinkingLevel}
+        isDisabled={
+          disabled || !agent.model.thinkingLevels.some((level) => level !== agent.thinkingLevel)
+        }
+        onChange={(level) => {
+          if (level !== agent.thinkingLevel) picks.thinking(agent, level);
+        }}
+      />
       {agent.model.fast && (
         <FastToggle
           isSelected={agent.fast}
@@ -216,26 +225,3 @@ const ModelGroup = ({
     </div>
   );
 };
-
-type ThinkingPickerProps = { agent: Agent; picks: Picks; disabled: boolean };
-
-const ThinkingPicker = ({ agent, picks, disabled }: ThinkingPickerProps) => (
-  <RuntimePicker
-    label="Thinking level"
-    className="runtime-thinking"
-    color={thinkingColor(agent.thinkingLevel)}
-    icon={<Brain size={17} />}
-    value={agent.thinkingLevel}
-    displayValue={agent.thinkingLevel}
-    options={agent.model.thinkingLevels.map((level) => ({ id: level, label: level }))}
-    isDisabled={
-      disabled || !agent.model.thinkingLevels.some((level) => level !== agent.thinkingLevel)
-    }
-    onChange={(key) => {
-      const thinkingLevel = agent.model.thinkingLevels.find((level) => level === key);
-
-      if (thinkingLevel && thinkingLevel !== agent.thinkingLevel)
-        picks.thinking(agent, thinkingLevel);
-    }}
-  />
-);

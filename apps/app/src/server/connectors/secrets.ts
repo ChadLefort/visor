@@ -13,6 +13,19 @@ export const readConnectorSecret = async <S extends z.ZodType, E>(
   return stored === undefined ? empty : schema.parse(stored);
 };
 
+/**
+ * A connector's saved record, read as `readConnectorSecret` reads it and written whole. Each read
+ * of nothing saved gets a fresh `empty()`.
+ */
+export const connectorStore = <S extends z.ZodType, E>(
+  row: SecretRow,
+  schema: S,
+  empty: () => E,
+) => ({
+  read: () => readConnectorSecret(row, schema, empty()),
+  write: (value: z.output<S> | E) => row.write(value),
+});
+
 // Saved secrets only carry over to the exact saved origin, so a new server must be given them.
 export const secretsAtOrigin = <T extends { url?: string }>(
   current: T,

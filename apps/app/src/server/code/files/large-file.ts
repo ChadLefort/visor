@@ -5,6 +5,7 @@ import type { CodeFile } from '@visor/shared/code/code';
 
 import type { Handle } from '@/server/files/access';
 
+import { MAX_FILE_SIZE } from './revision';
 import {
   BINARY_FILE,
   BINARY_SNIFF_BYTES,
@@ -20,7 +21,7 @@ const MAX_VIEW_BYTES = 50 * 1024 * 1024;
 
 const OVER_LIMIT = 'This file is over 50 MB, so it is not shown.';
 
-export const TOO_BIG_TO_SAVE = 'Visor can only save files up to 2 MB.';
+export const TOO_BIG_TO_SAVE = `Visor can only save files up to ${MAX_FILE_SIZE}.`;
 
 const stampOf = ({ size, mtimeMs }: Stats) => `${size}-${mtimeMs}`;
 
@@ -80,7 +81,7 @@ export const largeFileHeader = async (handle: Handle, path: string) => {
   return {
     path,
     size,
-    unavailable: 'This file is over 2 MB, so only the Code view shows it.',
+    unavailable: `This file is over ${MAX_FILE_SIZE}, so only the Code view shows it.`,
     largeStamp: stampOf(info),
   };
 };

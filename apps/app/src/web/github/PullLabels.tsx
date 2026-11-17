@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type GithubLabel, GithubLabelSchema, type GithubPullDetail } from '@visor/shared/github';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, Settings } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -18,6 +17,7 @@ import {
 } from 'react-aria-components';
 import * as z from 'zod/mini';
 
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
 import { LabelPill } from './parts';
@@ -103,16 +103,7 @@ const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
   const chosen = new Set(labels.map((label) => label.name));
 
   // A failed refresh keeps the labels already read.
-  if (all.error && !all.data)
-    return (
-      <ErrorNotice
-        retry={() => {
-          void all.refetch();
-        }}
-      >
-        {errorText(all.error)}
-      </ErrorNotice>
-    );
+  if (all.error && !all.data) return <QueryErrorNotice query={all} />;
 
   return (
     <Autocomplete filter={contains}>

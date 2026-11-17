@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 
 import { FileFinder, type WatchBatchCallback, type WatchEvent } from '@ff-labs/fff-bun';
 
-import { type CodeIndex, type OpenCodeIndex, rescan } from './finders';
+import { type CodeIndex, type OpenCodeIndex, rescan } from './code-index';
 
 /** One folder's index, with a watcher that comes up when the test says and hears what it sends. */
 type FakeIndex = {

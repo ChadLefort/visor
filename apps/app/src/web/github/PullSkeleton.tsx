@@ -222,7 +222,6 @@ type PullSkeletonProps = {
   children?: ReactNode;
 };
 
-/** A pull request's page as it opens: its header, the tabs, then the open tab. */
 export const PullSkeleton: FC<PullSkeletonProps> = ({ tabs, children }) => (
   <div className="page-skeleton" {...skeleton('Reading the pull request')}>
     <PullHeaderBone />

@@ -1,12 +1,12 @@
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
+import { record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantLive, LiveEntity } from '../live';
 import { deviceEntities, domainOf } from '../registry';
-import { record, text } from '../socket';
+import { text } from '../socket';
 import { entityName, shortName } from './entity';
 import { number } from './values';
 
-/** What a vacuum's upkeep reads from Home Assistant. */
 export type UpkeepHome = Pick<HomeAssistantLive, 'entities' | 'registry'>;
 
 type Found = { id: string; key: string; entity: LiveEntity };

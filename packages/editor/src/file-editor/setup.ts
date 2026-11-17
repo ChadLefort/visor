@@ -43,13 +43,14 @@ import { indentGuideLines } from './guides';
 import { commentDrag, dragCommentLines } from './gutter';
 import { subscribeLanguageSettings } from './language-settings';
 import { wrapsIn } from './per-language';
+import { cursorPlace } from './status';
 import { followViewPreference, viewPreference } from './view-preferences';
 import './assets/dialogs.css';
 
-export const syntaxCompartment = new Compartment();
-export const vimCompartment = new Compartment();
-export const historyCompartment = new Compartment();
-export const readOnlyCompartment = new Compartment();
+const syntaxCompartment = new Compartment();
+const vimCompartment = new Compartment();
+const historyCompartment = new Compartment();
+const readOnlyCompartment = new Compartment();
 
 /** A change that came from the disk, which even a read-only file has to show. */
 export const fromDisk = Annotation.define<boolean>();
@@ -62,7 +63,7 @@ export const fromTwin = Annotation.define<boolean>();
  * write to the document directly, so read-only alone wouldn't stop `dd`. On a touch screen it also
  * isn't editable, so tapping to read doesn't bring up the keyboard.
  */
-export const readOnlyMode = (readOnly: boolean): Extension =>
+const readOnlyMode = (readOnly: boolean): Extension =>
   readOnly
     ? [
         EditorState.readOnly.of(true),
@@ -72,8 +73,15 @@ export const readOnlyMode = (readOnly: boolean): Extension =>
     : [];
 
 const languageCompartment = new Compartment();
-export const lspCompartment = new Compartment();
-export const copilotCompartment = new Compartment();
+const lspCompartment = new Compartment();
+const copilotCompartment = new Compartment();
+
+export const applyReadOnly = (readOnly: boolean) =>
+  readOnlyCompartment.reconfigure(readOnlyMode(readOnly));
+
+export const lspFeatures = (extension: Extension) => lspCompartment.reconfigure(extension);
+
+export const copilotFeatures = (extension: Extension) => copilotCompartment.reconfigure(extension);
 
 // The close button of CodeMirror's dialogs, said as the app says it.
 const dialogPhrases = EditorState.phrases.of({ close: 'Close' });
@@ -159,112 +167,6 @@ const editorTheme = EditorView.theme({
     fontFamily: 'var(--mono)',
     fontSize: 'var(--text-sm)',
   },
-  '.cm-tooltip .cm-lsp-documentation': {
-    boxSizing: 'border-box',
-    maxWidth: 'min(720px, 80cqw)',
-    maxHeight: 'min(560px, 70vh)',
-    overflow: 'auto',
-    padding: 'var(--space-2) var(--space-3)',
-    fontFamily: 'var(--sans)',
-    fontSize: 'var(--text-sm)',
-    lineHeight: '1.5',
-  },
-  '.cm-lsp-documentation > :first-child': { marginTop: '0' },
-  '.cm-lsp-documentation > :last-child': { marginBottom: '0' },
-  '.cm-lsp-documentation p': { margin: 'var(--space-1) 0' },
-  '.cm-lsp-documentation pre': {
-    margin: '0',
-    color: 'var(--file-editor-fg, var(--text))',
-    fontFamily: 'var(--mono)',
-    lineHeight: '1.45',
-    whiteSpace: 'pre-wrap',
-    overflowWrap: 'anywhere',
-  },
-  // The signature on top, with what it says about itself below.
-  '.cm-lsp-documentation pre + *': {
-    marginTop: 'var(--space-2)',
-    paddingTop: 'var(--space-2)',
-    borderTop: '1px solid var(--border-subtle)',
-  },
-  '.cm-lsp-documentation code': { fontFamily: 'var(--mono)', fontSize: '0.95em' },
-  '.cm-lsp-documentation a': { color: 'var(--accent)' },
-  '.cm-tooltip .cm-lsp-signature': {
-    maxWidth: 'min(640px, 80cqw)',
-    padding: 'var(--space-1) var(--space-3)',
-    color: 'var(--muted)',
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  '.cm-tooltip .cm-lsp-signature + .cm-lsp-documentation': {
-    paddingTop: '0',
-  },
-  '.cm-tooltip .cm-lsp-active-parameter': { color: 'var(--accent)', fontWeight: '600' },
-  '.cm-tooltip.cm-tooltip-autocomplete.pi-completions': { overflow: 'visible' },
-  '.cm-tooltip.pi-completions > ul': {
-    minWidth: '260px',
-    maxHeight: '260px',
-    padding: 'var(--space-1)',
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  '.cm-tooltip.pi-completions > ul > li': {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    padding: '2px var(--space-2)',
-    borderRadius: 'var(--radius-sm)',
-    lineHeight: '20px',
-  },
-  '.cm-rename-box': { padding: 'var(--space-1)' },
-  '.cm-rename-box input': {
-    display: 'block',
-    width: '100%',
-    boxSizing: 'border-box',
-    padding: '2px var(--space-2)',
-    border: '0',
-    borderRadius: 'var(--radius-sm)',
-    outline: 'var(--focus-ring)',
-    outlineOffset: 'var(--focus-ring-offset)',
-    backgroundColor: 'transparent',
-    color: 'var(--file-editor-fg, var(--text))',
-    fontFamily: 'var(--mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  '.cm-rename-hint': {
-    padding: '2px var(--space-2) 0',
-    color: 'var(--dim)',
-    fontSize: 'var(--text-xs)',
-  },
-  '.cm-tooltip.pi-completions > ul > li[aria-selected]': {
-    backgroundColor: 'var(--surface-active)',
-    color: 'var(--text)',
-  },
-  '.pi-completions .cm-completionIcon': {
-    width: '16px',
-    padding: '0',
-    color: 'var(--dim)',
-    textAlign: 'center',
-    opacity: '1',
-  },
-  '.pi-completions .cm-completionMatchedText': {
-    color: 'var(--accent)',
-    textDecoration: 'none',
-  },
-  '.pi-completions .cm-completionDetail': {
-    marginLeft: 'auto',
-    paddingLeft: 'var(--space-4)',
-    color: 'var(--dim)',
-    fontStyle: 'normal',
-    fontSize: 'var(--text-xs)',
-  },
-  '.cm-tooltip.cm-completionInfo': {
-    padding: '0',
-    margin: '0 var(--space-1)',
-    backgroundColor: 'var(--panel-solid)',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-md)',
-    boxShadow: 'var(--shadow-popover)',
-  },
   '.cm-diagnostic': { padding: '0', border: '0' },
   '.cm-lintRange-error': {
     backgroundImage: 'none',
@@ -330,9 +232,9 @@ const VIM_KEYS = [
   },
 ];
 
-export const editingHistory = (vim: boolean): Extension => (vim ? vimHistory() : history());
+const editingHistory = (vim: boolean): Extension => (vim ? vimHistory() : history());
 
-export const editingKeys = (vim: boolean): Extension =>
+const editingKeys = (vim: boolean): Extension =>
   vim
     ? [fileEditorVim(), keymap.of(VIM_KEYS)]
     : [
@@ -413,7 +315,7 @@ const relativeLineNumber = (line: number, state: EditorState) => {
   // Also asked for the widest number there could be, past the end, which sizes the gutter.
   if (line > state.doc.lines) return String(line);
 
-  const cursor = rowOf(state, state.doc.lineAt(state.selection.main.head).number).first;
+  const cursor = rowOf(state, cursorPlace(state).line).first;
 
   return String(line === cursor ? line : rowsBetween(state, line, cursor));
 };
@@ -467,6 +369,20 @@ export const followViewOptions = (view: EditorView, path: string) => {
     for (const stop of stops) stop();
   };
 };
+
+export const editingMode = (vim: boolean) => [
+  vimCompartment.reconfigure(editingKeys(vim)),
+  historyCompartment.reconfigure(editingHistory(vim)),
+];
+
+/** Starts undo over, which taking the history out and putting it back in does. */
+export const resetHistory = (view: EditorView, vim: boolean) => {
+  view.dispatch({ effects: historyCompartment.reconfigure([]) });
+  view.dispatch({ effects: historyCompartment.reconfigure(editingHistory(vim)) });
+};
+
+export const showSyntax = (path: string, theme: SyntaxTheme) =>
+  syntaxCompartment.reconfigure(fileSyntax({ language: languageOf(path), theme }));
 
 export const fileEditorState = ({
   path,

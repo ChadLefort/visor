@@ -1,7 +1,6 @@
 /** What a frame says of its app on its stream: the version, and its build and signer. */
 export type FrameAppReport = { app?: string; build?: number; signer?: string };
 
-/** What a paired frame is doing now: whether a stream is open, its app, its screen. */
 type Presence = FrameAppReport & { streams: number; showing?: string };
 
 const appOf = ({ app, build, signer }: FrameAppReport): FrameAppReport => ({

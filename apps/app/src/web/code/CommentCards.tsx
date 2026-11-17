@@ -94,7 +94,6 @@ const useReplyBox = (
 
   // A reply sent now moves to its conversation, where the answer comes.
   const send = useMutation({
-    retry: false,
     mutationFn: (addressee: Addressee) => sendToConversation(client, folder, addressee, ''),
     onSuccess: (_, addressee) => openConversation(navigate, client, addressee.key),
     // The reply waits with the next message. No Try again: one that went would go twice.

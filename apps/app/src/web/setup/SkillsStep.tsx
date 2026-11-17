@@ -1,6 +1,4 @@
 import type { SkillCheck } from '@visor/shared/setup';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Loading } from '@visor/ui/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
@@ -10,6 +8,8 @@ import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
 import '@/web/settings/assets/checkbox.css';
 import '@/web/settings/assets/settings.css';
+
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 const SkillText: FC<{ skill: SkillCheck }> = ({ skill }) => (
   <span className="setup-row-text">
@@ -90,9 +90,7 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
         </div>
       )}
       {checks.isPending && <Loading label="Checking skills" rows={4} />}
-      {checks.error && (
-        <ErrorNotice retry={() => void checks.refetch()}>{errorText(checks.error)}</ErrorNotice>
-      )}
+      {checks.error && <QueryErrorNotice query={checks} />}
       {checks.data && (
         <ul className="setup-rows setup-skills">
           {skills.map((skill) => (

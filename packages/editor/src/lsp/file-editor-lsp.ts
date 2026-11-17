@@ -1,6 +1,6 @@
 import { type Diagnostic, forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { type Compartment, StateEffect, StateField, type Text } from '@codemirror/state';
+import { StateEffect, StateField, type Text } from '@codemirror/state';
 import {
   EditorView,
   hoverTooltip,
@@ -21,13 +21,14 @@ import {
   toDiagnostics,
 } from './diagnostics';
 import { renderDocs } from './docs';
+import { docsBox, docsTheme } from './docs-box';
 import { lspHighlights } from './highlights';
 import { lspInlayHints } from './inlay-hints';
+import { NO_SERVER } from './language';
 import { lspLint } from './lint';
 import { renameBox } from './rename-box';
 import { requestResult, SessionClient } from './session-client';
 import { askSignature, closeSignature, lspSignature } from './signature';
-import { NO_SERVER } from './status';
 
 const PULL_DELAY_MS = 300;
 
@@ -159,6 +160,7 @@ export const lspExtension = (
   lspHighlights,
   lspInlayHints,
   renameBox,
+  docsTheme,
 
   EditorView.domEventHandlers({
     blur: (_event, view) => clearTips(view),
@@ -167,8 +169,8 @@ export const lspExtension = (
 ];
 
 /** Takes a stopped server's marks and keys off the file, which would go stale or wait forever. */
-export const removeLanguageFeatures = (view: EditorView, features: Compartment) =>
-  view.dispatch(setDiagnostics(view.state, []), { effects: features.reconfigure([]) });
+export const removeLanguageFeatures = (view: EditorView, removed: StateEffect<unknown>) =>
+  view.dispatch(setDiagnostics(view.state, []), { effects: removed });
 
 /** Tells a server that wants to know a file was saved, since Rust's only runs `cargo check` then. */
 export const tellServerSaved = (view: EditorView) => {
@@ -400,9 +402,8 @@ export const jumpToError = (view: EditorView, direction: 'next' | 'previous') =>
       setKeyHover.of({
         pos: error.from,
         create: () => {
-          const dom = document.createElement('div');
+          const dom = docsBox();
 
-          dom.className = 'cm-lsp-documentation';
           dom.textContent = error.message;
 
           return { dom };

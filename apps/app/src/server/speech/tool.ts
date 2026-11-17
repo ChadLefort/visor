@@ -4,6 +4,7 @@ import { voiceMessage } from '@visor/shared/speech';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import { personalSection, requirePersonal } from '@/server/chats/capabilities';
+import { textOutput } from '@/server/tools/text-output';
 
 import { speakable } from './speakable';
 import type { Speech } from './speech';
@@ -25,7 +26,7 @@ const voiceNoteTool = (speech: Speech) =>
 
       const clip = await speech.speakClip(words);
 
-      return { output: [{ type: 'text' as const, text: voiceMessage(words, clip.id) }] };
+      return textOutput(voiceMessage(words, clip.id));
     },
   });
 

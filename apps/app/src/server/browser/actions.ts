@@ -7,8 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { disposeChromeContext } from '@/server/browser/context';
 import { type DesktopBrowsers } from '@/server/browser/desktop';
 import { captureView, pickElement } from '@/server/browser/pick';
-import { memoPromise } from '@/server/cache/promises';
-import { abortable } from '@/server/integrations/ci-read-cache';
+import { abortable, memoPromise } from '@/server/cache/promises';
 import { type Engine } from '@/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
@@ -71,7 +70,6 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
       await desktopBrowsers.open(String(conversation.id), undefined, AbortSignal.timeout(20000));
     },
     stopBrowser,
-    /** Opens, switches or closes one of the browser's tabs, as the app does. */
     browserTab: async (key: string, input: BrowserTabInput, signal: AbortSignal) => {
       const conversation = await engine.conversationFor(key);
 

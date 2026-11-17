@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Cron, CronEdit, CronInput } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { call } from '@visor/ui/api';
@@ -6,10 +5,8 @@ import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
 import type { CronsApp } from '@/server/crons/route';
+import { refreshPlanned, useDashboardWrite } from '@/web/data/dashboard-write';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
-import { invalidatePlanning } from '@/web/planning/queries';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
 type CronCommand =
@@ -33,21 +30,7 @@ const runCommand = async (command: CronCommand): Promise<Cron | { deleted: boole
   }
 };
 
-export const useCronAction = () => {
-  const client = useQueryClient();
-
-  const mutation = useMutation({
-    retry: false,
-    mutationFn: runCommand,
-    onSettled: () => {
-      void refreshDashboard(client, { streamed: true });
-
-      return invalidatePlanning(client);
-    },
-  });
-
-  return { ...mutation, pending: mutation.isPending, submit: writeAction(mutation.mutateAsync) };
-};
+export const useCronAction = () => useDashboardWrite({ mutationFn: runCommand });
 
 /** A cron turned on or off, with its name to say which if that fails. */
 const EnabledChangeSchema = z.object({ id: z.string(), name: z.string(), enabled: z.boolean() });
@@ -82,11 +65,7 @@ export const useCronEnabled = (reported: Cron) => {
       })),
     failed: ({ enabled }) => `turn ${name} ${enabled ? 'on' : 'off'}`,
     retry: true,
-    refresh: (client) => {
-      void refreshDashboard(client, { streamed: true });
-
-      return invalidatePlanning(client);
-    },
+    refresh: refreshPlanned,
   });
 
   return {

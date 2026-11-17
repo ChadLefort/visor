@@ -1,13 +1,12 @@
-import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useId, useState } from 'react';
 
 import { useRememberCounts, useRememberedCount } from '@/web/settings/remembered-counts';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { ConnectionCode } from './ConnectionCode';
 import { useCreateExtensionCode, useExtensionPairings, useRevokeExtension } from './hooks';
@@ -108,11 +107,7 @@ const ConnectedExtensions: FC = () => {
     >
       <h3 id={title}>Connected extensions</h3>
       {extensions.isPending && <ExtensionBones />}
-      {extensions.error && (
-        <ErrorNotice retry={() => void extensions.refetch()}>
-          {errorText(extensions.error)}
-        </ErrorNotice>
-      )}
+      {extensions.error && <QueryErrorNotice query={extensions} />}
       {connected?.length === 0 && <p>No extensions connected.</p>}
       {Boolean(connected?.length) && (
         <ul className="settings-links">

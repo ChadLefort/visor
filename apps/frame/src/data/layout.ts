@@ -28,7 +28,6 @@ export const fitted = (card: FrameCard, header: boolean) => {
   };
 };
 
-/** Where a fitted card sits in the grid's CSS. */
 export const gridArea = ({ x, y, w, h }: ReturnType<typeof fitted>): CSSProperties => ({
   gridColumn: `${x + 1} / span ${w}`,
   gridRow: `${y + 1} / span ${h}`,
