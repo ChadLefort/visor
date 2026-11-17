@@ -118,7 +118,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         }
         data-app-shell
       >
-        <WorkspaceUpkeep dashboard={dashboard.data} />
+        <WorkspaceUpkeep loaded={Boolean(dashboard.data)} />
         <HostedCodeFinder />
         <SideChat />
         {isMobile && <SheetSwipe />}

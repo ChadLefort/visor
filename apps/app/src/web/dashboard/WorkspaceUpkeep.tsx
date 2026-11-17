@@ -1,4 +1,3 @@
-import type { Dashboard } from '@visor/shared/dashboard';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
 
 import { useAutoArchive } from '@/web/archive/auto-archive';
@@ -11,9 +10,9 @@ import { useNeeds } from '@/web/tickets/needs-you';
  * done, pruning dismissals that hide nothing now, and remembering Needs you's shape for the next
  * load's skeleton.
  */
-export const WorkspaceUpkeep = ({ dashboard }: { dashboard?: Dashboard }) => {
+export const WorkspaceUpkeep = ({ loaded }: { loaded: boolean }) => {
   const needs = useNeeds();
-  const settled = Boolean(dashboard) && !needs.loading;
+  const settled = loaded && !needs.loading;
 
   useAutoArchive();
   usePruneDismissals(needs.stale);

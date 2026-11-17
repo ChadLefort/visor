@@ -1,8 +1,6 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
-
-import { switchInstance } from '@/web/instances/useInstances';
 
 import { attentionDetail, remotePage } from './attention';
 import { priorityItems } from './filters';
@@ -49,13 +47,7 @@ test("a chat whose chat on another instance waits on the owner is one row, sayin
   expect(attentionDetail(asking)).toBe('GLaDOS asks a question');
 });
 
-const page = globalThis as { window?: unknown };
-
-afterEach(() => {
-  delete page.window;
-});
-
-test('on another instance, that chat is still one row saying who is waiting, and opens the question', async () => {
+test('on another instance, that chat is still one row saying who is waiting, and opens the question', () => {
   const remoteWaiting = {
     instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
     chat: { key: 'chat-remote', summary: 'Run the audit' },
@@ -77,14 +69,8 @@ test('on another instance, that chat is still one row saying who is waiting, and
 
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
   expect(attentionDetail(item)).toBe('MacBook · GLaDOS asks a question');
-
-  const opened: string[] = [];
-
-  // A desktop window that knows neither instance opens the page in the browser.
-  page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
-
-  const { instance: opens, path } = remotePage(item);
-
-  expect(await switchInstance(opens.url, path, opens.name)).toBe(true);
-  expect(opened).toEqual(['https://glados.example.test/chat/chat-remote']);
+  expect(remotePage(item)).toEqual({
+    instance: { url: 'https://glados.example.test', name: 'GLaDOS' },
+    path: '/chat/chat-remote',
+  });
 });

@@ -85,7 +85,7 @@ const Workspace = () => {
     <ExpandedNavigationProvider enabled rail>
       <BulkActions>
         <div className="app-shell" data-app-shell>
-          <WorkspaceUpkeep dashboard={dashboard.data} />
+          <WorkspaceUpkeep loaded={Boolean(dashboard.data)} />
           <div className="desktop-ticket-sidebar">
             <Sidebar
               dashboard={dashboard.data}
