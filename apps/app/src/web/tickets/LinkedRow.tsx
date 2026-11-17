@@ -9,7 +9,7 @@ import { ConversationRowContent } from '@/web/conversation-list/ConversationRowC
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
-import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
+import { linkedRowKey, remotePage } from './attention';
 import { AttentionIcon } from './AttentionIcon';
 import type { RemoteItem } from './linked-items';
 
@@ -32,7 +32,7 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
       className="ticket-item"
       {...{ [VIM.item]: true }}
       isDisabled={opening}
-      onAction={() => void open(remoteInstanceName(item), () => openRemote(item))}
+      onAction={() => void open(remotePage(item))}
     >
       <ConversationRowContent
         header={

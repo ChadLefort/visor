@@ -16,7 +16,7 @@ import { SectionToggle } from '@/web/shared/SectionToggle';
 import type { NeedsShape } from '@/web/shell/sidebar-shape';
 import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
-import { linkedRowKey, openRemoteWaiting } from './attention';
+import { linkedRowKey, waitingPage } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
 import type { priorityItems } from './filters';
 import type { RemoteItem, useLinkedItems } from './linked-items';
@@ -230,12 +230,7 @@ const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
       {...row}
       item={item}
       onSelect={(key) => {
-        if (waiting)
-          void open(
-            waiting.instance.name,
-            () => openRemoteWaiting(waiting),
-            () => onSelect(key),
-          );
+        if (waiting) void open(waitingPage(waiting), () => onSelect(key));
         else onSelect(key);
       }}
       notice={<InstanceUnanswered name={unanswered} />}
