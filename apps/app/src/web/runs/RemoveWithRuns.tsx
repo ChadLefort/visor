@@ -7,7 +7,7 @@ import { Checkbox } from 'react-aria-components';
 import { snapshotKey } from '@/web/data/query-keys';
 
 import { removeTitle } from './remove-name';
-import { type RunName, runsChoice, useRemoveWithRuns, useRunNames } from './remove-runs';
+import { type RunName, runsChoice, useRemovableRuns, useRemoveWithRuns } from './remove-runs';
 import { RemoveText } from './RemoveText';
 import '@/web/settings/assets/checkbox.css';
 
@@ -51,7 +51,8 @@ export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
 }) => {
   const client = useQueryClient();
   const remove = useRemoveWithRuns(ticket.key);
-  const runs = useRunNames(ticket);
+  const removable = useRemovableRuns(ticket.key);
+  const runs = removable.data?.names ?? [];
   const [chosen, setChosen] = useState<boolean>();
   const removeRuns = chosen ?? runsChoice(runs).ticked;
 
@@ -63,15 +64,20 @@ export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
       confirmLabel="Remove"
       pendingLabel="Removing..."
       pending={remove.isPending}
-      error={remove.error}
+      error={remove.error ?? removable.error}
+      // It names what it takes before it takes anything.
+      confirmDisabled={!removable.data}
       onConfirm={() =>
-        remove.mutate(removeRuns, {
-          onSuccess: () => {
-            client.removeQueries({ queryKey: snapshotKey(ticket.key) });
-            onOpenChange(false);
-            onRemoved?.(ticket.key);
+        remove.mutate(
+          { runs: removeRuns, seen: removable.data?.keys ?? [] },
+          {
+            onSuccess: () => {
+              client.removeQueries({ queryKey: snapshotKey(ticket.key) });
+              onOpenChange(false);
+              onRemoved?.(ticket.key);
+            },
           },
-        })
+        )
       }
     >
       <RemoveText ticket={ticket} />

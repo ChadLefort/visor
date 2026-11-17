@@ -176,7 +176,7 @@ const conversationRoutes = (app: Application, events: Events) =>
     .route('/', createTicketRoutes(app, events.snapshot))
     .route('/', createWorkspaceRoutes(app.workspaces))
     .route('/', createConversationBrowserRoutes(app.browser))
-    .route('/', createChatRemovalRoutes(app.chats.remove))
+    .route('/', createChatRemovalRoutes(app.chats))
     .route('/', createFlowRoutes(app.conversations));
 
 export type ConversationsApp = ReturnType<typeof conversationRoutes>;

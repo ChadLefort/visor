@@ -3,7 +3,8 @@ import { rm } from 'node:fs/promises';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { RemoveConversation } from '@visor/shared/chats';
+import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
+import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
 import { generatedImagesFolder } from '@/server/images/folder';
@@ -11,6 +12,7 @@ import { SplitDoc } from '@/server/orchestration/documents';
 import type { Config } from '@/server/runtime/config';
 import { snapshotMessages } from '@/server/runtime/snapshot/snapshot-messages';
 import { removeMessageUploads, type Uploads } from '@/server/uploads/uploads';
+import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 const logger = getLogger(['visor', 'chats', 'remove']);
@@ -48,12 +50,49 @@ const messagesOf = (harness: Harness, id: ConversationId) =>
       return [];
     });
 
-// A split's runs here, and one a move is starting here, by their keys.
-const runsHere = async (harness: Harness, id: ConversationId) =>
-  ((await harness.snapshot(SplitDoc, id, context))?.runs ?? [])
-    .flatMap((run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]))
-    .filter((run) => !run.instance)
-    .map((run) => run.key);
+type RemovalOptions = Pick<ChatRemovalOptions, 'harness' | 'engine'>;
+
+// Whether a run here is still a conversation outside the archive.
+const listed = async ({ harness, engine }: RemovalOptions, key: string) => {
+  const conversation = await engine.conversationFor(key).catch(() => undefined);
+
+  const item = conversation && (await harness.snapshot(ItemDoc, conversation.id, context))?.item;
+
+  return Boolean(item && !item.archivedAt);
+};
+
+// Every run of its split, a move's new run included, bar a run here that's gone or archived.
+const runsToRemove = async (options: RemovalOptions, id: ConversationId) => {
+  const runs = ((await options.harness.snapshot(SplitDoc, id, context))?.runs ?? []).flatMap(
+    (run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]),
+  );
+
+  const kept = await Promise.all(
+    runs.map(async (run) => (run.instance || (await listed(options, run.key)) ? [run] : [])),
+  );
+
+  return kept.flat();
+};
+
+/** The runs Remove would take with a conversation, which its dialog names. */
+export const createRemovableRuns =
+  (late: { harness: () => Harness; engine: () => Engine }) =>
+  async (key: string): Promise<RemovableRuns> => {
+    const options = { harness: late.harness(), engine: late.engine() };
+    const conversation = await options.engine.conversationFor(key);
+
+    return {
+      runs: (await runsToRemove(options, conversation.id)).map((run) => ({
+        key: run.key,
+        title: run.title,
+        live: run.state === 'working' || run.state === 'waiting',
+        ...(run.instance ? { instance: run.instance.name } : {}),
+      })),
+    };
+  };
+
+const sameKeys = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((key) => b.includes(key));
 
 /**
  * Removes a chat or task's conversation, with the files its messages carried and the images it
@@ -67,7 +106,7 @@ export const createChatRemoval = ({
   uploads,
   stopBrowser,
 }: ChatRemovalOptions) => {
-  const removeChat = async (key: string, { runs = false }: RemoveConversation = {}) => {
+  const removeChat = async (key: string, { runs = false, seen }: RemoveConversation = {}) => {
     const conversation = await engine
       .conversationFor(key)
       .catch(
@@ -76,7 +115,20 @@ export const createChatRemoval = ({
 
     const messages = conversation ? await messagesOf(harness, conversation.id) : [];
 
-    const local = runs && conversation ? await runsHere(harness, conversation.id) : [];
+    const going =
+      runs && conversation ? await runsToRemove({ harness, engine }, conversation.id) : [];
+
+    if (
+      seen &&
+      !sameKeys(
+        seen,
+        going.map((run) => run.key),
+      )
+    )
+      throw new WorkflowControlError(
+        'stale',
+        'Its runs changed since you looked. Look again, then press Remove.',
+      );
 
     await stopBrowser(key).catch(() => {
       logger.warning('Chat removal could not stop its browser.');
@@ -96,10 +148,11 @@ export const createChatRemoval = ({
       });
     }
 
-    // Released by now, each run goes as its own Remove would take it.
-    for (const run of local)
-      await removeChat(run).catch(() => {
+    // Released by now, each run here goes as its own Remove would take it.
+    for (const run of going.filter((each) => !each.instance))
+      await removeChat(run.key).catch(() => {
         logger.warning('Chat removal could not remove one of its runs.');
+        stayed.push(`${run.title} couldn't be removed, so it stays here.`);
       });
 
     return stayed;

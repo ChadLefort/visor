@@ -32,7 +32,7 @@ import { carryOverProjectsFolder } from '@/server/chats/projects-folder';
 import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
 import { createChatTurnReader } from '@/server/chats/read-turn';
-import { type ChatRemoval, createChatRemoval } from '@/server/chats/remove';
+import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/server/chats/remove';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
 import { createLspSessions } from '@/server/code/lsp/sessions';
@@ -995,6 +995,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     folders: { rules: folderRules },
     chats: {
       remove: core.removeChat,
+      removableRuns: createRemovableRuns(core.late),
       // The owner's own new chats, the only ones that may work in any folder they choose.
       createChat: createChatStarter({
         ownerFolder: (path) => checkOwnerFolder(path, folderRules()),

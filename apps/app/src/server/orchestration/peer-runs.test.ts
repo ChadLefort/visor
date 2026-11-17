@@ -7,6 +7,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { BoardDoc, requireItem } from '@/server/workflow/documents';
 
+import { SplitDoc } from './documents';
 import {
   checkouts,
   closePeers,
@@ -188,11 +189,64 @@ test('removing the orchestrator with its runs removes them here and there, and o
   ]);
 
   const [here, away] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const removable = (await tower.chats.removableRuns('PROJ-1')).runs.map((run) => run.key);
 
-  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([]);
+  expect(removable).toEqual([here?.key, away?.key]);
+
+  // Runs other than the ones the owner was shown are refused, and nothing goes.
+  await expect(
+    tower.chats.remove('PROJ-1', { runs: true, seen: [here?.key ?? ''] }),
+  ).rejects.toThrow('Its runs changed since you looked.');
+  expect((await itemOf(tower, 'PROJ-1')).id).toBeDefined();
+
+  expect(await tower.chats.remove('PROJ-1', { runs: true, seen: removable })).toEqual([]);
   expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
   expect((await itemOf(tower, here?.key ?? '')).id).toBeUndefined();
   expect((await itemOf(mac, away?.instance?.key ?? '')).id).toBeUndefined();
+}, 30_000);
+
+test('removing the orchestrator with its runs takes a moved run and the one carrying it on', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, [
+    { title: 'Old part', brief: 'Start it.', chat: true },
+    { title: 'New part', brief: 'Carry it on.', chat: true },
+  ]);
+
+  const [old, next] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const { id } = await itemOf(tower, 'PROJ-1');
+
+  if (!old || !next || !id) throw new Error('The split never started.');
+
+  // The old run moved, and the run carrying it on is still getting ready, as a move leaves them.
+  await tower.harness.commit(async (tx) => {
+    const split = await tx.doc(SplitDoc, id);
+    const moved = split.runs.find((run) => run.key === old.key);
+    const carrying = split.runs.find((run) => run.key === next.key);
+
+    if (!moved || !carrying) return;
+
+    moved.state = 'moved';
+    moved.move = {
+      url: '',
+      name: 'Tower',
+      line: carrying.line,
+      token: 'move',
+      next: { ...carrying },
+    };
+    split.runs = split.runs.filter((run) => run !== carrying);
+  }, context);
+
+  const removable = (await tower.chats.removableRuns('PROJ-1')).runs;
+
+  expect(removable.map((run) => run.key)).toEqual([old.key, next.key]);
+  expect(
+    await tower.chats.remove('PROJ-1', { runs: true, seen: removable.map((run) => run.key) }),
+  ).toEqual([]);
+  expect((await itemOf(tower, old.key)).id).toBeUndefined();
+  expect((await itemOf(tower, next.key)).id).toBeUndefined();
 }, 30_000);
 
 test('removing the orchestrator alone leaves its runs as conversations of their own', async () => {

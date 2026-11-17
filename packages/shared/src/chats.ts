@@ -161,9 +161,32 @@ export const parseChatLink = (link?: string): ChatLink | undefined => {
 };
 
 /** The owner's Remove: with `runs`, a split's runs go with the conversation that started them. */
-export const RemoveConversationSchema = z.strictObject({ runs: z.optional(z.boolean()) });
+export const RemoveConversationSchema = z.strictObject({
+  runs: z.optional(z.boolean()),
+  /** The runs the owner was shown, by key: Remove refuses when they've changed since. */
+  seen: z.optional(z.array(z.string().check(z.maxLength(300))).check(z.maxLength(200))),
+});
 
 export type RemoveConversation = z.infer<typeof RemoveConversationSchema>;
+
+/**
+ * The runs Remove would take with a conversation that split: every run of its split, a move's new
+ * run included, bar a run here that's archived, which stays in the archive.
+ */
+export const RemovableRunsSchema = z.object({
+  runs: z.array(
+    z.object({
+      key: z.string(),
+      title: z.string(),
+      /** Still working or waiting on the owner, so removing it stops that. */
+      live: z.boolean(),
+      /** The other instance it's on, by name. */
+      instance: z.optional(z.string()),
+    }),
+  ),
+});
+
+export type RemovableRuns = z.infer<typeof RemovableRunsSchema>;
 
 /** What Remove answers: the runs that stayed where they are, each in a sentence. */
 export const RemovedSchema = z.object({ ok: z.literal(true), stayed: z.array(z.string()) });

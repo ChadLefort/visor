@@ -1,34 +1,27 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { RemovedSchema } from '@visor/shared/chats';
-import type { Ticket } from '@visor/shared/types';
-import { post, ticketPath } from '@visor/ui/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RemovableRunsSchema, RemovedSchema } from '@visor/shared/chats';
+import { post, request, ticketPath } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 
-import { useDashboardPart } from '@/web/data/dashboard';
 import { refreshDashboard } from '@/web/data/update-dashboard';
-import { runsOf } from '@/web/orchestration/fold';
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
 export type RunName = { title: string; live: boolean };
 
-const isLive = (state: string | undefined) => state === 'working' || state === 'waiting';
-
-/** An orchestrator's runs as the dialog names them, those here first. */
-export const useRunNames = (ticket: Ticket): RunName[] => {
-  const here = useDashboardPart((dashboard) => runsOf(dashboard, ticket.key)).data ?? [];
-
-  return [
-    ...here.map((run) => ({
-      title: run.summary,
-      live: run.runOf?.state ? isLive(run.runOf.state) : run.status === 'running',
-    })),
-    ...(ticket.runs ?? []).map((run) => ({
-      title: run.instance ? `${run.title} (on ${run.instance.name})` : run.title,
-      live: isLive(run.state),
-    })),
-  ];
-};
+/** The runs Remove would take with the conversation, as the server decides them, named. */
+export const useRemovableRuns = (key: string) =>
+  useQuery({
+    queryKey: ['remove-runs', key],
+    queryFn: ({ signal }) => request(`${ticketPath(key)}/remove`, RemovableRunsSchema, { signal }),
+    select: ({ runs }) => ({
+      keys: runs.map((run) => run.key),
+      names: runs.map((run): RunName => ({
+        title: run.instance ? `${run.title} (on ${run.instance})` : run.title,
+        live: run.live,
+      })),
+    }),
+  });
 
 /**
  * The choice to remove an orchestrator's runs with it: its label, what it does, and whether it
@@ -68,10 +61,13 @@ export const useRemoveWithRuns = (key: string) => {
 
   return useMutation({
     retry: false,
-    mutationFn: (runs: boolean) => post(`${ticketPath(key)}/remove`, RemovedSchema, { runs }),
+    mutationFn: (body: { runs: boolean; seen: string[] }) =>
+      post(`${ticketPath(key)}/remove`, RemovedSchema, body),
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));
     },
+    // Refused because its runs changed, the dialog names them afresh.
+    onError: () => client.invalidateQueries({ queryKey: ['remove-runs', key] }),
     onSettled: () => {
       void refreshDashboard(client, { conversation: key, streamed: true });
     },
