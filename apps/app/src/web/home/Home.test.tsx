@@ -553,3 +553,63 @@ it('keeps the add field in a short To-dos card and drops it from a shorter one',
   expect(await todos(4)).toEqual({ rows: 2, field: true });
   expect(await todos(2)).toEqual({ rows: 0, field: false });
 });
+
+it('counts what is running when a short Working card has no room to list it', async () => {
+  const page = await open({
+    shown: 1,
+    working: true,
+    cards: [{ id: 'working', kind: 'working', x: 0, y: 0, w: 4, h: 2 }],
+  });
+
+  expect(page.card('Working')?.textContent).toBe('Working1 running');
+});
+
+it('keeps a row for the next event in a small Today card, under no more finished crons than fit', async () => {
+  const page = await open({
+    shown: 1,
+    digest: true,
+    cards: [{ id: 'today', kind: 'today', x: 0, y: 0, w: 4, h: 3 }],
+  });
+
+  // Three rows' room under the header is two lines: the meeting, then the latest finished cron.
+  const rows = [...(page.card('Today')?.querySelectorAll('.home-rows > li') ?? [])];
+
+  expect(rows.map((row) => row.textContent)).toEqual([
+    expect.stringContaining('Design review'),
+    expect.stringContaining('Done'),
+  ]);
+});
+
+it('closes up the rows a card hidden with its view leaves empty, but not a hole beside another card', async () => {
+  const page = await open({
+    shown: 2,
+    off: ['calendar'],
+    cards: [
+      { id: 'today', kind: 'today', x: 0, y: 0, w: 12, h: 3 },
+      { id: 'needs', kind: 'needs', x: 0, y: 3, w: 6, h: 6 },
+      { id: 'clock', kind: 'clock', x: 6, y: 3, w: 6, h: 3 },
+    ],
+  });
+
+  expect(laidOut()).toEqual([
+    ['Needs you', '1 / 1 / span 6 / span 6'],
+    ['Clock', '1 / 7 / span 3 / span 6'],
+  ]);
+  page.unmount();
+
+  await open({
+    shown: 2,
+    off: ['calendar'],
+    cards: [
+      { id: 'today', kind: 'today', x: 0, y: 0, w: 6, h: 3 },
+      { id: 'clock', kind: 'clock', x: 6, y: 0, w: 6, h: 2 },
+      { id: 'needs', kind: 'needs', x: 0, y: 3, w: 6, h: 6 },
+    ],
+  });
+
+  // The clock still holds the top row, so only the row under it, which nothing shows in, closes.
+  expect(laidOut()).toEqual([
+    ['Clock', '1 / 7 / span 2 / span 6'],
+    ['Needs you', '3 / 1 / span 6 / span 6'],
+  ]);
+});

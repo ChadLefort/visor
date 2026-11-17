@@ -5,12 +5,11 @@ import { errorText } from '@visor/ui/api';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC, ReactNode } from 'react';
 
-import { serversOptions } from '@/web/servers/queries';
-
 import { ConnectBeszel } from './ConnectBeszel';
 import { ServerBones } from './home-bones';
 import type { HomeCardInfo } from './home-card-kinds';
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
+import { homeServersOptions } from './home-servers';
 import { HomeCard, HomeEmpty } from './HomeCard';
 
 import './assets/home-server.css';
@@ -22,7 +21,7 @@ import './assets/home-server.css';
  */
 export const ContainersCard: FC<{ info: HomeCardInfo }> = ({ info: { title, icon } }) => {
   const size = useHomeCardSize();
-  const overview = useQuery(serversOptions('1h'));
+  const overview = useQuery(homeServersOptions);
   const data = overview.data;
   const containers = data?.containers ?? [];
   const wide = size.w >= 5;

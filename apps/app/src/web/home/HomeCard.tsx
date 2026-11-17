@@ -45,7 +45,7 @@ export const HomeCard: FC<HomeCardProps> = ({
       <div className="home-card-header">
         <h2 id={id}>
           <Icon size={16} aria-hidden="true" />
-          {title}
+          <span className="home-card-title">{title}</span>
         </h2>
         {link}
       </div>
@@ -67,6 +67,7 @@ export const ConversationLink: FC<ConversationLinkProps> = ({ item, view, childr
     params={{ key: item.key }}
     className="home-row"
     data-status={item.status}
+    {...{ [VIM.item]: true }}
   >
     {children}
   </Link>

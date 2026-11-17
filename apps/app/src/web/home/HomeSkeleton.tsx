@@ -100,11 +100,13 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   );
 };
 
+type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
+
 /**
  * Home before the dashboard lands: the weather and summary lines and the owner's cards in their
  * places, with bones where their text goes, so the real ones take the same places.
  */
-export const HomeSkeleton: FC<{ cards: readonly Card[] }> = ({ cards }) => (
+export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => (
   <>
     <WeatherBone />
     {/* Two lines on a phone, where what needs the owner and their next meeting wrap. */}
@@ -112,7 +114,7 @@ export const HomeSkeleton: FC<{ cards: readonly Card[] }> = ({ cards }) => (
       <Bone width="15em" />
       <Bone width="11em" />
     </p>
-    <HomeGrid cards={cards} {...skeleton('Loading Home')}>
+    <HomeGrid cards={cards} hiddenCards={hidden} {...skeleton('Loading Home')}>
       {(card, size) => (
         <HomeCardSizeContext key={card.id} value={size}>
           <SkeletonCard card={card} />

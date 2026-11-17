@@ -98,6 +98,19 @@ const workingChat: Ticket = {
   status: 'running',
 };
 
+const digestCron = (now: number) => ({
+  ...cronFixture,
+  id: 'cron-digest',
+  name: 'Evening digest',
+  runs: [
+    {
+      at: new Date(now - 30 * MINUTE).toISOString(),
+      status: 'started' as const,
+      chat: 'chat-digest',
+    },
+  ],
+});
+
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
 /** What GLaDOS, a linked instance that doesn't answer when opened, has waiting on the owner. */
@@ -225,6 +238,7 @@ export const homeBackend = ({
   reading = false,
   cards,
   working = false,
+  digest = false,
   off,
   servers = NO_BESZEL,
 }: {
@@ -246,6 +260,8 @@ export const homeBackend = ({
   cards?: HomeCard[];
   /** A chat working now, beside the waiting tickets. */
   working?: boolean;
+  /** A second cron, the evening digest, whose chat finished half an hour ago. */
+  digest?: boolean;
   /** Views turned off in Settings, Sidebar. */
   off?: ViewId[];
   /** What Beszel has, or that it isn't set up. */
@@ -264,6 +280,15 @@ export const homeBackend = ({
     ...seeded,
     ...(quiet ? { tickets: [] } : {}),
     ...(working ? { chats: [...(seeded.chats ?? []), workingChat] } : {}),
+    ...(digest
+      ? {
+          crons: [...(seeded.crons ?? []), digestCron(Date.now())],
+          chats: [
+            ...(seeded.chats ?? []),
+            { ...generalTicket, key: 'chat-digest', kind: 'chat', status: 'completed' },
+          ],
+        }
+      : {}),
     ...(cards ? { home: { cards } } : {}),
     ...(off ? { sidebar: { off } } : {}),
     upcoming,

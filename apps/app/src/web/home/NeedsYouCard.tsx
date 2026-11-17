@@ -102,6 +102,7 @@ const RemoteRow: FC<{ item: AttentionItem }> = ({ item }) => {
         className="home-row"
         data-status={item.status}
         isDisabled={opening}
+        {...{ [VIM.item]: true }}
         onPress={() => open(item)}
       >
         <ItemText item={item} />
@@ -123,7 +124,12 @@ const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
 
   return (
     <li data-context-menu onContextMenu={(event) => openMenu?.(event, needMenu(need, onDismiss))}>
-      <Button className="home-row" data-state={need.state} onPress={() => open(need.target)}>
+      <Button
+        className="home-row"
+        data-state={need.state}
+        onPress={() => open(need.target)}
+        {...{ [VIM.item]: true }}
+      >
         <NeedIcon item={need} className="needs-you-mark" />
         <RowBody
           title={

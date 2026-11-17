@@ -7,13 +7,13 @@ import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
 import { NetworkRate } from '@/web/servers/parts';
-import { serversOptions } from '@/web/servers/queries';
 import { ServerMeter } from '@/web/servers/ServerMeter';
 
 import { ConnectBeszel } from './ConnectBeszel';
 import { ServerBones } from './home-bones';
 import type { HomeCardInfo } from './home-card-kinds';
 import { type HomeCardSize, useHomeCardSize } from './home-card-size';
+import { homeServersOptions } from './home-servers';
 import { HomeCard, HomeEmpty } from './HomeCard';
 
 import './assets/home-server.css';
@@ -112,7 +112,7 @@ type ServerCardProps = {
 /** The system's name and readings at its card's size, or why there's none to show. */
 export const ServerCard: FC<ServerCardProps> = ({ system: id, info: { title, icon } }) => {
   const size = useHomeCardSize();
-  const overview = useQuery(serversOptions('1h'));
+  const overview = useQuery(homeServersOptions);
 
   if (overview.isPending)
     return (
