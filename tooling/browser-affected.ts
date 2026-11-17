@@ -6,10 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createGraph } from './import-graph';
-import { changedFiles } from './test-lanes';
-
-const ROOT = join(import.meta.dir, '..');
-const BASE = 'main';
+import { BASE, changedFiles, git, ROOT } from './repo';
 
 /**
  * Tests of an app the run builds whole before any test, the site and the frame, open that build
@@ -27,7 +24,7 @@ const RUNS_EVERYTHING = [
   /(^|\/)bunfig\.toml$/,
   /(^|\/)tsconfig[^/]*\.json$/,
   /^playwright\.config\.ts$/,
-  /^tooling\/(browser-affected|import-graph|playwright-shared)\.ts$/,
+  /^tooling\/(browser-affected|import-graph|playwright-shared|repo)\.ts$/,
   /^packages\/testing\/src\/(browser-setup\.fixture|browser-builds\.fixture|isolation|isolation-preload)\.ts$/,
 ];
 
@@ -55,21 +52,10 @@ export const affectedBrowserTests = (
 };
 
 const browserTests = () =>
-  Bun.spawnSync(
-    [
-      'git',
-      '-C',
-      ROOT,
-      'ls-files',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '--',
-      '*.browser.ts',
-    ],
-    { stdout: 'pipe' },
+  (
+    git(ROOT, ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.browser.ts']) ??
+    ''
   )
-    .stdout.toString()
     .split('\n')
     .filter((file) => file && existsSync(join(ROOT, file)));
 

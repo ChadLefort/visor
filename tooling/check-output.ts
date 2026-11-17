@@ -1,6 +1,4 @@
-import { resolve } from 'node:path';
-
-const REPO = resolve(import.meta.dir, '..');
+import { ROOT } from './repo';
 
 const NOISE = [
   // Bun echoes every script it runs, so nested `bun run`s bury the output in their command lines.
@@ -25,7 +23,7 @@ export const readable = (output: string) =>
 
 /** Runs Fallow from the repository root, passing on what it warns bar the known noise. */
 export const fallow = (args: string[]) => {
-  const ran = Bun.spawnSync(['fallow', ...args], { cwd: REPO });
+  const ran = Bun.spawnSync(['fallow', ...args], { cwd: ROOT });
   const warnings = readable(ran.stderr.toString());
 
   if (warnings) console.error(warnings);

@@ -1,6 +1,8 @@
 import { chmod, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { git } from './repo';
+
 const MARKER = 'Installed by tooling/git-hooks.ts';
 
 // Before the apps/ move the installer lived in src/build, and checkouts still carry its hook.
@@ -46,15 +48,12 @@ type HookName = keyof typeof HOOKS;
 
 /** Writes Visor's hooks for the checkout at `cwd`; a hook someone wrote by hand stays. */
 export const installGitHooks = async (cwd: string) => {
-  const found = Bun.spawnSync(['git', 'rev-parse', '--git-path', 'hooks'], {
-    cwd,
-    env: process.env,
-  });
+  const found = git(cwd, ['rev-parse', '--git-path', 'hooks']);
 
   // A packaged app or a copy without .git has nothing to hook.
-  if (found.exitCode !== 0) return 'skipped';
+  if (found === undefined) return 'skipped';
 
-  const folder = resolve(cwd, found.stdout.toString().trim());
+  const folder = resolve(cwd, found.trim());
   const results: Partial<Record<HookName, 'installed' | 'kept'>> = {};
 
   for (const [name, hook] of Object.entries(HOOKS) as [HookName, string][]) {

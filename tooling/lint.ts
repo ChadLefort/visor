@@ -1,8 +1,5 @@
-import { fileURLToPath } from 'node:url';
-
 import { cliDoctorRules, doctorRules } from './doctor-rules';
-
-const cwd = fileURLToPath(new URL('..', import.meta.url));
+import { run } from './repo';
 
 if (process.argv.length > 2) {
   console.error('Usage: bun run lint');
@@ -38,33 +35,14 @@ for (const args of [
   ],
   [...cliArgs, 'apps/cli', 'packages/cli-shared'],
 ]) {
-  const child = Bun.spawn(
+  const exitCode = await run(
     [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...args],
-    {
-      cwd,
-      // The canary needs lint's lifecycle set to bypass package-script dispatch.
-      env: { ...process.env, npm_lifecycle_event: 'lint' },
-      stdin: 'inherit',
-      stdout: 'inherit',
-      stderr: 'inherit',
-    },
+    // The canary needs lint's lifecycle set to bypass package-script dispatch.
+    { env: { ...process.env, npm_lifecycle_event: 'lint' }, forward: ['SIGINT', 'SIGTERM'] },
   );
 
-  const interrupt = () => child.kill('SIGINT');
-  const terminate = () => child.kill('SIGTERM');
-
-  process.once('SIGINT', interrupt);
-  process.once('SIGTERM', terminate);
-
-  try {
-    const exitCode = await child.exited;
-
-    if (exitCode !== 0) {
-      process.exitCode = exitCode;
-      break;
-    }
-  } finally {
-    process.removeListener('SIGINT', interrupt);
-    process.removeListener('SIGTERM', terminate);
+  if (exitCode !== 0) {
+    process.exitCode = exitCode;
+    break;
   }
 }

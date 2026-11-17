@@ -1,33 +1,14 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { checkComplexity } from './health';
 import { toIstanbul } from './lcov-istanbul';
+import { ROOT, run } from './repo';
 import { testLanes } from './test-lanes';
 
-const REPO = resolve(import.meta.dir, '..');
-const COVERAGE = join(REPO, 'coverage');
+const COVERAGE = join(ROOT, 'coverage');
 const MAP = join(COVERAGE, 'coverage-final.json');
 const LCOV = join(COVERAGE, 'lcov.info');
-
-const run = async (command: string[]) => {
-  const child = Bun.spawn(command, {
-    cwd: REPO,
-    stdin: 'inherit',
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-
-  const interrupt = () => child.kill('SIGINT');
-
-  process.once('SIGINT', interrupt);
-
-  try {
-    return await child.exited;
-  } finally {
-    process.removeListener('SIGINT', interrupt);
-  }
-};
 
 // The main lane of `bun run test`, with its four workers, writing lcov beside it. The heavy lane's
 // tests run their code in child processes, which coverage doesn't see, so it's left out.
@@ -57,12 +38,12 @@ if (tested !== 0) {
 }
 
 const read = (path: string) => {
-  const file = join(REPO, path);
+  const file = join(ROOT, path);
 
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 };
 
-await Bun.write(MAP, JSON.stringify(await toIstanbul(await Bun.file(LCOV).text(), REPO, read)));
+await Bun.write(MAP, JSON.stringify(await toIstanbul(await Bun.file(LCOV).text(), ROOT, read)));
 
 // Coverage only changes CRAP findings, which health's complexity check reports.
 process.exit(checkComplexity(['--coverage', MAP]) || tested);

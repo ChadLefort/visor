@@ -1,8 +1,5 @@
-import { resolve } from 'node:path';
-
 import { readable } from './check-output';
-
-const REPO = resolve(import.meta.dir, '..');
+import { ROOT } from './repo';
 
 /**
  * The stages of `bun run check`, in order, each a package script a person can run on its own. CI's
@@ -67,7 +64,7 @@ const run = async (stage: Stage): Promise<Result> => {
   const started = performance.now();
 
   const child = Bun.spawn(['sh', '-c', 'exec "$0" run "$1" 2>&1', process.execPath, stage.script], {
-    cwd: REPO,
+    cwd: ROOT,
     env: process.env,
     stdout: 'pipe',
     stderr: 'inherit',

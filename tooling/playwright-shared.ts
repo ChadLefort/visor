@@ -4,7 +4,7 @@ import type { PlaywrightTestConfig } from '@playwright/test';
 import { chromeExecutable } from '@visor/testing/chrome';
 import { isolatePlaywright } from '@visor/testing/isolation';
 
-const ROOT = resolve(import.meta.dirname, '..');
+import { ROOT } from './repo';
 
 /**
  * What the browser and end-to-end configs share, each writing its results and report to a folder
