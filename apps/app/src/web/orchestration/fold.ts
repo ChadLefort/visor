@@ -49,6 +49,15 @@ export type LinkedOrchestratorRow = {
   runs?: readonly { instance?: { key?: string } }[];
 };
 
+type ListedLinked = Record<'waiting' | 'working' | 'snoozed', readonly LinkedOrchestratorRow[]>;
+
+/** Every linked row the sidebar shows, each of which folds its runs: snoozed ones included. */
+export const linkedRows = ({ waiting, working, snoozed }: ListedLinked) => [
+  ...waiting,
+  ...working,
+  ...snoozed,
+];
+
 /**
  * The runs here that fold under an orchestrator's row from another instance, which names each one
  * by its key here, so they have no rows of their own while that row shows. One it doesn't name

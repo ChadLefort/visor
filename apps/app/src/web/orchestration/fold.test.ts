@@ -6,7 +6,7 @@ import type { Ticket } from '@visor/shared/types';
 import { visibleConversations } from '@/web/chats/search/global-chat-search';
 import { sidebarItems } from '@/web/tickets/filters';
 
-import { runsUnfolded, withOrchestrators } from './fold';
+import { linkedRows, runsUnfolded, withOrchestrators } from './fold';
 
 const chat = (key: string, change: Partial<Ticket> = {}): Ticket => ({
   key,
@@ -109,6 +109,12 @@ test("a run here folds under its orchestrator's row from another instance, once 
   // Not named yet, or no row, as when that instance isn't answering, they keep their own.
   expect(listed([row(false)])).toEqual({ working: ['note-here'], chat: true });
   expect(listed([])).toEqual({ working: ['note-here'], chat: true });
+
+  // A snoozed row folds them too, as Snoozed shows it with its runs.
+  expect(listed(linkedRows({ waiting: [], working: [], snoozed: [named] }))).toEqual({
+    working: [],
+    chat: false,
+  });
 });
 
 test("a run keeps its own row in a view that doesn't show its orchestrator's", () => {
