@@ -49,8 +49,11 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
-  /** The conversation that started the run is gone: it stops if it still works, and stands alone. */
-  z.extend(RunRefSchema, { action: z.literal('release') }),
+  /**
+   * The conversation that started the run is gone: it stops if it still works, and stands alone, or
+   * with `remove` is removed as the owner's Remove would. Older instances only release it.
+   */
+  z.extend(RunRefSchema, { action: z.literal('release'), remove: z.optional(z.literal(true)) }),
   z.extend(RunRefSchema, {
     action: z.literal('message'),
     message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
@@ -95,6 +98,8 @@ export const LinkedRunReplySchema = z.union([
     /** The run's page on the instance it runs on. */
     path: z.optional(z.string().check(z.refine(isSafeNext))),
     look: z.optional(LinkedRunLookSchema),
+    /** It removed the run as it was asked to; older instances leave it out, having only released it. */
+    removed: z.optional(z.literal(true)),
   }),
 ]);
 

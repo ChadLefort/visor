@@ -178,6 +178,53 @@ test('a chat part on another instance goes by its title there, not its brief', a
   expect((await itemOf(mac, run?.instance?.key ?? '')).item?.summary).toBe('Note from Mac');
 }, 30_000);
 
+test('removing the orchestrator with its runs removes them here and there, and only releases them otherwise', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+
+  const tower = await openTower(home, [
+    { title: 'Here part', brief: 'Write it here.', chat: true },
+    { title: 'API part', brief: 'Change the API.', instance: 'Mac' },
+  ]);
+
+  const [here, away] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([]);
+  expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
+  expect((await itemOf(tower, here?.key ?? '')).id).toBeUndefined();
+  expect((await itemOf(mac, away?.instance?.key ?? '')).id).toBeUndefined();
+}, 30_000);
+
+test('removing the orchestrator alone leaves its runs as conversations of their own', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  expect(await tower.chats.remove('PROJ-1')).toEqual([]);
+
+  const { item } = await itemOf(mac, run?.instance?.key ?? '');
+
+  expect(item).toBeDefined();
+  expect(item?.runOf).toBeUndefined();
+}, 30_000);
+
+test("an instance that isn't answering keeps its run, and the rest still go", async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+
+  await tower.split.startSplit('PROJ-1');
+  peers.delete(MAC);
+
+  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([
+    "Mac isn't answering, so API part stays there.",
+  ]);
+  expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
+}, 30_000);
+
 test('a part on another instance stops there', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

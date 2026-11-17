@@ -32,7 +32,7 @@ import { carryOverProjectsFolder } from '@/server/chats/projects-folder';
 import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
 import { createChatTurnReader } from '@/server/chats/read-turn';
-import { createChatRemoval } from '@/server/chats/remove';
+import { type ChatRemoval, createChatRemoval } from '@/server/chats/remove';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
 import { createLspSessions } from '@/server/code/lsp/sessions';
@@ -147,7 +147,7 @@ const context = BACKGROUND_CONTEXT;
 type LateParts = {
   runtime: Runtime;
   discord: DiscordService;
-  removeChat: (key: string) => Promise<void>;
+  removeChat: ChatRemoval;
   link: LinkService;
   connectedTabs: ConnectedTabControl;
   deviceScreens: DeviceScreens;
@@ -168,7 +168,7 @@ type LateServices = FeatureContext & {
   discord: () => DiscordService;
   createTicket: (input: CreateTicket) => ReturnType<TicketAdmission>;
   /** Removes a chat with its browser pane and Chrome context, as the owner's Remove does. */
-  removeChat: (key: string) => Promise<void>;
+  removeChat: ChatRemoval;
   link: () => LinkService;
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
@@ -193,7 +193,7 @@ const createLateServices = () => {
     workspaces: () => get('runtime').workspaces,
     discord: () => get('discord'),
     createTicket: (input) => get('runtime').createTicket(input),
-    removeChat: (key) => get('removeChat')(key),
+    removeChat: (key, options) => get('removeChat')(key, options),
     link: () => get('link'),
     connectedTabs: () => get('connectedTabs'),
     deviceScreens: () => get('deviceScreens'),
@@ -396,7 +396,9 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     root: late.root,
     readSettings,
     readTurn: readChatTurn,
-    remove: late.removeChat,
+    remove: async (key) => {
+      await late.removeChat(key);
+    },
     retained: scheduled.planning.retainedConversations,
     context,
   });
@@ -560,7 +562,8 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
-    releaseRemote: (origin, runs) => releaseRemote(peersOf(late.link), origin, runs),
+    releaseRemote: (origin, runs, remove) =>
+      releaseRemote(peersOf(late.link), origin, runs, remove),
   });
 
   const createTicket = createTicketAdmission({
@@ -777,7 +780,9 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   const projects = createProfileProjects({
     ...late,
-    removeChat: core.removeChat,
+    removeChat: async (key) => {
+      await core.removeChat(key);
+    },
     folderRules: ownerFolderRules(options),
   });
 

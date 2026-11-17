@@ -1,11 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { isChat, type Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import type { FC } from 'react';
+import { type FC, lazy, Suspense } from 'react';
 
+import { useDashboardPart } from '@/web/data/dashboard';
 import { snapshotKey } from '@/web/data/query-keys';
+import { runsOf } from '@/web/orchestration/fold';
 
+import { removeTitle } from './remove-name';
+import { RemoveText } from './RemoveText';
 import { useTicketAction } from './ticket-actions';
+
+// Only a conversation that split asks about its runs, so the rest load without that dialog.
+const RemoveWithRuns = lazy(() =>
+  import('./RemoveWithRuns').then((module) => ({ default: module.RemoveWithRuns })),
+);
 
 type RemoveTicketProps = {
   ticket: Ticket;
@@ -14,12 +23,7 @@ type RemoveTicketProps = {
   onRemoved?: (key: string) => void;
 };
 
-export const RemoveTicket: FC<RemoveTicketProps> = ({
-  ticket,
-  isOpen,
-  onOpenChange,
-  onRemoved,
-}) => {
+const RemoveAlone: FC<RemoveTicketProps> = ({ ticket, isOpen, onOpenChange, onRemoved }) => {
   const client = useQueryClient();
   const action = useTicketAction(ticket.key);
 
@@ -27,7 +31,7 @@ export const RemoveTicket: FC<RemoveTicketProps> = ({
     <ConfirmDialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title={`Remove ${isChat(ticket) ? 'this chat' : ticket.key}?`}
+      title={`Remove ${removeTitle(ticket)}?`}
       confirmLabel="Remove"
       pendingLabel="Removing..."
       pending={action.isPending}
@@ -45,11 +49,19 @@ export const RemoveTicket: FC<RemoveTicketProps> = ({
         )
       }
     >
-      <p>
-        Visor stops and {isChat(ticket) ? `“${ticket.summary}”` : ticket.key} leaves the list. Its
-        artifacts are deleted. Its files, worktree and branch stay on disk
-        {ticket.source === 'jira' ? ', and Jira is not changed' : ''}.
-      </p>
+      <RemoveText ticket={ticket} />
     </ConfirmDialog>
+  );
+};
+
+export const RemoveTicket: FC<RemoveTicketProps> = (props) => {
+  const here = useDashboardPart((dashboard) => runsOf(dashboard, props.ticket.key).length).data;
+
+  if (!here && !props.ticket.runs?.length) return <RemoveAlone {...props} />;
+
+  return (
+    <Suspense fallback={null}>
+      <RemoveWithRuns {...props} />
+    </Suspense>
   );
 };

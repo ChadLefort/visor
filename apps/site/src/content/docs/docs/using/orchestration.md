@@ -176,7 +176,9 @@ Visor clones into a folder named for the repository, like `site` in the clone fo
 
 ## When the orchestrator goes away
 
-Remove the orchestrator or choose **Continue as chat**, and its runs stand on their own. A run still working stops. Every run then shows in Needs you and notifies like any other work. Visor releases runs on other instances the same way, except on an instance that doesn't answer. It then clears the split.
+Choose **Continue as chat**, or remove the orchestrator and leave its runs, and its runs stand on their own. A run still working stops. Every run then shows in Needs you and notifies like any other work. Visor releases runs on other instances the same way, except on an instance that doesn't answer. It then clears the split.
+
+When you remove an orchestrator that has runs, the dialog asks whether they go too, like **Remove its 2 runs too**. The box starts ticked when every run has finished, and off while any run still works or waits on you, since ticking it stops that work. Ticked, each run is removed as removing it yourself would, here and on its instance, and its files, worktree and branch stay on disk. A run on an instance that doesn't answer stays there, and Visor says so, like "Cake isn't answering, so Note from Cake stays there." An instance on an older version only releases its run. Removing several selected rows at once leaves their runs.
 
 Turning Orchestrator off doesn't change a split that's under way. The orchestrator keeps its split lane, waits on its runs and goes on through Combine. A split waiting for Start can still start. The agent can't propose new lines, but it can still message, stop and move the runs it has.
 

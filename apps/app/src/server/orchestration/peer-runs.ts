@@ -71,6 +71,8 @@ export type PeerRunDependencies = {
   fetchBundle: FetchBundle;
   /** Where a run's branch is written while it travels between instances. */
   temp: string;
+  /** Removes a conversation as the owner's Remove does. */
+  removeConversation?: (key: string) => Promise<unknown>;
   owner?: OwnerPrincipal;
 };
 
@@ -321,8 +323,12 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
 };
 
 // The conversation that started the run is gone: a run still working stops, and every one
-// stands on its own here from then on.
-const release = async (dependencies: PeerRunDependencies, key: string) => {
+// stands on its own here from then on, or goes too when the owner removed it with its runs.
+const release = async (
+  dependencies: PeerRunDependencies,
+  key: string,
+  remove: boolean,
+): Promise<LinkedRunReply> => {
   const read = await dependencies.readRun(key);
 
   if (read?.ticket.status === 'running') await stopHere(dependencies, key);
@@ -333,7 +339,11 @@ const release = async (dependencies: PeerRunDependencies, key: string) => {
     delete (await requireItem(tx, conversation.id)).runOf;
   }, dependencies.context);
 
-  return { key };
+  if (!remove || !dependencies.removeConversation) return { key };
+
+  await dependencies.removeConversation(key);
+
+  return { key, removed: true };
 };
 
 // A run still waiting to start isn't a conversation yet: a look says how it stands, and stopping
@@ -346,7 +356,9 @@ const actPending = async (
   if (request.action === 'look') return starts.lookFor(key);
 
   if (request.action === 'stop' || request.action === 'release')
-    return (await starts.cancel(key, request.attempt)) ? { key } : undefined;
+    return (await starts.cancel(key, request.attempt))
+      ? { key, ...(request.action === 'release' && request.remove ? { removed: true } : {}) }
+      : undefined;
 
   return undefined;
 };
@@ -366,7 +378,7 @@ const act = async (
 
   if (request.action === 'look') return look(dependencies, own.key, own.item);
 
-  if (request.action === 'release') return release(dependencies, own.key);
+  if (request.action === 'release') return release(dependencies, own.key, Boolean(request.remove));
 
   if (request.action === 'stop') {
     await stopHere(dependencies, own.key);

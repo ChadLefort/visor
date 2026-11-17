@@ -1,5 +1,10 @@
-import { NewChatSchema } from '@visor/shared/chats';
+import {
+  NewChatSchema,
+  type RemoveConversation,
+  RemoveConversationSchema,
+} from '@visor/shared/chats';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
+import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
@@ -14,10 +19,20 @@ export const createChatRoutes = (app: { createChat: ChatStarter }) =>
     async (c) => c.json(await app.createChat(c.req.valid('json'), c.var.session.owner), 201),
   );
 
-/** Removes a chat or task with what it left behind; mounted where conversation keys are checked. */
-export const createChatRemovalRoutes = (remove: (key: string) => Promise<void>) =>
+/**
+ * Removes a chat or task with what it left behind, and with `runs` a split's runs with it; mounted
+ * where conversation keys are checked. A request with no body keeps the runs.
+ */
+export const createChatRemovalRoutes = (
+  remove: (key: string, options?: RemoveConversation) => Promise<string[]>,
+) =>
   new Hono<ApiEnv>().post(`${TICKET}/remove`, async (c) => {
-    await remove(c.req.param('key'));
+    const body = RemoveConversationSchema.safeParse(await c.req.json().catch(() => ({})));
 
-    return c.json({ ok: true } as const);
+    if (!body.success)
+      throw new WorkflowControlError('invalid-request', 'Say whether its runs go too.');
+
+    const stayed = await remove(c.req.param('key'), body.data);
+
+    return c.json({ ok: true as const, stayed });
   });

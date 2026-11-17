@@ -159,3 +159,11 @@ export const parseChatLink = (link?: string): ChatLink | undefined => {
     ? { kind: source.data.kind, label: link, planningSource: source.data }
     : undefined;
 };
+
+/** The owner's Remove: with `runs`, a split's runs go with the conversation that started them. */
+export const RemoveConversationSchema = z.strictObject({ runs: z.optional(z.boolean()) });
+
+export type RemoveConversation = z.infer<typeof RemoveConversationSchema>;
+
+/** What Remove answers: the runs that stayed where they are, each in a sentence. */
+export const RemovedSchema = z.object({ ok: z.literal(true), stayed: z.array(z.string()) });
