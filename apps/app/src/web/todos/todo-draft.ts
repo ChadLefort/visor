@@ -44,7 +44,7 @@ export const todoInput = (draft: TodoDraft): TodoInput => ({
 });
 
 export const todoDraftProblem = (draft: TodoDraft) => {
-  if (!draft.title.trim()) return 'Give the to-do a title.';
+  if (!draft.title.trim()) return 'Give the todo a title.';
 
   if (draft.repeat && !draft.due) return 'Choose a due date before adding a repeat.';
 
@@ -66,5 +66,5 @@ export const todoDraftProblem = (draft: TodoDraft) => {
 
   if (field === 'timeZone') return 'Use a valid time zone, such as America/New_York.';
 
-  return parsed.error.issues[0]?.message ?? 'Check the to-do details.';
+  return parsed.error.issues[0]?.message ?? 'Check the todo details.';
 };

@@ -5,6 +5,7 @@ import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
+import { useHeldByOther } from './start-hold';
 import { useStartPlan, useStartPress } from './start-hooks';
 import type { TodoState } from './todo-state';
 
@@ -15,7 +16,7 @@ type StartButtonProps = {
   /** A press is going, so another does nothing. */
   pending: boolean;
   onPress: () => void;
-  /** The details' Start leads; a row's is quieter. */
+  /** Start leads as the filled primary button, unless it's refused, when it reads as disabled. */
   prominent?: boolean;
 };
 
@@ -36,7 +37,7 @@ export const StartButton: FC<StartButtonProps> = ({
   return (
     <>
       <Button
-        className={`button ${prominent ? 'button-approve' : ''} todo-start`}
+        className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
         aria-disabled={blocked || undefined}
         aria-describedby={refusal ? reason : undefined}
         onPress={() => {
@@ -113,7 +114,7 @@ type StartOrWorkProps = {
 };
 
 /**
- * Start while a to-do's work hasn't started, or else where that work stands: on a row and in the
+ * Start while a todo's work hasn't started, or else where that work stands: on a row and in the
  * details alike. A quiet placeholder until the server has said.
  */
 export const StartOrWork: FC<StartOrWorkProps> = ({
@@ -143,23 +144,32 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   const plan = useStartPlan(todo, state?.finished);
   const start = useStartPress(todo, onSelect);
 
+  // Another press holds every Start, so this one waits as it does before its state is known.
+  const held = useHeldByOther(todo.id);
+
   return (
     <StartOrWork
       work={state?.work}
       label={plan.label}
       conversations={conversations}
       onSelect={onSelect}
+      prominent
     >
-      <StartButton
-        label={plan.label}
-        refusal={plan.refusal}
-        pending={start.pending}
-        onPress={() => start.press()}
-      />
+      {held ? (
+        <StartWaiting label={plan.label} prominent />
+      ) : (
+        <StartButton
+          label={plan.label}
+          refusal={plan.refusal}
+          pending={start.pending}
+          onPress={() => start.press()}
+          prominent
+        />
+      )}
     </StartOrWork>
   );
 };
 
-/** A row's Start, or where its work stands; nothing once the to-do is done. */
+/** A row's Start, or where its work stands; nothing once the todo is done. */
 export const RowStart: FC<RowStartProps> = (props) =>
   props.todo.completedAt ? null : <OpenRowStart {...props} />;

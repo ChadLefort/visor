@@ -62,13 +62,13 @@ type ChatActionOptions = {
    */
   ownerFolder?: (path: string) => Promise<string>;
   /**
-   * The first message is text the owner didn't write, like an agent's to-do: it goes word for word,
+   * The first message is text the owner didn't write, like an agent's todo: it goes word for word,
    * with no skill, workflow or mention read in it. Only a starter made for that text sets it.
    */
   literal?: true;
 };
 
-// A chat started from a to-do or event links to it as it's admitted, and reads it as context.
+// A chat started from a todo or event links to it as it's admitted, and reads it as context.
 const planningLink = (
   options: ChatActionOptions,
   input: NewChatInput['planningSource'],

@@ -5,8 +5,9 @@ import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
+import { JiraIcon } from '@visor/ui/BrandIcons';
 import { toast } from '@visor/ui/toast';
-import { CalendarDays, FolderGit2, Ticket as TicketIcon } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import type { FC } from 'react';
 
 import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '@/web/calendar/hooks';
@@ -18,6 +19,7 @@ import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
 
 import { projectName } from './todo-start';
 import type { TodoDraftProps } from './TodoEditorFields';
+import { TodoProjectIcon } from './TodoProject';
 
 type TodoLinksProps = TodoDraftProps & {
   todo?: Todo;
@@ -36,7 +38,7 @@ const eventDay = (event: CalendarEvent) =>
     ? event.time.startDate
     : toCalendarDate(fromDate(new Date(event.time.start), getLocalTimeZone())).toString();
 
-/** Links an event to the to-do, or takes it off, on the event, which is where it's kept. */
+/** Links an event to the todo, or takes it off, on the event, which is where it's kept. */
 const useEventLink = (todo: Todo | undefined) => {
   const client = useQueryClient();
 
@@ -67,7 +69,7 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
           {
             id: `ticket:${ticket}`,
             label: ticket,
-            icon: <TicketIcon size={14} aria-hidden="true" />,
+            icon: <JiraIcon size={14} />,
             onOpen: () => void navigate({ to: '/jira/$key', params: { key: ticket } }),
           },
         ]
@@ -77,7 +79,9 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
           {
             id: `project:${values.project}`,
             label: projectName(values.project, projects),
-            icon: <FolderGit2 size={14} aria-hidden="true" />,
+            icon: (
+              <TodoProjectIcon project={projects.find((item) => item.path === values.project)} />
+            ),
           },
         ]
       : []),
@@ -96,10 +100,10 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
 };
 
 /**
- * Everything the to-do links, as chips to open or remove, and the Link menu that adds more: one
+ * Everything the todo links, as chips to open or remove, and the Link menu that adds more: one
  * ticket and one project, which say what Start runs and which a new pick replaces, events, chats
  * and web links. Events are kept on the event, so they change at once; the rest saves with the
- * to-do.
+ * todo.
  */
 export const TodoLinks: FC<TodoLinksProps> = (props) => {
   const { draft, todo } = props;
@@ -133,7 +137,7 @@ export const TodoLinks: FC<TodoLinksProps> = (props) => {
   return (
     <div className="item-links">
       <LinkChips
-        label="Linked to this to-do"
+        label="Linked to this todo"
         links={chips}
         disabled={disabled}
         onRemove={remove}

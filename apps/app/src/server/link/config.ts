@@ -17,7 +17,7 @@ const logger = getLogger(['visor', 'link', 'config']);
 
 /**
  * What every linked instance shares, newest change winning field by field. `sync`, whether the group
- * syncs to-dos and calendars, lives only in the link, so it has no store of its own.
+ * syncs todos and calendars, lives only in the link, so it has no store of its own.
  */
 export const FIELDS = [
   'name',

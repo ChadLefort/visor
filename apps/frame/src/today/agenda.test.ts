@@ -83,7 +83,7 @@ it('puts the next event first, the one after it second, and the day on a line ar
   expect(dayLine(today.events, now).nights).toEqual([]);
 });
 
-it('says when a to-do is due under its title', () => {
+it('says when a todo is due under its title', () => {
   const wednesday = new Date(2026, 10, 11, 9);
 
   expect(dueLineText('2026-11-12', false, wednesday)).toBe('Tomorrow');

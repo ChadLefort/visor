@@ -205,7 +205,7 @@ test('a retry after admission fails before submission starts exactly one kickoff
   ).toHaveLength(1);
 });
 
-test('admission stores to-do-only and event-only sources as strict JSON even with explicit undefined arrays', async () => {
+test('admission stores todo-only and event-only sources as strict JSON even with explicit undefined arrays', async () => {
   const f = await fixture();
   const todoIds = [`todo-${randomUUID()}`];
   const eventIds = [`event-${randomUUID()}`];
@@ -385,7 +385,7 @@ test('an admission link runs once in the commit that creates the item, and a ref
 
   await expect(
     f.engine.admit(input, owner, f.planning.linkAdmittedChat(missing, owner)),
-  ).rejects.toThrow('To-do not found.');
+  ).rejects.toThrow('Todo not found.');
   expect((await f.harness.snapshot(BoardDoc, f.root.id, context))?.tickets ?? {}).toEqual({});
 
   await f.engine.admit(input, owner, f.planning.linkAdmittedChat(source, owner));

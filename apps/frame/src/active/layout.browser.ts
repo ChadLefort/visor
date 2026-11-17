@@ -31,7 +31,7 @@ test("draws the default layout as today's screens, on the 16 by 10 grid", async 
   await wake(page);
 
   // Cells are 80 px, each card 8 px in from its cells: the next event 10 wide beside the weather
-  // now across the top, then needs, to-dos and working under them.
+  // now across the top, then needs, todos and working under them.
   const [header, events, weather, needs, todos, working] = await Promise.all([
     box(page.locator('.header')),
     box(page.locator('.card.events')),
@@ -528,7 +528,7 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
   await expect(nav.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await expect(dots).toHaveCount(0);
 
-  // Back before its first page: the previous tab's last, from over Today's to-do list, which
+  // Back before its first page: the previous tab's last, from over Today's todo list, which
   // scrolls up and down but leaves a sideways move to the frame. On a slow CPU, as on the board,
   // the browser has time to take the move for a scroll of the list if the list let it.
   await expect

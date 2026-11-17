@@ -66,7 +66,7 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
     ) ?? null;
 
   const addTodo = async (title: string) => {
-    await view.user.type(screen.getByRole('textbox', { name: 'Add a to-do' }), title);
+    await view.user.type(screen.getByRole('textbox', { name: 'Add a todo' }), title);
     await view.user.keyboard('{Enter}');
   };
 
@@ -122,7 +122,7 @@ it('dismisses a Needs you row from its right-click menu, with Undo, and counts i
   expect(page.text('.home-summary')).toStartWith('7 things need you.');
 });
 
-it('shows what needs the owner, the rest of today and open to-dos, and checks one off or adds one', async () => {
+it('shows what needs the owner, the rest of today and open todos, and checks one off or adds one', async () => {
   const page = await open();
 
   expect(page.text('.home-summary')).toStartWith('6 things need you. Your next meeting is at ');
@@ -143,7 +143,7 @@ it('shows what needs the owner, the rest of today and open to-dos, and checks on
 
   expect(today).toContain('Design review');
   expect(today).toContain('DoneMorning briefing');
-  expect(page.card('To-dos')?.textContent).toContain('Water the plantsToday');
+  expect(page.card('Todos')?.textContent).toContain('Water the plantsToday');
 
   await page.user.click(screen.getByRole('checkbox', { name: 'Complete Water the plants' }));
   await waitFor(() =>
@@ -199,7 +199,7 @@ it('holds the cards with a skeleton while the dashboard loads, announcing only t
     ]).toEqual(['Loading Home', 3]);
     expect(
       [...document.querySelectorAll('.home-card h2')].map((title) => title.textContent),
-    ).toEqual(['Needs you', 'Today', 'To-dos']);
+    ).toEqual(['Needs you', 'Today', 'Todos']);
     // Bones are hidden from assistive tech, so only the one "Loading Home" is announced.
     expect(
       [...document.querySelectorAll('.bone')].every((bone) => bone.closest('[aria-hidden="true"]')),
@@ -217,12 +217,12 @@ it('holds the cards with a skeleton while the dashboard loads, announcing only t
 
 it('says there is nothing to do above the add field when nothing is open, and the first one added replaces it', async () => {
   const page = await open({ todos: false });
-  const todosCard = () => page.card('To-dos');
+  const todosCard = () => page.card('Todos');
 
   expect(todosCard()?.querySelector('.home-empty-state')?.textContent).toContain('Nothing to do');
   expect(todosCard()?.querySelector('.home-rows')).toBeNull();
   expect(todosCard()?.querySelector('.home-card-link')).toBeNull();
-  expect(todosCard()?.querySelector('input[aria-label="Add a to-do"]')).not.toBeNull();
+  expect(todosCard()?.querySelector('input[aria-label="Add a todo"]')).not.toBeNull();
 
   await page.addTodo('Call the plumber');
   await waitFor(() =>
@@ -310,7 +310,7 @@ it('shows a cached dashboard at once, with no skeleton', async () => {
   // Before any request is answered.
   expect(page.card('Needs you')?.textContent).toContain('Fix PROJ-1');
   expect(page.card('Today')?.textContent).toContain('Design review');
-  expect(page.card('To-dos')?.textContent).toContain('Water the plants');
+  expect(page.card('Todos')?.textContent).toContain('Water the plants');
   expect(document.querySelector('[aria-busy], .bone')).toBeNull();
 });
 
@@ -368,7 +368,7 @@ it('lays boxed cards where they were put, in reading order whatever the saved or
 
   expect(laidOut()).toEqual([
     ['Needs you', '1 / 1 / span 2 / span 6'],
-    ['To-dos', '1 / 7 / span 9 / span 6'],
+    ['Todos', '1 / 7 / span 9 / span 6'],
     ['Clock', '3 / 1 / span 2 / span 6'],
   ]);
 });
@@ -532,7 +532,7 @@ it('lists as many rows as fit its size, with the rest behind All, and all of the
   expect(await needsAt({ w: 6, h: 9 })).toEqual({ rows: 6, all: undefined });
 });
 
-it('keeps the add field in a short To-dos card and drops it from a shorter one', async () => {
+it('keeps the add field in a short Todos card and drops it from a shorter one', async () => {
   const todos = async (h: number) => {
     const page = await open({
       shown: 1,
@@ -540,8 +540,8 @@ it('keeps the add field in a short To-dos card and drops it from a shorter one',
     });
 
     const shown = {
-      rows: region('To-dos').querySelectorAll('.home-rows > li').length,
-      field: !!region('To-dos').querySelector('input[aria-label="Add a to-do"]'),
+      rows: region('Todos').querySelectorAll('.home-rows > li').length,
+      field: !!region('Todos').querySelector('input[aria-label="Add a todo"]'),
     };
 
     page.unmount();

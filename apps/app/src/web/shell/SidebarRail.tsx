@@ -28,7 +28,7 @@ type SidebarRailProps = {
 const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) => {
   const [view, setView] = useDashboardView();
   const { order, shown } = useViews();
-  // The number only, so the rail draws again when it changes rather than with every to-do edit.
+  // The number only, so the rail draws again when it changes rather than with every todo edit.
   const due = useDashboardPart(({ todos }) => dueTodayCount(todos)).data ?? 0;
 
   return (

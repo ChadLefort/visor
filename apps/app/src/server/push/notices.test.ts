@@ -105,14 +105,14 @@ it("doesn't notify for a chat archived as it finishes, like a clean cron run", (
   ).toEqual([]);
 });
 
-it('notifies for an event or to-do once, and not for one already overdue when it appears', () => {
+it('notifies for an event or todo once, and not for one already overdue when it appears', () => {
   const watch = createNoticeWatch();
   const now = Date.parse('2026-11-01T12:00:00.000Z');
 
   const todo = (id: string, dueAt: string) => ({
     id: `todo-12345678-1234-4234-8234-12345678900${id}`,
     revision: 0,
-    title: `To-do ${id}`,
+    title: `Todo ${id}`,
     notes: '',
     dueAt,
     createdAt: '2026-11-01T09:00:00.000Z',
@@ -144,7 +144,7 @@ it('notifies for an event or to-do once, and not for one already overdue when it
 
   expect(watch(planned, new Set(), now).map((notice) => notice.title)).toEqual([
     'Design review in 10 min',
-    'To-do 1 is due',
+    'Todo 1 is due',
   ]);
   expect(watch(planned, new Set(), now + 60_000)).toEqual([]);
 });
@@ -227,14 +227,14 @@ it('leaves out reminders the owner switched off, and Home Assistant’s on an in
   ]);
 });
 
-it('sends no reminders for Calendar or To-dos while Settings, Sidebar has it off', () => {
+it('sends no reminders for Calendar or Todos while Settings, Sidebar has it off', () => {
   const on = { events: true, todos: true, homeAssistant: true };
 
   expect(remindersWith(on, ['calendar'])).toEqual(['Water the plants is due']);
   expect(remindersWith(on, ['todos'])).toEqual(['Standup in 10 min', 'Haircut in 25 min']);
 });
 
-it('leaves synced to-do and Visor event reminders to the leader, but not Home Assistant’s', () => {
+it('leaves synced todo and Visor event reminders to the leader, but not Home Assistant’s', () => {
   const on = { events: true, todos: true, homeAssistant: true };
 
   const held = (todos: boolean, events: boolean) => ({

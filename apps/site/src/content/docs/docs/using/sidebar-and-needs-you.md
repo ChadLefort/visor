@@ -5,7 +5,7 @@ description: Home, Needs you, handoffs, pinning, snoozing, archiving, search and
 
 ## Home
 
-![Home, with the greeting, the Needs you, Today and To-dos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
+![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 A new chat outside a project opens on Home. It starts with the greeting, then a line of weather from Home Assistant's first `weather.*` entity, like "62° and partly cloudy". Visor reads the weather at most every ten minutes and hides the line without Home Assistant or a weather entity. A line under it, led by the Needs you shield, says how many things need you and when today's next meeting starts.
 
@@ -13,7 +13,7 @@ Cards sit above the composer, each with its icon. Home starts with Needs you, To
 
 - **Needs you** shows the first five of the sidebar's Needs you rows, marked and colored the same. An approval starts from its row. **All** lists every one. Empty, it says "All clear".
 - **Today** shows up to five rows: the rest of today's events, then up to two crons whose chats finished today. **Calendar** opens Calendar. With no events left it says "Free for the rest of today", under any crons that already ran.
-- **To-dos** shows the first five open to-dos in To-dos' order, with their due day. Check one off, or type in the field and press Enter or its **+** to add one. With no open to-dos it says "Nothing to do" above the field. **All** opens To-dos.
+- **Todos** shows the first five open todos in Todos' order, with their due day. Check one off, or type in the field and press Enter or its **+** to add one. With no open todos it says "Nothing to do" above the field. **All** opens Todos.
 - **Working** shows the chats and tickets running now, here and on linked instances, then the crons that run next with their time. With none it says "Nothing running".
 - **Weather** shows the weather now, the next hours or the next days, from Home Assistant's first `weather.*` entity. Without Home Assistant or a weather entity it says "No weather".
 - **Clock** shows the time and date.
@@ -33,7 +33,7 @@ The pencil at the top right of Home opens **Customize Home**. There you pick whi
 
 On a phone, Customize Home lists the cards in the order a phone shows them; reordering there rearranges the wide layout to match.
 
-On a phone the cards stack and scroll above the composer. An empty composer sits as one row with Send. Tap it to open its folder, links and model. It stays open while you use them and goes back to one row when you tap elsewhere on the page. While you type in a card's field, like a new to-do, the composer steps aside so the field shows above the keyboard.
+On a phone the cards stack and scroll above the composer. An empty composer sits as one row with Send. Tap it to open its folder, links and model. It stays open while you use them and goes back to one row when you tap elsewhere on the page. While you type in a card's field, like a new todo, the composer steps aside so the field shows above the keyboard.
 
 ## Organize the sidebar
 
@@ -41,7 +41,7 @@ The desktop sidebar has an icon rail beside a collapsible work list. Code keeps 
 
 File navigation uses the saved sidebar width, excluding the rail's 60 pixels. The native Mac app reserves room beside the rail for window buttons. On phones, the sidebar scrolls as one drawer.
 
-Needs you stays above route-specific content, including Jira, and remembers whether it is collapsed. It mixes tickets and chats, labels linked work with its device and ignores the route's search and filters. Events about to start and due to-dos come first, as [reminders](/docs/using/planning/#reminders-in-needs-you). After the agents' rows come [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews), then, with [Beszel](/docs/connect/beszel/) connected, a row for a server that's down or a disk past 90% full. It opens the server's page. It shows seven rows, and Show more lists the rest. You can [dismiss](#dismiss-a-row) any row that isn't an agent's.
+Needs you stays above route-specific content, including Jira, and remembers whether it is collapsed. It mixes tickets and chats, labels linked work with its device and ignores the route's search and filters. Events about to start and due todos come first, as [reminders](/docs/using/planning/#reminders-in-needs-you). After the agents' rows come [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews), then, with [Beszel](/docs/connect/beszel/) connected, a row for a server that's down or a disk past 90% full. It opens the server's page. It shows seven rows, and Show more lists the rest. You can [dismiss](#dismiss-a-row) any row that isn't an agent's.
 
 The other lists include Working, Pinned, the view's Recent chats, Projects or Tickets and Assigned, then Snoozed. No conversation shows in two of them. Rows show the conversation model's provider mark.
 
@@ -74,15 +74,15 @@ Right-click a reminder, handoff, PR or review row in the sidebar or on Home, lon
 | Choice                 | Hides                                                                   | Comes back                                                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dismiss**            | An event's occurrence on its day                                        | The next occurrence, like next week's Garbage Day                                                                                                    |
-|                        | A due to-do                                                             | Tomorrow, if it's still due, or sooner if you move its due time                                                                                      |
+|                        | A due todo                                                              | Tomorrow, if it's still due, or sooner if you move its due time                                                                                      |
 |                        | A ticket, PR or review row, and any other kind                          | When the row changes: its action, its PRs or what's wrong with them, like checks failing again after a push. PRs listed in another order don't count |
 |                        | A server down or a full disk                                            | When it clears and happens again, or Visor restarts                                                                                                  |
 | **Don't suggest this** | A ticket's or PR's action, like PROJ-123's Move to QA, whatever the why | When the item needs a different action. Its other actions always show                                                                                |
-|                        | A whole event series, or a to-do                                        | Never, until you restore it                                                                                                                          |
+|                        | A whole event series, or a todo                                         | Never, until you restore it                                                                                                                          |
 
 A toast says Dismissed or Not suggesting, with **Undo**. **Show dismissed** at the bottom of Needs you lists everything hidden and for how long, each with **Restore**. Hidden rows drop out of the Needs you counts in the sidebar, on Home and in the top bar. A PR you hide shows in the GitHub list again.
 
-The backend keeps dismissals, so they apply on every device. Expired ones clear on their own. Once Visor has read GitHub and Jira, a dismissed row that has left loses its dismissal, so the same failure on another day shows again. A row that an agent's row covers for now hasn't left. A Don't suggest this clears once what it hid is gone, like a closed PR, a done ticket or a deleted to-do. Neither clears in its first hour, in case another device has read more. A few days of calendar can't show that an event series has ended, so its Don't suggest this stays until you restore it. The `visor` Home view reads GitHub and Jira itself and doesn't apply dismissals.
+The backend keeps dismissals, so they apply on every device. Expired ones clear on their own. Once Visor has read GitHub and Jira, a dismissed row that has left loses its dismissal, so the same failure on another day shows again. A row that an agent's row covers for now hasn't left. A Don't suggest this clears once what it hid is gone, like a closed PR, a done ticket or a deleted todo. Neither clears in its first hour, in case another device has read more. A few days of calendar can't show that an event series has ended, so its Don't suggest this stays until you restore it. The `visor` Home view reads GitHub and Jira itself and doesn't apply dismissals.
 
 ### Read finished answers
 

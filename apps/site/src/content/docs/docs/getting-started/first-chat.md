@@ -5,11 +5,11 @@ description: Start a chat, pick a model, work in a project and run a ticket or t
 
 This walkthrough assumes you've finished the [setup page](/docs/install/first-launch/) and signed in to at least one [model provider](/docs/connect/models/).
 
-![Home, with the greeting, the Needs you, Today and To-dos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
+![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 ## Ask something
 
-1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your to-dos above the composer.
+1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your todos above the composer.
 2. Type your message in the composer, the box with a question like "What are you working on today?", and press Enter. Shift+Enter adds a line.
 3. The status line under the composer shows the model the chat runs on. Select it to pick another model or a thinking level before you send. The choice applies to the next request.
 

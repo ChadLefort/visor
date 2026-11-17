@@ -51,7 +51,7 @@ export type LinkOptions = {
   nowItems?: () => Promise<LinkedItem[]>;
   /** A chat as this instance's wall frame would show it, for another's; none it wouldn't show. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
-  /** Where the to-dos and events the group can sync live here. */
+  /** Where the todos and events the group can sync live here. */
   records?: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
   /** Other instances; tests pass a fake. */

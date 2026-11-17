@@ -2,8 +2,8 @@ import { MAX_MESSAGE_LENGTH } from './messages';
 import type { Todo, TodoProgress } from './todo-list';
 import { isActiveTicket, needsOwner, type Ticket } from './types';
 
-// What Start runs and how a to-do's work stands, which only the screens that start to-dos and the
-// server read. Apart from the to-do itself, so pages that only show to-dos don't load them.
+// What Start runs and how a todo's work stands, which only the screens that start todos and the
+// server read. Apart from the todo itself, so pages that only show todos don't load them.
 
 /** What Start runs: a ticket's run, staged work in a project, or a chat. */
 export type TodoStartKind = 'ticket' | 'project' | 'chat';
@@ -28,11 +28,11 @@ export const todoStartKind = (
 // What the text says, whatever its spacing: every run of spaces, tabs and line breaks reads as one.
 const words = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-/** Whether a to-do's title and notes say the same as another's, as the owner would read them. */
+/** Whether a todo's title and notes say the same as another's, as the owner would read them. */
 export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>
   words(a.title) === words(b.title) && words(a.notes) === words(b.notes);
 
-/** The first message of the chat Start makes from a to-do: its title, then its notes. */
+/** The first message of the chat Start makes from a todo: its title, then its notes. */
 export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
   [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
 
@@ -41,7 +41,7 @@ export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
   todo.workflow ? todo.workflowOn : undefined;
 
 /**
- * Why Start would be refused, from the to-do and this instance's project folders, or undefined.
+ * Why Start would be refused, from the todo and this instance's project folders, or undefined.
  * Jira's rule, the model and the workflow need the server, so only it applies them.
  */
 export const todoStartRefusal = (
@@ -51,7 +51,7 @@ export const todoStartRefusal = (
   >,
   projects: readonly string[],
 ) => {
-  if (todo.completedAt) return 'Reopen this to-do before starting it.';
+  if (todo.completedAt) return 'Reopen this todo before starting it.';
 
   if (todoWorkOn(todo))
     return "This todo's staged work is on another linked instance. Start it there.";
@@ -59,7 +59,7 @@ export const todoStartRefusal = (
   const kind = todoStartKind(todo);
 
   if (kind !== 'ticket' && todo.project && !projects.includes(todo.project))
-    return "This to-do's project isn't a project here. Choose another project.";
+    return "This todo's project isn't a project here. Choose another project.";
 
   if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)
     return `A chat's first message holds up to ${MAX_MESSAGE_LENGTH} characters. Shorten the notes.`;
@@ -81,7 +81,7 @@ export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) =
 ];
 
 /**
- * Where a to-do's agent work stands on this instance, from its conversations: it needs you
+ * Where a todo's agent work stands on this instance, from its conversations: it needs you
  * while one Start made, or the run in `also`, waits on the owner, is in progress while one still
  * works, and is otherwise not started. Archived conversations and ones only linked by hand don't
  * count.

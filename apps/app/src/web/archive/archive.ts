@@ -90,7 +90,7 @@ const lookupQueries = (dashboard: Dashboard | undefined, keys: readonly string[]
 
 /**
  * The archived conversations among `keys`, read by name a few dozen at a time, for a page that
- * links to them, like a to-do's chats. Keys the dashboard has are left to it.
+ * links to them, like a todo's chats. Keys the dashboard has are left to it.
  */
 export const useArchivedLookup = (dashboard: Dashboard | undefined, keys: readonly string[]) =>
   useQueries({

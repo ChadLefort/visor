@@ -173,7 +173,7 @@ const EventsCard = ({ size, label, style }: CardProps) => {
   );
 };
 
-/** The open to-dos in Visor's order, overdue first and undated last, each with when it's due under it. */
+/** The open todos in Visor's order, overdue first and undated last, each with when it's due under it. */
 const TodosCard = ({ size, label, style }: CardProps) => {
   const minute = useMinute();
   const todos = (useFrame('today')?.todos ?? []).filter(({ done }) => !done);
@@ -181,7 +181,7 @@ const TodosCard = ({ size, label, style }: CardProps) => {
   if (!todos.length) return null;
 
   return (
-    <ListCard size={size} label={label} style={style} icon="check" name="To-dos">
+    <ListCard size={size} label={label} style={style} icon="check" name="Todos">
       {todos.map((todo) => {
         const due = dueLineText(todo.due, todo.overdue, new Date(minute));
 
@@ -262,7 +262,7 @@ const IDLE_CARDS: Partial<Record<FrameCard['kind'], (props: CardProps) => ReactN
 
 /**
  * The owner's cards over the photos, each at its place on the 16 by 10 grid and drawing what its
- * size allows, as the tabs' cards do: the time, the weather, what's next, the to-dos and what
+ * size allows, as the tabs' cards do: the time, the weather, what's next, the todos and what
  * needs the owner. Each sits on a panel of the theme's background, as see-through as the owner
  * chose, the photo behind it blurred when they asked; one with nothing to show steps aside.
  */

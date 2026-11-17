@@ -213,7 +213,7 @@ export const googleInput = (draft: EventDraft): GoogleEventInput | undefined => 
 export type TodoChoice = Pick<Todo, 'id' | 'title' | 'series' | 'completedAt'>;
 
 /**
- * The to-dos an event can still link: one per series, its open occurrence, leaving out a series
+ * The todos an event can still link: one per series, its open occurrence, leaving out a series
  * already linked through any of its occurrences.
  */
 export const linkableTodos = (todos: readonly TodoChoice[], linkedIds: readonly string[]) => {

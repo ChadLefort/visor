@@ -1,7 +1,7 @@
 import { orderedTodos } from './actions';
 import type { StoredTodo } from './documents';
 
-// The dashboard read's to-do part, its slowest pure step: every to-do parsed out of the document,
+// The dashboard read's todo part, its slowest pure step: every todo parsed out of the document,
 // in the owner's order. The rest of the read waits on Pi Durable and the other calendars.
 const owner = { id: 'owner', name: 'Demo Owner', username: 'demo' };
 const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -9,7 +9,7 @@ const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStar
 const todo = (index: number): StoredTodo => ({
   id: `todo-${uuid(index)}`,
   revision: 2,
-  title: `To-do ${index}`,
+  title: `Todo ${index}`,
   notes: 'Check the pricing card on a phone.',
   ...(index % 3 ? {} : { dueAt: '2026-11-08T15:00:00.000Z', timeZone: 'UTC' }),
   ...(index % 7 ? {} : { completedAt: '2026-11-06T15:00:00.000Z' }),

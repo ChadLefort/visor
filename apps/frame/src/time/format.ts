@@ -105,7 +105,7 @@ export const lastedText = (ms: number) => span(ms);
 /** "12 m ago". */
 export const agoText = (ms: number) => `${span(ms)} ago`;
 
-/** A local date as `YYYY-MM-DD`, the form to-do due dates take. */
+/** A local date as `YYYY-MM-DD`, the form todo due dates take. */
 export const localDateKey = (date: Date) =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part, index) => String(part).padStart(index ? 2 : 4, '0'))
@@ -137,7 +137,7 @@ export const dayNameText = (date: Date, now: Date) => {
 };
 
 /**
- * How far off a to-do's due day is, for its pill: "Overdue", "Due today", "Due tomorrow",
+ * How far off a todo's due day is, for its pill: "Overdue", "Due today", "Due tomorrow",
  * "In 5 days" or "In 3 weeks"; none for an undated one.
  */
 export const dueInText = (due: string | undefined, overdue: boolean, now: Date) => {

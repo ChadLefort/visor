@@ -5,7 +5,7 @@ import { switchInstance } from '@/web/instances/useInstances';
 import { useSettings } from '@/web/settings/useSettings';
 
 /**
- * The linked instance a synced to-do's Board task runs on, by the name the instance list gives it,
+ * The linked instance a synced todo's Board task runs on, by the name the instance list gives it,
  * and a way to open its Board there signed in. Undefined while the task runs here.
  */
 export const useRemoteBoard = (todo: Todo) => {

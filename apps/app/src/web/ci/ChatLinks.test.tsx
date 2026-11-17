@@ -111,7 +111,7 @@ type Posted = { path: string; body: unknown };
 
 const linksChat = (body: unknown) => JSON.stringify(body).includes(`"conversationKeys":["${KEY}"]`);
 
-// The chat's to-dos and events once a to-do or event edit has linked it or taken it off.
+// The chat's todos and events once a todo or event edit has linked it or taken it off.
 const replanned = (current: LinkedPlanning, path: string, body: unknown): LinkedPlanning => {
   const id = path.split('/')[3];
 
@@ -132,7 +132,7 @@ const replanned = (current: LinkedPlanning, path: string, body: unknown): Linked
   return current;
 };
 
-// What the chat's header reads besides its to-dos and events, which follow what's written.
+// What the chat's header reads besides its todos and events, which follow what's written.
 const routes = () => ({
   [`/api/tickets/${KEY}/links`]: {
     ticketId: KEY,
@@ -161,7 +161,7 @@ const ChatHeader = () => {
   return ticket ? <TicketLinks ticket={ticket} /> : null;
 };
 
-// The linked to-do, completed long ago, which the dashboard no longer carries.
+// The linked todo, completed long ago, which the dashboard no longer carries.
 const doneLongAgo = {
   ...todo(TODO, 'Plan the release', [KEY]),
   completedAt: '2026-01-02T00:00:00.000Z',
@@ -228,20 +228,20 @@ it('links anything from + Link, grouped, with what is linked marked and not offe
   });
 
   await page.user.click(
-    await screen.findByRole('button', { name: 'Link a to-do, event, ticket or pull request' }),
+    await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   );
 
   // Four kinds don't fit a phone's prompt, so it says only Search; the title names them.
   expect(
     (
       await screen.findByRole('searchbox', {
-        name: 'Search to-dos, events, tickets and pull requests',
+        name: 'Search todos, events, tickets and pull requests',
       })
     ).getAttribute('placeholder'),
   ).toBe('Search');
 
   const menu = await screen.findByRole('menu', {
-    name: 'To-dos, events, tickets and pull requests',
+    name: 'Todos, events, tickets and pull requests',
   });
 
   await waitFor(() =>
@@ -249,7 +249,7 @@ it('links anything from + Link, grouped, with what is linked marked and not offe
       within(menu)
         .getAllByRole('group')
         .map((group) => group.firstChild?.textContent),
-    ).toEqual(['To-dos', 'Events', 'Tickets', 'Pull requests']),
+    ).toEqual(['Todos', 'Events', 'Tickets', 'Pull requests']),
   );
 
   expect(within(menu).getByRole('menuitem', { name: /Team offsite/ }).textContent).toContain(
@@ -272,11 +272,11 @@ it('links anything from + Link, grouped, with what is linked marked and not offe
   );
 });
 
-it('links a to-do to the running chat through the to-do, and shows its chip at once', async () => {
+it('links a todo to the running chat through the todo, and shows its chip at once', async () => {
   const page = await openHeader();
 
   await page.user.click(
-    await screen.findByRole('button', { name: 'Link a to-do, event, ticket or pull request' }),
+    await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   );
   await page.user.click(await screen.findByRole('menuitem', { name: /Write release notes/ }));
 
@@ -296,7 +296,7 @@ it('links a to-do to the running chat through the to-do, and shows its chip at o
   );
 });
 
-it("shows the chat's to-dos and events as chips that open them, and removes a link", async () => {
+it("shows the chat's todos and events as chips that open them, and removes a link", async () => {
   const page = await openHeader({
     planning: {
       todos: [{ id: TODO, title: 'Plan the release', completed: false }],
@@ -317,7 +317,7 @@ it("shows the chat's to-dos and events as chips that open them, and removes a li
     await screen.findByRole('button', { name: 'Remove link to event Release review' }),
   );
   await page.user.click(
-    screen.getByRole('button', { name: 'Remove link to to-do Plan the release' }),
+    screen.getByRole('button', { name: 'Remove link to todo Plan the release' }),
   );
 
   expect(
@@ -333,14 +333,14 @@ it("shows the chat's to-dos and events as chips that open them, and removes a li
   expect(page.posted[1]?.body).toMatchObject({ conversationKeys: [], revision: 3 });
 });
 
-it('removes the link to a to-do done long ago, which the dashboard no longer carries', async () => {
+it('removes the link to a todo done long ago, which the dashboard no longer carries', async () => {
   const page = await openHeader({
     done: true,
     planning: { todos: [{ id: TODO, title: 'Plan the release', completed: true }], events: [] },
   });
 
   await page.user.click(
-    await screen.findByRole('button', { name: 'Remove link to to-do Plan the release' }),
+    await screen.findByRole('button', { name: 'Remove link to todo Plan the release' }),
   );
   await waitFor(() =>
     expect(page.posted).toEqual([

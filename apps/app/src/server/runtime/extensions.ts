@@ -137,7 +137,7 @@ type ExtensionDependencies = {
   cronTask: CronTask;
   crons: CronActions;
   planning: PlanningContext;
-  /** The owner's to-dos and calendar, for their own chats. */
+  /** The owner's todos and calendar, for their own chats. */
   ownerPlanning: OwnerPlanning;
   /** Starts a chat for Visor's `start_chat`, as split-off work. */
   startChat: StartChat;

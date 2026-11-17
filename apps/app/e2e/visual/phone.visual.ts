@@ -89,7 +89,7 @@ test.describe('on a phone', () => {
       await capture(page, `phone-calendar-${view}.png`);
     });
 
-  test('To-dos', async ({ page }) => {
+  test('Todos', async ({ page }) => {
     await visit(page, '/todos');
 
     await expect(page.getByRole('grid', { name: 'Today' }).getByRole('row').first()).toBeVisible();

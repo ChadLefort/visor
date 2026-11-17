@@ -97,8 +97,8 @@ export const ReminderSettings: FC<SettingsGroupProps> = (group) => (
     <ReminderSwitch
       {...group}
       name="todoNotifications"
-      label="To-do reminders"
-      description="Notify when a to-do comes due. Needs you still lists both."
+      label="Todo reminders"
+      description="Notify when a todo comes due. Needs you still lists both."
     />
   </>
 );

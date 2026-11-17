@@ -166,7 +166,7 @@ test('notification clicks open their ticket once and dismissals only touch sent 
   expect(f.scripts.at(-1)).toContain('"permission":"denied"');
 });
 
-test('a reminder opens its event or to-do page, and only those pages', () => {
+test('a reminder opens its event or todo page, and only those pages', () => {
   const f = fixture();
 
   const reminder = {

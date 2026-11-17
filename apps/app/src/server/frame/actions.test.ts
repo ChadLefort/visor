@@ -99,14 +99,14 @@ describe('frame actions', () => {
     expect(f.reads).toEqual(['chat-1', 'chat-1']);
   });
 
-  test('completes a due to-do at its revision, and dismisses it until tomorrow', async () => {
+  test('completes a due todo at its revision, and dismisses it until tomorrow', async () => {
     const asking = ticket({ kind: 'chat', key: 'chat-1', status: 'waiting', question: 'Ship?' });
     const f = fixture(dashboard({ todos: [DUE], chats: [asking] }), ['Ship it']);
     const [need] = f.needs();
 
     await f.actions.need(need?.id ?? '', 'done');
     await f.actions.need(need?.id ?? '', 'dismiss');
-    // Only an asking conversation's messages are read, never for a to-do.
+    // Only an asking conversation's messages are read, never for a todo.
     expect(f.reads).toEqual([]);
 
     expect(f.calls).toEqual([
@@ -127,7 +127,7 @@ describe('frame actions', () => {
     expect(f.calls).toEqual([]);
   });
 
-  test('checks a to-do off and back on, once', async () => {
+  test('checks a todo off and back on, once', async () => {
     const f = fixture(dashboard({ todos: [DUE] }));
 
     await f.actions.todo(DUE.id, true);

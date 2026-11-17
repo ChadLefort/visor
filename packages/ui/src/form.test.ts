@@ -91,7 +91,7 @@ it("leaves a dialog's form to itself when its submit reaches the form that opene
 });
 
 it('keeps a fresh draft quiet until the owner changes it or tries to save', () => {
-  const problem = 'Give the to-do a title.';
+  const problem = 'Give the todo a title.';
 
   expect(draftProblem({ isDirty: false, submissionAttempts: 0 }, problem)).toBeUndefined();
   expect(draftProblem({ isDirty: true, submissionAttempts: 0 }, problem)).toBe(problem);

@@ -34,7 +34,7 @@ Settings, Sidebar arranges the rail and turns features off. It needs no restart.
 
 - Each feature's switch applies at once. Drag a row, or focus it and press Alt+Up or Alt+Down, to move it. Add a divider to start a group and remove one to join two. The order and dividers wait for **Save changes**. Reset to default puts the rail's original groups back for you to save, and turns every feature back on at once.
 - Development and Chats are always on. A feature turned off leaves the rail, the command palette, the Mac app's Go menu and its key, its rows in Needs you, and the list of keys in Settings, Keyboard. Its pages say that it's turned off, with a link back here.
-- Calendar off stops event reminders and their Needs you rows on every device. To-dos off does the same for to-dos.
+- Calendar off stops event reminders and their Needs you rows on every device. Todos off does the same for todos.
 - Bot off hides the Bot's pages and its cron list, but its crons, heartbeat and connectors keep running.
 
 GitHub needs the `gh` CLI and Jira needs a Jira token. Without them, those views leave the rail, the palette and the Go menu. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
@@ -115,7 +115,7 @@ Cleanup never removes tickets or local tasks. It also keeps a chat that is:
 - Pinned, running, waiting on your answer or blocked.
 - In a worktree with uncommitted changes.
 - Snoozed, until it wakes.
-- Linked from a to-do, an event or an agent schedule, or the chat a local task came from.
+- Linked from a todo, an event or an agent schedule, or the chat a local task came from.
 
 The cleanup task checks every hour. Setting changes take effect on its next check.
 

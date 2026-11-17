@@ -11,7 +11,7 @@ import { runChild } from './process';
 
 /**
  * The most each request may take, in milliseconds of the backend's own time, on a profile with 300
- * chats, nine in ten archived, a 300-turn conversation and 300 to-dos. Each is several times what
+ * chats, nine in ten archived, a 300-turn conversation and 300 todos. Each is several times what
  * the request should cost, so a busy machine doesn't trip it and a handler that reads every chat
  * or the whole transcript again does. Raise one only for work the answer needs.
  */
@@ -29,8 +29,8 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   archive: 3,
   snooze: 3,
   'clear notice': 5,
-  'to-do check off': 3,
-  'to-do list (300)': 8,
+  'todo check off': 3,
+  'todo list (300)': 8,
   'code folders': 5,
   'model list': 3,
   'instances (one away)': 5,

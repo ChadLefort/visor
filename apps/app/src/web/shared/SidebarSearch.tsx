@@ -78,7 +78,9 @@ type SidebarSearchInputProps = {
   onChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   onClear?: () => void;
+  onFocus: () => void;
   input: Ref<HTMLInputElement>;
+  id?: string;
 };
 
 const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
@@ -88,7 +90,9 @@ const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
   onChange,
   onSubmit,
   onClear,
+  onFocus,
   input,
+  id,
 }) => (
   <SearchField
     className="search-field"
@@ -98,7 +102,7 @@ const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
     onSubmit={onSubmit}
     onClear={onClear}
   >
-    <Input noPasswordManager ref={input} placeholder={placeholder} />
+    <Input id={id} noPasswordManager ref={input} placeholder={placeholder} onFocus={onFocus} />
     <Button slot="clear" className="icon-button" aria-label="Clear search">
       <X size={14} aria-hidden="true" />
     </Button>
@@ -115,6 +119,8 @@ type SidebarSearchProps = {
   onClear?: () => void;
   /** ⌘F's label, for a page whose search this is; it brings the field up. */
   shortcut?: string;
+  /** The field's id, for a page that moves focus to it. */
+  inputId?: string;
   children?: React.ReactNode;
 };
 
@@ -127,6 +133,7 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
   onSubmit,
   onClear,
   shortcut,
+  inputId,
   children,
 }) => {
   const { expanded, trigger, input, toggle, reveal, blur, keepOpen } = useSearchExpansion(value);
@@ -148,9 +155,12 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
             label={fieldLabel}
             placeholder={placeholder}
             input={input}
+            id={inputId}
             value={value}
             onSubmit={onSubmit}
             onClear={onClear}
+            // Focused, it stays open even once its text goes, as a page clearing it leaves it.
+            onFocus={keepOpen}
             onChange={(query) => {
               keepOpen();
               onChange(query);

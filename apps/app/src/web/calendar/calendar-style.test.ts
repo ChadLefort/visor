@@ -122,7 +122,7 @@ it('picks the same theme color for a calendar every time, and spreads calendars 
   );
 });
 
-it("never picks a color Visor's own kinds use, so a calendar can't pass for events, to-dos, wakes or runs", () => {
+it("never picks a color Visor's own kinds use, so a calendar can't pass for events, todos, wakes or runs", () => {
   const keys = Array.from({ length: 200 }, (_, index) => `google:calendar-${index}@example.com`);
 
   expect(new Set(keys.map(hashedColor))).toEqual(new Set(['orange', 'green', 'cyan', 'rose']));

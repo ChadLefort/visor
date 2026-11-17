@@ -63,7 +63,7 @@ type PushState = {
   listening: boolean;
   /**
    * The commit count and held reminders the last dashboard was read with, and when it could next
-   * say something new with neither changing: a snooze ending, an event or to-do coming due, or
+   * say something new with neither changing: a snooze ending, an event or todo coming due, or
    * another calendar changing.
    */
   read?: { commits: number; held: string; until: number };

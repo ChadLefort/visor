@@ -53,7 +53,7 @@ const OWNER: [string, string][] = [
   ['gamepad-2', 'Games, console'],
   ['monitor', 'Computer, monitor'],
   ['calendar', 'Calendar, events, today'],
-  ['list-checks', 'To-dos, list'],
+  ['list-checks', 'Todos, list'],
   ['layout-grid', 'All, every room, grid'],
   ['clock', 'Clock, time'],
   ['briefcase', 'Work, office'],

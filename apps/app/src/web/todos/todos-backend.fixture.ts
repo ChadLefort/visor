@@ -30,9 +30,15 @@ export type TodosSeed = {
   held?: Promise<void>;
   /** Settings beside the fixture's own. */
   settings?: Partial<SettingsValues>;
-  /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
+  /** Where each todo's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoProgress>;
-  /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
+  /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
+  planningHeld?: () => Promise<void> | undefined;
+  /** Settings answer only once this settles, to see the page before a ticket has its project. */
+  settingsHeld?: Promise<void>;
+  /** Reads of where the todos' work stands fail while this says so. */
+  progressFails?: () => boolean;
+  /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
@@ -45,19 +51,28 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, settings }: TodosSeed,
+  { instances = [], unanswered, held, settings, settingsHeld, planningHeld }: TodosSeed,
 ) => {
+  if (path.startsWith('/api/planning/')) {
+    await planningHeld?.();
+
+    return Response.json({ error: 'No plan in the fixture.' }, { status: 404 });
+  }
+
   if (path === '/api/dashboard') {
     await held;
 
     return Response.json(current());
   }
 
-  if (path === '/api/settings')
+  if (path === '/api/settings') {
+    await settingsHeld;
+
     return Response.json({
       ...settingsFixture,
       settings: { ...settingsFixture.settings, instances, ...settings },
     });
+  }
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
 
@@ -67,13 +82,16 @@ const read = async (
 
   if (path === '/api/models/available') return Response.json({ models: [] });
 
+  // No archived conversations, in the shape the archive's reads take.
+  if (path === '/api/conversations/archived') return Response.json({ items: [] });
+
   if (path === '/api/tools') return Response.json({ cli: [] });
 
   return path.startsWith('/api/') ? Response.json([]) : undefined;
 };
 
 /**
- * A to-dos backend holding `seed`'s to-dos, one due in 2099 by default. It answers what the page
+ * A todos backend holding `seed`'s todos, one due in 2099 by default. It answers what the page
  * reads and saves, records each save in `requests`, and fails them while `state.fail` is set.
  */
 export const todosBackend = (seed: TodosSeed = {}) => {
@@ -216,6 +234,8 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     if (path === '/api/todos/progress') {
       await seed.progressHeld?.();
 
+      if (seed.progressFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
+
       return Response.json({
         items: Object.fromEntries(
           todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
@@ -256,7 +276,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  /** Changes a to-do behind the page's back, as an agent, sync or another tab would. */
+  /** Changes a todo behind the page's back, as an agent, sync or another tab would. */
   const changeBehind = (next: Todo) => {
     todos = todos.map((item) => (item.id === next.id ? next : item));
   };

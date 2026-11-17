@@ -69,7 +69,7 @@ export const sidebarArchived = (params: URLSearchParams) => {
   return params.has('archived') ? [sidebarArchivedChat] : [];
 };
 
-/** A Home Assistant meeting ten minutes out and a to-do just due, timed from when the page loads. */
+/** A Home Assistant meeting ten minutes out and a todo just due, timed from when the page loads. */
 export const sidebarCalendar = (now: number): Pick<Dashboard, 'upcoming' | 'todos'> => ({
   upcoming: {
     events: [],

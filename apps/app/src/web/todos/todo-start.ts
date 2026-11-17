@@ -17,7 +17,7 @@ const opens = (todo: Pick<Todo, 'workflow' | 'ticket'>, kind: string, finished: 
 
 /**
  * What Start says it starts: the ticket, a Board task made before, which runs as its card says,
- * staged work in the project, the workflow chosen for a to-do with neither, or a chat. With a
+ * staged work in the project, the workflow chosen for a todo with neither, or a chat. With a
  * finished run the server named, a chat's press makes another chat, and a ticket's or Board task's
  * opens that run.
  */

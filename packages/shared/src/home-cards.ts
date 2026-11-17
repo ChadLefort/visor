@@ -88,7 +88,7 @@ export const HomeCardsSchema = z.array(HomeCardSchema).check(
   ),
 );
 
-/** Home before the owner customizes it: what needs you, the rest of today and to-dos. */
+/** Home before the owner customizes it: what needs you, the rest of today and todos. */
 export const DEFAULT_HOME_CARDS: HomeCard[] = [
   { id: 'needs', kind: 'needs' },
   { id: 'today', kind: 'today' },

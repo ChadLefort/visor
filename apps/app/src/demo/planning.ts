@@ -25,7 +25,7 @@ const seedTodos = async (
     urls: ['https://example.invalid/release-checklist'],
   });
 
-  // Done with an agent: the chat links back to the to-do as it starts.
+  // Done with an agent: the chat links back to the todo as it starts.
   await app.chats.createChat({
     content: 'Draft release notes from this week’s merged work.',
     folder: repository,
@@ -33,7 +33,7 @@ const seedTodos = async (
     planningSource: { kind: 'todo', id: release.id },
   });
 
-  // A weekly to-do with an agent schedule behind it.
+  // A weekly todo with an agent schedule behind it.
   const dependencies = await app.todos.createTodo({
     title: 'Weekly dependency review',
     notes: 'Check the updates, note anything risky, and leave publication to the owner.',
@@ -49,10 +49,10 @@ const seedTodos = async (
   await app.crons.createCron({
     name: 'Dependency review',
     prompt:
-      'Review the linked to-do and list dependency updates worth a look. This is a local demo; do not call external services.',
+      'Review the linked todo and list dependency updates worth a look. This is a local demo; do not call external services.',
     schedule: dependencies.repeat ?? { kind: 'once', at: `${date.add({ days: 1 })}T09:00` },
     timeZone,
-    // On, so the to-do shows its next run. The demo's model is a fixture.
+    // On, so the todo shows its next run. The demo's model is a fixture.
     enabled: true,
     context: { todoIds: [dependencies.id] },
   });

@@ -391,7 +391,7 @@ it('links a ticket picked from + Link, from the board before any search', async 
       : undefined,
   );
 
-  const add = screen.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' });
+  const add = screen.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
 
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   await page.user.click(add);
@@ -419,14 +419,14 @@ const notes = {
   title: 'Write the notes',
 };
 
-// A new chat with two open to-dos on the dashboard, started from `link` when there is one.
+// A new chat with two open todos on the dashboard, started from `link` when there is one.
 const openWithTodos = (link?: string) =>
   open({ link, dashboard: { ...dashboard, todos: [plan, notes] } });
 
 const linkRow = () => screen.getByRole('group', { name: 'Where and links' });
 
 const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
-  const add = screen.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' });
+  const add = screen.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
 
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   await page.user.click(add);
@@ -434,7 +434,7 @@ const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
 
 const todoItem = (title: string) => screen.findByRole('menuitem', { name: new RegExp(title) });
 
-it('shows a to-do the chat was started from as a chip in the Link row, marked in + Link', async () => {
+it('shows a todo the chat was started from as a chip in the Link row, marked in + Link', async () => {
   const page = await openWithTodos(plan.id);
   const removes = screen.getAllByRole('button', { name: 'Remove link to Plan the release' });
 
@@ -458,7 +458,7 @@ it('shows a to-do the chat was started from as a chip in the Link row, marked in
   expect(page.bodies[0]).not.toHaveProperty('links');
 });
 
-it('removing a linked to-do takes it out of the row, + Link and the chat it starts', async () => {
+it('removing a linked todo takes it out of the row, + Link and the chat it starts', async () => {
   const page = await openWithTodos(plan.id);
 
   await page.user.click(screen.getByRole('button', { name: 'Remove link to Plan the release' }));
@@ -476,7 +476,7 @@ it('removing a linked to-do takes it out of the row, + Link and the chat it star
   expect(page.bodies[0]).not.toHaveProperty('planningSource');
 });
 
-it('links a to-do picked from + Link as the same chip, beside a ticket, and a second replaces it', async () => {
+it('links a todo picked from + Link as the same chip, beside a ticket, and a second replaces it', async () => {
   const page = await openWithTodos('PROJ-42');
 
   await openPicker(page);
@@ -501,7 +501,7 @@ it('links a to-do picked from + Link as the same chip, beside a ticket, and a se
   ]);
 });
 
-it('links an event picked from + Link in place of a to-do, and starts the chat from it', async () => {
+it('links an event picked from + Link in place of a todo, and starts the chat from it', async () => {
   const start = new Date(Date.now() + 86_400_000);
 
   start.setUTCMinutes(0, 0, 0);

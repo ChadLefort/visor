@@ -10,7 +10,7 @@ import { useTodoActions } from './hooks';
 import { todoDateTime } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
 
-// Tickets and chats a to-do can link, once each, with the archived ones it already links.
+// Tickets and chats a todo can link, once each, with the archived ones it already links.
 const useConversationChoices = (todo: Todo | undefined) => {
   const { data } = useDashboard();
 
@@ -20,7 +20,7 @@ const useConversationChoices = (todo: Todo | undefined) => {
 };
 
 export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
-  // Fixed as the editor opens, so a refetched to-do doesn't replace what's being typed.
+  // Fixed as the editor opens, so a refetched todo doesn't replace what's being typed.
   const [defaultValues] = useState(() => todoDraft(todo));
   const [revision, setRevision] = useState(todo?.revision);
 
@@ -54,7 +54,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     form.setFieldValue('due', todoDateTime(updated.dueAt, form.state.values.timeZone));
   };
 
-  // Start sends the to-do as saved, so changes made here save first, keeping the dialog open.
+  // Start sends the todo as saved, so changes made here save first, keeping the dialog open.
   const save = async () => {
     const saved = await actions.mutateAsync({
       action: 'edit',

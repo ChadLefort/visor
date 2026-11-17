@@ -35,7 +35,7 @@ test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () =
     'Chat',
     'Projects',
     'Development',
-    'To-dos',
+    'Todos',
     'Calendar',
     'Code',
     'GitHub',

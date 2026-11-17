@@ -12,7 +12,7 @@ import { PROGRESS_KEY } from './progress-cache';
 
 const todos = hc<TodosApp>('/api').todos;
 
-/** Where a to-do's work stands, whether it ran before, and the project it counts under. */
+/** Where a todo's work stands, whether it ran before, and the project it counts under. */
 export type TodoState = {
   /** Where its work stands, as the server answers: undefined until it has. */
   work?: TodoProgress;
@@ -24,11 +24,11 @@ export type TodoState = {
 
 type JiraProjects = SettingsValues['jiraProjects'];
 
-/** The project a to-do counts under: its own, or else where its ticket would start. */
+/** The project a todo counts under: its own, or else where its ticket would start. */
 const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
   todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-// Every open to-do's work in one answer, read from this instance's own conversations. It's cheap, so
+// Every open todo's work in one answer, read from this instance's own conversations. It's cheap, so
 // it's read again on focus, after every write and gently while the page is open.
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
@@ -40,8 +40,8 @@ const progressOptions = queryOptions({
 });
 
 /**
- * The states of a list of to-dos, from one answer for the whole list: the rows, their chips and
- * the filters read the same map, by each to-do's id.
+ * The states of a list of todos, from one answer for the whole list: the rows, their chips and
+ * the filters read the same map, by each todo's id.
  */
 export const useTodoStates = (list: readonly Todo[]) => {
   const jira = useSettings().data?.settings.jiraProjects;
@@ -61,6 +61,21 @@ export const useTodoStates = (list: readonly Todo[]) => {
       ];
     }),
   );
+};
+
+/**
+ * Whether the answers the filters read have come: where the work stands, which a state filter
+ * needs, and the settings that put a ticket's todo under a project, which project grouping and
+ * picks need. A failed read of where the work stands can be tried again.
+ */
+export const useStateAnswers = () => {
+  const progress = useQuery(progressOptions);
+
+  return {
+    progress: progress.data ? 'ready' : progress.isError ? 'failed' : 'waiting',
+    projects: useSettings().data !== undefined,
+    retry: () => void progress.refetch(),
+  } as const;
 };
 
 /** The Jira project keys this instance links tickets from, while Jira is on. */

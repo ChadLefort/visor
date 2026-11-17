@@ -77,7 +77,7 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   expect(seen).toHaveLength(1);
   expect(seen[0]).toContain(draft.title);
   expect(seen[0]?.split(draft.notes)).toHaveLength(2);
-  // The planning context still names the to-do, for the agent to read again when it asks.
+  // The planning context still names the todo, for the agent to read again when it asks.
   expect(await app.planning.readPlanning(key, owner)).toMatchObject({ todos: [{ id: todo.id }] });
 
   // A second press from the same revision makes nothing; one from the new revision answers the chat.
@@ -89,7 +89,7 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   expect(((await again.json()) as Started).key).toBe(key);
   expect((await app.dashboard()).chats).toHaveLength(1);
 
-  // How every open to-do's work stands, at once, and one by one.
+  // How every open todo's work stands, at once, and one by one.
   const other = await create({ title: 'Call Sam', notes: '' });
   const going = { state: 'in-progress', key };
 
@@ -111,7 +111,7 @@ it('two presses of Start at once make one chat', async () => {
   expect((await started.app.dashboard()).chats).toHaveLength(1);
 });
 
-it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen", async () => {
+it("Start runs the todo's ticket by Jira's rule, on the model and effort chosen", async () => {
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: 'From Jira.' }];
   const started = await fixture({ assigned });
   const { app, create, owner } = started;
@@ -157,7 +157,7 @@ it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen
   expect(agent).toMatchObject({ thinkingLevel: 'high' });
   await settleChat(app, key);
 
-  // The run starts from Jira's text; the to-do's notes are in its planning context to read.
+  // The run starts from Jira's text; the todo's notes are in its planning context to read.
   const run = seen.filter((request) => request.includes('From Jira.'));
 
   expect(run).toHaveLength(1);
@@ -185,7 +185,7 @@ it('Start in a project makes its local task once and runs it there', async () =>
   expect(refused.status).toBe(400);
   expect(await refused.json()).toEqual({
     code: 'invalid-request',
-    error: "This to-do's project isn't a project here. Choose another project.",
+    error: "This todo's project isn't a project here. Choose another project.",
   });
 
   const todo = await create({ ...draft, project });
@@ -252,7 +252,7 @@ it('Start refuses with a reason, and a refusal starts nothing', async () => {
   expect(completed.status).toBe(400);
   expect(await completed.json()).toEqual({
     code: 'invalid-request',
-    error: 'Reopen this to-do before starting it.',
+    error: 'Reopen this todo before starting it.',
   });
 
   const long = await create({ ...draft, notes: 'a'.repeat(20_000) });
@@ -276,7 +276,7 @@ it('Start refuses with a reason, and a refusal starts nothing', async () => {
   expect(models.faux.state.callCount).toBe(0);
 });
 
-it('making, editing, linking, moving, dating and completing a to-do start nothing and keep its Start', async () => {
+it('making, editing, linking, moving, dating and completing a todo start nothing and keep its Start', async () => {
   const { app, models, request, cookie, create, owner } = await fixture();
   const model = { provider: 'fixture', modelId: 'fixture' };
   const fields = { ticket: 'PROJ-7', project: '/work/app', start: { workflow: 'build', model } };
@@ -350,7 +350,7 @@ it('Start refuses a workflow or model this instance lacks, and makes nothing', a
 
   expect(refused.status).toBe(400);
   expect((await refused.json()).error).toBe(
-    "This to-do's workflow isn't on this instance. Choose another workflow.",
+    "This todo's workflow isn't on this instance. Choose another workflow.",
   );
 
   const model = { provider: 'nowhere', modelId: 'nothing' };
@@ -391,7 +391,7 @@ it('Start on the default workflow runs the default, whatever the project follows
   await settleChat(app, key);
 });
 
-it("a repeating to-do's next occurrence starts work of its own", async () => {
+it("a repeating todo's next occurrence starts work of its own", async () => {
   const started = await fixture();
   const { app, request, cookie, create } = started;
   const repeat = { kind: 'weekly' as const, days: [1], times: ['09:00'] };
@@ -546,7 +546,7 @@ it('two presses at once make one local task, and one ticket run', async () => {
   for (const key of tickets) await settleChat(app, key);
 });
 
-it('a to-do names no instance to start on: Start runs here', async () => {
+it('a todo names no instance to start on: Start runs here', async () => {
   const { request, cookie, create } = await fixture();
   const start = { instance: 'https://cake.example', chat: true as const };
 
@@ -563,7 +563,7 @@ it('a to-do names no instance to start on: Start runs here', async () => {
   expect(edited.status).toBe(400);
 });
 
-it("an agent's to-do stays its own through edits that leave its words alone", async () => {
+it("an agent's todo stays its own through edits that leave its words alone", async () => {
   const { app, request, cookie, owner } = await fixture();
 
   const agents = await app.todos.createTodo(
@@ -694,7 +694,7 @@ it('a full record of runs forgets the oldest finished one to make room for the n
   await settleChat(app, next.key);
 });
 
-it("a to-do in main's stored shape reads, edits, answers its progress and starts", async () => {
+it("a todo in main's stored shape reads, edits, answers its progress and starts", async () => {
   const started = await fixture();
   const { app, request, cookie, owner } = started;
   const plain = 'todo-12345678-1234-4234-8234-123456789abc';
@@ -763,7 +763,7 @@ it('a ticket start under way answers as going before its run lands', async () =>
 
   while (!reads) await Bun.sleep(5);
 
-  // Jira is still being read, and the press already counts as the to-do's work going.
+  // Jira is still being read, and the press already counts as the todo's work going.
   expect(
     await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),
   ).toEqual({ state: 'in-progress', key: 'PROJ-7' });
@@ -780,7 +780,7 @@ it('a ticket start under way answers as going before its run lands', async () =>
   await settleChat(started.app, 'PROJ-7');
 });
 
-it('a to-do deleted here and brought back by sync answers the run Start made here', async () => {
+it('a todo deleted here and brought back by sync answers the run Start made here', async () => {
   const started = await fixture();
   const { app, request, cookie, create, owner } = started;
 
@@ -899,7 +899,7 @@ it('an old local task with no project runs as its card says, whatever project th
   await settleChat(app, run.key);
 });
 
-it('a full record of deleted to-dos makes room from finished runs, never one still going', async () => {
+it('a full record of deleted todos makes room from finished runs, never one still going', async () => {
   const started = await fixture();
   const { app, request, cookie, create } = started;
   const going: Started = await (await press(started, await create())).json();
@@ -965,7 +965,7 @@ it('a full record of deleted to-dos makes room from finished runs, never one sti
   expect(kept.slice(-6)).toEqual([fake(0), fake(1), fake(2), fake(3), fake(4), next.todo.id]);
 });
 
-it("a ticket's run counts as its to-do's work whoever started it, the Jira board too", async () => {
+it("a ticket's run counts as its todo's work whoever started it, the Jira board too", async () => {
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
   const started = await fixture({ assigned });
   const { app, owner } = started;

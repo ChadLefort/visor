@@ -20,7 +20,7 @@ afterEach(async () => {
   mock.restore();
 });
 
-// This instance, Mac, follows Tower in a group that syncs to-dos but not the calendar.
+// This instance, Mac, follows Tower in a group that syncs todos but not the calendar.
 const following = (): LinkConfig => {
   const key = newKey();
   const self = 'https://pi-mac.example.test';

@@ -142,7 +142,7 @@ export type FrameDependencies = {
   linked?: () => Promise<LinkedNow>;
   /** A linked instance's chat, as that instance's frame would show it. */
   linkedChat?: (url: string, key: string) => Promise<FrameChat | undefined>;
-  /** Archived conversations by key, which the dashboard leaves out, for to-dos' links. */
+  /** Archived conversations by key, which the dashboard leaves out, for todos' links. */
   archived?: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
   /** The other linked instances, whose badges their reports show in a chat. */
@@ -354,7 +354,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
     const linked = parts.linked.latest();
     const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
 
-    // A to-do may link a chat or ticket that's since been archived, still named by its title.
+    // A todo may link a chat or ticket that's since been archived, still named by its title.
     const archived = unlisted.length
       ? await (parts.dependencies.archived?.(unlisted) ?? Promise.resolve([])).catch(() => [])
       : [];
@@ -379,7 +379,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
       seen = current;
     });
 
-    // Events start and end, and to-dos come due, without a commit.
+    // Events start and end, and todos come due, without a commit.
     const minutes = every(MINUTE, changed);
 
     // The linked instances commit elsewhere, so what they have on is asked for at once and again

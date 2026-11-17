@@ -13,7 +13,7 @@ type PlanningActionOptions = FeatureContext & {
 };
 
 /**
- * Links a chat to its to-do or event inside the commit that admits it, so the link exists exactly
+ * Links a chat to its todo or event inside the commit that admits it, so the link exists exactly
  * when the chat does. A missing source or a full link list stops admission.
  */
 const linkAdmittedChat = (

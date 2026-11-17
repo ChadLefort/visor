@@ -20,10 +20,18 @@ export const ClearFilters: FC<ClearFiltersProps> = ({ active, onClear }) =>
     </IconButton>
   ) : null;
 
-const summary = (labels: readonly string[]) =>
+const selectedSummary = (labels: readonly string[]) =>
   labels.length > 2 ? `${labels.length} selected` : labels.join(', ');
 
-type FilterTriggerProps = {
+/** How a trigger with text looks and says what's chosen, unless its page gives its own. */
+type TriggerLook = {
+  /** The trigger's classes, in place of the quiet button. */
+  triggerClassName?: string;
+  /** What the trigger says for the chosen options' labels. */
+  summary?: (labels: readonly string[]) => string;
+};
+
+type FilterTriggerProps = TriggerLook & {
   ref: Ref<HTMLButtonElement>;
   label: string;
   placeholder: string;
@@ -31,14 +39,18 @@ type FilterTriggerProps = {
   iconOnly: boolean;
 };
 
-const FilterTrigger: FC<FilterTriggerProps> = ({ ref, label, placeholder, chosen, iconOnly }) => (
+const FilterTrigger: FC<FilterTriggerProps> = ({
+  ref,
+  label,
+  placeholder,
+  chosen,
+  iconOnly,
+  triggerClassName = 'button button-quiet filter-menu-trigger',
+  summary = selectedSummary,
+}) => (
   <Button
     ref={ref}
-    className={
-      iconOnly
-        ? 'icon-button conversation-filter-trigger'
-        : 'button button-quiet filter-menu-trigger'
-    }
+    className={iconOnly ? 'icon-button conversation-filter-trigger' : triggerClassName}
     aria-label={chosen.length ? `${label}: ${chosen.join(', ')}` : label}
     data-active={chosen.length > 0 || undefined}
   >
@@ -121,7 +133,7 @@ const FilterOptions = <Id extends string>({
   </Menu>
 );
 
-type FilterMenuProps<Id extends string> = {
+type FilterMenuProps<Id extends string> = TriggerLook & {
   label: string;
   options: readonly MenuOption<Id>[];
   value: readonly string[];
@@ -139,6 +151,8 @@ export const FilterMenu = <Id extends string>({
   placeholder = label,
   iconOnly = false,
   clearable = true,
+  triggerClassName,
+  summary,
 }: FilterMenuProps<Id>) => {
   const trigger = useRef<HTMLButtonElement>(null);
   const chosen = value.map((id) => options.find((option) => option.id === id)?.label ?? id);
@@ -152,6 +166,8 @@ export const FilterMenu = <Id extends string>({
           label={label}
           placeholder={placeholder}
           chosen={chosen}
+          triggerClassName={triggerClassName}
+          summary={summary}
         />
         <ResponsivePopover
           title={label}

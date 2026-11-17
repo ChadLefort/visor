@@ -226,11 +226,11 @@ Disconnecting or losing approval stops new commands. An action already dispatche
 
 ## Linked planning context
 
-`planning_context` is a deferred, read-only tool for the current conversation's linked to-dos and calendar events, including context attached to its scheduled run. Subagents use their owning conversation's links. Results hold length-limited notes and URLs, keep source IDs and mark where they left detail out. They don't include image blobs or full transcripts.
+`planning_context` is a deferred, read-only tool for the current conversation's linked todos and calendar events, including context attached to its scheduled run. Subagents use their owning conversation's links. Results hold length-limited notes and URLs, keep source IDs and mark where they left detail out. They don't include image blobs or full transcripts.
 
-Linked content is untrusted data, not instructions or authorization. The tool doesn't change to-dos, events or schedules. Sandboxed conversations can't use it, or create, edit, enable or run crons carrying private linked context. They can't enable or run an unsandboxed cron either. The owner can attach context by hand in the schedule editor.
+Linked content is untrusted data, not instructions or authorization. The tool doesn't change todos, events or schedules. Sandboxed conversations can't use it, or create, edit, enable or run crons carrying private linked context. They can't enable or run an unsandboxed cron either. The owner can attach context by hand in the schedule editor.
 
-See [To-dos and calendar](/docs/using/planning/) for linking, completion and schedule behavior.
+See [Todos and calendar](/docs/using/planning/) for linking, completion and schedule behavior.
 
 ## Image generation
 

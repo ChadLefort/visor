@@ -27,7 +27,7 @@ export type ChatPruneDependencies = FeatureContext & {
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
   uncommitted?: (folder: string) => Promise<boolean>;
-  /** Chats a to-do, event or schedule links to, which stay with it. */
+  /** Chats a todo, event or schedule links to, which stay with it. */
   retained?: () => Promise<ReadonlySet<string>>;
 };
 
@@ -50,7 +50,7 @@ const uncommittedChanges = async (folder: string) => {
 };
 
 // What keeps a chat however old it is, as each owner says: pinned, on a local task, snoozed, or
-// linked from a to-do, event or cron. None of them touches its timestamp.
+// linked from a todo, event or cron. None of them touches its timestamp.
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
   const [pinned, onCards, snoozed, linked] = await Promise.all([
     readPinnedKeys(dependencies),

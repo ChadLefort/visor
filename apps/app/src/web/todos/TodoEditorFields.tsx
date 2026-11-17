@@ -35,7 +35,7 @@ export const TodoTitle: FC<TodoDraftProps & { isNew: boolean; children?: ReactNo
   <form.Field name="title">
     {(field) => (
       <ItemTitle
-        label="To-do"
+        label="Todo"
         value={field.state.value}
         onChange={field.handleChange}
         placeholder="What needs doing?"
@@ -124,7 +124,7 @@ const ZoneChip: FC<TodoDraftProps> = ({ draft: { form, disabled } }) => {
 };
 
 export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
-  <PropertyChips label="To-do details">
+  <PropertyChips label="Todo details">
     <DueChip draft={draft} />
     <RepeatChip draft={draft} />
     <ZoneChip draft={draft} />
@@ -134,8 +134,8 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
 type TodoNotesProps = TodoDraftProps & { isNew: boolean };
 
 /**
- * The text Start sends, in the app's Markdown editor with `@` for what a to-do can mention. A new
- * to-do opens on Write; one with text already opens on Preview.
+ * The text Start sends, in the app's Markdown editor with `@` for what a todo can mention. A new
+ * todo opens on Write; one with text already opens on Preview.
  */
 export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled }, isNew }) => {
   const project = useSelector(form.store, (state) => state.values.project);

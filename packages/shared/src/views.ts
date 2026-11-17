@@ -55,7 +55,7 @@ const VIEW_LIST = [
   {
     id: 'todos',
     path: '/todos',
-    title: 'To-dos',
+    title: 'Todos',
     note: 'Your list and its reminders',
     action: 'mac.go-todos',
     keys: [],

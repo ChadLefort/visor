@@ -38,7 +38,7 @@ const notFound = (what: string) => new RequestError('not-found', `${what} isn't 
 const setTodo = async (context: ActionContext, dashboard: Dashboard, id: string, done: boolean) => {
   const todo = dashboard.todos?.find((item) => item.id === id);
 
-  if (!todo) throw notFound('That to-do');
+  if (!todo) throw notFound('That todo');
 
   if (Boolean(todo.completedAt) === done) return;
 
@@ -92,7 +92,7 @@ const runAction = async (
 };
 
 // The conversation an agent need is about, when it asked a question, so only its messages are
-// read; a to-do, event or approval reads none.
+// read; a todo, event or approval reads none.
 const askingConversation = (dashboard: Dashboard, id: string) => {
   const key = id.startsWith('agent:') ? id.slice('agent:'.length, id.lastIndexOf(':')) : undefined;
 
@@ -100,7 +100,7 @@ const askingConversation = (dashboard: Dashboard, id: string) => {
 };
 
 /**
- * What a frame may do: check a to-do off or back on, and take one of the actions a need offered.
+ * What a frame may do: check a todo off or back on, and take one of the actions a need offered.
  * Each reads Visor fresh first, so a need that changed since the frame drew it answers 409.
  */
 export const createFrameActions = (context: ActionContext) => ({

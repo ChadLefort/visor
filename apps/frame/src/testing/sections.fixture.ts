@@ -54,7 +54,7 @@ const day = (now: number, days: number, timeZone?: string) => {
 };
 
 /**
- * Visor's day around `now`: a couple of needs, events, a running job and some to-dos, due by the
+ * Visor's day around `now`: a couple of needs, events, a running job and some todos, due by the
  * days in `timeZone`.
  */
 export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({

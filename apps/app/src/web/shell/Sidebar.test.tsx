@@ -75,7 +75,7 @@ it('uses the shared sidebar density from the dashboard', async () => {
   expect(comfortable).not.toContain('data-cards="compact"');
 });
 
-it("counts the to-dos due today on the rail's To-dos button, and has no Board on the rail", async () => {
+it("counts the todos due today on the rail's Todos button, and has no Board on the rail", async () => {
   const day = 86_400_000;
 
   const todo = (id: number, dueAt?: number) => ({
@@ -89,14 +89,14 @@ it("counts the to-dos due today on the rail's To-dos button, and has no Board on
     todos: [todo(1, Date.now() - day), todo(2, Date.now()), todo(3), todo(4, Date.now() + 3 * day)],
   });
 
-  expect(html).toContain('aria-label="To-dos, 2 due today"');
+  expect(html).toContain('aria-label="Todos, 2 due today"');
   expect(html).toContain('aria-hidden="true">2</b>');
   expect(html).toContain('aria-label="Development"');
   expect(html).not.toContain('aria-label="Board"');
 
   const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
 
-  expect(none).toContain('aria-label="To-dos"');
+  expect(none).toContain('aria-label="Todos"');
   expect(none).not.toContain('workspace-nav-count');
 
   const many = await renderSidebar('/', {
@@ -105,7 +105,7 @@ it("counts the to-dos due today on the rail's To-dos button, and has no Board on
   });
 
   // Three digits would cover the icon, so the badge stops at 99; the label keeps the number.
-  expect(many).toContain('aria-label="To-dos, 120 due today"');
+  expect(many).toContain('aria-label="Todos, 120 due today"');
   expect(many).toContain('aria-hidden="true">99+</b>');
 });
 

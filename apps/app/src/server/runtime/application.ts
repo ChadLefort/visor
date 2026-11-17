@@ -961,7 +961,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
-// The owner's chat starter for a to-do, linking the chat to it as it's made. It works only in a
+// The owner's chat starter for a todo, linking the chat to it as it's made. It works only in a
 // project, never a folder that isn't one.
 const todoChatStarter = (
   chatOptions: ReturnType<typeof ownerChatOptions>,
@@ -975,7 +975,7 @@ const todoChatStarter = (
     ...(literal ? { literal: true as const } : {}),
   });
 
-// What the owner's own chat starters share, bar how a chat links to a to-do or event.
+// What the owner's own chat starters share, bar how a chat links to a todo or event.
 const ownerChatOptions = (
   core: ApplicationCore,
   parts: ApplicationParts,
