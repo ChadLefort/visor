@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { TodoEditSchema } from '@visor/shared/todo-list';
+import { TodoEditSchema } from '@visor/shared/todo-requests';
 
 import { linkTodoChat } from './hooks';
 import { todo } from './todo.fixture';

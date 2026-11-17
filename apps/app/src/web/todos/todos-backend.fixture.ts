@@ -1,12 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
-import {
-  type Todo,
-  TodoEditSchema,
-  TodoInputSchema,
-  TodoMoveSchema,
-  TodoRevisionSchema,
-} from '@visor/shared/todo-list';
+import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
+import { TodoEditSchema, TodoMoveSchema, TodoRevisionSchema } from '@visor/shared/todo-requests';
 import * as z from 'zod/mini';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';

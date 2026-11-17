@@ -10,7 +10,7 @@ import { WorkflowIdSchema } from './workflow-config';
 
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const RevisionSchema = z.int().check(z.gte(0));
+export const RevisionSchema = z.int().check(z.gte(0));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 /** A to-do repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
@@ -27,7 +27,7 @@ const TodoStartSchema = z.strictObject({
 
 export type TodoStart = z.infer<typeof TodoStartSchema>;
 
-const TODO_FIELDS = {
+export const TODO_FIELDS = {
   title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
   /** Markdown text. */
   notes: z.string().check(z.maxLength(30000)),
@@ -43,31 +43,12 @@ const TODO_FIELDS = {
   start: z.optional(TodoStartSchema),
 };
 
-const repeatHasDate = (todo: { repeat?: unknown; dueAt?: string; timeZone?: string }) =>
+export const repeatHasDate = (todo: { repeat?: unknown; dueAt?: string; timeZone?: string }) =>
   !todo.repeat || Boolean(todo.dueAt && todo.timeZone);
 
 export const TodoInputSchema = z.strictObject(TODO_FIELDS).check(z.refine(repeatHasDate));
 
 export type TodoInput = z.infer<typeof TodoInputSchema>;
-
-/** An edit sends the whole to-do, with the revision it was made from. */
-export const TodoEditSchema = z
-  .strictObject({ ...TODO_FIELDS, revision: RevisionSchema })
-  .check(z.refine(repeatHasDate));
-
-export type TodoEdit = z.infer<typeof TodoEditSchema>;
-
-/** Deleting, completing, reopening or starting a to-do names its current revision. */
-export const TodoRevisionSchema = z.strictObject({ revision: RevisionSchema });
-
-export type TodoRevision = z.infer<typeof TodoRevisionSchema>;
-
-/** Moves a to-do in the list, before another one or to the end. */
-export const TodoMoveSchema = z.strictObject({
-  beforeId: z.nullable(z.string().check(z.regex(TODO_ID))),
-});
-
-export type TodoMove = z.infer<typeof TodoMoveSchema>;
 
 export const TodoSchema = z
   .strictObject({
@@ -215,14 +196,6 @@ export const TODO_PAGE = 50;
 /** As many to-dos as one look-up by id names. */
 export const TODO_LOOKUP_MAX = 50;
 
-/** A page of completed to-dos, the latest completed first; `cursor` is the last page's `next`. */
-export const TodoDoneQuerySchema = z.object({
-  limit: z._default(z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)), TODO_PAGE),
-  cursor: z.optional(z.string().check(z.maxLength(200))),
-});
-
-export type TodoDoneQuery = z.infer<typeof TodoDoneQuerySchema>;
-
 export const TodoPageSchema = z.object({
   items: z.array(TodoSchema),
   /** Every completed to-do, on this page and the others. */
@@ -231,21 +204,5 @@ export const TodoPageSchema = z.object({
 });
 
 export type TodoPage = z.infer<typeof TodoPageSchema>;
-
-const TodoIdSchema = z.string().check(z.regex(TODO_ID));
-
-/**
- * To-dos by id, open or completed, for a page that names one the dashboard doesn't carry. One the
- * answer leaves out was deleted; a completed one is still there.
- */
-export const TodoLookupQuerySchema = z.object({
-  ids: z.pipe(
-    z.pipe(
-      z.union([TodoIdSchema, z.array(TodoIdSchema)]),
-      z.transform((ids) => (typeof ids === 'string' ? [ids] : ids)),
-    ),
-    z.array(TodoIdSchema).check(z.minLength(1), z.maxLength(TODO_LOOKUP_MAX)),
-  ),
-});
 
 export const TodoLookupSchema = z.object({ items: z.array(TodoSchema) });

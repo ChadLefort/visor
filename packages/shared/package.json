@@ -134,6 +134,7 @@
     "./terminals": "./src/terminals.ts",
     "./ticket-description": "./src/ticket-description.ts",
     "./todo-list": "./src/todo-list.ts",
+    "./todo-requests": "./src/todo-requests.ts",
     "./todos": "./src/todos.ts",
     "./tool-catalog": "./src/tool-catalog.ts",
     "./tool-output": "./src/tool-output.ts",

@@ -1,9 +1,9 @@
+import { TODO_ID } from '@visor/shared/todo-list';
 import {
-  TODO_ID,
   TodoDoneQuerySchema,
   TodoLookupQuerySchema,
   type TodoRevision,
-} from '@visor/shared/todo-list';
+} from '@visor/shared/todo-requests';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 

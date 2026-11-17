@@ -5,11 +5,11 @@ import {
   todoConversationKeys,
   todoMessage,
   todoProgress,
-  type TodoRevision,
   type TodoStartKind,
   todoStartKind,
   todoStartRefusal,
 } from '@visor/shared/todo-list';
+import { type TodoRevision } from '@visor/shared/todo-requests';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
 import { ownerOf } from '@/server/auth/owner';

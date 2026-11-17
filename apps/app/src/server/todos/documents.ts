@@ -2,14 +2,12 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
-  TodoEditSchema,
   type TodoInput,
   TodoInputSchema,
-  TodoMoveSchema,
-  TodoRevisionSchema,
   TodoSchema,
   todoSeries,
 } from '@visor/shared/todo-list';
+import { TodoEditSchema, TodoMoveSchema, TodoRevisionSchema } from '@visor/shared/todo-requests';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';

@@ -4,15 +4,13 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { MAX_LINKS } from '@visor/shared/links';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { recentTodo, type TodoInput, type TodoPage } from '@visor/shared/todo-list';
 import {
-  recentTodo,
   type TodoDoneQuery,
   type TodoEdit,
-  type TodoInput,
   type TodoMove,
-  type TodoPage,
   type TodoRevision,
-} from '@visor/shared/todo-list';
+} from '@visor/shared/todo-requests';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
