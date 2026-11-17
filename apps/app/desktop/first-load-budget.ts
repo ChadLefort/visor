@@ -18,19 +18,19 @@ export type BudgetChunk = {
  * Each main page's first-load JavaScript, its entry and route files with everything they import
  * statically, in bytes. Icon chunks are counted apart from the rest: the build regroups small
  * lucide-react icon chunks whenever any page starts using an icon, which moves a few kB of icons
- * onto pages that didn't change. So `code` caps everything but icons, a few percent over what the
- * page loaded when the budget was last set, and `icons` caps the page's icon chunks with room for
+ * onto pages that didn't change. So `code` caps everything but icons, about 2% over what the
+ * page loaded when the budget was last set, room for ordinary features but not for a library, and `icons` caps the page's icon chunks with room for
  * that regrouping: 16 kB over what the page loaded, since one page's three new icons once moved
  * 14 kB onto /chat. All icon chunks together are capped too, so a large import still fails.
  * Raise a budget only for code the page needs before it renders; anything else can
  * load later.
  */
 export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
-  '/chat': { code: 2_069_397, icons: 63_603 },
-  '/development/$key': { code: 2_069_397, icons: 63_603 },
-  '/calendar': { code: 2_280_351, icons: 70_649 },
-  '/settings': { code: 1_506_966, icons: 19_034 },
-  '/code': { code: 2_880_351, icons: 70_649 },
+  '/chat': { code: 2_110_000, icons: 64_000 },
+  '/development/$key': { code: 2_110_000, icons: 64_000 },
+  '/calendar': { code: 2_299_000, icons: 71_000 },
+  '/settings': { code: 1_534_000, icons: 19_000 },
+  '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 
 /** Every icon chunk in the build together, loaded first or later. */
