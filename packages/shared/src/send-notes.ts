@@ -94,15 +94,14 @@ const CouncilNoteSchema = z.object({ name: z.string(), outcome: z.enum(COUNCIL_O
 const councilLine = ({ name, outcome }: z.infer<typeof CouncilNoteSchema>) =>
   `- [council] ${COUNCIL_WORDS[outcome](name)}`;
 
-// The delegate call the note asks for: the model the message led the subagent with, or the one
-// model it names that isn't another subagent's.
+// The delegate call the note asks for: the model the message gives the subagent, or else the one
+// model sent beside it when no other subagent has a model.
 const delegateLine = (
   { model, ...delegate }: NonNullable<SendNote['delegate']>,
   models: readonly MentionedModel[],
   pairs: readonly AgentModel[],
 ) => {
-  const free = models.map(modelPath).filter((path) => !pairs.some((pair) => pair.model === path));
-  const only = free.length === 1 ? free[0] : undefined;
+  const only = !pairs.length && models.length === 1 && models[0] ? modelPath(models[0]) : undefined;
   const chosen = model ?? only;
 
   return `- [delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`;

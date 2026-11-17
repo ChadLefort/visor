@@ -37,9 +37,12 @@ const git = async (args: readonly string[]) => {
   return result.stdout;
 };
 
-/** Where a worker's worktree goes: beside the project's other worktrees, named after the run's. */
+/**
+ * Where a worker's worktree goes: beside the project's other worktrees, named after its run. The
+ * end of the run's id differs per run; a stage council's id starts the same every time.
+ */
 export const workerPath = (folder: string, primary: string, run: string, number: number) =>
-  join(folder, `${basename(primary)}-council-${run.slice(0, 6)}-${number}`);
+  join(folder, `${basename(primary)}-council-${run.slice(-6)}-${number}`);
 
 const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--binary'];
 
@@ -224,4 +227,28 @@ export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles
   }
 
   if (patches) await rm(patches, { recursive: true, force: true });
+};
+
+const removed = new Set<string>();
+
+/**
+ * Removes the worktrees of a run that ended without its coordinator cleaning up, as one that
+ * faulted does, once in this process and in the background: it's found while reading.
+ */
+export const removeOnce = (run: RunFiles & { id: string }) => {
+  if (removed.has(run.id)) return;
+
+  removed.add(run.id);
+
+  const files = {
+    ...(run.primary ? { primary: run.primary } : {}),
+    ...(run.patches ? { patches: run.patches } : {}),
+    members: run.members.map(({ worktree }) => (worktree ? { worktree } : {})),
+  };
+
+  void removeRunWorktrees(files).catch((error: unknown) =>
+    logger.warning("A failed council's worktrees could not be removed: {error}", {
+      error: (error as Error).message,
+    }),
+  );
 };

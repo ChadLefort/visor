@@ -5,7 +5,6 @@ import { runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasStages,
-  isChat,
   type LinkedWaiting,
   type Message,
   type RunState,
@@ -34,11 +33,14 @@ type RunReportDependencies = {
   lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
   /** Brings a run's branch from another instance home before it counts as handed back. */
   landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
-  /** The orchestrator and its record of the run as last committed, read without a commit. */
+  /**
+   * The orchestrator and its record of the run as last committed, read without a commit, and
+   * whether a chat started its runs.
+   */
   stored: (
     orchestrator: Conversation,
     key: string,
-  ) => Promise<{ item?: StoredItem; run?: StoredRun }>;
+  ) => Promise<{ item?: StoredItem; run?: StoredRun; chat?: boolean }>;
   /** Finishes a run's move once it settled after being asked to wrap up. */
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   /** Keeps a run here told where it stands as a run. */
@@ -188,10 +190,9 @@ const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
 };
 
 // A run is watched while it can still say something its orchestrator is waiting to hear: staged
-// work on its split lane, or a chat, which stays a chat while its runs go.
-const watching = (item: StoredItem, run: StoredRun) =>
-  item.status !== 'completed' &&
-  (Boolean(item.lane) || isChat(item)) &&
+// work while it's on its split lane, or a chat that started runs, whatever the chat goes on to be.
+const watching = (item: StoredItem, run: StoredRun, chat: boolean) =>
+  (chat || (item.status !== 'completed' && Boolean(item.lane))) &&
   run.state !== 'stopped' &&
   run.state !== 'failed' &&
   run.state !== 'moved';
@@ -203,7 +204,9 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
   const split = await tx.doc(SplitDoc, orchestrator.id);
   const run = split.runs.find((each) => each.key === key);
 
-  if (!run || !watching(item, run)) return { run: undefined };
+  const chat = split.mode === 'chat';
+
+  if (!run || !watching(item, run, chat)) return { run: undefined };
 
   const working = look.state === 'working';
   const fresh = !working && run.reported !== look.mark;
@@ -227,8 +230,10 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
-  // A chat's run stops where its line says, until it carries on.
-  if (look.state === 'handed-back' && run.stopsAfter) run.stoppedAt = run.stopsAfter;
+  // A chat's run here stops where its line says, until it carries on; one on another instance
+  // follows that instance's plan.
+  if (look.state === 'handed-back' && run.stopsAfter && !run.instance)
+    run.stoppedAt = run.stopsAfter;
   else delete run.stoppedAt;
 
   noteRuns(item, split.runs);
@@ -241,7 +246,7 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   return {
     run: fresh ? runCopy(run) : undefined,
-    wake: { waits: look.state === 'waiting', last, ...(isChat(item) ? { chat: true } : {}) },
+    wake: { waits: look.state === 'waiting', last, ...(chat ? { chat } : {}) },
   };
 };
 
@@ -417,7 +422,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         const stored = await dependencies.stored(orchestrator, run);
 
-        if (!stored.item || !stored.run || !watching(stored.item, stored.run))
+        if (!stored.item || !stored.run || !watching(stored.item, stored.run, Boolean(stored.chat)))
           return finish('done');
 
         if (!look) return sleep(now + idlePoll);

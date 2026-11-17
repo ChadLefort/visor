@@ -89,28 +89,24 @@ export const TOOL_CATALOG = {
     icon: 'agent',
     required: true,
     deferred: true,
-    scope: 'development',
   },
   move_run: {
     label: 'Move a run',
     icon: 'agent',
     required: true,
     deferred: true,
-    scope: 'development',
   },
   carry_on_run: {
     label: 'Carry on a run',
     icon: 'agent',
     required: true,
     deferred: true,
-    scope: 'development',
   },
   stop_run: {
     label: 'Stop a run',
     icon: 'agent',
     required: true,
     deferred: true,
-    scope: 'development',
   },
   choose_workflow: {
     label: 'Choose workflow',

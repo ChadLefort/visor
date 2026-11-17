@@ -255,6 +255,7 @@ test('delivers a leading definition as a background delegate instruction with th
   expect(SendEntrySchema.parse(entry?.data).messages[0]?.note?.delegate).toEqual({
     agent: 'Reviewer',
     assignment: 'review the auth changes with @fixture/fixture:high',
+    model: 'fixture/fixture:high',
   });
 
   const send = async (text: string) => {

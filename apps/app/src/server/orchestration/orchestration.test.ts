@@ -953,6 +953,9 @@ test("Combine stacks a chat's runs that handed back in one more run, in the orde
     project: api.project,
   });
 
+  // A retry, as after a lost answer, records and starts nothing more.
+  expect((await app.split.combineRuns(key, { runs: [web.key, api.key] }))?.runs).toHaveLength(3);
+
   const stored = await item(app, combined?.key ?? '');
 
   expect(stored).toMatchObject({ runOf: { key }, stagePlan: [...DEFAULT_THROUGH, 'validate'] });
@@ -1000,4 +1003,89 @@ test("a run's stage that begins again, by Carry on or more work, puts up its cou
   // More work sends it back to its first stage that changes files, which names a council too.
   await app.conversations.message(key, 'Tell API part: Go on.', 'followUp', 'owner-1', []);
   await eventually(() => toldWithCouncil(app, api.key, 'Go on.'));
+}, 60_000);
+
+test('runs a chat started keep reporting after the chat takes on stages', async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+  ]);
+
+  await app.split.startSplit(key);
+
+  // As an @workflow mention would leave it: staged work, with no split lane.
+  const id = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, id)).item;
+
+    if (stored) Object.assign(stored, { kind: 'coding', stage: 'research', status: 'waiting' });
+  }, context);
+
+  expect((await handedBack(app, key))?.runs[0]?.stoppedAt).toBe('implement');
+}, 60_000);
+
+test('a Carry on that stopped partway finishes on a retry, and the message goes in once', async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+  ]);
+
+  const [api] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api) throw new Error('No runs.');
+
+  await handedBack(app, key);
+
+  // As a try that died once it had sent the run on, before telling it anything.
+  const plan = [...DEFAULT_THROUGH, 'validate'];
+  const runId = await app.conversations.conversationId(api.key);
+  const chatId = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, runId)).item;
+    const run = (await tx.doc(SplitDoc, chatId)).runs[0];
+
+    if (stored) Object.assign(stored, { stage: 'validate', status: 'running', stagePlan: plan });
+
+    if (run) run.carrying = { stage: 'validate', next: 'validate' };
+  }, context);
+
+  await app.split.carryOnRun(key, 'API part', 'validate');
+  await eventually(async () => (await app.split.readSplit(key))?.runs[0]?.stoppedAt === 'validate');
+
+  const told = (await app.conversations.snapshot(api.key)).messages.filter((message) =>
+    message.text.includes('carry on through Validate'),
+  );
+
+  expect(told).toHaveLength(1);
+  await expect(app.split.carryOnRun(key, 'API part', 'validate')).rejects.toThrow(
+    'carries on to one of review',
+  );
+}, 60_000);
+
+test('a run that comes to a chat from another instance does the stages runs do, with Orchestrator off', async () => {
+  const { app, key } = await chatWithRuns([{ title: 'API part', brief: 'Change the API.' }]);
+  const id = await app.conversations.conversationId(key);
+  const project = (await app.conversations.snapshot(key)).ticket.repository;
+
+  // As a run moved back here from another instance records it, with no stage of its own to stop after.
+  await app.harness.commit(async (tx) => {
+    const split = await tx.doc(SplitDoc, id);
+
+    split.mode = 'chat';
+    split.runs.push({
+      key: runKey(key, 'api-moved', false),
+      line: 'api-moved',
+      title: 'API part',
+      brief: 'Change the API.',
+      state: 'working',
+      ...(project ? { project } : {}),
+    });
+    split.used.push('api-moved');
+  }, context);
+
+  await app.split.startSplit(key);
+
+  expect(await item(app, runKey(key, 'api-moved', false))).toMatchObject({
+    stagePlan: ['branch', 'reproduce', 'implement', 'validate'],
+  });
 }, 60_000);

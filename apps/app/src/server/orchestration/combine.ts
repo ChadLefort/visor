@@ -1,12 +1,21 @@
+import { createHash } from 'node:crypto';
+
 import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
 import { SplitDoc, type StoredRun } from './documents';
-import { lineIds } from './lines';
 import { findRun } from './runs';
 import { recordLine, type SplitDependencies, startRecorded } from './split';
 import { combineGuidance } from './stages';
+
+// The same picks in the same order make the same line, so a retried Combine records and starts
+// its run once.
+const combineId = (runs: readonly StoredRun[]) =>
+  `combine-${createHash('sha256')
+    .update(runs.map((run) => run.key).join('\n'))
+    .digest('hex')
+    .slice(0, 12)}`;
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
@@ -75,7 +84,7 @@ export const combineRuns = async (
     throw invalid("Only a chat's runs combine this way; staged work combines in its own stage.");
 
   const picked = pickedRuns(split.runs, input.runs);
-  const [id = 'combine'] = lineIds(['Combine'], split.used);
+  const id = combineId(picked);
   const project = picked[0]?.project;
 
   const line: SplitLine = {

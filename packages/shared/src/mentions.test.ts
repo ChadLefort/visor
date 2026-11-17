@@ -203,6 +203,7 @@ test('definition mentions start a fresh subagent only at the beginning, with mod
   expect(intent.delegate).toEqual({
     agent: 'Reviewer',
     assignment: 'review with @anthropic/claude-opus-5-5:high',
+    model: 'anthropic/claude-opus-5-5:high',
   });
   expect(intent.switchTo).toBeUndefined();
   expect(intent.models).toMatchObject([{ modelId: opus.id, thinkingLevel: 'high' }]);
@@ -416,6 +417,18 @@ test('a model right beside a subagent is the one it runs on, before or after it,
   expect(messageIntent('Ask @Reviewer @anthropic/claude-opus-5-5 @Tester', catalog).pairs).toEqual([
     { agent: 'Reviewer', model: 'anthropic/claude-opus-5-5' },
   ]);
+
+  // The leading subagent takes the one model no other subagent took, even at the same path.
+  expect(
+    messageIntent(
+      '@Reviewer check auth with @anthropic/claude-opus-5-5, then ask @Tester @anthropic/claude-opus-5-5',
+      catalog,
+    ).delegate?.model,
+  ).toBe('anthropic/claude-opus-5-5');
+  expect(
+    messageIntent('@Reviewer check auth, then ask @Tester @anthropic/claude-opus-5-5', catalog)
+      .delegate,
+  ).not.toHaveProperty('model');
 
   const apart = messageIntent('Ask @Reviewer with @anthropic/claude-opus-5-5', catalog);
 

@@ -268,12 +268,15 @@ const createCarryOnRunTool = (dependencies: OrchestrationToolDependencies) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'carry_on_run', context);
 
-      const carried = await carryOnRun(
-        dependencies,
-        await callerKey(api, context),
-        args.run,
-        args.stage,
-      );
+      const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
+
+      // Going further can open a pull request, so only the owner's word sends a run on.
+      if (!item?.ownerReplied)
+        throw new Error(
+          "Only the owner carries a run on, and they haven't written since its runs started. Ask them how far it should go.",
+        );
+
+      const carried = await carryOnRun(dependencies, item.key, args.run, args.stage);
 
       return textOutput(
         `"${carried.title}" carries on through ${args.stage}, and reports here as it goes.`,

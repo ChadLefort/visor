@@ -490,7 +490,9 @@ export const admitHere = async (
 
   if (run.chat) return admitChat(dependencies, item, run, model, carry);
 
-  const workflowOf = workflowLookup(await dependencies.readSettings());
+  // With the split lane put in whether Orchestrator is on or not, so a run that came here from
+  // another instance, with no stage of its own to stop after, still gets the stages runs do.
+  const workflowOf = chatRunWorkflows(await dependencies.readSettings());
 
   return admitStaged(dependencies, item, run, model, workflowOf(run.workflow), carry);
 };

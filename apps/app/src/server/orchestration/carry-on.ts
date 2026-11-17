@@ -12,14 +12,17 @@ import type { SplitDependencies } from './split';
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// Only a chat's run on a workflow here that handed back carries on.
-const carryOnRefusal = (run: StoredRun) => {
+// Only a chat's run on a workflow here that handed back carries on, or one whose Carry on to the
+// same stage stopped partway, which a retry finishes.
+const carryOnRefusal = (run: StoredRun, stage: string) => {
   if (run.instance)
     return `"${run.title}" runs on ${run.instance.name}, which carries runs on only from there.`;
 
   if (!run.stopsAfter) return `"${run.title}" has no stage to stop after, so it can't carry on.`;
 
-  return run.state === 'handed-back' ? undefined : `"${run.title}" hasn't handed back.`;
+  return run.state === 'handed-back' || run.carrying?.stage === stage
+    ? undefined
+    : `"${run.title}" hasn't handed back.`;
 };
 
 // The stage after the one it stopped at, refusing a stage that isn't later in its workflow.
@@ -36,8 +39,8 @@ const nextStage = (workflow: WorkflowConfig, run: StoredRun, stopped: string, st
   return later[0]?.id ?? stage;
 };
 
-// The run's own conversation goes on from `next` through `stage`, as its plan now says. Gives the
-// conversation, whose `next` stage begins.
+// The run's own conversation goes on from `next` through `stage`, as its plan now says, unless an
+// earlier try already sent it on. Gives the conversation, whose `next` stage begins.
 const resume = async (
   dependencies: SplitDependencies,
   run: StoredRun,
@@ -48,6 +51,9 @@ const resume = async (
 
   await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
+    const resumed = item.stage === next && item.stagePlan?.join() === plan.join();
+
+    if (resumed && item.status === 'running') return;
 
     if (item.status !== 'completed')
       throw new WorkflowControlError('stale', 'It is working again.');
@@ -86,13 +92,19 @@ export const carryOnRun = async (
   stage: string,
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
-  const refused = carryOnRefusal(run);
+  const refused = carryOnRefusal(run, stage);
 
   if (refused) throw new WorkflowControlError('stale', refused);
 
   const workflow = workflowLookup(await dependencies.readSettings())(run.workflow);
-  const stopped = run.stoppedAt ?? run.stopsAfter ?? '';
-  const next = nextStage(workflow, run, stopped, stage);
+
+  const next =
+    run.carrying?.next ?? nextStage(workflow, run, run.stoppedAt ?? run.stopsAfter ?? '', stage);
+
+  // Noted first, so a retry after any step below goes on from the same stage.
+  await changeRun(dependencies, conversation, run.key, (stored) => {
+    stored.carrying = { stage, next };
+  });
 
   const resumed = await resume(dependencies, run, chatRunPlan(workflow, stage), next);
   // The stage it carries on from puts up the council it names, as any stage that begins does.
@@ -100,7 +112,6 @@ export const carryOnRun = async (
 
   await changeRun(dependencies, conversation, run.key, (stored) => {
     stored.stopsAfter = stage;
-    delete stored.stoppedAt;
   });
   await sendToRun(
     dependencies,
@@ -108,7 +119,11 @@ export const carryOnRun = async (
     conversation,
     run,
     withCouncilLine(carryOnMessage(workflow, stage, next), line),
+    `carry-on:${run.key}:${stage}`,
   );
+  await changeRun(dependencies, conversation, run.key, (stored) => {
+    delete stored.carrying;
+  });
 
   return run;
 };

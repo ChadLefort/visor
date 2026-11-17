@@ -57,6 +57,12 @@ export type Role = CouncilMember['role'];
 /** Reviewers, and every member of a review council, only read, whatever the stage allows. */
 const WRITING_TOOLS = ['edit', 'write'];
 
+/**
+ * No member starts agents or chats: one it started wouldn't be a member, so it would escape what
+ * its council lets it change.
+ */
+const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
+
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
 
 // Its turns, tool calls and output tokens, read once it settles.
@@ -174,11 +180,20 @@ const CHILD_ROLES: Record<Role, ChildSpec['args']['role']> = {
 // worktree, Apply the primary's, and the rest nothing.
 const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
   if (member.worktree)
-    return { cwd: member.worktree, readOnly: false, place: workerPlace(member.worktree) };
+    return {
+      cwd: member.worktree,
+      readOnly: false,
+      place: workerPlace(member.worktree),
+      withheld: STARTING_TOOLS,
+    };
 
   return member.role === 'apply'
-    ? { cwd: run.primary ?? sources.agent?.cwd, readOnly: false }
-    : { cwd: sources.agent?.cwd, readOnly: true, withheld: WRITING_TOOLS };
+    ? { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld: STARTING_TOOLS }
+    : {
+        cwd: sources.agent?.cwd,
+        readOnly: true,
+        withheld: [...WRITING_TOOLS, ...STARTING_TOOLS],
+      };
 };
 
 // What a member starts with: its definition, model, tools and assignment, or why it can't start.

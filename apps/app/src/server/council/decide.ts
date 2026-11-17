@@ -23,6 +23,8 @@ import { applyPatch, removeRunWorktrees } from './worktrees';
 
 const TERMINAL = { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
 
+const FINISHING = { status: 'running', checkpoint: { phase: 'finish' } } as const;
+
 // Changes the run, and with `end`, ends the task in the same commit.
 const commitRun = (
   runtime: Runtime,
@@ -131,7 +133,7 @@ const startApply = async (
   return startRole(dependencies, runtime, { run: runId }, 'apply', { phase: 'finish' }, context);
 };
 
-/** Lands what the run's decision names, then finishes it. */
+/** Lands what the run's decision names, then goes on to `finish`. */
 export const land = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,
@@ -161,7 +163,8 @@ export const land = async (
       );
   }
 
-  return finish(runtime, runId, context);
+  // Landed: the rest runs from `finish`, so a restart never applies the changes a second time.
+  return runtime.commit(async () => FINISHING, context);
 };
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);

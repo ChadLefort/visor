@@ -26,8 +26,9 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// A project's chat open at `?at=`, which `window.changeKind()` turns into staged work, or staged
-// work back into a chat, as the dashboard and conversation streams would.
+// A project's chat with runs to start, open at `?at=`, which `window.changeKind()` turns into staged
+// work, as an @workflow mention does, or staged work back into a chat, as the dashboard and
+// conversation streams would.
 const container = document.getElementById('root');
 
 const PROJECT = '/projects/chambers';
@@ -41,7 +42,7 @@ const chat: Ticket = {
   repository: PROJECT,
 };
 
-const staged: Ticket = { ...chat, kind: 'coding', lane: 'split' };
+const staged: Ticket = { ...chat, kind: 'coding' };
 
 const listing = (item: Ticket): Dashboard =>
   item.kind === 'chat'
@@ -56,7 +57,7 @@ const snapshotOf = (item: Ticket): ConversationSnapshot => ({
     { id: 'plan', role: 'assistant', text: 'Here is a split into two conversations.' },
   ],
   split: {
-    mode: 'orchestrator',
+    mode: 'chat',
     proposal: {
       lines: [
         { id: 'loader', title: 'Split the loader', brief: 'The loader.' },

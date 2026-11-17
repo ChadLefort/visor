@@ -33,10 +33,12 @@ const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]
       workflow?: string;
       stopsAfter?: string;
       stoppedAt?: string;
+      instance?: unknown;
     }): RunStops | undefined => {
       const after = run.stoppedAt ?? run.stopsAfter;
 
-      return after
+      // Another instance follows its own plan, so a run there shows no stop of this one's.
+      return after && !run.instance
         ? { workflow: name(run.workflow), after: stopName(of(run.workflow), after) }
         : undefined;
     },

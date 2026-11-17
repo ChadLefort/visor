@@ -172,7 +172,7 @@ Start a message with a definition, like `@Reviewer review the auth changes`, or 
 
 A model right beside a subagent, before or after it with only spaces between, is the model that subagent runs on. It wins over the definition's front-matter model, and the conversation keeps its own.
 
-- At the start of a message, `@Reviewer @anthropic/claude-opus-5-5:high review the changes` and `@anthropic/claude-opus-5-5:high @Reviewer review the changes` both start Reviewer on that model. With nothing after the pair, the model switches the conversation instead.
+- At the start of a message, `@Reviewer @anthropic/claude-opus-5-5:high review the changes` and `@anthropic/claude-opus-5-5:high @Reviewer review the changes` both start Reviewer on that model. With nothing after the pair, a model that comes first switches the conversation. A subagent that comes first, the order the `@` menu writes, starts no subagent, and the conversation keeps its model.
 - Anywhere else, like "fix it, then ask @Reviewer @anthropic/claude-opus-5-5 to check", Visor tells the agent to pass that model when it delegates to that subagent.
 - It works the same for `@subagent`.
 - A model goes with one subagent, the one just before it when there is one. Words between a model and a subagent part them.

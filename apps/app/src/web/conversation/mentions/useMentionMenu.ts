@@ -17,7 +17,7 @@ import {
 
 import type { ComposerField } from '../composer/ComposerEditor';
 import { agentBefore, type MentionOption, mentionOptions, rankFiles } from './mention-options';
-import { type MentionQuery, mentionQuery, replaceMentionQuery } from './mention-query';
+import { bareMention, type MentionQuery, mentionQuery, replaceMentionQuery } from './mention-query';
 
 export type ComposerMentions = {
   folder?: string;
@@ -277,8 +277,10 @@ export const useMentionMenu = ({
     insert(`@${item.path} `);
   };
 
-  // Esc on a subagent's models keeps its own, as the first choice does, without the `@` left over.
-  const escape = () => (offered.modelsFor ? choose(0) : dismiss());
+  // Esc on a subagent's models keeps its own, as the first choice does, without a bare `@` left
+  // over; on the start of a token already there it only closes.
+  const keepsOwn = !trigger.mention || bareMention(content, trigger.mention);
+  const escape = () => (offered.modelsFor && keepsOwn ? choose(0) : dismiss());
   const navigation = useMentionNavigation(open, items.length, choose, escape);
 
   const onSelectionChange = (start: number, end: number) => {

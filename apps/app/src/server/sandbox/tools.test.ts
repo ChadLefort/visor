@@ -156,16 +156,17 @@ test('a memory review reads files and writes none', async () => {
   expect(await Bun.file(join(root, 'notes.md')).text()).toBe('open note');
 });
 
-test("a council's worker also writes in its own worktree, and nowhere else outside the conversation's", async () => {
+test("a council's worker writes only in its own worktree, not in the conversation's", async () => {
   const { root } = await setup();
   const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
-  // Outside the temporary folder, which is writable anyway, so only the worker's lookup lets it in.
+  // Both outside the temporary folder, which is writable anyway; neither exists, so nothing lands.
+  const primary = '/visor-council-primary';
   const worktree = '/visor-council-worker';
 
   const docs = (member: string) =>
     new Map<unknown, unknown>([
       [ParentDoc, { owner: 'primary' }],
-      [ItemDoc, { item: { kind: 'chat', guarded: true, workspace: root } }],
+      [ItemDoc, { item: { kind: 'chat', guarded: true, workspace: primary } }],
       [AgentsDoc, { agents: { 7: { conversationId: member, council: 'run' } } }],
       [
         CouncilDoc,
@@ -194,13 +195,16 @@ test("a council's worker also writes in its own worktree, and nowhere else outsi
         (error: Error) => error.message,
       );
 
-  const outside = `Edits stay in the worktree, ${root}.`;
+  const ownOnly = `Edits stay in the worktree, ${worktree}.`;
+  const primaryOnly = `Edits stay in the worktree, ${primary}.`;
 
   expect(await write('worker', join(root, 'notes.md'))).toBe('written');
-  expect(await write('worker', join(worktree, 'a.txt'))).not.toBe(outside);
-  expect(await write('worker', '/visor-elsewhere/a.txt')).toBe(outside);
+  expect(await write('worker', join(worktree, 'a.txt'))).not.toBe(ownOnly);
+  expect(await write('worker', join(primary, 'a.txt'))).toBe(ownOnly);
+  expect(await write('worker', '/visor-elsewhere/a.txt')).toBe(ownOnly);
   // Another conversation, like a reviewer, keeps to the conversation's worktree.
-  expect(await write('someone-else', join(worktree, 'a.txt'))).toBe(outside);
+  expect(await write('someone-else', join(worktree, 'a.txt'))).toBe(primaryOnly);
+  expect(await write('someone-else', join(primary, 'a.txt'))).not.toBe(primaryOnly);
 });
 
 test('other failures keep their own text', async () => {

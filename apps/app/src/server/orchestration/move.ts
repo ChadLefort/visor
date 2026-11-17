@@ -512,14 +512,14 @@ const moveOn = async (
   if ('refused' in carried)
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
 
+  // Where a chat's run stops stays on its record, for when it comes back here: another instance
+  // follows its own plan meanwhile.
   const fresh = movedRun(item, run, look, carried.branch);
-  // Another instance follows its own plan, so where a chat's run stops holds only here.
-  const { stopsAfter: _stopsAfter, ...elsewhere } = fresh;
 
   const next =
     move.url === dependencies.self()?.url
       ? fresh
-      : { ...elsewhere, instance: { url: move.url, name: move.name } };
+      : { ...fresh, instance: { url: move.url, name: move.name } };
 
   if (!(await noteMove(dependencies, key, run, { ...carried, next })))
     return { kept: 'The move was called off.' };

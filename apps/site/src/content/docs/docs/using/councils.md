@@ -14,7 +14,7 @@ A council's file sets its lineup, who works and who reviews, on which models, wi
 - The reviewers' answers arrive in the conversation as the council's report.
 - A conversation runs one council at a time.
 
-A council only reads unless its file says it makes changes. Its workers and reviewers run nothing that changes files or Git state, whatever the stage allows. In a [council that makes changes](#councils-that-make-changes), each worker edits a worktree of its own, the reviewers still only read, and you pick what lands on your branch.
+A council only reads unless its file says it makes changes. Its workers and reviewers run nothing that changes files or Git state, whatever the stage allows. In a [council that makes changes](#councils-that-make-changes), each worker edits a worktree of its own, the reviewers still only read, and you pick what lands on your branch. No member can delegate to a subagent or start a chat.
 
 ## Council files
 
@@ -190,11 +190,11 @@ A council whose file says `worktree: true` gives each worker a worktree of its o
 
 ### The workers' worktrees
 
-Before the workers start, Visor makes each one a worktree beside the project's other worktrees, named after the conversation's worktree, like `PROJ-123-auth-council-3f9a2c-1`. Each worktree starts from the conversation's commit, with its uncommitted changes and its untracked files that Git doesn't ignore, and the setup files, like `.env`, that Visor copies into a new worktree. It isn't on a branch, and nothing in it is pushed.
+Before the workers start, Visor makes each one a worktree beside the project's other worktrees. Its name is the conversation's worktree, then `council`, the last 6 characters of the council run's id and the worker's number, like `PROJ-123-auth-council-3f9a2c-1`. Each worktree starts from the conversation's commit, with its uncommitted changes and its untracked files that Git doesn't ignore, and the setup files, like `.env`, that Visor copies into a new worktree. It isn't on a branch, and nothing in it is pushed.
 
 Visor then installs each worktree's dependencies from its lockfile: `bun install --frozen-lockfile` for `bun.lock` or `bun.lockb`, `pnpm install --frozen-lockfile`, `yarn install --frozen-lockfile`, or `npm ci` for `package-lock.json`. A worker whose worktree or install fails, fails on its own with "Its worktree couldn't be made:" and the reason, or "Its dependencies didn't install." The others still start.
 
-Each worker makes its change in its worktree and leaves it uncommitted. Once it finishes, Visor saves what it changed and counts the lines and files. The reviewers read those changes beside each worker's answer.
+Each worker makes its change in its worktree and leaves it uncommitted. A worker's file edits stay in its own worktree and the temporary folder, so it can't change the conversation's worktree. Its commands follow the conversation's rules, like never pushing the default branch. Visor checked the stage when the council started, so a pause or a later read-only stage doesn't stop a worker partway through its change. Once it finishes, Visor saves what it changed and counts the lines and files. The reviewers read those changes beside each worker's answer.
 
 ### Compare and apply
 
@@ -214,10 +214,11 @@ A pick that doesn't land says why above the choices, and you can pick again:
 
 - "Worker 2's changes don't apply cleanly here:" and Git's reason. A worker's changes that don't apply change nothing.
 - "The Apply agent didn't finish:" and the reason.
+- "Applying stopped before it finished. Pick again." when the task carrying out your pick stopped without saying how it went.
 
 ### Cleanup
 
-The workers' worktrees and their saved changes go once your pick lands, when the council fails or is stopped, and when you remove the conversation. The conversation's own worktree stays.
+The workers' worktrees and their saved changes go once your pick lands, when the council fails or is stopped, and when you remove the conversation. When a council's task crashes, Visor removes its workers' worktrees the next time it shows that council. The conversation's own worktree stays.
 
 ## A council on a workflow stage
 

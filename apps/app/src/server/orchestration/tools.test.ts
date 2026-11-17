@@ -87,3 +87,21 @@ test('a run moves only once the owner has written since the split started', asyn
     "Only the owner moves a run, and they haven't written since the split started.",
   );
 });
+
+test('a run carries on only once the owner has written since its runs started', async () => {
+  const api = {
+    conversationId: 'chat',
+    snapshot: async (doc: unknown) =>
+      doc === ItemDoc ? { item: { key: 'chat-1', kind: 'chat' } } : undefined,
+  } as unknown as ToolExecutionApi;
+
+  const tool = createOrchestrationTools({} as MoveDependencies).find(
+    (each) => each.name === 'carry_on_run',
+  );
+
+  if (!tool) throw new Error('No carry_on_run.');
+
+  await expect(
+    tool.execute({ run: 'API part', stage: 'publish' } as never, api, BACKGROUND_CONTEXT),
+  ).rejects.toThrow("Only the owner carries a run on, and they haven't written since");
+});

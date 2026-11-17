@@ -441,6 +441,8 @@ type FoundModel = FoundMention & { mention: Extract<Mention, { kind: 'model' }> 
 const besides = (text: string, first: FoundMention, second: FoundMention) =>
   !text.slice(first.to, second.from).trim();
 
+const isModel = (found?: FoundMention): found is FoundModel => found?.mention.kind === 'model';
+
 const pathOf = ({ mention }: FoundModel) =>
   modelToken(mention.model, mention.thinkingLevel).slice(1);
 
@@ -453,8 +455,7 @@ const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
   const pairs = new Map<FoundMention, FoundModel>();
   const taken = new Set<FoundMention>();
 
-  const free = (found?: FoundMention): found is FoundModel =>
-    found?.mention.kind === 'model' && !taken.has(found);
+  const free = (found?: FoundMention): found is FoundModel => isModel(found) && !taken.has(found);
 
   mentions.forEach((found, index) => {
     const [before, after] = [mentions[index - 1], mentions[index + 1]];
@@ -479,6 +480,17 @@ const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
 
 type Pairs = ReturnType<typeof pairsOf>;
 
+// The one model the message names that no subagent beside it took, when it names just one.
+const looseModel = (mentions: readonly FoundMention[], pairs: Pairs) => {
+  const taken = new Set<FoundMention>(pairs.values());
+
+  const paths = new Set(
+    mentions.flatMap((found) => (isModel(found) && !taken.has(found) ? [pathOf(found)] : [])),
+  );
+
+  return paths.size === 1 ? [...paths][0] : undefined;
+};
+
 /**
  * The new subagent a message leads with and what it's asked, on the model beside it, as
  * `@Reviewer @anthropic/claude-opus-5-5:high check it` or `@anthropic/claude-opus-5-5:high
@@ -500,10 +512,12 @@ const delegationOf = (text: string, mentions: readonly FoundMention[], pairs: Pa
 
   if (!agent || !assignment) return undefined;
 
+  const path = model ? pathOf(model) : looseModel(mentions, pairs);
+
   return {
     ...(agent.mention.kind === 'definition' ? { agent: agent.mention.definition.name } : {}),
     assignment,
-    ...(model ? { model: pathOf(model) } : {}),
+    ...(path ? { model: path } : {}),
   };
 };
 

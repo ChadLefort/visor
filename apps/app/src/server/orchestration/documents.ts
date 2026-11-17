@@ -26,6 +26,8 @@ export type StoredRun = Run & {
   landed?: string;
   /** This try at starting it on another instance, sent with every request about it there. */
   attempt?: string;
+  /** A Carry on under way: the stage it goes on to and the one it goes on from, for a retry. */
+  carrying?: { stage: string; next: string };
   /**
    * Its move to another instance: where to, the line its new run takes, the branch that carries its
    * work, which the instance it moves to may fetch, and the owner's or agent's note for the brief.
@@ -88,6 +90,7 @@ export const runCopy = (run: StoredRun): StoredRun => ({
   ...(run.model ? { model: { ...run.model } } : {}),
   ...(run.instance ? { instance: { ...run.instance } } : {}),
   ...(run.movedTo ? { movedTo: { ...run.movedTo } } : {}),
+  ...(run.carrying ? { carrying: { ...run.carrying } } : {}),
   ...(run.move
     ? { move: { ...run.move, ...(run.move.next ? { next: runCopy(run.move.next) } : {}) } }
     : {}),
@@ -115,6 +118,7 @@ export const publicSplit = (split: {
         landed: _landed,
         move: _move,
         attempt: _attempt,
+        carrying: _carrying,
         ...run
       }) => runCopy(run),
     ),

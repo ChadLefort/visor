@@ -19,6 +19,8 @@ import {
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
+import { removeOnce } from './worktrees';
+
 /**
  * A member as the run keeps it: what the panel shows, and its answer for the reviewers. A worker
  * of a council that makes changes also keeps its worktree, the commit its changes are measured
@@ -172,9 +174,18 @@ const publicCouncil = (council: {
     runs: council.runs,
   });
 
+const APPLY_STOPPED = 'Applying stopped before it finished. Pick again.';
+
+// A pick whose task ended without saying how it went, as one that faulted does, failed.
+const deadPick = async (tx: Tx, run: StoredCouncilRun) =>
+  run.phase === 'decide' &&
+  run.decision?.state === 'running' &&
+  !(await taskAlive(tx, run.coordinator));
+
 /**
  * The councils as the owner sees them now: a run whose coordinator ended without closing it, as
- * one that faulted does, shows as failed rather than working for ever.
+ * one that faulted does, shows as failed rather than working for ever, and its workers'
+ * worktrees go; a pick whose task ended that way shows as failed, for the owner to pick again.
  */
 export const readPublicCouncil = async (tx: Tx, id: ConversationId) => {
   const doc = await tx.doc(CouncilDoc, id);
@@ -183,11 +194,15 @@ export const readPublicCouncil = async (tx: Tx, id: ConversationId) => {
   for (const [index, run] of council.runs.entries()) {
     const stored = doc.runs[index];
 
+    if (stored && run.decision && (await deadPick(tx, stored)))
+      Object.assign(run.decision, { state: 'failed', error: APPLY_STOPPED });
+
     if (!stored || !isWorking(stored) || (await runWorking(tx, stored))) continue;
 
     markStopped(run, Date.now());
     run.phase = 'failed';
     run.error ??= 'The council stopped before it finished.';
+    removeOnce(stored);
   }
 
   return council;

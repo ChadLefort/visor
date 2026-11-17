@@ -289,6 +289,14 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
     'Call delegate with {"agent":"Reviewer","assignment":"check auth, then ask @Explorer @anthropic/claude-sonnet-5","background":true},',
   );
 
+  // The same model, once loose and once paired, still reaches the leading subagent.
+  const both =
+    '@Reviewer check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5';
+
+  expect(withSendNote(both, agentMentionNote(both, definitions, { models }))).toContain(
+    '"assignment":"check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5","background":true,"model":"anthropic/claude-sonnet-5"}',
+  );
+
   // A model beside no subagent is still the leading subagent's.
   const alone = '@Reviewer check auth with @anthropic/claude-sonnet-5';
 

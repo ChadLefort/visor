@@ -73,13 +73,28 @@ export type ShellPreparationApi = Pick<
 export const sandboxedConversation = async (api: ShellPreparationApi, context: Context) =>
   (await readOwnedItem(api, api.conversationId, context)).item?.sandboxed === true;
 
-// A council's worker also writes in its own worktree, as its run registered it.
+// A council's worker writes only in its own worktree, as its run registered it.
 const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, context: Context) => {
-  if (owner === api.conversationId) return [];
+  if (owner === api.conversationId) return undefined;
 
   const rule = await councilMemberRule(api, owner, api.conversationId, context);
 
-  return rule && 'worktree' in rule ? [rule.worktree] : [];
+  return rule && 'worktree' in rule ? rule.worktree : undefined;
+};
+
+// The one folder outside temp that a conversation's edits stay in, when they stay in one: a
+// council worker's own worktree, or the worktree of staged work and guarded chats.
+const editFolder = async (
+  api: ToolExecutionApi,
+  { owner, item }: Awaited<ReturnType<typeof readOwnedItem>>,
+  context: Context,
+) => {
+  if (!item?.workspace) return undefined;
+
+  return (
+    (await workerWorktree(api, owner, context)) ??
+    (keepsToWorktree(item) ? item.workspace : undefined)
+  );
 };
 
 export const conversationEnvironment = async ({
@@ -92,18 +107,15 @@ export const conversationEnvironment = async ({
 
   if (!env) throw new Error('This conversation has no file environment.');
 
-  const { owner, item } = await readOwnedItem(api, api.conversationId, context);
+  const owned = await readOwnedItem(api, api.conversationId, context);
+  const { item } = owned;
+  const folder = await editFolder(api, owned, context);
+  const roots = folder ? [folder, tmpdir(), '/tmp'] : [];
 
-  const roots = item?.workspace
-    ? [item.workspace, ...(await workerWorktree(api, owner, context))]
-    : [];
-
-  const writableRoots = roots.length
-    ? [
-        ...[...roots, tmpdir(), '/tmp'],
-        ...(await Promise.all([...roots, tmpdir(), '/tmp'].map((root) => canonicalPath(root)))),
-      ]
-    : [];
+  const writableRoots = [
+    ...roots,
+    ...(await Promise.all(roots.map((root) => canonicalPath(root)))),
+  ];
 
   return fileEnvironment(env, (path, write) => {
     write ||= writing;
@@ -118,13 +130,8 @@ export const conversationEnvironment = async ({
 
     if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
 
-    if (
-      write &&
-      item?.workspace &&
-      keepsToWorktree(item) &&
-      !writableRoots.some((root) => contains(root, path))
-    )
-      throw new FileAccessDenied(`Edits stay in the worktree, ${item.workspace}.`);
+    if (write && folder && !writableRoots.some((root) => contains(root, path)))
+      throw new FileAccessDenied(`Edits stay in the worktree, ${folder}.`);
   });
 };
 

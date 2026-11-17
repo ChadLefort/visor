@@ -23,3 +23,7 @@ export const replaceMentionQuery = (content: string, mention: MentionQuery, inse
   content: content.slice(0, mention.from) + insert + content.slice(mention.to),
   cursor: mention.from + insert.length,
 });
+
+/** An `@` with nothing typed after it, before a space or the end of the text, not a token's start. */
+export const bareMention = (content: string, { to, query }: MentionQuery) =>
+  !query && !/\S/.test(content[to] ?? '');

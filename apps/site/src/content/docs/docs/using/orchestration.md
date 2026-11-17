@@ -102,7 +102,7 @@ A run that handed back can go further. Choose **Carry on** in its menu in the Ru
 
 The run goes on in the same conversation and worktree, on the same branch, from the stage after its stop through the one you chose, then hands back again. Carrying on to a stage that opens a pull request lets it open its own. A run that stopped after its workflow's last stage has nowhere to go, and the dialog says "It stopped after its workflow's last stage."
 
-You can ask in words instead, like "take the API part through Review". The agent carries the run on with `carry_on_run`.
+You can ask in words instead, like "take the API part through Review". The agent carries the run on with `carry_on_run`. It does that only once you've written since the runs started, so a run's report can't send a run on to a pull request by itself.
 
 Only a run of this chat on this instance carries on, and only once it has handed back. A run that's a plain chat has no stage to stop after, so it can't. Visor refuses a stage that isn't later than the run's stop, naming the ones it can carry on to.
 
@@ -141,7 +141,7 @@ The stages after the lane can go back to Run and Combine. In Default, Review can
 
 ## Work with no repository
 
-A chat with no project starts runs that follow Research only. Each run does that workflow's one read-only stage, Research, for its part. A line can still name a project. A line with neither a project nor a repository in the orchestrator can only follow a workflow that changes no files. Otherwise the card names the line and says it "has no project, so it can only follow a workflow that changes no files."
+A chat with no project starts runs that follow Research only. Each run does that workflow's one read-only stage, Research, for its part. Its agent can message, carry on, stop and move its runs like any other chat's. A line can still name a project. A line with neither a project nor a repository in the orchestrator can only follow a workflow that changes no files. Otherwise the card names the line and says it "has no project, so it can only follow a workflow that changes no files."
 
 A ticket or local task without a repository can split only when every stage of its split lane is read-only.
 

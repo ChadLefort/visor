@@ -140,6 +140,7 @@ const markWorking = (dependencies: SplitDependencies, conversation: Conversation
     delete stored.waitingSince;
     delete stored.reported;
     delete stored.watcher;
+    delete stored.stoppedAt;
   });
 
 // Watched again only once the message is in, so it never reads the run as still settled.
@@ -150,7 +151,12 @@ const watchAgain = (dependencies: SplitDependencies, conversation: Conversation,
     if (watcher) stored.watcher = watcher;
   });
 
-const sendHere = async (dependencies: SplitDependencies, run: StoredRun, message: string) => {
+const sendHere = async (
+  dependencies: SplitDependencies,
+  run: StoredRun,
+  message: string,
+  requestId: string,
+) => {
   const instructions = await reopen(dependencies, run.key);
 
   await dependencies
@@ -159,7 +165,7 @@ const sendHere = async (dependencies: SplitDependencies, run: StoredRun, message
       run.key,
       instructions ? `${message}\n\n${instructions}` : message,
       'followUp',
-      `message-run:${randomUUID()}`,
+      requestId,
     );
 };
 
@@ -210,20 +216,24 @@ export const messageRun = async (
   return run;
 };
 
-/** Sends a run a message wherever it runs, and watches it again from that message on. */
+/**
+ * Sends a run a message wherever it runs, and watches it again from that message on. A message
+ * here that a retry sends again names itself the same by `requestId`, so it goes in once.
+ */
 export const sendToRun = async (
   dependencies: SplitDependencies,
   key: string,
   conversation: Conversation,
   run: StoredRun,
   message: string,
+  requestId = `message-run:${randomUUID()}`,
 ) => {
   if (isRemote(run)) await sendThere(dependencies, key, run, message);
 
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message);
+  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId);
 
   await watchAgain(dependencies, conversation, run);
 };

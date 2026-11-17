@@ -141,7 +141,11 @@ const createWatcher = (
       const split = await harness.snapshot(SplitDoc, orchestrator.id, context);
       const run = split?.runs.find((each) => each.key === key);
 
-      return { ...(item ? { item } : {}), ...(run ? { run } : {}) };
+      return {
+        ...(item ? { item } : {}),
+        ...(run ? { run } : {}),
+        ...(split?.mode === 'chat' ? { chat: true } : {}),
+      };
     },
     waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
     conversationFor: (key) => late.engine().conversationFor(key),

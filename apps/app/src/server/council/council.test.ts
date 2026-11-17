@@ -87,6 +87,13 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
     if (asked.includes('Take your time')) return fauxAssistantMessage(SLOW.repeat(400));
 
+    if (asked.includes('Push the default branch'))
+      return last?.role === 'toolResult'
+        ? fauxAssistantMessage(`Tried: ${textOf(last)}`)
+        : fauxAssistantMessage(fauxToolCall('bash', { command: 'git push origin main' }), {
+            stopReason: 'toolUse',
+          });
+
     if (asked.includes('Write the file')) return writeOnce(last, 'worker.txt', 'Wrote it.');
 
     if (asked.includes('Say where you are'))
@@ -366,8 +373,10 @@ test('a council runs its workers, then its reviewer on their answers, and report
 
     const names = Array.isArray(tools) ? tools : (tools?.remove ?? []);
 
-    if (Array.isArray(tools)) expect(names).not.toContain('edit');
-    else expect(names).toEqual(expect.arrayContaining(['edit', 'write']));
+    // Nor can they start a helper of their own, which wouldn't keep to the council's rules.
+    if (Array.isArray(tools))
+      expect(names.filter((name) => name === 'edit' || name === 'delegate')).toEqual([]);
+    else expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'delegate', 'start_chat']));
   }
 });
 
@@ -539,7 +548,7 @@ const gitIn = (cwd: string, ...args: string[]) =>
 
 // The chat's worktree: a repository with one commit, one level inside a temporary folder so the
 // workers' worktrees land in it too.
-const withWorktree = async (app: Application, key: string) => {
+const withWorktree = async (app: Application, key: string, guarded = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));
   const repo = join(root, 'repo');
 
@@ -554,13 +563,14 @@ const withWorktree = async (app: Application, key: string) => {
   await app.harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, id);
 
-    if (item) Object.assign(item, { workspace: repo, sourceRepo: repo });
+    if (item)
+      Object.assign(item, { workspace: repo, sourceRepo: repo, ...(guarded ? { guarded } : {}) });
   }, context);
 
   return {
     repo,
     worktree: (run: string, number: number) =>
-      join(dirname(repo), 'repo.worktrees', `repo-council-${run.slice(0, 6)}-${number}`),
+      join(dirname(repo), 'repo.worktrees', `repo-council-${run.slice(-6)}-${number}`),
   };
 };
 
@@ -717,7 +727,7 @@ test('stopping a council that waits for a pick removes its worktrees', async () 
   const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
 
   expect(reviewer).toContain('=== Worker 1 (fixture) ===\nAt: ');
-  expect(reviewer).toContain(`repo-council-${id.slice(0, 6)}-1\n`);
+  expect(reviewer).toContain(`repo-council-${id.slice(-6)}-1\n`);
 
   expect(await exists(worktree(id, 1))).toBe(true);
 
@@ -967,4 +977,17 @@ test("approving the stage a council is named on puts its card up, in Manual for 
 
   expect(council?.proposal?.request).toBe('The Review stage of PROJ-1: Change it.');
   expect(council?.runs).toEqual([]);
+});
+
+test("a worker of a council that makes changes keeps the conversation's hard rules", async () => {
+  const { app, key, seen } = await openCouncilApp();
+
+  await withWorktree(app, key, true);
+  await startCoReview(app, key, ['Push the default branch.', 'Write the file.'], 'changes');
+  await runOf(app, key, 'decide');
+
+  const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
+
+  expect(reviewer).toContain('=== Worker 1 (fixture) ===\nTried: ');
+  expect(reviewer).toContain('Never push the default branch.');
 });
