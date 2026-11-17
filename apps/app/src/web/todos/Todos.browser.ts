@@ -28,7 +28,7 @@ for (const [width, isMobile] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
-    test('the top bar names the page, so quick capture starts at the top beside its add button', async ({
+    test('the title row names the page over quick capture, which sits level with its add button', async ({
       page,
       openFixture,
     }) => {
@@ -49,12 +49,12 @@ for (const [width, isMobile] of [
           const box = rect('h1');
 
           return {
-            heading: [document.querySelector('h1')?.textContent, box.width <= 1 && box.height <= 1],
-            top: input.top - todos.top <= 16,
+            heading: document.querySelector('h1')?.textContent,
+            top: box.top - todos.top <= 32 && box.bottom <= input.top,
             level: Math.abs(input.top - add.top) < 1 && Math.abs(input.bottom - add.bottom) < 1,
           };
         }),
-      ).toEqual({ heading: ['To-dos', true], top: true, level: true });
+      ).toEqual({ heading: 'Todos', top: true, level: true });
     });
 
     test('a schedule chip with a long name keeps its next run in view, cutting only the name', async ({
@@ -786,7 +786,7 @@ const backlog: TodosSeed = {
   },
 };
 
-const headings = (page: Page) => page.locator('.todos-list .todo-group h2');
+const headings = (page: Page) => page.locator('.todos-list .todo-group h2 .todo-group-name');
 
 const stateChip = (page: Page, name: string) =>
   page.getByRole('radio', { name: new RegExp(`^${name}`) });
@@ -809,16 +809,29 @@ test('the filter bar works from the keyboard: Tab reaches each control and the l
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /^General/ })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('radio', { name: 'When' })).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
-  await expect(headings(page)).toHaveText(['site', 'visor', 'No project']);
-  await page.keyboard.press('Tab');
   await expect(stateChip(page, 'All')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(stateChip(page, 'Not started')).toBeChecked();
   await expect(page.locator('.todos-hidden')).toHaveText(/^3 open todos hidden by filters\./);
+
+  // The grouping sits in the title row, after quick capture in the tab order.
+  const when = page.getByRole('radio', { name: 'When' });
+
+  await capture(page).focus();
+
+  // Past the add button, which takes focus only once there's a draft.
+  for (
+    let step = 0;
+    step < 2 && !(await when.evaluate((radio) => radio === document.activeElement));
+    step += 1
+  )
+    await page.keyboard.press('Tab');
+
+  await expect(when).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
+  await expect(headings(page)).toHaveText(['site', 'No project']);
 });
 
 test('with Vim on, the filter bar is a pane between quick capture and the list, its controls a row', async ({
@@ -888,7 +901,7 @@ test.describe('the filter bar on a phone', () => {
       await page.evaluate(() => {
         const controls = [
           ...document.querySelectorAll(
-            '.todo-filters :is(.filter-chip, .segment, .search-field, .filter-menu-trigger)',
+            ':is(.todo-filters, .todos-heading) :is(.filter-chip, .segment, .search-field, .filter-menu-trigger)',
           ),
         ];
 

@@ -324,7 +324,9 @@ it('groups open to-dos by when they are due, with overdue ones in Today', async 
   expect(rowTitles('Tue, Jul 14, 2099')).toEqual(['To-do b']);
   expect(rowTitles('Someday')).toEqual(['To-do c', 'To-do d']);
   expect(
-    [...document.querySelectorAll('.todo-group h2')].map((heading) => heading.textContent),
+    [...document.querySelectorAll('.todo-group h2 .todo-group-name')].map(
+      (heading) => heading.textContent,
+    ),
   ).toEqual(['Today', 'Upcoming', 'Someday']);
   expect(page.requests).toEqual([]);
 });
@@ -1058,7 +1060,7 @@ const titles = () =>
   [...document.querySelectorAll('.todos-list .todo-row-title')].map((title) => title.textContent);
 
 const headings = () =>
-  [...document.querySelectorAll('.todos-list .todo-group h2')].map(
+  [...document.querySelectorAll('.todos-list .todo-group h2 .todo-group-name')].map(
     (heading) => heading.textContent,
   );
 
@@ -1389,4 +1391,37 @@ it('a drag in a filtered list keeps the hidden todos in their order', async () =
     'Find a backup schedule',
     'Water the plants',
   ]);
+});
+
+it("draws each project with its own icon and colour, and each group's count beside its name", async () => {
+  await open('?group=project', {
+    ...backlog,
+    dashboard: {
+      projects: [
+        { path: '/repos/visor', name: 'visor', color: 'teal', icon: 'code' },
+        { path: SITE, name: 'site' },
+      ],
+    },
+  });
+
+  await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
+
+  const heading = (name: string) =>
+    [...document.querySelectorAll('.todo-group h2')].find(
+      (element) => element.querySelector('.todo-group-name')?.textContent === name,
+    );
+
+  expect(heading('visor')?.querySelector('.todo-group-count')?.textContent).toBe('2');
+  expect(heading('visor')?.querySelector('.project-icon')).not.toBeNull();
+  expect(heading('No project')?.querySelector('.todo-project-none')).not.toBeNull();
+
+  const chip = (name: string) =>
+    [...document.querySelectorAll<HTMLElement>('.todo-project')].find(
+      (element) => element.textContent === name,
+    );
+
+  expect(chip('visor')?.dataset.colored).toBe('true');
+  expect(chip('visor')?.style.getPropertyValue('--project-color')).toBe('var(--teal)');
+  // A project with no colour of its own stays a plain chip.
+  expect(chip('site')?.dataset.colored).toBeUndefined();
 });
