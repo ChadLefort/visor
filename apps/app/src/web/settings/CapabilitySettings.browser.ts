@@ -440,3 +440,24 @@ test("when the lists can't be read, Skills directory is still there to put right
   await expect(page.getByRole('textbox', { name: 'Skills directory' })).toBeFocused();
   await expect(tab(page, 'Skills')).toHaveAttribute('aria-current', 'page');
 });
+
+test("a tab's search, menu choice and open row are as it left them after another tab", async ({
+  page,
+  openFixture,
+}) => {
+  await openTools(page, openFixture);
+
+  const filter = page.getByRole('searchbox', { name: 'Filter tools' });
+
+  await filter.fill('bash');
+  await expect(row(page, 'read')).toHaveCount(0);
+  await row(page, 'bash').locator('.capability-row-name').click();
+  await expect(detail(page)).toBeVisible();
+
+  await tab(page, 'Skills').click();
+  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
+  await tab(page, 'Tools').click();
+  await expect(filter).toHaveValue('bash');
+  await expect(row(page, 'read')).toHaveCount(0);
+  await expect(detail(page)).toBeVisible();
+});

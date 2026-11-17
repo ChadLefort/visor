@@ -19,6 +19,7 @@ import {
   type CapabilityItem,
   compact,
   countLine,
+  type ListView,
   matches,
   type Scope,
   type Show,
@@ -154,6 +155,9 @@ type CapabilityListProps = {
   groups: CapabilityGroup[];
   onToggle: Toggle;
   disabled: boolean;
+  /** The search, menu choices and open row, which the page keeps across its tabs. */
+  view: ListView;
+  onView: (change: Partial<ListView>) => void;
 };
 
 const pickedOf = (keys: Selection) =>
@@ -161,28 +165,27 @@ const pickedOf = (keys: Selection) =>
 
 // The search, the menu's choices and rows switched under them, which stay until either changes so
 // they don't vanish from under the pointer and focus.
-const useNarrowing = (items: readonly CapabilityItem[]) => {
-  const [filter, setFilter] = useState('');
-  const [show, setShow] = useState<Show>('all');
-  const [scope, setScope] = useState<Scope>();
+const useNarrowing = (
+  items: readonly CapabilityItem[],
+  { filter, show, scope }: ListView,
+  onView: (change: Partial<ListView>) => void,
+) => {
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const query = filter.trim().toLowerCase();
 
-  const reset =
-    <Value,>(set: (value: Value) => void) =>
-    (value: Value) => {
-      set(value);
-      setKept(new Set());
-    };
+  const reset = (change: Partial<ListView>) => {
+    onView(change);
+    setKept(new Set());
+  };
 
   return {
     filter,
     query,
     show,
     scope,
-    setFilter: reset(setFilter),
-    setShow: reset(setShow),
-    setScope: reset(setScope),
+    setFilter: (next: string) => reset({ filter: next }),
+    setShow: (next: Show) => reset({ show: next }),
+    setScope: (next: Scope | undefined) => reset({ scope: next }),
     keep: (name: string) => setKept((names) => new Set(names).add(name)),
     passes: (item: CapabilityItem) =>
       (kept.has(item.name) || shows(item, show, scope)) && matches(item, query),
@@ -285,12 +288,15 @@ export const CapabilityList: FC<CapabilityListProps> = ({
   groups,
   onToggle,
   disabled,
+  view,
+  onView,
 }) => {
   const inline = useIsMobile();
   const items = groups.flatMap((group) => group.items);
-  const narrowing = useNarrowing(items);
+  const narrowing = useNarrowing(items, view, onView);
   const folds = useFolds(groups, narrowing.query !== '');
-  const [picked, setPicked] = useState<string>();
+  const { picked } = view;
+  const setPicked = (name: string | undefined) => onView({ picked: name });
   const [tree, setTree] = useState<HTMLDivElement | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const item = items.find(({ name }) => name === picked);

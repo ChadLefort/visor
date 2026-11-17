@@ -15,9 +15,11 @@ import {
   type CapabilityGroup,
   compact,
   type Fact,
+  type ListViews,
   type Scope,
   SCOPES,
   summary,
+  useListViews,
 } from './capability-list';
 import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
@@ -241,12 +243,14 @@ const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): Ca
 ];
 
 type CapabilitySectionProps = SettingsGroupProps & {
+  /** Each list's search, menu choices and open row, kept across the tabs. */
+  views: ListViews;
   /** None while they load, when the lists and what they add up to are bones. */
   capabilities: Capabilities | undefined;
 };
 
 // Each switch and provider pick here saves the moment it changes.
-const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities, views }) => {
   const changes = useSettingChanges();
 
   return (
@@ -302,6 +306,8 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
       {capabilities ? (
         <CapabilityList
           label="Tools"
+          view={views.of('Tools')}
+          onView={(change) => views.change('Tools', change)}
           noun={['tool', 'tools']}
           disabled={disabled}
           groups={toolGroups(capabilities.tools, value.disabledTools)}
@@ -316,7 +322,13 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
   );
 };
 
-const SkillsSection: FC<CapabilitySectionProps> = ({ value, onChange, disabled, capabilities }) => {
+const SkillsSection: FC<CapabilitySectionProps> = ({
+  value,
+  onChange,
+  disabled,
+  capabilities,
+  views,
+}) => {
   const changes = useSettingChanges();
 
   return (
@@ -335,6 +347,8 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, onChange, disabled, 
       {capabilities && (
         <CapabilityList
           label="Skills"
+          view={views.of('Skills')}
+          onView={(change) => views.change('Skills', change)}
           noun={['skill', 'skills']}
           disabled={disabled}
           groups={skillGroups(capabilities.skills, value.disabledSkills)}
@@ -347,7 +361,12 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, onChange, disabled, 
   );
 };
 
-const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const McpServersSection: FC<CapabilitySectionProps> = ({
+  value,
+  disabled,
+  capabilities,
+  views,
+}) => {
   const changes = useSettingChanges();
 
   return (
@@ -365,6 +384,8 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
       {capabilities && (
         <CapabilityList
           label="MCP servers"
+          view={views.of('MCP servers')}
+          onView={(change) => views.change('MCP servers', change)}
           noun={['server', 'servers']}
           disabled={disabled}
           groups={serverGroups(capabilities.mcpServers, value.disabledMcpServers)}
@@ -401,7 +422,8 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
   });
 
   const { data } = capabilities;
-  const group = { value, onChange, disabled, capabilities: data };
+  const views = useListViews();
+  const group = { value, onChange, disabled, capabilities: data, views };
 
   useRememberCounts(
     data && {
