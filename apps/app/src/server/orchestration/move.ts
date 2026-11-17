@@ -9,9 +9,9 @@ import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documen
 import { noteRuns, runCopy, runKey, SplitDoc, type StoredRun } from './documents';
 import { lineIds } from './lines';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
-import { askRemote, isRemote, lookRemote, placedOn, startRemote } from './remote-runs';
+import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
 import { moveLine, type MoveOutcome, type RunLook } from './run-report';
-import { findRun, sendToRun, stopHere } from './runs';
+import { dropMove, findRun, sendToRun, stopHere } from './runs';
 import {
   admitHere,
   modelOf,
@@ -213,6 +213,7 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
   };
 };
 
+// The move ends with the run where it is, reading `reason`, and any new run it started stopped.
 const keep = async (
   dependencies: MoveDependencies,
   key: string,
@@ -221,16 +222,9 @@ const keep = async (
 ): Promise<MoveOutcome> => {
   const { conversation } = await orchestrator(dependencies, key);
 
-  await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
-      (each) => each.key === run.key,
-    );
-
-    if (!stored) return;
-
-    delete stored.move;
+  await dropMove(dependencies, conversation, key, run.key, (stored) => {
     stored.note = reason;
-  }, dependencies.context);
+  });
 
   return { kept: reason };
 };
@@ -266,44 +260,6 @@ const carriedBranch = async (
   return 'landed' in landed ? { branch: landed.landed } : { refused: landed.refused };
 };
 
-type Started = { next: StoredRun; ready: boolean } | { refused: string };
-
-// Starts the new run where it goes. One here is under way at once; one on another instance may
-// still be getting ready there, cloning or bringing the branch, when it answers.
-const startMoved = async (
-  dependencies: MoveDependencies,
-  conversation: Awaited<ReturnType<typeof orchestrator>>['conversation'],
-  item: StoredItem,
-  run: StoredRun & { move: NonNullable<StoredRun['move']> },
-  next: StoredRun,
-): Promise<Started> => {
-  const { move } = run;
-
-  if (move.url === dependencies.self()?.url) {
-    await admitHere(dependencies, conversation, item, next, move.branch);
-
-    return { next, ready: true };
-  }
-
-  const remote = { ...next, instance: { url: move.url, name: move.name } };
-  const model = await modelOf(dependencies, conversation, run);
-
-  const answer = await startRemote(
-    dependencies.peers,
-    item,
-    remote,
-    model,
-    move.branch ? { branch: move.branch, from: run.key } : undefined,
-  );
-
-  if (answer.kind !== 'answered') return { refused: answer.reason };
-
-  return {
-    next: { ...remote, instance: placedOn(remote.instance, answer) },
-    ready: !answer.look?.mark.startsWith(PENDING_MARK),
-  };
-};
-
 // Stops the old run where it runs: as moved once the new one took over, or as stopped when it
 // couldn't, so it reads as stopped there too until the owner writes to it.
 const stopOld = async (
@@ -322,7 +278,7 @@ const stopOld = async (
 };
 
 // The new run is under way: the old one reads as moved and steps aside, and the new one takes its
-// place, watched like any other.
+// place, watched like any other. A move called off meanwhile already stopped the new run.
 const completeMove = async (
   dependencies: MoveDependencies,
   key: string,
@@ -337,7 +293,7 @@ const completeMove = async (
     const split = await tx.doc(SplitDoc, conversation.id);
     const stored = split.runs.find((each) => each.key === run.key);
 
-    if (!stored?.move) return;
+    if (!stored?.move || stored.move.done) return;
 
     recorded = true;
     stored.state = 'moved';
@@ -354,23 +310,11 @@ const completeMove = async (
     noteRuns(current, split.runs);
   }, dependencies.context);
 
-  if (!recorded) return callOff(dependencies, key, next);
+  if (!recorded) return { kept: 'The move was called off.' };
 
   await stopOld(dependencies, key, run, 'moved');
 
   return 'moved';
-};
-
-// The owner stopped the run while its new one got going: that one stops too, wherever it is, so
-// nothing runs that no one watches.
-const callOff = async (
-  dependencies: MoveDependencies,
-  key: string,
-  next: StoredRun,
-): Promise<MoveOutcome> => {
-  await stopOld(dependencies, key, next, 'stopped');
-
-  return { kept: 'The move was called off.' };
 };
 
 // The new run never got going: the old one, which wrapped up, reads as stopped with why and where
@@ -390,35 +334,16 @@ const abandonMove = async (
   return { kept, stopped: true };
 };
 
-// How the new run on the other instance stands while it gets ready: under way, still getting
-// ready, or failed or called off there.
-const checkNext = async (
+// Notes the branch the move carries and the run taking its place, before that one is asked to
+// start, so the instance it goes to can fetch the branch however soon it asks. False when the
+// move was called off meanwhile.
+const noteMove = async (
   dependencies: MoveDependencies,
   key: string,
   run: StoredRun,
-  next: StoredRun,
-): Promise<MoveOutcome> => {
-  const { item } = await orchestrator(dependencies, key);
-  const look = await lookRemote(dependencies.peers, watchInput(item, next));
-
-  if (!look || look.mark.startsWith(PENDING_MARK)) return 'waiting';
-
-  if (look.state === 'failed')
-    return abandonMove(dependencies, key, run, look.note ?? 'it failed.');
-
-  if (look.state === 'stopped') return abandonMove(dependencies, key, run, 'it was called off.');
-
-  return completeMove(dependencies, key, run, next);
-};
-
-// Notes the branch the move carries, and the new run while it gets ready on the other instance.
-// False when the move was called off meanwhile, as by the owner stopping the run.
-const noteMove = async (
-  dependencies: MoveDependencies,
-  conversation: Awaited<ReturnType<typeof orchestrator>>['conversation'],
-  run: StoredRun,
-  change: { branch?: string; next?: StoredRun },
+  change: { branch?: string; next: StoredRun },
 ) => {
+  const { conversation } = await orchestrator(dependencies, key);
   let noted = false;
 
   await conversation.commit(async (tx) => {
@@ -426,16 +351,55 @@ const noteMove = async (
       (each) => each.key === run.key,
     );
 
-    if (!stored?.move) return;
+    if (!stored?.move || stored.move.done) return;
 
     noted = true;
 
     if (change.branch) stored.move.branch = change.branch;
 
-    if (change.next) stored.move.next = runCopy(change.next);
+    stored.move.next = runCopy(change.next);
   }, dependencies.context);
 
   return noted;
+};
+
+// Asks the new run to start where it goes, and says how it stands: under way, still getting ready
+// or not answering, which the next look asks again, or refused. A start is the same request each
+// time, so asking again never starts a second run.
+const startNext = async (
+  dependencies: MoveDependencies,
+  key: string,
+  run: StoredRun & { move: NonNullable<StoredRun['move']> },
+  next: StoredRun,
+): Promise<MoveOutcome> => {
+  const { conversation, item } = await orchestrator(dependencies, key);
+  const { move } = run;
+
+  if (!isRemote(next)) {
+    await admitHere(dependencies, conversation, item, next, move.branch);
+
+    return completeMove(dependencies, key, run, next);
+  }
+
+  const answer = await startRemote(
+    dependencies.peers,
+    item,
+    next,
+    await modelOf(dependencies, conversation, run),
+    move.branch ? { branch: move.branch, from: run.key } : undefined,
+  );
+
+  if (answer.kind === 'refused') return abandonMove(dependencies, key, run, answer.reason);
+
+  if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK)) return 'waiting';
+
+  if (answer.look?.state === 'failed' || answer.look?.state === 'stopped')
+    return abandonMove(dependencies, key, run, answer.look.note ?? 'it was called off.');
+
+  return completeMove(dependencies, key, run, {
+    ...next,
+    instance: placedOn(next.instance, answer),
+  });
 };
 
 /**
@@ -450,7 +414,8 @@ export const finishMove = (
   run: StoredRun,
   look: RunLook,
 ): Promise<MoveOutcome> =>
-  // Whatever goes wrong clears the move, so nothing is left waiting on a move nothing finishes.
+  // Whatever goes wrong ends the move and stops any new run it started, so nothing is left
+  // waiting on a move nothing finishes, or running with no one watching it.
   moveOn(dependencies, input, run, look).catch((error: unknown) =>
     keep(dependencies, input.orchestrator, run, `It wasn't moved: ${reasonOf(error)}`),
   );
@@ -462,10 +427,14 @@ const moveOn = async (
   look: RunLook,
 ): Promise<MoveOutcome> => {
   const key = input.orchestrator;
+  const { move } = run;
 
-  if (run.move?.next) return checkNext(dependencies, key, run, run.move.next);
+  if (!move) return { kept: 'The move was called off.' };
 
-  const { conversation, item } = await orchestrator(dependencies, key);
+  // Noted already: ask again until it is under way, refused or called off.
+  if (move.next) return startNext(dependencies, key, { ...run, move }, move.next);
+
+  const { item } = await orchestrator(dependencies, key);
 
   if (await dirty(dependencies, run, look))
     return keep(
@@ -480,26 +449,20 @@ const moveOn = async (
   if ('refused' in carried)
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
 
-  if (!run.move) return { kept: 'The move was called off.' };
+  const fresh = movedRun(item, run, look, carried.branch);
+
+  const next =
+    move.url === dependencies.self()?.url
+      ? fresh
+      : { ...fresh, instance: { url: move.url, name: move.name } };
+
+  if (!(await noteMove(dependencies, key, run, { ...carried, next })))
+    return { kept: 'The move was called off.' };
 
   const moving = {
     ...run,
-    move: { ...run.move, ...(carried.branch ? { branch: carried.branch } : {}) },
+    move: { ...move, ...(carried.branch ? { branch: carried.branch } : {}) },
   };
 
-  const started = await startMoved(
-    dependencies,
-    conversation,
-    item,
-    moving,
-    movedRun(item, run, look, carried.branch),
-  ).catch((error: unknown) => ({ refused: reasonOf(error) }));
-
-  if ('refused' in started) return abandonMove(dependencies, key, moving, started.refused);
-
-  if (started.ready) return completeMove(dependencies, key, run, started.next);
-
-  const noted = await noteMove(dependencies, conversation, run, { ...carried, next: started.next });
-
-  return noted ? 'waiting' : callOff(dependencies, key, started.next);
+  return startNext(dependencies, key, moving, next);
 };

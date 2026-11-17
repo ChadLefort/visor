@@ -1,10 +1,29 @@
 import { mkdtemp, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
+import { RequestError } from '@visor/shared/responses';
 
 import type { Peer } from './peer-starts';
 import { landBundle } from './run-bundle';
+
+const FALLBACK = 'something went wrong on this instance.';
+
+/**
+ * What may go back to another instance about an error here: only Visor's own words, and only when
+ * they name no folder here, like a project, the clone folder or the owner's home. Anything else
+ * becomes `fallback`.
+ */
+export const plainReason = (
+  error: unknown,
+  folders: readonly (string | undefined)[] = [],
+  fallback = FALLBACK,
+) =>
+  error instanceof RequestError &&
+  ![...folders, homedir()].some((folder) => folder && error.message.includes(folder))
+    ? error.message
+    : fallback;
 
 /** Saves a run's branch from another instance to `dest`; false when it had nothing to send. */
 export type FetchBundle = (
@@ -59,7 +78,8 @@ export const carryBranch = async (
 
     return `${carry.branch} couldn't arrive whole.`;
   } catch (error) {
-    return `${carry.branch} didn't arrive: ${error instanceof Error ? error.message : 'it failed.'}`;
+    // Link errors name the other instance, never a folder here; anything else stays here.
+    return `${carry.branch} didn't arrive: ${plainReason(error)}`;
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

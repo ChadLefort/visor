@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github';
@@ -64,7 +64,8 @@ const sweepStale = async (root: string) => {
   for (const name of names.filter((each) => each.startsWith(BUNDLE_PREFIX))) {
     const folder = join(root, name);
 
-    const old = await stat(folder).then(
+    // The entry itself, so a link to someone else's folder reads as the link, never its target.
+    const old = await lstat(folder).then(
       (found) => (uid === undefined || found.uid === uid) && Date.now() - found.mtimeMs > STALE_MS,
       () => false,
     );

@@ -9,7 +9,7 @@ import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documen
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions } from '@/server/workflow/transitions';
 
-import { noteRuns, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
 import { type SplitDependencies, watchInput } from './split';
 
@@ -207,6 +207,35 @@ export const sendToRun = async (
   await watchAgain(dependencies, conversation, run);
 };
 
+/**
+ * The one way a move under way ends without the new run taking over: the move goes, along with
+ * whatever else `change` does to the run, and the new run it started, if any, stops wherever it
+ * is, so nothing runs that no one watches. Read inside the commit, so a new run noted meanwhile is
+ * never missed.
+ */
+export const dropMove = async (
+  dependencies: SplitDependencies,
+  conversation: Conversation,
+  key: string,
+  run: string,
+  change: (stored: StoredRun) => void,
+) => {
+  let next: StoredRun | undefined;
+
+  await changeRun(dependencies, conversation, run, (stored) => {
+    const held = stored.move && !stored.move.done ? stored.move.next : undefined;
+
+    // A plain copy: the stored one can't be read once the commit is done.
+    next = held && runCopy(held);
+
+    if (stored.move && !stored.move.done) delete stored.move;
+
+    change(stored);
+  });
+
+  if (next) await stopWhereItRuns(dependencies, key, next);
+};
+
 /** Stops a run here so it reads as stopped, until the owner writes to it there. */
 export const stopHere = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'context'>,
@@ -264,17 +293,12 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
   if (!run) throw notARun(name, runs);
 
   const unanswered = await stopWhereItRuns(dependencies, key, run);
-  const next = run.move && !run.move.done ? run.move.next : undefined;
 
   // A move under way is called off with it, the run getting ready elsewhere included.
-  if (next && isRemote(next)) await askRemote(dependencies.peers, key, next, { action: 'stop' });
-
-  await changeRun(dependencies, conversation, run.key, (stored) => {
+  await dropMove(dependencies, conversation, key, run.key, (stored) => {
     stored.state = 'stopped';
     delete stored.waiting;
     delete stored.waitingSince;
-
-    if (stored.move && !stored.move.done) delete stored.move;
 
     if (unanswered) stored.note = unanswered;
   });

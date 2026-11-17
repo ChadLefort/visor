@@ -107,7 +107,7 @@ const cloneInto = async ({ identity, cloneFolder, rules, clone, addProject }: Cl
     await clone(address, folder);
 
     if ((await repositoryIdentity(folder)) !== identity)
-      throw refuse(`The clone in ${folder} isn't ${identity}.`);
+      throw refuse(`The clone isn't ${identity}.`);
 
     await addProject(folder);
 

@@ -140,6 +140,10 @@ export const landRemote = async (
 
   if (!item || !run || !repository) return look;
 
+  // A run moving brings its branch here once, as the move goes on; landing it on every look meanwhile
+  // would land it again under a new name each time.
+  if (run.move && !run.move.done) return look;
+
   if (run.landed === look.head)
     return { ...look, branch: run.branch ?? look.branch, landed: look.head };
 

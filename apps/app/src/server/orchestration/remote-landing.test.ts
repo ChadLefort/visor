@@ -55,13 +55,18 @@ const repositories = async () => {
 const ITEM = { key: 'PROJ-1', kind: 'coding' } as StoredItem;
 const RUN = { key: 'run-1', line: 'api', title: 'API part', state: 'working' };
 
-const landing = (home: string, temp: string, fetchBundle: LandingDependencies['fetchBundle']) =>
+const landing = (
+  home: string,
+  temp: string,
+  fetchBundle: LandingDependencies['fetchBundle'],
+  run: object = RUN,
+) =>
   ({
     temp,
     harness: () =>
       ({
         snapshot: async (doc: unknown) =>
-          doc === ItemDoc ? { item: { ...ITEM, sourceRepo: home } } : { runs: [RUN] },
+          doc === ItemDoc ? { item: { ...ITEM, sourceRepo: home } } : { runs: [run] },
       }) as unknown as Harness,
     conversationFor: async () => ({ id: 'orchestrator' }) as unknown as Conversation,
     context: BACKGROUND_CONTEXT,
@@ -115,4 +120,28 @@ test('a branch too large to take fails the hand-back; one slow to come keeps try
     state: 'working',
     note: expect.stringContaining('Visor keeps trying'),
   });
+});
+
+test("a run that is moving isn't landed on each look: the move brings its branch once", async () => {
+  const { home, head, temp } = await repositories();
+
+  const moving = {
+    ...RUN,
+    move: { url: 'https://tower', name: 'Tower', line: 'api-moved', token: 'x' },
+  };
+
+  let fetched = 0;
+
+  const fetchBundle = async () => {
+    fetched += 1;
+
+    return false;
+  };
+
+  const pass = () => landRemote(landing(home, temp, fetchBundle, moving), INPUT, look(head));
+
+  expect(await pass()).toEqual(look(head));
+  expect(await pass()).toEqual(look(head));
+  expect(fetched).toBe(0);
+  expect(git(home, 'branch', '--list', 'PROJ-1-*')).toBe('');
 });

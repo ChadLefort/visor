@@ -627,49 +627,162 @@ test('a run stopped while its new instance clones never brings its branch there'
   // the new run yet: either way it is called off.
   await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
   await tower.split.stopRun('PROJ-1', 'API part');
+
+  // Tower would refuse the branch now anyway; Mac, told the run stopped, doesn't even ask.
+  const serve = peers.get(TOWER);
+  let asked = 0;
+
+  if (!serve) throw new Error('Tower is not open.');
+
+  peers.set(TOWER, (request) => {
+    if (request.url.endsWith(LINK_RUN_BUNDLE_PATH)) asked += 1;
+
+    return serve(request);
+  });
   await cloned();
 
+  expect(asked).toBe(0);
   expect(() =>
     git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
 }, 60_000);
 
+// The action a run request to an instance asks for, read without using up the request.
+const actionOf = async (request: Request) => {
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => undefined);
+
+  return body && typeof body === 'object' && 'action' in body ? body.action : undefined;
+};
+
 test('a message naming a move by its line neither finishes nor holds up a real one', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const run = await waitingRun(tower);
+  const key = run.instance?.key ?? '';
+
+  // The owner writes a line like a move's to the run on Mac. It answers with a question, so it
+  // keeps waiting, and its looks carry that line.
+  runGate.askOnMove = true;
+  await mac.conversations.message(key, 'Note.\nMove: api-part-moved', 'followUp', 'owner-4', []);
+  await settle(mac, key);
+
+  // Mac holds the message asking the run to wrap up, while Tower's watcher keeps looking.
+  const serve = peers.get(MAC);
+  const wrapUp = gate();
+  let holding = false;
+  let looks = 0;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, async (request) => {
+    const action = await actionOf(request);
+
+    if (action === 'message') {
+      holding = true;
+      await wrapUp.held;
+    }
+
+    if (action === 'look' && holding) looks += 1;
+
+    return serve(request);
+  });
+
+  const moving = tower.split.moveRun('PROJ-1', 'API part', TOWER);
+
+  // Two looks after the move began, with the forged line in each: neither finishes it.
+  await eventually(() => looks >= 2);
+  expect(await runsOf(tower)).toEqual([expect.objectContaining({ key: run.key })]);
+
+  wrapUp.open();
+  await moving;
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+}, 60_000);
+
+test('a carry that asks for the branch before Tower hears the start answered still gets it', async () => {
   const { tower: home, mac: there } = await checkouts();
 
   await openMac(there);
 
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
+  const head = await commitOnBranch(tower, run.key, home, 'PROJ-1-api');
+  const towerServe = peers.get(TOWER);
+  const macServe = peers.get(MAC);
+  const carried = gate();
 
-  // The run answers each move line with a question, so it keeps waiting, never handing back.
-  runGate.askOnMove = true;
-  await tower.conversations.message(
-    run.key,
-    'Note.\nMove: api-part-moved',
-    'followUp',
-    'owner-4',
-    [],
-  );
-  await settle(tower, run.key);
+  if (!towerServe || !macServe) throw new Error('Tower and Mac are not open.');
 
-  const turns = gate();
+  peers.set(TOWER, (request) => {
+    if (request.url.endsWith(LINK_RUN_BUNDLE_PATH)) carried.open();
 
-  runGate.held = turns.held;
+    return towerServe(request);
+  });
+
+  // Mac's answer to the start reaches Tower only once Mac has asked Tower for the branch.
+  peers.set(MAC, async (request) => {
+    const start = (await actionOf(request)) === 'start';
+    const response = await macServe(request);
+
+    if (start) await carried.held;
+
+    return response;
+  });
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
-
-  // With the wrap-up held behind the gate, the run has heard only the forged line.
-  await eventually(async () =>
-    (await tower.conversations.snapshot(run.key)).messages.some(
-      (message) => message.role === 'user' && /^Move: [0-9a-f-]{36}$/m.test(message.text),
-    ),
-  );
-  expect((await runsOf(tower))[0]?.state).not.toBe('moved');
-
-  delete runGate.held;
-  turns.open();
   await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+  expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
+}, 60_000);
+
+test('a start Mac does not answer is asked again rather than given up', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, HERE);
+
+  await waitingRun(tower);
+
+  const serve = peers.get(MAC);
+  let turnedAway = false;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // Mac is busy the first time it's asked to start the new run, as a timed out start would be.
+  peers.set(MAC, async (request) => {
+    if ((await actionOf(request)) === 'start' && !turnedAway) {
+      turnedAway = true;
+
+      return Response.json({ error: 'Busy.' }, { status: 503 });
+    }
+
+    return serve(request);
+  });
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+  expect(turnedAway).toBe(true);
+  expect(await runsOf(tower)).toHaveLength(2);
+}, 60_000);
+
+test('removing the conversation releases a new run still getting ready on Mac', async () => {
+  const { folder, tower: home } = await checkouts();
+  const { cloned } = await cloningMac(folder, home);
+  const tower = await openTower(home, HERE);
+  const run = await waitingRun(tower);
+
+  await commitOnBranch(tower, run.key, home, 'PROJ-1-moving');
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
+  await tower.chats.remove('PROJ-1');
+  await cloned();
+
+  // Released before its clone finished: its branch never comes and it never starts.
+  expect(() =>
+    git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
+  ).toThrow();
 }, 60_000);
 
 test("a clone that fails on Mac says so plainly, without Mac's own paths", async () => {

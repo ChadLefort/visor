@@ -42,7 +42,7 @@ import type { Engine } from '@/server/workflow/engine';
 
 import { runKey } from './documents';
 import { movingBundle } from './move-bundle';
-import type { FetchBundle } from './peer-carry';
+import { type FetchBundle, plainReason } from './peer-carry';
 import {
   type CloneDependencies,
   createPeerStarts,
@@ -228,7 +228,7 @@ const startNow = (
     : startStaged(dependencies, caller, request, project)
   ).catch((error: unknown) => {
     if (error instanceof RequestError && error.code === 'invalid-request')
-      return refused(error.message);
+      return refused(plainReason(error, [project]));
 
     throw error;
   });

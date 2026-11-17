@@ -171,6 +171,10 @@ export const peersOf = (link: () => LinkService): Peers => ({
  */
 export const releaseRemote = async (peers: Peers, origin: string, runs: readonly StoredRun[]) => {
   await Promise.all(
-    runs.filter(isRemote).map((run) => askRemote(peers, origin, run, { action: 'release' })),
+    runs
+      // A new run a move started, still getting ready, is released with the rest.
+      .flatMap((run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]))
+      .filter(isRemote)
+      .map((run) => askRemote(peers, origin, run, { action: 'release' })),
   );
 };
