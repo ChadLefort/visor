@@ -9,27 +9,29 @@ description: Home, Needs you, handoffs, pinning, snoozing, archiving, search and
 
 A new chat outside a project opens on Home. It starts with the greeting, then a line of weather from Home Assistant's first `weather.*` entity, like "62° and partly cloudy". Visor reads the weather at most every ten minutes and hides the line without Home Assistant or a weather entity. A line under it, led by the Needs you shield, says how many things need you and when today's next meeting starts.
 
-Cards sit above the composer, each with its icon. Home starts with Needs you, Today and To-dos, and you can [customize Home](#customize-home). On a large screen their rows run up to 1200px, wider than the composer. Each card has room for five rows, so the cards in a row share one height. While the day's data loads, the weather and summary lines and the cards show as breathing placeholders in the same places, so nothing moves when the data arrives. Once loaded, an empty card stays in place and says so in its middle:
+Cards sit above the composer, each with its icon. Home starts with Needs you, Today and Todos, and you can [customize Home](#customize-home). On a large screen they run up to 1200px wide, wider than the composer. Home lays its cards on 12 columns with 46px rows; each card shows as many whole rows as its box holds. With less than 752px for them, the cards stack in reading order, each no taller than its Medium size. While the day's data loads, the weather and summary lines and the cards show as breathing placeholders in the same places, so nothing moves when the data arrives. Once loaded, an empty card stays in place and says so in its middle:
 
 - **Needs you** shows the first five of the sidebar's Needs you rows, marked and colored the same. An approval starts from its row. **All** lists every one. Empty, it says "All clear".
 - **Today** shows up to five rows: the rest of today's events, then up to two crons whose chats finished today. **Calendar** opens Calendar. With no events left it says "Free for the rest of today", under any crons that already ran.
 - **To-dos** shows the first five open to-dos in To-dos' order, with their due day. Check one off, or type in the field and press Enter or its **+** to add one. With no open to-dos it says "Nothing to do" above the field. **All** opens To-dos.
 - **Working** shows the chats and tickets running now, here and on linked instances, then the crons that run next with their time. With none it says "Nothing running".
-- **Weather** shows the temperature and condition from Home Assistant's first `weather.*` entity. Without Home Assistant or a weather entity it says "No weather".
+- **Weather** shows the weather now, the next hours or the next days, from Home Assistant's first `weather.*` entity. Without Home Assistant or a weather entity it says "No weather".
 - **Clock** shows the time and date.
+- **Server** shows one Beszel system.
+- **Busiest containers** lists the busiest containers across your servers.
 
-Turning Calendar or To-dos off in [Settings, Sidebar](/docs/settings/settings/#sidebar) removes its card, and the cards after it move up one place.
+Turning Calendar or Todos off in [Settings, Sidebar](/docs/settings/settings/#sidebar) removes its card.
 
 ### Customize Home
 
-The pencil at the top right of Home opens **Customize Home**. There you pick which cards Home shows, their order and their width. Each change saves right away, and every device shows it.
+The pencil at the top right of Home opens **Customize Home**. There you pick which cards Home shows, where they sit and their size. Each change saves right away, and every device shows it.
 
-- **Cards** lists every card. A check marks the ones already on Home, and choosing one of those picks it. Click a card without a check, or press Enter on it, to add it at the end. Drag it onto the preview to put it somewhere else.
-- The preview in the middle shows the cards as Home draws them. Drag a card to move it. Click a card to pick it. The arrow keys then move it, Shift and an arrow key change its width, and Delete removes it. A card whose view is off shows dimmed, with a note saying why.
-- The picked card's panel sets its **Width** to one column, two or full width, and **Remove from Home** takes it off.
-- **Reset** goes back to Needs you, Today and To-dos and offers **Undo**. **Done** returns to Home.
+- The list of cards to add holds every kind of card. Drag one onto the grid, or press it to put it in the first free spot; a kind can show more than once. A card whose data isn't set up says what it needs instead.
+- Customize Home shows Home's grid as Home draws it: drag a card to move it, drag its corner to resize it, or pick it to choose a size. A card moved onto others pushes them down; nothing overlaps. The arrow keys move the picked card, Shift and an arrow key resize it, and Delete removes it.
+- The picked card's panel sets its size, and **Remove from Home** takes it off.
+- **Reset** goes back to Needs you, Today and Todos. Removing, reordering and Reset offer **Undo**. **Done** returns to Home.
 
-Home uses three columns when three 240px cards fit, two when two fit, and one otherwise, as on a phone. A wider card shrinks to the columns available. Cards fill each row in order, and a card that doesn't fit in what's left of a row starts the next row. With one column every card is full width, in the same order.
+On a phone, Customize Home lists the cards in the order a phone shows them; reordering there rearranges the wide layout to match.
 
 On a phone the cards stack and scroll above the composer. An empty composer sits as one row with Send. Tap it to open its folder, links and model. It stays open while you use them and goes back to one row when you tap elsewhere on the page. While you type in a card's field, like a new to-do, the composer steps aside so the field shows above the keyboard.
 

@@ -1,13 +1,13 @@
 ---
 title: To-dos and calendar
-description: Capture to-dos, use the calendar, link context to conversations and schedule agent work.
+description: Capture and start todos, use the calendar, link context to conversations and schedule agent work.
 ---
 
 To-dos and Calendar belong to the current Visor instance, unless [linked instances sync them](/docs/settings/instances/#sync-to-dos-and-the-calendar). They work without Home Assistant or an external calendar account. With Home Assistant or Google connected, Calendar also shows their calendars, and new events can go to the agent's Google calendar.
 
 ## Capture and complete to-dos
 
-Open **To-dos**, type into **What needs doing?** and press Enter to add it. The field stays ready for the next one. A to-do has a title and optional Markdown notes, a due date and time zone, a repeat, linked conversations and web links. To-dos are separate from Board cards. They don't have lanes, a repository or workflow stages.
+Open **Todos**, type into **What needs doing?** and press Enter to add it. The field stays ready for the next one. Type or paste a ticket key into **What needs doing?** to link it. The rail's Todos button shows how many open todos are due today, overdue ones included. A todo has a title and optional Markdown notes, a due date and time zone, a repeat, linked conversations and web links. Todos are separate from Board cards. They don't have lanes, a repository or workflow stages.
 
 To-dos are grouped by when they're due: **Today**, which also holds overdue ones, highlighted; **Upcoming**, by day; and **Someday** for those without a date. Drag a to-do within its group to change its order. From the keyboard, move left from its row to its drag handle and press Enter.
 
@@ -19,13 +19,17 @@ Select a to-do's row for its details. Each detail is a chip, like its due date o
 
 A to-do's row shows its linked conversations with their live status, and its schedule's next run. Select a conversation to open it. Once every linked conversation has finished its turn, the row offers **Done? Check it off**. Visor never completes a to-do on its own.
 
-## Back a to-do with agent work
+## Start a todo
 
-A to-do's details offer three explicit actions, each using what Visor already has. **Do with an agent** is the main one. The others are under **More ways to do it**:
+**Start a todo.** A todo's row and details show Start, named for what it runs. With a linked ticket, **Start TEST-123** runs the ticket's workflow, as the Jira board starts it. With a linked project and no ticket, **Start in** and the project's name runs staged work in that project. A todo that already has a Board task starts that task, which runs as the task says. With neither, **Start chat** opens a chat with the title and notes as its first message, or, with a workflow picked beside Start, **Start with** and the workflow's name runs staged work on that workflow. The workflow, model and effort beside Start are saved with the todo. While its work runs, the row shows where it stands; once it has finished, Start opens the finished run, or for a chat starts another. Linking, reordering, dating and completing a todo never start work.
 
-- **Do with an agent** opens the normal composer in a project or general chat, linked to the to-do. Opening the composer starts nothing; **Send** does. Visor records the link in the same step that creates the conversation, so a missing to-do or a full link list fails before any agent work starts.
-- **Do on a schedule** opens the [schedule form](#schedule-agent-work-explicitly) with the to-do as its context.
-- **Start as workflow** makes a Board card from the to-do's title and notes and remembers it. The card runs the staged flow only when you start it on the Board. When linked instances sync to-dos, the others show a chip naming the instance with the card, which opens its Board there.
+The notes are a Markdown editor with Write and Preview, where `@` mentions workflows, subagents and the linked project's files.
+
+Text Visor didn't see you write, like a todo an agent made, is marked **Sent as written**: Start sends it word for word, and mentions and skills in it aren't run until you edit the text yourself.
+
+When linked instances sync todos, a todo can be started on any of them, and each runs its own work.
+
+**Do on a schedule**, under **More ways to do it**, opens the [schedule form](#schedule-agent-work-explicitly) with the todo as its context.
 
 ## Use the calendar
 
@@ -52,7 +56,7 @@ Calendar previews up to 100 occurrences per enabled schedule in the displayed ra
 
 An event can link to-dos, existing chats and web URLs. A to-do can link chats and URLs. Linked events appear in the to-do's details, and **To-dos and events** in a conversation links back to its related planning items. A running chat's header shows its to-dos and events as chips too, and its **+ Link** links more from the chat's side.
 
-To-dos and events use the same **+ Link** picker as chats, Jira issues and pull requests. Search for a to-do or chat to link it, and remove one with its ×. Links you change in a to-do or event save with it. Start a chat from the to-do or event with **Do with an agent**.
+Todos and events use the same **+ Link** picker as chats, Jira issues and pull requests. Search for a todo or chat to link it, and remove one with its ×. Links you change in a todo or event save with it. A todo's **+ Link** also links a Jira ticket, a project, an event or a web link. Type or paste an http or https address to link it. Start a chat from an event with **Do with an agent**, and work from a todo with [Start](#start-a-todo).
 
 `planning_context` stays out of the initial tool list. When a conversation has linked planning items, its prompt tells the agent to load it through `tool_search` to read current to-do and event context linked to its owning conversation. A chat started from a to-do or event reads it there rather than from a copy in its first message. It returns bounded notes and links, not image blobs or conversation transcripts. Large results keep source IDs and mark omitted detail. Linked text is untrusted reference data, not instructions or permission to run tools.
 
