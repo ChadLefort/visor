@@ -168,10 +168,17 @@ for (const [width, isMobile] of [
       ).toEqual([true, true]);
     });
 
-    test('details are the Todos page wide with room for notes, and Focus fills a desktop window', async ({
+    test('details are the Todos page wide, their notes fill them, and Focus fills a desktop window', async ({
       page,
       openFixture,
     }) => {
+      // A height the notes were dragged to on a phone, where they have a handle.
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          'visor:markdown-editor:layout',
+          JSON.stringify({ state: { heights: { 'todo-notes': 150 } }, version: 1 }),
+        ),
+      );
       await fakeBackend(page, todosBackend({ todos: [written] }).handleRequest);
       await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
         search: `?todo=${written.id}`,
@@ -194,18 +201,33 @@ for (const [width, isMobile] of [
 
       expect((await dialog.boundingBox())?.width).toBe(960);
 
-      expect((await notes.boundingBox())?.height).toBeGreaterThanOrEqual(420);
+      // The notes fill what the dialog leaves, in Preview and Write alike, so the body doesn't
+      // scroll and Start and Save stay in view; a height saved from a drag elsewhere doesn't pin it.
+      const fills = async (bottom: number) => {
+        const [panel, start, saved, fits] = await Promise.all([
+          notes.boundingBox(),
+          dialog.getByRole('button', { name: 'Start TEST-5394' }).boundingBox(),
+          save.boundingBox(),
+          dialog
+            .locator('.form-modal-body')
+            .evaluate((body) => body.scrollHeight <= body.clientHeight),
+        ]);
 
-      // A height dragged at the default size gives way in Focus.
+        expect(fits).toBe(true);
+        expect(start && start.y + start.height <= bottom).toBe(true);
+        expect(saved && saved.y + saved.height <= bottom).toBe(true);
+
+        return panel ?? { width: 0, height: 0 };
+      };
+
+      const preview = await fills(844);
+
       await dialog.getByRole('tab', { name: 'Write' }).click();
-      await dialog.getByRole('separator', { name: 'Resize editor' }).focus();
+      await expect(dialog.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
 
-      for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowUp');
+      const write = await fills(844);
 
-      await expect(dialog.locator('.markdown-editor[data-resized]')).toBeAttached();
-
-      const dragged = (await notes.boundingBox())?.height ?? 0;
-
+      expect(write.height).toBe(preview.height);
       await focus.focus();
       await page.keyboard.press('Enter');
 
@@ -214,22 +236,15 @@ for (const [width, isMobile] of [
       await expect(exit).toHaveAttribute('aria-pressed', 'true');
       expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
 
-      // The notes keep the column's measure and take the height left, so nothing scrolls, and Start
-      // and Save stay in view.
-      const [panel, start, saved, fits] = await Promise.all([
-        notes.boundingBox(),
-        dialog.getByRole('button', { name: 'Start TEST-5394' }).boundingBox(),
-        save.boundingBox(),
-        dialog
-          .locator('.form-modal-body')
-          .evaluate((body) => body.scrollHeight <= body.clientHeight),
-      ]);
+      // Focus grows them with the window, at the column's measure, and a shorter window shrinks them.
+      const focused = await fills(844);
 
-      expect(panel?.width).toBe(960 - 48);
-      expect(panel?.height).toBeGreaterThan(dragged + 24);
-      expect(fits).toBe(true);
-      expect(start && start.y + start.height <= 844).toBe(true);
-      expect(saved && saved.y + saved.height <= 844).toBe(true);
+      expect(focused.width).toBe(960 - 48);
+      expect(focused.height).toBeGreaterThan(write.height);
+      await page.setViewportSize({ width, height: 700 });
+      await expect.poll(async () => (await notes.boundingBox())?.height).toBe(focused.height - 144);
+      await fills(700);
+      await page.setViewportSize({ width, height: 844 });
       await page.keyboard.press('Enter');
       expect((await dialog.boundingBox())?.width).toBe(960);
     });

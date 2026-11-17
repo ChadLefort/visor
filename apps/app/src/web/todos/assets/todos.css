@@ -669,17 +669,49 @@
   display: block;
   margin: var(--space-2) auto var(--space-3);
 }
-/* The todo dialog: as wide as the Todos page, with room for notes. Focus fills the window, as an
-   expanded diff does, with the header, fields and actions on one centred column of the same width,
-   so lines stay readable and the notes take the height left. */
+/* The todo dialog: as wide as the Todos page and as tall as an expanded diff's window, or the
+   window less its margin. The notes take what the rest leaves, growing and shrinking with the dialog
+   down to about four lines, after which the body scrolls; long notes scroll inside. Focus fills the
+   window, as an expanded diff does, with the header, fields and actions on one centred column of
+   the same width, so lines stay readable. A phone's dialog is the whole screen, as before. */
 .item-modal.todo-modal {
   --todo-column: 960px;
   --form-modal-width: var(--todo-column);
 }
-.todo-modal .todo-notes .markdown-editor:not([data-resized]) .markdown-editor-panel {
-  min-height: min(440px, 50dvh);
-}
 @media (min-width: 761px) {
+  .item-modal.todo-modal {
+    --todo-notes-least: 11rem;
+    height: min(940px, calc(100dvh - 2 * var(--space-6)));
+  }
+  .item-modal.todo-modal .todo-notes,
+  .item-modal.todo-modal .todo-notes .markdown-editor {
+    display: flex;
+    flex: 1 1 0px;
+    flex-direction: column;
+    min-height: auto;
+  }
+  /* The room decides the height here, so there's no handle, and a height dragged elsewhere, as on a
+     phone, doesn't pin it. */
+  .item-modal.todo-modal .todo-notes .markdown-editor-panel,
+  .item-modal.todo-modal .todo-notes .markdown-editor[data-resized] .markdown-editor-panel {
+    flex: 1 1 0px;
+    height: auto;
+    min-height: var(--todo-notes-least);
+  }
+  .item-modal.todo-modal .todo-notes .markdown-editor-field .cm-editor,
+  .item-modal.todo-modal .todo-notes .markdown-editor-stand-in,
+  .item-modal.todo-modal
+    .todo-notes
+    .markdown-editor[data-resized]
+    .markdown-editor-field
+    .cm-editor {
+    flex: 1 1 0px;
+    min-height: 0;
+    max-height: none;
+  }
+  .item-modal.todo-modal .markdown-editor-resize {
+    display: none;
+  }
   .form-modal-overlay:has(> .todo-modal-focus) {
     padding: 0;
   }
@@ -697,26 +729,6 @@
   }
   .item-modal.todo-modal-focus .form-modal-header {
     padding-inline: var(--todo-gutter) calc(var(--todo-gutter) - var(--space-2));
-  }
-  .item-modal.todo-modal-focus .todo-notes {
-    display: flex;
-    flex: 1 1 0;
-    flex-direction: column;
-  }
-  /* The height left is the notes' own, down to the editor's usual least. */
-  .item-modal.todo-modal-focus
-    .todo-notes
-    .markdown-editor:not([data-resized])
-    .markdown-editor-panel {
-    min-height: 320px;
-  }
-  /* A height dragged at the default size gives way to the window's; there's nothing to drag. */
-  .item-modal.todo-modal-focus .markdown-editor[data-resized] .markdown-editor-panel {
-    flex: 1;
-    height: auto;
-  }
-  .item-modal.todo-modal-focus .markdown-editor-resize {
-    display: none;
   }
 }
 /* A phone's dialog is already the whole screen. */
