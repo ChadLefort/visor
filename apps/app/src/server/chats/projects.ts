@@ -15,7 +15,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { within } from '@/server/files/paths';
+import { contains as within } from '@/server/files/paths';
 import {
   checkOwnerFolder,
   checkOwnerTarget,

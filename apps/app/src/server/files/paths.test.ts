@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { within } from './paths';
+import { contains } from './paths';
 
 test.each([
   ['/work', '/work', true],
@@ -10,6 +10,6 @@ test.each([
   ['/work', '/workshop', false],
   ['/work', '/', false],
   ['/work', '/work/../etc', false],
-])('within(%s, %s) is %p', (folder, target, inside) => {
-  expect(within(folder, target)).toBe(inside);
+])('contains(%s, %s) is %p', (folder, target, inside) => {
+  expect(contains(folder, target)).toBe(inside);
 });
