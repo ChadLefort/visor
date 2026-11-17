@@ -19,6 +19,7 @@ import {
 } from '@visor/shared/workflow-config';
 import * as z from 'zod/mini';
 
+import { same } from './draft';
 import { withHiddenLane } from './stage-lanes';
 
 /** A stage as the Settings form edits it, with its commands as lines of text. */
@@ -110,8 +111,6 @@ const DraftSchema = z.object({ workflow: WorkflowConfigSchema, workflows: Workfl
 
 export const parseWorkflowDraft = (draft: WorkflowDraft) =>
   DraftSchema.safeParse(draftValue(draft));
-
-const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
 // The Jira keys' workflows, without the keys whose workflow is removed: untouched when none is,
 // and unset once none are left.

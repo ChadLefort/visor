@@ -7,6 +7,7 @@ import {
 import { draftForm, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 
+import { same } from './draft';
 import { usePageHold } from './draft-context';
 import type { SectionProps } from './sections';
 import { useSaveSettings } from './useSettings';
@@ -63,7 +64,7 @@ export const useWorkflowForm = ({ snapshot, value }: SectionProps) => {
   const changed = useSelector(form.store, (state) => edited({ state }));
 
   // Saving writes every setting, so it waits while the page has other unsaved changes.
-  const pageDraft = JSON.stringify(value) !== JSON.stringify(snapshot.settings);
+  const pageDraft = !same(value, snapshot.settings);
 
   // A filled workflow shows as a saved one does, with or without the split lane.
   const shown = (stages: WorkflowStage[]) =>

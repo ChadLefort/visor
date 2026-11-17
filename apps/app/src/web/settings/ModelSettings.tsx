@@ -24,8 +24,9 @@ import { ModelUnavailable } from '@/web/runs/model/ModelUnavailable';
 import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
-import { optionalText, type SettingsGroupProps } from './draft';
+import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
+import { optionalText } from './prepare-settings';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
 type DefaultModelProps = SettingsGroupProps & {

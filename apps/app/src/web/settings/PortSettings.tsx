@@ -3,7 +3,8 @@ import { SETTINGS } from '@visor/shared/settings';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
 
-import { changePortRange, portCount, portRangeProblem, type SettingsGroupProps } from './draft';
+import type { SettingsGroupProps } from './draft';
+import { changePortRange, portCount, portRangeProblem } from './port-range';
 import { RangeField } from './RangeField';
 
 export const PortSettings: FC<SettingsGroupProps> = (group) => (
