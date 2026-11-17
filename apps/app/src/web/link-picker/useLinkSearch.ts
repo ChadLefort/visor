@@ -3,20 +3,28 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type GithubPull, PULL_REQUEST_URL } from '@visor/shared/github';
 import { JIRA_KEY, type JiraIssue } from '@visor/shared/jira-panel';
+import { WebUrlsSchema } from '@visor/shared/links';
 import { type PlanningEvent, planningEvent, type PlanningTodo } from '@visor/shared/planning';
+import * as z from 'zod/mini';
 
 import { calendarEventsOptions } from '@/web/calendar/hooks';
+import { useDashboardPart } from '@/web/data/dashboard';
 import { pullsOptions, searchPullsOptions } from '@/web/github/queries';
 import { searchOptions } from '@/web/jira/queries';
 import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
 
-/** What the link picker links: a Jira ticket, a pull request, a to-do, an event or a chat. */
+/**
+ * What the link picker links: a Jira ticket, a pull request, a to-do, an event, a chat, one of this
+ * instance's projects by its folder, or a web link.
+ */
 export type LinkChoice =
   | { kind: 'ticket'; key: string; summary?: string }
   | { kind: 'pull'; url: string; number: number }
   | { kind: 'todo'; item: PlanningTodo }
   | { kind: 'event'; item: PlanningEvent }
-  | { kind: 'chat'; key: string; summary: string };
+  | { kind: 'chat'; key: string; summary: string }
+  | { kind: 'project'; path: string; name: string }
+  | { kind: 'url'; url: string };
 
 export type LinkKind = LinkChoice['kind'];
 
@@ -82,14 +90,17 @@ const useEvents = (enabled: boolean) => {
   return { events: enabled ? nearestEvents(listed) : [], searching: enabled && events.isPending };
 };
 
-/** Tickets and pull requests, when the picker offers them: the board and your PRs, or a search's. */
-const useWorkSearch = (query: string, enabled: boolean) => {
+/**
+ * Tickets and pull requests, when the picker offers them: the board and your PRs, or a search's.
+ * Without `pulls` it asks GitHub nothing.
+ */
+const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   const [term] = useDebouncedValue(query.trim(), { wait: SEARCH_WAIT });
   const searched = enabled && term.length >= SEARCH_MIN ? term : '';
   const board = useQuery({ ...useBoardIssuesOptions(), enabled: enabled && !searched });
-  const mine = useQuery({ ...pullsOptions, enabled: enabled && !searched });
+  const mine = useQuery({ ...pullsOptions, enabled: enabled && withPulls && !searched });
   const issues = useQuery({ ...searchOptions(searched), placeholderData: keepPreviousData });
-  const found = useQuery(searchPullsOptions(searched));
+  const found = useQuery(searchPullsOptions(withPulls ? searched : ''));
   const tickets: TicketResult[] = (searched ? issues.data : board.data)?.slice(0, SUGGESTED) ?? [];
 
   const pulls: PullResult[] =
@@ -102,20 +113,45 @@ const useWorkSearch = (query: string, enabled: boolean) => {
 
   return {
     tickets: [...typedTicket(typed, tickets), ...tickets],
-    pulls: [...typedPull(typed, pulls), ...pulls],
+    pulls: withPulls ? [...typedPull(typed, pulls), ...pulls] : [],
     searching: working,
   };
 };
 
-/** What the link picker searches beyond its place's own lists: tickets, pull requests and events. */
-export const useLinkSearch = (query: string, offer: { work: boolean; events: boolean }) => {
-  const work = useWorkSearch(query, offer.work);
+/** This instance's projects, from the dashboard, when the picker offers them. */
+const useProjects = (enabled: boolean) =>
+  useDashboardPart((dashboard) => dashboard.projects, enabled).data ?? [];
+
+// What's typed, when it's a link a to-do or event could keep, as their own lists check one.
+const typedUrl = (query: string) => {
+  const url = query.trim();
+
+  return z.safeParse(WebUrlsSchema, [url]).success ? [url] : [];
+};
+
+type SearchOffer = {
+  work: boolean;
+  pulls: boolean;
+  events: boolean;
+  projects: boolean;
+  web: boolean;
+};
+
+/**
+ * What the link picker searches beyond its place's own lists: tickets, pull requests, events and
+ * projects, and a web link when what's typed is one.
+ */
+export const useLinkSearch = (query: string, offer: SearchOffer) => {
+  const work = useWorkSearch(query, offer.work, offer.pulls);
   const events = useEvents(offer.events);
+  const projects = useProjects(offer.projects);
 
   return {
     tickets: offer.work ? work.tickets : [],
     pulls: offer.work ? work.pulls : [],
     events: events.events,
+    projects: offer.projects ? projects : [],
+    urls: offer.web ? typedUrl(query) : [],
     searching: (offer.work && work.searching) || events.searching,
   };
 };

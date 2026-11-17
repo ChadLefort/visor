@@ -145,7 +145,7 @@ const assertSearchIsolation = async (sidebar: Sidebar) => {
     expect(one('.sidebar-route-content').textContent).toContain('No matching tickets'),
   );
   expect(attention()).toMatchObject({ rows: expectedRows, headings: 1, hidden: false });
-  await sidebar.navigate('Board', '/board');
+  await sidebar.navigate('Development', '/development');
   expect(one<HTMLInputElement>('input[type=search]').value).toBe('no matching fixture');
   expect(one('.conversation-filter-trigger').getAttribute('aria-label')).toBe(
     'Filter conversations: Done',
@@ -174,7 +174,7 @@ const assertItemNavigation = async (sidebar: Sidebar) => {
     expect(current().map((item) => one('.ticket-summary', item).textContent)).toEqual([summary]);
   }
 
-  await sidebar.navigate('Board', '/board');
+  await sidebar.navigate('Calendar', '/calendar');
   expect(current()).toHaveLength(0);
   expect(
     one(`${NEEDS_YOU} [aria-label="Remote approval on Linked fixture"]`).hasAttribute(

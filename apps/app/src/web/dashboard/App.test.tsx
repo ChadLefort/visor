@@ -10,6 +10,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -44,7 +45,7 @@ const snapshot: ConversationSnapshot = {
   usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, models: [] },
 };
 
-const renderApp = async (path: string, ticket?: Ticket) => {
+const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sidebar']) => {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -54,7 +55,11 @@ const renderApp = async (path: string, ticket?: Ticket) => {
     requiresAuth: true,
     owner: { id: 'owner-1', username: 'owner', name: 'Owner' },
   });
-  client.setQueryData(DASHBOARD_KEY, { ...dashboard, tickets: ticket ? [ticket] : [] });
+  client.setQueryData(DASHBOARD_KEY, {
+    ...dashboard,
+    tickets: ticket ? [ticket] : [],
+    ...(sidebar ? { sidebar } : {}),
+  });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
 
   if (ticket) client.setQueryData(snapshotKey(ticket.key), { ...snapshot, ticket });
@@ -182,11 +187,19 @@ it('orders conversation tools before details and focus, with More last in normal
   }
 });
 
-it('keeps Board navigation in the sidebar', async () => {
+it('leaves the retired Board off the rail, while its page still opens with the rail beside it', async () => {
   for (const path of ['/development', '/board']) {
     const html = await renderApp(path);
 
     expect(html).toContain('aria-label="Workspace views"');
-    expect(html).toContain('>Board</span>');
+    expect(html).toContain('>Development</span>');
+    expect(html).not.toContain('>Board</span>');
   }
+});
+
+it('opens the retired Board at its address for an owner who turned it off before it retired', async () => {
+  const html = await renderApp('/board', undefined, { off: ['board'] });
+
+  expect(html).toContain('Moving a card never starts work.');
+  expect(html).not.toContain('Turned off in Settings, Sidebar');
 });
