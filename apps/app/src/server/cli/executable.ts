@@ -5,6 +5,12 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { runningBundle } from '@/server/runtime/app-bundle';
 
 /**
+ * The visor the owner names with `VISOR_CLI_PATH`, as given. `cliExecutable` checks it before
+ * running it; the sandbox protects it as named, even while it can't run.
+ */
+export const namedCli = (env: NodeJS.ProcessEnv = process.env) => env.VISOR_CLI_PATH || undefined;
+
+/**
  * What's wrong with the owner's own visor, from `VISOR_CLI_PATH`. Anything but an absolute path to
  * an executable file is an error rather than a reason to run another visor; `~` is a relative path
  * here, since no shell expands it.
@@ -34,7 +40,7 @@ const ownCliProblem = (named: string) => {
 export const cliExecutable = (
   from = import.meta.dir,
   bundled = runningBundle().tools,
-  named = process.env.VISOR_CLI_PATH,
+  named = namedCli(),
 ) => {
   if (named) {
     const problem = ownCliProblem(named);
@@ -93,7 +99,7 @@ const UNBUILT = {
 export const cliInUse = async (
   from = import.meta.dir,
   bundled = runningBundle().tools,
-  named = process.env.VISOR_CLI_PATH,
+  named = namedCli(),
 ): Promise<CliInUse> => {
   if (named) {
     const problem = ownCliProblem(named);

@@ -4,6 +4,7 @@ import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { isLoopbackHost } from '@visor/shared/network';
 
 import { DESKTOP_ENDPOINT } from '@/server/browser/desktop';
+import { namedCli } from '@/server/cli/executable';
 import { profilePaths } from '@/server/database/profile-paths';
 import type { Config } from '@/server/runtime/config';
 import { homeDirectory } from '@/server/runtime/home';
@@ -22,7 +23,7 @@ export const profileRules = (
   config: Pick<Config, 'database'>,
   env: NodeJS.ProcessEnv = process.env,
 ) => [
-  ...visorCliRules(env.VISOR_CLI_PATH),
+  ...visorCliRules(namedCli(env)),
   ...sandboxRules({
     profile: profilePaths(config.database).root,
     home: homeDirectory(),

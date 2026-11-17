@@ -25,3 +25,6 @@ export const absoluteFolders = (path = process.env.PATH ?? '') =>
 /** The owner's PATH and then the install folders, for `Bun.which` and the commands it finds. */
 export const searchPath = (path?: string) =>
   [...new Set([...absoluteFolders(path), ...installFolders()])].join(delimiter);
+
+/** Where a command is on the search path, if anywhere. */
+export const which = (name: string) => Bun.which(name, { PATH: searchPath() }) ?? undefined;
