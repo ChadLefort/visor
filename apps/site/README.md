@@ -1,6 +1,6 @@
 # Visor site
 
-Visor's marketing page and its user docs, one [Astro](https://astro.build) project. The page: the Sentinel, the software factory, Needs you, linked machines, the app's features in screenshots, themes, the tour and the download. The [docs](#the-docs), published at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/), are [Starlight](https://starlight.astro.build).
+Visor's marketing page and its user docs, one [Astro](https://astro.build) project. The page: the Sentinel, the software factory, Needs you, linked machines, splitting work across machines with a council's review, the app's features in screenshots, themes, the tour and the download. The [docs](#the-docs), published at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/), are [Starlight](https://starlight.astro.build).
 
 ```sh
 bun run site:dev        # http://localhost:3180 with the docs at /docs, one dev server with live reload
@@ -16,7 +16,7 @@ The page is static HTML. The nav, tour, install and footer are Astro components 
 
 It builds on the design system: `@visor/ui` for the One Dark tokens, fonts, buttons and `SentinelMark`, `@visor/brand` for the tagline and the two video thumbnails, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` keeps its `.ts`, `.tsx` and `.astro` files off the app, the editor and the CLIs.
 
-Each scene's animation is a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `sentinel-look.ts`) that a clock drives only while the scene is in the middle of the screen, so one thing moves at a time and the timelines are tested without a browser. With reduced motion, each scene holds a finished moment.
+Each scene's animation is a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `split-timeline.ts`, `sentinel-look.ts`) that a clock drives only while the scene is in the middle of the screen, so one thing moves at a time and the timelines are tested without a browser. With reduced motion, each scene holds a finished moment.
 
 `src/media` holds web encodes of frames from the tour's recordings; Astro hashes them. The two videos' thumbnails are brand assets, imported from `@visor/brand`. The download buttons link the latest release's files: the build looks them up with `GITHUB_TOKEN`, which the deploy workflow provides, and without it links the release page instead, so tests and offline builds make no network calls. In the browser, the hero's button picks the visitor's system: the DMG on a Mac, the `.deb` on Linux unless the browser names Fedora or Arch. Install steps live in the [docs](#the-docs), and the site links to them so they never drift.
 
