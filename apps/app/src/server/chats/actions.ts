@@ -156,16 +156,14 @@ const firstMessage = async (
   const settings = await options.settings();
   const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
 
-  const definitions = options.literal
-    ? []
-    : mentionAgentDefinitions(
-        await loadAgentCatalog(
-          { workspace: input.folder },
-          { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
-        ),
-      );
+  const definitions = mentionAgentDefinitions(
+    await loadAgentCatalog(
+      { workspace: input.folder },
+      { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
+    ),
+  );
 
-  const text = options.literal ? content : expandSkillCommand(content, settings.skillsRoot);
+  const text = expandSkillCommand(content, settings.skillsRoot);
 
   return {
     text: await withFolderFileContext(options.readFile, input.folder, text, input.fileMentions),
@@ -180,10 +178,28 @@ const firstMessage = async (
           ...(asides.length ? { asides } : {}),
         },
         {
-          instances: options.literal ? [] : (options.mentionInstances?.() ?? []),
+          instances: options.mentionInstances?.() ?? [],
           files: input.fileMentions?.map(({ path }) => path),
         },
       ),
+  };
+};
+
+// Text the owner didn't write, word for word: nothing in it is read as a skill, a subagent, a
+// workflow, a model, a file or another instance. Only what Visor adds itself goes beside it.
+const literalMessage = (
+  content: string,
+  input: Pick<StartingChat, 'context' | 'asides' | 'links'>,
+) => {
+  const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
+
+  return {
+    text: content,
+    note: (handOffs: HandOff[] = []) => ({
+      handOffs,
+      ...(input.context ? { context: input.context } : {}),
+      ...(asides.length ? { asides } : {}),
+    }),
   };
 };
 
@@ -224,7 +240,9 @@ export const createChatStarter =
 
     const place = await placeOf(options, input);
 
-    const withFiles = await firstMessage(options, content, { ...input, folder: place.sourceRepo });
+    const withFiles = options.literal
+      ? literalMessage(content, input)
+      : await firstMessage(options, content, { ...input, folder: place.sourceRepo });
 
     const workflow =
       origin || options.literal ? undefined : await namedWorkflow(options, content, place);
@@ -250,6 +268,7 @@ export const createChatStarter =
         ...(linkedTicket ? { linkedTicket } : {}),
         ...(pullRequest ? { pullRequest } : {}),
         ...(origin ? { origin } : {}),
+        ...(options.literal ? { literal: options.literal } : {}),
         ...limits,
       },
       owner,

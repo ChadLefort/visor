@@ -94,7 +94,7 @@ export type Started = { todo: Todo; key: string };
 export type Fixture = Awaited<ReturnType<typeof fixture>>;
 
 export const press = ({ request, cookie }: Fixture, todo: Pick<Todo, 'id' | 'revision'>) =>
-  request(`/api/todos/${todo.id}/start`, cookie, { revision: todo.revision });
+  request(`/api/todos/${todo.id}/start`, cookie, { revision: todo.revision, action: 'run' });
 
 // Every request the model is sent, each as one string.
 export const modelRequests = ({ models }: Fixture) => {

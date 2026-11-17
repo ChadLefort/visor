@@ -10,6 +10,7 @@ import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
+import type { OwnerPrincipal } from '@/server/auth/principal';
 import { createAutomaticRunGate } from '@/server/automation/gate';
 import { openBeszel } from '@/server/beszel/service';
 import { createBrowserExtension } from '@/server/browser-extension/service';
@@ -132,7 +133,7 @@ import { createUploads } from '@/server/uploads/uploads';
 import { createVault } from '@/server/vault/bitwarden';
 import { createVaultConfigStore } from '@/server/vault/config';
 import { createVaultService } from '@/server/vault/service';
-import { type Engine } from '@/server/workflow/engine';
+import { type AdmissionLink, type Engine } from '@/server/workflow/engine';
 import { createWorkflow } from '@/server/workflow/runtime';
 import { createSendNow } from '@/server/workflow/send-now';
 import { createWorkspaceActions } from '@/server/workspaces/actions';
@@ -963,6 +964,24 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
+// The owner's chat starter for a to-do, linking the chat to it as it's made. It works only in a
+// project, never a folder that isn't one; one another instance asked for runs as its runs do.
+const todoChatStarter = (
+  chatOptions: ReturnType<typeof ownerChatOptions>,
+  link: AdmissionLink,
+  { literal, peer }: { literal: boolean; peer: boolean },
+) => {
+  const start = createChatStarter({
+    ...chatOptions,
+    ownerFolder: undefined,
+    linkAdmittedChat: () => link,
+    ...(literal ? { literal: true as const } : {}),
+  });
+
+  return (input: Parameters<typeof start>[0], owner: OwnerPrincipal) =>
+    start(input, owner, peer ? 'agent' : undefined, peer ? { guarded: true } : {});
+};
+
 // The other linked instances, as a to-do's Start reaches them.
 const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers => ({
   self: () => {
@@ -1045,15 +1064,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         owner: options.owner,
         now: options.now,
         readSettings,
-        // The owner's chat starter, linking each chat a to-do starts to that to-do as it's made. It
-        // works only in a project, never a folder that isn't one.
-        startChat: (link, literal) =>
-          createChatStarter({
-            ...chatOptions,
-            ownerFolder: undefined,
-            linkAdmittedChat: () => link,
-            ...(literal ? { literal } : {}),
-          }),
+        startChat: (link, how) => todoChatStarter(chatOptions, link, how),
         jira: {
           createTicket: core.createTicket,
           readAssignedJiraTickets: core.integrations.jiraReader,

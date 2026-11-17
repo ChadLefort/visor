@@ -18,7 +18,15 @@ import { bury, changedAt } from '@/server/planning/tombstones';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 import { changeCompletion } from './completion';
-import { bumpRevision, publicTodo, requireTodo, type StoredTodo, TodoListDoc } from './documents';
+import {
+  bumpRevision,
+  parseTodo,
+  publicTodo,
+  requireTodo,
+  sameWords,
+  type StoredTodo,
+  TodoListDoc,
+} from './documents';
 
 type TodoActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;
@@ -159,12 +167,15 @@ const createTodo = async (
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
 
+  // A tool's input is read as the route reads it, so no one stores text the app wouldn't.
+  const parsed = parseTodo(input);
+
   return options.root().commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, options.root().id);
     const now = timestamp(options);
 
     const todo = {
-      ...input,
+      ...parsed,
       ...(ownerWrote ? { ownerWrote: true as const } : {}),
       id: `todo-${randomUUID()}`,
       revision: 0,
@@ -220,9 +231,8 @@ const editTodo = (
   const { revision, ...fields } = input;
 
   return change(options, id, revision, owner, context, (todo, doc) => {
-    // Text the owner wrote, or kept as it was once they had, stays theirs; an agent's stays its own
-    // until the owner rewrites it.
-    const kept = fields.title === todo.title && fields.notes === todo.notes;
+    // Text the owner wrote stays theirs; an agent's stays its own until the owner changes its words.
+    const kept = sameWords(fields, todo);
 
     const edited: StoredTodo = {
       ...fields,

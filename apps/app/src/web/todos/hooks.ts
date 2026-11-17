@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { withChat } from '@visor/shared/links';
 import type { Todo, TodoInput } from '@visor/shared/todo-list';
-import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todo-requests';
+import type { TodoEdit, TodoMove, TodoRevision, TodoStartInput } from '@visor/shared/todo-requests';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
@@ -122,10 +122,11 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
 };
 
 /**
- * "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. It
- * asks for the Board explicitly, since a plain Start runs the to-do's ticket, project or chat.
+ * Starts a to-do from the revision shown, saying what the press means: `run` is Start, which runs
+ * its ticket, project or chat at once; `board`, the default, is "Start as workflow", a Board task
+ * that runs when started on the Board.
  */
-export const useStartTodoWorkflow = (id: string) => {
+export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action'] = 'board') => {
   const client = useQueryClient();
   const settled = useSettled();
 
@@ -133,12 +134,16 @@ export const useStartTodoWorkflow = (id: string) => {
     mutationKey: todoWriteKey(id),
     retry: false,
     mutationFn: (input: TodoRevision) =>
-      call(todos[':id'].start.$post({ param: { id }, json: { ...input, board: true } })),
+      call(todos[':id'].start.$post({ param: { id }, json: { ...input, action } })),
     onSuccess: ({ todo }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });
     },
-    // No Try again: starting is work, and Start as workflow is still in the menu.
-    onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
+    // No Try again: starting is work, and the press is still there.
+    onError: (error) =>
+      toast.error(
+        action === 'board' ? "Couldn't start the to-do as a workflow" : "Couldn't start the to-do",
+        { error },
+      ),
     onSettled: settled,
   });
 

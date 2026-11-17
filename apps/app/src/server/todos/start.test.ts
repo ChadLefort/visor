@@ -33,10 +33,16 @@ it('Start as workflow still hands an open to-do to the Board once, without runni
   const todo = await create({ ...draft, project: '/work/app' });
   const path = `/api/todos/${todo.id}/start`;
 
-  expect((await request(path, cookie, { revision: 0, board: false })).status).toBe(400);
+  // An older page's bare press meant "Start as workflow"; it's refused, never run.
+  const bare = await request(path, cookie, { revision: 0 });
+
+  expect(bare.status).toBe(400);
+  expect((await bare.json()).error).toBe(
+    'This page is older than Visor. Reload Visor, then press Start again.',
+  );
 
   const statuses = await Promise.all(
-    [0, 1].map(async () => (await request(path, cookie, { revision: 0, board: true })).status),
+    [0, 1].map(async () => (await request(path, cookie, { revision: 0, action: 'board' })).status),
   );
 
   expect(statuses.toSorted()).toEqual([200, 409]);
@@ -46,7 +52,7 @@ it('Start as workflow still hands an open to-do to the Board once, without runni
   expect(task).toMatchObject({ title: todo.title, body: todo.notes, planning: 'backlog' });
   expect(task).not.toHaveProperty('repository');
   expect((await app.dashboard()).todos?.[0]).toMatchObject({ workflow: task?.id, revision: 1 });
-  expect((await request(path, cookie, { revision: 1, board: true })).status).toBe(409);
+  expect((await request(path, cookie, { revision: 1, action: 'board' })).status).toBe(409);
   expect((await app.dashboard()).localTasks).toHaveLength(1);
   expect([(await app.dashboard()).tickets, (await app.dashboard()).chats]).toEqual([[], []]);
   expect(models.faux.state.callCount).toBe(0);
@@ -55,7 +61,7 @@ it('Start as workflow still hands an open to-do to the Board once, without runni
 
   await request(`/api/todos/${done.id}/complete`, cookie, { revision: 0 });
   expect(
-    (await request(`/api/todos/${done.id}/start`, cookie, { revision: 1, board: true })).status,
+    (await request(`/api/todos/${done.id}/start`, cookie, { revision: 1, action: 'board' })).status,
   ).toBe(409);
 });
 
@@ -464,7 +470,12 @@ it('a to-do whose Board task was deleted starts again by its links', async () =>
   const started = await fixture();
   const { app, request, cookie, create } = started;
   const todo = await create();
-  const board = await request(`/api/todos/${todo.id}/start`, cookie, { revision: 0, board: true });
+
+  const board = await request(`/api/todos/${todo.id}/start`, cookie, {
+    revision: 0,
+    action: 'board',
+  });
+
   const { key }: Started = await board.json();
 
   await app.localTasks.deleteLocalTask(key, { revision: 0 });
@@ -526,4 +537,90 @@ it('two presses at once make one Board task, and one ticket run', async () => {
   expect(linked?.conversationKeys?.filter((key) => key === 'PROJ-7')).toHaveLength(1);
 
   for (const key of tickets) await settleChat(app, key);
+});
+
+it('the app keeps the instance chosen for a to-do through create and edit', async () => {
+  const { request, cookie, create } = await fixture();
+  const start = { instance: 'https://cake.example', chat: true as const };
+  const todo = await create({ ...draft, start });
+
+  expect(todo.start).toEqual(start);
+
+  const edited = await request(`/api/todos/${todo.id}/edit`, cookie, {
+    ...draft,
+    start: { ...start, workflow: 'build' },
+    revision: 0,
+  });
+
+  expect((await edited.json()).start).toEqual({ ...start, workflow: 'build' });
+});
+
+it("an agent's to-do stays its own through edits that leave its words alone", async () => {
+  const { app, request, cookie, owner } = await fixture();
+
+  const agents = await app.todos.createTodo(
+    { title: '  Fix the login  ', notes: 'Check the form.  \r\nThen the API.\r\n' },
+    owner,
+  );
+
+  // Stored as the app would store it.
+  expect(agents).toMatchObject({
+    title: 'Fix the login',
+    notes: 'Check the form.  \nThen the API.\n',
+  });
+
+  const path = `/api/todos/${agents.id}`;
+  const words = { title: 'Fix the login ', notes: 'Check the form.\nThen the API.' };
+
+  const edits = [
+    { ...words, dueAt: '2099-01-05T09:00:00Z', timeZone: 'UTC' },
+    { ...words, conversationKeys: ['PROJ-9'] },
+    { ...words, start: { chat: true } },
+  ];
+
+  for (const [revision, edit] of edits.entries()) {
+    const response = await request(`${path}/edit`, cookie, { ...edit, revision });
+
+    expect(await response.json()).not.toHaveProperty('ownerWrote');
+  }
+
+  await request(`${path}/move`, cookie, { beforeId: null });
+  await request(`${path}/complete`, cookie, { revision: 3 });
+  await request(`${path}/reopen`, cookie, { revision: 4 });
+  expect((await app.todos.findTodos([agents.id], owner)).items[0]).not.toHaveProperty('ownerWrote');
+
+  // An older copy stored padded, and with other line endings, reads the same.
+  await changeStored(app, agents.id, (todo) => {
+    todo.title = ' Fix the login\t';
+    todo.notes = 'Check the form.\r\nThen the API.  ';
+  });
+
+  const padded = await request(`${path}/edit`, cookie, { ...words, revision: 5 });
+
+  expect(await padded.json()).not.toHaveProperty('ownerWrote');
+
+  const reworded = await request(`${path}/edit`, cookie, {
+    ...words,
+    title: 'Fix the login page',
+    revision: 6,
+  });
+
+  expect(await reworded.json()).toMatchObject({ ownerWrote: true });
+});
+
+it("Start as workflow is refused while the to-do's work is going", async () => {
+  const started = await fixture();
+  const { app, request, cookie, create } = started;
+  const todo = await create();
+  const run: Started = await (await press(started, todo)).json();
+
+  const board = await request(`/api/todos/${todo.id}/start`, cookie, {
+    revision: run.todo.revision,
+    action: 'board',
+  });
+
+  expect(board.status).toBe(409);
+  expect((await board.json()).error).toBe("This to-do's work is already going. Open it there.");
+  expect((await app.dashboard()).localTasks).toEqual([]);
+  await settleChat(app, run.key);
 });

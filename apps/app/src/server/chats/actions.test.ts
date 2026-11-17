@@ -554,3 +554,48 @@ it("never lets an agent's or a cron's starter work in a folder outside the owner
   );
   expect(admitted).toEqual([]);
 });
+
+it('sends literal text word for word: no skill, subagent, workflow or comment is read in it', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-chat-literal-'));
+
+  roots.push(root);
+  await mkdir(join(root, 'tidy'));
+  await writeFile(
+    join(root, 'tidy', 'SKILL.md'),
+    '---\nname: tidy\ndescription: Tidy.\n---\n\n# Tidy\n',
+  );
+
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const createChat = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({ workflow: DEFAULT_WORKFLOW, skillsRoot: root, agentsRoot: root }),
+    profileAgents: join(root, 'no-fixture-agents'),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+    mentionInstances: () => [{ name: 'Cake', url: 'https://cake.example', handle: 'cake' }],
+    literal: true,
+  });
+
+  for (const content of [
+    '@subagent review the login',
+    '/skill:tidy the desk',
+    '@workflow:research-only look first @cake',
+  ]) {
+    await createChat({ content, mode: 'folder' });
+
+    const chat = admitted.at(-1);
+
+    expect(chat?.description).toBe(content);
+    expect(chat?.sendNote).toEqual({ handOffs: [] });
+    expect(chat).toMatchObject({ literal: true });
+  }
+});

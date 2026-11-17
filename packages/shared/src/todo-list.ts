@@ -69,19 +69,21 @@ export const TodoSchema = z
     /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(InstanceUrlSchema),
     /**
-     * The conversation Start last made, the linked instance it runs on when it isn't this one, and
-     * the press it answered there. A repeating to-do's next occurrence starts without it.
+     * The conversation Start last made, when, the linked instance it runs on when it isn't this
+     * one, and the press it answered there. A repeating to-do's next occurrence starts without it.
      */
     started: z.optional(
       z.strictObject({
         key: KeySchema,
+        at: InstantSchema,
         on: z.optional(InstanceUrlSchema),
         attempt: z.optional(AttemptSchema),
       }),
     ),
     /**
-     * The owner wrote its title and notes in the app, so Start sends them as the owner's message,
-     * reading skills, workflows and mentions in them. Text anyone else wrote goes word for word.
+     * The owner wrote its title and notes in this instance's app, so Start here sends them as the
+     * owner's message, reading skills, workflows and mentions in them. Text anyone else wrote, an
+     * agent or another instance, goes word for word. Sync never carries it.
      */
     ownerWrote: z.optional(z.literal(true)),
     /** A repeating to-do's first occurrence, which every later one is derived from. */

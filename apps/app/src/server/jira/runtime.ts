@@ -11,6 +11,7 @@ import { JiraIntakeError, startAssignedTicket } from '@/server/jira/intake';
 import { createJiraWatcher, JiraDoc, type JiraReader } from '@/server/jira/jira';
 import { recordJiraAdmission } from '@/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '@/server/jira/ticket-projects';
+import { peerLimits } from '@/server/local-tasks/actions';
 import type { Config } from '@/server/runtime/config';
 import { ensureTask } from '@/server/runtime/harness';
 import { type ReadSettings } from '@/server/settings/repository';
@@ -25,7 +26,13 @@ const context = BACKGROUND_CONTEXT;
  * What a ticket starts with beyond Jira's details: a link its new conversation records as it's
  * made, and the model and workflow chosen for it.
  */
-export type TicketStart = { link?: AdmissionLink; agent?: AgentSettings; workflow?: string };
+export type TicketStart = {
+  link?: AdmissionLink;
+  agent?: AgentSettings;
+  workflow?: string;
+  /** Another linked instance asked for it: it runs with that instance's runs' limits. */
+  peer?: true;
+};
 
 export const createTicketAdmission =
   (dependencies: {
@@ -75,6 +82,7 @@ export const createTicketAdmission =
             : { projectWorkflow: start.workflow },
         ),
         ...(start.agent ? { agent: start.agent } : {}),
+        ...peerLimits(start),
       },
       owner,
       start.link,

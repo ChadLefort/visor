@@ -239,7 +239,7 @@ it('agent work starts only from an explicit action, each through what Visor alre
   await page.click(await page.menuItem('Start as workflow'));
   await waitFor(() => expect(page.requests).toHaveLength(1));
   expect(page.requests).toEqual([
-    { path: `/api/todos/${todo.id}/start`, body: { revision: 0, board: true } },
+    { path: `/api/todos/${todo.id}/start`, body: { revision: 0, action: 'board' } },
   ]);
   await page.click('Do with an agent');
   await page.click(await page.menuItem('General chat'));

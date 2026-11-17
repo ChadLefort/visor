@@ -62,21 +62,22 @@ export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => Todo
 const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
 
-// A start with nothing chosen is none, so a plain to-do stores and syncs the same as before.
-const startOf = ({ chat, workflow, model }: NonNullable<TodoInput['start']>) => {
-  const start = {
-    ...(chat ? { chat } : {}),
-    ...(workflow ? { workflow } : {}),
-    ...(model ? { model } : {}),
-  };
+// What the text says, whatever its line endings and the spaces at the ends of its lines.
+const words = (text: string) =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
 
-  return Object.keys(start).length ? { start } : {};
-};
+/** Whether a to-do's title and notes say the same as another's, as the owner would read them. */
+export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>
+  words(a.title) === words(b.title) && words(a.notes) === words(b.notes);
 
-// Empty optional fields are the same as none sent, so an edit clears them.
+// Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
+// chosen is none, so a plain to-do stores and syncs the same as before.
 const normalized = (todo: TodoInput): TodoInput => ({
   title: todo.title,
-  notes: todo.notes,
+  notes: todo.notes.replace(/\r\n?/g, '\n'),
   ...(todo.dueAt === undefined ? {} : { dueAt: todo.dueAt }),
   ...(todo.timeZone === undefined ? {} : { timeZone: todo.timeZone }),
   ...(todo.repeat === undefined ? {} : { repeat: todo.repeat }),
@@ -84,7 +85,7 @@ const normalized = (todo: TodoInput): TodoInput => ({
   ...(todo.urls?.length ? { urls: todo.urls } : {}),
   ...(todo.ticket ? { ticket: todo.ticket } : {}),
   ...(todo.project ? { project: todo.project } : {}),
-  ...(todo.start ? startOf(todo.start) : {}),
+  ...(todo.start && Object.keys(todo.start).length ? { start: todo.start } : {}),
 });
 
 export const parseTodo = (input: unknown) =>
@@ -99,8 +100,13 @@ export const parseTodoEdit = (input: unknown) => {
 export const parseTodoRevision = (input: unknown) =>
   parseRequest(TodoRevisionSchema, input, 'Provide the current to-do revision.');
 
+// An older page sends only the revision, for a press that meant something else then.
 export const parseTodoStart = (input: unknown) =>
-  parseRequest(TodoStartInputSchema, input, 'Provide the current to-do revision.');
+  parseRequest(
+    TodoStartInputSchema,
+    input,
+    'This page is older than Visor. Reload Visor, then press Start again.',
+  );
 
 export const parseTodoMove = (input: unknown) =>
   parseRequest(TodoMoveSchema, input, 'Name the to-do to move before, or null for the end.');

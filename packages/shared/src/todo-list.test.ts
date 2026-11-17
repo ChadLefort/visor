@@ -23,6 +23,8 @@ const todo: Todo = {
 
 const input = { title: todo.title, notes: todo.notes };
 
+const AT = '2099-01-01T00:00:00Z';
+
 it('accepts optional dates, repeats and bounded links', () => {
   expect(TodoInputSchema.parse(input)).toEqual(input);
   expect(
@@ -71,7 +73,7 @@ it.each([
   { start: { chat: false } },
   { start: { model: { provider: 'fixture' } } },
   { start: { instance: 'http://other.example' } },
-  { started: { key: 'chat-1' } },
+  { started: { key: 'chat-1', at: AT } },
   { ownerWrote: true },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
@@ -129,10 +131,10 @@ it('counts a to-do as started while the work Start made works or waits on the ow
     ...todo,
     conversationKeys: ['chat-2'],
     ticket: 'PROJ-1',
-    started: { key: 'chat-1' },
+    started: { key: 'chat-1', at: AT },
   };
 
-  const task = { ...todo, workflow: TASK, started: { key: TASK } };
+  const task = { ...todo, workflow: TASK, started: { key: TASK, at: AT } };
 
   // Only what Start made counts, not a chat or ticket linked by hand.
   expect(todoProgress(chat, [row('PROJ-1', 'running'), row('chat-2', 'running')])).toEqual({
@@ -150,7 +152,7 @@ it('counts a to-do as started while the work Start made works or waits on the ow
   });
   expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
   // Work on another instance reads that instance's conversations.
-  expect(todoWorkOn({ started: { key: 'chat-1', on: 'https://cake.example' } })).toBe(
+  expect(todoWorkOn({ started: { key: 'chat-1', at: AT, on: 'https://cake.example' } })).toBe(
     'https://cake.example',
   );
   expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://cake.example' })).toBe(

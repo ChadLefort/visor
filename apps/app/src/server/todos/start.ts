@@ -38,9 +38,12 @@ type TodoStartOptions = FeatureContext & {
   readSettings: ReadSettings;
   /**
    * The owner's chat starter, linking each new chat with `link` as it's made. `literal` sends text
-   * the owner didn't write word for word.
+   * the owner didn't write word for word; `peer` starts it as another instance asked for it.
    */
-  startChat: (link: AdmissionLink, literal: boolean) => ChatStarter;
+  startChat: (
+    link: AdmissionLink,
+    how: { literal: boolean; peer: boolean },
+  ) => (input: Parameters<ChatStarter>[0], owner: OwnerPrincipal) => Promise<{ key: string }>;
   jira: Parameters<typeof startJiraTicket>[0];
   startLocalTask: LocalTaskActions['startLocalTask'];
   /** The agent settings for a chosen model, refused when it can't run here. */
@@ -56,6 +59,8 @@ type Run = {
   context: Context;
   authorized: () => Promise<boolean>;
   attempt?: string;
+  /** Another linked instance asked for it, so it runs as that instance's runs do. */
+  peer?: true;
 };
 
 type Press = Run & { todo: Todo; start: TaskStart };
@@ -109,11 +114,21 @@ const conversationsOf = async (
 const progressHere = async (options: TodoStartOptions, todo: Todo, context: Context) =>
   todoProgress(todo, await conversationsOf(options, todoConversationKeys(todo), context));
 
+const startedAs = (
+  options: TodoStartOptions,
+  press: Pick<Press, 'attempt'>,
+  key: string,
+): NonNullable<Todo['started']> => ({
+  key,
+  at: stamp(options),
+  ...(press.attempt ? { attempt: press.attempt } : {}),
+});
+
 // What Start made records itself on the to-do, so a press again answers it while it goes.
 const recordStart = async (tx: Tx, options: TodoStartOptions, press: Press, key: string) => {
   const todo = await storedTodo(options, tx, press.todo.id, press.owner);
 
-  todo.started = { key, ...(press.attempt ? { attempt: press.attempt } : {}) };
+  todo.started = startedAs(options, press, key);
   bumpRevision(todo, stamp(options));
 };
 
@@ -136,7 +151,9 @@ const linkFrom =
 const startChat = async (options: TodoStartOptions, press: Press) => {
   const { todo, start } = press;
 
-  const chat = await options.startChat(linkFrom(options, press), !todo.ownerWrote)(
+  const how = { literal: Boolean(press.peer || !todo.ownerWrote), peer: Boolean(press.peer) };
+
+  const chat = await options.startChat(linkFrom(options, press), how)(
     {
       content: todoMessage(todo),
       mode: 'folder',
@@ -211,8 +228,7 @@ const boardTask = (
 
     stored.workflow = task.id;
 
-    if (planning === 'ready')
-      stored.started = { key: task.id, ...(press.attempt ? { attempt: press.attempt } : {}) };
+    if (planning === 'ready') stored.started = startedAs(options, press, task.id);
 
     bumpRevision(stored, stamp(options));
 
@@ -288,12 +304,18 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
 /** Starts the to-do on this instance, by its own rules: its projects, Jira, models and workflows. */
 const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
   const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
+
+  // Only an instance asked by another reaches here with its Board task elsewhere.
+  if (todo.workflowOn)
+    throw invalid("This to-do's Board task is on another linked instance. Start it there.");
+
   const folders = await projectFolders(options.harness(), options.root(), run.context);
   const refusal = todoStartRefusal(todo, folders);
 
   if (refusal) throw invalid(refusal);
 
-  const press = { ...run, todo, start: await chosenStart(options, todo) };
+  const chosen = await chosenStart(options, todo);
+  const press = { ...run, todo, start: run.peer ? { ...chosen, peer: true as const } : chosen };
   const key = await startAs(options, todoStartKind(todo), press);
 
   return { todo: await readTodo(options, todo.id, run.owner, run.context), key };
@@ -308,6 +330,13 @@ const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
   if (todo.workflow)
     throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
 
+  const going =
+    (await progressElsewhere(options.peers, todo)) ??
+    (await progressHere(options, todo, run.context));
+
+  if (going.state !== 'not-started')
+    throw new WorkflowControlError('stale', "This to-do's work is already going. Open it there.");
+
   const key = await boardTask(options, { ...run, todo }, 'backlog');
 
   return { todo: await readTodo(options, id, run.owner, run.context), key };
@@ -321,10 +350,10 @@ const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
 const startTodo = async (
   options: TodoStartOptions,
   id: string,
-  { revision, board }: TodoStartInput,
+  { revision, action }: TodoStartInput,
   run: Omit<Run, 'revision'>,
 ) => {
-  if (board) return toBoard(options, id, { ...run, revision });
+  if (action === 'board') return toBoard(options, id, { ...run, revision });
 
   const todo = await readTodo(options, id, run.owner, run.context, revision);
   // Work going here answers first, whichever instance is chosen now, so nothing runs twice.
@@ -403,6 +432,7 @@ export const createTodoStart = (options: TodoStartOptions) => ({
         // No session to lose: the owner pressed Start on the instance that asked.
         authorized: async () => true,
         attempt,
+        peer: true,
       });
     },
   }),
