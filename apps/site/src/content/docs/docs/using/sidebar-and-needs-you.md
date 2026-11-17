@@ -41,7 +41,7 @@ The desktop sidebar has an icon rail beside a collapsible work list. Code keeps 
 
 File navigation uses the saved sidebar width, excluding the rail's 60 pixels. The native Mac app reserves room beside the rail for window buttons. On phones, the sidebar scrolls as one drawer.
 
-Needs you stays above route-specific content, including Jira and Board, and remembers whether it is collapsed. It mixes tickets and chats, labels linked work with its device and ignores the route's search and filters. Events about to start and due to-dos come first, as [reminders](/docs/using/planning/#reminders-in-needs-you). After the agents' rows come [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews), then, with [Beszel](/docs/connect/beszel/) connected, a row for a server that's down or a disk past 90% full. It opens the server's page. It shows seven rows, and Show more lists the rest. You can [dismiss](#dismiss-a-row) any row that isn't an agent's.
+Needs you stays above route-specific content, including Jira, and remembers whether it is collapsed. It mixes tickets and chats, labels linked work with its device and ignores the route's search and filters. Events about to start and due to-dos come first, as [reminders](/docs/using/planning/#reminders-in-needs-you). After the agents' rows come [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews), then, with [Beszel](/docs/connect/beszel/) connected, a row for a server that's down or a disk past 90% full. It opens the server's page. It shows seven rows, and Show more lists the rest. You can [dismiss](#dismiss-a-row) any row that isn't an agent's.
 
 The other lists include Working, Pinned, the view's Recent chats, Projects or Tickets and Assigned, then Snoozed. No conversation shows in two of them. Rows show the conversation model's provider mark.
 
@@ -130,7 +130,7 @@ When the snooze runs out, the item goes back to its usual place. A new blocker o
 
 Right-click a chat, or long-press it on a phone, and choose **Rename**. In an open chat, **More → Rename** and the palette's **Rename chat**, from ⌘P or Vim's Space `:`, do the same. A box opens just above the title being renamed, like the editor's rename box, with the whole name selected. Enter saves. Escape or clicking away keeps the old name, and so does an unchanged or blank name. Visor trims names, which can be up to 120 characters.
 
-The new name shows everywhere the chat's title does: the sidebar, Needs you, Recent, Projects, search, the conversation header and linked instances. Renaming doesn't move the chat up its list. Jira tickets and Board tasks aren't renamed here, since Jira and the card own their titles. Rename a linked row on its owning instance.
+The new name shows everywhere the chat's title does: the sidebar, Needs you, Recent, Projects, search, the conversation header and linked instances. Renaming doesn't move the chat up its list. Jira tickets and local tasks aren't renamed here, since Jira and the task own their titles. Rename a linked row on its owning instance.
 
 ### Archive
 

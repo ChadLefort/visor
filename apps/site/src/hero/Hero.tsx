@@ -30,7 +30,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
         <TypedLine text={TAGLINE} elapsed={time - 0.4} />
       </p>
       <p className="hero-lede">
-        It walks Jira tickets and Kanban tasks from research to a green pull request, with one agent
+        It walks Jira tickets and todos from research to a green pull request, with one agent
         conversation per item.
       </p>
       <div className="actions">

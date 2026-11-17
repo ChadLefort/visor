@@ -1,6 +1,6 @@
 # Mobile audit
 
-An audit of every main view on a phone, made from the phone baselines in `apps/app/e2e/visual/__screenshots__/screens.visual.ts/phone-*.png` (390 x 844, demo data, the pinned Linux container) and from throwaway Chrome captures of the same demo at 360, 390 and 430 wide. Every view was also measured for page-wide sideways scroll: none scrolls sideways at 360, 390 or 430. Rows that scroll sideways on purpose, like the Board's columns, the Jira and GitHub filter chips, the Bot's facts and tabs, the palette's scopes and the markdown toolbar, are left as they are.
+An audit of every main view on a phone, made from the phone baselines in `apps/app/e2e/visual/__screenshots__/screens.visual.ts/phone-*.png` (390 x 844, demo data, the pinned Linux container) and from throwaway Chrome captures of the same demo at 360, 390 and 430 wide. Every view was also measured for page-wide sideways scroll: none scrolls sideways at 360, 390 or 430. Rows that scroll sideways on purpose, like the Jira board's columns, the Jira and GitHub filter chips, the Bot's facts and tabs, the palette's scopes and the markdown toolbar, are left as they are.
 
 To check a fix by hand, run `bun run dev:demo`, open the route in Chrome, open DevTools' device toolbar and pick a 390 x 844 phone with touch. Touch matters: the tap target rules apply to a coarse pointer, as the app's other touch sizes do, so a narrow desktop window without touch keeps desktop sizes.
 
@@ -44,16 +44,6 @@ Fixes marked **Product choice** took the most conservative option that fixes wha
 - Baselines: `phone-code-tree.png`, `phone-code-file.png`.
 - By hand: open `/code` on a phone width. The buttons sit on the first line and "test-chambers · Project" reads in full below them.
 
-### Board: an empty lane filled the screen
-
-- View: the Board (`/board`).
-- Viewport: phones, up to 760px wide.
-- What was wrong: every lane was 88% of the screen, so an empty Backlog stood the full width with only a sliver of Ready showing.
-- Change: an empty lane is 60% wide, so the next lane shows beside it (`apps/app/src/web/local-tasks/assets/board.css:427` and `:439`). Lanes stay in order and an empty one is still a drop target.
-- **Product choice.** Alternatives: hide empty lanes on a phone, which loses them as drop targets, or open the Board scrolled to the first lane with cards.
-- Baseline: `phone-board.png`.
-- By hand: open `/board` on a phone width with an empty first lane. Its note fits, and the next lane's cards show to its right.
-
 ### Home: Needs you rows cramped beside Start
 
 - View: Home (`/`).
@@ -94,13 +84,13 @@ Fixes marked **Product choice** took the most conservative option that fixes wha
 
 ### Palette: Collapse sidebar on a phone
 
-- View: the command palette, from a view outside focus mode such as `/board`.
+- View: the command palette, from a view outside focus mode such as `/jira`.
 - Viewport: phones, up to 760px wide.
 - What was wrong: the palette offered Collapse sidebar, which collapsed the desktop sidebar, hidden on a phone, so nothing visible happened.
 - Change: on a phone the command is left out unless it toggles the tickets sheet, which does open there (`apps/app/src/web/shell/useSidebarCommand.ts:13`). Toggle tickets stays.
 - **Product choice.** Alternative: one Open navigation command on every phone view, opening the navigation sheet.
 - Baseline: none; `phone-command-palette.png` opens on Home, where Toggle tickets rightly stays.
-- By hand: open `/board` on a phone width, open the palette and search "sidebar": nothing. On Home, Toggle tickets opens the tickets sheet.
+- By hand: open `/jira` on a phone width, open the palette and search "sidebar": nothing. On Home, Toggle tickets opens the tickets sheet.
 
 ### Usage: the top card's title wrapped at 360
 

@@ -1,6 +1,6 @@
 # Dev container workspaces
 
-The owner chooses **Host**, the default, or **Dev container** beside Start on each Jira ticket or Board task. Chats offer the choice in details until a worktree is prepared. Agents cannot choose the runtime. Chats editing a repository folder stay on the host until they prepare a worktree.
+The owner chooses **Host**, the default, or **Dev container** beside Start on each Jira ticket. Chats offer the choice in details until a worktree is prepared. Agents cannot choose the runtime. Chats editing a repository folder stay on the host until they prepare a worktree.
 
 The item stores `workspaceRuntime`. Preparation saves it as `WorkspaceDoc.mode`, fixed for that worktree and read-only in details. Items without a choice use Host. A prepare that fails, or a CLI that serves on the host when asked for a container, leaves no worktree claimed, so the runtime can change before the next try.
 

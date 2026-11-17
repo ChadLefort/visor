@@ -20,7 +20,7 @@ const FEATURES = [
     span: 4,
     src: board,
     title: 'Start from the work',
-    text: 'Jira tickets, local tasks and chats on one Board. Start one and its conversation opens.',
+    text: 'Pick a Jira ticket from your board or a todo from your list. Start it and its conversation opens.',
   },
   {
     span: 2,

@@ -3,7 +3,7 @@ title: Jira
 description: Sign in to the Jira CLI, give Visor an API token, pick your board, map its columns to Visor's stages, and how ticket keys link.
 ---
 
-Visor reads Jira through two things you already control: the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) and its sign-in, and a Jira API token in your shell environment. It stores neither. Chats, projects and Board tasks work without Jira.
+Visor reads Jira through two things you already control: the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) and its sign-in, and a Jira API token in your shell environment. It stores neither. Chats, projects and todos work without Jira.
 
 ## Install and sign in to the CLI
 

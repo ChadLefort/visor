@@ -144,26 +144,11 @@ const markUpPick = async (page: Page, demo: Demo) => {
 
 export const SITE_SHOTS: Shot[] = [
   {
-    name: 'site-board',
+    name: 'site-todos',
     demo: 'site',
-    file: media('board'),
-    path: () => '/board',
-    prepare: async (page) => {
-      await page.getByRole('button', { name: 'New local task' }).click();
-
-      const dialog = page.getByRole('dialog');
-
-      await dialog.getByLabel('Title').fill('Show the cake countdown on the rewards page');
-      await dialog
-        .getByRole('textbox', { name: 'Description' })
-        .fill(
-          'Test subjects who finish every chamber earn cake. Count down to it on the rewards page, and keep it readable on phones.',
-        );
-      await dialog.getByRole('button', { name: 'No project' }).click();
-      await page.getByRole('option', { name: 'test-chambers' }).click();
-      await dialog.getByRole('button', { name: 'Save task' }).click();
-      await page.getByRole('article', { name: /^Show the cake countdown/ }).waitFor();
-    },
+    file: media('todos'),
+    path: () => '/todos',
+    prepare: (page) => visible(page, 'Collect ideas for the next iteration'),
   },
   {
     name: 'site-editor',

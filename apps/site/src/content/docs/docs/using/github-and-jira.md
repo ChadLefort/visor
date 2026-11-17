@@ -5,9 +5,9 @@ description: Filter pull requests and runs, review and merge, read the Jira boar
 
 ## Addresses and saved filters
 
-Each view has its own address: `/chat`, `/projects`, `/development`, `/board`, `/code`, `/github`, `/jira`, `/bot`, `/usage` and `/settings`. A chat or ticket follows the view, such as `/development/PROJ-123`.
+Each view has its own address: `/chat`, `/projects`, `/development`, `/todos`, `/code`, `/github`, `/jira`, `/bot`, `/usage` and `/settings`. A chat or ticket follows the view, such as `/development/PROJ-123`.
 
-Search parameters preserve layout, including collapsed sidebars and terminals, plus filters on GitHub, Jira, Crons and Board. Links and Back keep these choices. A filter with one choice reads plainly in the link, such as `?show=ready`. Several become a list.
+Search parameters preserve layout, including collapsed sidebars and terminals, plus filters on GitHub, Jira and Crons. Links and Back keep these choices. A filter with one choice reads plainly in the link, such as `?show=ready`. Several become a list.
 
 Filter menus take several choices and stay open while you pick them. Choices in one menu show anything any of them match, and separate menus narrow each other. Where a menu mixes kinds, like a sidebar's statuses and sources, each kind sits in its own section and narrows the others. Working and Jira shows working Jira tickets, while Jira and Crons shows both. A menu button names one or two choices or says how many, and a sidebar's filter icon shows a count.
 

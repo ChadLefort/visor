@@ -99,7 +99,7 @@ Agents load these tools through `tool_search`.
 
 [`@workflow:`](/docs/using/conversations/#workflows) does the same from your message without the tool.
 
-With Orchestrator on, `stage_report` takes `split` at a ticket's or Board task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
+With Orchestrator on, `stage_report` takes `split` at a ticket's or local task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
 
 - A run or a chat Visor started: "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart."
 - A sandboxed conversation: "A sandboxed conversation can't split its work: each run needs a worktree of its own."

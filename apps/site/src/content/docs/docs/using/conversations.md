@@ -14,7 +14,7 @@ Off macOS, use Ctrl instead of ⌘. Settings, Keyboard changes or disables short
 | ⌘P  | Open the command palette for chats, tickets, projects and actions                         |
 | ⌘E  | Toggle sidebar                                                                            |
 | ⌘D  | Toggle run details                                                                        |
-| ⌘F  | Focus conversation, or the page filter on GitHub, Jira, Crons and Board                   |
+| ⌘F  | Focus conversation, or the page filter on GitHub, Jira and Crons                          |
 | ⌘B  | Toggle the desktop browser                                                                |
 | ⌘G  | Toggle diff                                                                               |
 | ⌘T  | Toggle terminal in the desktop app. Browsers keep this for a new tab, so use Ctrl+` there |
@@ -176,7 +176,7 @@ The menu lists your [workflows](/docs/settings/settings/#workflows) under **Work
 
 - Staged work whose first stage hasn't reported moves to the workflow and starts again at its first stage. The note says "Now follows" and the workflow.
 - Staged work past its first stage keeps its workflow. The note says "Its workflow can no longer change".
-- A chat in a project takes on the workflow's stages from its first stage, as it would when started on the Board. That includes a new chat's first message.
+- A chat in a project takes on the workflow's stages from its first stage, as a local task does when it starts. That includes a new chat's first message.
 - A chat with no project takes on a workflow whose stages are all read-only, like Research only. A workflow that changes files leaves it a chat, and the note says the workflow "needs a project here".
 
 When a message names several workflows, the first one counts. Plain words work too, like "use the Research only workflow". The agent then switches with [`choose_workflow`](/docs/using/agent-tools/#workflows-and-splits), on staged work before its first stage reports.
