@@ -9,6 +9,7 @@ import { Focusable, SearchField } from 'react-aria-components';
 import { SidebarToggle } from '@/web/shell/SidebarToggle';
 import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
 
+import { NO_SECTION_SEARCH } from './routes';
 import { GROUP_ICONS, GROUPS, type Section } from './sections';
 import { searchSettings } from './settings-search';
 
@@ -74,14 +75,7 @@ export const SettingsResults: FC<SettingsResultsProps> = ({ sections, query, onO
                 <Link
                   to="/settings/$section"
                   params={{ section: section.id }}
-                  search={(previous) => ({
-                    ...previous,
-                    setting,
-                    project: undefined,
-                    file: undefined,
-                    memory: undefined,
-                    entries: undefined,
-                  })}
+                  search={(previous) => ({ ...previous, ...NO_SECTION_SEARCH, setting })}
                   {...{ [VIM.item]: true }}
                   onClick={onOpen}
                 >
@@ -122,14 +116,7 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
                   <Link
                     to="/settings/$section"
                     params={{ section: section.id }}
-                    search={(previous) => ({
-                      ...previous,
-                      setting: undefined,
-                      project: undefined,
-                      file: undefined,
-                      memory: undefined,
-                      entries: undefined,
-                    })}
+                    search={(previous) => ({ ...previous, ...NO_SECTION_SEARCH })}
                     {...{ [VIM.item]: true }}
                   >
                     <span>{section.title}</span>

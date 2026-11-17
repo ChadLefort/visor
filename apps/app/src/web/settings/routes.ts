@@ -20,3 +20,8 @@ export const SectionSearchSchema = z.object({
   /** An open memory shows only its flagged entries. */
   entries: param(z.literal('flagged')),
 });
+
+/** Each of a section's own params left out, so a link opens the section afresh. */
+export const NO_SECTION_SEARCH = Object.fromEntries(
+  Object.keys(SectionSearchSchema.shape).map((key) => [key, undefined]),
+);
