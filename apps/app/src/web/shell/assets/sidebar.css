@@ -324,6 +324,14 @@
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-marks {
   flex-direction: row-reverse;
 }
+/* A key, another instance's mark and a runs pill leave a compact row's title no room, so the mark
+   keeps only its badge there; its full name stays its tooltip and what a screen reader hears. */
+:is(.sidebar[data-cards='compact'], .project-card-chats)
+  .ticket-item:has(.ticket-item-top > .mono):has(.run-fold-pill)
+  .instance-mark
+  > .mono {
+  display: none;
+}
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-summary {
   display: block;
   flex: 1;

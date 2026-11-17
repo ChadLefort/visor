@@ -71,6 +71,7 @@ it('clears existing optional overrides through empty strings in settings request
     settings: {
       ...initial.settings,
       instanceName: 'Fixture Visor',
+      instanceShortName: 'FV',
     },
   });
 
@@ -86,7 +87,7 @@ it('clears existing optional overrides through empty strings in settings request
     }),
   );
 
-  for (const key of ['instanceName'] as const) {
+  for (const key of ['instanceName', 'instanceShortName'] as const) {
     expect(saved.settings[key]).toBeTruthy();
 
     const response = await app.request('/api/settings', {

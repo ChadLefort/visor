@@ -229,7 +229,15 @@ test("picking a linked instance's item from All says when that instance does not
 }) => {
   await open(page, openFixture, { linked: true });
   await page.getByRole('button', { name: /^All/ }).click();
-  await page.getByRole('menuitem').filter({ hasText: 'TEST-412' }).click();
+
+  // The menu has room, so its line names the instance in full beside its badge.
+  const item = page.getByRole('menuitem').filter({ hasText: 'TEST-412' });
+  const named = item.locator('.instance-name');
+
+  await expect(named.locator('.instance-badge + span')).toHaveText('GLaDOS');
+  await expect(named.locator('.instance-badge')).toBeVisible();
+  await expect(item.locator('[slot="description"]')).toContainText('GLaDOS · TEST-412');
+  await item.click();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.locator('.home-card').first().getByRole('status')).toHaveText(
     "GLaDOS isn't answering.",

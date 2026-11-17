@@ -214,3 +214,40 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   await pill.click();
   await expect(page.locator('.run-row')).toHaveCount(0);
 });
+
+test("a ticket on another instance keeps its key in the key slot and ends with the instance's mark, then its runs", async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), {
+    search: '?runs&cards=compact&width=320',
+  });
+
+  const ticket = row(page, 'Approve the payments provider');
+
+  await expect(ticket.locator('.ticket-item-top > .mono')).toHaveText('TEST-1042');
+  await expect(ticket.getByRole('button', { name: '1 run' })).toBeVisible();
+
+  const sizes = await ticket.evaluate((item) => {
+    const box = (selector: string) => item.querySelector(selector)?.getBoundingClientRect();
+    const key = item.querySelector('.ticket-item-top > .mono');
+    const mark = box('.instance-mark');
+    const pill = box('.run-fold-pill');
+
+    return {
+      wholeKey: !!key && key.scrollWidth <= key.clientWidth,
+      title: box('.ticket-summary')?.width ?? 0,
+      markBeforePill: !!mark && !!pill && mark.right <= pill.left,
+      badgeOnly: item.querySelector('.instance-mark')?.getBoundingClientRect().width === 20,
+      inside: !!pill && pill.right <= item.getBoundingClientRect().right + 1,
+    };
+  });
+
+  expect(sizes.wholeKey).toBe(true);
+  expect(sizes.markBeforePill).toBe(true);
+  expect(sizes.inside).toBe(true);
+  // With a key and runs too, the mark keeps only its badge so the title stays readable.
+  expect(sizes.badgeOnly).toBe(true);
+  await expect(ticket.getByRole('img', { name: 'On Cake' })).toHaveAttribute('title', 'Cake');
+  expect(sizes.title).toBeGreaterThan(40);
+});

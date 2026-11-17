@@ -44,3 +44,22 @@ it('says where a run came from, in the header and the compact title, and opens i
   await user.click(links[0]!);
   await waitFor(() => expect(router.state.location.pathname).toEndWith('/chat-loader'));
 });
+
+it("ends a run's origin with its instance's mark when it started on another one", async () => {
+  const cake = { url: 'https://cake.example.test', name: 'Cake' };
+
+  const run = {
+    ...chat,
+    runOf: { key: 'chat-loader', summary: 'Rework the loader', instance: cake },
+  };
+
+  await renderWebComponent(<RunHeader ticket={run} />);
+
+  const link = screen.getByRole('button', {
+    name: 'Open Rework the loader on Cake, which started this run',
+  });
+
+  expect(link.querySelector('.linked-from-text')?.textContent).toBe('Run of Rework the loader');
+  expect(link.lastElementChild?.getAttribute('aria-label')).toBe('On Cake');
+  expect(link.lastElementChild?.textContent).toEndWith('Cake');
+});
