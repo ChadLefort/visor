@@ -1,0 +1,134 @@
+/*
+ * Customize Home, on the screens editor's page (screens.css): the cards to add, Home's cards as Home
+ * lays them out, at Home's own width when there's room, and the picked card's panel.
+ */
+.hb-center {
+  overflow-y: auto;
+}
+
+.hb-heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.hb-preview {
+  container: home-cards / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 1200px);
+}
+
+.hb-grid {
+  margin-top: 0;
+}
+
+/* Beside the panels, Home's three columns, however narrow the middle is, so widths read as on Home. */
+@media (min-width: 901px) {
+  .home-cards.hb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-cards.hb-grid > [data-width='2'] {
+    grid-column: span 2;
+  }
+
+  .home-cards.hb-grid > [data-width='3'] {
+    grid-column: span 3;
+  }
+}
+
+/* With no cards, still somewhere to drop one. */
+.hb-grid:empty {
+  min-height: 160px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.hb-grid[data-drop-target] {
+  outline: 1px dashed var(--teal);
+  outline-offset: 6px;
+  border-radius: var(--radius-lg);
+}
+
+.hb-card {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  cursor: grab;
+  outline: none;
+}
+
+/* Inert, so a press picks the card rather than opening what it lists. */
+.hb-face {
+  pointer-events: none;
+}
+
+.hb-card[data-picked] .home-card {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+
+.hb-card[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.hb-card[data-dragging] {
+  opacity: 0.4;
+}
+
+.hb-card[data-hidden] .hb-face {
+  opacity: 0.45;
+}
+
+.hb-hidden {
+  position: absolute;
+  inset: auto var(--space-3) var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* Where a dragged card lands: a line in the gap beside the card it goes before or after. */
+.hb-card[data-drop]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--teal);
+}
+
+.hb-card[data-drop='before']::before {
+  inset-inline-start: calc(-1 * var(--space-2) - 1.5px);
+}
+
+.hb-card[data-drop='after']::before {
+  inset-inline-end: calc(-1 * var(--space-2) - 1.5px);
+}
+
+/* A card as wide as the grid takes it above or below. */
+.hb-card[data-drop-across]::before {
+  inset-inline: 0;
+  width: auto;
+  height: 3px;
+}
+
+.hb-card[data-drop-across][data-drop='before']::before {
+  inset-block: calc(-1 * var(--space-2) - 1.5px) auto;
+}
+
+.hb-card[data-drop-across][data-drop='after']::before {
+  inset-block: auto calc(-1 * var(--space-2) - 1.5px);
+}
+
+.hb-empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}

@@ -69,6 +69,7 @@
     "./fs-errors": "./src/fs-errors.ts",
     "./github": "./src/github.ts",
     "./hand-offs": "./src/hand-offs.ts",
+    "./home-cards": "./src/home-cards.ts",
     "./heartbeat": "./src/heartbeat.ts",
     "./images/attachments": "./src/images/attachments.ts",
     "./images/github-images": "./src/images/github-images.ts",

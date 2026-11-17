@@ -8,7 +8,7 @@ import { Link } from 'react-aria-components';
 import { useRememberCounts } from '@/web/settings/remembered-counts';
 
 import { BrightnessCard } from './BrightnessCard';
-import { useFrameChange, useShownFrame } from './frame-save';
+import { FRAME_CHANGES, useFrameChange, useShownFrame } from './frame-save';
 import { FrameAppCard } from './FrameAppCard';
 import { FrameBones } from './FrameSkeleton';
 import { NightCard } from './NightCard';
@@ -64,7 +64,7 @@ export const FrameSettings: FC = () => {
             in.
           </p>
         </div>
-        <SaveState saved="Saved. The frame changed just now." />
+        <SaveState saved="Saved. The frame changed just now." changes={FRAME_CHANGES} />
         <Link className="button button-quiet" href={FRAME_PAGE_PATH} data-setting-id="frame.open">
           <ExternalLink size={16} aria-hidden="true" />
           Open the dashboard

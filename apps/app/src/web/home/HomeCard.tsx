@@ -2,7 +2,9 @@ import { Link } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/types';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
 import type { LucideIcon } from 'lucide-react';
-import { type FC, type ReactNode, type Ref, useId } from 'react';
+import { type FC, type ReactNode, type Ref, use, useId } from 'react';
+
+import { HomeCardWidth } from './home-card-width';
 
 type HomeCardProps = {
   title: string;
@@ -24,10 +26,12 @@ export const HomeCard: FC<HomeCardProps> = ({
   children,
 }) => {
   const id = useId();
+  const width = use(HomeCardWidth);
 
   return (
     <section
       className="card home-card"
+      data-width={width}
       aria-labelledby={id}
       aria-busy={busy || undefined}
       style={height}

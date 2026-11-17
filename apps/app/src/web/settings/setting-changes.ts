@@ -41,7 +41,8 @@ type SettingChange = z.infer<typeof SettingChangeSchema>;
 
 type ListSetting = z.infer<typeof ListSettingSchema>;
 
-const SETTING_CHANGES = ['setting-changes'] as const;
+/** The settings saved the moment they change, for a page that says whether they saved. */
+export const SETTING_CHANGES = ['setting-changes'] as const;
 
 const asList = (value: unknown) =>
   Array.isArray(value)
@@ -88,6 +89,17 @@ export const showList = (
           : nextList(current, change.item, change.included),
     list,
   );
+
+/** A setting as it shows, with the last whole value set for it still on its way laid over. */
+export const showSetting = (value: unknown, key: SettingId, pending: readonly SettingChange[]) =>
+  pending.reduce(
+    (current, change) => (change.kind === 'set' && change.key === key ? change.value : current),
+    value,
+  );
+
+/** Whether a change on its way, read from the mutation cache, is one to `key`. */
+export const changesTo = (key: SettingId) => (change: unknown) =>
+  SettingChangeSchema.safeParse(change).data?.key === key;
 
 /** What a switch does, for the toast if it's refused, like `turn off the Calendar view`. */
 export const turnFailure = (on: boolean, what: string) => `turn ${on ? 'on' : 'off'} ${what}`;

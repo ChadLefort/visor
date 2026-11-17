@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { HomeCard } from '@visor/shared/home-cards';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { todo } from '@/web/todos/todo.fixture';
@@ -11,13 +12,15 @@ test.use({ timezoneId: noonZone() });
 
 type HomeOptions = Omit<NonNullable<Parameters<typeof homeBackend>[0]>, 'todos'> & {
   width?: number;
+  /** How many cards Home shows once it has loaded; the default three without. */
+  shown?: number;
 };
 
 // Hold the dashboard to see Home while it loads; otherwise wait for it to land.
 const open = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
-  { width = 1280, ...options }: HomeOptions = {},
+  { width = 1280, shown = 3, ...options }: HomeOptions = {},
 ) => {
   const backend = homeBackend(options);
 
@@ -31,7 +34,7 @@ const open = async (
     return backend;
   }
 
-  await expect(page.locator('.home-card')).toHaveCount(3);
+  await expect(page.locator('.home-card')).toHaveCount(shown);
   await expect(page.locator('[aria-busy]')).toHaveCount(0);
 
   return backend;
@@ -545,3 +548,48 @@ for (const width of [390, 1280]) {
     }
   });
 }
+
+// The clock across the top, then Needs you two columns wide, Working and To-dos.
+const CUSTOM: HomeCard[] = [
+  { id: 'clock', kind: 'clock', width: 3 },
+  { id: 'needs', kind: 'needs', width: 2 },
+  { id: 'working', kind: 'working' },
+  { id: 'todos', kind: 'todos' },
+];
+
+for (const width of [1440, 1024, 780, 700, 390])
+  test(`a customized Home keeps every card inside its columns at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, { width, cards: CUSTOM, shown: 4 });
+
+    const { grid, cards, overflow } = await page.evaluate(() => {
+      const box = (element: Element) => {
+        const { left, right, width: wide } = element.getBoundingClientRect();
+
+        return { left: Math.round(left), right: Math.round(right), width: Math.round(wide) };
+      };
+
+      const list = document.querySelector('.home-cards');
+
+      if (!list) throw new Error('No cards.');
+
+      return {
+        grid: box(list),
+        cards: [...list.children].map(box),
+        overflow: [document.documentElement, document.querySelector('.new-chat-splash')].map(
+          (element) => (element ? element.scrollWidth - element.clientWidth : -1),
+        ),
+      };
+    });
+
+    expect(overflow).toEqual([0, 0]);
+    expect(cards.every((card) => card.left >= grid.left && card.right <= grid.right)).toBe(true);
+    // The clock takes the whole row, however many columns there are.
+    expect(cards[0]?.width).toBe(grid.width);
+
+    // A phone stacks them all full width; wider, Working takes one column of two or three.
+    if (width < 500) expect(cards.every((card) => card.width === grid.width)).toBe(true);
+    else expect(cards[2]?.width).toBeLessThan(grid.width / 1.5);
+  });

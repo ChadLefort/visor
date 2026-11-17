@@ -42,6 +42,9 @@ import { useVimNavigation } from '@/web/vim/useVimNavigation';
 import { changeWindowLook } from '@/web/window-look/useWindowLook';
 import '@/web/assets/styles/desktop-frame.css';
 
+import { CustomizeHomeSearchSchema } from '@/web/home/customize/customize-search';
+import { CustomizeHome } from '@/web/home/customize/CustomizeHome';
+
 import { ScreensSearchSchema } from './frame/screens-search';
 import { ScreensPage } from './frame/ScreensPage';
 import { requireSection, SectionSearchSchema } from './routes';
@@ -173,11 +176,19 @@ export const settingsRoutes = (root: AnyRootRoute) => {
     component: ScreensPage,
   });
 
+  // Customize Home, a page of its own beside Settings too.
+  const customizeHome = createRoute({
+    getParentRoute: () => root,
+    path: '/settings/home',
+    validateSearch: CustomizeHomeSearchSchema,
+    component: CustomizeHome,
+  });
+
   const workspace = ['/', ...VIEWS.map(({ path }) => path)].map((path) =>
     createRoute({ getParentRoute: () => root, path, component: Workspace }),
   );
 
-  return [settings.addChildren([index, section]), frameScreens, ...workspace];
+  return [settings.addChildren([index, section]), frameScreens, customizeHome, ...workspace];
 };
 
 const element = document.getElementById('root');

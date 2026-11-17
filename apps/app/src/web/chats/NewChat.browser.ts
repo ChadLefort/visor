@@ -672,6 +672,42 @@ test("has the greeting's Sentinel read its greeting, then look down at the caret
   );
 });
 
+test("Home has Customize Home in its corner under the top bar, and a project's new chat has none", async ({
+  page,
+  openFixture,
+}) => {
+  await fakeNewChatBackend(page);
+  await navigate(page, openFixture, '', 1280, 900);
+
+  const customize = page.getByRole('link', { name: 'Customize Home' });
+
+  await expect(customize).toHaveAttribute('href', '/settings/home');
+
+  const [link, chat, header] = await Promise.all([
+    customize.boundingBox(),
+    page.locator('.new-chat').boundingBox(),
+    page.locator('.topbar').boundingBox(),
+  ]);
+
+  if (!link || !chat || !header) throw new Error('Home is missing a part.');
+
+  // In the new chat's top right corner, clear of the top bar.
+  expect(chat.x + chat.width - (link.x + link.width)).toBeLessThan(16);
+  expect(link.y - chat.y).toBeLessThan(16);
+  expect(link.y).toBeGreaterThanOrEqual(header.y + header.height);
+
+  // Hovering names it.
+  await page.mouse.move(600, 600);
+  await page.mouse.move(link.x + link.width / 2 - 4, link.y + link.height / 2);
+  await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+  await expect(page.getByRole('tooltip')).toHaveText('Customize Home');
+  await assertFits(page);
+
+  await navigate(page, openFixture, '?in-project', 1280, 900);
+  await expect(page.getByText('What are we working on in Example project?')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Customize Home' })).toHaveCount(0);
+});
+
 test('a chat that fails to start gives the box back with its text, focused to carry on', async ({
   page,
   openFixture,
