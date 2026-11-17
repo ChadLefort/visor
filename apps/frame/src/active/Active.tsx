@@ -26,7 +26,7 @@ import { Icon } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { Sentinel } from '../ui/Sentinel';
 import { Stale } from '../ui/Stale';
-import { swipeDirection } from '../ui/swipe';
+import { useSwipe } from '../ui/swipe';
 import { useModule } from '../useModule';
 import { shownPage, shownPages, swipeTo } from './pages';
 import { DashboardShown } from './shown';
@@ -266,35 +266,21 @@ const PageDots = ({ count, page, chips }: { count: number; page: number; chips: 
  * dial never counts, and a swipe never taps the card it ended on.
  */
 const usePageSwipe = (onSwipe: (direction: 1 | -1) => void) => {
-  const start = useRef<{ id: number; x: number; y: number }>(undefined);
   const swiped = useRef(false);
 
-  return {
-    onPointerDown: (event: PointerEvent) => {
-      const control = event.target instanceof Element && event.target.closest(DRAGS);
-
-      swiped.current = false;
-      start.current =
-        event.isPrimary && !control
-          ? { id: event.pointerId, x: event.clientX, y: event.clientY }
-          : undefined;
-    },
-    onPointerUp: (event: PointerEvent) => {
-      const from = start.current;
-
-      start.current = undefined;
-
-      if (!from || from.id !== event.pointerId) return;
-
-      const direction = swipeDirection(event.clientX - from.x, event.clientY - from.y);
-
-      if (!direction) return;
-
+  const swipe = useSwipe(
+    (direction) => {
       swiped.current = true;
       onSwipe(direction);
     },
-    onPointerCancel: () => {
-      start.current = undefined;
+    (event) => !(event.target instanceof Element && event.target.closest(DRAGS)),
+  );
+
+  return {
+    ...swipe,
+    onPointerDown: (event: PointerEvent) => {
+      swiped.current = false;
+      swipe.onPointerDown(event);
     },
     onClickCapture: (event: MouseEvent) => {
       if (!swiped.current) return;

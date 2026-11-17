@@ -9,7 +9,7 @@ import { nightOffset } from '../time/schedule';
 import { conditionLabel, degrees } from '../today/weather';
 import { Sentinel } from '../ui/Sentinel';
 import { Stale } from '../ui/Stale';
-import { swipeDirection } from '../ui/swipe';
+import { useSwipe } from '../ui/swipe';
 import { useModule } from '../useModule';
 import { Photos } from './Photos';
 import type { Slideshow } from './slideshow';
@@ -52,37 +52,23 @@ const NightClock = ({ minute }: { minute: number }) => {
  * A tap wakes the frame; a sideways swipe changes photo instead. A second finger ends the gesture,
  * since two fingers held still are the kiosk's own.
  */
-const useSwipe = (slideshow: { current: Slideshow | undefined }, onWake: () => void) => {
-  const start = useRef<{ id: number; x: number; y: number }>(undefined);
+const usePhotoSwipe = (slideshow: { current: Slideshow | undefined }, onWake: () => void) => {
   const swiped = useRef(false);
 
+  const swipe = useSwipe((direction) => {
+    swiped.current = true;
+
+    if (direction > 0) slideshow.current?.next();
+    else slideshow.current?.previous();
+  });
+
   return {
+    ...swipe,
     onPointerDown: (event: PointerEvent) => {
       // A moved touch sends no click, so a swipe's mark ends with the next touch.
       if (event.isPrimary) swiped.current = false;
 
-      start.current = event.isPrimary
-        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
-        : undefined;
-    },
-    onPointerUp: (event: PointerEvent) => {
-      const from = start.current;
-
-      start.current = undefined;
-
-      if (!from || from.id !== event.pointerId) return;
-
-      const direction = swipeDirection(event.clientX - from.x, event.clientY - from.y);
-
-      if (!direction) return;
-
-      swiped.current = true;
-
-      if (direction > 0) slideshow.current?.next();
-      else slideshow.current?.previous();
-    },
-    onPointerCancel: () => {
-      start.current = undefined;
+      swipe.onPointerDown(event);
     },
     onClick: () => {
       if (swiped.current) swiped.current = false;
@@ -100,7 +86,7 @@ export const Idle = ({ onWake }: { onWake: () => void }) => {
   const minute = useMinute();
   const dark = useNightClock();
   const slideshow = useRef<Slideshow>(undefined);
-  const swipe = useSwipe(slideshow, onWake);
+  const swipe = usePhotoSwipe(slideshow, onWake);
   // The cards over the photos come with the dashboard's code, loaded at once; the photos show first.
   const widgets = useModule(loadActive, true);
 
