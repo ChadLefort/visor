@@ -1,7 +1,7 @@
 // What the seeded Start tests share: their random steps, and how they read what an instance runs.
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Todo } from '@visor/shared/todo-list';
-import { isActiveTicket, needsOwner } from '@visor/shared/types';
+import { isActiveTicket } from '@visor/shared/types';
 
 import type { Application } from '@/server/runtime/application';
 import { BoardDoc } from '@/server/workflow/documents';
@@ -26,13 +26,16 @@ export const random = (seed: number) => {
 export const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
   `${todo.title.replace(/\s+/g, ' ').trim()}\n${todo.notes.replace(/\s+/g, ' ').trim()}`;
 
-/** The conversations still going on an instance, as its dashboard shows them. */
+/**
+ * The conversations still going on an instance, as its dashboard shows them: not archived and not
+ * finished. A finished run the owner hasn't looked at yet waits on them, but it's done.
+ */
 export const goingOn = async (app: Application) => {
   const dashboard = await app.dashboard();
 
   return new Set(
     [...(dashboard.chats ?? []), ...dashboard.tickets].flatMap((row) =>
-      !row.archivedAt && (needsOwner(row) || isActiveTicket(row)) ? [row.key] : [],
+      !row.archivedAt && isActiveTicket(row) ? [row.key] : [],
     ),
   );
 };

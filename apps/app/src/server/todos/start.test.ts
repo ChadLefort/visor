@@ -781,3 +781,32 @@ it("a to-do in main's stored shape reads, edits, answers its progress and starts
   expect((await press(started, { id: board, revision: 0 })).status).toBe(400);
   await settleChat(app, run.key);
 });
+
+it('a ticket start under way answers as going before its run lands', async () => {
+  const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: 'From Jira.' }];
+  const { promise: read, resolve: answer } = Promise.withResolvers<void>();
+  let reads = 0;
+
+  const started = await fixture({
+    jira: async () => {
+      reads++;
+      await read;
+
+      return assigned;
+    },
+  });
+
+  const todo = await started.create({ ...draft, ticket: 'PROJ-7' });
+  const first = press(started, todo);
+
+  while (!reads) await Bun.sleep(5);
+
+  // Jira is still being read, and the press already counts as the to-do's work going.
+  expect(
+    await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),
+  ).toEqual({ state: 'in-progress', key: 'PROJ-7' });
+
+  answer();
+  expect(((await (await first).json()) as Started).key).toBe('PROJ-7');
+  await settleChat(started.app, 'PROJ-7');
+});

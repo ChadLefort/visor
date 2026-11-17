@@ -13,7 +13,7 @@ import {
 import type { RecordStore, SyncRecord } from '@/server/link/record-store';
 import { isNewerRecord } from '@/server/link/records';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { sameWords, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
+import { keepStarts, sameWords, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 
@@ -49,7 +49,7 @@ const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
 
 // What this instance keeps of its own through a synced copy: what Start did here, and the owner's
 // marker while the words are still the ones the owner wrote.
-const ownHere = (existing: StoredTodo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
+const ownHere = (existing: Todo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
   ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
   ...(existing?.started ? { started: existing.started } : {}),
   ...(existing?.asked ? { asked: existing.asked } : {}),
@@ -169,11 +169,15 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       const { workflowOn, ...rest } = synced(todo);
       const list = await doc(tx);
+      // A to-do deleted here and brought back by a newer copy keeps what Start did for it here.
+      const kept = existing ?? (list.gone?.[todo.id] && { ...rest, ...list.gone[todo.id] });
+
+      if (list.gone) delete list.gone[todo.id];
 
       list.todos[todo.id] = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
-        ...ownHere(existing, rest),
+        ...ownHere(kept, rest),
         owner: { ...owner },
       };
 
@@ -183,6 +187,9 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
     },
     remove: async (tx, id) => {
       const list = await doc(tx);
+      const gone = list.todos[id];
+
+      if (gone) keepStarts(list, gone);
 
       delete list.todos[id];
       list.order = list.order.filter((item) => item !== id);

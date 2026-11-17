@@ -20,6 +20,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { changeCompletion } from './completion';
 import {
   bumpRevision,
+  keepStarts,
   parseTodo,
   publicTodo,
   requireTodo,
@@ -284,6 +285,7 @@ const deleteTodo = (
   context: Context,
 ) =>
   change(options, id, input.revision, owner, context, async (todo, doc, tx) => {
+    keepStarts(doc, todo);
     delete doc.todos[id];
     doc.order = doc.order.filter((item) => item !== id);
     await bury(tx, options.root().id, 'todos', id, changedAt(timestamp(options), todo.updatedAt));
