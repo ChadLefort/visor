@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { subscribeTo } from '@visor/ui/state/persisted';
 
-import { copilotCompartment } from '../file-editor/setup';
+import { copilotFeatures } from '../file-editor/setup';
 import { editorSettings } from '../settings/store';
 import { whileVisible } from '../while-visible';
 import { copilotProblem, copilotStatus } from './status';
@@ -33,7 +33,7 @@ export const connectCopilot = (view: EditorView, { folder, path, off, say }: Cop
   let said: string | undefined;
 
   const remove = () => {
-    if (!gone) view.dispatch({ effects: copilotCompartment.reconfigure([]) });
+    if (!gone) view.dispatch({ effects: copilotFeatures([]) });
   };
 
   const stop = () => {
@@ -59,10 +59,7 @@ export const connectCopilot = (view: EditorView, { folder, path, off, say }: Cop
     if (gone || release !== held.release) return;
 
     if (!client) stop();
-    else
-      view.dispatch({
-        effects: copilotCompartment.reconfigure(copilotExtension(client, folder, path)),
-      });
+    else view.dispatch({ effects: copilotFeatures(copilotExtension(client, folder, path)) });
   };
 
   const comeBack = () => {

@@ -46,10 +46,10 @@ import { wrapsIn } from './per-language';
 import { followViewPreference, viewPreference } from './view-preferences';
 import './assets/dialogs.css';
 
-export const syntaxCompartment = new Compartment();
-export const vimCompartment = new Compartment();
-export const historyCompartment = new Compartment();
-export const readOnlyCompartment = new Compartment();
+const syntaxCompartment = new Compartment();
+const vimCompartment = new Compartment();
+const historyCompartment = new Compartment();
+const readOnlyCompartment = new Compartment();
 
 /** A change that came from the disk, which even a read-only file has to show. */
 export const fromDisk = Annotation.define<boolean>();
@@ -62,7 +62,7 @@ export const fromTwin = Annotation.define<boolean>();
  * write to the document directly, so read-only alone wouldn't stop `dd`. On a touch screen it also
  * isn't editable, so tapping to read doesn't bring up the keyboard.
  */
-export const readOnlyMode = (readOnly: boolean): Extension =>
+const readOnlyMode = (readOnly: boolean): Extension =>
   readOnly
     ? [
         EditorState.readOnly.of(true),
@@ -72,8 +72,15 @@ export const readOnlyMode = (readOnly: boolean): Extension =>
     : [];
 
 const languageCompartment = new Compartment();
-export const lspCompartment = new Compartment();
-export const copilotCompartment = new Compartment();
+const lspCompartment = new Compartment();
+const copilotCompartment = new Compartment();
+
+export const applyReadOnly = (readOnly: boolean) =>
+  readOnlyCompartment.reconfigure(readOnlyMode(readOnly));
+
+export const lspFeatures = (extension: Extension) => lspCompartment.reconfigure(extension);
+
+export const copilotFeatures = (extension: Extension) => copilotCompartment.reconfigure(extension);
 
 // The close button of CodeMirror's dialogs, said as the app says it.
 const dialogPhrases = EditorState.phrases.of({ close: 'Close' });
@@ -224,9 +231,9 @@ const VIM_KEYS = [
   },
 ];
 
-export const editingHistory = (vim: boolean): Extension => (vim ? vimHistory() : history());
+const editingHistory = (vim: boolean): Extension => (vim ? vimHistory() : history());
 
-export const editingKeys = (vim: boolean): Extension =>
+const editingKeys = (vim: boolean): Extension =>
   vim
     ? [fileEditorVim(), keymap.of(VIM_KEYS)]
     : [
@@ -361,6 +368,20 @@ export const followViewOptions = (view: EditorView, path: string) => {
     for (const stop of stops) stop();
   };
 };
+
+export const editingMode = (vim: boolean) => [
+  vimCompartment.reconfigure(editingKeys(vim)),
+  historyCompartment.reconfigure(editingHistory(vim)),
+];
+
+/** Starts undo over, which taking the history out and putting it back in does. */
+export const resetHistory = (view: EditorView, vim: boolean) => {
+  view.dispatch({ effects: historyCompartment.reconfigure([]) });
+  view.dispatch({ effects: historyCompartment.reconfigure(editingHistory(vim)) });
+};
+
+export const showSyntax = (path: string, theme: SyntaxTheme) =>
+  syntaxCompartment.reconfigure(fileSyntax({ language: languageOf(path), theme }));
 
 export const fileEditorState = ({
   path,

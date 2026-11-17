@@ -1,6 +1,6 @@
 import { type Diagnostic, forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { type Compartment, StateEffect, StateField, type Text } from '@codemirror/state';
+import { StateEffect, StateField, type Text } from '@codemirror/state';
 import {
   EditorView,
   hoverTooltip,
@@ -169,8 +169,8 @@ export const lspExtension = (
 ];
 
 /** Takes a stopped server's marks and keys off the file, which would go stale or wait forever. */
-export const removeLanguageFeatures = (view: EditorView, features: Compartment) =>
-  view.dispatch(setDiagnostics(view.state, []), { effects: features.reconfigure([]) });
+export const removeLanguageFeatures = (view: EditorView, removed: StateEffect<unknown>) =>
+  view.dispatch(setDiagnostics(view.state, []), { effects: removed });
 
 /** Tells a server that wants to know a file was saved, since Rust's only runs `cargo check` then. */
 export const tellServerSaved = (view: EditorView) => {

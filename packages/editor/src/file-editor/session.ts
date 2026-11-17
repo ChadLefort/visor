@@ -56,7 +56,6 @@ import {
 } from './drafts';
 import type { OtherFiles } from './file-edits';
 import type { EditorNavigation } from './file-opener';
-import { fileSyntax } from './file-syntax';
 import { indentCompartment, SAMPLE_LINES } from './indent';
 import {
   enteredFile,
@@ -73,22 +72,18 @@ import { hasMixedEndings, usesCrlf } from './line-endings';
 import { formatsIn, indentFor } from './per-language';
 import { writeNewFile } from './save-as';
 import {
-  copilotCompartment,
-  editingHistory,
-  editingKeys,
+  applyReadOnly,
+  copilotFeatures,
+  editingMode,
   fileEditorState,
   followViewOptions,
   fromDisk,
-  historyCompartment,
   type JumpDirection,
-  languageOf,
   loadLanguage,
-  lspCompartment,
-  readOnlyCompartment,
-  readOnlyMode,
-  syntaxCompartment,
+  lspFeatures,
+  resetHistory,
+  showSyntax,
   viewHandlers,
-  vimCompartment,
 } from './setup';
 import { indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
@@ -646,8 +641,9 @@ const replaceDocument = (session: FileSession, file: TextFile, running?: string)
         ...(reviews.get(pane) ?? []),
       ],
     });
-    view?.dispatch({ effects: historyCompartment.reconfigure([]) });
-    view?.dispatch({ effects: historyCompartment.reconfigure(editingHistory(pane.vim)) });
+
+    if (view) resetHistory(view, pane.vim);
+
     pane.replacing = false;
     placeComments(pane);
     refreshHead(view);
@@ -703,11 +699,7 @@ export const setSessionTheme = (session: FileSession, theme: SyntaxTheme) => {
 
   if (session.large) return;
 
-  session.view?.dispatch({
-    effects: syntaxCompartment.reconfigure(
-      fileSyntax({ language: languageOf(session.path), theme }),
-    ),
-  });
+  session.view?.dispatch({ effects: showSyntax(session.path, theme) });
 };
 
 /** Ctrl-O and Ctrl-I. A step that can't be taken, like a file since deleted, is passed over. */
@@ -771,12 +763,7 @@ export const setSessionVim = (session: FileSession, vim: boolean) => {
   if (!session.view || vim === session.vim) return () => {};
 
   session.vim = vim;
-  session.view.dispatch({
-    effects: [
-      vimCompartment.reconfigure(editingKeys(vim)),
-      historyCompartment.reconfigure(editingHistory(vim)),
-    ],
-  });
+  session.view.dispatch({ effects: editingMode(vim) });
   session.publish({ mode: 'normal' });
 
   return connectModes(session, session.view);
@@ -894,7 +881,7 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
       const stop = () => {
         release = undefined;
 
-        if (!gone) lsp.removeLanguageFeatures(view, lspCompartment);
+        if (!gone) lsp.removeLanguageFeatures(view, lspFeatures([]));
       };
 
       const held = holdLspClient(session.folder, stop, server);
@@ -911,7 +898,7 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
           path,
         });
 
-        view.dispatch({ effects: lspCompartment.reconfigure([features, outline.lspOutline]) });
+        view.dispatch({ effects: lspFeatures([features, outline.lspOutline]) });
       } else if (!gone) stop();
     })().finally(() => {
       starting = undefined;
@@ -968,7 +955,7 @@ const keepForLater = (session: FileSession, view: EditorView) => {
   keepDraft(session.key, {
     // A later visit connects again, to a server that may not be this one.
     state: view.state.update({
-      effects: [lspCompartment.reconfigure([]), copilotCompartment.reconfigure([])],
+      effects: [lspFeatures([]), copilotFeatures([])],
     }).state,
     saved: session.saved,
     revision: session.revision,
@@ -1110,16 +1097,10 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   viewHandlers.set(view, handlersOf(session, view, events));
 
   // Its state was kept with the keys from then, and the preference may have changed since.
-  if (draft && draft.vim !== session.vim)
-    view.dispatch({
-      effects: [
-        vimCompartment.reconfigure(editingKeys(session.vim)),
-        historyCompartment.reconfigure(editingHistory(session.vim)),
-      ],
-    });
+  if (draft && draft.vim !== session.vim) view.dispatch({ effects: editingMode(session.vim) });
 
   // Kept state may be from before the setting changed.
-  view.dispatch({ effects: readOnlyCompartment.reconfigure(readOnlyMode(session.readOnly)) });
+  view.dispatch({ effects: applyReadOnly(session.readOnly) });
 
   return view;
 };
