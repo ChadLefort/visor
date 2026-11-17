@@ -70,7 +70,7 @@ test('an event opens as a card over Today, closed by its button or a tap outside
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
 });
 
-test('a to-do opens as a card and is marked done there; its box still ticks it', async ({
+test('a todo opens as a card and is marked done there; its box still ticks it', async ({
   page,
   frame,
   openFrame,
@@ -89,7 +89,7 @@ test('a to-do opens as a card and is marked done there; its box still ticks it',
 
   await expect(card.getByText(/^Due \w+day, \w+ \d+$/)).toBeVisible();
   await expect(card.getByText('Overdue', { exact: true })).toBeVisible();
-  await expect(card.getByText('To-dos')).toBeVisible();
+  await expect(card.getByText('Todos')).toBeVisible();
   await expect(
     card.getByText('The kitchen sink drains slowly. Ask for Thursday morning.'),
   ).toBeVisible();

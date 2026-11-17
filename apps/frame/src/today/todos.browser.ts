@@ -42,7 +42,7 @@ const warning = (page: Page) =>
 
 const color = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color);
 
-test('labels each to-do by when it is due, overdue in the warning color', async ({
+test('labels each todo by when it is due, overdue in the warning color', async ({
   page,
   frame,
   openFrame,
@@ -70,7 +70,7 @@ test('labels each to-do by when it is due, overdue in the warning color', async 
   await expect(card.getByText('Nothing to do')).toBeVisible();
 });
 
-test('dates the to-dos over the photos as the tab does', async ({ page, frame, openFrame }) => {
+test('dates the todos over the photos as the tab does', async ({ page, frame, openFrame }) => {
   await page.clock.install({ time: NOW });
   pushTodos(frame, [
     ...TODOS,
