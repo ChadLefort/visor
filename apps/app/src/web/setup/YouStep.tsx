@@ -5,7 +5,7 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft, useDraftStatus } from '@visor/ui/form';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { Check, CircleCheck, Smartphone } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
@@ -40,7 +40,8 @@ const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
     },
   });
 
-  const { pending, canSave: canSubmit } = useDraftStatus(form);
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+  const pending = useSelector(form.store, (state) => state.isSubmitting);
 
   const mismatch = useSelector(
     form.store,

@@ -1,7 +1,7 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { TodoInputSchema } from '@visor/shared/todo-list';
 import { IconButton, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft, useDraftStatus } from '@visor/ui/form';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { useTextFieldVim } from '@visor/ui/vim/useTextFieldVim';
@@ -40,7 +40,8 @@ const useQuickCapture = () => {
     },
   });
 
-  const { pending, canSave: canSubmit } = useDraftStatus(form);
+  const pending = useSelector(form.store, (state) => state.isSubmitting);
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return { form, input, vim, saved, pending, canSubmit };
 };

@@ -11,7 +11,7 @@ import {
 } from '@visor/shared/crons';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { Input } from '@visor/ui/controls';
-import { draftForm, useDraftStatus } from '@visor/ui/form';
+import { draftForm } from '@visor/ui/form';
 import { FormModal } from '@visor/ui/FormModal';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
@@ -180,7 +180,8 @@ const useCronForm = (
     },
   });
 
-  const { pending, canSave } = useDraftStatus(form);
+  const pending = useSelector(form.store, (state) => state.isSubmitting);
+  const canSave = useSelector(form.store, (state) => state.canSubmit);
 
   return { form, timeZone, error: actions.error, pending, canSave };
 };

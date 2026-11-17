@@ -1,6 +1,6 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { Button, Input } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft, submitDraft, useDraftStatus } from '@visor/ui/form';
+import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import { Camera, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
@@ -83,7 +83,8 @@ const useNameForm = () => {
     },
   });
 
-  const { pending, canSave: changed } = useDraftStatus(form);
+  const changed = useSelector(form.store, (state) => state.canSubmit);
+  const pending = useSelector(form.store, (state) => state.isSubmitting);
 
   return { form, changed, pending };
 };
