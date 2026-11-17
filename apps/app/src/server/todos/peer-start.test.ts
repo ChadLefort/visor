@@ -6,6 +6,7 @@ import { LINK_TODO_PATH } from '@visor/shared/link';
 import type { Todo, TodoInput } from '@visor/shared/todo-list';
 
 import {
+  asOwner,
   checkouts,
   closePeers,
   context,
@@ -339,7 +340,7 @@ test('an edit here before sync keeps the run Mac started, and a press again answ
   await settle(mac, started.key);
 });
 
-test('two instances that start one to-do before syncing keep the earlier start, and both runs', async () => {
+test('two instances that start one to-do before syncing keep the later start, and both runs', async () => {
   const { tower, mac } = await pair();
   const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
 
@@ -356,9 +357,9 @@ test('two instances that start one to-do before syncing keep the earlier start, 
   const [here] = await tower.todos.listTodos();
   const [there] = await mac.todos.listTodos();
 
-  expect(here).toMatchObject({ started: { key: first.key } });
-  expect(here?.started).not.toHaveProperty('on');
-  expect(there).toMatchObject({ started: { key: first.key, on: TOWER } });
+  expect(here).toMatchObject({ started: { key: second.key, on: MAC } });
+  expect(there).toMatchObject({ started: { key: second.key } });
+  expect(there?.started).not.toHaveProperty('on');
 
   for (const copy of [here, there])
     expect(copy?.conversationKeys).toEqual(expect.arrayContaining([first.key, second.key]));
@@ -369,4 +370,41 @@ test('two instances that start one to-do before syncing keep the earlier start, 
   expect(await record(mac, MAC)).toEqual(await record(tower, TOWER));
   await settle(tower, first.key);
   await settle(mac, second.key);
+});
+
+test('a run finished here gives way to the one started on Mac after it', async () => {
+  const { tower, mac } = await pair();
+  const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
+  const here = await press(tower, todo);
+
+  await settle(tower, here.key);
+  // An archived chat is finished with; an idle one is still going.
+  await asOwner(TOWER, '/conversations/archive', {
+    method: 'POST',
+    body: JSON.stringify({ key: here.key, archived: true }),
+  });
+  await Bun.sleep(5);
+
+  const chosen = await tower.todos.editTodo(todo.id, {
+    title: todo.title,
+    notes: '',
+    start: { instance: MAC },
+    revision: here.todo.revision,
+  });
+
+  await sync(tower, mac);
+
+  const there = await press(tower, chosen);
+
+  expect(there).toMatchObject({ on: MAC });
+  await syncBack(mac, tower);
+  await sync(tower, mac);
+
+  const [copy] = await tower.todos.listTodos();
+
+  expect(copy).toMatchObject({ started: { key: there.key, on: MAC } });
+  expect(copy?.conversationKeys).toEqual(expect.arrayContaining([here.key, there.key]));
+  expect(await press(tower, copy ?? chosen)).toMatchObject({ key: there.key, on: MAC });
+  expect(await chatsOf(mac)).toHaveLength(1);
+  await settle(mac, there.key);
 });

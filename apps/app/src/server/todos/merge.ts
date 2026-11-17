@@ -31,10 +31,11 @@ export const localWork = async (
   return { ...(running ? { started } : {}), ...(task ? { workflow } : {}) };
 };
 
-// The earlier start wins, by when it was made and then by its key, the same on every instance.
-const earlier = (a: Started, b: Started) => a.at < b.at || (a.at === b.at && a.key < b.key);
+// The later start wins, by when it was made and then by its key, the same on every instance: it's
+// the owner's latest press, whether the other's run is finished or both went at once.
+const later = (a: Started, b: Started) => a.at > b.at || (a.at === b.at && a.key > b.key);
 
-// Both starts stay linked to the to-do, so the owner sees the run that lost as well.
+// Both starts stay linked to the to-do, so the owner sees the other run as well.
 const linked = (keys: readonly string[] | undefined, started: readonly Started[]) => {
   const all = [...(keys ?? [])];
 
@@ -48,7 +49,7 @@ const mergeStarted = (incoming: Todo, mine: Started | undefined) => {
 
   if (!mine || mine.key === theirs?.key) return { todo: incoming, changed: false };
 
-  const winner = !theirs || earlier(mine, theirs) ? mine : theirs;
+  const winner = !theirs || later(mine, theirs) ? mine : theirs;
   const keys = linked(incoming.conversationKeys, theirs ? [mine, theirs] : [mine]);
 
   const changed = winner !== theirs || keys.length !== (incoming.conversationKeys?.length ?? 0);
@@ -58,8 +59,8 @@ const mergeStarted = (incoming: Todo, mine: Started | undefined) => {
 
 /**
  * A synced copy of a to-do, merged into this instance's. The copy wins whole, as the newer edit,
- * except for what's this instance's own: Start's work and the Board task running here stay while
- * they exist, the earlier of two starts winning with the other kept linked, and the owner's
+ * except for what's this instance's own: Start's work and the Board task here stay while they
+ * exist, the later of two starts winning with the other kept linked, and the owner's
  * marker stays only while the words are the ones the owner had. A merge that kept anything is a
  * change of its own, so it goes back to the others.
  */

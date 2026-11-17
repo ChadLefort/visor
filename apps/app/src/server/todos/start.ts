@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { Tx } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
@@ -14,6 +14,7 @@ import type { TodoStartInput } from '@visor/shared/todo-requests';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 
+import { readArchiveMarks } from '@/server/archive/archive';
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatStarter } from '@/server/chats/actions';
@@ -90,29 +91,48 @@ const readTodo = async (
   return publicTodo(requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision));
 };
 
-// The conversations with these keys that the board still has.
-const conversationsOf = async (
-  options: TodoStartOptions,
-  keys: readonly string[],
-  context: Context,
-) => {
-  const harness = options.harness();
-  const board = await harness.snapshot(BoardDoc, options.root().id, context);
+// The conversations with these keys that the board still has, each marked archived while it is,
+// read inside a commit and used there.
+const conversationsIn = async (tx: Tx, root: ConversationId, keys: readonly string[]) => {
+  const board = await tx.doc(BoardDoc, root);
+  const archived = await readArchiveMarks(tx, root);
 
   const items = await Promise.all(
     keys.map(async (key) => {
       const id = ticketId(board, key);
 
-      return id ? (await harness.snapshot(ItemDoc, id, context))?.item : undefined;
+      return id ? (await tx.doc(ItemDoc, id)).item : undefined;
     }),
   );
 
-  return items.flatMap((item) => (item ? [item] : []));
+  return items.flatMap((item) =>
+    item
+      ? [{ ...item, ...(archived[item.key] ? { archivedAt: archived[item.key]?.at } : {}) }]
+      : [],
+  );
 };
 
 /** How the work Start made here stands, from this instance's own conversations. */
-const progressHere = async (options: TodoStartOptions, todo: Todo, context: Context) =>
-  todoProgress(todo, await conversationsOf(options, todoConversationKeys(todo), context));
+const progressHere = (options: TodoStartOptions, todo: Todo, context: Context) =>
+  options
+    .harness()
+    .commit(
+      async (tx) =>
+        todoProgress(
+          todo,
+          await conversationsIn(tx, options.root().id, todoConversationKeys(todo)),
+        ),
+      context,
+    );
+
+// Whether a conversation runs under this key here.
+const onBoard = (options: TodoStartOptions, key: string, context: Context) =>
+  options
+    .harness()
+    .commit(
+      async (tx) => (await conversationsIn(tx, options.root().id, [key])).length > 0,
+      context,
+    );
 
 const startedAs = (
   options: TodoStartOptions,
@@ -170,7 +190,7 @@ const startChat = async (options: TodoStartOptions, press: Press) => {
 
 const startTicket = async (options: TodoStartOptions, key: string, press: Press) => {
   // A ticket already on the board answers its conversation, linked to the to-do from now on.
-  if ((await conversationsOf(options, [key], press.context)).length) {
+  if (await onBoard(options, key, press.context)) {
     await options.root().commit(async (tx) => {
       await linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key);
       await recordStart(tx, options, press, key);
