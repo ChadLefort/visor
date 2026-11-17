@@ -127,14 +127,14 @@ One-line fields, such as **What needs doing?**, filters, search and Settings, us
 
 ### Mention instances, models, subagents and files
 
-Type `@` in the composer, including a chat's first message, to mention a linked instance, a model, a new or existing subagent, a workflow or a file. Each mention shows as a chip in the text: an instance with the badge the instance switcher shows, a model with its provider's mark, name and any thinking level, a subagent with its glyph, name and status, a workflow with its name, and a file with its type icon. Sent messages show the same chips.
+Type `@` in the composer, including a chat's first message, to mention a linked instance, a model, a new or existing subagent, a workflow, a council or a file. Each mention shows as a chip in the text: an instance with the badge the instance switcher shows, a model with its provider's mark, name and any thinking level, a subagent with its glyph, name and status, a workflow with its name, a council like "Council · co-review", and a file with its type icon. Sent messages show the same chips.
 
 - The arrow keys choose; Enter or Tab picks.
 - Shift+Enter adds a line; Shift+Tab moves focus.
 - Escape or the configured picker-close key dismisses suggestions.
 - With the caret on a chip, it shows as typed, like Markdown's markers, so you can edit or delete it.
 
-The message keeps each mention as text Visor reads: `@studio` for an instance, `@studio:2` for a chat this conversation started there, `@anthropic/claude-opus-5-5` for a model, with a thinking level after a colon, like `@anthropic/claude-opus-5-5:high`, `@agent:7` for a subagent, `@workflow:research-only` for a workflow and `@src/app.ts` for a file. After the message, Visor adds a note saying what it did when the message was sent and what the other mentions name. The conversation's agent reads the note, and the transcript shows it as notes and cards.
+The message keeps each mention as text Visor reads: `@studio` for an instance, `@studio:2` for a chat this conversation started there, `@anthropic/claude-opus-5-5` for a model, with a thinking level after a colon, like `@anthropic/claude-opus-5-5:high`, `@agent:7` for a subagent, `@workflow:research-only` for a workflow, `@council:co-review` for a council and `@src/app.ts` for a file. After the message, Visor adds a note saying what it did when the message was sent and what the other mentions name. The conversation's agent reads the note, and the transcript shows it as notes and cards.
 
 Mentions are the exact way to ask for these. Agents can also act on plain words, like "ask the studio Mac to run the audit with Opus", with [`start_chat` and `delegate`](/docs/using/agent-tools/#chats-on-other-instances).
 
@@ -142,7 +142,9 @@ Mentions are the exact way to ask for these. Agents can also act on plain words,
 
 Picking a model offers its thinking levels next. The first choice keeps the conversation's level. Typing `@opus:hi` goes straight to the level.
 
-A message that starts with a model switches the conversation to it before Visor reads the message. It uses the same switch as the model picker. The status line shows the new model, the transcript notes the switch, and later messages keep it. A model this instance can't use stops the message, and the composer says why.
+Picking a subagent offers the model it runs on next, under a heading like **Model for Reviewer**. **Its own model** comes first, beside its definition's model and level, or "This conversation's model". Picking it, or pressing Esc, leaves just the subagent. The models follow, and picking one puts it right after the subagent, then offers its levels. Typing anything else closes the step, and your words go into the message as usual.
+
+A message that starts with a model switches the conversation to it before Visor reads the message, unless a new subagent and its task follow it straight away. See [subagents](#subagents). It uses the same switch as the model picker. The status line shows the new model, the transcript notes the switch, and later messages keep it. A model this instance can't use stops the message, and the composer says why.
 
 Visor names a model anywhere else in the message to the agent, with its provider, id, name and level, for whatever you ask of it, like "use @anthropic/claude-sonnet-5-5 subagents for the implementation". Beside an instance mention, the model is for the chat handed to that instance, and this conversation keeps its own.
 
@@ -166,7 +168,16 @@ The chat there shows where it came from, like "from MacBook · Fix the login bug
 
 The menu offers **New subagent** and named agent definitions alongside running and finished subagents. Definitions show their description and whether they come from a global folder or the project's `.visor/agents` and `.pi/agents`. Project definitions override global definitions of the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from). Plain chats without a project offer only global definitions. A plus icon marks a new subagent; existing ones keep their glyph and status.
 
-Start a message with a definition, like `@Reviewer review the auth changes`, or use `@subagent inspect the tests` for a general helper. Visor adds a structured instruction asking the conversation's agent to call `delegate` with the rest of the message as its assignment and `background: true`. That goes through the usual delegation tools and the conversation's permissions. The new subagent appears in Agents and its report arrives as a message. A model in the same message, like `@Reviewer use @anthropic/claude-opus-5-5:high to review the changes`, overrides the definition's front-matter model. The conversation keeps its own model. A definition mentioned anywhere else is a reference only.
+Start a message with a definition, like `@Reviewer review the auth changes`, or use `@subagent inspect the tests` for a general helper. Visor adds a structured instruction asking the conversation's agent to call `delegate` with the rest of the message as its assignment and `background: true`. That goes through the usual delegation tools and the conversation's permissions. The new subagent appears in Agents and its report arrives as a message.
+
+A model right beside a subagent, before or after it with only spaces between, is the model that subagent runs on. It wins over the definition's front-matter model, and the conversation keeps its own.
+
+- At the start of a message, `@Reviewer @anthropic/claude-opus-5-5:high review the changes` and `@anthropic/claude-opus-5-5:high @Reviewer review the changes` both start Reviewer on that model. With nothing after the pair, a model that comes first switches the conversation. A subagent that comes first, the order the `@` menu writes, starts no subagent, and the conversation keeps its model.
+- Anywhere else, like "fix it, then ask @Reviewer @anthropic/claude-opus-5-5 to check", Visor tells the agent to pass that model when it delegates to that subagent.
+- It works the same for `@subagent`.
+- A model goes with one subagent, the one just before it when there is one. Words between a model and a subagent part them.
+
+A message that starts with a subagent and names one other model, like `@Reviewer use @anthropic/claude-opus-5-5:high to review the changes`, runs the subagent on that model too. Plain words work as well, like "have Reviewer check it on Opus", and the agent passes the model to `delegate`. A definition mentioned anywhere else without a model beside it is a reference only.
 
 A message that starts with an existing subagent (`@agent:7`) goes to it instead of the conversation's agent, the same as sending from its sheet. Its answer shows in its panel. A subagent that has finished can't take messages, and the composer says so. Visor names an existing subagent anywhere else to the agent, which already has what it reported.
 
@@ -180,6 +191,10 @@ The menu lists your [workflows](/docs/settings/settings/#workflows) under **Work
 - A chat with no project takes on a workflow whose stages are all read-only, like Research only. A workflow that changes files leaves it a chat, and the note says the workflow "needs a project here".
 
 When a message names several workflows, the first one counts. Plain words work too, like "use the Research only workflow". The agent then switches with [`choose_workflow`](/docs/using/agent-tools/#workflows-and-splits), on staged work before its first stage reports.
+
+#### Councils
+
+The menu lists the [councils](/docs/using/councils/) this conversation can run under **Councils**, each with its description. Typing `@council:` lists only councils. A council whose file has a mistake shows what's wrong, and you can't pick it. A message that names a council puts its card above the composer, with the rest of the message as the request. Nothing runs until you press Start. See [start a council](/docs/using/councils/#start-a-council).
 
 #### Files
 

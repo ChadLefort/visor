@@ -1,14 +1,19 @@
 import {
   agentToken,
   conversationToken,
+  type CouncilChoice,
+  councilToken,
   definitionToken,
+  findMentions,
   instanceHandle,
   instanceToken,
+  type Mention,
   type MentionAgentDefinition,
   type MentionConversation,
   type MentionInstance,
   type MentionSources,
   modelToken,
+  parseModelToken,
   workflowToken,
 } from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
@@ -24,6 +29,9 @@ export type MentionOption =
   | { kind: 'conversation'; conversation: MentionConversation; insert: string }
   | { kind: 'agent'; agent: StageAgentProgress; insert: string }
   | { kind: 'workflow'; workflow: WorkflowChoice; insert: string }
+  | { kind: 'council'; council: CouncilChoice; insert: string }
+  /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
+  | { kind: 'own-model'; model: string; insert: string }
   | {
       kind: 'model';
       model: ModelOption;
@@ -164,21 +172,81 @@ const workflowOptions = (workflows: readonly WorkflowChoice[], wanted: string) =
       insert: `${workflowToken(workflow)} `,
     }));
 
+const COUNCIL = 'council';
+
+const councilOptions = (councils: readonly CouncilChoice[], wanted: string) =>
+  councils
+    .filter((council) =>
+      searchText(council.name, council.description ?? '', COUNCIL).includes(wanted),
+    )
+    .map((council) => ({ kind: 'council' as const, council, insert: `${councilToken(council)} ` }));
+
+// `@workflow:` names only workflows and `@council:` only councils, and what follows narrows them.
+const prefixedOptions = (
+  name: string,
+  level: string | undefined,
+  { workflows = [], councils = [] }: MentionSources,
+) => {
+  if (level === undefined) return undefined;
+
+  if (name === WORKFLOW) return workflowOptions(workflows, squash(level));
+
+  if (name === COUNCIL) return councilOptions(councils, squash(level));
+};
+
+type AgentMention = Extract<Mention, { kind: 'definition' | 'new-agent' }>;
+
+/** The new subagent mentioned just before `at`, with only spaces between, to pick its model. */
+export const agentBefore = (text: string, at: number, sources: MentionSources) => {
+  const last = findMentions(text.slice(0, at), sources).at(-1);
+  const mention = last && !text.slice(last.to, at).trim() ? last.mention : undefined;
+
+  return mention?.kind === 'definition' || mention?.kind === 'new-agent' ? mention : undefined;
+};
+
+// What a subagent runs on without a model beside it: its frontmatter's, or the conversation's.
+const ownModel = (agent: AgentMention, { models, hidden = [] }: MentionSources) => {
+  const path = agent.kind === 'definition' ? agent.definition.model : undefined;
+  const parsed = path && parseModelToken(path);
+
+  if (!path || !parsed) return "This conversation's model";
+
+  const model = [...models, ...hidden].find(
+    (item) => item.provider === parsed.provider && item.id === parsed.modelId,
+  );
+
+  return [model?.name ?? path, model && parsed.thinkingLevel].filter(Boolean).join(' · ');
+};
+
+// Right after a subagent: its own model, which leaves just the subagent, then each model.
+const agentModels = (agent: AgentMention, sources: MentionSources) => ({
+  options: [
+    { kind: 'own-model' as const, model: ownModel(agent, sources), insert: '' },
+    ...modelOptions(sources.models, ''),
+  ],
+  modelsFor: agent.kind === 'definition' ? agent.definition.name : 'New subagent',
+});
+
 /**
  * What the @ menu offers for a query. Once the query is a whole model, like after picking one, it
- * offers that model's thinking levels, which `levelsOf` names.
+ * offers that model's thinking levels, which `levelsOf` names. Right after a new subagent, an empty
+ * query offers the models it can run on, for the subagent `modelsFor` names.
  */
 export const mentionOptions = (
   query: string,
-  {
+  sources: MentionSources,
+  agent?: AgentMention,
+): { options: MentionOption[]; levelsOf?: ModelOption; modelsFor?: string } => {
+  const {
     instances,
     models,
     agents = [],
     definitions = [],
     conversations = [],
     workflows = [],
-  }: MentionSources,
-): { options: MentionOption[]; levelsOf?: ModelOption } => {
+    councils = [],
+  } = sources;
+
   const colon = query.lastIndexOf(':');
   const level = colon > 0 ? query.slice(colon + 1) : undefined;
   const name = colon > 0 ? query.slice(0, colon) : query;
@@ -187,6 +255,8 @@ export const mentionOptions = (
 
   if (picked) return { options: levelRows(picked, whole ? undefined : level), levelsOf: picked };
 
+  if (agent && !query) return agentModels(agent, sources);
+
   const wanted = squash(name);
 
   const started =
@@ -194,9 +264,9 @@ export const mentionOptions = (
 
   if (started) return { options: started };
 
-  // `@workflow:` names only workflows, and `@workflow:re` those it starts.
-  if (name === WORKFLOW && level !== undefined)
-    return { options: workflowOptions(workflows, squash(level)) };
+  const prefixed = prefixedOptions(name, level, sources);
+
+  if (prefixed) return { options: prefixed };
 
   if (level !== undefined) return { options: modelOptions(models, wanted, level) };
 
@@ -209,6 +279,7 @@ export const mentionOptions = (
         ? [{ kind: 'new-agent' as const, insert: '@subagent ' }]
         : []),
       ...workflowOptions(workflows, wanted),
+      ...councilOptions(councils, wanted),
       ...modelOptions(models, wanted),
     ],
   };

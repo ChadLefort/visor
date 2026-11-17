@@ -13,6 +13,7 @@ import * as z from 'zod/mini';
 
 import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
+import { COUNCIL_REPORT_ENTRY } from '@/server/council/documents';
 import { RUN_REPORT_ENTRY } from '@/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
@@ -88,7 +89,10 @@ const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
   return { toolEdit: { patch, ...(typeof line === 'number' ? { line } : {}) } };
 };
 
-type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run'>;
+type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run' | 'council'>;
+
+// What a council's report entry keeps: its run and the council's name.
+const CouncilReportDataSchema = z.object({ run: z.string(), name: z.string() });
 
 // What a run's report entry keeps about the run, as the watcher writes it.
 const RunReportDataSchema = z.object({
@@ -128,6 +132,15 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
     const { run: key, ...run } = data.data;
 
     return { source: 'agent', agent: run.title, run: { key, ...run } };
+  }
+
+  // A council's report shows under the council's name, and says which run it closes.
+  if (entry.kind === COUNCIL_REPORT_ENTRY) {
+    const data = CouncilReportDataSchema.safeParse(entry.data);
+
+    return data.success
+      ? { source: 'agent', agent: `Council: ${data.data.name}`, council: data.data }
+      : { source: 'agent', agent: 'Council' };
   }
 
   if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;

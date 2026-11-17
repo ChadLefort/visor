@@ -6,27 +6,20 @@ import { SPLIT_BRIEF_LIMIT, SPLIT_LINE_LIMIT, type SplitLine } from '@visor/shar
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { isChat } from '@visor/shared/types';
-import {
-  findStage,
-  RESEARCH_ONLY_WORKFLOW,
-  startingWorkflow,
-  storedWorkflowId,
-  type WorkflowConfig,
-  workflowLookup,
-} from '@visor/shared/workflow-config';
+import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
-import { projectWorkflowOf } from '@/server/chats/projects';
 import { textOutput } from '@/server/tools/text-output';
 import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { refuseSubagent } from '@/server/workflow/primary-only';
-import { canSplit } from '@/server/workflow/transitions';
 
+import { carryOnRun } from './carry-on';
 import { SplitDoc } from './documents';
 import { checkLines, lineIds, parseLines } from './lines';
 import { type MoveDependencies, moveRun } from './move';
 import type { Peers } from './remote-runs';
 import { messageRun, stopRun } from './runs';
+import { checkStops } from './split';
 
 type OrchestrationToolDependencies = MoveDependencies;
 
@@ -34,9 +27,14 @@ const MODEL_FORMAT =
   'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
 
 // Who may split: not a run or anything Visor started, which would split without the owner, and not
-// a sandboxed conversation, which can't prepare the worktrees runs need. Staged work proposes in
-// the stage that waits for Start, or adds runs in the one that started them.
-const proposalRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
+// a sandboxed conversation, which can't prepare the worktrees runs need. A chat starts runs
+// whenever the owner asks; staged work, with Orchestrator on, proposes in the stage that waits for
+// Start, or adds runs in the one that started them.
+const proposalRefusal = (
+  item: StoredItem,
+  workflow: WorkflowConfig,
+  settings: Pick<SettingsValues, 'orchestrator'>,
+) => {
   if (item.runOf || item.origin === 'agent')
     return "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart.";
 
@@ -48,29 +46,15 @@ const proposalRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
 
   if (isChat(item)) return undefined;
 
+  if (!settings.orchestrator)
+    return 'Only a chat starts runs while Orchestrator is off. Say in your answer how the work could come apart.';
+
   const kind = findStage(workflow, item.stage)?.kind;
 
   return kind === 'split' || kind === 'runs'
     ? undefined
     : 'Staged work splits at its first stage, by reporting it with `split: true` when its instructions offer that.';
 };
-
-// The workflow a chat's split follows: its project's, or Research only for a chat with no project.
-const chatWorkflow = async (
-  dependencies: OrchestrationToolDependencies,
-  settings: SettingsValues,
-  item: StoredItem,
-) =>
-  item.sourceRepo
-    ? startingWorkflow(settings, {
-        projectWorkflow: await projectWorkflowOf(
-          dependencies.harness(),
-          dependencies.root(),
-          dependencies.context,
-          item.sourceRepo,
-        ),
-      })
-    : storedWorkflowId(settings, RESEARCH_ONLY_WORKFLOW.id);
 
 type LineArgs = {
   title: string;
@@ -80,6 +64,7 @@ type LineArgs = {
   workflow?: string;
   model?: string;
   instance?: string;
+  stopsAfter?: string;
 };
 
 const modelOf = (token: string | undefined) => {
@@ -113,9 +98,10 @@ const linesOf = (peers: Peers, args: readonly LineArgs[], used: readonly string[
   );
 
   return parseLines(
-    args.map(({ chat, model, workflow, instance, ...line }, index) => ({
+    args.map(({ chat, model, workflow, instance, stopsAfter, ...line }, index) => ({
       ...line,
       id: ids[index],
+      ...(stopsAfter && !chat && !instance ? { stopsAfter } : {}),
       ...(instance ? { instance: instanceOf(peers, instance) } : {}),
       ...(chat ? { chat: true } : {}),
       ...(workflow && !chat ? { workflow } : {}),
@@ -124,32 +110,29 @@ const linesOf = (peers: Peers, args: readonly LineArgs[], used: readonly string[
   );
 };
 
-// A chat takes on its workflow's split lane before its proposal goes in.
+// The conversation that proposes, once it may: a chat's lines stop after a stage their workflow runs.
 const readyToPropose = async (
   dependencies: OrchestrationToolDependencies,
   api: ToolExecutionApi,
-  settings: SettingsValues,
+  lines: readonly SplitLine[],
   context: Context,
 ) => {
   const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
   if (!item) throw new Error('Only a conversation Visor tracks can split its work.');
 
-  const workflowOf = workflowLookup(settings);
-  const refused = proposalRefusal(item, itemWorkflow(workflowOf, item));
+  const settings = await dependencies.readSettings();
+  const refused = proposalRefusal(item, itemWorkflow(workflowLookup(settings), item), settings);
 
   if (refused) throw new Error(refused);
 
-  if (!isChat(item)) return;
+  if (isChat(item)) await checkStops(dependencies, item, lines);
 
-  const workflow = await chatWorkflow(dependencies, settings, item);
-  const kind = item.sourceRepo ? 'coding' : 'general';
-
-  if (!canSplit({ kind }, workflowOf(workflow)))
-    throw new Error("This chat's workflow has no split stages it can take.");
-
-  await dependencies.engine().splitChat(item.key, workflow);
+  return item;
 };
+
+const proposedText = (lines: readonly SplitLine[], chat: boolean) =>
+  `Proposed ${lines.length} ${chat ? 'run' : 'part'}${lines.length === 1 ? '' : 's'}: ${lines.map((line) => `"${line.title}"`).join(', ')}. Nothing starts until the owner presses Start, and they may change ${chat ? 'the runs' : 'the parts'} first. Stop here.`;
 
 /**
  * Proposes how the work comes apart. Nothing starts: the owner edits the lines and presses Start,
@@ -159,7 +142,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
   defineTool({
     ...toolRegistration('propose_split'),
     description:
-      "Propose splitting this work into parts that run at the same time, each in a conversation of its own with its own worktree and branch, when the owner asks for a split or the work's instructions say to. Give each part a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project folders, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, and `instance` names another linked instance to run the part on, where it works in that instance's own checkout. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
+      "Propose splitting this work into parts that run at the same time, each in a conversation of its own with its own worktree and branch, when the owner asks for a split or the work's instructions say to. Give each part a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project folders, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, `instance` names another linked instance to run the part on, where it works in that instance's own checkout, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after, which defaults to where its workflow's runs hand back. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
     parameters: obj({
       lines: arr(
         obj({
@@ -170,6 +153,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
           workflow: opt(str({ minLength: 1, maxLength: 40 })),
           model: opt(str({ minLength: 3, maxLength: 300 })),
           instance: opt(str({ minLength: 1, maxLength: 300 })),
+          stopsAfter: opt(str({ minLength: 1, maxLength: 40 })),
         }),
         { minItems: 1, maxItems: SPLIT_LINE_LIMIT },
       ),
@@ -177,34 +161,35 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'propose_split', context);
 
-      const settings = await dependencies.readSettings();
       const { used = [] } = (await api.snapshot(SplitDoc, api.conversationId, context)) ?? {};
       const lines = linesOf(dependencies.peers, args.lines, used);
+      const item = await readyToPropose(dependencies, api, lines, context);
 
       await checkLines(
         lines,
         {
-          settings,
+          settings: await dependencies.readSettings(),
           projects: await dependencies.projectFolders(),
           checkModel: dependencies.checkModel,
           peers: dependencies.peers,
-          repository: (await api.snapshot(ItemDoc, api.conversationId, context))?.item?.sourceRepo,
+          repository: item.sourceRepo,
         },
         used,
       );
-      await readyToPropose(dependencies, api, settings, context);
       await api.commit(async (tx) => {
         await requireItem(tx, api.conversationId);
-        (await tx.doc(SplitDoc, api.conversationId)).proposal = { lines };
+
+        const split = await tx.doc(SplitDoc, api.conversationId);
+
+        split.proposal = { lines };
+
+        // A chat's runs stop where their lines say, and the chat stays a chat.
+        if (isChat(item)) split.mode = 'chat';
+        else delete split.mode;
       }, context);
 
       return {
-        output: [
-          {
-            type: 'text' as const,
-            text: `Proposed ${lines.length} part${lines.length === 1 ? '' : 's'}: ${lines.map((line) => `"${line.title}"`).join(', ')}. Nothing starts until the owner presses Start, and they may change the parts first. Stop here.`,
-          },
-        ],
+        output: [{ type: 'text' as const, text: proposedText(lines, isChat(item)) }],
         control: { terminate: true as const },
       };
     },
@@ -271,6 +256,34 @@ const createStopRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
+/** Takes one of a chat's runs that handed back further, on the owner's word. */
+const createCarryOnRunTool = (dependencies: OrchestrationToolDependencies) =>
+  defineTool({
+    ...toolRegistration('carry_on_run'),
+    description:
+      "Take one of this chat's runs that handed back further, when the owner asks: it goes on from the stage after the one it stopped at, in the same conversation and worktree, and hands back again after `stage`, a later stage id of its workflow. Going past the stage that opens a pull request lets it open its own.",
+    parameters: obj({ run, stage: str({ minLength: 1, maxLength: 40 }) }),
+    // A rerun after a crash would send the run on twice; the model sees the call was cut off.
+    replay: 'unsafe',
+    execute: async (args, api, context) => {
+      await refuseSubagent(api, api.conversationId, 'carry_on_run', context);
+
+      const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
+
+      // Going further can open a pull request, so only the owner's word sends a run on.
+      if (!item?.ownerReplied)
+        throw new Error(
+          "Only the owner carries a run on, and they haven't written since its runs started. Ask them how far it should go.",
+        );
+
+      const carried = await carryOnRun(dependencies, item.key, args.run, args.stage);
+
+      return textOutput(
+        `"${carried.title}" carries on through ${args.stage}, and reports here as it goes.`,
+      );
+    },
+  });
+
 /**
  * Moves a run to another instance, or back here, on the owner's word: the run commits and says
  * where it got to, and a new run there carries the part on from its branch.
@@ -309,10 +322,11 @@ const createMoveRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** The tools that split work and keep track of its runs, offered only with Orchestrator on. */
+/** The tools that split work or start runs from a chat, and keep track of the runs. */
 export const createOrchestrationTools = (dependencies: OrchestrationToolDependencies) => [
   createProposeSplitTool(dependencies),
   createMoveRunTool(dependencies),
   createMessageRunTool(dependencies),
+  createCarryOnRunTool(dependencies),
   createStopRunTool(dependencies),
 ];

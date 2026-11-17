@@ -10,6 +10,8 @@ export const profileFolders = (root: string) => ({
   chats: join(root, 'chats'),
   /** The owner's subagent definitions, read beside the Agents directory setting's. */
   agents: join(root, 'agents'),
+  /** The owner's council definitions, read after Pi's prompts. */
+  councils: join(root, 'councils'),
   memory: join(root, 'memory'),
   scripts: join(root, 'scripts'),
   voice: join(root, 'voice'),

@@ -16,8 +16,8 @@ import {
 } from 'react';
 
 import type { ComposerField } from '../composer/ComposerEditor';
-import { type MentionOption, mentionOptions, rankFiles } from './mention-options';
-import { mentionQuery, replaceMentionQuery } from './mention-query';
+import { agentBefore, type MentionOption, mentionOptions, rankFiles } from './mention-options';
+import { bareMention, type MentionQuery, mentionQuery, replaceMentionQuery } from './mention-query';
 
 export type ComposerMentions = {
   folder?: string;
@@ -133,7 +133,70 @@ const useMentionTrigger = (content: string, typing: boolean) => {
   const identity = mention && JSON.stringify([content, selection.start, selection.end]);
   const active = mention && dismissed !== identity ? mention : undefined;
 
-  return { mention: active, dismiss: () => setDismissed(identity), setSelection };
+  return { mention: active, dismiss: () => setDismissed(identity), selection, setSelection };
+};
+
+type Selection = { start: number; end: number };
+
+/**
+ * The model step after picking a subagent: menu state anchored just after its chip rather than
+ * text, so typing the assignment straight away closes it and goes into the text as usual.
+ */
+const useModelStep = (content: string, typing: boolean, selection: Selection) => {
+  const [anchor, setAnchor] = useState<{ content: string; at: number }>();
+
+  // Any edit closes it for good, and the caret anywhere else hides it.
+  if (anchor && anchor.content !== content) setAnchor(undefined);
+
+  const shown =
+    typing &&
+    anchor?.content === content &&
+    selection.start === anchor.at &&
+    selection.end === anchor.at;
+
+  return {
+    query: shown ? { from: anchor.at, to: anchor.at, query: '' } : undefined,
+    open: (next: { content: string; cursor: number }) =>
+      setAnchor({ content: next.content, at: next.cursor }),
+    close: () => setAnchor(undefined),
+  };
+};
+
+// What the menu offers at the query: after picking a model or a subagent, only what comes next,
+// without the project's files.
+const offeredAt = (content: string, mention: MentionQuery | undefined, sources: MentionSources) => {
+  if (!mention) return { options: [], step: false };
+
+  const agent = agentBefore(content, mention.from, sources);
+  const offered = mentionOptions(mention.query, sources, agent);
+
+  return { ...offered, step: Boolean(offered.levelsOf || offered.modelsFor) };
+};
+
+// Puts a pick in place of the query, with the caret after it.
+const useMentionInsert = (
+  content: string,
+  mention: MentionQuery | undefined,
+  field: RefObject<ComposerField | null>,
+  onChange: (content: string) => void,
+) => {
+  const restoreCaret = useMentionCaret(content, field);
+
+  return (text: string) => {
+    if (!mention) return;
+
+    const next = replaceMentionQuery(content, mention, text);
+
+    field.current?.focus();
+
+    // Its own model after a picked subagent changes nothing.
+    if (next.content === content) return next;
+
+    restoreCaret(next);
+    onChange(next.content);
+
+    return next;
+  };
 };
 
 type MentionMenuOptions = {
@@ -161,12 +224,14 @@ export const useMentionMenu = ({
 }: MentionMenuOptions) => {
   const menuId = useId();
   const folder = attachments?.folder;
-  const { mention, dismiss, setSelection } = useMentionTrigger(content, typing);
-  const restoreCaret = useMentionCaret(content, field);
-  const offered = mention ? mentionOptions(mention.query, sources) : { options: [] };
+  const trigger = useMentionTrigger(content, typing);
+  const modelStep = useModelStep(content, typing, trigger.selection);
+  const mention = trigger.mention ?? modelStep.query;
+  const offered = offeredAt(content, mention, sources);
+  const { step } = offered;
   const open = Boolean(mention && (folder || offered.options.length));
-  const search = useMentionSearch(folder, mention?.query, open && !offered.levelsOf);
-  const files = offered.levelsOf || !mention ? [] : rankFiles(mention.query, search.files);
+  const search = useMentionSearch(folder, mention?.query, open && !step);
+  const files = step || !mention ? [] : rankFiles(mention.query, search.files);
   // Read over the whole draft, so only while the menu shows the limit.
   const attached = open && attachments ? mentionedFiles(content, attachments.value) : [];
   const limitReached = attached.length >= MAX_FILE_MENTIONS;
@@ -176,14 +241,11 @@ export const useMentionMenu = ({
     ...files.map((file) => ({ kind: 'file' as const, path: file.path })),
   ];
 
-  const insert = (text: string) => {
-    if (!mention) return;
+  const insert = useMentionInsert(content, mention, field, onChange);
 
-    const next = replaceMentionQuery(content, mention, text);
-
-    restoreCaret(next);
-    onChange(next.content);
-    field.current?.focus();
+  const dismiss = () => {
+    modelStep.close();
+    trigger.dismiss();
   };
 
   const choose = (index: number) => {
@@ -191,8 +253,16 @@ export const useMentionMenu = ({
 
     if (!item) return;
 
+    // A council with a mistake in its file can't start, so the menu only says what's wrong.
+    if (item.kind === 'council' && item.council.problem) return;
+
+    modelStep.close();
+
     if (item.kind !== 'file') {
-      insert(item.insert);
+      const next = insert(item.insert);
+
+      // A subagent goes on to the model it runs on.
+      if (next && (item.kind === 'definition' || item.kind === 'new-agent')) modelStep.open(next);
 
       return;
     }
@@ -207,10 +277,14 @@ export const useMentionMenu = ({
     insert(`@${item.path} `);
   };
 
-  const navigation = useMentionNavigation(open, items.length, choose, dismiss);
+  // Esc on a subagent's models keeps its own, as the first choice does, without a bare `@` left
+  // over; on the start of a token already there it only closes.
+  const keepsOwn = !trigger.mention || bareMention(content, trigger.mention);
+  const escape = () => (offered.modelsFor && keepsOwn ? choose(0) : dismiss());
+  const navigation = useMentionNavigation(open, items.length, choose, escape);
 
   const onSelectionChange = (start: number, end: number) => {
-    setSelection({ start, end });
+    trigger.setSelection({ start, end });
     navigation.setHighlighted(0);
   };
 
@@ -221,8 +295,9 @@ export const useMentionMenu = ({
     open,
     items,
     levelsOf: offered.levelsOf,
-    files: Boolean(folder) && !offered.levelsOf,
-    loading: search.loading && !offered.levelsOf,
+    modelsFor: offered.modelsFor,
+    files: Boolean(folder) && !step,
+    loading: search.loading && !step,
     error: search.error,
     active,
     popup: open

@@ -621,3 +621,25 @@ test('a run never publishes: it hands back before any stage that opens a pull re
     })?.message,
   ).toBe('A run hands back before any stage that opens a pull request or moves a ticket.');
 });
+
+test('any stage can name a council by its file name, except the split lane’s own', () => {
+  expect(parse(changed({ review: { council: 'co-review' } })).success).toBe(true);
+  // A read-only stage too: whether its council makes changes is known only once it begins.
+  expect(parse(changed({ research: { council: 'co/plan' } })).success).toBe(false);
+  expect(parse(changed({ research: { council: 'co-plan' } })).success).toBe(true);
+
+  const at = (id: string) => split.stages.findIndex((stage) => stage.id === id);
+
+  const named = (id: string) =>
+    problem({
+      ...split,
+      stages: split.stages.map((stage) => (stage.id === id ? { ...stage, council: 'co' } : stage)),
+    });
+
+  expect(named('run')).toEqual({
+    path: ['stages', at('run'), 'council'],
+    message: 'A stage that waits for Start or starts runs can’t run a council.',
+  });
+  expect(named('split')?.path).toEqual(['stages', at('split'), 'council']);
+  expect(named('combine')).toBeUndefined();
+});

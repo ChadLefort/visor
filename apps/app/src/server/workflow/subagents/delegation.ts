@@ -65,11 +65,13 @@ const catalogFor = async (
   };
 };
 
-// The parent's tools, narrowed by the agent's definition, without those only a primary can use.
-const toolsFor = (
-  api: ToolApi,
+// The parent's tools, narrowed by the agent's definition, without those only a primary can use and
+// any others `withheld` names.
+export const toolsFor = (
+  api: Pick<ToolApi, 'registry'>,
   inherited: AgentState['tools'],
   definition?: AgentDefinition,
+  withheld: readonly string[] = [],
 ): AgentChange['tools'] => {
   const registered = api.registry.tools().map(({ tool }) => tool);
   const own = definition?.tools && new Set(definition.tools);
@@ -82,6 +84,7 @@ const toolsFor = (
     ...(inherited && !Array.isArray(inherited) ? inherited.remove : []),
     ...(definition?.disallowedTools ?? []),
     ...Object.keys(PRIMARY_ONLY),
+    ...withheld,
   ]);
 
   if (!allowed) return { remove: registered.filter((tool) => removed.has(tool.name)) };
@@ -89,7 +92,7 @@ const toolsFor = (
   return registered.filter((tool) => allowed.has(tool.name) && !removed.has(tool.name));
 };
 
-type ChildSpec = {
+export type ChildSpec = {
   args: { role: (typeof ROLES)[number]; assignment: string };
   owner: ConversationId;
   item?: StoredItem | null;
@@ -98,6 +101,8 @@ type ChildSpec = {
   cwd?: string;
   tools?: AgentChange['tools'];
   readOnly: boolean;
+  /** Where it works and what it may change there, in place of the primary's shared workspace. */
+  place?: string;
 };
 
 const SUBAGENT =
@@ -116,7 +121,12 @@ const workplace = (item: StoredItem | null | undefined) => {
   return `You work in your primary's workspace, ${item.workspace}${branch}.${services}`;
 };
 
-const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwnership) => {
+const permission = (readOnly: boolean) =>
+  readOnly
+    ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
+    : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.';
+
+export const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwnership) => {
   const { owner, definition, resolved } = spec;
   const created = await tx.createConversation({ ownership });
 
@@ -127,10 +137,7 @@ const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwner
     instructions: [
       definition?.prompt,
       SUBAGENT,
-      workplace(spec.item),
-      spec.readOnly
-        ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
-        : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.',
+      ...(spec.place ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
     ]
       .filter(Boolean)
       .join('\n\n'),
@@ -140,7 +147,11 @@ const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwner
   return created.id;
 };
 
-const agentRecord = (spec: ChildSpec, id: string, conversationId: ConversationId): StoredAgent => {
+export const agentRecord = (
+  spec: ChildSpec,
+  id: string,
+  conversationId: ConversationId,
+): StoredAgent => {
   const { args, definition, resolved } = spec;
 
   return {
@@ -179,7 +190,7 @@ const foregroundChild = (api: ToolApi, context: ToolContext, spec: ChildSpec) =>
     return child;
   }, context);
 
-const settleRecord = async (
+export const settleRecord = async (
   tx: Tx,
   owner: ConversationId,
   id: string,
@@ -194,19 +205,20 @@ const settleRecord = async (
   record.summary = text.slice(0, 2000);
 };
 
-// The child works on its assignment; its answer comes once the run settles.
-const assign = async (
+// The child works on its assignment; its answer comes once the run settles. The request's id keeps
+// a rerun from asking twice.
+export const assign = async (
   reader: Pick<ToolApi, 'conversation'>,
   child: ConversationId,
   assignment: string,
-  id: string,
+  requestId: string,
   context: Context,
 ) => {
   const conversation = await reader.conversation(child, context);
 
   if (!conversation) throw new Error('The subagent conversation is missing.');
 
-  const request = { type: 'input' as const, content: assignment, requestId: `delegate:${id}` };
+  const request = { type: 'input' as const, content: assignment, requestId };
 
   return (await conversation.submit(request, context)).wait(context);
 };
@@ -218,7 +230,7 @@ const runChild = async (
   child: ConversationId,
   assignment: string,
 ) => {
-  const settled = await assign(api, child, assignment, String(api.taskId), context);
+  const settled = await assign(api, child, assignment, `delegate:${api.taskId}`, context);
 
   return api.commit(async (tx) => {
     const { answered, text } = await answerText(tx, child, settled);
@@ -261,7 +273,7 @@ const SubagentReporter = defineTask<ReporterInput, ReporterState, null>({
 
       if (!child) throw new Error('The background subagent record is missing.');
 
-      const settled = await assign(runtime, child, assignment, String(reporter.id), context);
+      const settled = await assign(runtime, child, assignment, `delegate:${reporter.id}`, context);
 
       await runtime.commit(async (tx) => {
         const { answered, text } = await answerText(tx, child, settled);
@@ -352,8 +364,8 @@ export const createListAgentsTool = (sources: AgentSources) =>
     },
   });
 
-const childModel = async (
-  api: ToolApi,
+export const childModel = async (
+  api: Pick<ToolApi, 'models'>,
   definition: AgentDefinition | undefined,
   inherited: AgentState | null | undefined,
   requested?: string,
@@ -396,7 +408,7 @@ export const createDelegateTool = (sources: AgentSources) =>
   defineTool({
     ...toolRegistration('delegate'),
     description:
-      "Hand a self-contained assignment to a subagent that shares this ticket worktree. Delegates inherit the parent stage restrictions and any tools allowed by their agent definition, except that only you report or change the stage, prepare the workspace, ask the owner and start chats: prepare the workspace first when the assignment needs the worktree or its services. If a subagent ends without an answer, the result says what ended it. Name an agent from list_agents, or omit it for a general helper. By default you wait for its answer. With background: true it works on its own and this returns at once: keep going or end your turn, and its report arrives later as a message. A stage cannot finish until every background subagent has reported. Nested background requests run in the foreground so their answer returns to the delegating parent.\n\nPass `model` to run the subagent on a particular model, over an agent's own: the owner names one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, which the models your instructions list turn into an id. Without it, the agent's own model applies, or yours.",
+      'Hand a self-contained assignment to a subagent that shares this ticket worktree. Delegates inherit the parent stage restrictions and any tools allowed by their agent definition, except that only you report or change the stage, prepare the workspace, ask the owner and start chats: prepare the workspace first when the assignment needs the worktree or its services. If a subagent ends without an answer, the result says what ended it. Name an agent from list_agents, or omit it for a general helper. By default you wait for its answer. With background: true it works on its own and this returns at once: keep going or end your turn, and its report arrives later as a message. A stage cannot finish until every background subagent has reported. Nested background requests run in the foreground so their answer returns to the delegating parent.\n\nPass `model` whenever the owner wants the subagent on a particular model; it wins over the agent\'s own. The owner names one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like "have the Reviewer use Opus" or "Sonnet with high thinking": pick the matching provider/model, and :level when they name one, from the models your instructions list. Without it, the agent\'s own model applies, or yours.',
     parameters: DELEGATE_PARAMETERS,
     replay: 'safe',
     execute: async (args, api, context) => {

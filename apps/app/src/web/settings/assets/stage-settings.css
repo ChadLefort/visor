@@ -407,6 +407,13 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+/* The council a stage names, under its switches. */
+.stage-form-council {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* What a split lane stage does, over its rules: three choices that wrap when narrow. */
 .stage-form-kind {
   display: flex;

@@ -3,6 +3,7 @@ import { expect, it, spyOn } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
 import { act, screen, waitFor, within } from '@testing-library/react';
+import type { CouncilDefinition } from '@visor/shared/council';
 import type { JiraBoard } from '@visor/shared/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { SettingsSnapshot } from '@visor/shared/settings';
@@ -26,6 +27,26 @@ const changed = (changes: Record<string, Partial<WorkflowStage>>): WorkflowConfi
 
 const instructionsOf = (id: string) =>
   DEFAULT_WORKFLOW.stages.find((stage) => stage.id === id)?.instructions ?? '';
+
+const slot = (id: string) => ({ id, count: 1 });
+
+// Every project's councils, which a stage names one of.
+const COUNCILS: CouncilDefinition[] = [
+  {
+    name: 'co-review',
+    source: 'pi',
+    scope: 'global',
+    path: '/prompts/co-review.md',
+    lineup: { mode: 'review', workers: [slot('w1')], reviewers: [slot('r1')], digest: true },
+  },
+  {
+    name: 'co-change',
+    source: 'visor',
+    scope: 'project',
+    path: '/repo/.visor/councils/co-change.md',
+    lineup: { mode: 'changes', workers: [slot('w1')], reviewers: [slot('r1')], digest: false },
+  },
+];
 
 const open = async (
   workflow = DEFAULT_WORKFLOW,
@@ -58,6 +79,8 @@ const open = async (
     }
 
     if (pathname === '/api/settings') return Response.json(snapshot);
+
+    if (pathname === '/api/councils') return Response.json({ councils: COUNCILS });
 
     return pathname.startsWith('/api/')
       ? Response.json({ error: 'Not here' }, { status: 404 })
@@ -824,4 +847,39 @@ it('with Orchestrator off, saves the owner’s hidden split lane back where it w
   const validate = view.saved[0]?.workflow.stages.find((stage) => stage.id === 'validate');
 
   expect(validate?.returnsTo).toEqual(['implement', 'run', 'combine']);
+});
+
+it('names a council on a stage from every project’s, tags it, and shows one that’s gone', async () => {
+  const view = await open(changed({ validate: { council: 'gone' } }));
+
+  expect(view.byText('.stage-list-item', '5Validate').textContent).toContain('Council');
+
+  await pickStage(view, 'Review');
+
+  const form = within(view.element(STAGE_FORM));
+
+  await view.user.click(form.getByRole('button', { name: /Council/ }));
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+    'None',
+    'co-review (reviews)',
+    'co-change (makes changes)',
+  ]);
+  await view.user.click(screen.getByRole('option', { name: 'co-change (makes changes)' }));
+  expect(view.byText('.stage-list-item', '6Review').textContent).toContain('Council');
+  expect(
+    form.getByText(
+      'Visor proposes this council when work reaches the stage. In Auto it starts by itself.',
+    ),
+  ).toBeDefined();
+
+  await press(view, 'Save workflow');
+  await waitFor(() => expect(view.saved).toHaveLength(1));
+  expect(view.saved[0]?.workflow.stages.find((stage) => stage.id === 'review')?.council).toBe(
+    'co-change',
+  );
+
+  await pickStage(view, 'Validate');
+  expect(
+    within(view.element(STAGE_FORM)).getByRole('button', { name: /Council/ }).textContent,
+  ).toContain('gone (missing)');
 });

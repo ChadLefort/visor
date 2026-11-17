@@ -55,7 +55,8 @@ const runLine = (run: StoredRun, repository: string | undefined, combines: boole
   return `- ${title} ${run.state === 'handed-back' ? 'handed back' : run.state}${branch}, in this repository.`;
 };
 
-const combineGuidance = (key: string) =>
+/** How to stack the runs' branches on a branch of its own, named after `key`. */
+export const combineGuidance = (key: string) =>
   `Call \`prepare_workspace\` for a branch of your own named \`${key}-\` and a short slug, like \`${key}-combined\`, never a run's branch; a second pass reuses the worktree you already have. A run's branch is checked out in its own worktree and git refuses to check it out in a second one, so build your stack from the runs' commits instead: make each part's stack branch from its run's branch, like \`git branch ${key}-part <run branch>\`, or cherry-pick its commits onto your stack, then stack them with the \`gh-stack\` skill.`;
 
 const REMOTE_CHECKOUT_NOTE =

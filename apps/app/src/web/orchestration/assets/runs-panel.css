@@ -74,3 +74,16 @@
 .run-panel-row[data-state='moved'] {
   opacity: 0.6;
 }
+
+.run-dialog-field {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-block: var(--space-3);
+}
+
+.run-dialog-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

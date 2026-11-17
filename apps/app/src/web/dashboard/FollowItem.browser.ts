@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-// A conversation that changes kind under the owner, like a chat taking on its split stages, moves
-// to its new address in place: the same page, draft and focus, with no list shown on the way.
+// A conversation that changes kind under the owner, like a chat taking on stages through an
+// @workflow mention, moves to its new address in place: the same page, draft and focus, with no
+// list shown on the way. Runs a chat proposed stay a chat's runs whatever the chat becomes.
 
 const FIXTURE = new URL('./FollowItem.fixture.tsx', import.meta.url);
 
@@ -37,13 +38,13 @@ const runStayed = (page: Page) =>
     return run.isConnected && !left && document.querySelector('.active-run') === run;
   });
 
-test('a chat that takes on its split stages stays open at its staged address', async ({
+test('a chat that takes on stages stays open at its staged address, with its runs card', async ({
   page,
   openFixture,
 }) => {
   await open(page, openFixture, '/projects/chat-split');
 
-  const card = page.getByRole('region', { name: 'Split into separate conversations' });
+  const card = page.getByRole('region', { name: 'Start runs from this chat' });
 
   await expect(card).toBeVisible();
   await page.locator('.composer .cm-content').click();

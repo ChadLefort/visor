@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import { findMentions } from '@visor/shared/mentions';
 
-import { mentionQuery, replaceMentionQuery } from './mention-query';
+import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
 
 it('scopes file suggestions to the owning worktree before the repository, never a global folder', () => {
   expect(conversationFolder({ workspace: '/worktree', repository: '/project' })).toBe('/worktree');
@@ -60,4 +60,17 @@ it.each([
       ? [{ from: query.from, to: query.to, mention: { kind: 'file', path: query.query } }]
       : [],
   );
+});
+
+it('tells a bare @ from the start of a token already in the text', () => {
+  const at = (text: string, caret: number) => {
+    const found = mentionQuery(text, caret);
+
+    return Boolean(found && bareMention(text, found));
+  };
+
+  expect(at('@reviewer @', 11)).toBe(true);
+  expect(at('@reviewer @ check', 11)).toBe(true);
+  expect(at('@reviewer @anthropic/claude-opus-5-5:high check', 11)).toBe(false);
+  expect(at('@reviewer @op', 13)).toBe(false);
 });

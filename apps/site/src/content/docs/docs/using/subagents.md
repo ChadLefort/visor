@@ -87,7 +87,7 @@ An icon or color Visor ignores doesn't stop the definition from working. It show
 
 ### Model and thinking
 
-You can name a model when the subagent starts, with a model mention in your message like `@Reviewer use @anthropic/claude-opus-5-5:high`. An agent can name one with `model` in its `delegate` call. Either wins over the definition's `model`. A level named with it, like `:high`, wins over `thinking` too. Without a level, the definition's `thinking` applies when that model supports it.
+You can name a model when the subagent starts. In the `@` menu, picking a subagent offers its model next, with **Its own model** first. A model right beside a subagent in your message, before or after it, like `@Reviewer @anthropic/claude-opus-5-5:high check the auth`, is the one it runs on, at the start of a message or anywhere else. See [mentions](/docs/using/conversations/#subagents). You can also say it in plain words. An agent names one with `model` in its `delegate` call. Any of these wins over the definition's `model`. A level named with it, like `:high`, wins over `thinking` too. Without a level, the definition's `thinking` applies when that model supports it.
 
 When no model is named, the definition's `model` and `thinking` apply, then the conversation's own.
 

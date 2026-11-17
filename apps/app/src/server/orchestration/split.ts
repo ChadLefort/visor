@@ -1,14 +1,21 @@
 import { randomUUID } from 'node:crypto';
 
-import { AgentDoc, type Conversation, type Tx } from '@earendil-works/pi-durable';
+import {
+  AgentDoc,
+  type Conversation,
+  type ConversationId,
+  type Tx,
+} from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { instanceRefusal } from '@visor/shared/instance-refusal';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
+import { chatRunWorkflows } from '@visor/shared/orchestration';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import {
   findStage,
+  RESEARCH_ONLY_WORKFLOW,
   runStages,
   startingWorkflow,
   storedWorkflowId,
@@ -24,6 +31,7 @@ import type { Engine } from '@/server/workflow/engine';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
+import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
 import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
@@ -142,13 +150,46 @@ const lineRun = (
   ...(stem ? { stem } : {}),
 });
 
+type Planning = { item: StoredItem; stem: string | undefined; chat: boolean };
+
+// The workflow a line here follows, as work stores it. A part with no project and no workflow of
+// its own follows the one that split, which changes no files when it has no project either; a chat
+// has none, so its part with no project follows Research only.
+const lineWorkflow = async (
+  dependencies: SplitDependencies,
+  settings: SettingsValues,
+  { item, chat }: Planning,
+  line: SplitLine,
+  project: string | undefined,
+) => {
+  if (line.chat) return undefined;
+
+  if (line.workflow) return storedWorkflowId(settings, line.workflow);
+
+  if (!project)
+    return storedWorkflowId(
+      settings,
+      item.workflow ?? (chat ? RESEARCH_ONLY_WORKFLOW.id : undefined),
+    );
+
+  return startingWorkflow(settings, {
+    projectWorkflow: await projectWorkflowOf(
+      dependencies.harness(),
+      dependencies.root(),
+      dependencies.context,
+      project,
+    ),
+  });
+};
+
 // What a line's run is: its project, workflow and model, settled once so a retry starts the same.
 const plannedRun = async (
   dependencies: SplitDependencies,
   settings: SettingsValues,
-  { item, stem }: { item: StoredItem; stem: string | undefined },
+  planning: Planning,
   line: SplitLine,
 ): Promise<StoredRun> => {
+  const { item, stem } = planning;
   const project = line.project ?? item.sourceRepo;
 
   // On another instance a workflow id is only a hint, which that instance follows if it has it.
@@ -163,26 +204,20 @@ const plannedRun = async (
       },
     };
 
-  // A part with no project and no workflow of its own follows the one that split, which changes
-  // no files when it has no project either.
-  const workflow = line.chat
-    ? undefined
-    : line.workflow
-      ? storedWorkflowId(settings, line.workflow)
-      : !project
-        ? storedWorkflowId(settings, item.workflow)
-        : startingWorkflow(settings, {
-            projectWorkflow:
-              project &&
-              (await projectWorkflowOf(
-                dependencies.harness(),
-                dependencies.root(),
-                dependencies.context,
-                project,
-              )),
-          });
+  const workflow = await lineWorkflow(dependencies, settings, planning, line, project);
 
-  return { ...lineRun(item, line, project, stem), ...(workflow ? { workflow } : {}) };
+  // A chat's run stops where its line says, on the workflow it follows. One with no project does
+  // only the first stage, as work with no repository does.
+  const stopsAfter =
+    planning.chat && !line.chat
+      ? stopsAfterOf(chatRunWorkflows(settings)(workflow), line, Boolean(project))
+      : undefined;
+
+  return {
+    ...lineRun(item, line, project, stem),
+    ...(workflow ? { workflow } : {}),
+    ...(stopsAfter ? { stopsAfter } : {}),
+  };
 };
 
 // Why a line can't start on its instance now, as the card says beside it; nothing when it can, or
@@ -248,9 +283,10 @@ const recordRuns = async (
   const workflowOf = workflowLookup(settings);
   // Named once, as its first runs start; a split under way before stems keeps its key.
   const stem = stored.stem ?? (stored.runs.length ? undefined : branchStem(item));
+  const chat = stored.mode === 'chat';
 
   const runs = await Promise.all(
-    lines.map((line) => plannedRun(dependencies, settings, { item, stem }, line)),
+    lines.map((line) => plannedRun(dependencies, settings, { item, stem, chat }, line)),
   );
 
   await conversation.commit(async (tx) => {
@@ -264,7 +300,8 @@ const recordRuns = async (
 
     const kind = findStage(itemWorkflow(workflowOf, current), current.stage)?.kind;
 
-    if (kind !== 'split' && kind !== 'runs')
+    // A chat starts runs whenever the owner says; staged work only from its split lane.
+    if (split.mode !== 'chat' && kind !== 'split' && kind !== 'runs')
       throw stale('This work is past the stages that start runs.');
 
     split.runs.push(...structuredClone(runs));
@@ -273,6 +310,50 @@ const recordRuns = async (
     if (stem) split.stem = stem;
 
     delete split.proposal;
+  }, dependencies.context);
+};
+
+/** Refuses a chat's line that stops after a stage its workflow doesn't run. */
+export const checkStops = async (
+  dependencies: SplitDependencies,
+  item: StoredItem,
+  lines: readonly SplitLine[],
+) => {
+  const settings = await dependencies.readSettings();
+
+  await Promise.all(
+    lines.map((line) =>
+      plannedRun(dependencies, settings, { item, stem: undefined, chat: true }, line),
+    ),
+  );
+};
+
+/**
+ * Records one more run of a chat's split from a line Visor made, like Combine's, for
+ * `startRecorded` to start. A line already recorded is left be.
+ */
+export const recordLine = async (dependencies: SplitDependencies, key: string, line: SplitLine) => {
+  const { conversation, item } = await orchestratorOf(dependencies, key);
+  const settings = await dependencies.readSettings();
+
+  const stored = await dependencies
+    .harness()
+    .snapshot(SplitDoc, conversation.id, dependencies.context);
+
+  const run = await plannedRun(
+    dependencies,
+    settings,
+    { item, stem: stored?.stem, chat: true },
+    line,
+  );
+
+  await conversation.commit(async (tx) => {
+    const split = await tx.doc(SplitDoc, conversation.id);
+
+    if (split.used.includes(line.id)) return;
+
+    split.runs.push(structuredClone(run));
+    split.used.push(line.id);
   }, dependencies.context);
 };
 
@@ -314,7 +395,10 @@ const admitStaged = async (
       description: run.brief ?? run.title,
       ...(run.project ? { sourceRepo: run.project } : {}),
       ...(run.workflow ? { workflow: run.workflow } : {}),
-      plan: runStages(workflow).map((stage) => stage.id),
+      plan: run.stopsAfter
+        ? chatRunPlan(workflow, run.stopsAfter)
+        : runStages(workflow).map((stage) => stage.id),
+      ...(runPublishes(workflow, run) ? { publishes: true as const } : {}),
       ...(carry ? { carry } : {}),
       mode: 'auto',
       runOf: { key: item.key, summary: item.summary, ...(run.stem ? { stem: run.stem } : {}) },
@@ -406,7 +490,9 @@ export const admitHere = async (
 
   if (run.chat) return admitChat(dependencies, item, run, model, carry);
 
-  const workflowOf = workflowLookup(await dependencies.readSettings());
+  // With the split lane put in whether Orchestrator is on or not, so a run that came here from
+  // another instance, with no stage of its own to stop after, still gets the stages runs do.
+  const workflowOf = chatRunWorkflows(await dependencies.readSettings());
 
   return admitStaged(dependencies, item, run, model, workflowOf(run.workflow), carry);
 };
@@ -444,7 +530,7 @@ export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => (
 });
 
 // The stage that waits for Start is done once runs start: the work moves on to the next one in its
-// plan, which keeps track of them.
+// plan, which keeps track of them. Gives whether a next stage began.
 const leaveSplitStage = (item: StoredItem, started: number) => {
   const plan = item.stagePlan ?? [];
   const next = plan[plan.indexOf(item.stage) + 1];
@@ -462,6 +548,8 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
   item.status = 'running';
   item.updatedAt = now;
   delete item.blocker;
+
+  return next !== undefined;
 };
 
 // Notes what admitting found on a run: why it failed, that its instance was away, or its key there.
@@ -508,7 +596,9 @@ const settleStart = async (
     const workflow = itemWorkflow(workflowOf, item);
     const running = batch.filter((run) => started.includes(run.key) && !admitted.failed[run.key]);
 
-    if (running.length && findStage(workflow, item.stage)?.kind === 'split')
+    const began =
+      running.length > 0 &&
+      findStage(workflow, item.stage)?.kind === 'split' &&
       leaveSplitStage(item, running.length);
 
     // What the owner said before runs started doesn't move one: moving needs their word since.
@@ -518,6 +608,8 @@ const settleStart = async (
       batch.filter((run) => keys[run.key]).map((run) => `"${run.title}": ${keys[run.key]}`);
 
     return {
+      chat: split.mode === 'chat',
+      began,
       stage: item.stage,
       workflow,
       titles: running.map((run) => run.title),
@@ -526,12 +618,9 @@ const settleStart = async (
   }, dependencies.context);
 };
 
-const startedMessage = ({
-  stage,
-  workflow,
-  titles,
-  failed,
-}: Awaited<ReturnType<typeof settleStart>>) =>
+type Settled = Awaited<ReturnType<typeof settleStart>>;
+
+const startedMessage = ({ stage, workflow, titles, failed }: Settled, councilLine?: string) =>
   [
     `The owner started the split: ${titles.map((title) => `"${title}"`).join(', ')} ${titles.length === 1 ? 'is' : 'are'} running, each in a conversation of its own.`,
     failed.length
@@ -539,23 +628,38 @@ const startedMessage = ({
       : undefined,
     "Each run reports here as it goes. Pass the owner's answers and steers to a run with `message_run`, and stop one with `stop_run`; both load with tool_search.",
     stageInstructions(stage, workflow),
+    councilLine,
   ]
     .filter(Boolean)
     .join('\n\n');
 
+// What the agent hears of the runs that started: a chat in its own words, staged work with the
+// instructions of the stage it is in now. A stage that began with this Start puts up the council it
+// names first, as any stage that begins does.
+const startedInput = async (
+  dependencies: SplitDependencies,
+  id: ConversationId,
+  settled: Settled,
+) => {
+  if (settled.chat) return { content: chatStartedMessage(settled.titles, settled.failed) };
+
+  const line = settled.began
+    ? await dependencies.engine().stageCouncil(id, findStage(settled.workflow, settled.stage))
+    : undefined;
+
+  return {
+    content: startedMessage(settled, line),
+    entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
+  };
+};
+
 /**
- * Starts the proposal's runs. A Start again, or a retry after one that stopped halfway, admits
+ * Starts the split's runs that haven't started. A retry after one that stopped halfway admits
  * nothing twice: each run's key comes from its line, a run is marked started only once its batch
  * is told to the agent, and that message goes in once for the batch.
  */
-export const startSplit = async (
-  dependencies: SplitDependencies,
-  key: string,
-  lines?: readonly SplitLine[],
-) => {
+export const startRecorded = async (dependencies: SplitDependencies, key: string) => {
   const { conversation, item } = await orchestratorOf(dependencies, key);
-
-  await recordRuns(dependencies, conversation, item, lines);
 
   const split = await dependencies
     .harness()
@@ -574,10 +678,9 @@ export const startSplit = async (
     await conversation.submit(
       {
         type: 'input',
-        content: startedMessage(settled),
+        ...(await startedInput(dependencies, conversation.id, settled)),
         requestId: `split-start:${conversation.id}:${started.join(',')}`,
         whenBusy: 'followUp',
-        entry: { kind: WORKFLOW_ENTRY, data: workflowContext(settled.stage) },
       },
       dependencies.context,
     );
@@ -588,4 +691,17 @@ export const startSplit = async (
   }, dependencies.context);
 
   return readSplit(dependencies, key);
+};
+
+/** Starts the proposal's runs, the lines the owner saw when `lines` names them. */
+export const startSplit = async (
+  dependencies: SplitDependencies,
+  key: string,
+  lines?: readonly SplitLine[],
+) => {
+  const { conversation, item } = await orchestratorOf(dependencies, key);
+
+  await recordRuns(dependencies, conversation, item, lines);
+
+  return startRecorded(dependencies, key);
 };

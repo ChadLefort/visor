@@ -6,7 +6,15 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { ArrowRightLeft, Ellipsis, ExternalLink, Plus, Square } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Ellipsis,
+  ExternalLink,
+  FastForward,
+  Layers,
+  Plus,
+  Square,
+} from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
@@ -14,23 +22,33 @@ import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { ProgressSection } from '@/web/conversation/ProgressSection';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
+import { CarryOnDialog } from './CarryOnDialog';
+import { CombineDialog } from './CombineDialog';
 import { MoveRunDialog } from './MoveRunDialog';
+import { type RunWorkflows, useRunWorkflows } from './run-workflows';
 import { RunInstanceBadge } from './RunInstanceBadge';
-import { canStopRun, runDetail, runStatus } from './runs';
+import { canCarryOn, canStopRun, combinableRuns, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
 
 type RunActions = {
   open: (run: Run) => void;
+  carryOn: (run: Run) => void;
   move: (run: Run) => void;
   stop: (run: Run) => void;
 };
 
 // A run that moved is done here, so it only opens.
-const runMenu = (run: Run, { open, move, stop }: RunActions): ContextMenuSections => [
+const runMenu = (run: Run, { open, carryOn, move, stop }: RunActions): ContextMenuSections => [
   [
     { id: 'open', label: 'Open', icon: ExternalLink, onAction: () => open(run) },
+    canCarryOn(run) && {
+      id: 'carry-on',
+      label: 'Carry on',
+      icon: FastForward,
+      onAction: () => carryOn(run),
+    },
     canStopRun(run) && {
       id: 'move',
       label: 'Move to another instance',
@@ -74,14 +92,14 @@ const RunMore: FC<RunMoreProps> = ({ run, sections }) => {
   );
 };
 
-type RunItemProps = { run: Run; home?: string; actions: RunActions };
+type RunItemProps = { run: Run; home?: string; actions: RunActions; workflows?: RunWorkflows };
 
-const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
+const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
   const openMenu = useContextMenu();
   const projectOf = useProjectOf();
   const project = run.project && run.project !== home ? projectOf(run.project)?.name : undefined;
   const { status, label } = runStatus(run);
-  const detail = runDetail(run, project);
+  const detail = runDetail(run, project, workflows?.stops(run));
   const sections = runMenu(run, actions);
 
   return (
@@ -112,13 +130,13 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
   );
 };
 
-const useRunActions = (key: string, move: (run: Run) => void) => {
+const useRunActions = (key: string, dialogs: Pick<RunActions, 'carryOn' | 'move'>) => {
   const opener = useOpenRun();
   const stop = useStopRun(key);
 
   const actions: RunActions = {
     open: opener.open,
-    move,
+    ...dialogs,
     stop: (run) =>
       stop.mutate(run.key, {
         onError: (error) => toast.error(`Couldn't stop ${run.title}`, { error }),
@@ -136,10 +154,41 @@ type RunsPanelProps = {
 };
 
 /** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
+type PanelActionsProps = {
+  combinable: readonly Run[];
+  onCombine: () => void;
+  onAddRun: () => void;
+};
+
+// Combine shows once two runs or more of a chat handed back branches in one project.
+const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }) => (
+  <>
+    {combinable.length > 1 && (
+      <Button className="button button-quiet progress-action" onPress={onCombine}>
+        <Layers size={14} aria-hidden="true" />
+        Combine into one stack
+      </Button>
+    )}
+    <Button className="button button-quiet progress-action" onPress={onAddRun}>
+      <Plus size={14} aria-hidden="true" />
+      Add a run
+    </Button>
+  </>
+);
+
 export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
   const [moving, setMoving] = useState<Run>();
-  const { actions, unanswered } = useRunActions(orchestrator.key, setMoving);
+  const [carrying, setCarrying] = useState<Run>();
+  const [combining, setCombining] = useState<readonly Run[]>();
+  const workflows = useRunWorkflows();
+
+  const { actions, unanswered } = useRunActions(orchestrator.key, {
+    carryOn: setCarrying,
+    move: setMoving,
+  });
+
   const waiting = runs.filter((run) => run.state === 'waiting').length;
+  const combinable = combinableRuns(runs);
 
   if (!runs.length) return null;
 
@@ -158,15 +207,22 @@ export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) 
         </>
       }
       action={
-        <Button className="button button-quiet progress-action" onPress={onAddRun}>
-          <Plus size={14} aria-hidden="true" />
-          Add a run
-        </Button>
+        <PanelActions
+          combinable={combinable}
+          onCombine={() => setCombining(combinable)}
+          onAddRun={onAddRun}
+        />
       }
     >
       <ul className="progress-tree run-panel">
         {runs.map((run) => (
-          <RunItem key={run.key} run={run} home={orchestrator.repository} actions={actions} />
+          <RunItem
+            key={run.key}
+            run={run}
+            home={orchestrator.repository}
+            actions={actions}
+            workflows={workflows}
+          />
         ))}
       </ul>
       <InstanceUnanswered name={unanswered} />
@@ -174,6 +230,16 @@ export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) 
         orchestrator={orchestrator}
         run={moving}
         onClose={() => setMoving(undefined)}
+      />
+      <CarryOnDialog
+        orchestrator={orchestrator.key}
+        run={carrying}
+        onClose={() => setCarrying(undefined)}
+      />
+      <CombineDialog
+        orchestrator={orchestrator.key}
+        runs={combining}
+        onClose={() => setCombining(undefined)}
       />
     </ProgressSection>
   );

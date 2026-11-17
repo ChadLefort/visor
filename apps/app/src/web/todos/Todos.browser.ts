@@ -21,8 +21,8 @@ const open = async (
 // Rows that just appeared, or moved, hold every Start for a moment; a press waits it out.
 const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]')).toHaveCount(0);
 
-// The search and filter buttons sit at the right of the title, a pane of their own between quick
-// capture and the list; the field opens from its button.
+// The search and filter buttons sit at the right of the title, a pane of their own above quick
+// capture, which is one too; the field opens from its button.
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search todos' });
 const filterButton = (page: Page) => page.getByRole('button', { name: /^Filter todos/ });
@@ -267,12 +267,12 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
   await page.keyboard.press('j');
   await expect(rows.nth(1)).toBeFocused();
   await page.keyboard.press('Control+k');
-  await expect(searchButton(page)).toBeFocused();
-  await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(searchButton(page)).toBeFocused();
   // Quick capture lands in normal mode, as the composer does, so Ctrl+J goes straight on.
   await page.keyboard.press('Control+j');
-  await expect(searchButton(page)).toBeFocused();
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+j');
   await expect(page.locator('.todos-list :focus')).toBeAttached();
 });
@@ -286,10 +286,10 @@ test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and
 
   const notifications = page.getByRole('button', { name: 'Notifications' });
 
+  // The title row's grouping sits below it.
   await notifications.focus();
   await page.keyboard.press('Control+j');
-  await expect(capture(page)).toBeFocused();
-  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
+  await expect(page.locator('.todos-heading :focus')).toBeAttached();
   await page.keyboard.press('Control+k');
   await expect(notifications).toBeFocused();
 
@@ -321,8 +321,6 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await expect(capture(page)).toBeFocused();
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+j');
-  await expect(searchButton(page)).toBeFocused();
-  await page.keyboard.press('Control+j');
   await expect(row('First on the 14th')).toBeFocused();
 
   for (const title of ['Second on the 14th', 'On the 15th', 'Someday']) {
@@ -340,9 +338,9 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await typeSequence(page, 'gg');
   await expect(row('First on the 14th')).toBeFocused();
   await page.keyboard.press('Control+k');
-  await expect(searchButton(page)).toBeFocused();
-  await page.keyboard.press('Control+k');
   await expect(capture(page)).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(searchButton(page)).toBeFocused();
 });
 
 // A todo the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
@@ -566,7 +564,7 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await open(page, openFixture);
   await page.evaluate('window.vimMode(true)');
   await searchButton(page).focus();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('Control+j');
   await expect(capture(page)).toBeFocused();
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(captureMode(page)).toHaveText('NORMAL');
@@ -579,12 +577,12 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await page.keyboard.press('Escape');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(captureMode(page)).toHaveText('NORMAL');
-  await page.keyboard.press('Control+j');
+  await page.keyboard.press('Control+k');
   await expect(searchButton(page)).toBeFocused();
   await expect(capture(page)).toHaveValue('Buy milk');
 
   // Back again, normal mode edits the line and i, a, I and A type again.
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('Control+j');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.type('0dwAtea');
   await expect(capture(page)).toHaveValue('milktea');
@@ -593,7 +591,7 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await page.keyboard.type('jj');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(capture(page)).toHaveValue('milktea');
-  await page.keyboard.press('Control+j');
+  await page.keyboard.press('Control+k');
   await expect(searchButton(page)).toBeFocused();
 });
 
@@ -848,7 +846,7 @@ test('the search and filter buttons work from the keyboard, and the list follows
   await expect(headings(page)).toHaveText(['site', 'No project']);
 });
 
-test('with Vim on, the search and filter buttons are a pane between quick capture and the list, a row', async ({
+test('with Vim on, the search and filter buttons are a pane above quick capture, a row', async ({
   page,
   openFixture,
 }) => {
@@ -856,16 +854,19 @@ test('with Vim on, the search and filter buttons are a pane between quick captur
   await page.evaluate('window.vimMode(true)');
   await capture(page).focus();
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+j');
+  await page.keyboard.press('Control+k');
   await expect(searchButton(page)).toBeFocused();
   await page.keyboard.press('l');
   await expect(filterButton(page)).toBeFocused();
   await page.keyboard.press('h');
   await expect(searchButton(page)).toBeFocused();
   await page.keyboard.press('Control+j');
+  await expect(capture(page)).toBeFocused();
+  await page.keyboard.press('Control+j');
   await expect(page.locator('.todo-row').first()).toBeFocused();
   await page.keyboard.press('j');
   await expect(page.locator('.todo-row').nth(1)).toBeFocused();
+  await page.keyboard.press('Control+k');
   await page.keyboard.press('Control+k');
   await expect(page.locator('.todo-filters :focus')).toBeAttached();
 });
@@ -884,9 +885,12 @@ test('a filtered view reloads to the same view, from its address or, without one
   await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
   await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
 
-  // Picked on the page, then opened again without an address of its own.
+  // Picked on the page, then opened again without an address of its own, which brings back the
+  // last view, Needs you and all.
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
   await filterButton(page).click();
+  await option(page, 'Needs you').click();
   await option(page, 'General').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.todo-row')).toHaveCount(2);
@@ -907,6 +911,7 @@ test.describe('the title row on a phone', () => {
     await expect(filterButton(page)).toBeVisible();
     expect(
       await page.evaluate(() => {
+        // The grouping's two, the search and filter buttons, and quick capture's add button.
         const controls = [
           ...document.querySelectorAll('.todos-heading :is(.segment, .icon-button)'),
         ];
@@ -917,6 +922,6 @@ test.describe('the title row on a phone', () => {
           controls: controls.length,
         };
       }),
-    ).toEqual({ page: true, short: 0, controls: 4 });
+    ).toEqual({ page: true, short: 0, controls: 5 });
   });
 });

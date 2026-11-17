@@ -138,7 +138,12 @@ test('reads global and overridden project agents for chats and tickets, and appl
 
   expect(global).toEqual([
     { name: 'Coder', description: 'Implement changes', source: 'global' },
-    { name: 'Reviewer', description: 'Global review', source: 'global' },
+    {
+      name: 'Reviewer',
+      description: 'Global review',
+      source: 'global',
+      model: 'unavailable/front-matter',
+    },
   ]);
 
   const project = await (
@@ -193,7 +198,12 @@ test("reads the profile's agents folder beside the Agents directory, and prefers
   await writeProfileAgent(f.root, 'Coder', 'Visor coder');
   expect(await (await f.read('/api/agent-definitions')).json()).toEqual([
     { name: 'Coder', description: 'Visor coder', source: 'global' },
-    { name: 'Reviewer', description: 'Global review', source: 'global' },
+    {
+      name: 'Reviewer',
+      description: 'Global review',
+      source: 'global',
+      model: 'unavailable/front-matter',
+    },
     { name: 'Scout', description: 'Visor scout', source: 'global' },
   ]);
 });
@@ -245,6 +255,7 @@ test('delivers a leading definition as a background delegate instruction with th
   expect(SendEntrySchema.parse(entry?.data).messages[0]?.note?.delegate).toEqual({
     agent: 'Reviewer',
     assignment: 'review the auth changes with @fixture/fixture:high',
+    model: 'fixture/fixture:high',
   });
 
   const send = async (text: string) => {

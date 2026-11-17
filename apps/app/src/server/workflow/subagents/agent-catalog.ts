@@ -59,16 +59,31 @@ const checkEnabled = (name: string, fields: AgentFields) => {
     throw new Error(`Invalid agent ${name} enabled flag.`);
 };
 
+const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+
+/**
+ * A Markdown definition's YAML header and body: `missing` without a header, `malformed` when its
+ * YAML doesn't parse. Councils read Pi's prompts the same way subagents read their files.
+ */
+export const readFrontmatter = (content: string) => {
+  const header = content.match(HEADER);
+
+  if (!header) return { kind: 'missing' } as const;
+
+  if (parseDocument(header[1]).errors.length)
+    return { kind: 'malformed', yaml: header[1] } as const;
+
+  return { kind: 'parsed', ...parseFrontmatter(content) } as const;
+};
+
 export const parseAgentDefinition = (name: string, content: string): AgentDefinition => {
-  const header = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  const read = readFrontmatter(content);
 
-  if (!header) throw new Error(`Agent ${name} requires YAML frontmatter.`);
+  if (read.kind === 'missing') throw new Error(`Agent ${name} requires YAML frontmatter.`);
 
-  const yaml = parseDocument(header[1]);
+  if (read.kind === 'malformed') throw new Error(`Malformed agent ${name} frontmatter.`);
 
-  if (yaml.errors.length) throw new Error(`Malformed agent ${name} frontmatter.`);
-
-  const { frontmatter: fields, body } = parseFrontmatter(content);
+  const { frontmatter: fields, body } = read;
   const description = text(fields.description, 'description') ?? name;
   const model = text(fields.model, 'model');
   const split = model?.indexOf('/') ?? -1;
@@ -104,34 +119,52 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
   };
 };
 
-// The picker, @ messages and every delegation list the agents, so each file is parsed again only
-// once it changes.
-const parsedFiles = new Map<string, { stamp: string; definition: AgentDefinition }>();
+/** The most a definition file holds, and the most definitions one folder has. */
+const DEFINITION_FILE_LIMIT = 64000;
 
-const readDefinition = async (name: string, target: string) => {
-  const known = parsedFiles.get(target);
+export const DEFINITION_COUNT_LIMIT = 100;
+
+/** Parsed files by path, each with the stamp of the file it was parsed from. */
+export type StampCache<T> = Map<string, { stamp: string; value: T }>;
+
+/**
+ * Reads and parses a regular Markdown file, again only once it changes: the picker, @ messages and
+ * every delegation list the definitions.
+ */
+export const readStampedFile = async <T>(
+  cache: StampCache<T>,
+  name: string,
+  target: string,
+  parse: (content: string) => T,
+) => {
+  const known = cache.get(target);
   const current = await lstat(target);
   const stamp = `${name}:${current.ino}:${current.size}:${current.mtimeMs}:${current.ctimeMs}`;
 
-  if (known?.stamp === stamp) return known.definition;
+  if (known?.stamp === stamp) return known.value;
 
   const file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
 
   try {
     const stat = await file.stat();
 
-    if (!stat.isFile() || stat.size > 64000)
-      throw new Error(`Agent ${name}.md exceeds the regular-file limit.`);
+    if (!stat.isFile() || stat.size > DEFINITION_FILE_LIMIT)
+      throw new Error(`${name}.md exceeds the regular-file limit.`);
 
-    const definition = parseAgentDefinition(name, await file.readFile('utf8'));
+    const value = parse(await file.readFile('utf8'));
 
-    parsedFiles.set(target, { stamp, definition });
+    cache.set(target, { stamp, value });
 
-    return definition;
+    return value;
   } finally {
     await file.close();
   }
 };
+
+const parsedFiles: StampCache<AgentDefinition> = new Map();
+
+const readDefinition = (name: string, target: string) =>
+  readStampedFile(parsedFiles, name, target, (content) => parseAgentDefinition(name, content));
 
 const readDirectory = async (directory: string): Promise<AgentDefinition[] | undefined> => {
   let root: string;
@@ -159,7 +192,8 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
     entry.name.endsWith('.md'),
   );
 
-  if (entries.length > 100) throw new Error('Agent catalog exceeds 100 definitions.');
+  if (entries.length > DEFINITION_COUNT_LIMIT)
+    throw new Error(`Agent catalog exceeds ${DEFINITION_COUNT_LIMIT} definitions.`);
 
   const definitions: AgentDefinition[] = [];
 
@@ -238,12 +272,15 @@ export const mentionAgentDefinitions = (
 ): MentionAgentDefinition[] =>
   catalog.definitions
     .filter((definition) => definition.enabled)
-    .map(({ name, description, source, color, icon }) => ({
+    .map(({ name, description, source, color, icon, model, thinking }) => ({
       name,
       description,
       source,
       ...(color ? { color } : {}),
       ...(icon ? { icon } : {}),
+      ...(model
+        ? { model: `${model.provider}/${model.modelId}${thinking ? `:${thinking}` : ''}` }
+        : {}),
     }));
 
 export const resolveAgentModel = async (

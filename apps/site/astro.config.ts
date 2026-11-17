@@ -111,6 +111,7 @@ export default defineConfig({
             'docs/using/memory',
             'docs/using/agent-tools',
             'docs/using/subagents',
+            'docs/using/councils',
             'docs/using/browser-extension',
             'docs/using/devices',
             'docs/using/voice',

@@ -26,7 +26,7 @@ const run: Run = {
 const Panel: FC = () => {
   const split = useQuery({
     queryKey: KEY,
-    queryFn: (): { split?: Split } => ({ split: { runs: [run] } }),
+    queryFn: (): { split?: Split } => ({ split: { mode: 'orchestrator', runs: [run] } }),
     staleTime: Infinity,
   }).data?.split;
 
@@ -42,7 +42,7 @@ const Panel: FC = () => {
 const render = async (move: (body: unknown) => Response) => {
   const queryClient = testQueryClient();
 
-  queryClient.setQueryData(KEY, { split: { runs: [run] } });
+  queryClient.setQueryData(KEY, { split: { mode: 'orchestrator', runs: [run] } });
 
   const page = await renderWebComponent(<Panel />, {
     queryClient,
@@ -109,6 +109,7 @@ it('shows a moved run as moved, with nothing left to do but open it', async () =
 
     return Response.json({
       split: {
+        mode: 'orchestrator',
         runs: [
           { ...run, state: 'moved', movedTo: { url: 'https://tower.example.test', name: 'Tower' } },
         ],

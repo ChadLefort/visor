@@ -15,3 +15,9 @@ it("shows a workflow mention by the workflow's name", () => {
 
   expect(screen.getByTitle('Research only, a workflow').textContent).toBe('Research only');
 });
+
+it('shows a council mention as a council by its name', () => {
+  renderComponent(<InlineMention mention={{ kind: 'council', council: { name: 'co-review' } }} />);
+
+  expect(screen.getByTitle('co-review, a council').textContent).toBe('Council · co-review');
+});

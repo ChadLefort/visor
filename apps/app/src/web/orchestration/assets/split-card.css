@@ -139,8 +139,17 @@
   color: var(--warning);
 }
 
-.split-card-hint {
+.split-card-hint,
+.split-card-note {
   margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.split-line-publishes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
 }

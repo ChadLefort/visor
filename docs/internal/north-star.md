@@ -56,7 +56,7 @@ Work that needs its own conversation can split off into a new chat linked to the
 
 ### Splitting work
 
-With Orchestrator on, a ticket, local task or chat can split into runs that work at the same time. The conversation that splits is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. The orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
+Work can split into runs that work at the same time. The conversation that starts them is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. A chat starts runs whenever the owner asks and stays a chat. Each run stops after the stage its line names, and the owner can take a run further or stack several runs' branches in one more run. With Orchestrator on, a ticket or local task splits through its workflow's split lane, and the orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
 
 ## What the owner sees
 

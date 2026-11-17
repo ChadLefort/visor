@@ -15,6 +15,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { type ReadSettings } from '@/server/settings/repository';
 import { createEngine } from '@/server/workflow/engine';
 import { type SendNow } from '@/server/workflow/send-now';
+import type { StageCouncil } from '@/server/workflow/transitions';
 import { createWorkspaces, type Workspaces } from '@/server/workspaces/managed';
 import type { ManagedCli } from '@/server/workspaces/managed-cli';
 
@@ -52,6 +53,7 @@ export const createWorkflow = ({
   sendNow,
   scopes,
   releaseRemote,
+  stageCouncil,
   ...late
 }: FeatureContext & {
   /** Tells other instances a split's runs there have nobody to hand back to. */
@@ -68,6 +70,8 @@ export const createWorkflow = ({
   managedCli?: (sourceRepo: string) => ManagedCli;
   sendNow: Pick<SendNow, 'send'>;
   scopes: ChatScopes;
+  /** Puts up the card of the council a stage names as work reaches it. */
+  stageCouncil: StageCouncil;
 }) => {
   // General chats live beside the database, away from every repository. Local tasks without a
   // project research there too.
@@ -96,6 +100,7 @@ export const createWorkflow = ({
     workflows: async () => workflowLookup(await readSettings()),
     chatWorkspace,
     scopes,
+    stageCouncil,
     ...(releaseRemote ? { releaseRemote } : {}),
   });
 
