@@ -3,8 +3,6 @@ import type { EditorView } from '@codemirror/view';
 import { definition } from '@visor/shared/keybindings';
 import { errorText } from '@visor/ui/api';
 import type { Command } from '@visor/ui/commands/registry';
-import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
-import { keyLabel } from '@visor/ui/keys/keymap';
 import { ArrowDown, ArrowUp, Eye, FileDiff, History, Undo2 } from 'lucide-react';
 
 import { recordJump } from '../file-editor/jumps';
@@ -192,11 +190,7 @@ const lineCommands = (session: FileSession): Command[] => [
 ];
 
 /** What a right click offers about the line, leaving out what can't do anything there. */
-export const gitItems = (
-  session: FileSession,
-  view: EditorView,
-  vim: boolean,
-): ContextMenuItem[] => {
+export const gitMenuCommands = (session: FileSession, view: EditorView) => {
   const changes = changesIn(view.state);
   const change = changeAt(changes, cursorLine(view));
 
@@ -207,13 +201,5 @@ export const gitItems = (
     [OPEN_FILE_DIFF]: changes.length > 0 && Boolean(session.agent.diffKey()),
   };
 
-  return lineCommands(session)
-    .filter(({ id }) => offers[id])
-    .map(({ id, label, icon, run, leader }) => ({
-      id,
-      label,
-      icon,
-      shortcut: vim && leader ? keyLabel(leader) : undefined,
-      onAction: run,
-    }));
+  return lineCommands(session).filter(({ id }) => offers[id]);
 };
