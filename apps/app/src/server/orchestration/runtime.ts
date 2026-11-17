@@ -50,6 +50,8 @@ type OrchestrationOptions = {
   startChat: StartChat;
   /** How long a run's watcher waits between looks, which tests shorten. */
   pollMs?: number;
+  /** How long a move waits on an instance that doesn't answer at all, which tests shorten. */
+  moveWaitMs?: number;
   /** What a folder the owner chooses is checked against, a clone folder included. */
   folderRules: () => FolderRules;
   /** Clones a repository a run here waits on. */
@@ -190,6 +192,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     ...dependencies,
     self: selfOf(late.link),
     landing: landingOf(options),
+    ...(options.moveWaitMs === undefined ? {} : { moveWaitMs: options.moveWaitMs }),
   };
 
   const peerRuns = createReceiver(options, dependencies);

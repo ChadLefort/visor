@@ -11,7 +11,7 @@ import { lineIds } from './lines';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
 import { moveLine, type MoveOutcome, type RunLook } from './run-report';
-import { dropMove, findRun, sendToRun, stopHere } from './runs';
+import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
 import {
   admitHere,
   modelOf,
@@ -21,6 +21,8 @@ import {
 } from './split';
 
 export type MoveDependencies = SplitDependencies & {
+  /** How long a move waits on an instance that doesn't answer at all; tests shorten it. */
+  moveWaitMs?: number;
   /** This instance, as the linked group names it, when it is linked. */
   self: () => { url: string; name: string } | undefined;
   landing: LandingDependencies;
@@ -312,7 +314,12 @@ const completeMove = async (
     noteRuns(current, split.runs);
   }, dependencies.context);
 
-  if (!recorded) return { kept: 'The move was called off.' };
+  // Called off while it started: it stops again, now that it is there to stop.
+  if (!recorded) {
+    await stopReplacement(dependencies, key, next);
+
+    return { kept: 'The move was called off.' };
+  }
 
   await stopOld(dependencies, key, run, 'moved');
 
@@ -365,6 +372,58 @@ const noteMove = async (
   return noted;
 };
 
+const WAIT_MS = 10 * 60_000;
+
+// The new run isn't under way yet: the run says it waits, until the instance takes it. One that
+// hasn't answered at all for a while is given up, and the run stays where it is. A move called
+// off meanwhile stops the new run, which may have started since the stop.
+const waitForNext = async (
+  dependencies: MoveDependencies,
+  key: string,
+  run: StoredRun,
+  next: StoredRun & { instance: NonNullable<StoredRun['instance']> },
+  silent: boolean,
+): Promise<MoveOutcome> => {
+  const { conversation } = await orchestrator(dependencies, key);
+  const now = Date.now();
+  const waiting = `Waiting for ${next.instance.name} to take it. Stop the run to call the move off.`;
+  let state = 'gone' as 'waiting' | 'gone' | 'silent';
+
+  await conversation.commit(async (tx) => {
+    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
+      (each) => each.key === run.key,
+    );
+
+    if (!stored?.move || stored.move.done) return;
+
+    const since = silent ? (stored.move.silentSince ?? now) : undefined;
+
+    state =
+      since !== undefined && now - since >= (dependencies.moveWaitMs ?? WAIT_MS)
+        ? 'silent'
+        : 'waiting';
+
+    if (since === undefined) delete stored.move.silentSince;
+    else stored.move.silentSince = since;
+
+    stored.note = waiting;
+  }, dependencies.context);
+
+  if (state === 'waiting') return 'waiting';
+
+  if (state === 'silent')
+    return keep(
+      dependencies,
+      key,
+      run,
+      `${next.instance.name} didn't answer for 10 minutes, so it wasn't moved.`,
+    );
+
+  await stopReplacement(dependencies, key, next);
+
+  return { kept: 'The move was called off.' };
+};
+
 // Asks the new run to start where it goes, and says how it stands: under way, still getting ready
 // or not answering, which the next look asks again, or refused. A start is the same request each
 // time, so asking again never starts a second run.
@@ -393,7 +452,8 @@ const startNext = async (
 
   if (answer.kind === 'refused') return abandonMove(dependencies, key, run, answer.reason);
 
-  if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK)) return 'waiting';
+  if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK))
+    return waitForNext(dependencies, key, run, next, answer.kind === 'away');
 
   if (answer.look?.state === 'failed' || answer.look?.state === 'stopped')
     return abandonMove(dependencies, key, run, answer.look.note ?? 'it was called off.');

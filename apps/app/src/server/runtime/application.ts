@@ -299,6 +299,7 @@ const createStartedChats = (
     readSettings,
     startChat: scheduled.startChat,
     pollMs: options.runPollMs,
+    moveWaitMs: options.moveWaitMs,
     ...(options.owner ? { owner: options.owner } : {}),
     folderRules: ownerFolderRules(options),
     clone: options.cloneRepository ?? cloneRepository,

@@ -216,20 +216,28 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
       cloning: boolean,
     ): Promise<LinkedRunReply> => {
       const repository = request.repository ?? '';
-      const earlier = await read(key);
-      const again = earlier?.attempt === request.attempt;
-
-      // The same try asked again after it failed or was called off says so. A new try starts over.
-      if (again && (earlier?.failed || earlier?.cancelled)) return pendingReply(key, earlier);
-
       const refused = cloning ? await cloneRefusal(dependencies, repository) : undefined;
+      let reply: LinkedRunReply = refused
+        ? { refused }
+        : { key, look: pendingLook(request, cloning) };
 
-      if (refused) return { refused };
-
+      // Read and decided in one commit, so a stop landing meanwhile is never written over.
       await root().commit(async (tx) => {
         const { clones } = await tx.doc(PeerStartsDoc, root().id);
+        const earlier = clones[key];
+        const again = earlier?.attempt === request.attempt;
+
+        // The same try asked again after it failed or was called off says so. A new try starts over.
+        if (earlier && again && (earlier.failed || earlier.cancelled)) {
+          reply = pendingReply(key, earlier);
+
+          return;
+        }
+
+        if (refused) return;
+
         // A new try gets a task of its own; the earlier one's sees it was replaced and stops.
-        const current = again ? clones[key]?.task : undefined;
+        const current = again ? earlier?.task : undefined;
         const started = await ensureTask(tx, current, task, { key, caller, request });
         const running = started ?? current;
 
@@ -240,7 +248,15 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
         };
       }, dependencies.context);
 
-      return { key, look: pendingLook(request, cloning) };
+      return reply;
+    },
+    /** The answer for a try that already failed or was called off, so it never starts after all. */
+    replay: async (key: string, attempt: string | undefined) => {
+      const earlier = await read(key);
+
+      return earlier && earlier.attempt === attempt && (earlier.failed || earlier.cancelled)
+        ? pendingReply(key, earlier)
+        : undefined;
     },
     /** How a run waiting to start stands, or nothing when it isn't waiting. */
     lookFor: async (key: string): Promise<LinkedRunReply | undefined> => {
@@ -253,19 +269,31 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
      * as stopped from then on, even to a clone already under way. False when none was waiting.
      */
     cancel: async (key: string, attempt: string | undefined) => {
-      const pending = await read(key);
+      let known = false;
 
-      if (!pending) return false;
-
-      // A late stop meant for an earlier try leaves a newer one be.
-      if (pending.attempt !== attempt) return true;
-
-      // The task checks the mark before each step, so a clone under way finishes and nothing more.
       await note(key, (clones) => {
-        clones[key] = { ...pending, cancelled: true };
+        const pending = clones[key];
+
+        // A late stop meant for an earlier try leaves a newer one be.
+        if (pending && pending.attempt !== attempt) {
+          known = true;
+
+          return;
+        }
+
+        // A stop that arrives before its start leaves the try called off, so the start that
+        // follows is refused. A sender that names no try is answered as before.
+        if (!pending && !attempt) return;
+
+        known = true;
+        clones[key] = {
+          ...(pending ?? { repository: '' }),
+          ...(attempt ? { attempt } : {}),
+          cancelled: true,
+        };
       });
 
-      return true;
+      return known;
     },
   };
 };

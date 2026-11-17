@@ -371,7 +371,11 @@ const moveStep = async (
 
   if (moved === 'moved' || moved === 'waiting') return moved;
 
-  return { ...look, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
+  // Its branch wasn't landed while the move was under way; kept here, it lands now, so the run
+  // never reads as handing back a branch that isn't here.
+  const landed = await dependencies.landRemote(input, look);
+
+  return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
 export const createRunReportTask = (dependencies: RunReportDependencies) => {

@@ -233,7 +233,29 @@ export const dropMove = async (
     change(stored);
   });
 
-  if (next) await stopWhereItRuns(dependencies, key, next);
+  const unanswered = next && (await stopReplacement(dependencies, key, next));
+
+  // Away, its instance may start it yet; the run says so rather than look settled.
+  if (unanswered)
+    await changeRun(dependencies, conversation, run, (stored) => {
+      stored.note = stored.note ? `${stored.note} ${unanswered}` : unanswered;
+    });
+};
+
+/**
+ * Stops the new run a move started, wherever it is, as when the move ends without it or it
+ * answers after the move ended. Says so when its instance didn't answer, since it may start yet.
+ */
+export const stopReplacement = async (
+  dependencies: SplitDependencies,
+  key: string,
+  next: StoredRun,
+) => {
+  const unanswered = await stopWhereItRuns(dependencies, key, next);
+
+  return unanswered && next.instance
+    ? `${next.instance.name} didn't answer, so the new run there may still start.`
+    : undefined;
 };
 
 /** Stops a run here so it reads as stopped, until the owner writes to it there. */
