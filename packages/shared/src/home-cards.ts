@@ -120,22 +120,3 @@ export const storedHomeCards = (list: readonly unknown[]): HomeCard[] => {
 /** Home's cards as saved, or `DEFAULT_HOME_CARDS` while the owner hasn't arranged them. */
 export const homeCardsOf = (value: unknown): HomeCard[] =>
   Array.isArray(value) ? storedHomeCards(value) : DEFAULT_HOME_CARDS;
-
-/**
- * Home's cards after an edit, with the saved cards of kinds this build doesn't show put back where
- * they were in the list, so editing Home here never costs a card a newer build added.
- */
-export const keepUnshownCards = (
-  next: readonly HomeCard[],
-  saved: readonly StoredHomeCard[],
-): StoredHomeCard[] => {
-  const shown = new Set<string>(HOME_CARD_KINDS);
-  const ids = new Set(next.map((card) => card.id));
-  const kept: StoredHomeCard[] = [...next];
-
-  saved.forEach((card, index) => {
-    if (!shown.has(card.kind) && !ids.has(card.id)) kept.splice(index, 0, card);
-  });
-
-  return kept;
-};
