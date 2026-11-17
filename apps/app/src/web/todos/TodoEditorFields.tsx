@@ -1,7 +1,9 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
+import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { DatePickerField } from '@visor/ui/DatePickerField';
+import { submitDraft } from '@visor/ui/form';
 import { PropertyChip, PropertyChips } from '@visor/ui/PropertyChip';
 import { TimeZoneField } from '@visor/ui/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
@@ -131,13 +133,21 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
   </PropertyChips>
 );
 
-type TodoNotesProps = TodoDraftProps & { isNew: boolean };
+type TodoNotesProps = TodoDraftProps & {
+  isNew: boolean;
+  /** The dialog's Save button's words, which the save key runs. */
+  saveLabel: string;
+};
 
 /**
  * The text Start sends, in the app's Markdown editor with `@` for what a todo can mention. A new
  * todo opens on Write; one with text already opens on Preview.
  */
-export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled }, isNew }) => {
+export const TodoNotes: FC<TodoNotesProps> = ({
+  draft: { form, disabled, pending, canSave, error, problem },
+  isNew,
+  saveLabel,
+}) => {
   const project = useSelector(form.store, (state) => state.values.project);
   const mentions = useTodoMentions(project);
   const [preview] = useState(() => !isNew && Boolean(form.state.values.notes.trim()));
@@ -163,6 +173,12 @@ export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled }, isNew
             mentions={mentions}
             defaultPreview={preview}
             resizeKey="todo-notes"
+            save={{
+              run: () => submitDraft(form),
+              label: pending ? 'Saving...' : saveLabel,
+              canSave: canSave && !pending,
+              error: error ? errorText(error) : problem,
+            }}
           />
         )}
       </form.Field>

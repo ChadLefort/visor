@@ -25,6 +25,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
   const [status, setStatus] = useState('');
   // Focus fills the window for writing, as an expanded diff does, and opens at the default size.
   const [focus, setFocus] = useState(false);
+  const saveLabel = todo ? 'Save' : 'Add todo';
 
   const open = (key: string) => {
     onClose();
@@ -38,7 +39,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
       form={draft.form}
       pending={draft.pending}
       canSave={draft.canSave}
-      saveLabel={todo ? 'Save' : 'Add todo'}
+      saveLabel={saveLabel}
       error={draft.error}
       problem={draft.problem}
       heading={
@@ -64,7 +65,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
     >
       <TodoProperties draft={draft} />
       <TodoLinks draft={draft} todo={todo} onOpen={onSelect && open} />
-      <TodoNotes draft={draft} isNew={!todo} />
+      <TodoNotes draft={draft} isNew={!todo} saveLabel={saveLabel} />
       {todo && !todo.completedAt && (
         <TodoStartBar
           draft={draft}

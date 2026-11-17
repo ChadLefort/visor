@@ -680,6 +680,66 @@ test('details open on Preview for text already there, and Write offers @ mention
   });
 });
 
+test("the notes' Focus sits apart from the dialog's, covers it, and the save key saves the todo there", async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend({ todos: [written] });
+
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+    search: `?todo=${written.id}`,
+  });
+
+  const dialog = page.locator('.item-modal');
+  const mine = dialog.getByRole('button', { name: 'Focus todo', exact: true });
+  const notes = dialog.getByRole('button', { name: 'Focus', exact: true });
+  const [a, b] = await Promise.all([mine.boundingBox(), notes.boundingBox()]);
+
+  // Two controls, each its own place.
+  expect(a && b).toBeTruthy();
+  expect(
+    a &&
+      b &&
+      (a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y),
+  ).toBe(true);
+  await notes.click();
+
+  const sheet = page.locator('.markdown-focus-dialog');
+
+  await expect(sheet).toBeVisible();
+  expect(
+    await sheet.evaluate(
+      (element) =>
+        element ===
+        document
+          .elementFromPoint(innerWidth / 2, innerHeight / 2)
+          ?.closest('.markdown-focus-dialog'),
+    ),
+  ).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.markdown-editor-preview strong')).toHaveText('/login');
+
+  // The save key saves the todo from focus mode, as Save does, with no Save Page.
+  await notes.click();
+  await sheet.getByRole('tab', { name: 'Write' }).click();
+  await sheet.getByRole('textbox', { name: 'Notes' }).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' Done.');
+  await expect(sheet.getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(dialog).toBeHidden();
+  expect(backend.requests).toHaveLength(1);
+  expect(backend.requests[0]?.body).toMatchObject({
+    notes: 'People land back on **/login**. Done.',
+  });
+});
+
 test('with Vim on, Esc in the notes closes the @ list, then leaves insert, and keeps the dialog', async ({
   page,
   openFixture,
