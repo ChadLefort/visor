@@ -132,14 +132,14 @@ const GroupBone: FC<{ group: Group }> = ({ group }) => {
 
 /**
  * The list before the dashboard lands, in the outline it last had on this device: its groups, days
- * and rows at their heights, so the to-dos land where their bones were. It never says there's
+ * and rows at their heights, so the todos land where their bones were. It never says there's
  * nothing to do.
  */
 export const TodosSkeleton: FC = () => {
   const groups = groupsOf(useOutline());
 
   return (
-    <div className="todos-list" {...skeleton('Loading to-dos')}>
+    <div className="todos-list" {...skeleton('Loading todos')}>
       {groups.map((group) => (
         <GroupBone key={group.at} group={group} />
       ))}

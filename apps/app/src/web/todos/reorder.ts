@@ -1,4 +1,4 @@
-/** The list with one to-do moved before another, or to the end, as the server will order it. */
+/** The list with one todo moved before another, or to the end, as the server will order it. */
 export const reorder = <T extends { id: string }>(
   todos: readonly T[],
   id: string,

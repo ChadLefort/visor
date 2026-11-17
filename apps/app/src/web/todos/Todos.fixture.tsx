@@ -1,5 +1,6 @@
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import '@/web/assets/styles/styles.css';
+import { useThemeSync } from '@/web/themes/apply';
 import { VimKeys } from '@/web/vim/VimKeys.fixture';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
@@ -23,8 +24,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Bell } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 
-import { Route } from '@/routes/_workspace.todos';
-
+import { rememberTodoFilters, TodosSearchSchema } from './todos-search';
 import { TodosPage } from './TodosPage';
 
 /**
@@ -33,6 +33,10 @@ import { TodosPage } from './TodosPage';
  */
 export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   const location = useLocation();
+
+  // The theme the dashboard names, as the app draws it, for a page seen in a light theme.
+  useThemeSync();
+
   const isMobile = useIsMobile();
 
   return (
@@ -70,7 +74,7 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   );
 };
 
-/** The to-dos page under the workspace, beside a destination for anywhere else it links. */
+/** The todos page under the workspace, beside a destination for anywhere else it links. */
 export const todosRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 
@@ -78,7 +82,8 @@ export const todosRoutes = (root: AnyRootRoute) => {
     getParentRoute: () => workspace,
     path: '/todos',
     component: TodosPage,
-    validateSearch: Route.options.validateSearch,
+    validateSearch: TodosSearchSchema,
+    beforeLoad: rememberTodoFilters,
   });
 
   const destination = createRoute({

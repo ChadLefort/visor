@@ -6,7 +6,7 @@ import { dueLabel, todoDateTime, todoDueAt } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
 import { todo } from './todo.fixture';
 
-it('round trips to-do metadata without losing links or repeats', () => {
+it('round trips todo metadata without losing links or repeats', () => {
   const original = {
     ...todo,
     dueAt: '2026-07-14T13:00:00.000Z',
@@ -41,7 +41,7 @@ it('validates repeats, links, zones and real wall times before saving', () => {
   const links = 'Use distinct http or https links, one per line, without usernames or passwords.';
   const when = 'Choose a valid date, time and time zone.';
 
-  expect(todoDraftProblem({ ...draft, title: '   ' })).toBe('Give the to-do a title.');
+  expect(todoDraftProblem({ ...draft, title: '   ' })).toBe('Give the todo a title.');
   // The title field stops at 300 characters, so this one never reaches a person.
   expect(todoDraftProblem({ ...draft, title: 'x'.repeat(301) })).toBeString();
   expect(
@@ -95,7 +95,7 @@ it('links near-midnight dates to the browser calendar day rather than the UTC da
   }
 });
 
-it('uses the to-do time zone for calendar days and only marks open to-dos overdue', () => {
+it('uses the todo time zone for calendar days and only marks open todos overdue', () => {
   const due = { ...todo, dueAt: '2026-07-15T02:00:00.000Z', timeZone: 'America/Los_Angeles' };
   const before = new Date('2026-07-15T01:00:00.000Z');
   const after = new Date('2026-07-15T03:00:00.000Z');

@@ -24,7 +24,7 @@ const todos = [
   { id: 'done', dueAt: '2030-04-15T13:00:00.000Z', completedAt: '2030-04-15T13:30:00.000Z' },
 ];
 
-it('counts open to-dos due by the end of the day, overdue ones too, and not undated or done ones', () => {
+it('counts open todos due by the end of the day, overdue ones too, and not undated or done ones', () => {
   process.env.TZ = 'America/New_York';
 
   expect(dueTodayCount(todos, NOW)).toBe(3);
@@ -43,7 +43,7 @@ it('ends the day where this device is', () => {
   expect(dueTodayCount(todos, NOW)).toBe(2);
 });
 
-it('counts a repeating to-do by the occurrence it shows, once', () => {
+it('counts a repeating todo by the occurrence it shows, once', () => {
   process.env.TZ = 'America/New_York';
 
   const repeat = { kind: 'weekly', days: [0, 1, 2, 3, 4, 5, 6], times: ['09:00'] } as const;
@@ -57,7 +57,7 @@ it('counts a repeating to-do by the occurrence it shows, once', () => {
   expect(dueTodayCount(series, NOW)).toBe(1);
 });
 
-it('agrees with the To-dos page’s Today group', () => {
+it('agrees with the Todos page’s Today group', () => {
   for (const timeZone of ['America/New_York', 'UTC', 'Asia/Tokyo', 'Pacific/Kiritimati']) {
     process.env.TZ = timeZone;
 
