@@ -53,7 +53,6 @@ export const useFieldVim = (enabled: boolean, keys: FieldKeys) => {
     mode: enabled ? mode : undefined,
     pending: enabled ? pending : '',
     extension: enabled ? vim?.extension : undefined,
-    /** Back to typing where the cursor is. */
     insert: () => {
       if (enabled) vim?.insert();
     },

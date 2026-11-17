@@ -2,7 +2,6 @@
  * What the active frame shows: a page of a tab by its screen's id, or a Home detail screen for one
  * entity. A tab's first page is page 0.
  */
-/** The Home detail screens there are. */
 export type DetailKind =
   'light' | 'climate' | 'vacuum' | 'camera' | 'cover' | 'lock' | 'fan' | 'sensor' | 'media';
 

@@ -100,7 +100,6 @@ export const noteOwnWrite = (
   void writeBaseline(key, splitLines(text).join('\n'));
 };
 
-/** Whether this is a revision Visor wrote itself. */
 export const isOwnWrite = (key: string, revision: string) => {
   const own = ownWrites.get(key);
 

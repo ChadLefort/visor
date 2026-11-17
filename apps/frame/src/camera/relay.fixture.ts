@@ -33,7 +33,6 @@ export const createFakeRelay = () => {
 
   return {
     sessions,
-    /** Answers a `/camera/...` route, or undefined for any other. */
     handle: async (request: Request, route: string): Promise<Response | undefined> => {
       if (!route.startsWith('/camera/')) return undefined;
 

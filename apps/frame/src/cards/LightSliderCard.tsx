@@ -92,7 +92,6 @@ export const LightSliderCard = ({
   entity: FrameEntity;
   icon?: FrameIconName;
   size: CardSize;
-  /** The card's quick brightness steps. */
   steps: readonly number[];
   tab: string;
   onView: (view: View) => void;

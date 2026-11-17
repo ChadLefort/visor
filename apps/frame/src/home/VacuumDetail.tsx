@@ -32,7 +32,6 @@ type RoomsProps = {
   map: FrameVacuumMap | undefined;
   picked: readonly string[];
   onPick: (picked: readonly string[]) => void;
-  /** The drawn area while drawing, else undefined. */
   drawing: { zone?: Zone } | undefined;
   onDrawing: (drawing: { zone?: Zone } | undefined) => void;
 };

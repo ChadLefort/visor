@@ -68,14 +68,12 @@ export const coverWords = (entity: FrameEntity) =>
 /** The cover's position steps, as the card's light steps are. */
 export const POSITION_STEPS = [0, 25, 50, 75, 100] as const;
 
-/** The tilts a cover's screen offers. */
 export const TILTS = [
   { position: 0, label: 'Closed' },
   { position: 50, label: 'Half' },
   { position: 100, label: 'Open' },
 ] as const;
 
-/** The tilt choice nearest `tilt`. */
 export const tiltAt = (tilt: number) =>
   TILTS.reduce((best, each) =>
     Math.abs(each.position - tilt) < Math.abs(best.position - tilt) ? each : best,

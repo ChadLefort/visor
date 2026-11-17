@@ -11,7 +11,6 @@ import type { FrameStore, SectionName, Sections } from './store';
 
 export const STREAM_URL = framePath('stream');
 
-/** A section's event data, parsed and checked, or undefined when it isn't valid. */
 export const parseSection = <N extends SectionName>(
   name: N,
   data: string,

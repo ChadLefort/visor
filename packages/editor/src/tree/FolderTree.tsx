@@ -78,7 +78,6 @@ const revealPath = (model: TreeModel, selected?: string) => {
   if (selected && !model.getSelectedPaths().includes(selected)) showRow(model, selected);
 };
 
-// What can be done from the tree, however it's asked for.
 type TreeCommands = {
   newFile: (path?: string) => void;
   newFolder: (path?: string) => void;

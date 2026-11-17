@@ -69,7 +69,6 @@ const HeaderClock = () => {
 
 type FrameArea = FrameHome['areas'][number];
 
-// Every room at once.
 const ALL_ICON: FrameIconName = 'layout-grid';
 
 /**
@@ -320,7 +319,6 @@ const opened = ({ detail, today, sheet }: View) => {
   return detail ? ({ home: detail } as const) : {};
 };
 
-/** Whether a view shows a full screen in place of the tab. */
 const fullScreen = (view: View) => {
   const { home, screen } = opened(view);
 

@@ -8,7 +8,6 @@ export type HeardRing = FrameRing & { heard: number };
 /** How long the doorbell's view fills the frame unless someone taps it away. */
 export const RING_MS = 60_000;
 
-/** A `ring` event's data, checked; undefined when it isn't one. */
 export const parseRing = (data: string): FrameRing | undefined => {
   try {
     const parsed = FrameRingSchema.safeParse(JSON.parse(data));

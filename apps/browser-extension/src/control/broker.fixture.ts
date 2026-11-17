@@ -16,7 +16,6 @@ type Endpoint = 'control-grant' | 'control-poll' | 'control-result' | 'control-r
 
 const ENDPOINTS = ['control-grant', 'control-poll', 'control-result', 'control-revoke'] as const;
 
-/** The control endpoint `path` names, or undefined for any other. */
 export const controlEndpoint = (path: string): Endpoint | undefined =>
   ENDPOINTS.find((endpoint) => path === EXTENSION_CLIENT_OPERATIONS[endpoint].path);
 
@@ -208,7 +207,6 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
     return revoke(body);
   };
 
-  /** Answers a request to one of the control endpoints, with the body it carried. */
   const handle = async (endpoint: Endpoint, body: unknown) => {
     try {
       return await answer(endpoint, body);
