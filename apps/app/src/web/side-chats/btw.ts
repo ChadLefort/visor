@@ -56,7 +56,6 @@ export const useBtw = (ticket: Ticket) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (question: string) => {
       const snapshot = client.getQueryData<ConversationSnapshot>(snapshotKey(ticket.key));
 

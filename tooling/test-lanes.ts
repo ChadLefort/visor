@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod';
 
-import { createGraph, namedBeside } from './import-graph';
+import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
+import { BASE, changedFiles, ROOT } from './repo';
 
 /**
  * Tests that start a whole backend, Vite, a model runtime or app in a process of their own. Each needs seconds of CPU
@@ -116,15 +115,13 @@ export const testLanes = (
 ];
 
 /**
- * Files every test depends on without importing them: the installed dependencies, the configs Bun
- * and TypeScript read, this script, and what the preload loads before each file. `--changed`
- * follows imports alone, so a change to one of these runs everything.
+ * Files every test depends on without importing them: those of every affected run, this script,
+ * and what the preload loads before each file. `--changed` follows imports alone, so a change to
+ * one of these runs everything.
  */
 const RUNS_EVERYTHING = [
-  /^bun\.lock$/,
-  /(^|\/)bunfig\.toml$/,
-  /(^|\/)tsconfig[^/]*\.json$/,
-  /^tooling\/(test-lanes|import-graph)\.ts$/,
+  ...UNIMPORTED,
+  /^tooling\/test-lanes\.ts$/,
   /^apps\/app\/src\/test-setup\.ts$/,
   /^packages\/testing\/src\/isolation(-preload)?\.ts$/,
 ];
@@ -170,17 +167,10 @@ export const startedTests = (
   naming: readonly string[],
   changed: readonly string[],
 ): string[] => {
-  const { reaches } = createGraph(root);
-  const absolute = new Set(changed.map((file) => join(root, file)));
-  const packages = changed.some((file) => file.startsWith('packages/'));
+  const { reaches, builds } = changeReach(root, changed);
+  const whole = WHOLE_APPS.flatMap(({ test, app }) => (builds(app) ? [test] : []));
 
-  const whole = WHOLE_APPS.flatMap(({ test, app }) =>
-    packages || changed.some((file) => app.test(file)) ? [test] : [],
-  );
-
-  return [
-    ...new Set([...whole, ...naming.filter((test) => reaches(join(root, test), absolute))]),
-  ].sort();
+  return [...new Set([...whole, ...naming.filter(reaches)])].sort();
 };
 
 /**
@@ -240,8 +230,6 @@ export const affectedLanes = (
   ];
 };
 
-const BASE = 'main';
-
 const usage =
   'Usage: bun tooling/test-lanes.ts --parallel=N [--update-timings | --changed [base]] [--shard=I/N]';
 
@@ -288,20 +276,6 @@ export const laneOptions = (argv: readonly string[]): LaneOptions | undefined =>
  */
 export const shardLanes = (lanes: readonly Lane[], shard: string): Lane[] =>
   lanes.filter(({ script }) => !script).map((lane) => ({ ...lane, args: [...lane.args, shard] }));
-
-const git = (cwd: string, args: string[]) => {
-  const { exitCode, stdout } = Bun.spawnSync(['git', '-C', cwd, ...args]);
-
-  return exitCode === 0 ? stdout.toString().split('\n').filter(Boolean) : undefined;
-};
-
-/** What differs from `base` in the checkout, uncommitted and new files too, as `--changed` reads it. */
-export const changedFiles = (cwd: string, base: string) => {
-  const tracked = git(cwd, ['diff', '--name-only', base, '--']);
-  const added = git(cwd, ['ls-files', '--others', '--exclude-standard']);
-
-  return tracked && added ? [...tracked, ...added] : undefined;
-};
 
 const repositoryTests = async (cwd: string) =>
   (await Array.fromAsync(new Bun.Glob('tooling/*.test.ts').scan({ cwd }))).sort();
@@ -361,10 +335,9 @@ if (import.meta.main) {
     process.exit(2);
   }
 
-  const cwd = fileURLToPath(new URL('..', import.meta.url));
   let failed = 0;
 
-  const chosen = await chooseLanes(cwd, options);
+  const chosen = await chooseLanes(ROOT, options);
   const lanes = options.shard ? shardLanes(chosen, options.shard) : chosen;
 
   // Every lane runs even when an earlier one fails, so one run reports everything that broke.
@@ -374,7 +347,7 @@ if (import.meta.main) {
     console.log(`\n${name} lane: bun ${command.join(' ')}\n`);
 
     const code = await Bun.spawn([process.execPath, ...command], {
-      cwd,
+      cwd: ROOT,
       stdio: ['inherit', 'inherit', 'inherit'],
     }).exited;
 

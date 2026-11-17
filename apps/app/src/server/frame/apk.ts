@@ -33,7 +33,6 @@ export type ApkFacts = {
   signer: string;
 };
 
-/** Reads `length` bytes at `offset` of the file. */
 export type ApkSource = {
   size: number;
   read: (offset: number, length: number) => Promise<Uint8Array>;
@@ -434,7 +433,6 @@ export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
   return { ...manifest, signer: createHash('sha256').update(certificate).digest('hex') };
 };
 
-/** An APK on disk, read a piece at a time. */
 export const apkFile = (path: string): ApkSource => {
   const file = Bun.file(path);
 
@@ -445,7 +443,6 @@ export const apkFile = (path: string): ApkSource => {
   };
 };
 
-/** An APK already in memory. */
 export const apkBytes = (bytes: Uint8Array): ApkSource => ({
   size: bytes.byteLength,
   read: async (offset, length) => {

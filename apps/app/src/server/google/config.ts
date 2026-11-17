@@ -2,7 +2,7 @@ import { type GoogleUpdate, GoogleUpdateSchema } from '@visor/shared/integration
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { readConnectorSecret } from '@/server/connectors/secrets';
+import { connectorStore } from '@/server/connectors/secrets';
 import type { SecretRow } from '@/server/database/secret-rows';
 
 /**
@@ -41,10 +41,8 @@ const PastedGoogleSchema = z
   }))
   .pipe(StoredGoogleSchema);
 
-export const createGoogleConfigStore = (row: SecretRow): GoogleConfigStore => ({
-  read: () => readConnectorSecret(row, StoredGoogleSchema, undefined),
-  write: (credentials) => row.write(credentials),
-});
+export const createGoogleConfigStore = (row: SecretRow): GoogleConfigStore =>
+  connectorStore(row, StoredGoogleSchema, () => undefined);
 
 const parseJson = (value: string) => {
   try {

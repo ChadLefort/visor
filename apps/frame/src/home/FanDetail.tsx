@@ -1,12 +1,12 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
 
-import { useFrame } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
 import { fanSpeedAt, fanSpeeds, fanStatus } from './devices';
 import { unavailable } from './entity';
 import { Switch } from './LightDetail';
+import { useAreaName } from './useAreaName';
 import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 
@@ -113,10 +113,9 @@ const FanSettings = ({
  * turns and its presets. A plain fan is just its switch.
  */
 export const FanDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
-  const home = useFrame('home');
   const { state, send, toggle } = useHomeCall(entity);
   const speed = useHeld(entity.percentage);
-  const area = home?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
   const on = state === 'on';
   const percent = on ? speed.value : 0;
   const at = fanSpeedAt(entity, percent);
@@ -143,7 +142,7 @@ export const FanDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () 
     <div className="detail">
       <DetailHeader
         title={entity.name}
-        subtitle={[area?.name, fanStatus(entity, on, percent)].filter(Boolean).join(', ')}
+        subtitle={[area, fanStatus(entity, on, percent)].filter(Boolean).join(', ')}
         onBack={onBack}
       >
         <span className="detail-switch-label">{on ? 'On' : 'Off'}</span>

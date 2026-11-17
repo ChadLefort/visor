@@ -4,7 +4,6 @@ import type { LiveEntity } from '../live';
 import { deviceEntities, domainOf, type Registry } from '../registry';
 import { percent } from './values';
 
-/** What a lock's fields read from Home Assistant. */
 export type LockHome = {
   entities: () => ReadonlyMap<string, LiveEntity>;
   registry: () => Registry;

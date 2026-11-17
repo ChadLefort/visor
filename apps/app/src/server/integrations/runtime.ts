@@ -18,7 +18,7 @@ import { createTicketFinder } from '@/server/jira/tickets';
 import { createRepositoryProvider } from '@/server/repositories/repositories';
 import { type ApplicationOptions } from '@/server/runtime/options';
 import { type ReadSettings } from '@/server/settings/repository';
-import { searchPath } from '@/server/setup/search-path';
+import { which } from '@/server/setup/search-path';
 
 export const createIntegrations = (
   options: Pick<
@@ -44,7 +44,7 @@ export const createIntegrations = (
   const jiraRest = commands?.jiraRest;
 
   // A fixture command stands in for its CLI, so the demo shows every view on any machine.
-  const ghInstalled = () => Boolean(commands?.gh ?? Bun.which('gh', { PATH: searchPath() }));
+  const ghInstalled = () => Boolean(commands?.gh ?? which('gh'));
 
   // What visor offers, as its capabilities probe says; a fixture deploy offers deploys.
   const offeredBy = (offered: CliCapabilities) =>

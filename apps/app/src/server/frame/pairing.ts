@@ -158,7 +158,6 @@ const createSetup = async (
   };
 };
 
-// The owner's new name for a paired frame.
 const renameDevice = async ({ read, write }: Store, id: string, name: string) => {
   const state = await read();
   const device = state.devices.find((entry) => entry.id === id);

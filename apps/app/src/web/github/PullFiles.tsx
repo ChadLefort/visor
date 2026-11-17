@@ -2,15 +2,14 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { GithubPull, GithubThread } from '@visor/shared/github';
-import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Check, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { DiffBrowser, type DiffThread } from '@/web/diff/DiffBrowser';
 import { Markdown } from '@/web/shared/markdown/Markdown';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import type { ReviewDraftState } from '@/web/shared/review/draft';
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 
@@ -146,13 +145,7 @@ export const PullFiles: FC<PullFilesProps> = ({
               {query.isPending && <DiffSkeleton label="Reading the diff" />}
               {query.error && (
                 <div className="diff-inline-error">
-                  <ErrorNotice
-                    retry={() => {
-                      void query.refetch();
-                    }}
-                  >
-                    {errorText(query.error)}
-                  </ErrorNotice>
+                  <QueryErrorNotice query={query} />
                 </div>
               )}
             </>

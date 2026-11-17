@@ -1,9 +1,10 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
 
 import * as ts from 'typescript/ast';
 import { API } from 'typescript/async';
+
+import { git, ROOT } from './repo';
 
 const parse = async (api: API, text: string, fileName: string) => {
   await using retained = await api.createSourceFile(fileName, text);
@@ -235,12 +236,12 @@ export const runStatementSpacing = async (
   return files.filter((_, index) => spaced[index]).map((file) => relative(root, file));
 };
 
-const git = (root: string, args: string[]) => {
-  const result = Bun.spawnSync(['git', ...args], { cwd: root, env: process.env });
+const gitOutput = (root: string, args: string[]) => {
+  const output = git(root, args);
 
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(' ')} failed`);
+  if (output === undefined) throw new Error(`git ${args.join(' ')} failed`);
 
-  return result.stdout.toString();
+  return output;
 };
 
 const paths = (output: string) => output.split('\0').filter(Boolean);
@@ -252,12 +253,12 @@ const paths = (output: string) => output.split('\0').filter(Boolean);
  */
 export const runStagedSpacing = async (root: string, excluded: string[] = []) => {
   const inScope = new Set((await collectSpacingFiles(root)).map((file) => relative(root, file)));
-  const unstaged = new Set(paths(git(root, ['diff', '--name-only', '-z'])));
+  const unstaged = new Set(paths(gitOutput(root, ['diff', '--name-only', '-z'])));
   const fixed: string[] = [];
   const blocked: string[] = [];
 
   const staged = paths(
-    git(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']),
+    gitOutput(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']),
   ).filter((path) => inScope.has(path) && !excluded.includes(path));
 
   await using api = new API({ cwd: root });
@@ -266,7 +267,7 @@ export const runStagedSpacing = async (root: string, excluded: string[] = []) =>
     const partial = unstaged.has(path);
 
     const before = partial
-      ? git(root, ['show', `:${path}`])
+      ? gitOutput(root, ['show', `:${path}`])
       : await readFile(join(root, path), 'utf8');
 
     const after = await addStatementSpacing(api, before, join(root, path));
@@ -282,7 +283,7 @@ export const runStagedSpacing = async (root: string, excluded: string[] = []) =>
     fixed.push(path);
   }
 
-  if (fixed.length > 0) git(root, ['add', '--', ...fixed]);
+  if (fixed.length > 0) gitOutput(root, ['add', '--', ...fixed]);
 
   return { fixed, blocked };
 };
@@ -329,13 +330,11 @@ if (import.meta.main) {
     excluded.push(path);
   }
 
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
   if (mode === '--staged') {
-    await runStagedCommand(root, excluded);
+    await runStagedCommand(ROOT, excluded);
   } else {
     if (mode !== '--check' && mode !== '--write') throw new Error(USAGE);
 
-    await runSpacingCommand(root, mode, excluded);
+    await runSpacingCommand(ROOT, mode, excluded);
   }
 }

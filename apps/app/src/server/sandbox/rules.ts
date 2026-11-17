@@ -2,7 +2,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import { profileFolders } from '@/server/database/profile-paths';
 import { canonicalPath } from '@/server/files/access';
-import { within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 
 /**
  * A path the sandbox hides from a conversation's tools, opens again inside a hidden one, or opens
@@ -166,7 +166,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
 // macOS file systems ignore case, so a differently cased path still lands on a hidden one.
 const fold = (path: string) => (process.platform === 'darwin' ? path.toLowerCase() : path);
 
-const foldedWithin = (folder: string, target: string) => within(fold(folder), fold(target));
+const foldedContains = (folder: string, target: string) => contains(fold(folder), fold(target));
 
 // Where a path really is. One that opens something is never followed through a link of its own: a
 // conversation can write inside what's open to it, and a link put in an open folder's place would
@@ -211,7 +211,8 @@ export const everCompiled = (rules: readonly SandboxRule[]) => {
 export const accessTo = (rules: readonly SandboxRule[], target: string) => {
   let access: SandboxRule['access'] = 'open';
 
-  for (const rule of everCompiled(rules)) if (foldedWithin(rule.path, target)) access = rule.access;
+  for (const rule of everCompiled(rules))
+    if (foldedContains(rule.path, target)) access = rule.access;
 
   return access;
 };

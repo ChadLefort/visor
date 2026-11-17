@@ -8,8 +8,9 @@ import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { writeCodeFile } from '../files/files';
+import { rescan, restartable, watchIndex, WatchStopped } from './code-index';
 import { fakeCodeIndexes } from './code-index.fixture';
-import { createCodeFinders, rescan, restartable, watchIndex, WatchStopped } from './finders';
+import { createCodeFinders } from './finders';
 
 const cleanups: (() => void)[] = [];
 

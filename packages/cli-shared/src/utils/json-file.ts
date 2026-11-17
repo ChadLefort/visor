@@ -29,6 +29,15 @@ export const writeJsonFile = (
   }
 };
 
+/**
+ * A lock whose holder crashed is taken over after 30 seconds; a live holder refreshes it every 10,
+ * so a long command keeps it.
+ */
+export const HELD_LOCK = { stale: 30_000, update: 10_000 } as const;
+
+/** Waits up to about a minute for another visor to finish with a machine-wide lock. */
+export const SHARED_LOCK_RETRIES = { retries: 60, minTimeout: 100, maxTimeout: 1000 } as const;
+
 export const withJsonFileLock = async <T>(
   path: string,
   callback: (throwIfCompromised: () => void) => Promise<T>,
@@ -43,8 +52,7 @@ export const withJsonFileLock = async <T>(
   try {
     release = await lockfile.lock(path, {
       realpath: false,
-      stale: 30_000,
-      update: 10_000,
+      ...HELD_LOCK,
       retries: {
         retries: 10,
         factor: 2,

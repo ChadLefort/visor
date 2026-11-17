@@ -35,7 +35,6 @@ export const useCreateExtensionCode = () => {
     mutationFn: () => call(api.pairings.$post({ json: { approve: true } })),
     gcTime: 0,
     networkMode: 'always',
-    retry: false,
     onSuccess: () => client.invalidateQueries({ queryKey: EXTENSION_PAIRINGS_KEY }),
   });
 };
@@ -46,7 +45,6 @@ export const useRevokeExtension = () => {
   return useMutation({
     mutationFn: (id: string) => call(api.pairings[':id'].$delete({ param: { id } })),
     networkMode: 'always',
-    retry: false,
     onSuccess: () => client.invalidateQueries({ queryKey: EXTENSION_PAIRINGS_KEY }),
   });
 };

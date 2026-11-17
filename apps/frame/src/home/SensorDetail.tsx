@@ -21,6 +21,7 @@ import {
   sensorScale,
   sensorStats,
 } from './sensor';
+import { useAreaName } from './useAreaName';
 import { type RangeRead, useSensorRange } from './useSensorRange';
 
 import './sensor-speaker.css';
@@ -205,7 +206,7 @@ export const SensorDetail = ({
 }) => {
   const [range, setRange] = useState<SensorRange>('24h');
   const { read, retry } = useSensorRange(entity.id, range);
-  const area = useFrame('home')?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
   const unit = entity.unit ?? (read.status === 'ready' ? read.series?.unit : undefined);
   const numeric = Number.isFinite(Number(entity.state));
   // The graph's Now and the stats' today move on once a minute.
@@ -215,7 +216,7 @@ export const SensorDetail = ({
 
   return (
     <div className={`detail sensor-detail ${sensorLook(unit).tone}`}>
-      <DetailHeader title={entity.shortName ?? entity.name} subtitle={area?.name} onBack={onBack} />
+      <DetailHeader title={entity.shortName ?? entity.name} subtitle={area} onBack={onBack} />
       <div className="sensor-summary">
         <div className="sensor-now" aria-live="polite">
           {numeric ? readingText(entity.state, unit) : stateText(entity)}

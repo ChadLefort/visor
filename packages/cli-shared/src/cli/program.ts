@@ -24,6 +24,7 @@ import {
 import { parsePortRange } from '@visor/shared/network';
 import { type ArgsDef, type CommandDef, defineCommand, runMain, type SubCommandsDef } from 'citty';
 
+import { errorMessage } from '../utils/error-message';
 import { completionScript } from './completion';
 import { ConfigError, configErrorHint, editConfig } from './config';
 import { formatDuration, loadHistory } from './history';
@@ -156,7 +157,7 @@ const runningProcesses = async (matchers: string[]) => {
   try {
     return await getRunningProcesses(matchers);
   } catch (error) {
-    exitWith(fail(error instanceof Error ? error.message : String(error)));
+    exitWith(fail(errorMessage(error)));
 
     return [];
   }

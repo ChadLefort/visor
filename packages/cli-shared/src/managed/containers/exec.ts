@@ -1,4 +1,4 @@
-import type { ContainerRun } from './run';
+import { type ContainerRun, CREDENTIALS_FILE } from './run';
 
 // The stdin heartbeat survives Docker's missing signal forwarding, including a killed host process group.
 const SUPERVISE = `
@@ -54,7 +54,7 @@ export const runContainerExec = (
       '-c',
       SUPERVISE,
       'managed-exec',
-      options.input === undefined ? '' : '/dev/shm/managed-npmrc',
+      options.input === undefined ? '' : CREDENTIALS_FILE,
       ...argv,
     ],
     { ...options, heartbeat: true },

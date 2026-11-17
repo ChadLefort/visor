@@ -5,6 +5,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import type { FolderSuggestion } from '@visor/shared/folders';
 import { WorkflowControlError } from '@visor/shared/responses';
 
+import { abbreviateHome, contains, expandHome } from '@/server/files/paths';
+
 /** The machine's own folders, which no chat or project works in, on macOS and Linux. */
 const SYSTEM_FOLDERS = [
   '/System',
@@ -34,13 +36,6 @@ const SYSTEM_FOLDERS = [
 /** What a chosen folder is checked against: the owner's home and Visor's profile. */
 export type FolderRules = { home: string; profile: string };
 
-// Only `..` itself or a path through it leaves the parent; a name like `..private` is inside.
-const within = (folder: string, parent: string) => {
-  const path = relative(parent, folder);
-
-  return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path));
-};
-
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
 // Real paths, so a link can't lead a chat into a folder the rules keep it out of. On macOS /etc
@@ -57,13 +52,13 @@ const realRules = async ({ home, profile }: FolderRules) => ({
 // Inside home, hidden folders and ~/Library hold settings and secrets; outside it, the system's
 // folders are off limits. Home itself, and anything holding it or Visor's data, never is one.
 const refusal = (folder: string, rules: Awaited<ReturnType<typeof realRules>>) => {
-  if (within(folder, rules.profile))
+  if (contains(rules.profile, folder))
     return "That's Visor's own data folder, so nothing works there.";
 
-  if (within(rules.home, folder) || within(rules.profile, folder))
+  if (contains(folder, rules.home) || contains(folder, rules.profile))
     return "Your home folder, or a folder that holds it or Visor's data, is too broad. Choose one inside it or elsewhere.";
 
-  if (within(folder, rules.home)) {
+  if (contains(rules.home, folder)) {
     const [first = ''] = relative(rules.home, folder).split(sep);
 
     return first.startsWith('.') || first === 'Library'
@@ -71,13 +66,13 @@ const refusal = (folder: string, rules: Awaited<ReturnType<typeof realRules>>) =
       : undefined;
   }
 
-  return rules.system.some((root) => within(folder, root))
+  return rules.system.some((root) => contains(root, folder))
     ? "Choose a folder of your own, not one of the system's."
     : undefined;
 };
 
 const expand = (path: string, home: string) => {
-  const expanded = path.startsWith('~/') || path === '~' ? join(home, path.slice(1)) : path;
+  const expanded = expandHome(path, home);
 
   if (!isAbsolute(expanded)) throw refused('Give the folder as a full path, like ~/homelab.');
 
@@ -149,12 +144,9 @@ export const checkOwnerTarget = async (path: string, rules: FolderRules) => {
 
 const SUGGESTIONS = 20;
 
-const tilde = (folder: string, home: string) =>
-  within(folder, home) ? `~/${relative(home, folder)}` : folder;
-
 /** A folder as the owner reads it: under home it starts with `~/`, as suggestions do. */
 export const folderLabel = async (folder: string, rules: FolderRules) =>
-  tilde(folder, (await realRules(rules)).home);
+  abbreviateHome(folder, (await realRules(rules)).home);
 
 /**
  * Folders under the owner's home matching what's typed: the ones inside a path ending in `/`, or
@@ -174,7 +166,7 @@ export const suggestFolders = async (
   const prefix = typed.endsWith('/') ? '' : basename(expanded).toLowerCase();
   const folder = await realpath(parent).catch(() => undefined);
 
-  if (!folder || !within(folder, real.home)) return [];
+  if (!folder || !contains(real.home, folder)) return [];
 
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
 
@@ -189,5 +181,5 @@ export const suggestFolders = async (
     .filter((path) => !refusal(path, real))
     .sort((a, b) => a.localeCompare(b))
     .slice(0, SUGGESTIONS)
-    .map((path) => ({ path, label: tilde(path, real.home) }));
+    .map((path) => ({ path, label: abbreviateHome(path, real.home) }));
 };

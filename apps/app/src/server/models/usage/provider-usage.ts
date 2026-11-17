@@ -9,6 +9,7 @@ import {
   ProviderUsageSnapshotSchema,
 } from '@visor/shared/models/provider-usage';
 
+import { within } from '@/server/cache/promises';
 import { writeFileAtomicSync } from '@/server/files/write-atomic';
 
 import {
@@ -341,18 +342,7 @@ const closeUsage = async (context: UsageContext) => {
   for (const entry of context.cache.values()) entry.controller.abort();
 
   context.cache.clear();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-
-  try {
-    await Promise.race([
-      Promise.allSettled([...context.operations]),
-      new Promise<void>((resolve) => {
-        timeout = setTimeout(resolve, 1500);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timeout);
-  }
+  await within(Promise.allSettled([...context.operations]), 1500, []);
 };
 
 export const createProviderUsage = (options: ProviderUsageOptions) => {

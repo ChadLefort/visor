@@ -21,6 +21,7 @@ import { SidebarListSkeleton } from '@/web/shell/SidebarListSkeleton';
 
 import { usePendingIssueChanges } from './issue-changes';
 import { JiraStatus } from './JiraStatus';
+import { END_STAGES } from './mapping-lanes';
 import { statusStage } from './status';
 import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
@@ -47,7 +48,7 @@ const waitingOn = (board: JiraBoard, issue: JiraIssue) => {
   return stage && WAITING.get(stage);
 };
 
-const COMPLETED = new Set<WorkStage>(['merged', 'done', 'stopped']);
+const COMPLETED = new Set<WorkStage>(END_STAGES);
 
 type JiraSidebarListProps = {
   /** Needs you's Jira handoffs and reviews, which My tickets leaves to it until a search. */

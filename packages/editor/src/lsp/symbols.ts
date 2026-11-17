@@ -3,8 +3,8 @@ import type { EditorView } from '@codemirror/view';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { relativePath } from './file-editor-lsp';
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
-import { NO_SERVER } from './status';
 
 type Place = { line: number; character: number };
 
@@ -151,7 +151,7 @@ export const projectSymbolRows = (symbols: readonly ProjectSymbol[], folder: str
   return [...new Map(rows.map((row) => [row.id, row])).values()];
 };
 
-export const hasLanguageServer = (view: EditorView) => Boolean(LSPPlugin.get(view));
+export const serverAttached = (view: EditorView) => Boolean(LSPPlugin.get(view));
 
 export const requestDocumentSymbols = (plugin: LSPPlugin) => {
   plugin.client.sync();

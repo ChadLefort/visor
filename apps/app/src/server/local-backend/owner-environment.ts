@@ -1,11 +1,12 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { lstat, realpath } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute } from 'node:path';
 import { finished } from 'node:stream/promises';
 
 import { SHELL_PROBLEMS, type ShellProblem } from '@visor/shared/background';
 
+import { expandHome } from '@/server/files/paths';
 import { capture } from '@/server/processes/capture';
 
 const failure = (problem: ShellProblem = 'failed') =>
@@ -110,7 +111,7 @@ type EnvironmentOptions = {
 const absolutePath = (path: string, home: string) =>
   path
     .split(':')
-    .map((entry) => (entry === '~' || entry.startsWith('~/') ? join(home, entry.slice(1)) : entry))
+    .map((entry) => expandHome(entry, home))
     .filter((entry) => isAbsolute(entry))
     .join(':');
 

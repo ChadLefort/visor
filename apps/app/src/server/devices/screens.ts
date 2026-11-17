@@ -3,14 +3,23 @@ import type { Device, DeviceInput } from '@visor/shared/devices';
 import { unavailable } from './catalog';
 import type { Devices } from './service';
 
-/** A simulator or emulator as the screen tools name it, apart from a browser page. */
-const PREFIX = 'device:';
+const DEVICE = 'device:';
+const PAGE = 'page:';
 
-export const isDeviceScreen = (screen: string) => screen.startsWith(PREFIX);
+/**
+ * What a screen tool's screen names: a simulator or emulator, or a browser page. A page's bare id
+ * names it too.
+ */
+export const parseScreen = (screen: string) =>
+  screen.startsWith(DEVICE)
+    ? { kind: 'device' as const, id: screen.slice(DEVICE.length) }
+    : { kind: 'page' as const, id: screen.startsWith(PAGE) ? screen.slice(PAGE.length) : screen };
 
-const deviceScreen = (id: string) => `${PREFIX}${id}`;
+export const isDeviceScreen = (screen: string) => parseScreen(screen).kind === 'device';
 
-const deviceId = (screen: string) => screen.slice(PREFIX.length);
+export const pageScreen = (id: string) => `${PAGE}${id}`;
+
+const deviceScreen = (id: string) => `${DEVICE}${id}`;
 
 /** A point on the screen, each way from 0 to 1. */
 export type ScreenPoint = { x: number; y: number };
@@ -134,7 +143,7 @@ type DeviceService = Pick<Devices, 'list' | 'boot' | 'input' | 'screenshot'>;
 /** What the screen tools do with this machine's simulators and emulators. */
 export const createDeviceScreens = (devices: DeviceService) => {
   const booted = async (screen: string) => {
-    const id = deviceId(screen);
+    const { id } = parseScreen(screen);
     const device = (await devices.list()).devices.find((candidate) => candidate.id === id);
 
     if (!device) throw unavailable('No such device. List the screens with screen_list.');
@@ -155,7 +164,7 @@ export const createDeviceScreens = (devices: DeviceService) => {
         booted: on,
       })),
     /** Boots a device; an emulator comes back under the id it runs as. */
-    boot: async (screen: string) => deviceScreen((await devices.boot(deviceId(screen))).id),
+    boot: async (screen: string) => deviceScreen((await devices.boot(parseScreen(screen).id)).id),
     screenshot: async (screen: string) => devices.screenshot((await booted(screen)).id),
     tap: async (screen: string, { x, y }: ScreenPoint) => {
       const { id } = await booted(screen);

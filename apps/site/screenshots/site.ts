@@ -202,7 +202,8 @@ export const SITE_SHOTS: Shot[] = [
     demo: 'site',
     file: media('editor'),
     path: () => '/code',
-    // Each file opens in a tab of its own, the one the shot ends on last.
+    // Each file opens in a tab of its own, the one the shot ends on last, and a question about
+    // line 3 waits in its comment box, which sends to TEST-431's conversation.
     prepare: async (page, { repository }) => {
       const folder = worktree(repository, 'TEST-431-add-greeting-banner');
 
@@ -213,6 +214,10 @@ export const SITE_SHOTS: Shot[] = [
       }
 
       await visible(page, 'chamberStatus');
+      await page.locator('.cm-lineNumbers .cm-gutterElement', { hasText: /^3$/ }).click();
+      await visible(page, 'Comment on src/chambers.ts:3');
+      await page.locator('.cm-content[data-language="markdown"]').click();
+      await page.keyboard.type('Should chamber 09 show Under review instead of nothing?');
     },
   },
   {

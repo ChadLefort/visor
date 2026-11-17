@@ -1,24 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { LRUCache } from 'lru-cache';
 
-export const abortable = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => {
-  if (!signal) return promise;
-
-  if (signal.aborted) {
-    void promise.catch(() => {
-      // The caller already receives the abort; observe a later producer rejection.
-    });
-
-    return Promise.reject(signal.reason);
-  }
-
-  return new Promise((resolve, reject) => {
-    const abort = () => reject(signal.reason);
-
-    signal.addEventListener('abort', abort, { once: true });
-    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
-  });
-};
+import { abortable } from '@/server/cache/promises';
 
 const MAX_ENTRIES = 64;
 

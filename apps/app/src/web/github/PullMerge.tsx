@@ -58,7 +58,6 @@ const usePullMerge = ({ repository, pull, merge }: PullMergeProps) => {
   const [confirming, setConfirming] = useState<{ method: GithubMergeMethod; head: string }>();
 
   const send = useMutation({
-    retry: false,
     mutationFn: (chosen: { method: GithubMergeMethod; head: string }) =>
       call(
         github.pulls[':owner'][':name'][':number'].merge.$post({

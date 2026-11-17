@@ -25,7 +25,6 @@ const PlanningLinkChangeSchema = z.discriminatedUnion('kind', [
 
 type PlanningLinkChange = z.infer<typeof PlanningLinkChangeSchema>;
 
-// The chat's linked todos and events as they read once the change is made.
 const replanned = (planning: LinkedPlanning, change: PlanningLinkChange): LinkedPlanning => {
   if (change.kind === 'todo') {
     const others = planning.todos.filter((todo) => todo.id !== change.item.id);

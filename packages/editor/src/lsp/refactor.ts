@@ -3,9 +3,9 @@ import type { EditorView } from '@codemirror/view';
 
 import type { TextEdit } from '../file-editor/text-edits';
 import { pushedDiagnostics, type ServerDiagnostic } from './diagnostics';
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { holdLspClient } from './sessions';
-import { NO_SERVER } from './status';
 import { fileUri } from './uri';
 import { fileEditsOf, type WorkspaceEdit } from './workspace-edit';
 

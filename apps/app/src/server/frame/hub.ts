@@ -33,7 +33,6 @@ type HubOptions = {
 
 type SectionState = {
   json?: string;
-  hash?: bigint | number;
   timer?: ReturnType<typeof setTimeout>;
   firstAt?: number;
   reading: boolean;
@@ -56,12 +55,10 @@ const publish = (
   }
 
   const json = JSON.stringify(parsed.data);
-  const hash = Bun.hash(json);
 
-  if (hash === state.hash && json === state.json) return;
+  if (json === state.json) return;
 
   state.json = json;
-  state.hash = hash;
 
   for (const send of subscribers) send(section, json);
 };

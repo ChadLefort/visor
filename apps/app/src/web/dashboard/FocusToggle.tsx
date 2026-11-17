@@ -1,5 +1,6 @@
 import { IconButton } from '@visor/ui/controls';
-import { Maximize2, Minimize2 } from 'lucide-react';
+
+import { focusToggle } from './layout-toggles';
 
 export const FocusToggle = ({
   zen,
@@ -7,14 +8,18 @@ export const FocusToggle = ({
 }: {
   zen: boolean;
   onChange: (enabled: boolean) => void;
-}) => (
-  <IconButton
-    label={zen ? 'Exit focus conversation' : 'Focus conversation'}
-    className="focus-toggle"
-    data-toolbar-action="focus"
-    aria-pressed={zen}
-    onPress={() => onChange(!zen)}
-  >
-    {zen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-  </IconButton>
-);
+}) => {
+  const { label, icon: Icon, toggle } = focusToggle(zen, onChange);
+
+  return (
+    <IconButton
+      label={label}
+      className="focus-toggle"
+      data-toolbar-action="focus"
+      aria-pressed={zen}
+      onPress={toggle}
+    >
+      <Icon size={18} />
+    </IconButton>
+  );
+};

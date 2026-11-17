@@ -2,11 +2,11 @@ import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
 import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
 import { type ReactNode, useState } from 'react';
 
-import { useFrame } from '../data/store';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
 import { unavailable } from './entity';
 import { Robot } from './Robot';
+import { useAreaName } from './useAreaName';
 import { useHomeCall } from './useHomeCall';
 import { useVacuumMap } from './useVacuumMap';
 import { optionLabel, shownOptions, type VacuumPhase, vacuumPhase, vacuumStatus } from './vacuum';
@@ -32,7 +32,6 @@ type RoomsProps = {
   map: FrameVacuumMap | undefined;
   picked: readonly string[];
   onPick: (picked: readonly string[]) => void;
-  /** The drawn area while drawing, else undefined. */
   drawing: { zone?: Zone } | undefined;
   onDrawing: (drawing: { zone?: Zone } | undefined) => void;
 };
@@ -228,13 +227,13 @@ const Routines = ({ entity }: { entity: FrameEntity }) =>
 /** A vacuum's screen, or its upkeep and history once Upkeep is tapped, which comes back to it. */
 export const VacuumDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const [upkeep, setUpkeep] = useState(false);
-  const area = useFrame('home')?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
 
   if (upkeep) return <VacuumUpkeep entity={entity} onBack={() => setUpkeep(false)} />;
 
   return (
     <VacuumScreen entity={entity}>
-      <DetailHeader title={entity.name} subtitle={area?.name} onBack={onBack}>
+      <DetailHeader title={entity.name} subtitle={area} onBack={onBack}>
         <button
           type="button"
           className="card-action vacuum-upkeep-open"

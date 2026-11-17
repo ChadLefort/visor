@@ -77,6 +77,10 @@
   background: var(--sidebar);
   outline: none;
 }
+/* Without its list, the artifact takes the width. */
+.artifact-dialog-full {
+  grid-template-columns: minmax(0, 1fr);
+}
 .artifact-list {
   overflow: auto;
   padding: var(--space-3);
@@ -155,6 +159,9 @@
 @media (min-width: 761px) {
   .artifact-dialog:has(> .expanded-rail-slot) {
     grid-template-columns: 60px var(--artifact-navigation-width, 225px) minmax(0, 1fr);
+  }
+  .artifact-dialog-full:has(> .expanded-rail-slot) {
+    grid-template-columns: 60px minmax(0, 1fr);
   }
 }
 

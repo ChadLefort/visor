@@ -36,13 +36,7 @@ export const typedAddress = (value: string) => {
 };
 
 // One address per page, so `localhost:3000` and `localhost:3000/` are the same visit.
-const normalized = (url: string) => {
-  try {
-    return new URL(url).href;
-  } catch {
-    return url;
-  }
-};
+const normalized = (url: string) => URL.parse(url)?.href ?? url;
 
 /** The pages the pane has shown, newest first, once each. Without storage it lasts for the page. */
 export const addressHistory = (): Visit[] => {

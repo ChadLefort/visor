@@ -5,10 +5,12 @@ import * as z from 'zod/mini';
 
 import type { FilterDef } from '@/web/shared/filters/filters';
 
+import { ADDRESSED_TABS } from './tabs';
+
 const matching = (pattern: RegExp) => z.string().check(z.regex(pattern));
 
 export const GithubSearchSchema = searchSchema({
-  tab: param(z.enum(['all', 'review', 'actions', 'deploy'])),
+  tab: param(z.enum(ADDRESSED_TABS)),
   /** The chosen states; the view ignores ones its tab doesn't have. */
   show: listParam(matching(/^[a-z]{1,20}$/)),
   repo: listParam(matching(GITHUB_REPOSITORY)),

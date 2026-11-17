@@ -3,18 +3,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { capture } from '@/server/processes/capture';
-import { searchPath } from '@/server/setup/search-path';
+import { which } from '@/server/setup/search-path';
 
 const TIMEOUT_MS = 120_000;
 
 /** The external tools speech runs, found on the path or where Homebrew and uv install them. */
 export type Tools = { ffmpeg: string; whisper: string; piper: string };
 
-export const findTools = (): Partial<Tools> => {
-  const find = (name: string) => Bun.which(name, { PATH: searchPath() }) ?? undefined;
-
-  return { ffmpeg: find('ffmpeg'), whisper: find('whisper-cli'), piper: find('piper') };
-};
+export const findTools = (): Partial<Tools> => ({
+  ffmpeg: which('ffmpeg'),
+  whisper: which('whisper-cli'),
+  piper: which('piper'),
+});
 
 export const TOOL_HINTS = {
   ffmpeg: 'ffmpeg (brew install ffmpeg)',

@@ -15,7 +15,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 import {
   checkOwnerFolder,
   checkOwnerTarget,
@@ -25,6 +25,8 @@ import {
 } from '@/server/folders/owner-folders';
 import { folderRepositories, isRepository } from '@/server/repositories/repositories';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+
+import { checkoutOf } from './repository-identity';
 
 /**
  * `refused` and `worktreeRefused` say why the folder rules refuse a stored folder, as startup finds
@@ -101,8 +103,11 @@ export const projectHolding = (
   if (exact) return exact;
 
   const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
-    within(path, place) ||
-    within((!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path), place);
+    contains(path, place) ||
+    contains(
+      (!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path),
+      place,
+    );
 
   return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
 };
@@ -241,110 +246,116 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
   return found.filter(({ refused, worktreeRefused }) => refused || worktreeRefused).length;
 };
 
+type ProjectOptions = FeatureContext & { folderRules: () => FolderRules };
+
+const include = (options: ProjectOptions, paths: readonly string[]) =>
+  options.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, options.root().id);
+    const addedAt = new Date().toISOString();
+
+    for (const path of paths) projects[path] ??= { addedAt };
+  }, options.context);
+
+const requireRepositoryFolder = async (options: ProjectOptions, path: string) => {
+  const folder = await checkOwnerFolder(path, options.folderRules());
+
+  if (!(await isRepository(folder))) throw refused(`${path} isn't a Git repository.`);
+
+  return folder;
+};
+
+/** Adds a repository folder as a project, as the owner's pick or a clone for a run. */
+const addProject = async (options: ProjectOptions, path: string) =>
+  include(options, [await requireRepositoryFolder(options, path)]);
+
+/** This instance's checkout of a repository, by its origin remote, among the owner's projects. */
+export const checkoutFor = async (feature: FeatureContext, repository: string) =>
+  checkoutOf(await projectFolders(feature.harness(), feature.root(), feature.context), repository);
+
 /**
  * The project actions. A project's folder, and any worktree folder of its own, follow the rules a
  * chat's folder does: no home folder, hidden folder, system folder or Visor's own data, so no task
  * works where settings, secrets or Visor's database live.
  */
 export const createProjectActions = (
-  options: FeatureContext & {
-    removeChats: (path: string) => Promise<void>;
-    folderRules: () => FolderRules;
-  },
-) => {
-  const include = (paths: readonly string[]) =>
-    options.root().commit(async (tx) => {
-      const { projects } = await tx.doc(ProjectsDoc, options.root().id);
-      const addedAt = new Date().toISOString();
+  options: ProjectOptions & { removeChats: (path: string) => Promise<void> },
+) => ({
+  readProjects: async () =>
+    usableProjects(await storedProjects(options.harness(), options.root(), options.context)),
+  readRefusedProjects: async () =>
+    refusedProjects(await storedProjects(options.harness(), options.root(), options.context)),
+  /**
+   * Notes which stored folders the rules refuse, once at startup, as one stored before them may
+   * be. Nothing is removed: that's the owner's choice, since removing a project removes its chats.
+   */
+  checkStoredProjects: () => checkStored(options, options.folderRules()),
+  /** Any repository folder the owner picked or typed. */
+  addProject: async ({ path }: { path: string }) => {
+    await addProject(options, path);
 
-      for (const path of paths) projects[path] ??= { addedAt };
+    return { ok: true as const };
+  },
+  /** The repositories a folder scan offered; none is added unless all of them can be. */
+  addProjects: async ({ paths }: { paths: string[] }) => {
+    await include(
+      options,
+      await Promise.all(paths.map((path) => requireRepositoryFolder(options, path))),
+    );
+
+    return { ok: true as const };
+  },
+  /**
+   * Repositories found without the owner picking each, like those of a profile from before
+   * projects, kept as named so what already refers to them still does. One the rules refuse,
+   * or that's gone, is left out; the rest are added.
+   */
+  includeProjects: async (paths: readonly string[]) => {
+    const kept = await allowedPaths(paths, options.folderRules());
+
+    await include(options, kept);
+
+    return kept;
+  },
+  /**
+   * The repositories directly inside a folder that could be projects, to offer. Nothing
+   * remembers the folder.
+   */
+  findRepositories: async ({ folder }: { folder: string }) =>
+    offeredRepositories(folder, options.folderRules()),
+  editProject: async (input: EditProjectDto) => {
+    const worktreeFolder =
+      input.worktreeFolder && (await checkOwnerTarget(input.worktreeFolder, options.folderRules()));
+
+    await options.root().commit(async (tx) => {
+      const { projects } = await tx.doc(ProjectsDoc, options.root().id);
+      const project = Object.hasOwn(projects, input.path) ? projects[input.path] : undefined;
+
+      if (!project) throw new WorkflowControlError('stale', 'This project is no longer available.');
+
+      project.name = input.name.trim();
+      project.color = input.color;
+      project.icon = input.icon;
+
+      if (worktreeFolder) project.worktreeFolder = worktreeFolder;
+      else delete project.worktreeFolder;
+
+      if (input.workflow) project.workflow = input.workflow;
+      else delete project.workflow;
+
+      delete project.worktreeRefused;
     }, options.context);
 
-  const requireRepositoryFolder = async (path: string) => {
-    const folder = await checkOwnerFolder(path, options.folderRules());
+    return { ok: true as const };
+  },
+  // Removing a project removes its chats from the app; the folder and worktrees stay on disk.
+  removeProject: async ({ path }: { path: string }) => {
+    await options.removeChats(path);
+    await options.root().commit(async (tx) => {
+      delete (await tx.doc(ProjectsDoc, options.root().id)).projects[path];
+    }, options.context);
 
-    if (!(await isRepository(folder))) throw refused(`${path} isn't a Git repository.`);
-
-    return folder;
-  };
-
-  return {
-    readProjects: async () =>
-      usableProjects(await storedProjects(options.harness(), options.root(), options.context)),
-    readRefusedProjects: async () =>
-      refusedProjects(await storedProjects(options.harness(), options.root(), options.context)),
-    /**
-     * Notes which stored folders the rules refuse, once at startup, as one stored before them may
-     * be. Nothing is removed: that's the owner's choice, since removing a project removes its chats.
-     */
-    checkStoredProjects: () => checkStored(options, options.folderRules()),
-    /** Any repository folder the owner picked or typed. */
-    addProject: async ({ path }: { path: string }) => {
-      await include([await requireRepositoryFolder(path)]);
-
-      return { ok: true as const };
-    },
-    /** The repositories a folder scan offered; none is added unless all of them can be. */
-    addProjects: async ({ paths }: { paths: string[] }) => {
-      await include(await Promise.all(paths.map(requireRepositoryFolder)));
-
-      return { ok: true as const };
-    },
-    /**
-     * Repositories found without the owner picking each, like those of a profile from before
-     * projects, kept as named so what already refers to them still does. One the rules refuse,
-     * or that's gone, is left out; the rest are added.
-     */
-    includeProjects: async (paths: readonly string[]) => {
-      const kept = await allowedPaths(paths, options.folderRules());
-
-      await include(kept);
-
-      return kept;
-    },
-    /**
-     * The repositories directly inside a folder that could be projects, to offer. Nothing
-     * remembers the folder.
-     */
-    findRepositories: async ({ folder }: { folder: string }) =>
-      offeredRepositories(folder, options.folderRules()),
-    editProject: async (input: EditProjectDto) => {
-      const worktreeFolder =
-        input.worktreeFolder &&
-        (await checkOwnerTarget(input.worktreeFolder, options.folderRules()));
-
-      await options.root().commit(async (tx) => {
-        const { projects } = await tx.doc(ProjectsDoc, options.root().id);
-        const project = Object.hasOwn(projects, input.path) ? projects[input.path] : undefined;
-
-        if (!project)
-          throw new WorkflowControlError('stale', 'This project is no longer available.');
-
-        project.name = input.name.trim();
-        project.color = input.color;
-        project.icon = input.icon;
-
-        if (worktreeFolder) project.worktreeFolder = worktreeFolder;
-        else delete project.worktreeFolder;
-
-        if (input.workflow) project.workflow = input.workflow;
-        else delete project.workflow;
-
-        delete project.worktreeRefused;
-      }, options.context);
-
-      return { ok: true as const };
-    },
-    // Removing a project removes its chats from the app; the folder and worktrees stay on disk.
-    removeProject: async ({ path }: { path: string }) => {
-      await options.removeChats(path);
-      await options.root().commit(async (tx) => {
-        delete (await tx.doc(ProjectsDoc, options.root().id)).projects[path];
-      }, options.context);
-
-      return { ok: true as const };
-    },
-  };
-};
+    return { ok: true as const };
+  },
+});
 
 export type ProjectActions = ReturnType<typeof createProjectActions>;

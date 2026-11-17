@@ -1,6 +1,8 @@
 import type { ToolExecutionResult } from '@earendil-works/pi-durable';
 import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 
+import { textOutput } from '@/server/tools/text-output';
+
 import { sniffImageType } from './sniff';
 
 // Models refuse bigger images once a conversation holds many of them.
@@ -20,7 +22,7 @@ export const chatSizedImage = async (bytes: Uint8Array, mimeType: string) => {
 
 const failure = (message: string): ToolExecutionResult => ({
   isError: true,
-  output: [{ type: 'text', text: message }],
+  ...textOutput(message),
 });
 
 /** The size of the image a screenshot's result shows, which is what a model points into. */

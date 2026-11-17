@@ -9,10 +9,9 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 
-import { writeJsonFile } from '../../utils/json-file';
-import { listeningScript } from '../../utils/ports';
+import { HELD_LOCK, writeJsonFile } from '../../utils/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
-import { gitDir } from '../git-dir';
 import { planServices } from '../plan';
 import { type ContainerPlan, hostRequired, ManagedError, type ManagedProvider } from '../provider';
 import {
@@ -26,16 +25,12 @@ import {
   saveRouting,
   serviceOrigin,
 } from '../proxy/proxy';
+import { workspaceFiles, workspaceFilesIn } from '../workspace-files';
 import { devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
+import { reportFailure } from './failure';
 import { assertProjectOwner, lifecycleCommand, lockProject, ownCompose } from './project';
-import {
-  ContainerFailure,
-  type ContainerRun,
-  installCredentials,
-  runContainer,
-  withCredentials,
-} from './run';
+import { type ContainerRun, installCredentials, runContainer, withCredentials } from './run';
 
 const stateSchema = z.object({
   initialized: z.boolean(),
@@ -52,10 +47,9 @@ const projectName = async (workspace: string) => {
 
 export const containerFiles = async (workspace: string) => {
   // First, so a folder that's gone or isn't a worktree is refused by name.
-  const directory = await gitDir(workspace);
+  const files = await workspaceFiles(workspace);
   const canonical = await realpath(workspace);
-
-  const state = join(directory, 'managed-container.json');
+  const state = files.container;
 
   const saved: unknown = await readFile(state, 'utf8').then(
     (text) => z.object({ project: z.unknown().optional() }).parse(JSON.parse(text)).project,
@@ -67,31 +61,11 @@ export const containerFiles = async (workspace: string) => {
   return {
     workspace: canonical,
     project,
-    compose: join(directory, 'managed-compose.json'),
+    compose: files.compose,
     state,
-    config: join(directory, 'devcontainer.json'),
-    log: join(directory, 'managed-container.log'),
+    config: files.devcontainer,
+    log: files.containerLog,
   };
-};
-
-const TAIL_LINES = 40;
-
-const reported = async (log: string, error: unknown) => {
-  if (!(error instanceof ContainerFailure)) return error;
-
-  // Without the log, the tail below is all there is, and the message doesn't point at a missing file.
-  const saved = await writeFile(log, error.output, { mode: 0o600 }).then(
-    () => true,
-    () => false,
-  );
-
-  const tail = error.output.trim().split('\n').slice(-TAIL_LINES).join('\n').slice(-4000);
-
-  return new ManagedError(
-    [error.message, tail && `Last output:\n${tail}`, saved && `Full output: ${log}`]
-      .filter(Boolean)
-      .join('\n'),
-  );
 };
 
 type Files = Awaited<ReturnType<typeof containerFiles>>;
@@ -207,7 +181,7 @@ const configureCompose = async (context: Context, services: string[]) => {
   const { files, workspace, plan, routing, provider, run } = context;
 
   if (!(await exists(files.state))) {
-    if (await exists(join(dirname(files.state), 'managed.json')))
+    if (await exists(workspaceFilesIn(dirname(files.state)).state))
       throw new ManagedError(
         `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
       );
@@ -245,7 +219,7 @@ const initialize = async (context: Context, services: string[]) => {
   await configureCompose(context, services);
 
   try {
-    await compose(context, 'up', '-d', '--wait', '--wait-timeout', '180');
+    await compose(context, 'up', '-d', '--wait', '--wait-timeout', String(READY_TIMEOUT_MS / 1000));
 
     if (routing) await joinProxy(files.project, run);
 
@@ -348,7 +322,7 @@ const launchServices = async (context: Context, services: string[]) => {
       'workspace',
       'node',
       '-e',
-      listeningScript(ports, 180_000),
+      listeningScript(ports, READY_TIMEOUT_MS),
     );
 
     return {
@@ -454,11 +428,7 @@ const lockedCommand = async (
 
   const files = await containerFiles(workspace);
 
-  const release = await lockfile.lock(files.state, {
-    realpath: false,
-    stale: 30_000,
-    update: 10_000,
-  });
+  const release = await lockfile.lock(files.state, { realpath: false, ...HELD_LOCK });
 
   let releaseProject: (() => Promise<void>) | undefined;
 
@@ -507,7 +477,7 @@ export const containerCommand = async (...args: Parameters<typeof lockedCommand>
   try {
     return await lockedCommand(...args);
   } catch (error) {
-    throw await reported((await containerFiles(args[1])).log, error);
+    throw await reportFailure((await containerFiles(args[1])).log, error);
   }
 };
 
@@ -557,7 +527,7 @@ export const containerExec = async (
       )
     ).exitCode;
   } catch (error) {
-    throw await reported(files.log, error);
+    throw await reportFailure(files.log, error);
   } finally {
     await release();
   }

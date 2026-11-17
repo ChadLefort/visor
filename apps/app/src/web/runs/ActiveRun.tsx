@@ -7,7 +7,7 @@ import { type Command, useCommands } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { Globe, Maximize2, Minimize2, PanelRight, Smartphone, SquareTerminal } from 'lucide-react';
+import { Globe, PanelRight, Smartphone } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
 
@@ -20,6 +20,7 @@ import {
 } from '@/web/conversation/ConversationSkeleton';
 import { ConversationMentions } from '@/web/conversation/mentions/conversation-mentions';
 import { FocusToggle } from '@/web/dashboard/FocusToggle';
+import { focusToggle, type LayoutToggle, terminalToggle } from '@/web/dashboard/layout-toggles';
 import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
 import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
 import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
@@ -114,6 +115,8 @@ const useRunCommands = ({
   detailsOpen,
   setDetailsOpen,
 }: RunCommandsOptions) => {
+  const focus = focusToggle(zen, onZenChange);
+
   useCommands([
     {
       id: SHELL_COMMANDS.details.id,
@@ -124,10 +127,10 @@ const useRunCommands = ({
     },
     {
       id: SHELL_COMMANDS.focus.id,
-      label: zen ? 'Exit focus conversation' : 'Focus conversation',
-      icon: zen ? Minimize2 : Maximize2,
+      label: focus.label,
+      icon: focus.icon,
       keys: 'app.focus',
-      run: () => onZenChange(!zen),
+      run: focus.toggle,
     },
     ...(desktop
       ? [
@@ -212,17 +215,17 @@ type RunActionsProps = Pick<ActiveRunProps, 'ticketKey' | 'dashboard' | 'zen' | 
 };
 
 const RunActions = ({ run: { panes } }: Pick<RunActionsProps, 'run'>) => {
-  const [terminal, setTerminal] = useTerminalLayout();
+  const terminal = terminalToggle(useTerminalLayout());
 
   return (
     <>
       <IconButton
-        label={terminal ? 'Hide terminal' : 'Show terminal'}
+        label={terminal.label}
         data-toolbar-action="terminal"
-        aria-pressed={Boolean(terminal)}
-        onPress={() => setTerminal(terminal ? undefined : 'open')}
+        aria-pressed={terminal.on}
+        onPress={terminal.toggle}
       >
-        <SquareTerminal size={18} />
+        <terminal.icon size={18} />
       </IconButton>
       {(panes.desktop || panes.deviceVisibility) && (
         <span className="run-toolbar-previews">
@@ -276,33 +279,18 @@ type RunMenuActionsProps = Pick<ActiveRunProps, 'zen' | 'onZenChange'> & {
   visible: { focus: boolean; details: boolean; terminal: boolean };
 };
 
-const TerminalMenuItem = () => {
-  const [terminal, setTerminal] = useTerminalLayout();
-  const label = terminal ? 'Hide terminal' : 'Show terminal';
+type ToggleMenuItemProps = { id: string; toggle: LayoutToggle };
 
-  return (
-    <MenuItem
-      id="terminal"
-      textValue={label}
-      onAction={() => setTerminal(terminal ? undefined : 'open')}
-    >
-      <SquareTerminal size={16} aria-hidden="true" />
-      <Text slot="label">{label}</Text>
-    </MenuItem>
-  );
-};
+const ToggleMenuItem = ({ id, toggle: { label, icon: Icon, toggle } }: ToggleMenuItemProps) => (
+  <MenuItem id={id} textValue={label} onAction={toggle}>
+    <Icon size={16} aria-hidden="true" />
+    <Text slot="label">{label}</Text>
+  </MenuItem>
+);
 
-const FocusMenuItem = ({ zen, onZenChange }: Pick<RunMenuActionsProps, 'zen' | 'onZenChange'>) => {
-  const label = zen ? 'Exit focus conversation' : 'Focus conversation';
-  const Icon = zen ? Minimize2 : Maximize2;
-
-  return (
-    <MenuItem id="focus" textValue={label} onAction={() => onZenChange(!zen)}>
-      <Icon size={16} aria-hidden="true" />
-      <Text slot="label">{label}</Text>
-    </MenuItem>
-  );
-};
+const TerminalMenuItem = () => (
+  <ToggleMenuItem id="terminal" toggle={terminalToggle(useTerminalLayout())} />
+);
 
 const DetailsMenuItem = ({ run }: Pick<RunMenuActionsProps, 'run'>) => (
   <MenuItem
@@ -321,7 +309,7 @@ const DetailsMenuItem = ({ run }: Pick<RunMenuActionsProps, 'run'>) => (
 const RunMenuActions = ({ zen, onZenChange, run, visible }: RunMenuActionsProps) => (
   <>
     {!visible.terminal && <TerminalMenuItem />}
-    {!visible.focus && <FocusMenuItem zen={zen} onZenChange={onZenChange} />}
+    {!visible.focus && <ToggleMenuItem id="focus" toggle={focusToggle(zen, onZenChange)} />}
     {!visible.details && <DetailsMenuItem run={run} />}
     {(!visible.terminal || !visible.focus || !visible.details) && <Separator />}
   </>

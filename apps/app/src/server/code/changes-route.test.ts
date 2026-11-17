@@ -9,8 +9,8 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '@/server/api';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
+import type { WatchTiming } from '@/server/code/search/code-index';
 import { fakeCodeIndexes } from '@/server/code/search/code-index.fixture';
-import type { WatchTiming } from '@/server/code/search/finders';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { openApplication } from '@/server/runtime/application';
 import { createFixtureModels } from '@/server/runtime/application.fixture';

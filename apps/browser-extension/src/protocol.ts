@@ -127,6 +127,10 @@ export const PopupResponseSchema = z.union(
 
 export type PopupRequest = z.infer<typeof PopupRequestSchema>;
 
+export type PopupAction = keyof typeof POPUP_OPERATIONS;
+
+export type PopupCommand<N extends PopupAction> = z.output<(typeof POPUP_OPERATIONS)[N]['request']>;
+
 export type PopupReply<N extends keyof typeof POPUP_OPERATIONS> = z.output<
   (typeof POPUP_OPERATIONS)[N]['response']
 >;

@@ -265,6 +265,12 @@ export const createControl = (
     return output;
   };
 
+  const requestOptions = (grant: Grant, controller = grant.controller) => ({
+    pairingId: grant.entry.binding.pairingId,
+    assertAuthority: () => assert(grant),
+    controller,
+  });
+
   // A stalled command (executeScript held by an alert()) would outlast the lease, so the lease is
   // renewed while it runs. One renewal at a time, on a poll the broker never dispatches on.
   const renewWhileBusy = (grant: Grant, grantId: string) => {
@@ -280,15 +286,7 @@ export const createControl = (
     const schedule = () => {
       timer = setTimeout(() => {
         void backend
-          .request(
-            'control-poll',
-            { grantId, renew: true },
-            {
-              pairingId: grant.entry.binding.pairingId,
-              assertAuthority: () => assert(grant),
-              controller,
-            },
-          )
+          .request('control-poll', { grantId, renew: true }, requestOptions(grant, controller))
           .then((response) => {
             if (controller.signal.aborted) return;
 
@@ -341,9 +339,7 @@ export const createControl = (
       // grant that is off or past its lease still stops, below, and a real disconnect revokes it.
       if (!granted(grant)) return stopped(grant, error);
 
-      grant.timer = setTimeout(() => {
-        void poll(grant);
-      }, CONTROL_POLL_MS);
+      pollAfter(grant, CONTROL_POLL_MS);
 
       return;
     }
@@ -355,15 +351,7 @@ export const createControl = (
 
       // Any tab update makes the connection stale. That fails the command this poll brings, not
       // control itself, which a real change of connection revokes on its own.
-      const response = await backend.request(
-        'control-poll',
-        { grantId },
-        {
-          pairingId: grant.entry.binding.pairingId,
-          assertAuthority: () => assert(grant),
-          controller: grant.controller,
-        },
-      );
+      const response = await backend.request('control-poll', { grantId }, requestOptions(grant));
 
       grant.expires = Math.min(response.expiresAt, Date.now() + CONTROL_LEASE_MS);
       assert(grant);
@@ -378,15 +366,7 @@ export const createControl = (
           assert(grant);
 
           await backend
-            .request(
-              'control-result',
-              { grantId, id: command.id, output },
-              {
-                pairingId: grant.entry.binding.pairingId,
-                assertAuthority: () => assert(grant),
-                controller: grant.controller,
-              },
-            )
+            .request('control-result', { grantId, id: command.id, output }, requestOptions(grant))
             .catch((error: unknown) => {
               // The broker has already failed an expired command and refuses its late result.
               if (command.expiresAt > Date.now() || grant.controller.signal.aborted) throw error;
@@ -399,12 +379,16 @@ export const createControl = (
 
       grant.status = 'ready';
       // Chrome may suspend this worker at any time. No stored grant or wakeup restores control.
-      grant.timer = setTimeout(() => {
-        void poll(grant);
-      }, CONTROL_POLL_MS);
+      pollAfter(grant, CONTROL_POLL_MS);
     } catch (error) {
       stopped(grant, error);
     }
+  };
+
+  const pollAfter = (grant: Grant, ms: number) => {
+    grant.timer = setTimeout(() => {
+      void poll(grant);
+    }, ms);
   };
 
   const set = async (tabId: number, enabled: boolean) => {
@@ -460,9 +444,7 @@ export const createControl = (
       void connections
         .badge(tabId, { control: true })
         .catch(logFailure('could not update a control badge'));
-      grant.timer = setTimeout(() => {
-        void poll(grant);
-      }, 0);
+      pollAfter(grant, 0);
     } catch (error) {
       if (grant.lease.current()) revoke(tabId);
       else revokeGrant(grant);

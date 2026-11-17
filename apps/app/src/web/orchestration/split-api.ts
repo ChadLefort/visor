@@ -82,7 +82,6 @@ export const useStopRun = (key: string) =>
 /** Takes a chat's run that handed back further, until it hands back again after `stage`. */
 export const useCarryOnRun = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: ({ run, stage }: { run: string; stage: string }) =>
       post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/carry-on`, StartedSchema, {
         stage,
@@ -93,7 +92,6 @@ export const useCarryOnRun = (key: string) =>
 /** Starts one more run of a chat that stacks the picked runs' branches, stopping after `stopsAfter`. */
 export const useCombineRuns = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (input: CombineRuns) =>
       post(`${ticketPath(key)}/split/combine`, StartedSchema, input),
     onSuccess: useShowSplit(key),

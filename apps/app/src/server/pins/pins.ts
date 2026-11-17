@@ -1,17 +1,11 @@
-import { defineDoc } from '@earendil-works/pi-durable';
 import { type Pin, type PinInput, PinInputSchema, samePin } from '@visor/shared/pins';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 /** In the order they were pinned. */
-export const PinsDoc = defineDoc<{ pins: Pin[] }>({
-  kind: 'durable.pins',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ pins: [] }),
-});
+export const pinsDoc = ownerDoc<{ pins: Pin[] }>('durable.pins', () => ({ pins: [] }));
 
 /** The chats, tickets and projects there are to pin. */
 export type Pinnable = { keys: ReadonlySet<string>; projects: readonly string[] };
@@ -27,9 +21,9 @@ const present = (pin: Pin, { keys, projects }: Pinnable) =>
 export const livePins = (pins: Pin[], pinnable: Pinnable) =>
   pins.filter((pin) => present(pin, pinnable));
 
-export const readPins = async ({ harness, root, context }: Omit<PinOptions, 'pinnable'>) =>
+export const readPins = async (store: FeatureContext) =>
   // A plain copy, so it still reads once the snapshot settles.
-  ((await harness().snapshot(PinsDoc, root().id, context))?.pins ?? []).map((pin) => ({ ...pin }));
+  ((await pinsDoc.read(store))?.pins ?? []).map((pin) => ({ ...pin }));
 
 /** Pinned chats and tickets, which stay however long they sit. */
 export const readPinnedKeys = async (feature: FeatureContext) =>
@@ -44,21 +38,19 @@ export const parsePinInput = (input: unknown) =>
 
 /** Pins or unpins one chat, ticket or project and returns the pins the dashboard shows. */
 export const setPin = async (options: PinOptions, { pin, pinned }: PinInput) => {
-  const root = options.root();
   const pinnable = await options.pinnable();
 
   if (pinned && !present(pin, pinnable))
     throw new WorkflowControlError('stale', 'That chat, ticket or project is gone.');
 
-  await root.commit(async (tx) => {
-    const doc = await tx.doc(PinsDoc, root.id);
+  await pinsDoc.write(options, (doc) => {
     const already = doc.pins.some((existing) => samePin(existing, pin));
 
     // Pinning again keeps its place.
     if (pinned && !already) doc.pins = [...doc.pins, pin];
 
     if (!pinned) doc.pins = doc.pins.filter((existing) => !samePin(existing, pin));
-  }, options.context);
+  });
 
   return livePins(await readPins(options), pinnable);
 };

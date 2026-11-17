@@ -1,6 +1,6 @@
 // Formatters cost far more to make than to use on the frame, so each is made once and kept. The
 // page reloads every night, which picks up a changed locale or time zone.
-const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+export const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 const longDate = new Intl.DateTimeFormat(undefined, {
   weekday: 'long',
@@ -9,8 +9,8 @@ const longDate = new Intl.DateTimeFormat(undefined, {
 });
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+export const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+export const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const period = new Intl.DateTimeFormat(undefined, { hour: 'numeric', hour12: true });
 
 const periodOf = (date: Date) =>
@@ -29,18 +29,21 @@ export const clockText = (date: Date) =>
 export const timeText = (date: Date, now: Date) =>
   periodOf(date) === periodOf(now) ? clockText(date) : clock.format(date);
 
-const DAY_MS = 86_400_000;
+const DAY = 86_400_000;
+
+/** A date's local midnight, in milliseconds. */
+export const midnight = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+// Rounded, since a day that starts or ends summer time is an hour short or long.
+const daysBetween = (from: Date, to: Date) => Math.round((midnight(to) - midnight(from)) / DAY);
 
 /**
  * When something next happens, with its day once it isn't today: "12:21 PM", "Tomorrow 12:21 AM",
  * "Fri 9:00 AM" within a week, "Nov 20 9:00 AM" past it.
  */
 export const whenText = (date: Date, now: Date) => {
-  const days = Math.round(
-    (new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() -
-      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
-      DAY_MS,
-  );
+  const days = daysBetween(now, date);
 
   if (days === 0) return timeText(date, now);
 
@@ -118,16 +121,12 @@ export const fromKey = (key: string) => {
   return new Date(year, month - 1, day);
 };
 
-const DAY = 86_400_000;
-
 /** A local `YYYY-MM-DD` date in full: "Thursday, November 12". */
 export const dayKeyText = (key: string) => longDate.format(fromKey(key));
 
 /** A day beside today, said the way a person would: "Today", "Tomorrow", else "Friday". */
 export const dayNameText = (date: Date, now: Date) => {
-  const days = Math.round(
-    (fromKey(localDateKey(date)).getTime() - fromKey(localDateKey(now)).getTime()) / DAY,
-  );
+  const days = daysBetween(now, date);
 
   if (days === 0) return 'Today';
 
@@ -145,7 +144,7 @@ export const dueInText = (due: string | undefined, overdue: boolean, now: Date) 
 
   if (!due) return undefined;
 
-  const days = Math.round((fromKey(due).getTime() - fromKey(localDateKey(now)).getTime()) / DAY);
+  const days = daysBetween(now, fromKey(due));
 
   if (days <= 0) return 'Due today';
 

@@ -5,10 +5,11 @@ import type { ManagedResult } from '@visor/shared/managed-protocol';
 import { workspaceHost } from '@visor/shared/managed-workspace';
 
 import type { ManagedClient } from '../../managed/client';
-import { redact } from '../../managed/containers/run';
+import { DEVCONTAINER_CONFIGS } from '../../managed/containers/devcontainer';
 import { exists } from '../../managed/files';
 import { describeWorkspace } from '../../managed/workspaces/services';
 import type { Worktree } from '../../types/common';
+import { errorMessage } from '../../utils/error-message';
 import { listWorktrees } from '../worktrees/git';
 
 /** A worktree's runtime, fixed when it's first prepared: a container, the host, or not set up yet. */
@@ -22,8 +23,6 @@ export type DevWorktree = Worktree & {
 };
 
 export type Stage = 'branch' | 'prepare' | 'start' | 'stop' | 'remove';
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export const listDevWorktrees = async (
   managed: ManagedClient,
@@ -41,14 +40,16 @@ export const listDevWorktrees = async (
 
       return managed.status(worktree.path).then(
         (status) => ({ ...worktree, mode, status }),
-        (error: unknown) => ({ ...worktree, mode, error: message(error) }),
+        (error: unknown) => ({ ...worktree, mode, error: errorMessage(error) }),
       );
     }),
   );
 
-export const hasDevcontainerConfig = async (path: string) =>
-  (await exists(join(path, '.devcontainer/devcontainer.json'))) ||
-  exists(join(path, '.devcontainer.json'));
+export const hasDevcontainerConfig = async (path: string) => {
+  for (const config of DEVCONTAINER_CONFIGS) if (await exists(join(path, config))) return true;
+
+  return false;
+};
 
 export type Started = { status: ManagedResult<'status'>; notes: string[] };
 
@@ -105,17 +106,3 @@ export const restartContainer = async (
 export const runningServices = (status: ManagedResult<'status'> | undefined) => [
   ...new Set(status?.services.map((endpoint) => endpoint.service)),
 ];
-
-export type Failure = { message: string; tail: string[]; log?: string };
-
-const LAST_OUTPUT = '\nLast output:\n';
-const FULL_OUTPUT = 'Full output: ';
-
-export const splitFailure = (error: unknown): Failure => {
-  const text = redact(message(error)).trim();
-  const lines = text.split('\n');
-  const log = lines.at(-1)?.startsWith(FULL_OUTPUT) ? lines.pop()?.slice(FULL_OUTPUT.length) : '';
-  const [head = '', tail = ''] = lines.join('\n').split(LAST_OUTPUT);
-
-  return { message: head, tail: tail ? tail.split('\n') : [], ...(log ? { log } : {}) };
-};

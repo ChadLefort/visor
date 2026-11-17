@@ -8,16 +8,16 @@ import { useApp } from '../../app/context';
 import { formatDuration } from '../../cli/history';
 import {
   type DevWorktree,
-  type Failure,
   hasDevcontainerConfig,
   listDevWorktrees,
   runningServices,
-  splitFailure,
   type Stage,
 } from '../../features/dev-containers/dev-containers';
 import { getWorktreePaths } from '../../features/worktrees/git';
 import { usePatchState } from '../../hooks/usePatchState';
+import { type Failure, splitFailure } from '../../managed/containers/failure';
 import type { View } from '../../types/view';
+import { errorMessage } from '../../utils/error-message';
 import { type DevContainerAction, performAction, stagesFor } from './actions';
 
 type DevContainerStep =
@@ -62,8 +62,6 @@ const initialState = {
   loadError: '',
 };
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 const flashFor = (action: DevContainerAction, elapsed: number) => {
   switch (action.kind) {
     case 'start':
@@ -102,7 +100,7 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
 
       update({ step: 'pick', worktrees, catalog });
     } catch (error) {
-      update({ step: 'load-error', loadError: message(error) });
+      update({ step: 'load-error', loadError: errorMessage(error) });
     }
   };
 

@@ -51,7 +51,6 @@ const NameModal = <F,>({
   const client = useQueryClient();
 
   const action = useMutation({
-    retry: false,
     mutationFn: save,
     onSuccess: async (file) => {
       await refresh(client);
@@ -208,7 +207,6 @@ export const DeleteDefinition = <F extends Looked<L>, L>({
   const client = useQueryClient();
 
   const remove = useMutation({
-    retry: false,
     mutationFn: () => kind.remove(file, project),
     onSuccess: async () => {
       await kind.refresh(client);

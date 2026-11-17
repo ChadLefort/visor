@@ -25,7 +25,6 @@ const useSaved = () => {
 
 export const useSaveHeartbeat = () =>
   useMutation({
-    retry: false,
     mutationFn: (settings: HeartbeatSettings) =>
       call(api.heartbeat.$post({ json: { ...settings, model: settings.model ?? null } })),
     onSuccess: useSaved(),
@@ -33,7 +32,6 @@ export const useSaveHeartbeat = () =>
 
 export const useCheckHeartbeat = () =>
   useMutation({
-    retry: false,
     mutationFn: () => call(api.heartbeat.check.$post()),
     onSuccess: useSaved(),
   });

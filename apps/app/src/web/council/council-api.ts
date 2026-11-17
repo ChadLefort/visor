@@ -55,7 +55,6 @@ const councilPath = (key: string, rest = '') => `${ticketPath(key)}/council${res
 /** Saves the owner's request and lineup to the proposal they looked at. */
 export const useSaveCouncil = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (edit: EditCouncil) => post(councilPath(key), CouncilSchema, edit),
     onSuccess: useShowCouncil(key),
   });
@@ -68,7 +67,6 @@ export const useStartCouncil = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (edit: EditCouncil) => post(councilPath(key, '/start'), CouncilSchema, edit),
     onSuccess: useShowCouncil(key),
     onError: (error) => {
@@ -79,7 +77,6 @@ export const useStartCouncil = (key: string) => {
 
 export const useDismissCouncil = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (id: string) => post(councilPath(key, '/dismiss'), CouncilSchema, { id }),
     onSuccess: useShowCouncil(key),
   });
@@ -90,7 +87,6 @@ const runPath = (key: string, run: string, action: string) =>
 /** Stops every member of a run that still works. */
 export const useStopCouncil = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: (run: string) => post(runPath(key, run, 'stop'), CouncilSchema),
     onSuccess: useShowCouncil(key),
   });
@@ -98,7 +94,6 @@ export const useStopCouncil = (key: string) =>
 /** Lands the owner's pick from a council that made changes. */
 export const useApplyCouncil = (key: string) =>
   useMutation({
-    retry: false,
     mutationFn: ({ run, pick }: { run: string; pick: ApplyCouncil }) =>
       post(runPath(key, run, 'apply'), CouncilSchema, pick),
     onSuccess: useShowCouncil(key),

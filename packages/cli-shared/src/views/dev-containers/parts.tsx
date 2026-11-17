@@ -7,8 +7,9 @@ import { usePane } from '../../app/pane';
 import { formatDuration } from '../../cli/history';
 import { KeyHint } from '../../components/KeyHint';
 import { Spinner } from '../../components/Spinner';
-import type { DevWorktree, Failure, Stage } from '../../features/dev-containers/dev-containers';
+import type { DevWorktree, Stage } from '../../features/dev-containers/dev-containers';
 import { useViewKeyboard } from '../../hooks/useViewKeyboard';
+import type { Failure } from '../../managed/containers/failure';
 import { type CliColors, useHex } from '../../theme/colors';
 import { icons } from '../../theme/icons';
 

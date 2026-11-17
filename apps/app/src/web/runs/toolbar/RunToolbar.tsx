@@ -4,7 +4,7 @@ import type { Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { Archive, ArchiveRestore, Ellipsis, Pencil, Search, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Search, Trash2 } from 'lucide-react';
 import { type FC, type ReactNode, type RefObject, useRef, useState } from 'react';
 import { MenuItem, MenuTrigger, Separator, Text } from 'react-aria-components';
 
@@ -251,12 +251,10 @@ const OverflowMenuItems: FC<OverflowMenuItemsProps> = ({
 );
 
 const ArchiveMenuItem = ({ toolbar }: { toolbar: ToolbarState }) => {
-  const { archived, toggle, pending } = toolbar.archive;
-  const label = archived ? 'Unarchive' : 'Archive';
-  const Icon = archived ? ArchiveRestore : Archive;
+  const { label, icon: Icon, isDisabled, onAction } = toolbar.archive;
 
   return (
-    <MenuItem id="archive" textValue={label} isDisabled={pending} onAction={toggle}>
+    <MenuItem id="archive" textValue={label} isDisabled={isDisabled} onAction={onAction}>
       <Icon size={16} aria-hidden="true" />
       <Text slot="label">{label}</Text>
     </MenuItem>

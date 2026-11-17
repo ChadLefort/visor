@@ -20,7 +20,7 @@ import {
 import { memoPromise } from '@/server/cache/promises';
 import { councilMemberRule } from '@/server/council/documents';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '@/server/files/access';
-import { within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 import type { FolderInstructionsNote } from '@/server/instructions/project-instructions';
 import { readOwnedItem } from '@/server/workflow/documents';
 import { keepsToWorktree } from '@/server/workflow/guard';
@@ -122,7 +122,7 @@ export const conversationEnvironment = async ({
       write &&
       item?.workspace &&
       keepsToWorktree(item) &&
-      !writableRoots.some((root) => within(root, path))
+      !writableRoots.some((root) => contains(root, path))
     )
       throw new FileAccessDenied(`Edits stay in the worktree, ${item.workspace}.`);
   });
@@ -165,7 +165,7 @@ const isFolder = async (env: Environment, path: string, context: Context) => {
 const listing = async (env: Environment, path: string, context: Context) => {
   const target = await env.absolutePath(path, context);
 
-  if (!target.ok || !within(env.cwd, target.value)) return 'ls in bash lists what it holds.';
+  if (!target.ok || !contains(env.cwd, target.value)) return 'ls in bash lists what it holds.';
 
   const folder = relative(env.cwd, target.value);
 

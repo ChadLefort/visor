@@ -1,6 +1,11 @@
-import { resolve } from 'node:path';
+import { ROOT } from './repo';
 
-const REPO = resolve(import.meta.dir, '..');
+// What a passing check still says, which `bun run check` and the commit hooks pick out of its
+// output: a part it skipped on this machine, like `desktop:typecheck skipped: …`, and health's score.
+export const SKIPPED = 'skipped:';
+export const HEALTH_SCORE = 'Health score ';
+// Health's word for a score close to its floor, which the hooks show even when the check passes.
+export const NEAR_FLOOR = 'above the floor';
 
 const NOISE = [
   // Bun echoes every script it runs, so nested `bun run`s bury the output in their command lines.
@@ -25,7 +30,7 @@ export const readable = (output: string) =>
 
 /** Runs Fallow from the repository root, passing on what it warns bar the known noise. */
 export const fallow = (args: string[]) => {
-  const ran = Bun.spawnSync(['fallow', ...args], { cwd: REPO });
+  const ran = Bun.spawnSync(['fallow', ...args], { cwd: ROOT });
   const warnings = readable(ran.stderr.toString());
 
   if (warnings) console.error(warnings);

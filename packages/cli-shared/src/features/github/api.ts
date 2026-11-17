@@ -1,4 +1,5 @@
 import type { Result } from '@visor/cli-shared/types/result';
+import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import { runCapture } from '@visor/cli-shared/utils/shell';
 import { isInsideTmux, tmuxNewWindow } from '@visor/cli-shared/utils/tmux';
 import {
@@ -64,7 +65,7 @@ const readGh = async <T>(
   } catch (error) {
     return {
       ok: false,
-      error: `Failed to parse ${what}: ${error instanceof Error ? error.message : String(error)}`,
+      error: `Failed to parse ${what}: ${errorMessage(error)}`,
     };
   }
 };

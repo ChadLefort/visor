@@ -39,6 +39,7 @@ import { conversation } from '@/web/data/conversations';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
 
 import './assets/artifacts.css';
 
@@ -302,7 +303,6 @@ const useDeleteArtifact = ({
   const client = useQueryClient();
 
   const remove = useMutation({
-    retry: false,
     mutationFn: (id: string) =>
       call(conversation.artifacts[':name'].delete.$post({ param: { key: ticketKey, name: id } })),
     onSuccess: (_result, id) => {
@@ -350,7 +350,8 @@ const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
   </ConfirmDialog>
 );
 
-// Full screen: the conversation's artifacts on the left, the chosen one filling the rest.
+// Full screen: the conversation's artifacts on the left, the chosen one filling the rest. The list
+// sits in the sidebar's place, so it folds with the sidebar, and a list of one isn't shown.
 export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   ticketKey,
   artifacts,
@@ -359,6 +360,8 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   onClose,
 }) => {
   const navigationWidth = useSidebarWidth('navigation');
+  const { collapsed } = useSidebarLayout();
+  const listed = artifacts.length > 1 && !collapsed;
   const artifact = artifacts.find((item) => item.id === selected?.id);
   const version = selected?.version ?? artifact?.versions[0];
   const src = artifact ? artifactPath(ticketKey, artifact.id, version) : undefined;
@@ -376,7 +379,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
     >
       <Modal className="artifact-modal">
         <Dialog
-          className="artifact-dialog"
+          className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}
           style={
             { '--artifact-navigation-width': `${navigationWidth - 60}px` } as React.CSSProperties
@@ -385,7 +388,9 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
           <ExpandedRail onNavigate={onClose} />
           {artifact && src && (
             <>
-              <ArtifactList artifacts={artifacts} selectedId={artifact.id} onSelect={onSelect} />
+              {listed && (
+                <ArtifactList artifacts={artifacts} selectedId={artifact.id} onSelect={onSelect} />
+              )}
               <section className="artifact-main">
                 <ArtifactToolbar
                   artifact={artifact}

@@ -8,7 +8,6 @@ import { useStore } from 'zustand';
 
 type Heights = { lists: Record<string, number[]> };
 
-/** Whether a stored value is a list of heights, each a size a row could have. */
 export const isHeights = (value: unknown): value is number[] =>
   Array.isArray(value) &&
   value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);

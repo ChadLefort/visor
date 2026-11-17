@@ -59,7 +59,6 @@ export const ReviewFooter: FC<ReviewFooterProps> = ({ ticketKey, review, folder,
 
   // What's sent is passed along, so a comment added while it goes isn't taken for sent.
   const send = useMutation({
-    retry: false,
     mutationFn: (sent: Pick<typeof review.draft, 'note' | 'comments'>) =>
       call(
         conversation.messages.$post({

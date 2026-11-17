@@ -1,10 +1,10 @@
 import type { FrameEntity } from '@visor/shared/frame';
 
-import { useFrame } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { humanize } from './climate';
 import { DetailHeader } from './DetailHeader';
 import { lockCall, unavailable } from './entity';
+import { useAreaName } from './useAreaName';
 import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
@@ -25,9 +25,8 @@ const toneOf = (state: string) =>
  * so the ring only ever shows what Home Assistant says.
  */
 export const LockDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
-  const home = useFrame('home');
   const { send } = useHomeCall(entity);
-  const area = home?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
   const locked = entity.state === 'locked';
   const off = unavailable(entity);
 
@@ -38,7 +37,7 @@ export const LockDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: ()
 
   return (
     <div className="detail">
-      <DetailHeader title={entity.name} subtitle={area?.name} onBack={onBack} />
+      <DetailHeader title={entity.name} subtitle={area} onBack={onBack} />
       <div className="detail-body">
         <div className="lock-main">
           <div className={`lock-ring ${toneOf(entity.state)}`} aria-live="polite">

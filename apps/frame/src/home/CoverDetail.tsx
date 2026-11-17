@@ -1,12 +1,12 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
 import { useState } from 'react';
 
-import { useFrame } from '../data/store';
 import { Icon, type IconName } from '../ui/Icon';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
 import { coverWords, POSITION_STEPS, positionText, tiltAt, TILTS } from './devices';
 import { stateText } from './entity';
+import { useAreaName } from './useAreaName';
 import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 
@@ -115,10 +115,9 @@ const BigButton = ({
  * Assistant.
  */
 export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
-  const home = useFrame('home');
   const { send } = useHomeCall(entity);
   const position = useHeld(entity.position);
-  const area = home?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
   const words = coverWords(entity);
   const off = entity.state === 'unavailable' || entity.state === 'unknown';
 
@@ -132,7 +131,7 @@ export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
     );
   };
 
-  const subtitle = [area?.name, stateText(entity)].filter(Boolean).join(', ');
+  const subtitle = [area, stateText(entity)].filter(Boolean).join(', ');
 
   return (
     <div className="detail">

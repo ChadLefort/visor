@@ -1,11 +1,10 @@
 import type { Session } from '@visor/shared/auth';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { StartupLoading } from '@visor/ui/ui';
 import { Terminal } from 'lucide-react';
 import { type FC, type ReactNode, Suspense } from 'react';
 
 import { useSession } from '@/web/auth/queries';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { SignIn } from './sign-in';
 import './assets/login.css';
@@ -24,13 +23,7 @@ export const AuthGate: FC<AuthGateProps> = ({ children }) => {
       <main className="connection-error">
         <Terminal size={32} />
         <h1>Connection failed</h1>
-        <ErrorNotice
-          retry={() => {
-            void session.refetch();
-          }}
-        >
-          {errorText(session.error)}
-        </ErrorNotice>
+        <QueryErrorNotice query={session} />
       </main>
     );
   }

@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 
 import type { SkillChecks } from '@visor/shared/setup';
 
+import { abbreviateHome } from '@/server/files/paths';
 import { homeDirectory } from '@/server/runtime/home';
 import { readSkills } from '@/server/skills/catalog';
 
@@ -16,9 +17,7 @@ export const checkSkills = (
   bundled?: string,
   home = homeDirectory(),
 ): SkillChecks => {
-  // Shown to the owner, so their home folder reads as ~.
-  const shown =
-    folder === home || folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
+  const shown = abbreviateHome(folder, home);
 
   if (!bundled) return { folder: shown, skills: [] };
 

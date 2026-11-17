@@ -1,7 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
-import type { DiscordSettingsView, DiscordUpdate } from '@visor/shared/integrations/discord';
+import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
 import type { GoogleSettingsView } from '@visor/shared/integrations/google';
 import type {
   HomeAssistantSettingsView,
@@ -10,22 +9,12 @@ import type {
 import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import type { VaultSettingsView } from '@visor/shared/integrations/vault';
 import type { AgentSettings } from '@visor/shared/types';
-import { call, errorText } from '@visor/ui/api';
+import { errorText } from '@visor/ui/api';
 import { onDraftSubmit } from '@visor/ui/form';
-import { hc } from 'hono/client';
 import { useState } from 'react';
 
-import type { DiscordApp } from '@/server/discord/route';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-
-import { useSaveGoogle } from './google-hooks';
-import { useSaveHomeAssistant } from './home-assistant-hooks';
-import { useSaveHub } from './hub-hooks';
+import { useSaveConnector } from './connector-hooks';
 import type { HubDraft } from './HubConnector';
-import { useSaveVault } from './vault-hooks';
-
-const DISCORD_KEY = ['discord'] as const;
-const api = hc<DiscordApp>('/api');
 
 /** Tokens are write-only: empty keeps the saved one, and `removeToken` drops it on save. */
 export type DiscordDraft = { token: string; users: string; channel: string; removeToken: boolean };
@@ -69,25 +58,6 @@ type Saved = {
   vault: VaultSettingsView;
   google: GoogleSettingsView;
   immich: ImmichSettingsView;
-};
-
-export const useDiscord = () =>
-  useQuery({
-    queryKey: DISCORD_KEY,
-    queryFn: ({ signal }) => call(api.discord.$get(undefined, { init: { signal } })),
-  });
-
-const useSaveDiscord = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    retry: false,
-    mutationFn: (update: DiscordUpdate) => call(api.discord.$post({ json: update })),
-    onSuccess: (saved) => {
-      client.setQueryData(DISCORD_KEY, saved);
-      void refreshDashboard(client);
-    },
-  });
 };
 
 const draftOf = ({ beszel, discord, home, vault, immich }: Saved): Draft => ({
@@ -180,12 +150,12 @@ type Settle = <K extends Key>(key: K, part: Draft[K]) => void;
 // Saves only the connectors that changed, one at a time. Each one settles as soon as it's saved,
 // so a later failure leaves the earlier ones matching what the server now holds.
 const useSaveChanges = (saved: Saved) => {
-  const beszel = useSaveHub('beszel');
-  const discord = useSaveDiscord();
-  const home = useSaveHomeAssistant();
-  const vault = useSaveVault();
-  const google = useSaveGoogle();
-  const immich = useSaveHub('immich');
+  const beszel = useSaveConnector('beszel');
+  const discord = useSaveConnector('discord');
+  const home = useSaveConnector('home-assistant');
+  const vault = useSaveConnector('vault');
+  const google = useSaveConnector('google');
+  const immich = useSaveConnector('immich');
 
   return async (value: Draft, changed: (key: Key) => boolean, settle: Settle) => {
     const latest = { ...saved };

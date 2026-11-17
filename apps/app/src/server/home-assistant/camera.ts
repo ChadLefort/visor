@@ -6,11 +6,12 @@ import {
   FrameCameraConfigSchema,
   type FrameCameraEvent,
 } from '@visor/shared/frame-camera';
+import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive } from './live';
-import { type HomeSocket, record, text } from './socket';
+import { type HomeSocket, text } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'camera']);
 
@@ -97,7 +98,6 @@ const holdConnection = <T>(
     });
   });
 
-/** The client configuration's ICE servers and data channel, checked. */
 const readConfig = (value: unknown): FrameCameraConfig => {
   const config = record(value);
   const dataChannel = text(config.dataChannel);

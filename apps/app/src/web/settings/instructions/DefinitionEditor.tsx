@@ -184,7 +184,6 @@ const useSave = <F extends Looked<L>, L>(
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (text: string) => kind.save(file, project, text),
     onSuccess: async () => {
       await kind.refresh(client);

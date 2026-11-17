@@ -1,0 +1,706 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { str } from '@earendil-works/pi-schema';
+import { getLogger } from '@logtape/logtape';
+import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import escapeStringRegexp from 'escape-string-regexp';
+import type { LRUCache } from 'lru-cache';
+
+import { type DeviceScreens, parseScreen } from '@/server/devices/screens';
+import type { ShownSize } from '@/server/images/screenshot';
+import type { Config } from '@/server/runtime/config';
+import type { SandboxRule } from '@/server/sandbox/rules';
+import { conversationEnvironment } from '@/server/sandbox/tools';
+import type { Vault } from '@/server/vault/bitwarden';
+
+import {
+  type Cdp,
+  CommandFailed,
+  CommandTimedOut,
+  connect,
+  debuggerUrl,
+  endpointUrl,
+  metadata,
+  NavigationFailed,
+  record,
+  ResponseTooLarge,
+} from './cdp';
+import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
+
+// The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
+export type OwnedPages = {
+  list: (api: ToolExecutionApi, context: Context) => Promise<Set<string>>;
+  open: (api: ToolExecutionApi, url: string, context: Context) => Promise<string>;
+};
+
+export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
+  workspace?: string;
+  /** A sandboxed conversation's browser stays on the web, since Chrome could read hidden files. */
+  sandboxed?: boolean;
+  owned?: OwnedPages;
+  /** The agent's Vaultwarden logins, in chats without a project. */
+  vault?: Vault;
+};
+
+type Page = { id: string; url: string; debuggerUrl: URL };
+
+type Frame = { id: string; loaderId: string; url: string };
+
+type Observed = { frame: Frame; nodes: Map<string, number>; created: number };
+
+export type PageMemory = {
+  observations: LRUCache<string, Observed>;
+  numbering: LRUCache<string, Numbering>;
+};
+
+export type ScopeState = PageMemory & {
+  /** This machine's simulators and emulators, which open after the tools register. */
+  devices?: () => DeviceScreens;
+  /** The size each device's last screenshot was shown at, which its clicks and swipes point into. */
+  shown: Map<string, ShownSize>;
+  privateValues: Set<string>;
+  counter: Numbering['counter'];
+  /** What a sandboxed conversation may not change, since screenshots are saved here. */
+  rules: readonly SandboxRule[];
+};
+
+// Big documentation and app pages send several megabytes of accessibility tree.
+export const SNAPSHOT_BYTES = 32_000_000;
+const MAX_AX_NODES = 60000;
+// Room for a large window's PNG before it's shrunk to what the model takes.
+export const SCREENSHOT_BYTES = 24_000_000;
+
+// Chrome sends the whole tree whatever the view, so only the other tool reads a page past these.
+const TOO_MANY_NODES =
+  'The page has more than 60,000 accessibility nodes, too many to snapshot, and interactive and within only filter the tree after Chrome sends all of it. See the page with screen_screenshot instead.';
+
+export const SNAPSHOT_TOO_LARGE =
+  'The page is too large to snapshot: Chrome’s accessibility tree passed 32 MB, and interactive and within only filter it after Chrome sends all of it. See the page with screen_screenshot instead.';
+
+export const SCREENSHOT_TOO_LARGE =
+  'The screenshot is too large: Chrome’s image passed 24 MB. Read the page with screen_snapshot instead.';
+
+export const tooLarge = (instead: string) => (error: unknown) => {
+  throw error instanceof ResponseTooLarge ? new Error(instead, { cause: error }) : error;
+};
+
+const MUTATION_RESULTS = {
+  click: 'clicked accessible node',
+  fill: 'filled text field',
+  credential: 'filled credential field',
+  'login-username': 'filled username',
+  'login-password': 'filled password',
+  'login-code': 'filled one-time code',
+  'new-password': 'filled new password',
+} as const;
+
+// Chrome runs outside the sandbox, so only a conversation outside it opens local files.
+export const webUrl = (value: string, { sandboxed }: Pick<BrowserConfig, 'sandboxed'>) => {
+  const url = new URL(value);
+  const file = url.protocol === 'file:' && !sandboxed;
+
+  if (!file && !['http:', 'https:'].includes(url.protocol))
+    throw new Error(
+      sandboxed
+        ? 'A sandboxed conversation opens only HTTP(S) addresses.'
+        : 'Only HTTP(S) and file:// addresses open in the browser.',
+    );
+
+  return url;
+};
+
+const text = (value: unknown, limit = 2048) => {
+  if (typeof value !== 'string' || !value || value.length > limit || /\p{Cc}/u.test(value))
+    throw new Error('Invalid browser identifier or URL.');
+
+  return value;
+};
+
+const MAX_ADDRESS = 8192;
+
+// A page's own address, which a page can make as long as it likes.
+const address = (value: unknown) => {
+  if (typeof value === 'string' && value.length > MAX_ADDRESS)
+    throw new Error(
+      `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tools read. Open a shorter address with screen_open.`,
+    );
+
+  return text(value, MAX_ADDRESS);
+};
+
+export const frame = async (cdp: Cdp): Promise<Frame> => {
+  const root = record(record(await cdp.send('Page.getFrameTree')).frameTree);
+  const current = record(root.frame);
+
+  return { id: text(current.id), loaderId: text(current.loaderId), url: address(current.url) };
+};
+
+const sameFrame = (one: Frame, two: Frame) =>
+  one.id === two.id && one.loaderId === two.loaderId && one.url === two.url;
+
+// The isolated-world function checks the live document in the same task as the mutation, and
+// answers with one of REFUSALS' words, or `done`.
+// File credentials only ever go to local pages, and vault logins only to their own sites.
+const MUTATE = `function(action, value, expectedUrl, sites) {
+  const local = ${JSON.stringify(LOOPBACK_HOSTS)}.includes(location.hostname) ||
+    location.hostname.endsWith('.localhost');
+  if (!this.isConnected) return 'detached';
+  if (this.ownerDocument !== document || window !== window.top) return 'frame';
+  if (location.href !== expectedUrl) return 'moved';
+  if (!/^(https?|file):$/.test(location.protocol)) return 'scheme';
+  if (action === 'credential' && !local) return 'not-local';
+  const host = location.hostname.replace(/^www\\./, '');
+  const vault = action.startsWith('login-') || action === 'new-password';
+  if (vault && !((local || location.protocol === 'https:') &&
+      sites.some(site => host === site || host.endsWith('.' + site)))) return 'wrong-site';
+  if (this.disabled) return 'disabled';
+  if (this.readOnly) return 'read-only';
+  if (action === 'click') { this.click(); return 'done'; }
+  const input = this instanceof HTMLInputElement;
+  const area = this instanceof HTMLTextAreaElement;
+  if (!input && !area) return 'not-field';
+  const type = input ? this.type.toLowerCase() : 'textarea';
+  const autocomplete = (this.getAttribute('autocomplete') || '').toLowerCase().split(/\\s+/);
+  const secret = type === 'password' || autocomplete.some(t =>
+    ['current-password','new-password','webauthn'].includes(t));
+  if (action === 'fill' && secret) return 'secret';
+  if ((action === 'login-password' || action === 'new-password') && type !== 'password') return 'not-password';
+  if ((action === 'login-username' || action === 'login-code') && secret) return 'not-plain';
+  if (type === 'number' && action !== 'login-code') return 'number';
+  if (!['text','email','search','tel','url','password','textarea','number'].includes(type)) return 'input-type';
+  const prototype = input ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
+  setter.call(this, value);
+  this.dispatchEvent(new Event('input', {bubbles: true}));
+  this.dispatchEvent(new Event('change', {bubbles: true}));
+  return 'done';
+}`;
+
+// Why the page side refused, in Visor's words: the page only picks which, never what is said.
+const REFUSALS = {
+  detached:
+    'That element is no longer on the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
+  frame:
+    'That element is inside a frame, where the screen tools don’t act. Open the frame’s own address with screen_open, or pick another element.',
+  moved:
+    'The page moved to another address before the action ran, so nothing happened. Take a fresh screen_snapshot.',
+  scheme:
+    'The page is no longer a web page or a local file, so nothing happened. Take a fresh screen_snapshot.',
+  'not-local':
+    'screen_fill_credential fills only on a local page, at a loopback or .localhost address, and this page isn’t one, so nothing was filled.',
+  'wrong-site':
+    'This page isn’t one of the login’s own sites served over HTTPS, so nothing was filled. Check the page’s address with screen_list.',
+  disabled:
+    'That element is disabled, so nothing happened. Wait for the page to enable it, or take a fresh screen_snapshot.',
+  'read-only':
+    'That field is read-only, so nothing was filled. Pick another from a fresh screen_snapshot.',
+  'not-field':
+    'That element isn’t a text field, so nothing was filled. Click it with screen_click, or pick a field from a fresh screen_snapshot.',
+  secret:
+    'That is a password or credential field, which screen_type never fills. Fill it with screen_fill_credential and a key name from .env.agent.local, or with screen_fill_login in a chat with vault logins.',
+  'not-password':
+    'A password goes only into a password field, and that isn’t one, so nothing was filled. Pick the password field from a fresh screen_snapshot.',
+  'not-plain':
+    'A username or one-time code doesn’t go into a password field, so nothing was filled. Pick the matching field from a fresh screen_snapshot.',
+  number:
+    'That is a number field, which only a one-time code fills, so nothing was filled. Use the page’s own controls with screen_click, or ask the owner to fill it.',
+  'input-type':
+    'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Use the page’s own controls with screen_click.',
+} as const;
+
+/** The page refused an action for one of REFUSALS' reasons; its message holds nothing from the page. */
+export class Refused extends Error {}
+
+const isReason = (answer: unknown): answer is keyof typeof REFUSALS =>
+  typeof answer === 'string' && Object.hasOwn(REFUSALS, answer);
+
+const refusal = (answer: unknown) =>
+  new Refused(
+    isReason(answer)
+      ? REFUSALS[answer]
+      : 'Chrome refused the action, so nothing happened. Take a fresh screen_snapshot and try again.',
+  );
+
+export type Scope = ScopeState & { config: BrowserConfig };
+
+type Scrub = (value: string) => string;
+
+type Action = keyof typeof MUTATION_RESULTS;
+
+const redactor = (privateValues: Set<string>, hiddenValues: string[] = []): Scrub => {
+  const values = [...new Set([...privateValues, ...hiddenValues])].sort(
+    (a, b) => b.length - a.length,
+  );
+
+  if (values.length > 512 || values.join('').length > 65536)
+    throw new Error('Too many private field values to produce a safe snapshot.');
+
+  const pattern = values.length
+    ? new RegExp(values.map(escapeStringRegexp).join('|'), 'gu')
+    : undefined;
+
+  return (value: string) => (pattern ? value.replace(pattern, '[redacted]') : value);
+};
+
+const logger = getLogger(['visor', 'browser', 'tools']);
+
+// The page's own error can echo what was typed, so private values are scrubbed before logging.
+export const logFailure = (privateValues: Set<string>, message: string, error: unknown) =>
+  logger.warn(`${message}: {reason}`, {
+    reason: redactor(privateValues)(error instanceof Error ? error.message : String(error)),
+  });
+
+export const output = (
+  privateValues: Set<string>,
+  value: unknown,
+  scrub = redactor(privateValues),
+) => ({
+  output: [
+    {
+      type: 'text' as const,
+      text: JSON.stringify(value, (_key, item: unknown) =>
+        typeof item === 'string' ? scrub(item) : item,
+      ),
+    },
+  ],
+});
+
+// Any web page is allowed; what a conversation may fill and where is decided per action.
+export const browserEndpoint = (config: BrowserConfig) => {
+  if (!config.chromeEndpoint) throw new Error('Browser tools are disabled without a browser.');
+
+  return endpointUrl(config.chromeEndpoint);
+};
+
+export const pages = async (
+  config: BrowserConfig,
+  api: ToolExecutionApi,
+  context: Context,
+): Promise<Page[]> => {
+  const endpoint = browserEndpoint(config);
+  const owned = await config.owned?.list(api, context);
+
+  if (owned?.size === 0) return [];
+
+  const data = await metadata(endpoint, context.abortSignal ?? AbortSignal.timeout(10000));
+
+  if (!Array.isArray(data)) throw new Error('Invalid Chrome page list.');
+
+  const result: Page[] = [];
+
+  // Other conversations' pages and parked views don't count toward the limit, only this one's.
+  for (const entry of data) {
+    if (result.length === 200) break;
+
+    const page = record(entry);
+
+    if (page.type !== 'page') continue;
+
+    const id = text(page.id, 200);
+
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid Chrome target identifier.');
+
+    if (owned && !owned.has(id)) continue;
+
+    const url = address(page.url);
+
+    // A page that isn't on the web, or whose debugger isn't this Chrome's, is left out.
+    try {
+      webUrl(url, config);
+      result.push({
+        id,
+        url,
+        debuggerUrl: debuggerUrl(text(page.webSocketDebuggerUrl, 8192), endpoint, id),
+      });
+    } catch {
+      // Skip targets whose metadata cannot identify a usable page endpoint.
+
+      continue;
+    }
+  }
+
+  return result;
+};
+
+export const withPage = async <T>(
+  config: BrowserConfig,
+  pageId: string,
+  api: ToolExecutionApi,
+  context: Context,
+  work: (cdp: Cdp, current: Frame) => Promise<T>,
+  maxBytes?: number,
+) => {
+  const page = (await pages(config, api, context)).find((item) => item.id === pageId);
+
+  if (!page)
+    throw new Error('Browser page not found. List this conversation’s screens with screen_list.');
+
+  const cdp = await connect(page.debuggerUrl, context.abortSignal ?? AbortSignal.timeout(10000), {
+    ...(maxBytes ? { maxBytes } : {}),
+  });
+
+  try {
+    const current = await frame(cdp);
+
+    webUrl(current.url, config);
+
+    return await work(cdp, current);
+  } finally {
+    cdp.close();
+  }
+};
+
+export const safeUrl = (value: string) => {
+  const url = new URL(value);
+
+  url.search = '';
+  url.hash = '';
+
+  return url.href;
+};
+
+// What a navigation that went wrong did, at the address without its query, and what to try next.
+const navigationError = (error: unknown, url: string) => {
+  const page = `The page at ${safeUrl(url)}`;
+
+  if (error instanceof CommandTimedOut && error.method === 'Page.navigate')
+    return new Error(
+      `${page} took too long to start loading. The browser is open and the page may still load: find it with screen_list, then take a screen_snapshot or try screen_navigate again, and check the page’s server.`,
+      { cause: error },
+    );
+
+  if (error instanceof NavigationFailed)
+    return new Error(
+      `${page} couldn't load${error.reason ? ` (${error.reason})` : ''}. The browser is open: check the page’s server, then try screen_navigate again on the page screen_list shows.`,
+      { cause: error },
+    );
+
+  return error;
+};
+
+// A browser step that failed, with how long it took; the reason never holds the address.
+export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: string) => {
+  const started = performance.now();
+
+  try {
+    return await work();
+  } catch (error) {
+    logger.warn(`${tool} failed after {ms} ms: {reason}`, {
+      ms: Math.round(performance.now() - started),
+      reason: error instanceof Error ? error.message : String(error),
+    });
+
+    throw navigationError(error, url);
+  }
+};
+
+const isolatedWorld = async (cdp: Cdp, frameId: string) => {
+  const world = record(
+    await cdp.send('Page.createIsolatedWorld', {
+      frameId,
+      worldName: 'visor-browser',
+    }),
+  );
+
+  if (
+    typeof world.executionContextId !== 'number' ||
+    !Number.isSafeInteger(world.executionContextId) ||
+    world.executionContextId <= 0
+  )
+    throw new Error('Invalid Chrome context.');
+
+  return world.executionContextId;
+};
+
+const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) => {
+  const resolved = record(
+    record(
+      await cdp.send('DOM.resolveNode', {
+        backendNodeId,
+        executionContextId: await isolatedWorld(cdp, frameId),
+      }),
+    ).object,
+  );
+
+  return text(resolved.objectId);
+};
+
+export const mutate = async (
+  { config, privateValues, observations }: Scope,
+  pageId: string,
+  node: string,
+  action: Action,
+  value: string,
+  api: ToolExecutionApi,
+  context: Context,
+  sites: string[] = [],
+) =>
+  withPage(config, pageId, api, context, async (cdp, current) => {
+    const observed = observations.get(pageId);
+    const backendNodeId = observed?.nodes.get(node);
+
+    if (
+      !observed ||
+      !backendNodeId ||
+      Date.now() - observed.created > 120000 ||
+      !sameFrame(current, observed.frame)
+    )
+      throw new Error('Stale browser node. Take a fresh snapshot.');
+
+    const objectId = await isolatedObject(cdp, current.id, backendNodeId);
+    const latest = await frame(cdp);
+
+    webUrl(latest.url, config);
+
+    if (!sameFrame(latest, observed.frame)) throw new Error('Page changed. Take a fresh snapshot.');
+
+    const result = record(
+      await cdp.send('Runtime.callFunctionOn', {
+        objectId,
+        functionDeclaration: MUTATE,
+        arguments: [{ value: action }, { value }, { value: latest.url }, { value: sites }],
+        returnByValue: true,
+      }),
+    );
+
+    const answer = result.exceptionDetails ? undefined : record(result.result).value;
+
+    if (answer !== 'done') throw refusal(answer);
+
+    return output(privateValues, MUTATION_RESULTS[action]);
+  });
+
+const hiddenContent = (tree: Record<string, unknown>[]) => {
+  const hiddenValues: string[] = [];
+  const hiddenNodes = new Set<string>();
+  const byId = new Map(tree.map((ax) => [ax.nodeId, ax]));
+  const descendants: unknown[] = [];
+
+  for (const ax of tree) {
+    const value = ax.value && typeof ax.value === 'object' ? record(ax.value).value : undefined;
+
+    if (typeof value === 'string' && value) hiddenValues.push(value);
+
+    const role = ax.role && typeof ax.role === 'object' ? record(ax.role).value : undefined;
+
+    const editable =
+      Array.isArray(ax.properties) &&
+      ax.properties.some((property: unknown) => record(property).name === 'editable');
+
+    if (
+      editable ||
+      ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(role))
+    )
+      if (Array.isArray(ax.childIds)) descendants.push(...ax.childIds);
+  }
+
+  while (descendants.length) {
+    const id = descendants.pop();
+
+    if (typeof id !== 'string' || hiddenNodes.has(id)) continue;
+
+    hiddenNodes.add(id);
+
+    const children = byId.get(id)?.childIds;
+
+    if (Array.isArray(children)) descendants.push(...children);
+  }
+
+  return { hiddenValues, hiddenNodes };
+};
+
+type SnapshotOptions = { interactive?: boolean; within?: string; changes?: boolean };
+
+// Numbers last as long as the document, and never repeat on a page, so an old number can't
+// name a new element.
+const pageNumbering = (
+  { numbering, counter }: Pick<ScopeState, 'numbering' | 'counter'>,
+  pageId: string,
+  current: Frame,
+) => {
+  const known = numbering.get(pageId);
+
+  if (known?.loaderId === current.loaderId && known.byBackend.size < 20000) return known;
+
+  const fresh: Numbering = { loaderId: current.loaderId, counter, byBackend: new Map() };
+
+  numbering.set(pageId, fresh);
+
+  return fresh;
+};
+
+const snapshotText = (
+  header: string,
+  lines: string[],
+  truncated: boolean,
+  previous: string[] | undefined,
+) => {
+  if (previous) {
+    const { added, removed } = changedLines(previous, lines);
+
+    if (!added.length && !removed.length) return `${header}\nunchanged since your last snapshot`;
+
+    return [
+      header,
+      'changes since your last snapshot:',
+      ...(added.length ? ['added:', ...added] : []),
+      ...(removed.length ? ['removed:', ...removed] : []),
+    ].join('\n');
+  }
+
+  return [
+    header,
+    ...lines,
+    ...(truncated
+      ? [`(stopped at ${MAX_LINES} lines; snapshot within an element to see the rest)`]
+      : []),
+  ].join('\n');
+};
+
+export const snapshotPage = async (
+  { config, privateValues, observations, numbering, counter }: Scope,
+  pageId: string,
+  cdp: Cdp,
+  current: Frame,
+  options: SnapshotOptions,
+) => {
+  const result = record(await cdp.send('Accessibility.getFullAXTree', { frameId: current.id }));
+
+  if (!Array.isArray(result.nodes)) throw new Error('Invalid accessibility snapshot.');
+
+  if (result.nodes.length > MAX_AX_NODES) throw new Error(TOO_MANY_NODES);
+
+  const tree = result.nodes.map(record);
+  const { hiddenValues, hiddenNodes } = hiddenContent(tree);
+  const scrub = redactor(privateValues, hiddenValues);
+  const page = pageNumbering({ numbering, counter }, pageId, current);
+  const view = `${Boolean(options.interactive)}:${options.within ?? ''}`;
+
+  const { lines, handles, truncated } = formatTree(tree, hiddenNodes, scrub, page, {
+    interactive: options.interactive,
+    within: options.within,
+  });
+
+  const latest = await frame(cdp);
+
+  webUrl(latest.url, config);
+
+  if (!sameFrame(current, latest)) throw new Error('Page changed during snapshot. Retry.');
+
+  // Clicks and fills take the numbers this snapshot covered, including lines a changes view left
+  // out, and after a partial one also those the earlier snapshots of this document showed.
+  const earlier = observations.get(pageId);
+  const partial = Boolean(options.interactive || options.within);
+
+  const nodes =
+    partial && earlier && sameFrame(earlier.frame, latest)
+      ? new Map([...earlier.nodes, ...handles])
+      : handles;
+
+  observations.set(pageId, { frame: latest, nodes, created: Date.now() });
+
+  const previous = options.changes && page.view === view ? page.lines : undefined;
+
+  page.lines = lines;
+  page.view = view;
+
+  return {
+    output: [
+      {
+        type: 'text' as const,
+        text: scrub(
+          snapshotText(`page ${pageId} ${scrub(safeUrl(latest.url))}`, lines, truncated, previous),
+        ),
+      },
+    ],
+  };
+};
+
+// True once the document has loaded and drawn a frame since. A hidden page draws none, so the
+// timer answers for it, well inside the time Chrome gets to reply to a command.
+const PAINTED = `new Promise((resolve) => {
+  if (document.readyState !== 'complete') return resolve(false);
+  if (document.hidden) return resolve(true);
+  setTimeout(() => resolve(true), 500);
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+})`;
+
+// A page caught mid-load is a blank image, so the capture gives it this long to finish.
+const SETTLE_MS = 5000;
+
+const painted = async (cdp: Cdp, frameId: string) => {
+  const deadline = Date.now() + SETTLE_MS;
+
+  while (Date.now() < deadline) {
+    try {
+      const result = record(
+        await cdp.send('Runtime.evaluate', {
+          expression: PAINTED,
+          contextId: await isolatedWorld(cdp, frameId),
+          awaitPromise: true,
+          returnByValue: true,
+        }),
+      );
+
+      if (record(result.result).value === true) return;
+    } catch (error) {
+      // A navigation takes the document away mid-question; the next one asks its replacement.
+      if (!(error instanceof CommandFailed)) throw error;
+    }
+
+    await Bun.sleep(100);
+  }
+};
+
+// A page still loading after the wait is captured as it stands.
+export const capture = async (cdp: Cdp, current: Frame) => {
+  await painted(cdp, current.id);
+
+  const shot = record(await cdp.send('Page.captureScreenshot', { format: 'png' }));
+
+  if (typeof shot.data !== 'string') throw new Error('Chrome gave no screenshot.');
+
+  return shot.data;
+};
+
+// The full-size PNG, where the agent's own file tools would write it.
+export const saveScreenshot = async (
+  path: string,
+  data: string,
+  api: ToolExecutionApi,
+  context: Context,
+  rules: readonly SandboxRule[],
+) => {
+  const env = await conversationEnvironment({ api, context, rules });
+
+  const failed = `Couldn't save the screenshot to ${path}.`;
+  const target = await env.absolutePath(path.replace(/^@/, ''), context);
+
+  if (!target.ok) throw new Error(failed);
+
+  const written = await env.writeFile(target.value, Buffer.from(data, 'base64'), context);
+
+  if (!written.ok) throw new Error(failed);
+
+  return target.value;
+};
+
+export const screenParameter = str({
+  minLength: 1,
+  maxLength: 200,
+  description: 'A screen from screen_list: a browser page or a device.',
+});
+
+export const nodeParameter = str({ minLength: 1, maxLength: 100 });
+
+// The page a screen names; a device has no page, so the tools for pages say what works on it.
+export const pageOf = (screen: string) => {
+  const named = parseScreen(screen);
+
+  if (named.kind === 'device')
+    throw new Error(
+      'That screen is a device, and this tool works on browser pages. A device takes screen_screenshot, screen_click, screen_type, screen_swipe and screen_press.',
+    );
+
+  return named.id;
+};

@@ -6,15 +6,7 @@ import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { Favicon } from './Favicon';
 import type { BrowserTab, useBrowserTabs } from './useBrowserTabs';
 
-const tabLabel = ({ title, url }: BrowserTab) => {
-  if (title) return title;
-
-  try {
-    return new URL(url).host || 'New tab';
-  } catch {
-    return 'New tab';
-  }
-};
+const tabLabel = ({ title, url }: BrowserTab) => title || URL.parse(url)?.host || 'New tab';
 
 type BrowserTabsProps = { tabs: ReturnType<typeof useBrowserTabs> };
 

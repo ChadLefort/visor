@@ -2,9 +2,10 @@ import { afterEach, expect, jest, test } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { holdLspClient, stopLspServer } from './sessions';
-import { explainNoServer, NO_SERVER } from './status';
+import { explainNoServer } from './status';
 
 type Listener = (event: { data: string }) => void;
 

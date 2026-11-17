@@ -5,9 +5,8 @@ import type {
   GithubReviewer,
   GithubReviewerCandidate,
 } from '@visor/shared/github';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -21,6 +20,7 @@ import {
   Text,
 } from 'react-aria-components';
 
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
 import { Avatar, ReviewBadge } from './parts';
@@ -124,15 +124,7 @@ const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, ch
       <SearchField className="picker-search field-ring" aria-label="Search people" autoFocus>
         <Input placeholder="Search people" />
       </SearchField>
-      {people.error && (
-        <ErrorNotice
-          retry={() => {
-            void people.refetch();
-          }}
-        >
-          {errorText(people.error)}
-        </ErrorNotice>
-      )}
+      {people.error && <QueryErrorNotice query={people} />}
       <ListBox
         className="run-actions-menu reviewer-picker"
         aria-label="Reviewers"

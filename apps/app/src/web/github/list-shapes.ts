@@ -2,6 +2,8 @@ import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import { COUNTED_TABS, LIST_TABS } from './tabs';
+
 // What the GitHub lists looked like the last time they loaded on this device, so the next visit's
 // skeleton has the same cards, rows, stacks and filters, and the lists land without moving.
 
@@ -33,14 +35,10 @@ const ListShapeSchema = z.object({
   filters: z.array(FilterSlotSchema),
 });
 
-const COUNTED = ['mine', 'review', 'all'] as const;
-
-const LIST_TABS = [...COUNTED, 'actions'] as const;
-
 const ListShapesSchema = z.object({
   login: z.nullable(z.string()),
   /** The tabs' counts of open pull requests. */
-  counts: z.partialRecord(z.enum(COUNTED), z.number()),
+  counts: z.partialRecord(z.enum(COUNTED_TABS), z.number()),
   /** Whether the app's visor offered deploys. */
   deploys: z.nullable(z.boolean()),
   lists: z.partialRecord(z.enum(LIST_TABS), ListShapeSchema),

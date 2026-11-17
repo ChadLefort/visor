@@ -18,7 +18,6 @@ const FOLDS = [
   'calendarDayHidden',
 ] as const;
 
-/** A part of the dashboard that folds away. */
 export type LayoutFold = (typeof FOLDS)[number];
 
 /** How the dashboard is laid out on this device: what's folded away and how far things were dragged. */

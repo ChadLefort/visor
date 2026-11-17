@@ -7,7 +7,6 @@ import {
   type ServersOverview,
 } from '@visor/shared/integrations/beszel';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
-import { errorText } from '@visor/ui/api';
 import { BeszelIcon } from '@visor/ui/BrandIcons';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -18,6 +17,7 @@ import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { type FC, useEffect } from 'react';
 import { useStore } from 'zustand';
 
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 import { useNow } from '@/web/shared/useNow';
 
 import { Sparkline } from './charts';
@@ -306,9 +306,7 @@ export const ServersView: FC = () => {
       </header>
       {data?.connected && data.systems.length > 0 && <Subtitle overview={data} />}
       {overview.isPending && <ServersSkeleton {...shape} />}
-      {overview.error && (
-        <ErrorNotice retry={() => void overview.refetch()}>{errorText(overview.error)}</ErrorNotice>
-      )}
+      {overview.error && <QueryErrorNotice query={overview} />}
       {data && !data.systems.length && <NoSystems overview={data} />}
       {data?.error && data.systems.length > 0 && (
         <ErrorNotice retry={() => void overview.refetch()}>

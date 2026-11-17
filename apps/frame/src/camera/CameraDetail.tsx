@@ -5,6 +5,7 @@ import { useLayout } from '../data/layout';
 import { showNotice, useFrame } from '../data/store';
 import { DetailHeader } from '../home/DetailHeader';
 import { Switch } from '../home/LightDetail';
+import { useAreaName } from '../home/useAreaName';
 import { useHeld } from '../home/useHeld';
 import { useMinute } from '../time/clock';
 import { momentText } from '../time/moment';
@@ -93,7 +94,7 @@ export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () =>
     .find((entry) => entry.kind === 'camera' && entry.entity === camera);
 
   const title = card?.title ?? info?.name ?? 'Camera';
-  const area = useFrame('home')?.areas.find(({ id }) => id === info?.area);
+  const area = useAreaName(info?.area);
   const now = useMinute();
   const views = useCameraViews(true);
   const today = useToday(camera, info?.ring, info?.motion);
@@ -103,7 +104,11 @@ export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () =>
 
   return (
     <div className="detail">
-      <DetailHeader title={title} subtitle={area ? `${area.name}, live` : 'Live'} onBack={onBack} />
+      <DetailHeader
+        title={title}
+        subtitle={area === undefined ? 'Live' : `${area}, live`}
+        onBack={onBack}
+      />
       <div className="detail-body camera-detail">
         <div className="camera-detail-video">
           {views ? <views.LiveCard entity={camera} title={title} /> : null}

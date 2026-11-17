@@ -22,7 +22,8 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { SettingsRepository } from '@/server/settings/repository';
 
 import type { Field } from './config';
-import { createLinkService, type FieldStore } from './service';
+import { createLinkService } from './service';
+import type { FieldStore } from './trade';
 
 /** The owner's name, photo and password, and the sign-ins other linked instances ask for. */
 export type LinkedProfile = {
