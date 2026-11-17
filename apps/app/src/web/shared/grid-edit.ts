@@ -118,10 +118,10 @@ const useGridDrop = <Card extends GridBox>(
 
       if (!drop || item?.kind !== 'text' || !item.types.has(drop.type)) return;
 
-      drop.onDrop(
-        await item.getText(drop.type),
-        cellAt({ x, y }, measureCell(grid.current, options)),
-      );
+      // Measured as the drop lands, before the card's text is read.
+      const cell = cellAt({ x, y }, measureCell(grid.current, options));
+
+      drop.onDrop(await item.getText(drop.type), cell);
     },
   });
 
