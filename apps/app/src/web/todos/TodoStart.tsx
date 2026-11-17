@@ -93,6 +93,17 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, on, conversations, onSe
   );
 };
 
+/** Work on a linked instance that didn't answer: where it stands is unknown, not "not started". */
+const UnknownChip: FC<{ on: string }> = ({ on }) => {
+  const name = useInstanceNames();
+
+  return (
+    <span className="todo-chip">
+      <span>Unknown on {name(on)}</span>
+    </span>
+  );
+};
+
 type RowStartProps = {
   todo: Todo;
   state: TodoState | undefined;
@@ -100,17 +111,15 @@ type RowStartProps = {
   onSelect: (key: string) => void;
 };
 
-const RowStartButton: FC<Omit<RowStartProps, 'conversations'>> = ({ todo, state, onSelect }) => {
+const RowStartButton: FC<Pick<RowStartProps, 'todo' | 'onSelect'>> = ({ todo, onSelect }) => {
   const plan = useStartPlan(todo);
   const start = useStartPress(todo, onSelect);
-  const name = useInstanceNames();
-  const silent = state?.on && state.unanswered ? `${name(state.on)} doesn't answer.` : undefined;
 
   return (
     <>
       <StartButton
         label={plan.label}
-        refusal={plan.refusal ?? silent}
+        refusal={plan.refusal}
         pending={start.pending}
         onPress={() => start.press()}
       />
@@ -138,7 +147,9 @@ export const RowStart: FC<RowStartProps> = ({ todo, state, conversations, onSele
       />
     );
 
-  if (!progress && !state?.unanswered) return null;
+  if (state?.on && state.unknown) return <UnknownChip on={state.on} />;
 
-  return <RowStartButton todo={todo} state={state} onSelect={onSelect} />;
+  if (!progress) return null;
+
+  return <RowStartButton todo={todo} onSelect={onSelect} />;
 };

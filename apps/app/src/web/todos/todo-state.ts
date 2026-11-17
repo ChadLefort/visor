@@ -22,8 +22,11 @@ export type TodoState = {
   progress?: TodoProgress;
   /** The linked instance its work is on, when it isn't this one. */
   on?: string;
-  /** That instance didn't answer when asked. */
-  unanswered?: true;
+  /**
+   * That instance didn't answer, so where its work stands is unknown: never read it as not
+   * started.
+   */
+  unknown?: true;
   /** Its own project, or else the one its ticket's Jira project starts tickets in. */
   project?: string;
 };
@@ -34,7 +37,7 @@ type JiraProjects = SettingsValues['jiraProjects'];
 const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
   todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-type Remote = ReadonlyMap<string, { progress?: TodoProgress; unanswered?: true }>;
+type Remote = ReadonlyMap<string, { progress?: TodoProgress; unknown?: true }>;
 
 /**
  * Every to-do's state at once, by its id: its progress from this instance's conversations, or from
@@ -84,7 +87,7 @@ export const useTodoStates = (
       new Map(
         results.map((result, index) => [
           asked[index]?.id ?? '',
-          result.isError ? { unanswered: true } : { progress: result.data },
+          result.isError ? { unknown: true } : { progress: result.data },
         ]),
       ),
   });

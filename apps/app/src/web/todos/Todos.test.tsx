@@ -848,3 +848,20 @@ it('once its work has finished, Start says what a press does now', async () => {
   expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open the finished run' })).toBeTruthy();
 });
+
+it("says plainly when the instance a to-do's work is on doesn't answer, and offers no Start", async () => {
+  const glados = 'https://pi-glados.example.com';
+
+  await open('', {
+    todos: [item('u', { started: { key: 'chat-1', at: '2099-07-14T10:00:00.000Z', on: glados } })],
+    link: {
+      linked: true,
+      self: 'https://here.example.com',
+      master: 'https://here.example.com',
+      members: [{ url: glados, name: 'GLaDOS' }],
+      sync: { todos: true, calendar: false },
+    },
+  });
+  expect(await screen.findByText('Unknown on GLaDOS')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+});
