@@ -8,7 +8,9 @@ import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useDashboardPart } from '@/web/data/dashboard';
 import { useDashboardView } from '@/web/router/workspace-state';
+import { dueTodayCount } from '@/web/todos/due-count';
 import { useViews } from '@/web/views/useViews';
 import { VIEW_ICONS } from '@/web/views/view-icons';
 import { usePaneJump } from '@/web/vim/usePaneJump';
@@ -26,6 +28,8 @@ type SidebarRailProps = {
 const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) => {
   const [view, setView] = useDashboardView();
   const { order, shown } = useViews();
+  // The number only, so the rail draws again when it changes rather than with every to-do edit.
+  const due = useDashboardPart(({ todos }) => dueTodayCount(todos)).data ?? 0;
 
   return (
     <nav className="workspace-views" aria-label="Workspace views">
@@ -34,12 +38,13 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
           {index > 0 && <hr className="workspace-divider" />}
           {group.map(({ id, title, railLabel = title }) => {
             const Icon = VIEW_ICONS[id];
+            const count = id === 'todos' && due > 0 ? due : undefined;
 
             return (
               <TooltipTrigger key={id}>
                 <Button
                   className="workspace-nav"
-                  aria-label={railLabel}
+                  aria-label={count ? `${railLabel}, ${count} due today` : railLabel}
                   aria-current={view === id ? 'page' : undefined}
                   onPress={() => {
                     setView(id);
@@ -47,6 +52,11 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
                   }}
                 >
                   <Icon size={19} />
+                  {count !== undefined && (
+                    <b className="workspace-nav-count" aria-hidden="true">
+                      {count > 99 ? '99+' : count}
+                    </b>
+                  )}
                   <span>{railLabel}</span>
                 </Button>
                 <Tooltip placement="end">{railLabel}</Tooltip>

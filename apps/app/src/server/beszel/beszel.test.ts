@@ -2,20 +2,23 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame-servers';
-import { serverNeeds } from '@visor/shared/integrations/beszel';
+import { serverNeeds, ServersOverviewSchema } from '@visor/shared/integrations/beszel';
 import {
   DISK_FULL_PERCENT,
   SERVER_TEXT_MAX,
   ServerSystemSchema,
 } from '@visor/shared/integrations/beszel-system';
 import { eventually } from '@visor/testing/eventually.fixture';
+import { Hono } from 'hono';
 import * as mini from 'zod/mini';
 
 import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '@/demo/beszel';
+import type { ApiEnv } from '@/lib/http/middleware.server';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 
 import { applyBeszelUpdate, parseBeszelUpdate } from './config';
 import { systemOf } from './readings';
+import { createBeszelRoutes } from './route';
 import { openBeszel } from './service';
 
 const cleanup: (() => unknown)[] = [];
@@ -106,6 +109,23 @@ test('the overview has every system with its last hour of CPU', async () => {
   expect(atlas?.agent).toBe('0.21.1');
   expect(overview.systems[0]?.containers).toBeUndefined();
   expect(overview.systems[0]?.temperature).toBe(52);
+});
+
+test('the overview has the busiest containers across every system, as the frame gets them', async () => {
+  const { beszel } = await connected();
+  const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
+  const response = await api.request('/api/servers?range=1h');
+  const overview = ServersOverviewSchema.parse(await response.json());
+
+  expect(overview.containers).toEqual(beszel.frame.snapshot().containers);
+  expect(overview.containers).toHaveLength(8);
+  expect(overview.containers?.[0]).toMatchObject({
+    name: 'immich-machine-learning',
+    system: 'atlas',
+  });
+  expect(overview.containers?.map((item) => item.cpu)).toEqual(
+    overview.containers?.map((item) => item.cpu).toSorted((a, b) => b - a),
+  );
 });
 
 test('longer ranges read Beszel’s longer records, once a minute at most', async () => {

@@ -1,7 +1,7 @@
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { VIEWS } from '@visor/shared/views';
+import { viewById, VIEWS } from '@visor/shared/views';
 import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
 import type { SettingsGroupProps } from './draft';
@@ -134,17 +134,20 @@ const SECTION_LIST = [
     group: 'General',
     title: 'Sidebar',
     settings: [
-      ...VIEWS.map(({ id, title, railLabel = title }) => ({
-        id: `sidebar.${id}` as const,
-        label: railLabel,
-      })),
+      ...VIEWS.flatMap(({ id, title, railLabel = title, retired }) =>
+        retired ? [] : [{ id: `sidebar.${id}` as const, label: railLabel }],
+      ),
       { id: 'sidebar.addDivider', label: 'Add divider' },
       { id: 'sidebar.reset', label: 'Reset to default' },
     ],
     terms: ['rail', 'divider', 'order', 'features', 'turn off', 'hide'],
     heading: true,
-    summary: (settings) =>
-      settings.sidebarOff?.length ? `${settings.sidebarOff.length} off` : undefined,
+    summary: (settings) => {
+      // A retired view has no switch left, so one saved off doesn't count.
+      const off = settings.sidebarOff?.filter((id) => !viewById(id).retired).length;
+
+      return off ? `${off} off` : undefined;
+    },
   },
   {
     id: 'models',

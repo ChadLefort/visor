@@ -3,6 +3,8 @@ import * as z from 'zod/mini';
 import type { NeedsYouItem } from '../needs-you';
 import { WebUrlSchema } from '../wire';
 import {
+  BUSY_CONTAINERS,
+  BusyContainerSchema,
   DISK_FULL_PERCENT,
   ServerContainerSchema,
   ServerSeriesSchema,
@@ -93,6 +95,8 @@ export const ServersOverviewSchema = z.object({
   error: z.optional(z.string()),
   range: ServerRangeSchema,
   systems: z.array(ServerCardSchema).check(z.maxLength(100)),
+  /** The busiest containers across every system, busiest first, once Beszel has been read. */
+  containers: z.optional(z.array(BusyContainerSchema).check(z.maxLength(BUSY_CONTAINERS))),
 });
 
 export type ServersOverview = z.infer<typeof ServersOverviewSchema>;

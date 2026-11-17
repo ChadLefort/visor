@@ -10,6 +10,21 @@ import { settingsFixture } from './fixtures.test-utils';
 
 type HandleRequest = Parameters<typeof fakeBackend>[1];
 
+/**
+ * Keeps the heights the owner's Mac app saved from dragging the Instructions and stage prompt
+ * editors before they filled their room, as if dragged before the page opens.
+ */
+export const keepDraggedHeights = (page: Page) =>
+  page.addInitScript(() => {
+    localStorage.setItem(
+      'visor:markdown-editor:layout',
+      JSON.stringify({
+        state: { heights: { instructions: 538, 'What the agent is told': 226 } },
+        version: 1,
+      }),
+    );
+  });
+
 /** Opens Settings.fixture.tsx at `at`, like `/settings/tools`, with `handleRequest` as its backend. */
 export const openSettings = async (
   page: Page,

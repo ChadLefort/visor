@@ -22,7 +22,6 @@ const assertRoutes = async (page: Page) => {
   for (const [label, path] of [
     ['Chats', '/chat'],
     ['Jira', '/jira'],
-    ['Board', '/board'],
     ['To-dos', '/todos'],
     ['Calendar', '/calendar'],
     ['Bot', '/bot'],
@@ -57,7 +56,7 @@ const assertCollapse = async (page: Page) => {
   for (const [label, path] of [
     ['Jira', '/jira'],
     ['Code', '/code'],
-    ['Board', '/board'],
+    ['Calendar', '/calendar'],
     ['Chats', '/chat'],
   ]) {
     await navigate(page, label, path);
@@ -101,7 +100,7 @@ const assertNarrowAttention = async (page: Page) => {
   });
   await page.locator('.side-sheet-overlay .sidebar-priority button').first().click();
   await expect(page.locator(`.side-sheet-overlay ${NEEDS_YOU}`)).toHaveCSS('display', 'none');
-  await navigate(page, 'Board', '/board');
+  await navigate(page, 'Development', '/development');
   expect(await attention(page)).toMatchObject({ hidden: true, expanded: 'false', display: 'none' });
 };
 
@@ -111,7 +110,7 @@ const assertEmptyNavigation = async (page: Page) => {
 
   for (const [label, path] of [
     ['Jira', '/jira'],
-    ['Board', '/board'],
+    ['Development', '/development'],
     ['Chats', '/chat'],
   ]) {
     await navigate(page, label, path);

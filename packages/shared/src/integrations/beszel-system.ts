@@ -88,3 +88,14 @@ export const ServerContainerSchema = z.object({
 });
 
 export type ServerContainer = z.infer<typeof ServerContainerSchema>;
+
+/** How many of the busiest containers, across every system, the frame and Home are sent. */
+export const BUSY_CONTAINERS = 8;
+
+/** One of the busiest containers across every system, with its system's name. */
+export const BusyContainerSchema = z.object({
+  ...ServerContainerSchema.shape,
+  system: text,
+});
+
+export type BusyContainer = z.infer<typeof BusyContainerSchema>;

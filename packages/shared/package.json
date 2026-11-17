@@ -70,6 +70,7 @@
     "./github": "./src/github.ts",
     "./hand-offs": "./src/hand-offs.ts",
     "./home-cards": "./src/home-cards.ts",
+    "./home-grid": "./src/home-grid.ts",
     "./heartbeat": "./src/heartbeat.ts",
     "./images/attachments": "./src/images/attachments.ts",
     "./images/github-images": "./src/images/github-images.ts",

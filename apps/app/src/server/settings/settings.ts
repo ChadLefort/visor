@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { knownHomeCards } from '@visor/shared/home-cards';
+import { storedHomeCards } from '@visor/shared/home-cards';
 import {
   DEFAULT_JIRA_BOARD,
   type JiraBoard,
@@ -129,7 +129,7 @@ export const readStoredSettings = (input: unknown) => {
 
   if (Array.isArray(values.sidebarOff)) values.sidebarOff = values.sidebarOff.filter(isViewId);
 
-  if (Array.isArray(values.homeCards)) values.homeCards = knownHomeCards(values.homeCards);
+  if (Array.isArray(values.homeCards)) values.homeCards = storedHomeCards(values.homeCards);
 
   // A tool switched off under a name since retired stays off under its new one.
   if (Array.isArray(values.disabledTools))

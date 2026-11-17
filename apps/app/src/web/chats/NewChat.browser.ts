@@ -677,23 +677,24 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
   openFixture,
 }) => {
   await fakeNewChatBackend(page);
-  await navigate(page, openFixture, '', 1280, 900);
+  // Wide enough that Home's cards stop short of the page's edge.
+  await navigate(page, openFixture, '', 2000, 900);
 
   const customize = page.getByRole('link', { name: 'Customize Home' });
 
   await expect(customize).toHaveAttribute('href', '/settings/home');
 
-  const [link, chat, header] = await Promise.all([
+  const [link, main, header] = await Promise.all([
     customize.boundingBox(),
-    page.locator('.new-chat').boundingBox(),
+    page.locator('.main-content').boundingBox(),
     page.locator('.topbar').boundingBox(),
   ]);
 
-  if (!link || !chat || !header) throw new Error('Home is missing a part.');
+  if (!link || !main || !header) throw new Error('Home is missing a part.');
 
-  // In the new chat's top right corner, clear of the top bar.
-  expect(chat.x + chat.width - (link.x + link.width)).toBeLessThan(16);
-  expect(link.y - chat.y).toBeLessThan(16);
+  // In the page's top right corner, clear of the top bar.
+  expect(main.x + main.width - (link.x + link.width)).toBeLessThan(16);
+  expect(link.y - main.y).toBeLessThan(16);
   expect(link.y).toBeGreaterThanOrEqual(header.y + header.height);
 
   // Hovering names it.

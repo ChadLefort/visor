@@ -1,5 +1,10 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { DEFAULT_HOME_CARDS, type HomeCard, HomeCardKindSchema } from '@visor/shared/home-cards';
+import {
+  DEFAULT_HOME_CARDS,
+  type HomeCard,
+  HomeCardKindSchema,
+  keepUnshownCards,
+} from '@visor/shared/home-cards';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -9,7 +14,7 @@ import { type FC, useRef } from 'react';
 import * as z from 'zod/mini';
 
 import { AuthGate } from '@/web/auth/AuthGate';
-import { hiddenBy, useHomeCards } from '@/web/home/home-layout';
+import { hiddenBy, useHomeCards, useSavedCards } from '@/web/home/home-layout';
 import { SaveState } from '@/web/settings/frame/SaveState';
 import { changesTo, SETTING_CHANGES, useSettingChanges } from '@/web/settings/setting-changes';
 import { useSettings } from '@/web/settings/useSettings';
@@ -78,9 +83,11 @@ type Edits = {
  */
 const useHomeEdits = (cards: HomeCard[], { pick, keep }: Edits) => {
   const changes = useSettingChanges();
+  const saved = useSavedCards();
 
   const save = (next: HomeCard[]) => {
-    if (!same(next, cards)) changes.set('homeCards', next, "save Home's cards");
+    if (!same(next, cards))
+      changes.set('homeCards', keepUnshownCards(next, saved), "save Home's cards");
   };
 
   const reset = () => {
@@ -89,7 +96,8 @@ const useHomeEdits = (cards: HomeCard[], { pick, keep }: Edits) => {
     toast.show('Home is back to its first cards.', {
       action: {
         label: 'Undo',
-        onPress: () => changes.set('homeCards', cards, "put Home's cards back"),
+        onPress: () =>
+          changes.set('homeCards', keepUnshownCards(cards, saved), "put Home's cards back"),
       },
     });
   };
