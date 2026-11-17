@@ -6,10 +6,11 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { toast } from '@visor/ui/toast';
 import { type FC, type ReactNode, useId, useState } from 'react';
-import { Label, Switch, Text, TextField } from 'react-aria-components';
+import { Label, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '@/web/shared/CopyCode';
 
+import { SettingSwitch } from '../SettingSwitch';
 import {
   useInviteLink,
   useJoinLink,
@@ -271,20 +272,14 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
   return (
     <>
       {SYNC_SWITCHES.map((item) => (
-        <Switch
+        <SettingSwitch
           key={item.key}
-          className="switch"
-          data-setting-id={item.id}
+          setting={item.id}
           isSelected={sync[item.key]}
           onChange={(on) => set(item.key, on)}
-          data-setting-field
-        >
-          <span className="settings-switch-label" data-setting-label>
-            <strong>{item.label}</strong>
-            <span>{item.description}</span>
-          </span>
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          label={item.label}
+          description={item.description}
+        />
       ))}
       <p className="settings-section-description">
         Turning one on combines every instance&apos;s list. Nothing is deleted, so anything made on

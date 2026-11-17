@@ -9,7 +9,6 @@ import { toolInfo } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, Fragment, type ReactNode } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import {
   type CapabilityGroup,
@@ -24,6 +23,7 @@ import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
 import { useRememberCounts } from './remembered-counts';
+import { Segmented } from './Segmented';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
 import { SkillSlashOnly } from './SkillSlashOnly';
@@ -79,26 +79,16 @@ const ProviderChoice: FC<ChoiceProps> = ({
   disabled,
   onPick,
 }) => (
-  <RadioGroup
-    className="field"
+  <Segmented
+    label={label}
     name={name}
-    data-setting-id={name}
+    setting={name}
+    options={choices.map(([id, text]) => ({ id, label: text }))}
     value={value ?? 'auto'}
-    orientation="horizontal"
-    isDisabled={disabled}
     onChange={onPick}
-    data-setting-field
-  >
-    <Label>{label}</Label>
-    <div className="segmented">
-      {choices.map(([id, text]) => (
-        <Radio className="segment" value={id} key={id}>
-          {text}
-        </Radio>
-      ))}
-    </div>
-    <Text slot="description">{description}</Text>
-  </RadioGroup>
+    disabled={disabled}
+    description={description}
+  />
 );
 
 // Each list's rows by group, with what the groups add up to in each row's facts.

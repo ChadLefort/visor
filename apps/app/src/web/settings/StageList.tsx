@@ -4,7 +4,8 @@ import { Plus } from 'lucide-react';
 import { type FC, useId } from 'react';
 
 import { stageFork, stageSteps } from './stage-lanes';
-import { type StageDraft, stageLabel, stageTags } from './workflow-draft';
+import { stageLabel, stageTags } from './stage-tags';
+import { type StageDraft } from './workflow-draft';
 
 type StageListProps = {
   stages: readonly StageDraft[];

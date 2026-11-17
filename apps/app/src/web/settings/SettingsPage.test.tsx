@@ -120,11 +120,10 @@ const authenticationActions = (client: QueryClient) => {
     const workspace = AccountSettings({
       session: owner,
       snapshot: settingsFixture,
-      unsaved: false,
+      dirty: false,
       disabled: false,
       value: settingsFixture.settings,
       onChange: () => {},
-      onEditingChange: () => {},
       local: {} as SectionProps['local'],
     });
 

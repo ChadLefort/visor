@@ -14,12 +14,12 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
   Text,
 } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 
 type ReminderSwitchProps = SettingsGroupProps & {
   name: 'eventNotifications' | 'todoNotifications';
@@ -31,23 +31,17 @@ const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, val
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       name={name}
-      data-setting-id={name}
+      setting={name}
       isSelected={value[name] !== false}
       onChange={(on) =>
         changes.set(name, on ? undefined : false, turnFailure(on, label.toLowerCase()))
       }
       isDisabled={disabled}
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>{label}</strong>
-        <span>{description}</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      label={label}
+      description={description}
+    />
   );
 };
 

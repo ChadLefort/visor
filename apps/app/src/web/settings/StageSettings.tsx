@@ -13,30 +13,26 @@ import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
-import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
-
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
+import { FileTrigger, Form, TabPanel, Tabs } from 'react-aria-components';
 
 import { MoveToStatuses } from './MoveToStatuses';
+import { SaveBar } from './SaveBar';
 import type { SectionProps } from './sections';
+import { SettingSwitch } from './SettingSwitch';
+import { addStage } from './stage-edits';
 import { CANVAS_MIN_WIDTH } from './stage-places';
+import { stageLabel } from './stage-tags';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
-import { useFrameWidth } from './useFrameWidth';
+import { useBoxSize } from './useBoxSize';
+import { firstPicked, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
 import {
-  addStage,
-  firstPicked,
   readWorkflowFile,
-  shippedWorkflow,
-  stageLabel,
-  stagesBase,
-  stagesOf,
   WORKFLOW_FILE_LIMIT,
   WORKFLOW_FILE_TOO_BIG,
   workflowFile,
-  type WorkflowSlot,
-} from './workflow-draft';
+} from './workflow-file';
 import {
   type SetStages,
   useFieldError,
@@ -44,6 +40,7 @@ import {
   type WorkflowForm,
   type WorkflowFormState,
 } from './workflow-form';
+import { shippedWorkflow } from './workflow-names';
 import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';
 
@@ -174,7 +171,7 @@ type StageFrameProps = ComponentProps<typeof StageList> & {
 // the rail is the same one whether React Flow has loaded or not, so a stage pressed while it loads
 // isn't swapped out from under the pointer.
 const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
-  const [width, frame] = useFrameWidth();
+  const [{ width }, frame] = useBoxSize();
 
   return (
     <div ref={frame} className="stage-canvas-frame">
@@ -273,20 +270,14 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
       <p className="settings-section-description">These apply to every workflow.</p>
       <form.Field name="draft">
         {(field) => (
-          <Switch
-            className="switch"
+          <SettingSwitch
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}
-            data-setting-id="stages.draft"
-            data-setting-field
-          >
-            <span className="settings-switch-label" data-setting-label>
-              <strong>Open pull requests as drafts</strong>
-              <span>You mark them ready for review.</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            setting="stages.draft"
+            label="Open pull requests as drafts"
+            description="You mark them ready for review."
+          />
         )}
       </form.Field>
       <MoveToStatuses form={form} board={board} disabled={disabled} />
@@ -294,22 +285,22 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
   );
 };
 
-type SaveBarProps = {
+type WorkflowSaveBarProps = {
   form: WorkflowForm;
   save: WorkflowFormState['save'];
   changed: boolean;
-  disabled: boolean;
+  pageDraft: boolean;
   onDiscard: () => void;
 };
 
-const saveStatus = (pending: boolean, changed: boolean) => {
-  if (pending) return 'Saving…';
-
-  return changed ? 'Unsaved changes' : 'Workflow saved.';
-};
-
 // The workflow saves on its own, so it has a bar of its own, kept in view like the page's one.
-const WorkflowSaveBar: FC<SaveBarProps> = ({ form, save, changed, disabled, onDiscard }) => {
+const WorkflowSaveBar: FC<WorkflowSaveBarProps> = ({
+  form,
+  save,
+  changed,
+  pageDraft,
+  onDiscard,
+}) => {
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
@@ -317,24 +308,16 @@ const WorkflowSaveBar: FC<SaveBarProps> = ({ form, save, changed, disabled, onDi
   if (!changed && !pending && !save.isSuccess) return null;
 
   return (
-    <div className="settings-save" role="region" aria-label="Save workflow" {...PINNED_BAR}>
-      <span className="settings-save-status" role="status">
-        {saveStatus(pending, changed)}
-      </span>
-      {changed && problem && <ErrorNotice>{problem}</ErrorNotice>}
-      <div className="settings-actions">
-        <Button
-          className="button button-quiet"
-          isDisabled={!changed || pending}
-          onPress={onDiscard}
-        >
-          Discard
-        </Button>
-        <Button className="button button-primary" type="submit" isDisabled={!canSubmit || disabled}>
-          {pending ? 'Saving...' : 'Save workflow'}
-        </Button>
-      </div>
-    </div>
+    <SaveBar
+      name="Save workflow"
+      saveLabel="Save workflow"
+      status={changed ? 'Unsaved changes' : 'Workflow saved.'}
+      error={changed && problem}
+      saving={pending}
+      canDiscard={changed}
+      canSave={canSubmit && !pageDraft}
+      onDiscard={onDiscard}
+    />
   );
 };
 
@@ -417,7 +400,7 @@ export const StageSettings: FC<SectionProps> = (props) => {
         form={form}
         save={save}
         changed={changed}
-        disabled={disabled}
+        pageDraft={pageDraft}
         onDiscard={() => fill()}
       />
     </Form>

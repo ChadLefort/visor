@@ -8,7 +8,8 @@ import {
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
 
-import { stageFork, stageSteps, withHiddenLane } from './stage-lanes';
+import { stageFork, stageSteps } from './stage-lanes';
+import { withHiddenLane } from './workflow-draft';
 
 const forked = () => withSplitLane(DEFAULT_WORKFLOW.stages);
 const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);

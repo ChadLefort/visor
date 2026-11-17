@@ -4,6 +4,7 @@ import { Button } from '@visor/ui/controls';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
+import { Segmented } from '../Segmented';
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';
 import {
@@ -15,7 +16,6 @@ import {
   SCALES,
 } from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
-import { Segmented } from './Segmented';
 import type { FrameLive } from './use-frame-stream';
 import { firstPhoto } from './use-frame-stream';
 

@@ -140,7 +140,6 @@ type MemoryEntriesProps = {
   /** The entry being edited, by its text, or a new one. */
   editing: Editing;
   onEdit: (editing: Editing) => void;
-  onEditingChange: (on: boolean) => void;
 };
 
 // What comes after an entry that's about to leave the list, or Add entry when nothing does.
@@ -190,7 +189,6 @@ type AddEntryProps = {
   send: ReturnType<typeof useEntryChanges>['send'];
   onEdit: (editing: Editing) => void;
   onDone: (saved?: string) => void;
-  onEditingChange: (on: boolean) => void;
 };
 
 const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...props }) =>
@@ -202,7 +200,6 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
       entriesWith={(text) => [...memory.entries.map((entry) => entry.text), text]}
       onSave={(text) => send(undefined, text, "Couldn't add the entry")}
       onDone={props.onDone}
-      onEditingChange={props.onEditingChange}
     />
   ) : (
     <Button
@@ -217,13 +214,7 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
   );
 
 /** A memory's entries, flagged ones first, each kept, edited or removed in place. */
-export const MemoryEntries: FC<MemoryEntriesProps> = ({
-  memory,
-  flaggedOnly,
-  editing,
-  onEdit,
-  onEditingChange,
-}) => {
+export const MemoryEntries: FC<MemoryEntriesProps> = ({ memory, flaggedOnly, editing, onEdit }) => {
   const texts = memory.entries.map((entry) => entry.text);
   const shown = orderedEntries(memory.entries, flaggedOnly);
   const { list, add, aim } = useEntryFocus();
@@ -272,7 +263,6 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
                   entriesWith={(text) => texts.map((each) => (each === entry.text ? text : each))}
                   onSave={(text) => send(entry.text, text, "Couldn't save the entry")}
                   onDone={done(entry.text)}
-                  onEditingChange={onEditingChange}
                 />
               ) : (
                 <EntryItem entry={entry} {...actions} />
@@ -289,7 +279,6 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
         send={send}
         onEdit={onEdit}
         onDone={done(undefined)}
-        onEditingChange={onEditingChange}
       />
     </>
   );

@@ -29,10 +29,11 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
+import { placeStages, tidyStages } from './stage-edits';
 import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import { CanvasBar, CanvasLegend } from './StageCanvasFrame';
 import { AddNode, StageLine, StageNode } from './StageNode';
-import { placeStages, type StageDraft, tidyStages } from './workflow-draft';
+import { type StageDraft } from './workflow-draft';
 import '@xyflow/react/dist/base.css';
 
 const NODE_TYPES = { stage: StageNode, add: AddNode };

@@ -56,6 +56,13 @@ export const Location: FC<LocationProps> = ({ path, target, remember, children, 
   );
 };
 
+/** Why a file that Visor can't write can't be saved. */
+export const Unwritable: FC<{ path: string; target?: string }> = ({ path, target }) => (
+  <>
+    Visor can't write <code>{target ?? path}</code>, so changes can't be saved.
+  </>
+);
+
 const problemOf = (file: InstructionsFile) => {
   if (file.state === 'unreadable')
     return (
@@ -64,12 +71,7 @@ const problemOf = (file: InstructionsFile) => {
       </>
     );
 
-  if (!file.writable)
-    return (
-      <>
-        Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
-      </>
-    );
+  if (!file.writable) return <Unwritable path={file.path} target={file.target} />;
 
   if (file.text.length > INSTRUCTIONS_LIMIT)
     return (

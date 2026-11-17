@@ -9,18 +9,11 @@ import {
   type XYPosition,
 } from '@xyflow/react';
 
+import { canPlaceAfter, placeAfter, returnChoices, setReturn } from './stage-edits';
 import { stageFork, stageSteps } from './stage-lanes';
 import { ADD_NODE } from './stage-places';
-import {
-  canPlaceAfter,
-  placeAfter,
-  returnChoices,
-  setReturn,
-  type StageDraft,
-  stageLabel,
-  type StageTag,
-  stageTags,
-} from './workflow-draft';
+import { stageLabel, type StageTag, stageTags } from './stage-tags';
+import { type StageDraft } from './workflow-draft';
 
 /**
  * The handles on a stage: `next` and `back` start the owner's connections, `drop` covers the stage

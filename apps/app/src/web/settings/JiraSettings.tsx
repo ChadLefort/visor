@@ -112,8 +112,7 @@ const Connection: FC = () => {
   );
 };
 
-// Picking the default saves straight away, so it waits while the page has unsaved changes.
-const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
+const DefaultBoard: FC<SectionProps> = ({ value, dirty, disabled }) => {
   const list = useBoardList();
   const setDefault = useDefaultBoard();
   const current = value.jiraBoard;
@@ -125,7 +124,7 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
         data-setting-id="jira.defaultBoard"
         placeholder="Pick a board"
         selectedKey={current.id ?? null}
-        isDisabled={disabled || unsaved || setDefault.isPending || !list.data}
+        isDisabled={disabled || dirty || setDefault.isPending || !list.data}
         onSelectionChange={(key) => {
           if (typeof key === 'number' && key !== current.id)
             setDefault.mutate(key, {
@@ -150,7 +149,7 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
           </ListBox>
         </Popover>
         <Text slot="description">
-          {unsaved
+          {dirty
             ? 'Save or discard your changes first.'
             : "What the Jira view opens with on a device that hasn't picked a board. Its columns set the workflow below."}
         </Text>
@@ -195,7 +194,7 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
         </span>
         <Button
           className="button"
-          isDisabled={refresh.isPending || props.unsaved}
+          isDisabled={refresh.isPending || props.dirty}
           onPress={() => refresh.mutate()}
         >
           <RefreshCw
@@ -206,7 +205,7 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
           Refresh boards
         </Button>
       </div>
-      {props.unsaved && (
+      {props.dirty && (
         <p className="jira-settings-note">Save or discard your changes to refresh the boards.</p>
       )}
       {refresh.data?.failed && (

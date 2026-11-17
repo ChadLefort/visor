@@ -19,14 +19,16 @@ export const useFrameSettings = () =>
     refetchInterval: 10_000,
   });
 
+// Each change goes to the backend once, even while the browser says it's offline.
+const ONCE = { retry: false, networkMode: 'always' } as const;
+
 // A frame that pairs with the new code shows under Where it shows as soon as it does.
 export const useCreateFrameSetup = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
+    ...ONCE,
     gcTime: 0,
-    networkMode: 'always',
     mutationFn: () => call(frameApi.setup.$post()),
     onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
   });
@@ -36,8 +38,7 @@ export const useRevokeFrame = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
-    networkMode: 'always',
+    ...ONCE,
     mutationFn: (id: string) => call(frameApi.devices[':id'].$delete({ param: { id } })),
     onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
   });
@@ -47,8 +48,7 @@ export const useRenameFrame = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
-    networkMode: 'always',
+    ...ONCE,
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       call(frameApi.devices[':id'].$post({ param: { id }, json: { name } })),
     onSuccess: () => client.invalidateQueries({ queryKey: FRAME_KEY }),
@@ -75,8 +75,7 @@ export const useUploadFrameApp = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
-    networkMode: 'always',
+    ...ONCE,
     mutationFn: (file: Blob) =>
       call(
         frameApi.app.$post(undefined, {
@@ -94,8 +93,7 @@ export const useSendFrameUpdate = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
-    networkMode: 'always',
+    ...ONCE,
     mutationFn: ({ id, reinstall }: { id: string; reinstall: boolean }) =>
       call(
         frameApi.devices[':id'].update.$post({

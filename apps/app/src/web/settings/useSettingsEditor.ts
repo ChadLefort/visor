@@ -4,7 +4,8 @@ import { toast } from '@visor/ui/toast';
 import { type FormEvent, useRef, useState } from 'react';
 
 import { settingsConflict, settingsProblem } from './data';
-import { prepareSettings, rebaseSettings } from './draft';
+import { rebaseSettings, same } from './draft';
+import { prepareSettings } from './prepare-settings';
 import { usePendingSettings } from './setting-changes';
 import { useSaveSettings } from './useSettings';
 
@@ -64,7 +65,7 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
   const [editor, setEditor] = useState({ baseline: snapshot, value: snapshot.settings });
   const local = useEditorPreferences();
   const save = useSaveSettings();
-  const settingsDirty = JSON.stringify(editor.value) !== JSON.stringify(editor.baseline.settings);
+  const settingsDirty = !same(editor.value, editor.baseline.settings);
 
   // A draft follows what's saved, like a switch that saved at once or a Jira board opened on
   // another device, keeping its own edits; only a save that changed one of them too stops it.

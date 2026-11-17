@@ -12,6 +12,7 @@ import {
   settingsConflict,
   settingsOptions,
 } from './data';
+import { same } from './draft';
 
 export const useSettings = (enabled = true) => useQuery({ ...settingsOptions, enabled });
 
@@ -30,9 +31,8 @@ export const settingsSaved = (client: QueryClient, saved: SettingsSnapshot) => {
   // Queries name the settings they read, and a change to any of them reads the query again.
   void client.invalidateQueries({
     predicate: ({ meta }) =>
-      meta?.settings?.some(
-        (name) => JSON.stringify(previous?.settings[name]) !== JSON.stringify(saved.settings[name]),
-      ) ?? false,
+      meta?.settings?.some((name) => !same(previous?.settings[name], saved.settings[name])) ??
+      false,
   });
 };
 

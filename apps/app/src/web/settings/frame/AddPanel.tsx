@@ -24,10 +24,10 @@ import {
   useFilter,
 } from 'react-aria-components';
 
+import { Segmented } from '../Segmented';
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
 import { CARD_DRAG, NIGHT_SCREEN } from './layout-editor';
-import { Segmented } from './Segmented';
 
 const LIBRARY: { kind: FrameCardKind; label: string; hint: string }[] = [
   { kind: 'needs', label: 'Needs you', hint: "What's waiting on you" },
@@ -61,7 +61,6 @@ const SERVER_KINDS: readonly FrameCardKind[] = ['server', 'containers'];
 const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
-  // The server cards only once Beszel reports systems.
   const items = LIBRARY.filter(
     ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.includes(kind)),
   );
