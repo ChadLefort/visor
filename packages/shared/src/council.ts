@@ -13,9 +13,6 @@ export const COUNCIL_REVIEWER_LIMIT = 4;
 /** The most a request or a slot's focus says. */
 export const COUNCIL_TEXT_LIMIT = 8000;
 
-/** A council's name is its file's name without `.md`, as a subagent's is. */
-export const COUNCIL_NAME = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,79}$/u;
-
 /**
  * `review` workers only read, all in the conversation's own folder. `changes` workers each edit a
  * worktree of their own, and Apply brings the picked work back onto the conversation's branch.

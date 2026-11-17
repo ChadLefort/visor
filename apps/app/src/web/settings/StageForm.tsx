@@ -17,6 +17,7 @@ import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { stageSteps } from './stage-lanes';
+import { StageCouncil } from './StageCouncil';
 import { StageKindFields } from './StageKindFields';
 import {
   canMove,
@@ -363,7 +364,8 @@ const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
 
 /**
  * The picked stage's form: its name, what the agent is told, the commands that check the work,
- * what Visor enforces there and where it can go back to, with Move, Duplicate and Remove.
+ * what Visor enforces there, its council and where it can go back to, with Move, Duplicate and
+ * Remove.
  */
 export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...props }) => {
   const { form, at, index } = props;
@@ -409,6 +411,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
         <div className="stage-form-side">
           <StageKindFields {...props} />
           <StageRules {...props} />
+          <StageCouncil {...props} />
           <StageReturns {...props} />
         </div>
       </div>

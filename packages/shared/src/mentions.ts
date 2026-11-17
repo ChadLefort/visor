@@ -29,6 +29,8 @@ export const MentionAgentDefinitionSchema = z.object({
   /** From the agent's frontmatter, as its subagents show them. */
   color: z.optional(z.enum(AGENT_COLORS)),
   icon: z.optional(z.string().check(z.maxLength(8))),
+  /** Its frontmatter's model, as `provider/model` or `provider/model:level`. */
+  model: z.optional(z.string().check(z.maxLength(300))),
 });
 
 export type MentionAgentDefinition = z.infer<typeof MentionAgentDefinitionSchema>;
@@ -311,6 +313,9 @@ export type MentionedModel = z.infer<typeof MentionedModelSchema>;
 
 export type MentionedAgent = z.infer<typeof MentionedAgentSchema>;
 
+/** A subagent named right beside a model, by its definition's name, or a new one without. */
+export type AgentModel = { agent?: string; model: string };
+
 /** What a message's mentions ask for as it's sent. */
 export type MessageIntent = {
   /** A model the message leads with switches the conversation, as the model picker does. */
@@ -318,6 +323,8 @@ export type MessageIntent = {
   definitions?: MentionAgentDefinition[];
   /** A new subagent it leads with, on the model it names just before that, if it does. */
   delegate?: { agent?: string; assignment: string; model?: string };
+  /** The subagents it names beside a model elsewhere, which run on that model if delegated to. */
+  pairs?: AgentModel[];
   /** The instances it mentions take it, on the model it mentions, or each one's own default. */
   handOff?: HandOffInput;
   /** A subagent it leads with gets it instead of the conversation's agent. */
@@ -429,34 +436,85 @@ const agentOf = ({ id, role, status, agentName }: StageAgentProgress): Mentioned
 const startsAgent = (mention: Mention) =>
   mention.kind === 'definition' || mention.kind === 'new-agent';
 
+type FoundModel = FoundMention & { mention: Extract<Mention, { kind: 'model' }> };
+
+const besides = (text: string, first: FoundMention, second: FoundMention) =>
+  !text.slice(first.to, second.from).trim();
+
+const pathOf = ({ mention }: FoundModel) =>
+  modelToken(mention.model, mention.thinkingLevel).slice(1);
+
 /**
- * The new subagent a message leads with and what it's asked, alone or right after the model it
- * runs on, as `@anthropic/claude-opus-5-5:high @Reviewer check it`.
+ * Each new subagent mentioned right beside a model, with only spaces between, and the model that
+ * runs it: the one after it, as the `@` menu writes them, or else the one before. A model goes
+ * with one subagent at most.
  */
-const delegationOf = (text: string, mentions: readonly FoundMention[]) => {
+const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
+  const pairs = new Map<FoundMention, FoundModel>();
+  const taken = new Set<FoundMention>();
+
+  const free = (found?: FoundMention): found is FoundModel =>
+    found?.mention.kind === 'model' && !taken.has(found);
+
+  mentions.forEach((found, index) => {
+    const [before, after] = [mentions[index - 1], mentions[index + 1]];
+
+    if (!startsAgent(found.mention)) return;
+
+    const model =
+      free(after) && besides(text, found, after)
+        ? after
+        : free(before) && besides(text, before, found)
+          ? before
+          : undefined;
+
+    if (!model) return;
+
+    pairs.set(found, model);
+    taken.add(model);
+  });
+
+  return pairs;
+};
+
+type Pairs = ReturnType<typeof pairsOf>;
+
+/**
+ * The new subagent a message leads with and what it's asked, on the model beside it, as
+ * `@Reviewer @anthropic/claude-opus-5-5:high check it` or `@anthropic/claude-opus-5-5:high
+ * @Reviewer check it`.
+ */
+const delegationOf = (text: string, mentions: readonly FoundMention[], pairs: Pairs) => {
   const [first, second] = mentions;
 
   if (!first || first.from !== text.search(/\S/)) return undefined;
 
-  const model = first.mention.kind === 'model' ? first.mention : undefined;
-
-  const agent =
-    model && second && !text.slice(first.to, second.from).trim()
+  const agent = startsAgent(first.mention)
+    ? first
+    : second && pairs.get(second) === first
       ? second
-      : model
-        ? undefined
-        : first;
+      : undefined;
 
-  const assignment = agent && startsAgent(agent.mention) ? text.slice(agent.to).trim() : '';
+  const model = agent && pairs.get(agent);
+  const assignment = agent ? text.slice(Math.max(agent.to, model?.to ?? 0)).trim() : '';
 
   if (!agent || !assignment) return undefined;
 
   return {
     ...(agent.mention.kind === 'definition' ? { agent: agent.mention.definition.name } : {}),
     assignment,
-    ...(model ? { model: modelToken(model.model, model.thinkingLevel).slice(1) } : {}),
+    ...(model ? { model: pathOf(model) } : {}),
   };
 };
+
+/** The subagents named beside a model past the message's lead, for the agent to run each on it. */
+const namedPairs = (pairs: Pairs, lead?: FoundMention): AgentModel[] =>
+  [...pairs]
+    .filter(([agent, model]) => agent !== lead && model !== lead)
+    .map(([{ mention }, model]) => ({
+      ...(mention.kind === 'definition' ? { agent: mention.definition.name } : {}),
+      model: pathOf(model),
+    }));
 
 // The council a message names, and what it asks of it: the message without the mention.
 const councilOf = (text: string, mentions: readonly FoundMention[]) => {
@@ -510,7 +568,9 @@ export const messageIntent = (
     };
   }
 
-  const delegate = delegationOf(text, mentions);
+  const pairs = pairsOf(text, mentions);
+  const delegate = delegationOf(text, mentions, pairs);
+  const paired = namedPairs(pairs, lead && first);
   // A model that leads a new subagent is that subagent's, not the conversation's.
   const switching = lead?.kind === 'model' && !delegate ? lead : undefined;
   const steer = lead?.kind === 'agent' ? lead.agent : undefined;
@@ -526,6 +586,7 @@ export const messageIntent = (
     ...(council ? { council } : {}),
     ...(definitions.length ? { definitions: [...new Set(definitions)] } : {}),
     ...(delegate ? { delegate } : {}),
+    ...(paired.length ? { pairs: paired } : {}),
     ...(switchTo ? { switchTo } : {}),
     ...(steer ? { steer } : {}),
     models: distinctModels(models.filter((mention) => mention !== switching)).map((mention) => ({

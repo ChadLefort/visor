@@ -240,3 +240,13 @@ it('Workflow says Visor only moves Jira tickets, as Workflow stages lets it', as
   expect(intro.textContent).not.toContain('changes Jira');
   expect(intro.textContent).toContain('In Jira it only moves a ticket');
 });
+
+it('Orchestrator says it splits tickets and Board tasks, and chats start runs without it', async () => {
+  const settings = await open('/settings/advanced');
+
+  const label = await waitFor(() => settings.byText('.settings-switch-label', 'Orchestrator'));
+
+  expect(label.textContent).toContain('Let tickets and Board tasks split into runs');
+  expect(label.textContent).toContain('Any chat can start runs without it.');
+  expect(label.textContent).not.toContain('separate conversations');
+});

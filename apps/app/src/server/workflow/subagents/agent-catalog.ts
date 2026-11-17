@@ -272,12 +272,15 @@ export const mentionAgentDefinitions = (
 ): MentionAgentDefinition[] =>
   catalog.definitions
     .filter((definition) => definition.enabled)
-    .map(({ name, description, source, color, icon }) => ({
+    .map(({ name, description, source, color, icon, model, thinking }) => ({
       name,
       description,
       source,
       ...(color ? { color } : {}),
       ...(icon ? { icon } : {}),
+      ...(model
+        ? { model: `${model.provider}/${model.modelId}${thinking ? `:${thinking}` : ''}` }
+        : {}),
     }));
 
 export const resolveAgentModel = async (

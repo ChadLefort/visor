@@ -1,0 +1,92 @@
+import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
+
+import { SplitDoc, type StoredRun } from './documents';
+import { lineIds } from './lines';
+import { findRun } from './runs';
+import { recordLine, type SplitDependencies, startRecorded } from './split';
+import { combineGuidance } from './stages';
+
+const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+
+// What the split lane's Combine stage tells the agent, so a chat's combined run hears the same.
+const COMBINE_INSTRUCTIONS =
+  withSplitLane(DEFAULT_WORKFLOW.stages).find(
+    (stage) => stage.lane && !stage.kind && !stage.readOnly,
+  )?.instructions ?? '';
+
+const TITLE_LIMIT = 120;
+
+const titleOf = (runs: readonly StoredRun[]) => {
+  const title = `Combine: ${runs.map((run) => run.title).join(', ')}`;
+
+  return title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…` : title;
+};
+
+const briefOf = (runs: readonly StoredRun[], stem: string) =>
+  [
+    'Bring the work of these runs together as one stack, in this order:',
+    runs
+      .map((run, index) => `${index + 1}. "${run.title}" on the branch \`${run.branch}\``)
+      .join('\n'),
+    COMBINE_INSTRUCTIONS,
+    combineGuidance(stem),
+    'Then go on through your workflow to the stage your part stops after.',
+  ].join('\n\n');
+
+// The runs the owner picked, in their order: each handed back a branch, all in one project.
+const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
+  const picked = [...new Set(names)].map((name) => {
+    const run = findRun(runs, name);
+
+    if (!run) throw invalid(`This chat has no run called ${name}.`);
+
+    if (run.state !== 'handed-back' || !run.branch)
+      throw invalid(`"${run.title}" hasn't handed back a branch to combine.`);
+
+    return run;
+  });
+
+  if (picked.length < 2) throw invalid('Pick two runs or more to combine.');
+
+  if (new Set(picked.map((run) => run.project)).size > 1)
+    throw invalid('Only runs in the same project combine into one stack.');
+
+  return picked;
+};
+
+/**
+ * Starts one more run of a chat that stacks the branches of the runs the owner picked, in order,
+ * on a branch of its own, then goes on through its project's workflow to `stopsAfter`.
+ */
+export const combineRuns = async (
+  dependencies: SplitDependencies,
+  key: string,
+  input: CombineRuns,
+) => {
+  const conversation = await dependencies.engine().conversationFor(key);
+
+  const split = await dependencies
+    .harness()
+    .snapshot(SplitDoc, conversation.id, dependencies.context);
+
+  if (split?.mode !== 'chat')
+    throw invalid("Only a chat's runs combine this way; staged work combines in its own stage.");
+
+  const picked = pickedRuns(split.runs, input.runs);
+  const [id = 'combine'] = lineIds(['Combine'], split.used);
+  const project = picked[0]?.project;
+
+  const line: SplitLine = {
+    id,
+    title: titleOf(picked),
+    brief: briefOf(picked, split.stem ?? key),
+    ...(project ? { project } : {}),
+    ...(input.stopsAfter ? { stopsAfter: input.stopsAfter } : {}),
+  };
+
+  await recordLine(dependencies, key, line);
+
+  return startRecorded(dependencies, key);
+};

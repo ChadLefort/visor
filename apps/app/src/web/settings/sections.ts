@@ -250,6 +250,7 @@ const SECTION_LIST = [
       { id: 'stages.stage', label: 'What the agent is told' },
       { id: 'stages.commands', label: 'Commands that check the work' },
       { id: 'stages.rules', label: 'What Visor enforces here' },
+      { id: 'stages.council', label: 'Council' },
       { id: 'stages.returns', label: 'Can go back to' },
       { id: 'stages.kind', label: 'What this stage does' },
       { id: 'stages.handsBackAfter', label: 'A run hands back after' },

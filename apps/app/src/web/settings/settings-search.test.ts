@@ -49,7 +49,7 @@ it('finds the workflows and each Jira key’s workflow as results of their own',
   ]);
 });
 
-it('finds the Councils group by its label, and its page by what Pi calls a council', () => {
+it('finds the Councils group by its label, its page by what Pi calls a council, and a stage’s', () => {
   expect(
     searchSettings(SECTIONS, 'council').map(({ section, results }) => [section.id, results]),
   ).toEqual([
@@ -60,6 +60,7 @@ it('finds the Councils group by its label, and its page by what Pi calls a counc
         { label: 'Councils', setting: 'instructions.councils' },
       ],
     ],
+    ['stages', [{ label: 'Council', setting: 'stages.council' }]],
   ]);
   expect(searchSettings(SECTIONS, 'BESTOFN').map(({ section }) => section.id)).toEqual([
     'instructions',

@@ -60,6 +60,8 @@ export const SplitDoc = defineDoc<{
    * change them. A split started before it had one names them by its key.
    */
   stem?: string;
+  /** Set on a chat's split, which starts runs and stays a chat; unset goes the split lane's way. */
+  mode?: 'chat';
 }>({
   kind: 'durable.split',
   version: 1,
@@ -95,10 +97,12 @@ export const runCopy = (run: StoredRun): StoredRun => ({
 export const publicSplit = (split: {
   proposal?: { lines: SplitLine[] };
   runs: StoredRun[];
+  mode?: 'chat';
 }): Split | undefined => {
   if (!split.proposal && !split.runs.length) return undefined;
 
   return {
+    mode: split.mode ?? 'orchestrator',
     ...(split.proposal ? { proposal: { lines: split.proposal.lines.map(lineCopy) } } : {}),
     runs: split.runs.map(
       ({

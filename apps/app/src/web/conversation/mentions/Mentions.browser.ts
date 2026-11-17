@@ -457,7 +457,10 @@ test('offers global and project definitions and a general helper, and renders a 
     glyph: REVIEWER_ICON,
   });
   await expect(content(page)).toBeFocused();
+  // Its models come next, and typing the assignment straight away closes them.
+  await expect(menu(page)).toContainText('Its own model');
   await page.keyboard.insertText('check the change');
+  await expect(menu(page)).toHaveCount(0);
   await page.keyboard.press('Enter');
   await untilSent(page);
   expect((await sent(page)).content).toBe('@reviewer check the change');

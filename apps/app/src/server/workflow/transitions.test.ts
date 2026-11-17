@@ -15,6 +15,7 @@ import {
   recordStageReport,
   returnStageRefusal,
   returnToStage,
+  runKickoffPrompt,
   stageInstructions,
 } from './transitions';
 
@@ -652,4 +653,26 @@ test('the first stage hears it may split only when it can', () => {
   expect(kickoffPrompt({ ...item, sandboxed: true }, lookup(true)())).not.toContain(
     '`split: true`',
   );
+});
+
+test('a run never publishes, unless its chat sends it past publishing', () => {
+  const run = {
+    summary: 'API part',
+    description: 'Change the API.',
+    kind: 'coding',
+    runOf: { key: 'chat-1', summary: 'Split the work' },
+  } as const;
+
+  const plan = ['research', 'implement'];
+  const held = runKickoffPrompt(run, DEFAULT_WORKFLOW, plan);
+  const publishing = runKickoffPrompt(run, DEFAULT_WORKFLOW, plan, true);
+
+  expect(held).toContain(
+    "Reporting the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.",
+  );
+  expect(held).not.toContain('open your own for your part');
+  expect(publishing).toContain(
+    'Reporting the last one hands your work back. Your part goes on through publishing: when you reach a stage that opens a pull request, open your own for your part as that stage says.',
+  );
+  expect(publishing).not.toContain("Don't publish it");
 });

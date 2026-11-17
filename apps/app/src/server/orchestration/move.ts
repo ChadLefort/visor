@@ -209,6 +209,7 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
     state: 'working',
     ...(run.project ? { project: run.project } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...(run.stopsAfter ? { stopsAfter: run.stopsAfter } : {}),
     ...(run.model ? { model: { ...run.model } } : {}),
     ...(run.chat ? { chat: true as const } : {}),
     ...(run.stem ? { stem: run.stem } : {}),
@@ -512,11 +513,13 @@ const moveOn = async (
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
 
   const fresh = movedRun(item, run, look, carried.branch);
+  // Another instance follows its own plan, so where a chat's run stops holds only here.
+  const { stopsAfter: _stopsAfter, ...elsewhere } = fresh;
 
   const next =
     move.url === dependencies.self()?.url
       ? fresh
-      : { ...fresh, instance: { url: move.url, name: move.name } };
+      : { ...elsewhere, instance: { url: move.url, name: move.name } };
 
   if (!(await noteMove(dependencies, key, run, { ...carried, next })))
     return { kept: 'The move was called off.' };

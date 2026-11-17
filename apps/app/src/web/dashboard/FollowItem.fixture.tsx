@@ -56,6 +56,7 @@ const snapshotOf = (item: Ticket): ConversationSnapshot => ({
     { id: 'plan', role: 'assistant', text: 'Here is a split into two conversations.' },
   ],
   split: {
+    mode: 'orchestrator',
     proposal: {
       lines: [
         { id: 'loader', title: 'Split the loader', brief: 'The loader.' },

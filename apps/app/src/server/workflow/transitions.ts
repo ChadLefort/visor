@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { ticketDescription } from '@visor/shared/ticket-description';
 import {
   canReportStage,
@@ -37,6 +38,22 @@ export const ARTIFACT_GUIDANCE =
 
 /** Reads the owner's workflows from Settings, to look up the one each item follows. */
 export type ReadWorkflows = () => Promise<WorkflowOf>;
+
+/**
+ * As work reaches a stage, puts up the card of the council the stage names, and in Auto starts it.
+ * Gives the line the stage's guidance adds about that council, or nothing for a stage without one.
+ */
+export type StageCouncil = (
+  conversation: ConversationId,
+  stage: WorkflowStage | undefined,
+) => Promise<string | undefined>;
+
+/** What a stage tool tells the agent, whether its turn ends, and the stage that began if one did. */
+export type StageMove = { reply: string; ends: boolean; began?: WorkflowStage };
+
+/** What a stage begins with, and after it what its council adds. */
+export const withCouncilLine = (text: string, line: string | undefined) =>
+  line ? `${text}\n\n${line}` : text;
 
 const COMMANDS = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -186,7 +203,7 @@ type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandb
  * can't prepare the worktrees runs need. Work with no repository splits only when no stage of the
  * lane changes files.
  */
-export const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
+const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
   const split = splitStage(workflow);
 
   if (!split || item.lane || item.runOf || item.sandboxed) return false;
@@ -237,6 +254,13 @@ export const kickoffPrompt = (
     .filter(Boolean)
     .join('\n\n');
 
+const RUN_NEVER_PUBLISHES =
+  "Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.";
+
+// A run a chat started that goes past publishing opens its own pull request.
+const RUN_PUBLISHES =
+  'Your part goes on through publishing: when you reach a stage that opens a pull request, open your own for your part as that stage says.';
+
 /**
  * What a run is told as it starts: its part of the conversation that split the work, the stages it
  * does for it, and a branch no other run picks.
@@ -252,6 +276,7 @@ export const runKickoffPrompt = (
   },
   workflow: WorkflowConfig,
   plan: readonly string[],
+  publishes?: true,
 ) => {
   const [first = ''] = plan;
   const stages = plan.map((id) => findStage(workflow, id)).filter((stage) => stage !== undefined);
@@ -259,7 +284,7 @@ export const runKickoffPrompt = (
   return [
     `You are working on "${item.summary}", one part of ${item.runOf.key}: ${item.runOf.summary}. That conversation split its work into parts that run at the same time, each in a conversation of its own like this one, and brings them together once they hand back.`,
     `### Your part\n\n${item.description.trim()}`,
-    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.`,
+    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. ${publishes ? RUN_PUBLISHES : RUN_NEVER_PUBLISHES}`,
     item.carry
       ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
       : item.kind === 'coding'

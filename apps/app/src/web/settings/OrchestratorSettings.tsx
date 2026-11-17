@@ -28,8 +28,8 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
         <span className="settings-switch-label" data-setting-label>
           <strong>Orchestrator</strong>
           <span>
-            Let a conversation split its work into separate conversations and bring it back
-            together. Workflows gain a split lane.
+            Let tickets and Board tasks split into runs through a split lane in their workflow. Any
+            chat can start runs without it.
           </span>
         </span>
         <span className="switch-track" aria-hidden="true" />

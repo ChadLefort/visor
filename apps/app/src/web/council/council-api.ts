@@ -29,6 +29,15 @@ export const councilsOptions = (key?: string, project?: string) =>
     staleTime: 60_000,
   });
 
+/** Every project's councils, which a workflow stage names one of. */
+export const allCouncilsOptions = () =>
+  queryOptions({
+    queryKey: ['councils', 'all'],
+    queryFn: async ({ signal }) =>
+      (await request('/api/councils?all=true', CouncilsSchema, { signal })).councils,
+    staleTime: 60_000,
+  });
+
 // Each answer is the conversation's councils as they stand, which the open conversation shows at
 // once.
 const useShowCouncil = (key: string) => {

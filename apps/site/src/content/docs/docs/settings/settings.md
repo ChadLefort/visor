@@ -42,7 +42,7 @@ GitHub needs the `gh` CLI and Jira needs a Jira token. Without them, those views
 
 ## Instructions and subagents
 
-Settings, Instructions and subagents edits your instructions files and your [subagent definitions](/docs/using/subagents/) in the Markdown editor. **All projects** shows what every conversation gets, and each project's tab shows that project's own files. Pick a file in the list and it opens beside it, with its own Save and Discard.
+Settings, Instructions and subagents edits your instructions files, your [subagent definitions](/docs/using/subagents/) and your [councils](/docs/using/councils/) in the Markdown editor. **All projects** shows what every conversation gets, and each project's tab shows that project's own files. Pick a file in the list and it opens beside it, with its own Save and Discard.
 
 An unsaved edit stays while you open another file or another project, and the list marks the file **Unsaved**. Visor asks before you leave the page with one. Edit project links here with its project picked.
 
@@ -82,6 +82,18 @@ The list shows each definition with its icon and color, and the folder it's in. 
 - A project's tab lists its own definitions first, then the ones from **All projects**. **Replaced** marks a definition that another one of the same name wins over. See [where definitions come from](/docs/using/subagents/#where-definitions-come-from).
 
 A project's definitions are files in your checkout, like its `AGENTS.md`. A worktree with definitions of its own uses those, so new worktrees get a change once it's committed.
+
+### Councils
+
+**Councils** lists your [council files](/docs/using/councils/#council-files) under the subagents, each with the folder it's in: **Profile folder** or **Pi prompts** under **All projects**, and `.visor/councils` or `.pi/prompts` in a project. Only Pi prompts with a `bestOfN` block show, and one in a subfolder shows by its own name.
+
+- **New** asks for a name and starts the council from a template that runs as it is, with two Reviewer workers and a Reviewer that checks them. The file goes in Visor's folder, `councils` in the profile folder under **All projects** and `.visor/councils` in a project.
+- The editor holds the whole file. Its heading sums up what Visor reads from the text as you type, like "Council for all projects · 2 workers · 1 reviewer · Review only", with any models the lineup names.
+- Visor checks the text before it saves. With a mistake in it, the page says what's wrong and that conversations can't start the council until it's fixed, and Save stays off. A Pi prompt saved without its `bestOfN` block would stop being a council, so the page says "Keep the bestOfN block, or this stops being a council." The list marks a file that already has a mistake **Has a mistake**, and it still opens so you can fix it.
+- **Rename** changes the file's name, which conversations mention after `@council:`. **Delete** removes the file. For a symbolic link, both act on the link and leave the file it points to.
+- A project's tab lists its own councils first, then the ones from **All projects**. **Replaced** marks a council that another one of the same name wins over, and **Replaces** one that wins over another. See [where Visor finds them](/docs/using/councils/#where-visor-finds-them).
+
+When a folder holds more councils or files than Visor reads, the list says so under the folder's councils.
 
 ## Paths and ports
 
@@ -139,7 +151,7 @@ A Jira ticket follows the workflow its project key picks in [Settings, Jira](/do
 
 ### Stages
 
-The canvas draws each stage as a numbered circle in the order it runs, with its name and tags for its rules: **Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, how many checks it runs, and **Worktree** on the first stage that can change files, where the worktree is made. A stage that's off has a dashed ring. Click a stage, or focus it and press Enter, to pick it and change it below, or **Add stage** at the end of the rail. Its lines, as the legend under it says:
+The canvas draws each stage as a numbered circle in the order it runs, with its name and tags for its rules: **Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, **Council** when it names one, how many checks it runs, and **Worktree** on the first stage that can change files, where the worktree is made. A stage that's off has a dashed ring. Click a stage, or focus it and press Enter, to pick it and change it below, or **Add stage** at the end of the rail. Its lines, as the legend under it says:
 
 - **Next stage**, a solid arrow from each stage to the one after it.
 - **Can be left out**, a dashed arc over a stage the first stage can skip, from the stage before it to the one after.
@@ -159,6 +171,7 @@ For the picked stage:
 - **The first stage can leave it out** lets the first stage skip it for work that doesn't need it, like Reproduce for a fix with nothing to reproduce. A stage left out shows as not needed.
 - **Needs a pull request to finish** means the stage can't be reported done until a pull request is linked, as Publish does.
 - **Jira tickets can move here** lets the agent move its ticket in that stage, Publish and Babysit by default.
+- **Council** picks a [council](/docs/using/councils/#a-council-on-a-workflow-stage) for the stage, or **None**. As the form says, "Visor proposes this council when work reaches the stage. In Auto it starts by itself." The list holds your global councils and every project's, each marked **reviews** or **makes changes**, or **can't run** when its file has a mistake. A council that's gone shows as **missing**. Work in a project that has no council of that name does the stage itself. The split lane's Split and Run stages can't name one.
 - **Can go back to** picks the earlier stages that can change files that the agent may return to from this one, like when a review finds real rework. A next stacked part starts again at the earliest of them.
 - **Move earlier**, **Move later**, **Duplicate** and **Remove** change the stages. Remove is only here, never a key on the canvas.
 
@@ -207,7 +220,7 @@ Work in flight and its agent call a stage by its `id`. An id is lowercase letter
 
 ### The split lane
 
-With [Orchestrator](#orchestrator) on, every workflow gains a split lane, the stages work goes through when it [splits into runs](/docs/using/orchestration/). In a workflow that changes files, Visor adds Split, Run and Combine before the first stage that can go back to an earlier one. In Default that's Validate. In a workflow that changes no files, like Research only, the lane is Split, Run and Report, at the end.
+With [Orchestrator](#orchestrator) on, every workflow gains a split lane, the stages a ticket or Board task goes through when it [splits into runs](/docs/using/orchestration/). In a workflow that changes files, Visor adds Split, Run and Combine before the first stage that can go back to an earlier one. In Default that's Validate. In a workflow that changes no files, like Research only, the lane is Split, Run and Report, at the end.
 
 The canvas forks after the first stage. One way, labelled **Do it here**, holds the stages work does itself when it doesn't split, like Branch, Reproduce and Implement in Default. The other, labelled **Split it**, holds the lane. Both ways join at the stage after the lane. The list shows the same stages under **Stages**, **Do it here**, **Split it** and **Then**.
 
@@ -221,11 +234,13 @@ A lane stage's form has **What this stage does**:
 
 A lane needs one stage that waits for Start and, after it, one that starts runs. The stage that starts runs has **A run hands back after**. Each run does the stages from the fork through the one it names, for its own part, then hands its branch back. **The last stage it stands in for** is the last stage of **Do it here**. The other choices are the stages outside the lane. A run has to hand back before any stage that opens a pull request or moves a ticket. In Default, runs hand back after Validate.
 
+A run a chat starts doesn't go through the lane, but it stops by default where this setting says, even with Orchestrator off. See [runs from a chat](/docs/using/orchestration/#runs-from-a-chat).
+
 Turning Orchestrator on doesn't count as an edit. Visor shows its own lane in each workflow, and when you save a workflow with Orchestrator on, that lane becomes the workflow's own. Turning Orchestrator off hides every lane and the ways back to it, and new work stops using them. Visor keeps them in the workflow. Saving with Orchestrator off puts each hidden lane back where it was, and it shows again when you turn Orchestrator on.
 
 ## Orchestrator
 
-The **Orchestrator** switch in Settings, Advanced lets a conversation split its work into runs. It's off by default and saves the moment you flip it. See [splitting work](/docs/using/orchestration/).
+The **Orchestrator** switch in Settings, Advanced lets tickets and Board tasks split their work into runs through the [split lane](#the-split-lane). It's off by default and saves the moment you flip it. A chat starts runs with the switch on or off. See [splitting work](/docs/using/orchestration/).
 
 ## Models
 

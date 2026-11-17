@@ -3,6 +3,7 @@
 // in Settings; Visor's own safety rules stay in workflow-policy.ts and the guard.
 import * as z from 'zod/mini';
 
+import { COUNCIL_NAME } from './council-name';
 import { JiraStatusNameSchema } from './jira-panel';
 
 /** Shown with the validate stage and with each prepared workspace's managed commands. */
@@ -95,6 +96,11 @@ export const WorkflowStageSchema = z.strictObject({
   lane: z.optional(z.literal('split')),
   /** For a stage that starts runs: the stage a run hands its work back after. */
   handsBackAfter: z.optional(StageIdSchema),
+  /**
+   * The council Visor proposes when work reaches the stage, by name. Councils are files that can
+   * change, so a name with no council is found out when the stage begins.
+   */
+  council: z.optional(z.string().check(z.regex(COUNCIL_NAME, 'Name a council by its file name.'))),
 });
 
 export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
@@ -230,12 +236,22 @@ const laneProblem = (
     : undefined;
 };
 
+// The split lane's own stages wait for the owner or start runs, so there's no work for a council.
+const councilProblem = (stage: WorkflowStage): Omit<StageIssue, 'index'> | undefined =>
+  stage.council !== undefined && stage.kind
+    ? {
+        field: 'council',
+        message: 'A stage that waits for Start or starts runs can’t run a council.',
+      }
+    : undefined;
+
 const stageIssues = (stages: readonly WorkflowStage[]): StageIssue[] => {
   const issues = stages.flatMap((stage, index) => {
     const problem =
       stageProblem(stage, index, stages) ??
       kindProblem(stage, index, stages) ??
-      laneProblem(stage, index, stages);
+      laneProblem(stage, index, stages) ??
+      councilProblem(stage);
 
     return problem ? [{ index, ...problem }] : [];
   });

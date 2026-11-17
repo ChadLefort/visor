@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Council, CouncilLineup } from '@visor/shared/council';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
@@ -61,6 +62,11 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
   seen.push(asked);
 
+  // A later instruction, like an approval's, as well.
+  const latest = transcript.messages.findLast((message) => message.role === 'user');
+
+  if (latest && latest !== first) seen.push(textOf(latest));
+
   const last = transcript.messages.at(-1);
 
   if (asked.includes('[Final apply instructions]'))
@@ -92,6 +98,22 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   }
 
   if (asked === 'Talk long') return fauxAssistantMessage(SLOW.repeat(400));
+
+  // A ticket that reports its first stage at once, and keeps what the report answered.
+  if (asked.includes('Report research now')) {
+    const answered = transcript.messages.find((message) => message.role === 'toolResult');
+
+    if (answered) {
+      seen.push(textOf(answered));
+
+      return fauxAssistantMessage('Noted.');
+    }
+
+    return fauxAssistantMessage(
+      fauxToolCall('stage_report', { stage: 'research', outcome: 'completed', summary: 'Done.' }),
+      { stopReason: 'toolUse' },
+    );
+  }
 
   return fauxAssistantMessage('Noted.');
 };
@@ -130,7 +152,7 @@ const openCouncilApp = async (tokensPerSecond?: number, jiraProject = false) => 
 
   await settleChat(app, chat.key);
 
-  return { app, key: chat.key, seen };
+  return { app, key: chat.key, seen, root };
 };
 
 const routesOf = (app: Application, key: string) => {
@@ -191,7 +213,7 @@ const runOf = async (app: Application, key: string, phase: string) =>
   });
 
 test("the owner's co-review lists, waits on the card, and refuses a stale or unready Start", async () => {
-  const { app, key } = await openCouncilApp();
+  const { app, key, seen } = await openCouncilApp();
   const send = routesOf(app, key);
 
   expect((await app.council.list(key)).map(({ name, problem }) => [name, problem])).toEqual([
@@ -269,6 +291,9 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
   const dismissed = (await (await send('council/dismiss', { id: proposal.id })).json()) as Council;
 
   expect(dismissed).toEqual({ runs: [] });
+  // A card from a mention goes quietly: no stage waited on it.
+  await settleChat(app, key);
+  expect(seen.some((text) => text.includes('The owner dismissed'))).toBe(false);
 });
 
 test('a council runs its workers, then its reviewer on their answers, and reports once', async () => {
@@ -756,4 +781,190 @@ test("in Auto, a lineup with an Apply agent carries out the reviewers' plan with
   expect(run.decision).toEqual({ choice: 'plan', state: 'done' });
   expect(await readFile(join(repo, 'applied.txt'), 'utf8')).toBe('written\n');
   expect(await exists(worktree(run.id, 1))).toBe(false);
+});
+
+// A review council on the fixture's model, so nothing on its card keeps it from starting.
+const STAGE_COUNCIL = `---
+bestOfN:
+  workers:
+    - model: fixture/fixture
+  reviewers:
+    - model: fixture/fixture
+---
+Review request: $@
+`;
+
+// Names a council on a stage of the default workflow, which new work follows in this mode.
+const nameCouncil = async (
+  app: Application,
+  stage: string,
+  council: string,
+  mode: 'manual' | 'auto' = 'manual',
+) => {
+  const { revision, settings } = await app.settings.snapshot();
+
+  const stages = DEFAULT_WORKFLOW.stages.map((each) =>
+    each.id === stage ? { ...each, council } : each,
+  );
+
+  await app.settings.update({
+    revision,
+    settings: { ...settings, workflowDefaultMode: mode, workflow: { ...DEFAULT_WORKFLOW, stages } },
+  });
+};
+
+const openStageCouncil = async () => {
+  const opened = await openCouncilApp(undefined, true);
+
+  await writeFile(join(opened.root, 'councils', 'stage-review.md'), STAGE_COUNCIL);
+  await writeFile(
+    join(opened.root, 'councils', 'stage-change.md'),
+    STAGE_COUNCIL.replace('bestOfN:\n', 'bestOfN:\n  worktree: true\n'),
+  );
+
+  return opened;
+};
+
+const startTicket = async (app: Application, key: string) => {
+  await app.jira.createTicket({ key, summary: 'Change it', description: '' });
+  await settleChat(app, key);
+};
+
+// Puts the work at a stage that waits for the owner's approval to begin.
+const moveTo = async (app: Application, key: string, stage: string) => {
+  const id = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, id);
+
+    if (item) Object.assign(item, { stage, status: 'approval' });
+  }, context);
+};
+
+const RUNS_LINE =
+  "This stage runs the stage-review council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council.";
+
+test('a stage that names a council puts its card up as work reaches it, and in Manual waits', async () => {
+  const { app, seen } = await openStageCouncil();
+
+  await nameCouncil(app, 'research', 'stage-review');
+  await startTicket(app, 'PROJ-1');
+
+  const { council } = await app.conversations.snapshot('PROJ-1');
+
+  expect(council?.proposal).toMatchObject({
+    council: 'stage-review',
+    request: 'The Research stage of PROJ-1: Change it.',
+    problems: [],
+  });
+  expect(council?.runs).toEqual([]);
+  expect(seen.some((text) => text.includes(RUNS_LINE))).toBe(true);
+
+  // Settings lists every project's councils for a stage to name.
+  const listed = await mountRoutes('/api', createCouncilListRoutes(app)).request(
+    '/api/councils?all=true',
+  );
+
+  expect(
+    ((await listed.json()) as { councils: { name: string }[] }).councils.map(({ name }) => name),
+  ).toEqual(['co-review', 'stage-change', 'stage-review']);
+
+  // The stage waits with its card until the owner starts or dismisses it.
+  const id = await app.conversations.conversationId('PROJ-1');
+
+  expect(await app.harness.commit((tx) => councilWait(tx, id), context)).toBe(
+    "The stage-review council's card waits for the owner to start or dismiss it. End your turn; its report arrives as a message.",
+  );
+
+  await app.council.dismiss('PROJ-1', council?.proposal?.id ?? '');
+
+  expect(await app.harness.commit((tx) => councilWait(tx, id), context)).toBeUndefined();
+
+  // The agent hears it, so the stage goes on without waiting for the owner to write.
+  await settleChat(app, 'PROJ-1');
+  expect(seen).toContainEqual(
+    expect.stringContaining(
+      'The owner dismissed the stage-review council for this stage. Do the stage yourself.',
+    ),
+  );
+});
+
+test("in Auto, a stage's council starts by itself as the stage begins", async () => {
+  const { app } = await openStageCouncil();
+
+  await nameCouncil(app, 'research', 'stage-review', 'auto');
+  await startTicket(app, 'PROJ-1');
+
+  const run = await runOf(app, 'PROJ-1', 'done');
+
+  expect(run).toMatchObject({
+    council: 'stage-review',
+    request: 'The Research stage of PROJ-1: Change it.',
+  });
+  expect(run.id).toMatch(/^stage-[0-9a-f]{32}$/);
+  expect((await app.conversations.snapshot('PROJ-1')).council?.proposal).toBeUndefined();
+});
+
+test("a stage whose council can't run says so and puts no card up", async () => {
+  const { app, seen } = await openStageCouncil();
+
+  await nameCouncil(app, 'research', 'nobody');
+  await startTicket(app, 'PROJ-1');
+
+  expect((await app.conversations.snapshot('PROJ-1')).council?.proposal).toBeUndefined();
+  expect(seen).toContainEqual(
+    expect.stringContaining(
+      "The nobody council named for this stage can't run: it isn’t one of the owner’s councils. Do the stage yourself.",
+    ),
+  );
+
+  // Whether a council makes changes is known only from its file, so a read-only stage finds out.
+  await nameCouncil(app, 'research', 'stage-change');
+  await startTicket(app, 'PROJ-2');
+
+  expect((await app.conversations.snapshot('PROJ-2')).council?.proposal).toBeUndefined();
+  expect(seen).toContainEqual(
+    expect.stringContaining(
+      "The stage-change council named for this stage can't run: it makes changes, and this stage is read-only. Do the stage yourself.",
+    ),
+  );
+
+  // On a stage that can change files, it still needs a worktree to copy.
+  await nameCouncil(app, 'implement', 'stage-change');
+  await moveTo(app, 'PROJ-2', 'implement');
+  await app.conversations.approve('PROJ-2');
+  await settleChat(app, 'PROJ-2');
+
+  expect((await app.conversations.snapshot('PROJ-2')).council?.proposal).toBeUndefined();
+  expect(seen).toContainEqual(
+    expect.stringContaining('it makes changes, and there is no worktree yet to copy.'),
+  );
+});
+
+test('in Auto, reporting a stage starts the council the next one names', async () => {
+  const { app, seen } = await openStageCouncil();
+
+  await nameCouncil(app, 'branch', 'stage-review', 'auto');
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Report research now', description: '' });
+
+  const run = await runOf(app, 'PROJ-1', 'done');
+
+  expect(run.request).toBe('The Branch stage of PROJ-1: Report research now.');
+  expect(seen).toContainEqual(expect.stringContaining(RUNS_LINE));
+});
+
+test("approving the stage a council is named on puts its card up, in Manual for the owner's Start", async () => {
+  const { app } = await openStageCouncil();
+
+  await startTicket(app, 'PROJ-1');
+  await nameCouncil(app, 'review', 'stage-review');
+
+  await moveTo(app, 'PROJ-1', 'review');
+  await app.conversations.approve('PROJ-1');
+  await settleChat(app, 'PROJ-1');
+
+  const { council } = await app.conversations.snapshot('PROJ-1');
+
+  expect(council?.proposal?.request).toBe('The Review stage of PROJ-1: Change it.');
+  expect(council?.runs).toEqual([]);
 });

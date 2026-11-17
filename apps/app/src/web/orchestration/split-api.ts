@@ -1,6 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { type Split, type SplitLine, SplitSchema } from '@visor/shared/orchestration';
+import {
+  type CombineRuns,
+  type Split,
+  type SplitLine,
+  SplitSchema,
+} from '@visor/shared/orchestration';
 import { ApiError, call, post, ticketPath } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
@@ -71,5 +76,25 @@ export const useStopRun = (key: string) =>
     retry: false,
     mutationFn: (run: string) =>
       call(conversation.runs[':run'].stop.$post({ param: { key, run } })),
+    onSuccess: useShowSplit(key),
+  });
+
+/** Takes a chat's run that handed back further, until it hands back again after `stage`. */
+export const useCarryOnRun = (key: string) =>
+  useMutation({
+    retry: false,
+    mutationFn: ({ run, stage }: { run: string; stage: string }) =>
+      post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/carry-on`, StartedSchema, {
+        stage,
+      }),
+    onSuccess: useShowSplit(key),
+  });
+
+/** Starts one more run of a chat that stacks the picked runs' branches, stopping after `stopsAfter`. */
+export const useCombineRuns = (key: string) =>
+  useMutation({
+    retry: false,
+    mutationFn: (input: CombineRuns) =>
+      post(`${ticketPath(key)}/split/combine`, StartedSchema, input),
     onSuccess: useShowSplit(key),
   });

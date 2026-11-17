@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
 import {
   type CouncilLineup,
   CouncilLineupSchema,
@@ -17,8 +17,9 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 import { projectFolders } from '@/server/chats/projects';
 import { requireProject } from '@/server/repositories/repositories';
 import { startBackgroundTask } from '@/server/runtime/harness';
-import type { StoredItem } from '@/server/workflow/documents';
+import { type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
+import { workflowContext } from '@/server/workflow/transitions';
 
 import { publicDefinition } from './catalog';
 import {
@@ -43,6 +44,9 @@ import { removeRunWorktrees } from './worktrees';
 
 /** What a named council came to: proposed, or why not. */
 export type ProposeOutcome = 'proposed' | 'missing' | 'busy' | 'empty';
+
+/** A card a stage puts up as it begins: its id, the same each time that stage begins, and the stage. */
+export type StageProposal = { id: string; stage: string };
 
 /**
  * What a coordinator task starts with: the run it carries out, and with `decide`, only landing
@@ -86,6 +90,32 @@ export const listProjectCouncils = async (
   );
 };
 
+/**
+ * Every council some project can run, for a workflow stage, which isn't tied to one: the owner's
+ * global councils, then each project's own, a name listed once.
+ */
+export const listAllCouncils = async (dependencies: CouncilDependencies) => {
+  const folders = await projectFolders(
+    dependencies.harness(),
+    dependencies.root(),
+    dependencies.context,
+  );
+
+  const lists = await Promise.all(
+    [{}, ...folders.map((workspace) => ({ workspace }))].map((scope) =>
+      projectSources(dependencies, scope),
+    ),
+  );
+
+  const councils = lists.flatMap((list) => list.councils);
+
+  return councils
+    .filter(
+      (council, index) => councils.findIndex((other) => other.name === council.name) === index,
+    )
+    .map(publicDefinition);
+};
+
 /** The councils the conversation can start, as the `@` menu lists them. */
 export const listCouncils = async (dependencies: CouncilDependencies, key: string) => {
   const conversation = await conversationOf(dependencies, key);
@@ -103,6 +133,7 @@ export const proposeCouncil = async (
   name: string,
   request: string,
   read?: ConversationSources,
+  stage?: StageProposal,
 ): Promise<ProposeOutcome> => {
   const sources = read ?? (await conversationSources(dependencies, id));
 
@@ -117,7 +148,8 @@ export const proposeCouncil = async (
   const problems = await lineupProblems(await dependencies.models(), entry.lineup, sources);
 
   const proposal: StoredProposal = {
-    id: randomUUID(),
+    id: stage?.id ?? randomUUID(),
+    ...(stage ? { stage: stage.stage } : {}),
     council: entry.name,
     request: request.trim(),
     lineup: entry.lineup,
@@ -132,6 +164,10 @@ export const proposeCouncil = async (
 
   return conversation.commit(async (tx) => {
     const doc = await tx.doc(CouncilDoc, id);
+
+    // A stage that begins again on a replay finds its card, or the run it started, already there.
+    if (doc.proposal?.id === proposal.id || doc.runs.some((run) => run.id === proposal.id))
+      return 'proposed';
 
     if (await workingCouncil(tx, id)) return 'busy';
 
@@ -164,7 +200,28 @@ export const editCouncil = async (
   return readCouncil(dependencies, conversation.id);
 };
 
-/** Drops the card the owner dismissed; one dismissed already is gone. */
+// A stage's card held the stage, so the agent hears it's gone and does the stage itself.
+const tellDismissed = async (
+  dependencies: CouncilDependencies,
+  conversation: Conversation,
+  { id, council, stage }: Pick<StoredProposal, 'id' | 'council'> & { stage: string },
+) => {
+  await conversation.submit(
+    {
+      type: 'input',
+      content: `The owner dismissed the ${council} council for this stage. Do the stage yourself.`,
+      requestId: `council-dismissed:${id}`,
+      whenBusy: 'followUp',
+      entry: { kind: WORKFLOW_ENTRY, data: workflowContext(stage) },
+    },
+    dependencies.context,
+  );
+};
+
+/**
+ * Drops the card the owner dismissed; one dismissed already is gone. A card a stage put up tells
+ * the agent, which a mention's doesn't need.
+ */
 export const dismissCouncil = async (
   dependencies: CouncilDependencies,
   key: string,
@@ -172,13 +229,21 @@ export const dismissCouncil = async (
 ) => {
   const conversation = await conversationOf(dependencies, key);
 
-  await conversation.commit(async (tx) => {
+  const dismissed = await conversation.commit(async (tx) => {
     const doc = await tx.doc(CouncilDoc, conversation.id);
 
     if (doc.proposal && doc.proposal.id !== id) throw stale();
 
+    const { proposal } = doc;
+
     delete doc.proposal;
+
+    return proposal?.stage
+      ? { id: proposal.id, council: proposal.council, stage: proposal.stage }
+      : undefined;
   }, dependencies.context);
+
+  if (dismissed) await tellDismissed(dependencies, conversation, dismissed);
 
   return readCouncil(dependencies, conversation.id);
 };

@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
+import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
@@ -21,7 +21,9 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { ItemDoc, requireItem } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
+import { carryOnRun } from './carry-on';
 import type { CloneRepository } from './clone';
+import { combineRuns } from './combine';
 import { SplitDoc, type StoredRun } from './documents';
 import { finishMove, type MoveDependencies, moveRun } from './move';
 import { createPeerRuns } from './peer-runs';
@@ -221,6 +223,12 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
         return readSplit(dependencies, key);
       },
+      carryOnRun: async (key: string, run: string, stage: string) => {
+        await carryOnRun(dependencies, key, run, stage);
+
+        return readSplit(dependencies, key);
+      },
+      combineRuns: (key: string, input: CombineRuns) => combineRuns(dependencies, key, input),
       moveRun: async (key: string, run: string, instance: string) => {
         await moveRun(moving, key, run, instance);
 

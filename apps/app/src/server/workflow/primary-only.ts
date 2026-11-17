@@ -23,6 +23,8 @@ export const PRIMARY_ONLY = {
     'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
   move_run:
     'Only the primary moves its runs. End your turn and say in your answer where the owner wants it to go.',
+  carry_on_run:
+    'Only the primary carries its runs on. End your turn and say in your answer which run should go on, and to which stage.',
   stop_run:
     'Only the primary stops its runs. End your turn and say in your answer which run to stop.',
   choose_workflow:

@@ -566,6 +566,7 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
+    stageCouncil: services.council.stageCouncil,
     releaseRemote: (origin, runs, remove) =>
       releaseRemote(peersOf(late.link), origin, runs, remove),
   });

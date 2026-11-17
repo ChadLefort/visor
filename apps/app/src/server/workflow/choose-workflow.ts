@@ -18,7 +18,7 @@ import { textOutput } from '@/server/tools/text-output';
 import { requireItem, type StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
-import { switchedWorkflowPrompt } from './transitions';
+import { type StageCouncil, switchedWorkflowPrompt, withCouncilLine } from './transitions';
 
 /** Whether the work's first stage has reported and planned it, past which its workflow is fixed. */
 export const workflowFixed = (item: StoredItem, workflowOf: WorkflowOf) =>
@@ -53,7 +53,7 @@ const named = (choices: readonly WorkflowChoice[]) =>
  * Staged work starts on its Jira key's or its project's workflow, and moves to another when the
  * owner says so in words, until its first stage has reported and planned the work.
  */
-export const createChooseWorkflowTool = (readSettings: ReadSettings) =>
+export const createChooseWorkflowTool = (readSettings: ReadSettings, stageCouncil: StageCouncil) =>
   defineTool({
     ...toolRegistration('choose_workflow'),
     description:
@@ -96,6 +96,8 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings) =>
         return moveToWorkflow(item, settings, choice, workflowOf);
       }, context);
 
-      return textOutput(reply);
+      const first = firstStage(workflowOf(choice.id));
+
+      return textOutput(withCouncilLine(reply, await stageCouncil(api.conversationId, first)));
     },
   });

@@ -7,7 +7,7 @@ import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
 import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions } from '@/server/workflow/transitions';
+import { stageInstructions, withCouncilLine } from '@/server/workflow/transitions';
 
 import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
@@ -42,7 +42,18 @@ const orchestrator = async (dependencies: SplitDependencies, key: string) => {
   return { conversation, runs: split?.runs ?? [] };
 };
 
-const changeRun = (
+/** One of the conversation's runs by its key or title, and the conversation that keeps it. */
+export const requireRun = async (dependencies: SplitDependencies, key: string, name: string) => {
+  const { conversation, runs } = await orchestrator(dependencies, key);
+  const run = findRun(runs, name);
+
+  if (!run) throw notARun(name, runs);
+
+  return { conversation, run };
+};
+
+/** Changes one run's record, and the runs the conversation notes, in one commit. */
+export const changeRun = (
   dependencies: SplitDependencies,
   conversation: Conversation,
   key: string,
@@ -60,15 +71,17 @@ const changeRun = (
   }, dependencies.context);
 
 // A staged run that handed back goes back to its first stage that changes files, to fix its part
-// and hand back again; it's told that stage's instructions with the message.
+// and hand back again; it's told that stage's instructions with the message, and what the council
+// that stage names adds.
 export const reopen = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'readSettings' | 'context'>,
   key: string,
 ) => {
-  const conversation = await dependencies.engine().conversationFor(key);
+  const engine = dependencies.engine();
+  const conversation = await engine.conversationFor(key);
   const workflowOf = workflowLookup(await dependencies.readSettings());
 
-  return conversation.commit(async (tx) => {
+  const reopened = await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
     if (!hasStages(item) || item.status !== 'completed') return undefined;
@@ -93,8 +106,19 @@ export const reopen = async (
     item.updatedAt = now;
     delete item.blocker;
 
-    return stageInstructions(target, workflow);
+    return {
+      instructions: stageInstructions(target, workflow),
+      stage: findStage(workflow, target),
+    };
   }, dependencies.context);
+
+  return (
+    reopened &&
+    withCouncilLine(
+      reopened.instructions,
+      await engine.stageCouncil(conversation.id, reopened.stage),
+    )
+  );
 };
 
 // Its watcher may be resting until its next look; a new one watches from the message on.
@@ -169,10 +193,7 @@ export const messageRun = async (
   name: string,
   message: string,
 ) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
-  const run = findRun(runs, name);
-
-  if (!run) throw notARun(name, runs);
+  const { conversation, run } = await requireRun(dependencies, key, name);
 
   if (run.state === 'failed')
     throw new WorkflowControlError('stale', `"${run.title}" never started.`);
@@ -309,10 +330,7 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
  * even when the instance it runs on didn't answer, so the stage that started it isn't held.
  */
 export const stopRun = async (dependencies: SplitDependencies, key: string, name: string) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
-  const run = findRun(runs, name);
-
-  if (!run) throw notARun(name, runs);
+  const { conversation, run } = await requireRun(dependencies, key, name);
 
   const unanswered = await stopWhereItRuns(dependencies, key, run);
 

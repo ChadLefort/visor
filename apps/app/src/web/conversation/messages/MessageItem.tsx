@@ -219,7 +219,7 @@ const AgentMessage = ({ message, ticketKey }: { message: Message; ticketKey?: st
     return <CouncilReport ticketKey={ticketKey} message={message} council={message.council} />;
 
   return message.run ? (
-    <RunReport message={message} run={message.run} />
+    <RunReport message={message} run={message.run} ticketKey={ticketKey} />
   ) : (
     <AgentReport message={message} />
   );

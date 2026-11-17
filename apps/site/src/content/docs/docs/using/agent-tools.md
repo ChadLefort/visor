@@ -99,17 +99,30 @@ Agents load these tools through `tool_search`.
 
 [`@workflow:`](/docs/using/conversations/#workflows) does the same from your message without the tool.
 
-With Orchestrator on, `stage_report` takes `split` at a ticket's or Board task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
+`propose_council` puts one of your [councils](/docs/using/councils/) on the card above the composer, with `council`, its name, and `request`, what it works on in your words. Visor tells the agent to use it only when you ask for a council by name in words, since an `@council:` mention puts the card up already. Nothing starts until you press Start, so the call ends the agent's turn. It refuses:
+
+- A conversation with no council it can run: "The owner has no councils this conversation can run. Say so."
+- A name that isn't one of them: "co-review isn't one of the owner's councils that can run."
+- While another council of the conversation works or waits for your pick: "Another council of this conversation is still working. End your turn and wait for its report."
+- An empty request: "Say what the council should work on in `request`."
+
+The last three add the names of the councils it can run.
+
+`propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. In a chat, a line can also name `stopsAfter`, the stage id its run hands back after, which defaults to where its workflow's runs hand back. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start.
+
+A chat proposes runs whenever you ask, with Orchestrator on or off, and stays a chat. Staged work needs Orchestrator on. There `stage_report` takes `split` at a ticket's or Board task's first stage, and the agent proposes at the Split stage, and again during Run to add runs. `propose_split` refuses:
 
 - A run or a chat Visor started: "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart."
 - A sandboxed conversation: "A sandboxed conversation can't split its work: each run needs a worktree of its own."
 - A memory review: "A memory review only reads, so it can't split its work."
+- Staged work while Orchestrator is off: "Only a chat starts runs while Orchestrator is off. Say in your answer how the work could come apart."
 - Staged work outside its split stages: "Staged work splits at its first stage, by reporting it with `split: true` when its instructions offer that."
-- A chat whose workflow can't split it: "This chat's workflow has no split stages it can take."
+- A chat's line that stops after a stage its workflow doesn't run, naming the stages it has.
 
-`message_run`, `stop_run` and `move_run` act on the runs this conversation started, found by key or title. They stay when Orchestrator is off, so a split under way can finish.
+`message_run`, `carry_on_run`, `stop_run` and `move_run` act on the runs this conversation started, found by key or title. They work with Orchestrator off too, so a split under way can finish.
 
 - `message_run` sends a run your answer, a steer or more work. The run sees nothing else of the orchestrator, so the message says everything it needs. A run that handed back goes back to work. It refuses a run that never started. It refuses a stopped run too, and says only the owner can bring it back, by writing to it in its own conversation.
+- `carry_on_run` takes one of a chat's runs that handed back further, when you ask, through a later `stage` of its workflow. It goes on in the same conversation and worktree. See [carry on](/docs/using/orchestration/#carry-on). It refuses a run on another instance, a run that's a plain chat, one that hasn't handed back, and a stage that isn't later than where it stopped.
 - `stop_run` stops a run when you say so. The run keeps what it did and counts as settled for the Run stage. For a run on an instance that doesn't answer, it adds that the run may still be running there.
 - `move_run` [moves a run](/docs/using/orchestration/#move-a-run) to another linked instance, or back to this one, when you ask. `note` adds to the new run's brief. Until you've written since the split started, it refuses with "Only the owner moves a run, and they haven't written since the split started. Ask them where it should go."
 
@@ -131,7 +144,7 @@ A leading definition mention or `@subagent` asks the conversation's agent to cal
 
 `delegate` takes an optional `model` too, which overrides a named agent's own `model` and `thinking` from its front matter. Without it, the front matter applies, then the caller's model. A model this instance can't use returns a tool error to the agent.
 
-A subagent works for the conversation that delegated to it, not for you. It doesn't get `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_workflow`, `propose_split`, `message_run`, `stop_run` or `move_run`, even when its definition lists them. If it calls one anyway, Visor tells it what to do instead, so what the tool was for goes in its answer. It works in its conversation's worktree, and Visor tells it where that is and which dev servers run there. So the conversation prepares the workspace before delegating work that needs it.
+A subagent works for the conversation that delegated to it, not for you. It doesn't get `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_workflow`, `propose_split`, `propose_council`, `message_run`, `carry_on_run`, `stop_run` or `move_run`, even when its definition lists them. If it calls one anyway, Visor tells it what to do instead, so what the tool was for goes in its answer. It works in its conversation's worktree, and Visor tells it where that is and which dev servers run there. So the conversation prepares the workspace before delegating work that needs it.
 
 When a subagent ends without writing an answer, the conversation reads what ended it: commands refused three times and the rule behind the last refusal, a stop, an error, or a run that couldn't go on. The last thing the subagent said comes with it. A background subagent's report says the same, and Agents shows it as blocked.
 

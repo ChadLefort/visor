@@ -1,5 +1,6 @@
 import { conversationToken, type Mention, type MentionConversation } from '@visor/shared/mentions';
 import { errorText } from '@visor/ui/api';
+import { Cpu } from 'lucide-react';
 import type { FC } from 'react';
 import { useInteractOutside } from 'react-aria';
 import { Pressable } from 'react-aria-components';
@@ -12,7 +13,9 @@ import type { MentionItem, useMentionMenu } from './useMentionMenu';
 
 type Menu = ReturnType<typeof useMentionMenu>;
 
-const mentionOf = (item: MentionItem): Mention => {
+const mentionOf = (item: MentionItem): Mention | undefined => {
+  if (item.kind === 'own-model') return undefined;
+
   if (item.kind === 'definition') return { kind: 'definition', definition: item.definition };
 
   if (item.kind === 'new-agent') return { kind: 'new-agent' };
@@ -50,6 +53,8 @@ const detail = (item: MentionItem) => {
 
   if (item.kind === 'council') return item.council.problem ?? item.council.description;
 
+  if (item.kind === 'own-model') return item.model;
+
   return item.insert.trim().slice(1);
 };
 
@@ -68,8 +73,12 @@ const conversationDetail = (conversation: MentionConversation) => {
     .join(' · ');
 };
 
-// A chat started on an instance is listed under it.
-const groupOf = (item: MentionItem) => (item.kind === 'conversation' ? 'instance' : item.kind);
+// A chat started on an instance is listed under it, and a subagent's own model above the others.
+const groupOf = (item: MentionItem) => {
+  if (item.kind === 'conversation') return 'instance';
+
+  return item.kind === 'own-model' ? 'model' : item.kind;
+};
 
 const GROUPS = [
   { kind: 'instance', label: 'Instances' },
@@ -91,6 +100,8 @@ const groupLabel = (
 ) => {
   if (kind === 'model' && menu.levelsOf) return `${menu.levelsOf.name} thinking`;
 
+  if (kind === 'model' && menu.modelsFor) return `Model for ${menu.modelsFor}`;
+
   return rows.some(({ item }) => item.kind === 'conversation')
     ? 'Instances and their chats'
     : label;
@@ -100,10 +111,13 @@ const status = (menu: Menu) => {
   if (menu.files && menu.limitReached)
     return 'Include up to 10 files. Remove a file to include another.';
 
-  if (menu.items.length)
-    return menu.levelsOf
-      ? '↑↓ to choose a thinking level · Enter or Tab to pick · Esc to keep it'
-      : '↑↓ to choose · Enter or Tab to pick · Esc to cancel';
+  if (menu.items.length && menu.levelsOf)
+    return '↑↓ to choose a thinking level · Enter or Tab to pick · Esc to keep it';
+
+  if (menu.items.length && menu.modelsFor)
+    return '↑↓ to choose a model · Enter or Tab to pick · Esc to keep its own';
+
+  if (menu.items.length) return '↑↓ to choose · Enter or Tab to pick · Esc to cancel';
 
   if (menu.loading) return 'Finding files…';
 
@@ -116,6 +130,20 @@ const status = (menu: Menu) => {
 const unavailable = (item: MentionItem, limitReached: boolean) =>
   (item.kind === 'file' && limitReached) ||
   (item.kind === 'council' && Boolean(item.council.problem));
+
+// What a row names: its mention, or a subagent's own model, which isn't one.
+const MenuIdentity: FC<{ item: MentionItem }> = ({ item }) => {
+  const mention = mentionOf(item);
+
+  return mention ? (
+    <InlineMention mention={mention} inMenu />
+  ) : (
+    <span className="inline-mention" data-mention="own-model">
+      <Cpu size={14} aria-hidden="true" />
+      <span className="inline-mention-name">Its own model</span>
+    </span>
+  );
+};
 
 type MentionMenuProps = { menu: Menu };
 
@@ -167,7 +195,7 @@ export const MentionMenu: FC<MentionMenuProps> = ({ menu }) => {
                         : undefined
                     }
                   >
-                    <InlineMention mention={mentionOf(item)} inMenu />
+                    <MenuIdentity item={item} />
                     {item.kind === 'definition' && (
                       <span className="mention-menu-scope">
                         {item.definition.source === 'global' ? 'Global' : 'Project'} ·{' '}

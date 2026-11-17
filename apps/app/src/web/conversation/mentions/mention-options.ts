@@ -4,13 +4,16 @@ import {
   type CouncilChoice,
   councilToken,
   definitionToken,
+  findMentions,
   instanceHandle,
   instanceToken,
+  type Mention,
   type MentionAgentDefinition,
   type MentionConversation,
   type MentionInstance,
   type MentionSources,
   modelToken,
+  parseModelToken,
   workflowToken,
 } from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
@@ -27,6 +30,8 @@ export type MentionOption =
   | { kind: 'agent'; agent: StageAgentProgress; insert: string }
   | { kind: 'workflow'; workflow: WorkflowChoice; insert: string }
   | { kind: 'council'; council: CouncilChoice; insert: string }
+  /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
+  | { kind: 'own-model'; model: string; insert: string }
   | {
       kind: 'model';
       model: ModelOption;
@@ -189,14 +194,49 @@ const prefixedOptions = (
   if (name === COUNCIL) return councilOptions(councils, squash(level));
 };
 
+type AgentMention = Extract<Mention, { kind: 'definition' | 'new-agent' }>;
+
+/** The new subagent mentioned just before `at`, with only spaces between, to pick its model. */
+export const agentBefore = (text: string, at: number, sources: MentionSources) => {
+  const last = findMentions(text.slice(0, at), sources).at(-1);
+  const mention = last && !text.slice(last.to, at).trim() ? last.mention : undefined;
+
+  return mention?.kind === 'definition' || mention?.kind === 'new-agent' ? mention : undefined;
+};
+
+// What a subagent runs on without a model beside it: its frontmatter's, or the conversation's.
+const ownModel = (agent: AgentMention, { models, hidden = [] }: MentionSources) => {
+  const path = agent.kind === 'definition' ? agent.definition.model : undefined;
+  const parsed = path && parseModelToken(path);
+
+  if (!path || !parsed) return "This conversation's model";
+
+  const model = [...models, ...hidden].find(
+    (item) => item.provider === parsed.provider && item.id === parsed.modelId,
+  );
+
+  return [model?.name ?? path, model && parsed.thinkingLevel].filter(Boolean).join(' · ');
+};
+
+// Right after a subagent: its own model, which leaves just the subagent, then each model.
+const agentModels = (agent: AgentMention, sources: MentionSources) => ({
+  options: [
+    { kind: 'own-model' as const, model: ownModel(agent, sources), insert: '' },
+    ...modelOptions(sources.models, ''),
+  ],
+  modelsFor: agent.kind === 'definition' ? agent.definition.name : 'New subagent',
+});
+
 /**
  * What the @ menu offers for a query. Once the query is a whole model, like after picking one, it
- * offers that model's thinking levels, which `levelsOf` names.
+ * offers that model's thinking levels, which `levelsOf` names. Right after a new subagent, an empty
+ * query offers the models it can run on, for the subagent `modelsFor` names.
  */
 export const mentionOptions = (
   query: string,
   sources: MentionSources,
-): { options: MentionOption[]; levelsOf?: ModelOption } => {
+  agent?: AgentMention,
+): { options: MentionOption[]; levelsOf?: ModelOption; modelsFor?: string } => {
   const {
     instances,
     models,
@@ -214,6 +254,8 @@ export const mentionOptions = (
   const picked = whole ?? models.find((model) => pathOf(model) === name);
 
   if (picked) return { options: levelRows(picked, whole ? undefined : level), levelsOf: picked };
+
+  if (agent && !query) return agentModels(agent, sources);
 
   const wanted = squash(name);
 

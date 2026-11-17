@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { messageFileContext } from './code/file-context';
 import { type HandOff, HandOffSchema } from './hand-offs';
 import {
+  type AgentModel,
   type MentionAgentDefinition,
   MentionAgentDefinitionsSchema,
   type MentionedAgent,
@@ -16,6 +17,7 @@ import {
   type AgentSettings,
   AgentSettingsSchema,
   type ModelChoice,
+  type ModelOption,
   type SendOutcome,
   SendOutcomeSchema,
   type WORKFLOW_OUTCOMES,
@@ -93,16 +95,23 @@ const councilLine = ({ name, outcome }: z.infer<typeof CouncilNoteSchema>) =>
   `- [council] ${COUNCIL_WORDS[outcome](name)}`;
 
 // The delegate call the note asks for: the model the message led the subagent with, or the one
-// model it names.
+// model it names that isn't another subagent's.
 const delegateLine = (
   { model, ...delegate }: NonNullable<SendNote['delegate']>,
   models: readonly MentionedModel[],
+  pairs: readonly AgentModel[],
 ) => {
-  const only = models.length === 1 && models[0] ? modelPath(models[0]) : undefined;
+  const free = models.map(modelPath).filter((path) => !pairs.some((pair) => pair.model === path));
+  const only = free.length === 1 ? free[0] : undefined;
   const chosen = model ?? only;
 
   return `- [delegate] The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`;
 };
+
+const pairLine = ({ agent, model }: AgentModel) =>
+  agent
+    ? `- [agent] @${agent} is named with @${model}: when you delegate to ${agent}, pass model "${model}".`
+    : `- [agent] A new subagent is named with @${model}: when you start that subagent, pass model "${model}".`;
 
 const agentLine = ({ id, name, role, status }: MentionedAgent) =>
   `- [agent] @agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`;
@@ -120,6 +129,8 @@ export const SendNoteSchema = z.object({
       model: z.optional(z.string()),
     }),
   ),
+  /** The subagents the message names beside a model, past its lead. */
+  pairs: z.optional(z.array(z.object({ agent: z.optional(z.string()), model: z.string() }))),
   /** The workflow the message named, and what that did. */
   workflow: z.optional(WorkflowNoteSchema),
   /** The council the message named, and what Visor did with it. */
@@ -167,6 +178,7 @@ export const withSendNote = (
     agents = [],
     definitions = [],
     delegate,
+    pairs = [],
     workflow,
     council,
     context,
@@ -184,7 +196,8 @@ export const withSendNote = (
       ({ name, description, source }) =>
         `- [definition] ${JSON.stringify(name)} is an available ${source} agent definition: ${JSON.stringify(description)}. A non-leading mention is a reference only.`,
     ),
-    ...(delegate ? [delegateLine(delegate, models)] : []),
+    ...pairs.map(pairLine),
+    ...(delegate ? [delegateLine(delegate, models, pairs)] : []),
   ];
 
   return [
@@ -197,13 +210,24 @@ export const withSendNote = (
     .join('\n\n');
 };
 
-const modelOptionOf = ({ provider, modelId, name, thinkingLevel }: MentionedModel) => ({
-  provider,
-  id: modelId,
-  name,
-  contextWindow: null,
-  thinkingLevels: thinkingLevel ? [thinkingLevel] : [],
-});
+// One option for each model, with every level the message names it at.
+const modelOptionsOf = (models: readonly MentionedModel[]) => {
+  const options = new Map<string, ModelOption>();
+
+  for (const { provider, modelId, name, thinkingLevel } of models) {
+    const levels = options.get(`${provider}/${modelId}`)?.thinkingLevels ?? [];
+
+    options.set(`${provider}/${modelId}`, {
+      provider,
+      id: modelId,
+      name,
+      contextWindow: null,
+      thinkingLevels: thinkingLevel ? [...levels, thinkingLevel] : levels,
+    });
+  }
+
+  return [...options.values()];
+};
 
 export const agentMentionNote = (
   text: string,
@@ -214,7 +238,7 @@ export const agentMentionNote = (
   // The models the page found, so a model leading a subagent's mention still leads it here.
   const intent = messageIntent(text, {
     ...sources,
-    models: (note.models ?? []).map(modelOptionOf),
+    models: modelOptionsOf(note.models ?? []),
     definitions,
   });
 
@@ -222,6 +246,7 @@ export const agentMentionNote = (
     ...note,
     ...(intent.definitions?.length ? { definitions: intent.definitions } : {}),
     ...(!note.handOffs?.length && intent.delegate ? { delegate: intent.delegate } : {}),
+    ...(!note.handOffs?.length && intent.pairs ? { pairs: intent.pairs } : {}),
   };
 };
 

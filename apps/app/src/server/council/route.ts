@@ -12,12 +12,23 @@ const run = paramOf(z.object({ key: z.string(), run: z.string().min(1).max(200) 
 
 const DismissSchema = z.strictObject({ id: z.string().min(1).max(200) });
 
-/** The councils a chat not started yet can run: global ones, and the chosen project's. */
+/**
+ * The councils a chat not started yet can run: global ones, and the chosen project's. With `all`,
+ * every project's, which a workflow stage picks from.
+ */
 export const createCouncilListRoutes = (app: Pick<Application, 'council'>) =>
   new Hono<ApiEnv>().get(
     '/councils',
-    queryOf(z.object({ project: z.string().max(4096).optional() })),
-    async (c) => c.json({ councils: await app.council.listFor(c.req.valid('query').project) }),
+    queryOf(
+      z.object({ project: z.string().max(4096).optional(), all: z.literal('true').optional() }),
+    ),
+    async (c) => {
+      const { project, all } = c.req.valid('query');
+
+      return c.json({
+        councils: all ? await app.council.listAll() : await app.council.listFor(project),
+      });
+    },
   );
 
 /**

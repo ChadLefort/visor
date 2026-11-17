@@ -25,6 +25,7 @@ import {
   savingProblem,
   setHandsBackAfter,
   setReturn,
+  setStageCouncil,
   setStageKind,
   setStageRule,
   type StageDraft,
@@ -116,7 +117,10 @@ it('exports the form as a file Import reads back', () => {
 
   if (!first) throw new Error('No first stage.');
 
-  edited.stages = [{ ...first, commands: 'bun run check\n\n  bun test ' }, ...rest];
+  edited.stages = [
+    { ...first, commands: 'bun run check\n\n  bun test ', council: 'co-review' },
+    ...rest,
+  ];
 
   const read = readWorkflowFile(workflowFile(edited));
 
@@ -127,6 +131,7 @@ it('exports the form as a file Import reads back', () => {
     'bun run check',
     'bun test',
   ]);
+  expect('workflow' in read && read.workflow.stages[0]?.council).toBe('co-review');
   expect(readWorkflowFile(workflowFile(draft()))).toEqual({ workflow: DEFAULT_WORKFLOW });
 });
 
@@ -257,6 +262,11 @@ it('tags each stage with its rules, and the first that can change files with the
   expect(tags(changed, 2)).toEqual(['Off', 'Can skip']);
   expect(tags(changed, 3)).toEqual(['Worktree']);
   expect(tags(changed, 4)).toEqual(['2 checks']);
+
+  const council = setStageCouncil(changed, 'validate', 'co-review');
+
+  expect(tags(council, 4)).toEqual(['Council', '2 checks']);
+  expect(setStageCouncil(council, 'validate', undefined)[4]).not.toHaveProperty('council');
 });
 
 // The draft with a workflow of the owner's own beside the default, named Hotfix.

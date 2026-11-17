@@ -5,6 +5,7 @@ import { runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasStages,
+  isChat,
   type LinkedWaiting,
   type Message,
   type RunState,
@@ -147,8 +148,17 @@ const STATE_WORDS: Record<RunState, string> = {
   moved: 'moved to another instance',
 };
 
+const STAGE_SETTLED =
+  'No run is still working. Look over what they handed back, send a run more work with `message_run` if its part falls short, and report this stage once every part is in.';
+
+const CHAT_SETTLED =
+  'No run is still working. Look over what they handed back and tell the owner where each part stands: send a run more work with `message_run` if its part falls short, or take one further with `carry_on_run` when the owner asks.';
+
+/** What a report wakes the agent for, and whether it reports to a chat, which has no stage. */
+type Wake = { waits: boolean; last: boolean; chat?: boolean };
+
 // The first paragraph is for the model; the transcript shows the rest under the run's title.
-const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; last: boolean }) => {
+const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
   const words =
     look.state === 'waiting' && look.waiting
       ? runWaitingWords(look.waiting)
@@ -159,9 +169,7 @@ const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
     wake.waits
       ? 'Bring what it needs to the owner here, then pass their answer back with `message_run`.'
       : undefined,
-    wake.last && !wake.waits
-      ? 'No run is still working. Look over what they handed back, send a run more work with `message_run` if its part falls short, and report this stage once every part is in.'
-      : undefined,
+    wake.last && !wake.waits ? (wake.chat ? CHAT_SETTLED : STAGE_SETTLED) : undefined,
   ]
     .filter(Boolean)
     .join(' ');
@@ -179,10 +187,11 @@ const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
   return `${lead}\n\n${clip(body || `It ${words}.`, MAX_MESSAGE_LENGTH)}`;
 };
 
-// A run is watched while it can still say something its orchestrator is waiting to hear.
+// A run is watched while it can still say something its orchestrator is waiting to hear: staged
+// work on its split lane, or a chat, which stays a chat while its runs go.
 const watching = (item: StoredItem, run: StoredRun) =>
   item.status !== 'completed' &&
-  Boolean(item.lane) &&
+  (Boolean(item.lane) || isChat(item)) &&
   run.state !== 'stopped' &&
   run.state !== 'failed' &&
   run.state !== 'moved';
@@ -218,6 +227,10 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
+  // A chat's run stops where its line says, until it carries on.
+  if (look.state === 'handed-back' && run.stopsAfter) run.stoppedAt = run.stopsAfter;
+  else delete run.stoppedAt;
+
   noteRuns(item, split.runs);
 
   // The run that settles last, however it got there, wakes the agent to look over what came back.
@@ -228,11 +241,11 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   return {
     run: fresh ? runCopy(run) : undefined,
-    wake: { waits: look.state === 'waiting', last },
+    wake: { waits: look.state === 'waiting', last, ...(isChat(item) ? { chat: true } : {}) },
   };
 };
 
-const reportMessage = (run: StoredRun, look: RunLook, wake: { waits: boolean; last: boolean }) => ({
+const reportMessage = (run: StoredRun, look: RunLook, wake: Wake) => ({
   content: reportContent(run, look, wake),
   requestId: `run-report:${run.key}:${look.mark}`,
   entry: {
@@ -253,7 +266,7 @@ const deliver = async (
   orchestrator: Conversation,
   run: StoredRun,
   look: RunLook,
-  wake: { waits: boolean; last: boolean },
+  wake: Wake,
   context: Context,
 ) => {
   const { content, requestId, entry } = reportMessage(run, look, wake);

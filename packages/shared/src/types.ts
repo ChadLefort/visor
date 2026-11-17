@@ -274,6 +274,8 @@ export const TicketSchema = z.object({
   remoteWaiting: z.optional(RemoteWaitingSchema),
   /** Its plan goes through its workflow's split lane: it started runs, or is about to. */
   lane: z.optional(z.literal('split')),
+  /** Runs it proposed wait for the owner's Start, which its `question` says. */
+  splitProposed: z.optional(z.literal(true)),
   /** The conversation that started it as one of the runs of its split. */
   runOf: z.optional(
     z.object({

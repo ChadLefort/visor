@@ -34,7 +34,8 @@ export type StoredMember = CouncilMember & {
 /** What the council's file gave the proposal: its shared task, and where it came from. */
 type Source = { body: string; path: string };
 
-export type StoredProposal = CouncilProposal & Pick<Source, 'body'>;
+/** `stage` is set on the card a stage put up as it began, which holds that stage until it goes. */
+export type StoredProposal = CouncilProposal & Pick<Source, 'body'> & { stage?: string };
 
 /**
  * A run as its conversation keeps it: what the owner sees, the lineup and task it started with,
@@ -147,6 +148,11 @@ export const councilWait = async (tx: Tx, id: ConversationId) => {
   const working = await workingCouncil(tx, id);
 
   if (working) return waitFor(working);
+
+  const { proposal } = await tx.doc(CouncilDoc, id);
+
+  if (proposal?.stage)
+    return `The ${proposal.council} council's card waits for the owner to start or dismiss it. End your turn; its report arrives as a message.`;
 
   return (await queuedReport(tx, id))
     ? "A council's report is waiting for you. End your turn to read it first."
