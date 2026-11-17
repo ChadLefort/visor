@@ -168,6 +168,7 @@ const SECTION_LIST = [
     settings: [
       { id: 'instructions.files', label: 'AGENTS.md' },
       { id: 'instructions.subagents', label: 'Subagents' },
+      { id: 'agentsRoot', label: 'Agents directory' },
     ],
     terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
     ownForms: true,
@@ -204,9 +205,8 @@ const SECTION_LIST = [
       { id: 'disabledSkills', label: 'Skills' },
       { id: 'disabledMcpServers', label: 'MCP servers' },
       { id: 'skillsRoot', label: 'Skills directory' },
-      { id: 'agentsRoot', label: 'Agents directory' },
     ],
-    terms: ['subagents', 'folders', 'brave', 'firecrawl'],
+    terms: ['folders', 'brave', 'firecrawl'],
     heading: true,
   },
   {

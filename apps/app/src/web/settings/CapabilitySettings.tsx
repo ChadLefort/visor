@@ -15,18 +15,22 @@ import {
   type CapabilityGroup,
   compact,
   type Fact,
+  type ListViews,
   type Scope,
   SCOPES,
   summary,
+  useListViews,
 } from './capability-list';
 import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
+import { SkillsRootField } from './FolderSettings';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
 import { SkillSlashOnly } from './SkillSlashOnly';
+import type { ToolTab } from './tool-tabs';
 
 const mcpStatus = (server: McpServerInfo) => {
   switch (server.status) {
@@ -238,13 +242,15 @@ const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): Ca
   },
 ];
 
-type CapabilitySectionProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
+type CapabilitySectionProps = SettingsGroupProps & {
+  /** Each list's search, menu choices and open row, kept across the tabs. */
+  views: ListViews;
   /** None while they load, when the lists and what they add up to are bones. */
   capabilities: Capabilities | undefined;
 };
 
 // Each switch and provider pick here saves the moment it changes.
-const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities, views }) => {
   const changes = useSettingChanges();
 
   return (
@@ -300,6 +306,8 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
       {capabilities ? (
         <CapabilityList
           label="Tools"
+          view={views.of('Tools')}
+          onView={(change) => views.change('Tools', change)}
           noun={['tool', 'tools']}
           disabled={disabled}
           groups={toolGroups(capabilities.tools, value.disabledTools)}
@@ -314,7 +322,13 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
   );
 };
 
-const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const SkillsSection: FC<CapabilitySectionProps> = ({
+  value,
+  onChange,
+  disabled,
+  capabilities,
+  views,
+}) => {
   const changes = useSettingChanges();
 
   return (
@@ -325,6 +339,7 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
         with a lock runs on its slash command only, in every tool, until its own file says
         otherwise.
       </p>
+      <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
       {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>
@@ -332,6 +347,8 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
       {capabilities && (
         <CapabilityList
           label="Skills"
+          view={views.of('Skills')}
+          onView={(change) => views.change('Skills', change)}
           noun={['skill', 'skills']}
           disabled={disabled}
           groups={skillGroups(capabilities.skills, value.disabledSkills)}
@@ -344,7 +361,12 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
   );
 };
 
-const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const McpServersSection: FC<CapabilitySectionProps> = ({
+  value,
+  disabled,
+  capabilities,
+  views,
+}) => {
   const changes = useSettingChanges();
 
   return (
@@ -362,6 +384,8 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
       {capabilities && (
         <CapabilityList
           label="MCP servers"
+          view={views.of('MCP servers')}
+          onView={(change) => views.change('MCP servers', change)}
           noun={['server', 'servers']}
           disabled={disabled}
           groups={serverGroups(capabilities.mcpServers, value.disabledMcpServers)}
@@ -374,9 +398,22 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
   );
 };
 
-export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
+const PARTS: Record<ToolTab, FC<CapabilitySectionProps>> = {
+  tools: ToolsSection,
+  skills: SkillsSection,
+  mcp: McpServersSection,
+};
+
+type CapabilitySettingsProps = SettingsGroupProps & {
+  /** Which of the tools, skills and MCP servers shows. */
+  tab: ToolTab;
+};
+
+export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
   value,
+  onChange,
   disabled,
+  tab,
 }) => {
   const capabilities = useQuery({
     ...capabilitiesOptions,
@@ -385,7 +422,8 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
   });
 
   const { data } = capabilities;
-  const group = { value, disabled, capabilities: data };
+  const views = useListViews();
+  const group = { value, onChange, disabled, capabilities: data, views };
 
   useRememberCounts(
     data && {
@@ -397,20 +435,27 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
     },
   );
 
+  // A skills folder Visor can't read is put right here, so its field stays when the lists fail.
   if (capabilities.error)
     return (
       <div className="settings-group">
         <ErrorNotice retry={() => void capabilities.refetch()}>
           {errorText(capabilities.error)}
         </ErrorNotice>
+        {tab === 'skills' && (
+          <fieldset className="settings-section">
+            <legend>Skills</legend>
+            <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
+          </fieldset>
+        )}
       </div>
     );
 
+  const Part = PARTS[tab];
+
   return (
     <div className="settings-group">
-      <ToolsSection {...group} />
-      <SkillsSection {...group} />
-      <McpServersSection {...group} />
+      <Part {...group} />
     </div>
   );
 };

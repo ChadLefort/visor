@@ -264,6 +264,59 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });
 
+// Where the last thing in each of the form's columns ends, to the pixel.
+const columnEnds = (page: Page) =>
+  stageForm(page)
+    .locator('.stage-form-text, .stage-form-side')
+    .evaluateAll((columns) =>
+      columns.map((column) =>
+        Math.round(column.lastElementChild?.getBoundingClientRect().bottom ?? 0),
+      ),
+    );
+
+test('the prompt takes the rest of its column, so both columns end together, and scrolls past it', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1214, 756);
+  await expect(told(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  const [[text, side], textHeight] = await Promise.all([
+    columnEnds(page),
+    height(stageForm(page).locator('.stage-form-text')),
+  ]);
+
+  // The commands under the prompt end where Can go back to does.
+  expect(Math.abs((text ?? 0) - (side ?? 0))).toBeLessThanOrEqual(1);
+  await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
+  await settingsScreenshot(page, 'stage-form-fill');
+
+  // A prompt longer than the room scrolls inside the editor, and the columns still end together.
+  await told(page).click();
+  await page.keyboard.insertText('line\n'.repeat(80));
+  await expect
+    .poll(() => toldScroller(page).evaluate((node) => node.scrollHeight > node.clientHeight))
+    .toBe(true);
+
+  const [longText, longSide] = await columnEnds(page);
+
+  expect(Math.abs((longText ?? 0) - (longSide ?? 0))).toBeLessThanOrEqual(1);
+  expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  // Previewed, it fills the same room and scrolls the same way.
+  const preview = stageForm(page).locator('.markdown-editor-preview');
+
+  await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
+  await expect(preview).toContainText('line');
+  expect(await preview.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  const [previewText, previewSide] = await columnEnds(page);
+
+  expect(Math.abs((previewText ?? 0) - (previewSide ?? 0))).toBeLessThanOrEqual(1);
+});
+
 test('an edit brings Save into view at the bottom, as on the other sections', async ({
   page,
   openFixture,

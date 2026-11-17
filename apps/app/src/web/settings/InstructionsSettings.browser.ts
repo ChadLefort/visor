@@ -4,6 +4,7 @@ import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/s
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
+import { memoryOverview } from './memory/memory.fixture';
 import {
   expectSectionStill,
   openHeldSection,
@@ -11,6 +12,7 @@ import {
   rememberCounts,
   settingsScreenshot,
 } from './settings-layout.fixture';
+import { fakeSettings } from './settings-server.fixture';
 
 const LINKED: InstructionsFile = {
   name: 'AGENTS.md',
@@ -380,4 +382,253 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   await expect(editor(page)).toBeFocused();
   await page.keyboard.press('Control+h');
   await expect(focused).toHaveText(/^Reviewer/u);
+});
+
+// Each part's size, weight and line height, as the page draws it.
+const typeOf = (page: Page, selectors: Record<string, string>) =>
+  page.evaluate(
+    (parts) =>
+      Object.fromEntries(
+        Object.entries(parts).map(([part, selector]) => {
+          const element = document.querySelector(selector);
+
+          if (!element) throw new Error(`Nothing matches ${selector}.`);
+
+          const { fontSize, fontWeight, lineHeight, fontFamily } = getComputedStyle(element);
+
+          return [part, { fontSize, fontWeight, lineHeight, mono: fontFamily.includes('Mono') }];
+        }),
+      ),
+    selectors,
+  );
+
+test("the list reads at Memory's sizes: headings, names and where each file is", async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+
+  await openSettings(page, openFixture, '/settings/instructions', async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/memory/overview') return Response.json(memoryOverview());
+
+    if (pathname === '/api/models/available') return Response.json({ models: [] });
+
+    return files.handleRequest(request);
+  });
+  await expect(row(page, 'Reviewer')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await settingsScreenshot(page, 'instructions-list', { x: 0, y: 0, width: 640, height: 520 });
+
+  const list = await typeOf(page, {
+    heading: '.instructions-list h3',
+    name: '.instructions-row-name',
+    where: '.instructions-row-note',
+  });
+
+  await page.evaluate(`router.navigate({ to: '/settings/memory' })`);
+  await expect(page.locator('.memory-row').first()).toBeVisible();
+
+  expect(list).toEqual(
+    await typeOf(page, {
+      heading: '.memory-group h2',
+      name: '.memory-row-name strong',
+      where: '.memory-row-file',
+    }),
+  );
+});
+
+// How far the card stops above the page's bottom gutter, how far the open file's editor stops
+// above what comes next (its actions, or a definition's check over them), and whether the page or
+// the editor's text scrolls.
+const fill = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('.settings-main');
+    const card = document.querySelector('.instructions-panes');
+
+    const next = document.querySelector(
+      '.instructions-editor > .markdown-editor',
+    )?.nextElementSibling;
+
+    const panel = [
+      ...document.querySelectorAll('.instructions-editor .markdown-editor-panel'),
+    ].find((each) => each.getBoundingClientRect().height > 0);
+
+    const scroller = panel?.querySelector('.cm-scroller') ?? panel;
+
+    if (!main || !card || !next || !panel || !scroller) throw new Error('The files are missing.');
+
+    const bottom =
+      main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+
+    return {
+      card: Math.round(bottom - card.getBoundingClientRect().bottom),
+      editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
+      height: Math.round(panel.getBoundingClientRect().height),
+      pageScrolls: main.scrollHeight > main.clientHeight,
+      textScrolls: scroller.scrollHeight > scroller.clientHeight,
+    };
+  });
+
+const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
+
+// The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
+const FILLED = { card: 0, editor: 12, pageScrolls: false, textScrolls: true };
+
+for (const [width, height] of [
+  [1214, 756],
+  [2024, 1260],
+])
+  test(`at ${width} × ${height} the files fill the page and the editor takes the rest of the card`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [{ ...REVIEWER, text: `${definition('Reviewer')}\n${LONG}` }],
+    });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    if (width === 1214) await settingsScreenshot(page, 'instructions-fill');
+
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    // A definition, with its own line and actions, fills the same.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(FILLED);
+
+    // And so does a project's own file, on its tab.
+    await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+    await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+  });
+
+test('a height dragged on the editor wins over the fill, and letting it go fills again', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1214, height: 756 });
+  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+
+  const filled = await fill(page);
+  const handle = page.getByRole('separator', { name: 'Resize editor' });
+
+  await handle.focus();
+
+  for (let press = 0; press < 4; press += 1) await page.keyboard.press('ArrowUp');
+
+  // Shorter by the four steps the keys took, the actions straight under it, and the card still
+  // down to the gutter, with the room it gave up at the card's foot.
+  await expect.poll(async () => (await fill(page)).height).toBe(filled.height - 4 * 24);
+  expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+
+  await handle.dblclick();
+  await expect.poll(() => fill(page)).toEqual(filled);
+});
+
+test('on a short window the editor keeps its minimum and the page scrolls', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1214, height: 520 });
+  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+  expect(await fill(page)).toMatchObject({
+    height: 280,
+    editor: 12,
+    pageScrolls: true,
+    textScrolls: true,
+  });
+});
+
+test('Agents directory sits under Subagents for every project, and saves as a setting beside an unsaved file', async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const settings = fakeSettings(settingsFixture);
+  let listReads = 0;
+
+  await openSettings(page, openFixture, '/settings/instructions', (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/subagent-files' && request.method === 'GET') listReads += 1;
+
+    return files.handleRequest(request);
+  });
+  await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+
+  // Under the Subagents heading, over the list it fills.
+  const folder = page.getByRole('textbox', { name: 'Agents directory' });
+  const list = page.getByRole('navigation', { name: 'Files' });
+
+  await expect(list.getByRole('textbox', { name: 'Agents directory' })).toHaveValue(
+    settingsFixture.settings.agentsRoot,
+  );
+
+  // A file's edit and the folder's are kept apart: the file has its own Save, the folder the
+  // page's Save bar, which saves the folder alone and reads the list again.
+  await type(page, ' Always.');
+  await folder.fill('/elsewhere/agents');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+
+  const reads = listReads;
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => settings.saves.length).toBe(1);
+  expect(settings.saves[0]?.settings.agentsRoot).toBe('/elsewhere/agents');
+  await expect.poll(() => listReads).toBeGreaterThan(reads);
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+  expect(files.sent).toEqual([]);
+
+  // The unsaved file still holds the page.
+  await leaveHeld(page);
+  await keepEditing(page);
+
+  // A project's tab has its own subagents, not every project's folder.
+  await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+  await expect(folder).toHaveCount(0);
+});
+
+test('a settings search for Agents directory opens Instructions and subagents on it', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED] }, '?project=%2Fworkspace%2Fpi');
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
+});
+
+test("when the subagents can't be read, Agents directory is still there to put right, and search finds it", async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED] });
+
+  await openSettings(page, openFixture, '/settings/models', (request) =>
+    new URL(request.url).pathname === '/api/subagent-files'
+      ? Response.json({ error: "Visor can't read /missing/agents" }, { status: 500 })
+      : files.handleRequest(request),
+  );
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByText("Visor can't read /missing/agents")).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
 });

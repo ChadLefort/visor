@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 /** The conversations a tool reaches: every one, or only those in a project and tickets, or not. */
 export type Scope = 'every' | 'development' | 'personal';
@@ -72,3 +72,25 @@ export const shows = (item: CapabilityItem, show: Show, scope: Scope | undefined
 
 export const matches = (item: CapabilityItem, query: string) =>
   `${item.name} ${item.brief} ${item.description}`.toLowerCase().includes(query);
+
+/** A list's search, menu choices and open row. */
+export type ListView = { filter: string; show: Show; scope?: Scope; picked?: string };
+
+const FRESH: ListView = { filter: '', show: 'all' };
+
+/** Each list's view by its label, which the page keeps while another of its tabs shows. */
+export type ListViews = {
+  of: (label: string) => ListView;
+  change: (label: string, change: Partial<ListView>) => void;
+};
+
+/** The page's lists' views, kept for as long as the page is open. */
+export const useListViews = (): ListViews => {
+  const [views, setViews] = useState<Readonly<Record<string, ListView>>>({});
+
+  return {
+    of: (label) => views[label] ?? FRESH,
+    change: (label, change) =>
+      setViews((now) => ({ ...now, [label]: { ...(now[label] ?? FRESH), ...change } })),
+  };
+};

@@ -5,11 +5,14 @@ import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useEffect, useEffectEvent, useState } from 'react';
+import { type FC, type ReactNode, use, useEffect, useEffectEvent, useState } from 'react';
+import { Form } from 'react-aria-components';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { PageTabs } from '@/web/panels/PageTabs';
 
+import { SettingsDraftContext } from './draft-context';
+import { AgentsRootField } from './FolderSettings';
 import {
   draftKey,
   draftProject,
@@ -108,10 +111,12 @@ type FilesProps = {
   subagents: SubagentFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
+  /** Where the subagents every project gets are read from, set under their heading. */
+  folder: ReactNode;
 };
 
 // The list beside the file the page's `file` names, or the first instructions file without one.
-const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft }) => {
+const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft, folder }) => {
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
@@ -142,6 +147,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
         current={current}
         unsaved={new Set(Object.keys(drafts))}
         onNew={() => setAdding(true)}
+        folder={folder}
       />
       {subagent && (
         <SubagentEditor
@@ -183,8 +189,14 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
  * The owner's instructions files and subagent definitions, for every project or for one: what's
  * there on the left, and the open file in the Markdown editor on the right.
  */
-export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
+export const InstructionsSettings: FC<SectionProps> = ({
+  value,
+  onChange,
+  disabled,
+  onEditingChange,
+}) => {
   const { projects, project, instructions, subagents } = useScope();
+  const draft = use(SettingsDraftContext);
   const { drafts, set } = useDrafts(onEditingChange);
   const error = instructions.error ?? subagents.error;
 
@@ -213,6 +225,16 @@ export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
     </ErrorNotice>
   );
 
+  // A setting like any other, saved with the page's Save bar, so it's every project's alone. While
+  // the files load it's a stand-in of the same shape, which a settings search waits past, since
+  // the field that loads takes its place.
+  const folder = (standIn: boolean) =>
+    !project && (
+      <Form className="instructions-folder" onSubmit={draft?.submit} inert={standIn}>
+        <AgentsRootField value={value} onChange={onChange} disabled={disabled} standIn={standIn} />
+      </Form>
+    );
+
   return (
     <>
       {notice}
@@ -229,9 +251,13 @@ export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
           subagents={subagents.data}
           drafts={drafts}
           onDraft={set}
+          folder={folder(false)}
         />
+      ) : error ? (
+        // An agents folder Visor can't read is put right here, so its field stays when the files fail.
+        folder(false)
       ) : (
-        !error && <InstructionsSkeleton />
+        <InstructionsSkeleton folder={folder(true)} />
       )}
     </>
   );
