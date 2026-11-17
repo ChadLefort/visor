@@ -9,50 +9,67 @@ import { renderSettings } from '@/web/settings/settings-page.fixture';
 import { fakeSettings } from '@/web/settings/settings-server.fixture';
 import { settingsDashboard } from '@/web/settings/Settings.fixture';
 
-// Saved by a newer build: a server card this build can't show, and a boxed card with a field it
-// doesn't know.
+// Two cards with boxes, one with a field a newer build added, and To-dos as saved before the grid.
 const SAVED: StoredHomeCard[] = [
   { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 0, w: 5, h: 4 },
   { id: 'needs', kind: 'needs', x: 5, y: 0, w: 5, h: 6, title: 'Mine' },
   { id: 'todos', kind: 'todos' },
 ];
 
-test('an edit here keeps the cards a newer build saved, boxes and all', async () => {
+const openWith = async (cards: StoredHomeCard[]) => {
   const settings = fakeSettings({
     ...settingsFixture,
-    settings: { ...settingsFixture.settings, homeCards: SAVED },
+    settings: { ...settingsFixture.settings, homeCards: cards },
   });
 
   const view = await renderSettings('/settings/home', settings.handleRequest, {
     ...settingsDashboard,
-    home: { cards: SAVED },
+    home: { cards },
   });
 
   const grid = await waitFor(() => screen.getByRole('group', { name: 'Cards on Home' }));
 
-  const needs = within(grid).getByRole('button', { name: /^Needs you/ });
+  return { settings, view, grid };
+};
 
-  act(() => needs.focus());
+test("the first edit writes every card's box, in reading order, keeping what a newer build saved", async () => {
+  const { settings, view, grid } = await openWith(SAVED);
+
+  act(() =>
+    within(grid)
+      .getByRole('button', { name: /^Needs you/ })
+      .focus(),
+  );
   await view.user.keyboard('{ArrowRight}');
 
   await waitFor(() => expect(settings.saves).toHaveLength(1));
-  expect(settings.saves[0]?.settings.homeCards).toEqual([SAVED[0], SAVED[2], SAVED[1]]);
+  expect(settings.saves[0]?.settings.homeCards).toEqual([
+    SAVED[0],
+    { ...SAVED[1], x: 6 },
+    { id: 'todos', kind: 'todos', x: 0, y: 4, w: 4, h: 6 },
+  ]);
 });
 
-test('Reset and then Undo puts back the cards a newer build saved too', async () => {
-  const settings = fakeSettings({
-    ...settingsFixture,
-    settings: { ...settingsFixture.settings, homeCards: SAVED },
-  });
+test('a key against the edge of the grid saves nothing, so an untouched Home keeps its layout', async () => {
+  const { settings, view, grid } = await openWith(SAVED);
 
-  const view = await renderSettings('/settings/home', settings.handleRequest, {
-    ...settingsDashboard,
-    home: { cards: SAVED },
-  });
+  act(() =>
+    within(grid)
+      .getByRole('button', { name: /^Server/ })
+      .focus(),
+  );
+  await view.user.keyboard('{ArrowLeft}{ArrowUp}');
+  await view.user.keyboard('{ArrowRight}');
 
-  await waitFor(() => screen.getByRole('group', { name: 'Cards on Home' }));
+  await waitFor(() => expect(settings.saves).toHaveLength(1));
+});
+
+test('Reset and then Undo puts back the cards as they were', async () => {
+  const { settings, view } = await openWith(SAVED);
+
   await view.user.click(screen.getByRole('button', { name: 'Reset' }));
   await waitFor(() => expect(settings.saves).toHaveLength(1));
+  expect(settings.saves[0]?.settings.homeCards).toBeUndefined();
   await view.user.click(await waitFor(() => screen.getByRole('button', { name: 'Undo' })));
   await waitFor(() => expect(settings.saves).toHaveLength(2));
   expect(settings.saves[1]?.settings.homeCards).toEqual(SAVED);

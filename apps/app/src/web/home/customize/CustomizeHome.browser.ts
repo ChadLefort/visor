@@ -1,18 +1,45 @@
 import type { Locator, Page } from '@playwright/test';
 import type { HomeCard } from '@visor/shared/home-cards';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import type { ServersOverview } from '@visor/shared/integrations/beszel';
+import { expect, type OpenFixture, sheetSettled, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { openSettings } from '@/web/settings/settings-layout.fixture';
 import { fakeSettings } from '@/web/settings/settings-server.fixture';
 
+const system = (id: string, name: string) => ({
+  id,
+  name,
+  status: 'up' as const,
+  cpu: 12,
+  memoryPercent: 41,
+  diskPercent: 63,
+  updatedAt: '2026-01-01T12:00:00.000Z',
+  spark: [],
+});
+
+const SERVERS: ServersOverview = {
+  connected: true,
+  range: '1h',
+  systems: [system('atlas1', 'Atlas'), system('pbody1', 'P-body')],
+  containers: [],
+};
+
+// Needs you and To-dos down the left, the weather and a server beside Needs you.
+const CARDS: HomeCard[] = [
+  { id: 'needs', kind: 'needs', x: 0, y: 0, w: 4, h: 6 },
+  { id: 'weather', kind: 'weather', x: 4, y: 0, w: 4, h: 3 },
+  { id: 'server', kind: 'server', x: 8, y: 0, w: 4, h: 4 },
+  { id: 'todos', kind: 'todos', x: 0, y: 6, w: 4, h: 6 },
+];
+
 type Options = { cards?: HomeCard[]; width?: number; at?: string };
 
-// Customize Home from the Settings fixture, with Home's cards as saved, or the default three.
+// Customize Home from the Settings fixture, with Home's cards as saved and Beszel's two systems.
 const openCustomize = async (
   page: Page,
   openFixture: OpenFixture,
-  { cards, width = 1440, at = '/settings/home' }: Options = {},
+  { cards = CARDS, width = 1280, at = '/settings/home' }: Options = {},
 ) => {
   const settings = fakeSettings({
     ...settingsFixture,
@@ -20,248 +47,313 @@ const openCustomize = async (
   });
 
   await page.setViewportSize({ width, height: 900 });
-  await openSettings(page, openFixture, at, settings.handleRequest);
+  await openSettings(page, openFixture, at, (request) =>
+    new URL(request.url).pathname === '/api/servers'
+      ? Response.json(SERVERS)
+      : settings.handleRequest(request),
+  );
   await expect(page.getByRole('heading', { name: 'Customize Home' })).toBeVisible();
 
-  const grid = page.getByRole('group', { name: 'Cards on Home' });
-
-  await expect(shownCards(grid).first()).toBeVisible();
-
-  return { settings, grid };
+  return { settings, grid: page.getByRole('group', { name: 'Cards on Home' }) };
 };
 
-// The preview's cards, not the controls inside them, which are inert there.
-const shownCards = (grid: Locator) => grid.locator('[data-card]');
+type Settings = ReturnType<typeof fakeSettings>;
 
-// Home's cards as the last save left them.
-const lastCards = (settings: ReturnType<typeof fakeSettings>) =>
-  settings.saves.at(-1)?.settings.homeCards;
+const lastCards = (settings: Settings) => settings.saves.at(-1)?.settings.homeCards;
 
-const ids = (settings: ReturnType<typeof fakeSettings>) =>
-  lastCards(settings)?.map((card) => `${card.id}${card.width ? `:${card.width}` : ''}`);
+// Each saved card's place and size, in the order saved.
+const boxes = (settings: Settings) =>
+  lastCards(settings)?.map(({ id, x, y, w, h }) => `${id} ${x},${y} ${w}x${h}`);
 
-const kind = (page: Page, name: string) =>
-  page
-    .getByRole('grid', { name: 'Cards to add' })
-    .getByRole('row', { name: new RegExp(`^${name}`) });
+const card = (grid: Locator, name: string) =>
+  grid.getByRole('button', { name: new RegExp(`^${name}`) });
 
-test('adds, moves, sizes and removes cards, saving each change at once', async ({
-  page,
-  openFixture,
-}) => {
-  const { settings, grid } = await openCustomize(page, openFixture);
+// One cell's pitch on screen: Home's 1200 px grid of 12 columns and 62 px rows, scaled to fit.
+const cellOf = async (grid: Locator) => {
+  const { width } = (await grid.boundingBox()) ?? { width: 0 };
+  const scale = width / 1200;
 
-  await expect(shownCards(grid)).toHaveText([/Needs you/, /Today/, /To-dos/]);
-  await expect(kind(page, 'Needs you').getByLabel('On Home')).toBeVisible();
+  return { width: (1216 / 12) * scale, height: 62 * scale };
+};
 
-  // Keys that change nothing save nothing, so an untouched Home keeps following the default.
-  await grid.getByRole('button', { name: /^Needs you/ }).focus();
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('Shift+ArrowLeft');
-  await expect(page.getByRole('button', { name: 'Reset' })).toBeDisabled();
-  expect(settings.saves).toHaveLength(0);
+const drag = async (page: Page, from: { x: number; y: number }, by: { x: number; y: number }) => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + by.x / 2, from.y + by.y / 2, { steps: 2 });
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 2 });
+  await page.mouse.up();
+};
 
-  // A card not on Home goes on at the end, picked.
-  await kind(page, 'Clock').click();
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'today', 'todos', 'clock']);
-  await expect(grid.getByRole('button', { name: /^Clock/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByText('Saved. Home shows it now.')).toBeVisible();
-
-  // Its panel makes it full width.
-  const panel = page.getByRole('complementary', { name: 'Clock' });
-
-  await panel.locator('.segment', { hasText: 'Full width' }).click();
-  await expect(panel.getByRole('radio', { name: 'Full width' })).toBeChecked();
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'today', 'todos', 'clock:3']);
-
-  // Arrows move the focused card through the order, Shift and arrows widen it, Delete removes it.
-  const today = grid.getByRole('button', { name: /^Today/ });
-
-  await today.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'todos', 'today', 'clock:3']);
-  await expect(today).toBeFocused();
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'todos', 'today:2', 'clock:3']);
-  await expect(grid.getByRole('button', { name: 'Today, two columns' })).toBeFocused();
-  await page.keyboard.press('Delete');
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'todos', 'clock:3']);
-  await expect(grid.getByRole('button', { name: /^Clock/ })).toBeFocused();
-
-  // A card on Home picks its card from the list rather than adding another.
-  await kind(page, 'Needs you').click();
-  await expect(grid.getByRole('button', { name: /^Needs you/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  expect(settings.saves).toHaveLength(5);
-
-  // Removing it from its panel passes focus to the card that took its place.
-  await page.getByRole('button', { name: 'Remove from Home' }).click();
-  await expect.poll(() => ids(settings)).toEqual(['todos', 'clock:3']);
-  await expect(grid.getByRole('button', { name: /^To-dos/ })).toBeFocused();
-
-  // Done goes back to Home.
-  await page.getByRole('link', { name: 'Done' }).click();
-  await expect(page.locator('.fixture-view')).toBeVisible();
-});
-
-// From the frame editor's smallest window up, the middle keeps Home's three columns.
-for (const width of [1290, 1440])
-  test(`lays the cards out as Home does, and a press picks a card rather than opening it, at ${width}px`, async ({
+test.describe('at 1280', () => {
+  test('a drag moves a card by cells, pushing the card in its way down, and saves all in reading order', async ({
     page,
     openFixture,
   }) => {
-    const { grid } = await openCustomize(page, openFixture, {
-      width,
-      cards: [
-        { id: 'clock', kind: 'clock', width: 3 },
-        { id: 'needs', kind: 'needs', width: 2 },
-        { id: 'todos', kind: 'todos' },
-      ],
+    const { settings, grid } = await openCustomize(page, openFixture);
+
+    await expect(card(grid, 'To-dos')).toBeVisible();
+
+    const cell = await cellOf(grid);
+    const todos = (await card(grid, 'To-dos').boundingBox()) ?? { x: 0, y: 0 };
+
+    // To-dos four columns right and five rows up, onto the weather: the weather moves under it.
+    await drag(
+      page,
+      { x: todos.x + 30, y: todos.y + 30 },
+      { x: cell.width * 4, y: -cell.height * 5 },
+    );
+
+    await expect
+      .poll(() => boxes(settings))
+      .toEqual(['needs 0,0 4x6', 'server 8,0 4x4', 'todos 4,1 4x6', 'weather 4,7 4x3']);
+    await expect(
+      grid.getByRole('button', { name: 'To-dos, 4 wide and 6 tall at column 5, row 2' }),
+    ).toBeVisible();
+  });
+
+  test('the corner resizes a card by whole cells, and Shift and the arrows do too', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+    const weather = card(grid, 'Weather');
+
+    await weather.hover();
+
+    const corner = (await weather.locator('.hb-resize').boundingBox()) ?? { x: 0, y: 0 };
+    const cell = await cellOf(grid);
+
+    await drag(page, { x: corner.x + 4, y: corner.y + 4 }, { x: 0, y: cell.height * 2 });
+    await expect
+      .poll(() => boxes(settings)?.find((box) => box.startsWith('weather')))
+      .toBe('weather 4,0 4x5');
+
+    await weather.focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect
+      .poll(() => boxes(settings)?.find((box) => box.startsWith('weather')))
+      .toBe('weather 4,0 3x5');
+    await expect(weather).toBeFocused();
+  });
+
+  test('Delete removes the focused card, with Undo', async ({ page, openFixture }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+
+    await card(grid, 'Weather').focus();
+    await page.keyboard.press('Delete');
+    await expect
+      .poll(() => lastCards(settings)?.map((item) => item.id))
+      .toEqual(['needs', 'server', 'todos']);
+    await expect(card(grid, 'Server')).toBeFocused();
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => lastCards(settings)).toEqual(CARDS);
+  });
+
+  test('a card dragged from the library lands on the cell it was dropped on', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+    const cell = await cellOf(grid);
+
+    await page.getByRole('row', { name: /^Clock/ }).dragTo(grid, {
+      targetPosition: { x: cell.width * 6.5, y: cell.height * 6.5 },
+    });
+    await expect.poll(() => boxes(settings)?.at(-1)).toBe('clock 6,6 5x3');
+    await expect(card(grid, 'Clock')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test("the picked card's panel sets its size, what the weather shows and the server's system", async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture, {
+      at: '/settings/home?card=weather',
     });
 
-    const boxes = await shownCards(grid).evaluateAll((cards) =>
-      cards.map((card) => {
-        const { width, top } = card.getBoundingClientRect();
+    const panel = page.getByRole('complementary', { name: 'Weather, now' });
 
-        return { width: Math.round(width), top: Math.round(top) };
-      }),
-    );
+    await expect(panel.getByRole('radio', { name: 'Medium' })).toBeChecked();
+    // The hours' medium size is ten columns wide, so the card moves left to fit.
+    await panel.locator('.segment', { hasText: 'Hours' }).click();
+    await expect
+      .poll(() => lastCards(settings)?.find((item) => item.id === 'weather'))
+      .toEqual({
+        id: 'weather',
+        kind: 'weather',
+        shows: 'hourly',
+        x: 2,
+        y: 0,
+        w: 10,
+        h: 4,
+      });
 
-    const [clock, needs, todos] = boxes;
+    await card(grid, 'Server').click();
 
-    // Three columns: the clock across them, then Needs you two wide beside To-dos.
-    expect(needs?.top).toBe(todos?.top);
-    expect(Math.abs((clock?.width ?? 0) - 3 * (todos?.width ?? 0) - 32)).toBeLessThan(2);
-    expect(Math.abs((needs?.width ?? 0) - 2 * (todos?.width ?? 0) - 16)).toBeLessThan(2);
+    const server = page.getByRole('complementary', { name: 'Server, Atlas' });
 
-    await grid.getByRole('button', { name: /^To-dos/ }).click({ position: { x: 60, y: 80 } });
-    await expect(grid.getByRole('button', { name: /^To-dos/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(page).toHaveURL(/fixture/);
-    await expect(page.getByRole('heading', { name: 'Customize Home' })).toBeVisible();
+    // Its own size is none of the presets.
+    await expect(server.getByRole('radio', { name: 'Custom' })).toBeChecked();
+    await server.locator('.segment', { hasText: 'Small' }).click();
+    await server.getByRole('button', { name: /First listed/ }).click();
+    await page.getByRole('option', { name: 'P-body' }).click();
+    await expect
+      .poll(() => lastCards(settings)?.find((item) => item.id === 'server'))
+      .toMatchObject({
+        system: 'pbody1',
+        w: 4,
+        h: 3,
+      });
+    await expect(page.getByRole('complementary', { name: 'Server, P-body' })).toBeVisible();
   });
 
-test('a card dragged from Cards lands where it is dropped, and a card dragged on Home moves', async ({
-  page,
-  openFixture,
-}) => {
-  const { settings, grid } = await openCustomize(page, openFixture);
-  const needs = grid.getByRole('button', { name: /^Needs you/ });
+  test('the keyboard alone adds a card, moves, resizes and removes it', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture, { cards: [] });
 
-  // Onto the left half of Needs you: before it.
-  await kind(page, 'Working').dragTo(needs, { targetPosition: { x: 20, y: 60 } });
-  await expect.poll(() => ids(settings)).toEqual(['working', 'needs', 'today', 'todos']);
+    await page.getByRole('row', { name: /^Clock/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => boxes(settings)).toEqual(['clock 0,0 5x3']);
 
-  // To-dos onto the left half of Needs you.
-  await grid
-    .getByRole('button', { name: /^To-dos/ })
-    .dragTo(needs, { targetPosition: { x: 20, y: 60 } });
-  await expect.poll(() => ids(settings)).toEqual(['working', 'todos', 'needs', 'today']);
-});
+    const clock = grid.getByRole('button', {
+      name: 'Clock, 5 wide and 3 tall at column 1, row 1, medium',
+    });
 
-test("Reset goes back to the first three cards, and Undo brings the owner's back", async ({
-  page,
-  openFixture,
-}) => {
-  const cards: HomeCard[] = [
-    { id: 'clock', kind: 'clock' },
-    { id: 'weather', kind: 'weather', width: 2 },
-  ];
-
-  const { settings, grid } = await openCustomize(page, openFixture, { cards });
-
-  await page.getByRole('button', { name: 'Reset' }).click();
-  await expect.poll(() => settings.saves.length).toBe(1);
-  expect(lastCards(settings)).toBeUndefined();
-  await expect(shownCards(grid)).toHaveText([/Needs you/, /Today/, /To-dos/]);
-  await expect(page.getByRole('button', { name: 'Reset' })).toBeDisabled();
-
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => lastCards(settings)).toEqual(cards);
-  await expect(shownCards(grid)).toHaveText([/Clock/, /Weather/]);
-});
-
-test('opens with the card the address names picked, and says when a view hides one', async ({
-  page,
-  openFixture,
-}) => {
-  const { grid } = await openCustomize(page, openFixture, { at: '/settings/home?card=today' });
-
-  await expect(grid.getByRole('button', { name: /^Today/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('complementary', { name: 'Today' })).toBeVisible();
-
-  // Calendar turned off on another device: Today stays here, dimmed, and says why.
-  await page.evaluate(() => {
-    const { queryClient } = window as unknown as {
-      queryClient: { setQueryData: (key: string[], update: (value: object) => object) => void };
-    };
-
-    queryClient.setQueryData(['dashboard'], (value) => ({
-      ...value,
-      sidebar: { off: ['calendar'] },
-    }));
+    await expect(clock).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect.poll(() => boxes(settings)).toEqual(['clock 1,1 6x3']);
+    await page.keyboard.press('Delete');
+    await expect.poll(() => lastCards(settings)).toEqual([]);
   });
-  await expect(grid.getByRole('button', { name: 'Today, one column, hidden' })).toContainText(
-    'Hidden while Calendar is off',
-  );
-  await expect(page.getByRole('complementary', { name: 'Today' })).toContainText(
-    'Hidden while Calendar is off.',
-  );
+
+  test('a kind whose data is not set up says what it needs, and a hidden card says why', async ({
+    page,
+    openFixture,
+  }) => {
+    const { grid } = await openCustomize(page, openFixture);
+
+    // The fixture has no Home Assistant.
+    await expect(page.getByRole('row', { name: /^Weather/ })).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Weather' })).toContainText(
+      'Needs Home Assistant. Connect it under Bot, Connectors.',
+    );
+
+    await page.evaluate(() => {
+      const { queryClient } = window as unknown as {
+        queryClient: { setQueryData: (key: string[], update: (value: object) => object) => void };
+      };
+
+      queryClient.setQueryData(['dashboard'], (value) => ({
+        ...value,
+        sidebar: { off: ['todos'] },
+      }));
+    });
+    await expect(card(grid, 'To-dos')).toHaveAccessibleName(/hidden on Home while To-dos is off$/);
+    await expect(card(grid, 'To-dos')).toContainText('Hidden while To-dos is off');
+  });
+
+  test('Reset goes back to the first cards, and Undo brings these back', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings, grid } = await openCustomize(page, openFixture);
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect.poll(() => settings.saves.length).toBe(1);
+    expect(lastCards(settings)).toBeUndefined();
+    await expect(page.getByRole('button', { name: 'Reset' })).toBeDisabled();
+    await expect(card(grid, 'Weather')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => lastCards(settings)).toEqual(CARDS);
+  });
+
+  test('with Vim on, the panels, Home and the bar are panes, and j and k step through the cards', async ({
+    page,
+    openFixture,
+  }) => {
+    const { grid } = await openCustomize(page, openFixture, { at: '/settings/home?card=needs' });
+
+    await page.evaluate('setVimMode(true)');
+    await card(grid, 'Needs you').focus();
+    await page.keyboard.press('j');
+    await expect(card(grid, 'Weather')).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(card(grid, 'Needs you')).toBeFocused();
+    await page.keyboard.press('Control+l');
+    await expect(page.locator('.se-picked :focus')).toHaveCount(1);
+    await page.keyboard.press('Control+h');
+    await expect(grid.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Control+h');
+    await expect(page.locator('.se-add-panel :focus')).toHaveCount(1);
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('.se-bar :focus')).toHaveCount(1);
+  });
 });
 
-test('stacks on a phone, where the keyboard still moves cards and nothing scrolls sideways', async ({
-  page,
-  openFixture,
-}) => {
-  const { settings, grid } = await openCustomize(page, openFixture, { width: 390 });
+test.describe('at 390', () => {
+  const rows = (page: Page) => page.getByRole('grid', { name: 'Cards on Home' }).getByRole('row');
 
-  const lefts = await shownCards(grid).evaluateAll((cards) =>
-    cards.map((card) => Math.round(card.getBoundingClientRect().left)),
-  );
+  test('lists the cards in reading order, and a drag reorders them with the grid following', async ({
+    page,
+    openFixture,
+  }) => {
+    const { settings } = await openCustomize(page, openFixture, { width: 390 });
 
-  expect(new Set(lefts).size).toBe(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'To-dos']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
 
-  await grid.getByRole('button', { name: /^To-dos/ }).focus();
-  await page.keyboard.press('ArrowUp');
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'todos', 'today']);
+    // A pointer drags the row; its handle is how a keyboard or screen reader starts the drag.
+    await rows(page)
+      .filter({ hasText: 'To-dos' })
+      .dragTo(rows(page).first(), { targetPosition: { x: 120, y: 4 } });
+    await expect
+      .poll(() => lastCards(settings)?.map((item) => item.id))
+      .toEqual(['todos', 'needs', 'weather', 'server']);
+    await expect(rows(page)).toHaveText(['To-dos', 'Needs you', 'Weather, now', 'Server, Atlas']);
 
-  // Stacked, a card dropped on another's lower half goes under it.
-  const needs = grid.getByRole('button', { name: /^Needs you/ });
-  const box = await needs.boundingBox();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => lastCards(settings)).toEqual(CARDS);
+  });
 
-  await grid
-    .getByRole('button', { name: /^Today/ })
-    .dragTo(needs, { targetPosition: { x: 300, y: (box?.height ?? 200) - 20 } });
-  await expect.poll(() => ids(settings)).toEqual(['needs', 'today', 'todos']);
-});
+  test("a row's switch takes its card off Home and puts it back", async ({ page, openFixture }) => {
+    const { settings } = await openCustomize(page, openFixture, { width: 390 });
+    const weather = page.getByRole('switch', { name: 'Show Weather, now on Home' });
+    // Its input is hidden behind the track, which takes the press.
+    const toggle = rows(page).filter({ hasText: 'Weather' }).locator('.switch');
 
-test('with Vim on, the header, the panels and Home are panes, and j and k step through the cards', async ({
-  page,
-  openFixture,
-}) => {
-  const { grid } = await openCustomize(page, openFixture, { at: '/settings/home?card=needs' });
+    await toggle.click();
+    await expect
+      .poll(() => lastCards(settings)?.map((item) => item.id))
+      .toEqual(['needs', 'server', 'todos']);
+    await expect(weather).not.toBeChecked();
 
-  await page.evaluate('setVimMode(true)');
-  await grid.getByRole('button', { name: /^Needs you/ }).focus();
-  await page.keyboard.press('j');
-  await expect(grid.getByRole('button', { name: /^Today/ })).toBeFocused();
-  await page.keyboard.press('Control+l');
-  await expect(page.locator('.se-picked :focus')).toHaveCount(1);
-  await page.keyboard.press('Control+h');
-  await expect(grid.locator(':focus')).toHaveCount(1);
-  await page.keyboard.press('Control+h');
-  await expect(page.locator('.se-add-panel :focus')).toHaveCount(1);
-  await page.keyboard.press('Control+k');
-  await expect(page.locator('.se-bar :focus')).toHaveCount(1);
+    await toggle.click();
+    await expect.poll(() => lastCards(settings)).toEqual(CARDS);
+    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'To-dos']);
+  });
+
+  test("a row opens its card's settings", async ({ page, openFixture }) => {
+    const { settings } = await openCustomize(page, openFixture, { width: 390 });
+
+    await rows(page).filter({ hasText: 'Needs you' }).locator('.hb-row-name').click();
+
+    const sheet = page.getByRole('dialog', { name: 'Needs you' });
+
+    await sheetSettled(page);
+    await sheet.locator('.segment', { hasText: 'Large' }).click();
+    await expect
+      .poll(() => lastCards(settings)?.find((item) => item.id === 'needs'))
+      .toMatchObject({
+        w: 6,
+        h: 9,
+      });
+  });
 });
