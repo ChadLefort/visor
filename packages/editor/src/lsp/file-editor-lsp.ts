@@ -12,7 +12,6 @@ import {
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import type { PlaceRow } from '../file-editor/file-opener';
-import { NO_SERVER } from '../tab-commands';
 import { whileVisible } from '../while-visible';
 import { lspCompletion } from './completion';
 import {
@@ -25,6 +24,7 @@ import { renderDocs } from './docs';
 import { docsBox, docsTheme } from './docs-box';
 import { lspHighlights } from './highlights';
 import { lspInlayHints } from './inlay-hints';
+import { NO_SERVER } from './language';
 import { lspLint } from './lint';
 import { renameBox } from './rename-box';
 import { requestResult, SessionClient } from './session-client';

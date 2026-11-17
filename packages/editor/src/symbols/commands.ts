@@ -2,8 +2,7 @@ import type { EditorDialog } from '../file-editor/file-opener';
 import { languageServerReady, loadLanguageServer } from '../file-editor/session';
 import type { FileSession } from '../file-editor/session';
 import { goToLocation } from '../lsp/file-editor-language';
-import { lspServerOf } from '../lsp/language';
-import { NO_SERVER } from '../tab-commands';
+import { lspServerOf, NO_SERVER } from '../lsp/language';
 
 const loadSymbols = () => import('../lsp/symbols');
 

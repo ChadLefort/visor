@@ -15,7 +15,7 @@ import { TextField, Tree, TreeItem, TreeItemContent } from 'react-aria-component
 
 import { TreeResize } from '../code-view/TreeResize';
 import { SYMBOL_MAP_WIDTH, useEditorLayout } from '../layout';
-import { NO_SERVER } from '../tab-commands';
+import { NO_SERVER } from '../lsp/language';
 import { useSymbolKeys } from './map-keys';
 import { askOutlineAgain, type OutlineFile, showingSymbolPanel, useOutline } from './outline-feed';
 import { SymbolIcon } from './SymbolIcon';

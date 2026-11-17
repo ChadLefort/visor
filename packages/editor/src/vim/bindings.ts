@@ -1,3 +1,4 @@
+import { NO_SERVER } from '../lsp/language';
 import {
   EXPAND_SELECTION,
   FILE_SYMBOLS,
@@ -11,7 +12,6 @@ import {
   NEXT_ERROR,
   NEXT_REVIEW,
   NEXT_TAB,
-  NO_SERVER,
   PREVIOUS_CHANGE,
   PREVIOUS_ERROR,
   PREVIOUS_REVIEW,

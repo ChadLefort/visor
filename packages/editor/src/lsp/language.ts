@@ -47,3 +47,5 @@ export const lspServerOf = (path: string) => {
 
   return language && (SERVERS[language] ?? language);
 };
+
+export const NO_SERVER = 'No language server for this file';

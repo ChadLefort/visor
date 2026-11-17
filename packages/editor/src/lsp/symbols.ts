@@ -2,8 +2,8 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
 
 import type { PlaceRow } from '../file-editor/file-opener';
-import { NO_SERVER } from '../tab-commands';
 import { relativePath } from './file-editor-lsp';
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 
 type Place = { line: number; character: number };

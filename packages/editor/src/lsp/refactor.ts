@@ -2,8 +2,8 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
 
 import type { TextEdit } from '../file-editor/text-edits';
-import { NO_SERVER } from '../tab-commands';
 import { pushedDiagnostics, type ServerDiagnostic } from './diagnostics';
+import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { holdLspClient } from './sessions';
 import { fileUri } from './uri';
