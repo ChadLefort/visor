@@ -112,6 +112,7 @@ const Connection: FC = () => {
   );
 };
 
+// Picking the default saves straight away, so it waits while the page has unsaved changes.
 const DefaultBoard: FC<SectionProps> = ({ value, dirty, disabled }) => {
   const list = useBoardList();
   const setDefault = useDefaultBoard();
