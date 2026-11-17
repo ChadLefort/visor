@@ -190,7 +190,7 @@ test("a to-do's ticket, project and start sync, and one without them holds only 
   expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
 });
 
-test('the work Start made names the instance it runs on to the others, and the copies agree', async () => {
+test("the work Start made names the instance it runs on to the others, the owner's marker stays home, and the copies agree", async () => {
   const { macbook, imac } = await pair();
 
   const made = await macbook.todos.createTodo(
@@ -203,16 +203,22 @@ test('the work Start made names the instance it runs on to the others, and the c
   await macbook.root.commit(async (tx) => {
     const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
 
-    if (todo) todo.started = { key: 'chat-12345678-1234-4234-8234-123456789abc', attempt: 'a1' };
+    if (todo)
+      todo.started = {
+        key: 'chat-12345678-1234-4234-8234-123456789abc',
+        at: '2026-03-01T12:00:00.000Z',
+        attempt: 'a1',
+      };
   }, context);
 
   const [started] = await macbook.todos.listTodos();
 
   await copy(macbook, imac);
   expect((await imac.todos.listTodos())[0]).toMatchObject({
-    ownerWrote: true,
     started: { key: started?.started?.key, on: macbookUrl, attempt: 'a1' },
   });
+  // Whether the owner wrote its words is each instance's own: the iMac sends it word for word.
+  expect((await imac.todos.listTodos())[0]).not.toHaveProperty('ownerWrote');
 
   await copy(imac, macbook);
   expect((await macbook.todos.listTodos())[0]).toEqual(started);

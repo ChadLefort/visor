@@ -14,11 +14,16 @@ import type { RecordStore, SyncRecord } from '@/server/link/record-store';
 import { isNewerRecord } from '@/server/link/records';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { type StoredTodo, TodoListDoc } from '@/server/todos/documents';
+import { localWork, mergeSynced } from '@/server/todos/merge';
 
 import { TombstonesDoc } from './tombstones';
 
 /** `onMoved` brings the schedules that follow an event along when a synced edit moves it. */
-type LinkedRecordsOptions = FeatureContext & { owner?: OwnerPrincipal; onMoved?: EventMoved };
+type LinkedRecordsOptions = FeatureContext & {
+  owner?: OwnerPrincipal;
+  onMoved?: EventMoved;
+  now?: () => number;
+};
 
 type Graves = Record<string, string>;
 
@@ -33,8 +38,12 @@ const shared = ({
 }) => value;
 
 // A to-do's Board task and the work Start made say which instance they run on, this one unless
-// they came from another. Here, what runs on this instance doesn't name it.
-const todoRecord = (todo: StoredTodo, self: string): SyncRecord => ({
+// they came from another. Here, what runs on this instance doesn't name it. Whether the owner wrote
+// its words here is this instance's own, like its revision.
+const todoRecord = (
+  { ownerWrote: _ownerWrote, ...todo }: StoredTodo,
+  self: string,
+): SyncRecord => ({
   id: todo.id,
   at: Date.parse(todo.updatedAt),
   value: {
@@ -167,11 +176,21 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       const { workflowOn, started, ...rest } = todo;
       const list = await doc(tx);
+      const work = await localWork(tx, options.root().id, existing);
 
-      list.todos[todo.id] = {
+      const synced = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
         ...here(started, self),
+      };
+
+      list.todos[todo.id] = {
+        ...mergeSynced(
+          synced,
+          existing,
+          work,
+          new Date(options.now?.() ?? Date.now()).toISOString(),
+        ),
         owner: { ...owner },
       };
 
