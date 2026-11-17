@@ -373,6 +373,36 @@ test('Start on a row is one press from the keyboard, and opens the chat it makes
   expect(backend.requests.map(({ path }) => path)).toEqual([`/api/todos/${plain.id}/start`]);
 });
 
+test("a refused Start is reached by the row's arrow keys, read with its reason, and Enter does nothing", async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend({ todos: [{ ...plain, project: '/repos/gone' }] });
+
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+
+  const start = page.getByRole('button', { name: 'Start in gone' });
+
+  await page.locator('.todo-row').first().focus();
+
+  for (
+    let step = 0;
+    step < 4 && !(await start.evaluate((el) => el === document.activeElement));
+    step++
+  )
+    await page.keyboard.press('ArrowRight');
+
+  await expect(start).toBeFocused();
+  await expect(start).toHaveAttribute('aria-disabled', 'true');
+  await expect(start).toHaveAccessibleDescription(
+    "This to-do's project isn't a project here. Choose another project.",
+  );
+  await page.keyboard.press('Enter');
+  await expect(start).toBeFocused();
+  expect(backend.requests).toEqual([]);
+});
+
 test('with Vim on, j steps the rows with their Start, and l reaches Start for Enter to press', async ({
   page,
   openFixture,

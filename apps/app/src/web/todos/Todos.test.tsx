@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { LinkView } from '@visor/shared/link';
 import type { Todo } from '@visor/shared/todo-list';
 import { toastViews } from '@visor/ui/toast';
 
@@ -800,11 +801,39 @@ it('a Jira key typed into capture links its ticket', async () => {
   });
 });
 
-it("says text an agent wrote goes as written, and not once it's the owner's", async () => {
+it("says text an agent wrote goes as written while an edit keeps its words, and not once it's the owner's", async () => {
   const agents = item('a', { title: 'Plan it', notes: 'Use @workflow:research-only' });
+  const page = await open(`?todo=${agents.id}`, { todos: [agents] });
+  const literal = () => screen.queryByText('Sent as written');
 
-  await open(`?todo=${agents.id}`, { todos: [agents] });
   expect(await screen.findByText('Sent as written')).toBeTruthy();
+
+  // Spacing alone keeps the agent's words, so the server still sends them as written.
+  const field = await waitFor(() => titleField(page, 'Plan it'));
+
+  await page.user.clear(field);
+  await page.user.type(field, 'Plan  it');
+  expect(literal()).toBeTruthy();
+  await page.click('Save');
+  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
+  await act(() => page.router.navigate({ to: '/todos', search: { todo: agents.id } }));
+  expect(await screen.findByText('Sent as written')).toBeTruthy();
+
+  // New words are the owner's: the line goes at once, and stays gone once the server says so.
+  const again = await waitFor(() => titleField(page, 'Plan  it'));
+
+  await page.user.clear(again);
+  await page.user.type(again, 'Plan it all');
+  expect(literal()).toBeNull();
+  await page.click('Save');
+  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
+  await act(() => page.router.navigate({ to: '/todos', search: { todo: agents.id } }));
+  await screen.findAllByRole('button', { name: 'Start chat' });
+  expect(literal()).toBeNull();
+  expect(page.requests.map(({ body }) => body)).toMatchObject([
+    { title: 'Plan  it', revision: 0 },
+    { title: 'Plan it all', revision: 1 },
+  ]);
 });
 
 it('says nothing of the kind for text the owner wrote', async () => {
@@ -865,4 +894,206 @@ it("says plainly when the instance a to-do's work is on doesn't answer, and offe
   });
   expect(await screen.findByText('Unknown on GLaDOS')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+});
+
+const glados = 'https://pi-glados.example.com';
+
+const linkedToGlados: Extract<LinkView, { linked: true }> = {
+  linked: true,
+  self: 'https://here.example.com',
+  master: 'https://here.example.com',
+  members: [{ url: glados, name: 'GLaDOS' }],
+  sync: { todos: true, calendar: false },
+};
+
+const startPaths = (page: Awaited<ReturnType<typeof open>>) =>
+  page.requests.map(({ path }) => path.replace(/^\/api\/todos\/[^/]+/, ''));
+
+it('a double press, and a press while Start is going, send one Start from a row', async () => {
+  const held = Promise.withResolvers<void>();
+  const page = await open('', { todos: [chatTodo], startHeld: held.promise });
+  const start = await screen.findByRole('button', { name: 'Start chat' });
+
+  // Two presses before the page draws again: only the first one counts.
+  act(() => {
+    fireEvent.click(start);
+    fireEvent.click(start);
+  });
+  await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
+  await page.click(start);
+  held.resolve();
+  await waitFor(() => expect(page.location()).toStartWith('/chat/'));
+  expect(startPaths(page)).toEqual(['/start']);
+});
+
+it("the details' Start saves unsaved edits once, then starts once from the saved revision", async () => {
+  const held = Promise.withResolvers<void>();
+  const page = await open(`?todo=${chatTodo.id}`, { todos: [chatTodo], startHeld: held.promise });
+  const field = await waitFor(() => titleField(page, chatTodo.title));
+
+  await page.user.type(field, ' tonight');
+
+  const start = within(page.query('.todo-start-bar')).getByRole('button', { name: 'Start chat' });
+
+  act(() => {
+    fireEvent.click(start);
+    fireEvent.click(start);
+  });
+  await waitFor(() => expect(startPaths(page)).toEqual(['/edit', '/start']));
+  await page.click(start);
+  held.resolve();
+  await waitFor(() => expect(page.location()).toStartWith('/chat/'));
+  expect(page.requests.map(({ path, body }) => [path.split('/').at(-1), body])).toEqual([
+    ['edit', expect.objectContaining({ title: `${chatTodo.title} tonight`, revision: 0 })],
+    ['start', { revision: 1, action: 'run' }],
+  ]);
+});
+
+it("the details' Start sends the revision its label was read at, so a to-do changed meanwhile is refused", async () => {
+  const page = await open(`?todo=${chatTodo.id}`, { todos: [chatTodo], dashboard: { projects } });
+  const bar = await waitFor(() => page.query('.todo-start-bar'));
+
+  // A sync links a project while the details are open; the draft still shows the chat.
+  page.changeBehind({ ...chatTodo, project: '/repos/visor', revision: 1 });
+  await act(() => page.queryClient.setQueryData(DASHBOARD_KEY, page.current()));
+  await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({ title: "Couldn't start the to-do", detail: 'Stale' }),
+    ),
+  );
+  expect(page.requests).toEqual([
+    { path: `/api/todos/${chatTodo.id}/start`, body: { revision: 0, action: 'run' } },
+  ]);
+  expect(page.location()).toStartWith('/todos');
+});
+
+it('shows no Start until where the work stands is answered, and the details show the work in its place', async () => {
+  const held = Promise.withResolvers<void>();
+  const key = 'chat-12121212-1234-4234-8234-123456789abc';
+
+  const page = await open(`?todo=${chatTodo.id}`, {
+    todos: [chatTodo, item('u', { asked: [glados] })],
+    work: {
+      [chatTodo.id]: { state: 'in-progress', key },
+      [item('u').id]: { state: 'unknown', on: glados },
+    },
+    link: linkedToGlados,
+    progressHeld: () => held.promise,
+  });
+
+  await waitFor(() => page.query('.todo-start-bar .todo-start-waiting'));
+  expect(screen.queryAllByRole('button', { name: /^Start/ })).toEqual([]);
+  expect(document.querySelectorAll('.todo-row .todo-start-waiting')).toHaveLength(2);
+  held.resolve();
+
+  const bar = page.query('.todo-start-bar');
+
+  expect(await within(bar).findByRole('button', { name: /^Working: open/ })).toBeTruthy();
+  expect(within(bar).queryByRole('button', { name: /^Start/ })).toBeNull();
+  expect(screen.getByText('Unknown on GLaDOS')).toBeTruthy();
+  await page.click(within(bar).getByRole('button', { name: /^Working: open/ }));
+  await waitFor(() => expect(page.location()).toBe(`/chat/${key}`));
+  expect(page.requests).toEqual([]);
+});
+
+it('a to-do just captured offers Start at once, and where its work stands is read again', async () => {
+  const reads: { count: number; hold?: Promise<void> } = { count: 0 };
+
+  const page = await open('', {
+    progressHeld: () => {
+      reads.count += 1;
+
+      return reads.hold;
+    },
+  });
+
+  await waitFor(() => expect(reads.count).toBe(1));
+
+  const later = Promise.withResolvers<void>();
+
+  reads.hold = later.promise;
+  await page.user.type(capture(), 'Water the plants');
+  await page.click('Add to-do');
+  // The to-do already there has its Start, and the new one has its own before the answer.
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: 'Start chat' })).toHaveLength(2),
+  );
+  await waitFor(() => expect(reads.count).toBe(2));
+  later.resolve();
+});
+
+it('a refused Start stays in the tab order, described by its reason, and a press sends nothing', async () => {
+  const page = await open('', {
+    todos: [item('x', { project: '/repos/gone' })],
+    dashboard: { projects },
+  });
+
+  const gone = await screen.findByRole('button', { name: 'Start in gone' });
+
+  expect(gone.hasAttribute('disabled')).toBe(false);
+  expect(gone.getAttribute('aria-disabled')).toBe('true');
+  expect(document.getElementById(gone.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+    "This to-do's project isn't a project here. Choose another project.",
+  );
+  expect(gone.getAttribute('tabindex')).toBe('0');
+  await page.click(gone);
+  act(() => gone.focus());
+  await page.user.keyboard('{Enter}');
+  expect(page.requests).toEqual([]);
+});
+
+it('when the instance it started on does not answer, the details close and a toast says where it started', async () => {
+  // An instance no other test has opened, which would have moved this page's address there.
+  const wheatley = 'https://pi-wheatley.example.com';
+
+  const page = await open(`?todo=${chatTodo.id}`, {
+    todos: [chatTodo],
+    link: { ...linkedToGlados, members: [{ url: wheatley, name: 'Wheatley' }] },
+    started: { key: 'chat-1', on: wheatley },
+    unanswered: true,
+  });
+
+  const bar = await waitFor(() => page.query<HTMLElement>('.todo-start-bar'));
+
+  await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({
+        kind: 'warning',
+        title: 'Started on Wheatley',
+        detail: "Visor couldn't open it there.",
+      }),
+    ),
+  );
+  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
+});
+
+it('with to-do sync off, or the instance chosen unlinked, this instance can be chosen again', async () => {
+  for (const link of [
+    { ...linkedToGlados, sync: { todos: false, calendar: false } },
+    { ...linkedToGlados, members: [] },
+  ]) {
+    const mine = item('i', { start: { instance: glados } });
+    const page = await open(`?todo=${mine.id}`, { todos: [mine], link });
+    const bar = await waitFor(() => page.query('.todo-start-bar'));
+    const start = await within(bar).findByRole('button', { name: 'Start chat' });
+
+    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
+
+    const trigger = within(bar).getByRole('button', { name: /Instance/ });
+    const select = page.aria.createTester('Select', { root: trigger });
+
+    expect(trigger.hasAttribute('disabled')).toBe(false);
+    await select.open();
+
+    const here = select.getOptions().find((option) => option.textContent === 'This instance');
+
+    if (!here) throw new Error('This instance is missing.');
+
+    await page.click(here);
+    await waitFor(() => expect(start.getAttribute('aria-disabled')).toBeNull());
+    expect(page.requests).toEqual([]);
+    page.unmount();
+  }
 });

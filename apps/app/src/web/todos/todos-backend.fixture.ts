@@ -2,7 +2,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { LinkView } from '@visor/shared/link';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
+import { sameWords, type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -32,9 +32,12 @@ export type TodosSeed = {
   settings?: Partial<SettingsValues>;
   /** This instance's place among linked instances; unlinked unless it says. */
   link?: LinkView;
-  /** How a to-do's work on another instance stands, as that instance answers. */
   /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoWork>;
+  /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
+  progressHeld?: () => Promise<void> | undefined;
+  /** Start answers only once this settles, to press again while it's going. */
+  startHeld?: Promise<void>;
   /** Start's answer for the conversation it made; a chat here unless it says. */
   started?: { key: string; on?: string };
   /** Start is refused with this reason. */
@@ -144,7 +147,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return Response.json(next);
   };
 
-  const change = (found: Todo, path: string, body: unknown) => {
+  const change = async (found: Todo, path: string, body: unknown) => {
     if (path.endsWith('/move')) {
       const { beforeId } = TodoMoveSchema.parse(body);
       const rest = todos.filter((item) => item.id !== found.id);
@@ -160,7 +163,15 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
 
-      return replace({ ...found, ...input, revision: revision + 1 });
+      // As the server does, text whose words change is the owner's from then on.
+      const ownerWrote = found.ownerWrote || !sameWords(found, input);
+
+      return replace({
+        ...found,
+        ...input,
+        revision: revision + 1,
+        ...(ownerWrote ? { ownerWrote: true as const } : {}),
+      });
     }
 
     const { revision } = (
@@ -186,6 +197,8 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     }
 
     if (path.endsWith('/start')) {
+      await seed.startHeld;
+
       if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
 
       const answer = seed.started ?? { key: 'chat-77777777-1234-4234-8234-123456789abc' };
@@ -208,12 +221,15 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    if (path === '/api/todos/progress')
+    if (path === '/api/todos/progress') {
+      await seed.progressHeld?.();
+
       return Response.json({
         items: Object.fromEntries(
           todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
         ),
       });
+    }
 
     if (request.method !== 'POST') return query(url) ?? read(path, current, seed);
 
@@ -248,5 +264,10 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  return { handleRequest, requests, state, current };
+  /** Changes a to-do behind the page's back, as an agent, sync or another tab would. */
+  const changeBehind = (next: Todo) => {
+    todos = todos.map((item) => (item.id === next.id ? next : item));
+  };
+
+  return { handleRequest, requests, state, current, changeBehind };
 };
