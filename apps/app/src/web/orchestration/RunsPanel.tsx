@@ -2,15 +2,15 @@ import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowRightLeft, Ellipsis, ExternalLink, Plus, Square } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Link } from 'react-aria-components';
 
 import { useProjectOf } from '@/web/chats/projects/useProjectOf';
+import { SectionsMenu } from '@/web/conversation-actions/SectionsMenu';
 import { ProgressSection } from '@/web/conversation/ProgressSection';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
@@ -49,31 +49,6 @@ const runMenu = (run: Run, { open, move, stop }: RunActions): ContextMenuSection
   ],
 ];
 
-type RunMoreProps = { run: Run; sections: ContextMenuSections };
-
-// The same items as a right-click on the row, for touch and the keyboard.
-const RunMore: FC<RunMoreProps> = ({ run, sections }) => {
-  const items = sections.flat().filter((item) => item !== false && item !== undefined);
-
-  return (
-    <MenuTrigger>
-      <IconButton label={`More for ${run.title}`} className="run-panel-more">
-        <Ellipsis size={16} aria-hidden="true" />
-      </IconButton>
-      <ResponsivePopover title={run.title} className="popover" placement="bottom end">
-        <Menu aria-label={run.title} className="run-actions-menu">
-          {items.map(({ id, label, icon: Icon, tone, onAction }) => (
-            <MenuItem key={id} id={id} textValue={label} onAction={onAction} data-tone={tone}>
-              {Icon && <Icon size={16} aria-hidden="true" />}
-              <Text slot="label">{label}</Text>
-            </MenuItem>
-          ))}
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
-  );
-};
-
 type RunItemProps = { run: Run; home?: string; actions: RunActions };
 
 const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
@@ -106,7 +81,11 @@ const RunItem: FC<RunItemProps> = ({ run, home, actions }) => {
           {detail && <span className="run-panel-detail">{detail}</span>}
           {run.note && <span className="run-panel-note">{run.note}</span>}
         </span>
-        <RunMore run={run} sections={sections} />
+        <SectionsMenu label={run.title} sections={sections} popoverClassName="popover">
+          <IconButton label={`More for ${run.title}`} className="run-panel-more">
+            <Ellipsis size={16} aria-hidden="true" />
+          </IconButton>
+        </SectionsMenu>
       </div>
     </li>
   );

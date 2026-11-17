@@ -6,11 +6,11 @@ import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
+import { waitingOn } from '@/web/conversation-list/waiting-on';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
-import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
-import { AttentionIcon } from './AttentionIcon';
+import { linkedRowKey, remotePage } from './attention';
 import type { RemoteItem } from './linked-items';
 
 export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
@@ -23,6 +23,8 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
     item.key,
   );
 
+  // A linked row marks its chat waiting elsewhere or its question, never an orchestrator's reason.
+  const waiting = waitingOn({ remoteWaiting: item.remoteWaiting, question: item.question });
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
 
   return (
@@ -32,7 +34,7 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
       className="ticket-item"
       {...{ [VIM.item]: true }}
       isDisabled={opening}
-      onAction={() => void open(remoteInstanceName(item), () => openRemote(item))}
+      onAction={() => void open(remotePage(item))}
     >
       <ConversationRowContent
         header={
@@ -40,10 +42,8 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
             <span className="mono">{item.instance.name}</span>
             <span className="ticket-item-marks">
               {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-              {item.remoteWaiting ? (
-                <AttentionIcon item={item} />
-              ) : item.question ? (
-                <StatusIcon status="waiting" label="Asked you" />
+              {waiting ? (
+                <StatusIcon status="waiting" label={waiting} />
               ) : item.unseenCompletion ? (
                 <StatusIcon status="completed" label="Finished" />
               ) : (

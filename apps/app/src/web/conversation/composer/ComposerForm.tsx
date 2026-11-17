@@ -32,9 +32,9 @@ import { RecordButton } from '@/web/speech/RecordButton';
 import { useVoiceInput } from '@/web/speech/useVoiceInput';
 import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
 
+import { useComposerHandle } from '../ComposerContext';
 import { MentionMenu } from '../mentions/MentionMenu';
 import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';
-import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
 import { ComposerAttachments } from './ComposerAttachments';
 import { ComposerEditor, type ComposerField } from './ComposerEditor';
@@ -376,11 +376,11 @@ const useComposerOpen = () => {
 
 export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const { error, images, files } = props;
-  const quote = useMessageQuote();
+  const quote = useComposerHandle();
   const form = useRef<HTMLFormElement>(null);
   const ownField = useRef<ComposerField>(null);
-  // The quote menu focuses the same editor, so share its ref when there is one.
-  const field = quote?.composer ?? props.field ?? ownField;
+  // The conversation's handle, like the quote menu's, focuses this editor, so share its ref.
+  const field = quote?.field ?? props.field ?? ownField;
   const composer = useComposerForm(props, form, field);
   const { attachment } = composer;
   const hearing = useSpeechReady()?.hearing;
@@ -725,7 +725,7 @@ const SendButton = ({ pending, sendDisabled, label = 'Send message' }: SendButto
 };
 
 const ComposerQuote = () => {
-  const quote = useMessageQuote();
+  const quote = useComposerHandle();
 
   if (!quote?.quote) return null;
 
@@ -739,7 +739,7 @@ const ComposerQuote = () => {
         label="Remove quote"
         onPress={() => {
           quote.clear();
-          quote.composer.current?.focus();
+          quote.field.current?.focus();
         }}
       >
         <X size={18} />

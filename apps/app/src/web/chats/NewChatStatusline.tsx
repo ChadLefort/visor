@@ -1,8 +1,7 @@
 /* oxlint-disable react-doctor/only-export-components -- The agent hook sits beside the statusline that edits it. */
 import { useQuery } from '@tanstack/react-query';
-import type { AgentSettings, ModelOption } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { Brain } from 'lucide-react';
 import type { FC } from 'react';
 
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
@@ -10,9 +9,8 @@ import { FastToggle } from '@/web/runs/model/FastToggle';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import { chatAgentOptions, useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { settingsForModel } from '@/web/runs/model/runtime-model';
-import { RuntimePicker } from '@/web/runs/model/RuntimePicker';
+import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
-import { thinkingColor } from '@/web/runs/statusline/color';
 import { RuntimeError } from '@/web/runs/statusline/RuntimeError';
 import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
 import '@/web/runs/assets/statusline.css';
@@ -24,30 +22,6 @@ type NewChatStatuslineProps = {
 
 const useChatAgentDefaults = (provider?: string) =>
   useQuery({ ...chatAgentOptions(provider), refetchInterval: 30_000 });
-
-type ThinkingPickerProps = {
-  model: ModelOption;
-  settings: AgentSettings;
-  onChange: (settings: AgentSettings) => void;
-};
-
-const ThinkingPicker: FC<ThinkingPickerProps> = ({ model, settings, onChange }) => (
-  <RuntimePicker
-    label="Thinking level"
-    className="runtime-thinking"
-    color={thinkingColor(settings.thinkingLevel)}
-    icon={<Brain size={17} />}
-    value={settings.thinkingLevel}
-    displayValue={settings.thinkingLevel}
-    options={model.thinkingLevels.map((level) => ({ id: level, label: level }))}
-    isDisabled={model.thinkingLevels.length < 2}
-    onChange={(key) => {
-      const thinkingLevel = model.thinkingLevels.find((level) => level === key);
-
-      if (thinkingLevel) onChange({ ...settings, thinkingLevel });
-    }}
-  />
-);
 
 export const useNewChatAgent = (value?: AgentSettings) => {
   const catalog = useAvailableModelCatalog();
@@ -98,7 +72,12 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
           />
           {settings && model && (
             <>
-              <ThinkingPicker model={model} settings={settings} onChange={onChange} />
+              <ThinkingPicker
+                levels={model.thinkingLevels}
+                value={settings.thinkingLevel}
+                isDisabled={model.thinkingLevels.length < 2}
+                onChange={(thinkingLevel) => onChange({ ...settings, thinkingLevel })}
+              />
               {model.fast && (
                 <FastToggle
                   isSelected={settings.fast === true}

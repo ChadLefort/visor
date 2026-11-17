@@ -18,8 +18,8 @@ import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { RunStatusline } from '@/web/runs/statusline/RunStatusline';
 
+import { ComposerProvider } from '../ComposerContext';
 import { ConversationMentions } from '../mentions/conversation-mentions';
-import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { useComposerDraft } from './useComposerDraft';
 
@@ -132,9 +132,9 @@ const FixtureComposer = () => {
 const Fixture = () => (
   <QueryClientProvider client={client}>
     <div className="conversation-panel" data-conversation-panel>
-      <QuoteProvider>
+      <ComposerProvider>
         <FixtureComposer />
-      </QuoteProvider>
+      </ComposerProvider>
     </div>
   </QueryClientProvider>
 );

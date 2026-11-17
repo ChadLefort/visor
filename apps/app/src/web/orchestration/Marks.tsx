@@ -1,12 +1,5 @@
-import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { CornerUpLeft, GitFork } from 'lucide-react';
+import { GitFork } from 'lucide-react';
 import type { FC } from 'react';
-
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { useSelectedTicket } from '@/web/router/workspace-state';
 
 /** Beside the title of a conversation that split its work into runs. */
 export const OrchestratorBadge: FC = () => (
@@ -15,45 +8,3 @@ export const OrchestratorBadge: FC = () => (
     Orchestrator
   </span>
 );
-
-/**
- * Where a run came from; pressing it opens the conversation that started it, on its own instance
- * when that isn't this one.
- */
-export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }) => {
-  const [, select] = useSelectedTicket();
-  const elsewhere = useOpenOnInstance();
-  const { instance } = runOf;
-  const where = instance ? ` on ${instance.name}` : '';
-
-  const open = () => {
-    if (!instance) {
-      select(runOf.key);
-
-      return;
-    }
-
-    // One started before instances named their page falls back to the staged route.
-    const path = instance.path ?? `/development/${encodeURIComponent(runOf.key)}`;
-
-    void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
-  };
-
-  return (
-    <>
-      <Button
-        className="ticket-key linked-from"
-        aria-label={`Open ${runOf.summary}${where}, which started this run`}
-        isDisabled={elsewhere.opening}
-        onPress={open}
-      >
-        <CornerUpLeft size={14} aria-hidden="true" />
-        <span className="linked-from-text">
-          Run of {runOf.summary}
-          {where}
-        </span>
-      </Button>
-      <InstanceUnanswered name={elsewhere.unanswered} />
-    </>
-  );
-};

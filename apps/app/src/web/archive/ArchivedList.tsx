@@ -8,7 +8,7 @@ import { type FC, useEffect } from 'react';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { type SectionFold, SidebarHeading } from '@/web/shell/SidebarHeading';
 import { LocalRow } from '@/web/tickets/PriorityList';
 
 import { archivedListOptions, useArchiveConversations } from './archive';
@@ -36,9 +36,6 @@ const Unarchive: FC<{ item: Ticket }> = ({ item }) => {
   );
 };
 
-/** Whether a section is folded away, and how to fold or open it. */
-type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
-
 type ArchivedListProps = {
   /** How many there are, from the dashboard, which the heading shows before any is read. */
   count: number;
@@ -54,7 +51,7 @@ type ArchivedListProps = {
  * last row reads the next 50, and goes once there are no more.
  */
 export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, kind, selected, onSelect }) => {
-  const { collapsed, listId, onToggle } = fold;
+  const { collapsed, listId } = fold;
   const list = useInfiniteQuery({ ...archivedListOptions(kind), enabled: !collapsed && count > 0 });
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -85,15 +82,7 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, kind, selecte
 
   return (
     <>
-      <div className="ticket-heading">
-        <SectionToggle
-          label="Archived"
-          count={count}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <SidebarHeading label="Archived" count={count} fold={fold} />
       <ConversationList
         id={listId}
         className="ticket-list priority-list"

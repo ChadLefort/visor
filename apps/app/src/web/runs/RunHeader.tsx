@@ -7,13 +7,14 @@ import {
 } from '@visor/shared/types';
 import { Ticket as TicketIcon } from 'lucide-react';
 
-import { LinkedFromLink } from '@/web/chats/LinkedFromLink';
 import { TicketLinks } from '@/web/ci/TicketLinks';
-import { OrchestratorBadge, RunOfLink } from '@/web/orchestration/Marks';
+import { OrchestratorBadge } from '@/web/orchestration/Marks';
+import { isOrchestrator } from '@/web/orchestration/runs';
 import { runHeaderProps } from '@/web/runs/header-pane';
 
 import { Lifecycle } from './Lifecycle';
 import { lifecycleSteps } from './lifecycle-steps';
+import { LinkedFromLink, RunOfLink } from './OriginLink';
 import './assets/header.css';
 
 // A chat shows the key of the ticket its agent linked, or nothing, since the top bar already says
@@ -35,7 +36,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
           <h1 title={ticket.summary} data-run-title={ticket.key}>
             {ticket.summary}
           </h1>
-          {ticket.lane === 'split' && <OrchestratorBadge />}
+          {isOrchestrator(ticket) && <OrchestratorBadge />}
           {key && (
             <span className="mono ticket-key">
               {linked && <TicketIcon size={14} aria-hidden="true" />}
@@ -78,7 +79,7 @@ export const RunTitle = ({ ticket }: { ticket: Ticket }) => {
         {ticket.summary}
       </span>
       <span className="run-title-meta">
-        {ticket.lane === 'split' && <OrchestratorBadge />}
+        {isOrchestrator(ticket) && <OrchestratorBadge />}
         {!key && !detail && ticket.linkedFrom ? (
           <LinkedFromLink from={ticket.linkedFrom} />
         ) : (

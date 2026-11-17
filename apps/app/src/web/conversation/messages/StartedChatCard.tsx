@@ -6,10 +6,9 @@ import { ArrowRight, MessagesSquare } from 'lucide-react';
 import type { FC } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { switchInstance } from '@/web/instances/useInstances';
+import { useLinkedInstance } from '@/web/instances/linked-instances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
-import { useMentionSources } from '../mentions/useMentionSources';
 import '../assets/send-notes.css';
 
 type StartedChatCardProps = { chat: NonNullable<ReturnType<typeof startedChat>> };
@@ -22,7 +21,7 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const navigate = useNavigate();
   const { instance } = chat;
   // The badge is the switcher's, with the color and icon set for the instance in Settings.
-  const member = useMentionSources().instances.find((item) => item.url === instance?.url);
+  const member = useLinkedInstance(instance?.url);
   const elsewhere = useOpenOnInstance();
 
   // The address comes out of the tool's answer, which a chat's own title is part of. Only one that
@@ -30,10 +29,7 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const unlinked = Boolean(instance) && !member;
 
   const open = () => {
-    if (instance)
-      void elsewhere.open(instance.name, () =>
-        switchInstance(instance.url, `/chat/${chat.key}`, instance.name),
-      );
+    if (instance) void elsewhere.open({ instance, path: `/chat/${chat.key}` });
     else void navigate({ to: '/chat/$key', params: { key: chat.key } });
   };
 

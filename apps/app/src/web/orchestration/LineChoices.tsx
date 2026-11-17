@@ -12,6 +12,8 @@ import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { settingsForModel } from '@/web/runs/model/runtime-model';
 import { useSettings } from '@/web/settings/useSettings';
 
+import { HERE } from './split-lines';
+
 type Choice = { id: string; name: string };
 
 type ChoiceChipProps = {
@@ -54,9 +56,6 @@ type LineChoiceProps = {
   orchestrator: Ticket;
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
 };
-
-// A folder is a path, so this can't be one.
-const HERE = 'here';
 
 /** Where the line works: one of the owner's projects, this conversation's unless it says. */
 export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChange }) => {

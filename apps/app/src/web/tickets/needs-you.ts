@@ -32,11 +32,13 @@ export type Need =
   | { kind: 'need'; id: string; need: NeedsYouItem }
   | { kind: 'item'; id: string; item: AttentionItem };
 
-const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 'todo';
+/** An event about to start or a due to-do, which leads Needs you and never waits behind Show more. */
+export const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 'todo';
 
 const fromNeed = (need: NeedsYouItem): Need => ({ kind: 'need', id: need.id, need });
 
-const fromItem = (item: AttentionItem): Need => ({
+/** An agent's row as a need, for a list that mixes them. */
+export const fromItem = (item: AttentionItem): Need => ({
   kind: 'item',
   id: isRemote(item) ? linkedRowKey(item) : item.key,
   item,

@@ -1,11 +1,10 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { viewById, type ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 
 import { ArchivedList } from '@/web/archive/ArchivedList';
-import { useAutoArchive } from '@/web/archive/auto-archive';
 import { ChatSidebarList } from '@/web/chats/ChatSidebarList';
 import { useGlobalChatSearch } from '@/web/chats/search/global-chat-search';
 import { GlobalChatResults } from '@/web/chats/search/GlobalChatResults';
@@ -19,21 +18,21 @@ import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
 import { useLinkedItems } from '@/web/tickets/linked-items';
-import { usePruneDismissals } from '@/web/tickets/need-dismissals';
 import { useNeeds } from '@/web/tickets/needs-you';
-import { PriorityList } from '@/web/tickets/PriorityList';
+import { NeedsYouList, WorkingList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
 
-import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
+import { LIST_HEADING } from './sidebar-headings';
+import { useListsShape, useNeedsShape, useRememberLists } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
-  chat: 'Recent',
-  projects: 'Projects',
-  conversation: 'Tickets',
-  board: 'Tickets',
+  chat: LIST_HEADING.chats,
+  projects: LIST_HEADING.projects,
+  conversation: LIST_HEADING.tickets,
+  board: LIST_HEADING.tickets,
 };
 
 type SidebarListsProps = {
@@ -99,21 +98,9 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
   const needs = useNeeds();
-  const { priority, remote, attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
+  const { priority, remote, attentionKeys, handoffs, dismissed, dismiss } = needs;
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
-
-  useAutoArchive();
-  usePruneDismissals(stale);
-  useRememberNeeds(
-    settled
-      ? {
-          rows: Math.min(needs.all.length, NEEDS_YOU_SHOWN),
-          more: needs.all.length > NEEDS_YOU_SHOWN,
-          dismissed: dismissed.length > 0,
-        }
-      : undefined,
-  );
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 
@@ -122,9 +109,9 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
-        <PriorityList
-          items={priority}
-          remote={remote}
+        <NeedsYouList
+          items={priority.waiting}
+          remote={remote.waiting}
           handoffs={handoffs}
           dismissed={dismissed}
           onDismiss={dismiss}
@@ -132,7 +119,6 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
           onSelect={props.onSelect}
           onNavigate={props.onNavigate}
           pending={settled ? undefined : last}
-          working={false}
         />
       </div>
       <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
@@ -194,12 +180,11 @@ const SidebarLists = ({
 
   return (
     <>
-      <PriorityList
-        items={priority}
-        remote={remote}
+      <WorkingList
+        items={priority.working}
+        remote={remote.working}
         selected={selected}
         onSelect={onSelect}
-        waiting={false}
       />
       <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
       {(view === 'chat' || view === 'projects') && (

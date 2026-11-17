@@ -15,7 +15,7 @@ import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { setProjectFolded } from '@/web/preferences/layout';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 import { useLinkedItems } from '@/web/tickets/linked-items';
-import { PriorityList } from '@/web/tickets/PriorityList';
+import { NeedsYouList, WorkingList } from '@/web/tickets/PriorityList';
 
 import { ProjectList } from './ProjectList';
 
@@ -132,12 +132,10 @@ const Working = ({ chats }: { chats: Ticket[] }) => {
   const remote = useLinkedItems();
 
   return (
-    <PriorityList
-      items={{ waiting: [], working: chats }}
-      remote={remote}
-      selected="a"
-      onSelect={() => {}}
-    />
+    <>
+      <NeedsYouList items={[]} remote={remote.waiting} selected="a" onSelect={() => {}} />
+      <WorkingList items={chats} remote={remote.working} selected="a" onSelect={() => {}} />
+    </>
   );
 };
 

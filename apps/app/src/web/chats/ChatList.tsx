@@ -6,7 +6,8 @@ import { type FC } from 'react';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { emptyListText } from '@/web/pins/hooks';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { LIST_HEADING } from '@/web/shell/sidebar-headings';
+import { SidebarHeading } from '@/web/shell/SidebarHeading';
 
 import { ChatItem } from './ChatItem';
 import { useStartNewChat } from './hooks';
@@ -19,38 +20,20 @@ type ChatListProps = {
   onSelect: (key: string) => void;
 };
 
-type ChatsHeadingProps = {
-  count: number;
-  collapsed: boolean;
-  listId: string;
-  onToggle: () => void;
-};
-
-const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggle }) => {
+const NewChatAction: FC = () => {
   const startNew = useStartNewChat();
 
   return (
-    <div className="ticket-heading">
-      <SectionToggle
-        label="Recent"
-        count={count}
-        collapsed={collapsed}
-        controls={listId}
-        onToggle={onToggle}
-      />
-      <div className="ticket-heading-actions">
-        <TooltipTrigger>
-          <Button
-            className="sidebar-toggle ticket-refresh"
-            aria-label="New chat"
-            onPress={() => startNew()}
-          >
-            <Plus size={18} />
-          </Button>
-          <Tooltip placement="bottom">New chat</Tooltip>
-        </TooltipTrigger>
-      </div>
-    </div>
+    <TooltipTrigger>
+      <Button
+        className="sidebar-toggle ticket-refresh"
+        aria-label="New chat"
+        onPress={() => startNew()}
+      >
+        <Plus size={18} />
+      </Button>
+      <Tooltip placement="bottom">New chat</Tooltip>
+    </TooltipTrigger>
   );
 };
 
@@ -59,17 +42,17 @@ export const ChatList: FC<ChatListProps> = ({ chats, pinned = 0, selected, onSel
     .filter((chat) => !chat.repository)
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-  const { collapsed, listId, onToggle } = useSectionFold('chatsCollapsed');
+  const fold = useSectionFold('chatsCollapsed');
 
   return (
     <>
-      <ChatsHeading
+      <SidebarHeading
+        label={LIST_HEADING.chats}
         count={general.length}
-        collapsed={collapsed}
-        listId={listId}
-        onToggle={onToggle}
+        fold={fold}
+        actions={<NewChatAction />}
       />
-      <div id={listId} className="ticket-section" hidden={collapsed}>
+      <div id={fold.listId} className="ticket-section" hidden={fold.collapsed}>
         <ConversationList
           className="ticket-list"
           aria-label="Chats"

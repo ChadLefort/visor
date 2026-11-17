@@ -26,6 +26,7 @@ import { ViewGate } from './ViewGate';
 import { WorkspaceContent } from './WorkspaceContent';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { ConnectionPill } from './WorkspaceStatus';
+import { WorkspaceUpkeep } from './WorkspaceUpkeep';
 import './assets/focus.css';
 
 type WorkspaceMainProps = { workspace: WorkspaceState };
@@ -125,6 +126,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         }
         data-app-shell
       >
+        <WorkspaceUpkeep dashboard={dashboard.data} />
         <HostedCodeFinder />
         <SideChat />
         {isMobile && <SheetSwipe />}

@@ -28,6 +28,7 @@ import { voiceRoles } from '@/web/speech/voice-roles';
 
 import { Composer } from './composer/Composer';
 import { useComposerDraft } from './composer/useComposerDraft';
+import { ComposerProvider } from './ComposerContext';
 import { ConversationOutline } from './ConversationOutline';
 import { ConversationProgress } from './ConversationProgress';
 import { MessageSkeleton } from './ConversationSkeleton';
@@ -43,7 +44,6 @@ import {
   withLiveShells,
 } from './presentation';
 import { QuestionPrompt } from './QuestionPrompt';
-import { QuoteProvider } from './QuoteContext';
 import { reviewFiles } from './review-threads/open-threads';
 import { createScrollKeys, isJump, type ScrollAction, stepOffset } from './scroll-keys';
 import { SuggestedReplies } from './SuggestedReplies';
@@ -174,7 +174,7 @@ export const Conversation = ({
   }, []);
 
   return (
-    <QuoteProvider key={snapshot.ticket.key}>
+    <ComposerProvider key={snapshot.ticket.key}>
       <ToolFolder value={conversationFolder(snapshot.ticket)}>
         <section className="conversation-panel" aria-labelledby={titleId} data-conversation-panel>
           <ConversationHeading
@@ -202,7 +202,7 @@ export const Conversation = ({
           />
         </section>
       </ToolFolder>
-    </QuoteProvider>
+    </ComposerProvider>
   );
 };
 

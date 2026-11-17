@@ -1,24 +1,11 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
+import { type RunInstances, RunInstancesSchema } from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
-import * as z from 'zod/mini';
 
 import { linkOptions } from '@/web/settings/instances/link-hooks';
 
-// What the owner's other instances say about a project's repository, as the link route answers.
-const RepositoryInstancesSchema = z.object({
-  instances: z.array(
-    z.object({
-      url: z.string(),
-      name: z.string(),
-      online: z.boolean(),
-      repository: z.enum(['has', 'missing', 'unknown']),
-      canClone: z.boolean(),
-    }),
-  ),
-});
-
-export type RepositoryInstance = z.infer<typeof RepositoryInstancesSchema>['instances'][number];
+type RepositoryInstance = RunInstances['instances'][number];
 
 const repositoryInstancesOptions = (project: string | undefined) =>
   queryOptions({
@@ -26,7 +13,7 @@ const repositoryInstancesOptions = (project: string | undefined) =>
     queryFn: ({ signal }) =>
       request(
         `/api/link/repository?project=${encodeURIComponent(project ?? '')}`,
-        RepositoryInstancesSchema,
+        RunInstancesSchema,
         { signal },
       ),
     enabled: Boolean(project),
@@ -36,7 +23,7 @@ const repositoryInstancesOptions = (project: string | undefined) =>
   });
 
 /** An instance as a picker offers it: its badge, whether it can take the work and why not. */
-export type InstanceChoice = MentionInstance & { status: string; pickable: boolean };
+export type InstanceTarget = MentionInstance & { status: string; pickable: boolean };
 
 /** What an instance can do with a project's work, in words, and whether it can take it. */
 export const instanceStatus = (
@@ -59,7 +46,7 @@ export const instanceStatus = (
  * This instance's address and the owner's other linked instances, each with what it can do with
  * `project`'s work. None while this instance isn't linked.
  */
-export const useInstanceChoices = (project: string | undefined) => {
+export const useInstanceTargets = (project: string | undefined) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const members = link ? mentionInstances(link) : [];
 
@@ -68,16 +55,10 @@ export const useInstanceChoices = (project: string | undefined) => {
     enabled: members.length > 0 && Boolean(project),
   }).data;
 
-  const choices: InstanceChoice[] = members.map((member) => ({
+  const choices: InstanceTarget[] = members.map((member) => ({
     ...member,
     ...instanceStatus(answers?.instances.find((item) => item.url === member.url)),
   }));
 
   return { self: link?.linked ? link.self : undefined, choices };
 };
-
-/** A linked instance as Settings shows it, for its badge, by its address. */
-export const useLinkMember = (url: string) =>
-  useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data?.find(
-    (member) => member.url === url,
-  );

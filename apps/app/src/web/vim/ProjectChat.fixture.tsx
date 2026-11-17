@@ -14,7 +14,7 @@ import { createRoot } from 'react-dom/client';
 
 import { Composer } from '@/web/conversation/composer/Composer';
 import { useComposerDraft } from '@/web/conversation/composer/useComposerDraft';
-import { QuoteProvider } from '@/web/conversation/QuoteContext';
+import { ComposerProvider } from '@/web/conversation/ComposerContext';
 import { DASHBOARD_KEY, SESSION_KEY } from '@/web/data/query-keys';
 import { setVimMode } from '@/web/keys/vim-preference';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
@@ -125,9 +125,9 @@ const Fixture = () => {
                   <p style={{ height: 900 }}>Messages</p>
                 </div>
               </div>
-              <QuoteProvider>
+              <ComposerProvider>
                 <FixtureComposer />
-              </QuoteProvider>
+              </ComposerProvider>
             </section>
           </section>
         </main>

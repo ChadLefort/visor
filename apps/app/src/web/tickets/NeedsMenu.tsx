@@ -11,13 +11,14 @@ import type { Need } from './needs-you';
 import { useOpenTarget } from './needs-you-target';
 
 type NeedsMenuProps = {
+  title: string;
   needs: Need[];
   placement: 'bottom start' | 'bottom end';
   children: ReactNode;
 };
 
-/** Everything in Needs you to jump to, opened by the button in `children`. */
-export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) => {
+/** Needs to jump to, like everything in Needs you, opened by the button in `children`. */
+export const NeedsMenu: FC<NeedsMenuProps> = ({ title, needs, placement, children }) => {
   const openTarget = useOpenTarget();
   const { open: openItem, unanswered } = useOpenAttention();
 
@@ -32,10 +33,10 @@ export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) =>
     <UnansweredBeside name={unanswered}>
       <MenuTrigger>
         {children}
-        <ResponsivePopover title="Needs you" className="run-actions-popover" placement={placement}>
+        <ResponsivePopover title={title} className="run-actions-popover" placement={placement}>
           <Menu
             className="run-actions-menu"
-            aria-label="Needs you"
+            aria-label={title}
             items={needs}
             onAction={(id) => open(String(id))}
           >

@@ -4,7 +4,7 @@ import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
 import { viewById } from '@visor/shared/views';
 import { carriesItem, SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { useCommands } from '@visor/ui/commands/registry';
-import { RotateCcw, RotateCw, SquareTerminal } from 'lucide-react';
+import { RotateCcw, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
 import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
@@ -31,6 +31,8 @@ import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
 import { useThemeSync } from '@/web/themes/apply';
 import { useTodosRefresh } from '@/web/todos/data';
 
+import { terminalToggle } from './layout-toggles';
+
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
 
 type WorkspaceCommandsOptions = {
@@ -55,14 +57,15 @@ const useWorkspaceCommands = ({
   const restart = useDesktopRestart();
   const settings = useSettings().data;
   const rerun = useRerunSetup();
+  const terminalAction = terminalToggle([terminal, setTerminal]);
 
   useCommands([
     {
       id: SHELL_COMMANDS.terminal.id,
-      label: terminal ? 'Hide terminal' : 'Show terminal',
-      icon: SquareTerminal,
+      label: terminalAction.label,
+      icon: terminalAction.icon,
       keys: 'app.terminal',
-      run: () => setTerminal(terminal ? undefined : 'open'),
+      run: terminalAction.toggle,
     },
     ...(restart
       ? [{ id: 'restart-backend', label: 'Restart backend', icon: RotateCw, run: () => restart() }]

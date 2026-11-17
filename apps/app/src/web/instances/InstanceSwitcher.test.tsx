@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { useLinkedItems } from '@/web/tickets/linked-items';
-import { PriorityList } from '@/web/tickets/PriorityList';
+import { NeedsYouList, WorkingList } from '@/web/tickets/PriorityList';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 
 import { InstanceSwitcher } from './InstanceSwitcher';
@@ -19,13 +19,9 @@ const LinkedLists = ({ selected }: { selected: string }) => {
 
   return (
     <>
-      <PriorityList
-        items={{ waiting: [], working: [] }}
-        remote={remote}
-        selected={selected}
-        onSelect={() => {}}
-      />
-      <SnoozedList items={[]} remote={remote.snoozed} selected={selected} onSelect={() => {}} />
+      <NeedsYouList items={[]} remote={remote.waiting} selected={selected} onSelect={() => {}} />
+      <WorkingList items={[]} remote={remote.working} selected={selected} onSelect={() => {}} />
+      <SnoozedList items={[]} selected={selected} onSelect={() => {}} />
     </>
   );
 };

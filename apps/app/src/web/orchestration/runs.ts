@@ -30,18 +30,12 @@ export const runStatus = (
     : RUN_STATUS[run.state];
 };
 
-const STATE_WORDS: Partial<Record<RunState, string>> = {
-  'handed-back': 'Handed back',
-  stopped: 'Stopped',
-  failed: 'Failed',
-};
-
 const stateWords = (run: Run) => {
   if (run.state === 'moved') return movedWords(run);
 
-  return run.state === 'waiting'
-    ? runWaitingWords(run.waiting ?? 'question')
-    : STATE_WORDS[run.state];
+  if (run.state === 'waiting') return runWaitingWords(run.waiting ?? 'question');
+
+  return run.state === 'working' ? undefined : RUN_STATUS[run.state].label;
 };
 
 /**
@@ -94,12 +88,15 @@ const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
   return rest.length ? `${reason} and ${rest.length} more` : reason;
 };
 
+/** Whether a conversation split its work into runs, or is about to. */
+export const isOrchestrator = ({ lane }: Pick<Ticket, 'lane'>) => lane === 'split';
+
 /**
  * Why an orchestrator is in Needs you, in its row: a run that waits, or the split it proposed, as
  * the server asks it, like "Split into 3 conversations?".
  */
 export const orchestratorReason = (item: Pick<Ticket, 'runsWaiting' | 'lane' | 'question'>) =>
-  runsWaitingReason(item) ?? (item.lane === 'split' ? item.question : undefined);
+  runsWaitingReason(item) ?? (isOrchestrator(item) ? item.question : undefined);
 
 /** A run's title with where it is when that isn't this instance, like "Port the fixtures on Studio". */
 export const runTitle = (run: { title: string; instance?: { name: string } }) =>

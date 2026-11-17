@@ -30,8 +30,8 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 import { assertFitsMessage, feedbackMessage } from '@/web/shared/review/feedback';
 import { markFeedbackSent, waitingFeedback } from '@/web/shared/review/waiting-feedback';
 
+import { quotedMessage, useComposerHandle } from '../ComposerContext';
 import { mentionedFiles } from '../mentions/useMentionMenu';
-import { quotedMessage, useMessageQuote } from '../QuoteContext';
 import { useShellDraft } from '../shell-commands';
 
 export type Message = {
@@ -157,7 +157,7 @@ export const useComposerDraft = (ticket: Ticket) => {
   const requestId = useRef<string | undefined>(undefined);
   const prepared = useRef<Awaited<ReturnType<typeof prepareSubmission>> | undefined>(undefined);
   const client = useQueryClient();
-  const quote = useMessageQuote();
+  const quote = useComposerHandle();
 
   const putBack = (draft: Stash) => {
     setContent((current) => [draft.content, current].filter(Boolean).join('\n\n'));
@@ -322,7 +322,7 @@ export const useComposerDraft = (ticket: Ticket) => {
     setContent((current) => [current, message.content].filter(Boolean).join('\n\n'));
     setImages((current) => [...current, ...message.images]);
     requestId.current = undefined;
-    quote?.focusComposer();
+    quote?.focus();
   };
 
   return {

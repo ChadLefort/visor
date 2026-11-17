@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { isReviewMessage } from '@visor/editor/comments/review';
 import { messagePicks } from '@visor/shared/browser-pick';
 import { startedChat } from '@visor/shared/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
-import { mentionInstances } from '@visor/shared/mentions';
 import { parseVoiceMessage } from '@visor/shared/speech';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { toolOutputText } from '@visor/shared/tool-output';
@@ -16,10 +14,10 @@ import { useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
 import { PickCards } from '@/web/browser/PickCards';
+import { useLinkedInstance } from '@/web/instances/linked-instances';
 import { RunReport } from '@/web/orchestration/RunReport';
 import { useOwnerName } from '@/web/profile/api';
 import { Avatar } from '@/web/profile/Avatar';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
 import { FileAttachments } from '@/web/shared/attachments/FileAttachments';
 import { ImageGallery } from '@/web/shared/attachments/ImageAttachments';
 import { Markdown } from '@/web/shared/markdown/Markdown';
@@ -176,11 +174,7 @@ type InstanceAvatarProps = { url: string; name: string };
 // A linked instance's badge from Settings, as its mention chip and the switcher show it, or its
 // letter on its own color once it's no longer linked.
 const InstanceAvatar = ({ url, name }: InstanceAvatarProps) => {
-  const member = useQuery({
-    ...linkOptions,
-    select: mentionInstances,
-    staleTime: 60_000,
-  }).data?.find((item) => item.url === url);
+  const member = useLinkedInstance(url);
 
   return (
     <span className="message-avatar instance-avatar">

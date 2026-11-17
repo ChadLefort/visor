@@ -2,7 +2,9 @@ import { afterEach, expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
 
-import { attentionDetail, openRemote } from './attention';
+import { switchInstance } from '@/web/instances/useInstances';
+
+import { attentionDetail, remotePage } from './attention';
 import { priorityItems } from './filters';
 import type { RemoteItem } from './linked-items';
 
@@ -81,6 +83,8 @@ test('on another instance, that chat is still one row saying who is waiting, and
   // A desktop window that knows neither instance opens the page in the browser.
   page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
 
-  expect(await openRemote(item)).toBe(true);
+  const { instance: opens, path } = remotePage(item);
+
+  expect(await switchInstance(opens.url, path, opens.name)).toBe(true);
   expect(opened).toEqual(['https://glados.example.test/chat/chat-remote']);
 });
