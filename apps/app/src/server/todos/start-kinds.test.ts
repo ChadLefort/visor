@@ -1,5 +1,5 @@
 // Start's three kinds, a chat, staged work in a project and a ticket's run, interleaved at random on
-// one instance from a seed with edits, deletes, synced copies bringing a to-do back and starts that
+// one instance from a seed with edits, deletes, synced copies bringing a todo back and starts that
 // fail partway, with what must always hold checked after every step. A failure names the seed and
 // the steps.
 import { afterEach, expect, test } from 'bun:test';
@@ -43,7 +43,7 @@ const random = (seed: number) => {
   };
 };
 
-/** A to-do's words as the owner reads them, whatever their spacing. */
+/** A todo's words as the owner reads them, whatever their spacing. */
 const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
   `${todo.title.replace(/\s+/g, ' ').trim()}\n${todo.notes.replace(/\s+/g, ' ').trim()}`;
 
@@ -87,9 +87,9 @@ type World = {
   revived: number;
   seen: Map<string, number>;
   records: ReturnType<typeof createLinkedRecords>;
-  /** The last record of each to-do deleted, which a synced copy may bring back. */
+  /** The last record of each todo deleted, which a synced copy may bring back. */
   deleted: SyncRecord[];
-  /** To-dos deleted and not back, whose runs no progress answers for. */
+  /** Todos deleted and not back, whose runs no progress answers for. */
   away: Set<string>;
 };
 
@@ -192,7 +192,7 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (after.ok && words(after.body) !== words(todo)) wroteOn(world, todo.id).add(words(after.body));
 };
 
-// A press of Start, or one that fails before or after its run exists, and the runs of its to-do
+// A press of Start, or one that fails before or after its run exists, and the runs of its todo
 // going before it.
 const press = async (
   world: World,
@@ -315,7 +315,7 @@ const play = async (world: World, step: Step, at: number) => {
 };
 
 // (a) and (b): only Start starts anything, never a second run beside one going, also once a deleted
-// to-do is back or a start failed after its run existed, and a start that fails before makes none.
+// todo is back or a start failed after its run existed, and a start that fails before makes none.
 // Each run settles before the next step, so none moves on between them.
 const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play>>) => {
   const made = (await keysOn(world.app.app)).filter((key) => !world.known.has(key));
@@ -338,7 +338,7 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
 };
 
 // (c) and (d): the owner's marker only on words the owner wrote, and every run going in its
-// to-do's progress.
+// todo's progress.
 const checkTodos = async (world: World) => {
   for (const todo of await world.app.app.todos.listTodos(world.app.owner))
     if (todo.ownerWrote && !wroteOn(world, todo.id).has(words(todo)))
@@ -443,7 +443,7 @@ for (const seed of SEEDS)
 
     console.info(`seed ${seed}:`, Object.fromEntries(seen));
 
-    // Every kind ran, a to-do was deleted and came back, and starts failed partway.
+    // Every kind ran, a todo was deleted and came back, and starts failed partway.
     for (const outcome of [
       'started chat',
       'started task',

@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { NeedsYouTarget } from '@visor/shared/needs-you';
 
 /**
- * Opens what a Needs you row is about: the issue, the pull request, the event, the to-do, the
+ * Opens what a Needs you row is about: the issue, the pull request, the event, the todo, the
  * server, or where to pick another model.
  */
 export const useOpenTarget = (onNavigate?: () => void) => {

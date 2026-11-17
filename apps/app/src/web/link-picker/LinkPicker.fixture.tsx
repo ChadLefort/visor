@@ -24,7 +24,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
 /**
- * A to-do's Link menu: tickets without pull requests, events, projects and a typed web link, or with
+ * A todo's Link menu: tickets without pull requests, events, projects and a typed web link, or with
  * `?pulls`, tickets, pull requests and a web link.
  */
 const OFFER: LinkOffer = new URLSearchParams(location.search).has('pulls')

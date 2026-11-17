@@ -28,22 +28,22 @@ import {
 } from './documents';
 import type { TodoStartActions } from './start';
 
-const notFound = () => json(404, { error: 'To-do endpoint not found.' });
+const notFound = () => json(404, { error: 'Todo endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
 // Checked before the action, not after: a change that already happened isn't reported as refused.
-const signedIn = stillSignedIn('Sign in to manage to-dos.');
+const signedIn = stillSignedIn('Sign in to manage todos.');
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
 /** Start, the one action that starts agent work, and how the work it made stands. */
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
-    // Answers the to-do and the conversation its work is in, new or already going.
+    // Answers the todo and the conversation its work is in, new or already going.
     .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
       c.json(
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),
     )
-    // Every open to-do's, by its id, in one answer for the whole list.
+    // Every open todo's, by its id, in one answer for the whole list.
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
     )
@@ -54,7 +54,7 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
     );
 
 /**
- * The owner's to-dos: the open ones listed, completed ones a page at a time, any by id, and each
+ * The owner's todos: the open ones listed, completed ones a page at a time, any by id, and each
  * made, edited, completed, reordered and started. Only Start starts agent work.
  */
 export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
@@ -67,7 +67,7 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
     .get('/lookup', queryOf(TodoLookupQuerySchema), signedIn, async (c) =>
       c.json(await app.findTodos(c.req.valid('query').ids, c.var.session.owner, requestContext(c))),
     )
-    .use(noQuery('To-do actions take no query parameters.'))
+    .use(noQuery('Todo actions take no query parameters.'))
     .get('/', signedIn, async (c) =>
       c.json(await app.listTodos(c.var.session.owner, requestContext(c))),
     )

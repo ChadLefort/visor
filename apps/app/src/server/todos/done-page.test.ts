@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { donePage } from './actions';
 
-it('pages to-dos completed in the same millisecond one at a time, each exactly once', () => {
+it('pages todos completed in the same millisecond one at a time, each exactly once', () => {
   const completedAt = '2026-11-01T09:00:00.000Z';
 
   const done = [

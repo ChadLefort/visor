@@ -65,7 +65,7 @@ const linkedSources = async (
 
   const directEventIds = new Set(directEvents.map((event) => event.id));
 
-  // Schedules, events and the chat links every occurrence carries name a repeating to-do, and mean
+  // Schedules, events and the chat links every occurrence carries name a repeating todo, and mean
   // the occurrence open now, once.
   const named = new Set(
     [
@@ -77,7 +77,7 @@ const linkedSources = async (
     ].flatMap((id) => linked(id)?.id ?? []),
   );
 
-  // A to-do's workflow runs under its Board task's id, so that run sees the to-do too.
+  // A todo's workflow runs under its Board task's id, so that run sees the todo too.
   const todos = Object.values(stored.todos)
     .filter((todo) => todo.owner.id === owner.id && (todo.workflow === key || named.has(todo.id)))
     .slice(0, 100)
@@ -117,14 +117,14 @@ const referencedSources = (
 ) => {
   const linked = todoLinks(stored.todos);
 
-  // A schedule made from a repeating to-do follows its series to the occurrence still open.
+  // A schedule made from a repeating todo follows its series to the occurrence still open.
   const todos = (references.todoIds ?? []).map((id) => {
     const todo = linked(id);
 
     if (!todo || todo.owner.id !== owner.id || todo.completedAt) {
       throw new WorkflowControlError(
         'invalid-request',
-        'A linked to-do was completed, removed, or is unavailable.',
+        'A linked todo was completed, removed, or is unavailable.',
       );
     }
 

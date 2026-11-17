@@ -31,7 +31,7 @@
 .planning-links a:hover {
   color: var(--teal);
 }
-/* The to-do and event dialog: a title, a row of property chips, notes, links and agent work. */
+/* The todo and event dialog: a title, a row of property chips, notes, links and agent work. */
 .item-modal {
   --form-modal-width: 640px;
 }

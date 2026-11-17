@@ -69,7 +69,7 @@ const fixture = async (sources: Partial<CalendarSources> = {}) => {
 const text = (result: unknown) =>
   (result as { output: { text: string }[] }).output.map((part) => part.text).join('\n');
 
-test('a voice request adds a to-do the app and the frame show', async () => {
+test('a voice request adds a todo the app and the frame show', async () => {
   const { todos, tool } = await fixture();
 
   const result = await tool('todo_add').execute(
@@ -85,7 +85,7 @@ test('a voice request adds a to-do the app and the frame show', async () => {
   expect(text(result)).toContain('Buy dish soap');
 });
 
-test('a to-do is marked done by the id the list gives', async () => {
+test('a todo is marked done by the id the list gives', async () => {
   const { todos, tool } = await fixture();
   const todo = await todos.createTodo({ title: 'Take out the garbage', notes: '' });
 
@@ -182,7 +182,7 @@ test("the list has every calendar's events, soonest first", async () => {
   ]);
 });
 
-test("a sandboxed chat can't read or change the owner's to-dos or calendar", async () => {
+test("a sandboxed chat can't read or change the owner's todos or calendar", async () => {
   const { todos, tool } = await fixture();
   const sandboxed = apiFor({ kind: 'chat', sandboxed: true });
 
@@ -194,7 +194,7 @@ test("a sandboxed chat can't read or change the owner's to-dos or calendar", asy
   expect((await todos.listTodos()).map((todo) => todo.title)).toEqual(['Private']);
 });
 
-test("a chat in a project can't reach the owner's to-dos or calendar", async () => {
+test("a chat in a project can't reach the owner's todos or calendar", async () => {
   const { todos, tool } = await fixture();
   const projectChat = apiFor({ kind: 'chat', workspace: '/work' });
 

@@ -22,7 +22,7 @@ const assertRoutes = async (page: Page) => {
   for (const [label, path] of [
     ['Chats', '/chat'],
     ['Jira', '/jira'],
-    ['To-dos', '/todos'],
+    ['Todos', '/todos'],
     ['Calendar', '/calendar'],
     ['Bot', '/bot'],
     ['Projects', '/projects'],

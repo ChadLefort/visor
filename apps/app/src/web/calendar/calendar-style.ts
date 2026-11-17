@@ -81,7 +81,7 @@ const COLOR_VALUES: Record<CalendarColor, string> = {
 
 export const colorValue = (color: CalendarColor) => COLOR_VALUES[color];
 
-// The colors Visor picks from, leaving out its own kinds' blue events, yellow to-dos, purple wakes
+// The colors Visor picks from, leaving out its own kinds' blue events, yellow todos, purple wakes
 // and teal agent runs, so a calendar can't pass for one. The owner can still choose any swatch.
 const PICKED_COLORS = [
   'orange',

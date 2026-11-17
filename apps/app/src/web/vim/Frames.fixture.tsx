@@ -42,7 +42,7 @@ const App = () => {
         </button>
       </header>
       <main id="main-content" tabIndex={-1} style={at(200, 50, 800, 710)}>
-        <section aria-label="To-dos" style={at(200, 10, 400, 640)}>
+        <section aria-label="Todos" style={at(200, 10, 400, 640)}>
           <header style={at(0, 0, 400, 40)}>
             <button type="button" style={fill}>
               Capture

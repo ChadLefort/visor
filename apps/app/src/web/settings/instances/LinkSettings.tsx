@@ -251,9 +251,8 @@ const SYNC_SWITCHES = [
   {
     key: 'todos',
     id: 'instances.syncTodos',
-    label: 'Sync to-dos',
-    // A non-breaking hyphen, so a narrow line doesn't split the word.
-    description: 'Every linked instance keeps the same to\u2011dos.',
+    label: 'Sync todos',
+    description: 'Every linked instance keeps the same todos.',
   },
   {
     key: 'calendar',

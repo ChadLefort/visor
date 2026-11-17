@@ -63,7 +63,7 @@ const fixture = async () => {
   return { ...f, folder, admit, options, createChat: createChatStarter(options) };
 };
 
-test('a source chat links as it is admitted, recorded only on its to-do or event', async () => {
+test('a source chat links as it is admitted, recorded only on its todo or event', async () => {
   const f = await fixture();
   const todo = await f.createTodo();
 
@@ -84,7 +84,7 @@ test('a source chat links as it is admitted, recorded only on its to-do or event
 
     const input = f.admit.mock.calls.at(-1)?.[0];
 
-    // Unlinking from the to-do or event then unlinks the chat; nothing else remembers it.
+    // Unlinking from the todo or event then unlinks the chat; nothing else remembers it.
     expect(input).toMatchObject({ key: chat.key });
     expect(input).not.toHaveProperty('planningSources');
     expect(input?.description).toBe('Discuss this source.');
@@ -175,7 +175,7 @@ test('malformed, foreign, unwired and sandboxed requests never create a chat or 
     ).rejects.toMatchObject({ code: 'invalid-request' });
   }
 
-  await expect(f.createChat(input, otherPlanningOwner)).rejects.toThrow('To-do not found.');
+  await expect(f.createChat(input, otherPlanningOwner)).rejects.toThrow('Todo not found.');
   await expect(
     createChatStarter({ ...f.options, linkAdmittedChat: undefined })(input),
   ).rejects.toThrow('unavailable');

@@ -52,7 +52,7 @@ const openGroup = async (start: LinkSync = { todos: false, calendar: false }) =>
     },
   });
 
-  const todos = await screen.findByRole<HTMLInputElement>('switch', { name: /Sync to-dos/ });
+  const todos = await screen.findByRole<HTMLInputElement>('switch', { name: /Sync todos/ });
   const calendar = screen.getByRole<HTMLInputElement>('switch', { name: /Sync the calendar/ });
 
   const answer = async (refusal?: string) => {
@@ -68,8 +68,7 @@ test('the sync switches start off and a flip shows before the group answers, the
 
   expect(todos.checked).toBe(false);
   expect(calendar.checked).toBe(false);
-  // A non-breaking hyphen keeps "to-dos" whole when the line wraps on a phone.
-  expect(todos.closest('label')?.textContent).toContain('the same to\u2011dos.');
+  expect(todos.closest('label')?.textContent).toContain('the same todos.');
 
   await user.click(todos);
 
@@ -111,6 +110,6 @@ test('a sync flip the group refuses flips back with a toast', async () => {
   await waitFor(() => expect(todos.checked).toBe(true));
   expect(sent).toEqual([{ todos: false }]);
   expect(Object.values(toastViews.getState())).toEqual([
-    { kind: 'error', title: "Couldn't turn off to-do sync", detail: 'Tower is not reachable.' },
+    { kind: 'error', title: "Couldn't turn off todo sync", detail: 'Tower is not reachable.' },
   ]);
 });

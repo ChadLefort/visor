@@ -29,13 +29,13 @@ const nextDueAt = (todo: StoredTodo) => {
 };
 
 /**
- * The occurrence that follows the to-do `previous`, due at `dueAt`, named from those two alone.
- * Every linked instance that completes `previous` makes this same to-do, so sync sees only one,
+ * The occurrence that follows the todo `previous`, due at `dueAt`, named from those two alone.
+ * Every linked instance that completes `previous` makes this same todo, so sync sees only one,
  * and it's never `previous` itself or one before it, even when `previous` was moved.
  */
 export const occurrenceId = (previous: string, dueAt: string) => {
   const hex = createHash('sha256').update(`${previous}\n${dueAt}`).digest('hex');
-  // Shaped like the random version 4 IDs every to-do has.
+  // Shaped like the random version 4 IDs every todo has.
   const variant = ((Number.parseInt(hex[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
 
   return `todo-${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
@@ -45,7 +45,7 @@ type TodoList = { todos: Record<string, StoredTodo>; order: string[] };
 
 type CompletionDocs = { tx: Tx; root: ConversationId; doc: TodoList };
 
-// The next occurrence takes the to-do's place in the list, with its notes, repeat and links. The
+// The next occurrence takes the todo's place in the list, with its notes, repeat and links. The
 // Board task and the work Start made stay with the occurrence that started them. It's stamped as made when the one before
 // was, so the copy every instance makes is identical and older than any real edit or deletion of
 // it: a completion made later elsewhere never undoes one, and one deleted here stays deleted.
@@ -81,8 +81,8 @@ const addNext = async ({ tx, root, doc }: CompletionDocs, todo: StoredTodo, dueA
 };
 
 /**
- * Completing a to-do marks it done. A repeating one also adds its next occurrence, due on the
- * repeat's date after this one's. Call inside the commit that checked the to-do's revision.
+ * Completing a todo marks it done. A repeating one also adds its next occurrence, due on the
+ * repeat's date after this one's. Call inside the commit that checked the todo's revision.
  */
 export const changeCompletion = async (
   docs: CompletionDocs,

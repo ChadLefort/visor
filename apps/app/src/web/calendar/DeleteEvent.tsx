@@ -30,8 +30,8 @@ export const DeleteEvent: FC<DeleteEventProps> = ({ event, onDeleted }) => {
         }}
       >
         <p>
-          The event will be removed. Linked conversations, to-dos and agent schedules are kept.
-          Pause or cancel linked schedules separately.
+          The event will be removed. Linked conversations, todos and agent schedules are kept. Pause
+          or cancel linked schedules separately.
         </p>
       </ConfirmDialog>
     </>

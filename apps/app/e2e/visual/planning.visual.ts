@@ -32,7 +32,7 @@ const openCalendar = async (page: Page, view: 'month' | 'week' | 'agenda') => {
 };
 
 inEachTheme((shot) => {
-  test('To-dos', async ({ page }) => {
+  test('Todos', async ({ page }) => {
     await openTodos(page);
     await capture(page, shot('todos.png'), [nextRun(page)]);
   });
@@ -60,7 +60,7 @@ test('the event editor', async ({ page }) => {
   await captureDialog(page, 'one-dark-event-editor.png');
 });
 
-test('the to-do editor', async ({ page }) => {
+test('the todo editor', async ({ page }) => {
   await openTodos(page);
   await page
     .getByRole('row', { name: 'Review the release notes' })

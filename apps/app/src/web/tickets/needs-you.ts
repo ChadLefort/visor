@@ -44,7 +44,7 @@ const fromItem = (item: AttentionItem): Need => ({
 
 type CalendarParts = Pick<Dashboard, 'upcoming' | 'todos' | 'sidebar'>;
 
-/** What starting events and due to-dos are read from, for Needs you and its reminders alike. */
+/** What starting events and due todos are read from, for Needs you and its reminders alike. */
 export const calendarNeedsInput = ({ upcoming, todos, sidebar }: CalendarParts, now: number) => ({
   sources: upcoming,
   todos,
@@ -68,7 +68,7 @@ const agentItems = (dashboard: Dashboard, now: number) => {
 
 const NO_AGENTS = { waiting: [], working: [] };
 
-// The to-dos dismissals name, by their subject `todo:<id>`.
+// The todos dismissals name, by their subject `todo:<id>`.
 const todoSubjects = (dismissals: readonly { subject: string }[] | undefined) =>
   (dismissals ?? []).flatMap(({ subject }) =>
     subject.startsWith('todo:') ? [subject.slice('todo:'.length)] : [],
@@ -78,13 +78,13 @@ const NO_CALENDAR: CalendarParts = { upcoming: undefined, todos: undefined, side
 
 type StaleSources = Omit<Parameters<typeof staleDismissals>[1], 'todos'> & {
   loaded: boolean;
-  /** The dashboard's to-dos, or undefined until it's read. */
+  /** The dashboard's todos, or undefined until it's read. */
   todos: Todo[] | undefined;
   now: number;
 };
 
 /**
- * Dismissals that no longer hide anything, once every source has answered. A dismissed to-do the
+ * Dismissals that no longer hide anything, once every source has answered. A dismissed todo the
  * dashboard doesn't carry, as one done long ago, is asked about by id, so only one that's deleted
  * counts as gone.
  */
@@ -130,7 +130,7 @@ const useOtherReads = (gh: boolean, jira: boolean, upcoming: CalendarParts['upco
 
 /**
  * Everything Needs you shows, for the sidebar and Home alike: this backend's and linked instances'
- * agents by what they need, then events starting soon and due to-dos, Jira handoffs, the owner's PRs
+ * agents by what they need, then events starting soon and due todos, Jira handoffs, the owner's PRs
  * and review requests, from the GitHub and Jira views' own reads and only where the rail offers
  * those views. Neither read failing hides anything else. Each part is its own read of the dashboard,
  * so a change elsewhere in it leaves Needs you as it was. The sidebar, Home and the top bar all

@@ -8,7 +8,7 @@ import { useTodoLookup } from '@/web/todos/data';
 
 type SourceTitle = { title?: string; error?: string; retry?: () => void };
 
-/** A linked to-do's or event's title: to-dos come with the dashboard, events from the calendar. */
+/** A linked todo's or event's title: todos come with the dashboard, events from the calendar. */
 export const useSourceTitle = (source?: PlanningSource): SourceTitle => {
   const carried = useDashboardPart(({ todos }) => todos ?? []).data;
   // One the dashboard doesn't carry, as one done long ago, is asked about by id.
@@ -19,7 +19,7 @@ export const useSourceTitle = (source?: PlanningSource): SourceTitle => {
   if (source?.kind === 'todo') {
     const todo = todos && linkedTodo(todos, source.id);
 
-    return { title: todo?.title, error: todos && !todo ? 'To-do unavailable.' : undefined };
+    return { title: todo?.title, error: todos && !todo ? 'Todo unavailable.' : undefined };
   }
 
   return {

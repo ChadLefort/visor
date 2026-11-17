@@ -154,7 +154,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
 
   const groups: Group[] = [
     {
-      name: 'To-dos',
+      name: 'Todos',
       rows: (offer.todos ?? [])
         .filter((todo) => matching(todo.title))
         .slice(0, SUGGESTED)

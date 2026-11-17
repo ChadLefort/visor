@@ -32,7 +32,7 @@ import { Segmented } from './Segmented';
 const LIBRARY: { kind: FrameCardKind; label: string; hint: string }[] = [
   { kind: 'needs', label: 'Needs you', hint: "What's waiting on you" },
   { kind: 'events', label: 'Events', hint: 'Today, then tomorrow' },
-  { kind: 'todos', label: 'To-dos', hint: 'Open ones, soonest first' },
+  { kind: 'todos', label: 'Todos', hint: 'Open ones, soonest first' },
   { kind: 'working', label: 'Working', hint: 'Agents and next crons' },
   { kind: 'weather-now', label: 'Weather', hint: 'Now, next hours or days' },
   { kind: 'clock', label: 'Clock', hint: 'Time and date' },

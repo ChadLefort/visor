@@ -696,7 +696,7 @@ const stageReply = (scenarios: Scenario[], messages: Message[], start: number) =
 // Answers like an agent that follows each stage's script, so the UI sees real tool calls.
 export const createDemoResponder = (scenarios: Scenario[]) => (transcript: TranscriptContext) => {
   // What was said, without the prompt and tool updates the runtime puts between messages. One can
-  // follow the owner's message, like the section a to-do linked to the conversation adds.
+  // follow the owner's message, like the section a todo linked to the conversation adds.
   const messages = transcript.messages.filter((message) => message.role !== 'system');
   const last = messages.at(-1);
   const assigned = messages.filter((message) => message.role === 'user').map(textOf);

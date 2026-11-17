@@ -41,7 +41,7 @@ type ApplicationLinkInput = FeatureContext & {
   nowItems: () => Promise<LinkedItem[]>;
   /** A chat as this instance's wall frame would show it, for another instance's frame. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
-  /** The to-dos and calendar events the group can sync. */
+  /** The todos and calendar events the group can sync. */
   records?: Parameters<typeof createLinkService>[0]['records'];
   /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
   onLinked?: (linked: boolean) => void;

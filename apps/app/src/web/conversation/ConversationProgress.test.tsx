@@ -7,7 +7,7 @@ import { renderComponent } from '@visor/testing/render.fixture';
 
 import { ConversationProgress } from './ConversationProgress';
 
-// Each to-do is a list item whose row is named by its subject and status, as a screen reader reads
+// Each todo is a list item whose row is named by its subject and status, as a screen reader reads
 // it: a group, or a button when it has more to say.
 const rows = () =>
   screen
@@ -23,7 +23,7 @@ const openChecklist = async (user: { click: (element: Element) => Promise<void> 
   await user.click(toggle);
 };
 
-it('renders nothing with no to-dos, agents or review', () => {
+it('renders nothing with no todos, agents or review', () => {
   const { container } = renderComponent(
     <ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[]} />,
   );

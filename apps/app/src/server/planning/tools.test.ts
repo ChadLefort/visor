@@ -24,7 +24,7 @@ const apiFor = (sandboxed = false, child = false) =>
 
 const fixture = () => {
   const read = mock(async () => ({
-    todos: [{ id: 'todo-1', title: 'To-do', completed: false }],
+    todos: [{ id: 'todo-1', title: 'Todo', completed: false }],
     events: [],
   }));
 

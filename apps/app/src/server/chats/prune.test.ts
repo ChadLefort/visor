@@ -334,7 +334,7 @@ test('a snoozed conversation stays on the calendar until it wakes or is unsnooze
   expect(await prune(app)).toEqual([snoozed]);
 });
 
-test('to-do, event and cron references keep old chats until their links are removed', async () => {
+test('todo, event and cron references keep old chats until their links are removed', async () => {
   const app = await openApp();
   const todoChat = await chat(app, 30);
   const eventChat = await chat(app, 30);
