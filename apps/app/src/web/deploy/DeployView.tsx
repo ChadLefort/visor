@@ -60,7 +60,6 @@ import './assets/deploy.css';
 
 type Group = { id: number; tag: string; apps: string[] };
 
-// What visor says each app is: a database, an API or a client.
 const APP_KINDS = {
   database: { icon: Database, label: 'Database' },
   api: { icon: Server, label: 'API' },

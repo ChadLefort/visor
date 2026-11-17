@@ -9,7 +9,6 @@ import { END_STAGES, mappingCards, placeStatus, warningText, WORK_STAGES } from 
 import { MappingLane, UnmappedTray } from './MappingLane';
 import './assets/workflow-mapping.css';
 
-/** Warnings about the mapping, each as a notice. */
 const MappingWarnings: FC<{ warnings: BoardWarning[] }> = ({ warnings }) => {
   if (!warnings.length) return null;
 

@@ -77,7 +77,6 @@ const CONNECTORS: { [K in Connector]: ConnectorApi<K> } = {
   },
 };
 
-/** A connector's saved settings. */
 export const useConnector = <K extends Connector>(connector: K) =>
   useQuery({ queryKey: [connector], queryFn: ({ signal }) => CONNECTORS[connector].read(signal) });
 

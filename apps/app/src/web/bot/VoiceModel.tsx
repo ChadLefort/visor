@@ -90,7 +90,6 @@ type ModelPurpose = {
   purpose: string;
   chosen: string;
   fallback: string;
-  /** The picker's words with no model chosen. */
   placeholder?: string;
 };
 

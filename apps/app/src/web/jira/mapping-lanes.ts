@@ -25,7 +25,6 @@ export const mappingCards = ({ columns, stages }: JiraBoard): MappingCard[] =>
     }));
   });
 
-/** The board with one status moved to `place`. */
 export const placeStatus = (board: JiraBoard, id: string, place: JiraMapping): JiraBoard => ({
   ...board,
   stages: { ...board.stages, [id]: place },
@@ -35,7 +34,6 @@ const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const stageName = (stage: JiraStage) => STAGE_COPY[stage].name;
 
-/** What a warning about the mapping says, in a line. */
 export const warningText = (warning: BoardWarning) => {
   if (warning.kind === 'unmapped') {
     const one = warning.statuses.length === 1;

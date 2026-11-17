@@ -50,7 +50,6 @@ type JobProps = {
   onRerun: () => void;
 };
 
-// The job's run in the app and the job on GitHub.
 const JobLinks: FC<{ repository: string; check: ActionsCheck }> = ({ repository, check }) => {
   return (
     <>

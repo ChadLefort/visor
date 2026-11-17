@@ -2,7 +2,6 @@ import { hasFields, isRecordOf, persistedStore } from '@visor/ui/state/persisted
 import type { CSSProperties } from 'react';
 import { useStore } from 'zustand';
 
-/** The shortest a Markdown editor's box is dragged to. */
 export const EDITOR_MIN_HEIGHT = 120;
 
 type EditorLayout = {
