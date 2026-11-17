@@ -612,3 +612,23 @@ test('a settings search for Agents directory opens Instructions and subagents on
     .click();
   await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
 });
+
+test("when the subagents can't be read, Agents directory is still there to put right, and search finds it", async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED] });
+
+  await openSettings(page, openFixture, '/settings/models', (request) =>
+    new URL(request.url).pathname === '/api/subagent-files'
+      ? Response.json({ error: "Visor can't read /missing/agents" }, { status: 500 })
+      : files.handleRequest(request),
+  );
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByText("Visor can't read /missing/agents")).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
+});

@@ -413,12 +413,19 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
     },
   );
 
+  // A skills folder Visor can't read is put right here, so its field stays when the lists fail.
   if (capabilities.error)
     return (
       <div className="settings-group">
         <ErrorNotice retry={() => void capabilities.refetch()}>
           {errorText(capabilities.error)}
         </ErrorNotice>
+        {tab === 'skills' && (
+          <fieldset className="settings-section">
+            <legend>Skills</legend>
+            <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
+          </fieldset>
+        )}
       </div>
     );
 

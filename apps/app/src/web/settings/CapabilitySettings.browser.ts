@@ -419,3 +419,24 @@ test('an unsaved skills folder keeps its edit across the tabs, and only leaving 
   await page.evaluate("void router.navigate({ to: '/chat' })");
   await expect(page.locator('.settings-leave-modal h2')).toHaveText('Leave Settings?');
 });
+
+test("when the lists can't be read, Skills directory is still there to put right, and search finds it", async ({
+  page,
+  openFixture,
+}) => {
+  const settings = fakeSettings(settingsFixture);
+
+  await openSettings(page, openFixture, '/settings/tools', (request) =>
+    new URL(request.url).pathname.endsWith('/capabilities')
+      ? Response.json({ error: "Visor can't read /missing/skills" }, { status: 500 })
+      : settings.handleRequest(request),
+  );
+  await expect(page.getByText("Visor can't read /missing/skills")).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Skills directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Skills directory', exact: true })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toBeFocused();
+  await expect(tab(page, 'Skills')).toHaveAttribute('aria-current', 'page');
+});

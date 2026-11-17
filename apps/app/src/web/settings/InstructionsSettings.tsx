@@ -253,8 +253,11 @@ export const InstructionsSettings: FC<SectionProps> = ({
           onDraft={set}
           folder={folder(false)}
         />
+      ) : error ? (
+        // An agents folder Visor can't read is put right here, so its field stays when the files fail.
+        folder(false)
       ) : (
-        !error && <InstructionsSkeleton folder={folder(true)} />
+        <InstructionsSkeleton folder={folder(true)} />
       )}
     </>
   );
