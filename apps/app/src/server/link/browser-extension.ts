@@ -8,10 +8,9 @@ import {
   type ExtensionLinkedResponse,
 } from '@visor/shared/browser-extension-linked';
 import { isRecord } from '@visor/shared/json-shape';
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import type { LinkState } from './trade';
+import { type LinkState, post } from './trade';
 
 export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   state: LinkState,
@@ -41,16 +40,9 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
 
   const combined = AbortSignal.any([AbortSignal.timeout(12_000), ...(signal ? [signal] : [])]);
 
-  const response = await (state.options.fetch ?? fetch)(`${url}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.key}`,
-      [LINK_INSTANCE_HEADER]: config.self,
-    },
-    body: JSON.stringify(input),
-    redirect: 'error',
+  const response = await post(state, url, path, input, {
     signal: combined,
+    signedBy: config,
   }).catch(() => {
     throw new WorkflowControlError(
       'unavailable',
