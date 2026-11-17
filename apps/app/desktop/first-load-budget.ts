@@ -33,8 +33,8 @@ export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }>
   '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 
-/** Every icon chunk in the build together, loaded first or later. */
-export const ICON_CHUNKS_BUDGET = 62_000;
+/** Every icon chunk in the build together, loaded first or later: 16 kB over today's, as a page's is. */
+export const ICON_CHUNKS_BUDGET = 75_000;
 
 // Every chunk of 20 kB or more a page loads first, as last measured, so a failure can name the one
 // that's new or grew most. The client's entry is `index`.
