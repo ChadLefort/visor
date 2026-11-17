@@ -246,11 +246,6 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
   return found.filter(({ refused, worktreeRefused }) => refused || worktreeRefused).length;
 };
 
-/**
- * The project actions. A project's folder, and any worktree folder of its own, follow the rules a
- * chat's folder does: no home folder, hidden folder, system folder or Visor's own data, so no task
- * works where settings, secrets or Visor's database live.
- */
 type ProjectOptions = FeatureContext & { folderRules: () => FolderRules };
 
 const include = (options: ProjectOptions, paths: readonly string[]) =>
@@ -277,6 +272,11 @@ export const addProject = async (options: ProjectOptions, path: string) =>
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
   checkoutOf(await projectFolders(feature.harness(), feature.root(), feature.context), repository);
 
+/**
+ * The project actions. A project's folder, and any worktree folder of its own, follow the rules a
+ * chat's folder does: no home folder, hidden folder, system folder or Visor's own data, so no task
+ * works where settings, secrets or Visor's database live.
+ */
 export const createProjectActions = (
   options: ProjectOptions & { removeChats: (path: string) => Promise<void> },
 ) => ({
