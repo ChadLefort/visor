@@ -267,7 +267,10 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
   await expect(saveButton(page, 'AGENTS.md')).toBeDisabled();
   await selected(page, 'Write');
 
-  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page
+    .locator('[data-setting-id="instructions.subagents"]')
+    .getByRole('button', { name: 'New', exact: true })
+    .click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Scout');
   await page.getByRole('button', { name: 'Add subagent' }).click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
