@@ -13,6 +13,14 @@ export const indentText = (state: EditorState) => {
   return unit.includes('\t') ? 'Tabs' : `Spaces: ${unit.length}`;
 };
 
+/** The cursor's line and column, counting from one. */
+export const cursorPlace = ({ doc, selection }: EditorState) => {
+  const { head } = selection.main;
+  const line = doc.lineAt(head);
+
+  return { line: line.number, column: head - line.from + 1 };
+};
+
 const counted = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'}`;
 
 /** How much is selected across every selection, or undefined when nothing is. */

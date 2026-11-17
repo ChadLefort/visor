@@ -23,7 +23,6 @@ import {
   moveToLine,
   overwriteFile,
   reloadFile,
-  reportFileError,
   saveFile,
   setSessionTheme,
   setSessionVim,
@@ -163,7 +162,7 @@ export const useFileEditor = (options: Options) => {
 
       session.view?.focus();
     } catch (failure) {
-      reportFileError(session, errorText(failure));
+      session.publish({ error: errorText(failure) });
     }
   };
 

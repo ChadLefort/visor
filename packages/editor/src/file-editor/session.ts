@@ -68,7 +68,7 @@ import {
   setWalking,
 } from './jumps';
 import { noteLanguageSeen, subscribeLanguageSettings } from './language-settings';
-import { hasMixedEndings, usesCrlf } from './line-endings';
+import { fileText, hasMixedEndings, usesCrlf } from './line-endings';
 import { formatsIn, indentFor } from './per-language';
 import { writeNewFile } from './save-as';
 import {
@@ -85,7 +85,7 @@ import {
   showSyntax,
   viewHandlers,
 } from './setup';
-import { indentText, languageName, selectionText } from './status';
+import { cursorPlace, indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
 import { bothPanes, isFromTwin, joinTwin, leaveTwin, passToTwin, stateFromTwin } from './twin';
 
@@ -294,20 +294,14 @@ export const watchSession = (session: FileSession, listener: () => void) => {
   return () => session.listeners.delete(listener);
 };
 
-const position = ({ state }: EditorView, { saved, status }: FileSession) => {
-  const { head } = state.selection.main;
-  const line = state.doc.lineAt(head);
-
-  return {
-    line: line.number,
-    column: head - line.from + 1,
-    total: state.doc.lines,
-    selected: selectionText(state),
-    indent: indentText(state),
-    // With nothing on disk any more, all of it is unsaved.
-    dirty: Boolean(status.gone) || !state.doc.eq(saved),
-  };
-};
+const position = ({ state }: EditorView, { saved, status }: FileSession) => ({
+  ...cursorPlace(state),
+  total: state.doc.lines,
+  selected: selectionText(state),
+  indent: indentText(state),
+  // With nothing on disk any more, all of it is unsaved.
+  dirty: Boolean(status.gone) || !state.doc.eq(saved),
+});
 
 export const goToLine = (view: EditorView, line: number, column = 1) => {
   const { doc } = view.state;
@@ -321,18 +315,15 @@ export const goToLine = (view: EditorView, line: number, column = 1) => {
 };
 
 const goToCursorOf = (view: EditorView, other: EditorView) => {
-  const { head } = other.state.selection.main;
-  const line = other.state.doc.lineAt(head);
+  const { line, column } = cursorPlace(other.state);
 
-  goToLine(view, line.number, head - line.from + 1);
+  goToLine(view, line, column);
 };
 
-export const cursorJump = (session: FileSession, view: EditorView): Jump => {
-  const { head } = view.state.selection.main;
-  const line = view.state.doc.lineAt(head);
-
-  return { path: session.path, line: line.number, column: head - line.from + 1 };
-};
+export const cursorJump = (session: FileSession, view: EditorView): Jump => ({
+  path: session.path,
+  ...cursorPlace(view.state),
+});
 
 export const moveToLine = (session: FileSession, line?: number) => {
   if (line === session.line) return;
@@ -424,8 +415,7 @@ export const saveFile = async (
     const saved = await saveCodeFile({
       folder: session.folder,
       path: session.path,
-      // CodeMirror holds lines without their endings, so a CRLF file gets them back here.
-      text: doc.sliceString(0, doc.length, session.crlf ? '\r\n' : '\n'),
+      text: fileText(doc, session.crlf),
       ...(overwrite ? {} : { revision }),
       format,
     });
@@ -483,7 +473,7 @@ export const saveKeptFile = async (folder: string, path: string) => {
   const saved = await saveCodeFile({
     folder,
     path,
-    text: doc.sliceString(0, doc.length, draft.crlf ? '\r\n' : '\n'),
+    text: fileText(doc, draft.crlf),
     revision: draft.revision,
     format: formatsIn(path),
   });
@@ -517,7 +507,7 @@ const writeCopy = async (session: FileSession, view: EditorView, path: string) =
   const saved = await writeNewFile({
     folder: session.folder,
     path,
-    text: doc.sliceString(0, doc.length, session.crlf ? '\r\n' : '\n'),
+    text: fileText(doc, session.crlf),
   });
 
   session.files.saved(saved);
@@ -572,8 +562,6 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
   }
 };
 
-export const reportFileError = (session: FileSession, error: string) => session.publish({ error });
-
 // Only with nothing to go on: a file that already ends its lines one way keeps doing it, since a
 // save can't mix them.
 const newLinesAreCrlf = (text: string, config: CodeEditorConfig | undefined) =>
@@ -604,7 +592,8 @@ const nextReview = (
   });
 };
 
-const replaceDocument = (session: FileSession, file: TextFile, running?: string) => {
+/** Takes what's on disk, dropping any edits. */
+export const reloadFile = (session: FileSession, file: TextFile, running?: string) => {
   const saved = documentOf(file.text);
   const panes = bothPanes(session);
 
@@ -652,9 +641,6 @@ const replaceDocument = (session: FileSession, file: TextFile, running?: string)
   }
 };
 
-/** Takes what's on disk, dropping any edits. */
-export const reloadFile = replaceDocument;
-
 // Back from being deleted. Whatever's there now goes through the usual checks from here.
 const fileIsBack = (session: FileSession, view: EditorView) => {
   session.status = { ...session.status, gone: false };
@@ -677,7 +663,7 @@ export const followDisk = (session: FileSession, file: TextFile) => {
   if (file.revision === session.revision) return;
 
   if (view.state.doc.eq(session.saved))
-    replaceDocument(session, file, arriving ? session.agent.running() : undefined);
+    reloadFile(session, file, arriving ? session.agent.running() : undefined);
   else {
     refreshHead(view);
     session.publish({ changedOnDisk: true });

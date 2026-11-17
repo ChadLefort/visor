@@ -43,6 +43,7 @@ import { indentGuideLines } from './guides';
 import { commentDrag, dragCommentLines } from './gutter';
 import { subscribeLanguageSettings } from './language-settings';
 import { wrapsIn } from './per-language';
+import { cursorPlace } from './status';
 import { followViewPreference, viewPreference } from './view-preferences';
 import './assets/dialogs.css';
 
@@ -314,7 +315,7 @@ const relativeLineNumber = (line: number, state: EditorState) => {
   // Also asked for the widest number there could be, past the end, which sizes the gutter.
   if (line > state.doc.lines) return String(line);
 
-  const cursor = rowOf(state, state.doc.lineAt(state.selection.main.head).number).first;
+  const cursor = rowOf(state, cursorPlace(state).line).first;
 
   return String(line === cursor ? line : rowsBetween(state, line, cursor));
 };

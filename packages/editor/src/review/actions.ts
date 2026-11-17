@@ -11,7 +11,6 @@ import {
   fileRemoved,
   followDisk,
   reloadFile,
-  reportFileError,
   revisionToSaveOver,
   showingSession,
 } from '../file-editor/session';
@@ -91,10 +90,10 @@ export const startCompare = async (session: FileSession) => {
   try {
     const disk = await session.files.read(session.path);
 
-    if (!('text' in disk)) reportFileError(session, disk.unavailable);
+    if (!('text' in disk)) session.publish({ error: disk.unavailable });
     else if (session.view === view) showCompare(session, view, disk);
   } catch (failure) {
-    reportFileError(session, errorText(failure));
+    session.publish({ error: errorText(failure) });
   }
 };
 
