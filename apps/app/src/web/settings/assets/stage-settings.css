@@ -335,25 +335,34 @@
 }
 
 /* Beside the rules, wide enough that the columns don't wrap (their bases and the gap), the prompt
-   takes the rest of its column, so both columns end together, and scrolls past that. A height the
-   owner dragged still wins. */
+   takes the rest of its column, so both columns end together, and scrolls past that. The column
+   decides its height here, so there's no handle, and a height dragged where it had one, as when
+   the columns wrap, doesn't pin it. */
 @container stage-form (min-width: 672px) {
   .stage-form-instructions {
     flex: 1 1 auto;
   }
 
-  /* Dragged, it keeps that height and the commands follow it, the room it gives up at the foot. */
-  .stage-form-instructions:has(.markdown-editor[data-resized]) {
-    flex: none;
+  .stage-form-instructions .markdown-editor[data-resized] .markdown-editor-panel {
+    flex: 1;
+    height: auto;
   }
 
-  .stage-form-instructions .markdown-editor-field .cm-editor {
+  .stage-form-instructions .markdown-editor-field .cm-editor,
+  .stage-form-instructions .markdown-editor[data-resized] .markdown-editor-field .cm-editor {
     flex: 1 1 0px;
+    min-height: 7.5em;
     max-height: none;
   }
 
-  .stage-form-instructions .markdown-editor-stand-in {
+  .stage-form-instructions .markdown-editor-stand-in,
+  .stage-form-instructions .markdown-editor[data-resized] .markdown-editor-stand-in {
+    min-height: 7.5em;
     max-height: none;
+  }
+
+  .stage-form-instructions .markdown-editor-resize {
+    display: none;
   }
 
   /* Previewed, the same: the room the column leaves, scrolling inside past it. */

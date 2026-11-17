@@ -191,8 +191,8 @@ a.instructions-row:hover {
 
 /* Beside the nav the card fills the page down to its bottom gutter, and the open file's editor
    takes what its card leaves, scrolling inside rather than growing with the text, down to the
-   editor's own minimum on a short window, where the page scrolls instead. A height the owner
-   dragged still wins. */
+   editor's own minimum on a short window, where the page scrolls instead. The room decides its
+   height here, so there's no handle, and a height dragged where it had one doesn't pin it. */
 @media (min-width: 761px) {
   .settings-outlet:not([hidden]):has(> [data-section='instructions']) {
     display: flex;
@@ -207,19 +207,20 @@ a.instructions-row:hover {
   }
 
   /* A shorter floor than a whole file's box elsewhere, so a definition fits a laptop's window. */
-  .instructions-editor .markdown-editor-panel {
-    flex-basis: 0px;
+  .instructions-editor .markdown-editor-panel,
+  .instructions-editor .markdown-editor[data-resized] .markdown-editor-panel {
+    flex: 1 1 0px;
+    height: auto;
     min-height: 280px;
   }
 
-  .instructions-editor .markdown-editor-field .cm-editor {
+  .instructions-editor .markdown-editor-field .cm-editor,
+  .instructions-editor .markdown-editor[data-resized] .markdown-editor-field .cm-editor {
     min-height: 200px;
   }
 
-  /* Dragged, the editor keeps that height and the actions follow it; the room it gives up stays
-     at the card's foot. */
-  .instructions-editor .markdown-editor[data-resized] {
-    flex: none;
+  .instructions-editor .markdown-editor-resize {
+    display: none;
   }
 }
 

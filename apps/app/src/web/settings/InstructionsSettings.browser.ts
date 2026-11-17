@@ -7,6 +7,7 @@ import { settingsFixture } from './fixtures.test-utils';
 import { memoryOverview } from './memory/memory.fixture';
 import {
   expectSectionStill,
+  keepDraggedHeights,
   openHeldSection,
   openSettings,
   rememberCounts,
@@ -440,8 +441,8 @@ test("the list reads at Memory's sizes: headings, names and where each file is",
 });
 
 // How far the card stops above the page's bottom gutter, how far the open file's editor stops
-// above what comes next (its actions, or a definition's check over them), and whether the page or
-// the editor's text scrolls.
+// above what comes next (its actions, or a definition's check over them), how far the last of
+// those stops above the card's inner bottom, and whether the page or the editor's text scrolls.
 const fill = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector('.settings-main');
@@ -456,8 +457,11 @@ const fill = (page: Page) =>
     ].find((each) => each.getBoundingClientRect().height > 0);
 
     const scroller = panel?.querySelector('.cm-scroller') ?? panel;
+    const column = document.querySelector('.instructions-editor');
+    const last = column?.lastElementChild;
 
-    if (!main || !card || !next || !panel || !scroller) throw new Error('The files are missing.');
+    if (!main || !card || !next || !panel || !scroller || !column || !last)
+      throw new Error('The files are missing.');
 
     const bottom =
       main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
@@ -465,6 +469,11 @@ const fill = (page: Page) =>
     return {
       card: Math.round(bottom - card.getBoundingClientRect().bottom),
       editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
+      foot: Math.round(
+        column.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(column).paddingBottom) -
+          last.getBoundingClientRect().bottom,
+      ),
       height: Math.round(panel.getBoundingClientRect().height),
       pageScrolls: main.scrollHeight > main.clientHeight,
       textScrolls: scroller.scrollHeight > scroller.clientHeight,
@@ -474,7 +483,7 @@ const fill = (page: Page) =>
 const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
 
 // The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
-const FILLED = { card: 0, editor: 12, pageScrolls: false, textScrolls: true };
+const FILLED = { card: 0, editor: 12, foot: 0, pageScrolls: false, textScrolls: true };
 
 for (const [width, height] of [
   [1214, 756],
@@ -507,31 +516,48 @@ for (const [width, height] of [
     await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
     await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
-    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, foot: 0, pageScrolls: false });
   });
 
-test('a height dragged on the editor wins over the fill, and letting it go fills again', async ({
-  page,
-  openFixture,
-}) => {
-  await page.setViewportSize({ width: 1214, height: 756 });
-  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+for (const [width, height] of [
+  [2536, 1385],
+  [1288, 704],
+])
+  test(`at ${width} × ${height} a height dragged before still fills, with Vim on, long or short`, async ({
+    page,
+    openFixture,
+  }) => {
+    await keepDraggedHeights(page);
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [REVIEWER],
+    });
+    await page.evaluate('setVimMode(true)');
+    await page.evaluate(() => document.fonts.ready);
 
-  const filled = await fill(page);
-  const handle = page.getByRole('separator', { name: 'Resize editor' });
+    // On a laptop's window the card's room is a little under the editor's floor, so the editor
+    // keeps that and the page scrolls the rest.
+    const filled =
+      width === 1288
+        ? { editor: 12, foot: 0, height: 280, pageScrolls: true }
+        : { card: 0, editor: 12, foot: 0, pageScrolls: false };
 
-  await handle.focus();
+    // The kept height doesn't pin it, and the fill has no handle to keep another.
+    expect(await fill(page)).toMatchObject(filled);
+    await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
 
-  for (let press = 0; press < 4; press += 1) await page.keyboard.press('ArrowUp');
+    if (width === 1288) await settingsScreenshot(page, 'fill-instructions');
 
-  // Shorter by the four steps the keys took, the actions straight under it, and the card still
-  // down to the gutter, with the room it gave up at the card's foot.
-  await expect.poll(async () => (await fill(page)).height).toBe(filled.height - 4 * 24);
-  expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(filled);
 
-  await handle.dblclick();
-  await expect.poll(() => fill(page)).toEqual(filled);
-});
+    // A short definition fills the same.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(filled);
+  });
 
 test('on a short window the editor keeps its minimum and the page scrolls', async ({
   page,
