@@ -167,6 +167,39 @@ test('an open details panel is a pane, and a closed one is skipped', async ({ pa
   await focused(page, 'Chat one');
 });
 
+test('a pane hidden and shown again is between the panes around it again', async ({ page }) => {
+  // The sidebar's search row and lists, hidden as a collapsed sidebar's are.
+  const showLists = (shown: boolean) =>
+    page.locator('#instance').evaluate(
+      (instance, display) => {
+        if (instance.parentElement) instance.parentElement.style.display = display;
+      },
+      shown ? 'flex' : 'none',
+    );
+
+  await showLists(false);
+  await timeline(page).focus();
+  await page.keyboard.press('Control+h');
+  await inside(page, '#rail');
+  await page.keyboard.press('Control+l');
+  await expect(timeline(page)).toBeFocused();
+
+  await showLists(true);
+  await page.keyboard.press('Control+h');
+  await focused(page, 'Chat one');
+  await page.keyboard.press('Control+h');
+  await inside(page, '#rail');
+
+  await showLists(false);
+  await timeline(page).focus();
+  await page.keyboard.press('Control+h');
+  await inside(page, '#rail');
+  await showLists(true);
+  // Level with the rail's first control, the search row's.
+  await page.keyboard.press('Control+l');
+  await focused(page, 'Instance');
+});
+
 test('Ctrl+J reaches every stacked conversation pane from the top bar', async ({ page }) => {
   await control(page, 'Active runs').focus();
 
