@@ -1,7 +1,8 @@
+import type { Project } from '@visor/shared/types';
 import { Input } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Search } from 'lucide-react';
-import type { FC } from 'react';
+import type { ComponentType, FC } from 'react';
 import {
   Radio,
   RadioGroup,
@@ -10,6 +11,8 @@ import {
   ToggleButtonGroup,
 } from 'react-aria-components';
 
+import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
+import { useDashboardPart } from '@/web/data/dashboard';
 import { FilterMenu, type MenuOption } from '@/web/shared/filters/FilterMenu';
 import { useFilterShortcut } from '@/web/shared/filters/useFilterShortcut';
 
@@ -65,36 +68,70 @@ const StateChips: FC<BarProps> = ({ controls: { filters, setState }, counts }) =
   </ToggleButtonGroup>
 );
 
-// A picked project keeps its place even when no open to-do counts under it any more.
-const projectChoices = (options: readonly MenuOption[], picked: readonly string[]) => [
-  ...options,
-  ...picked
-    .filter((id) => !options.some((option) => option.id === id))
-    .map((id) => ({ id, label: id.split('/').findLast(Boolean) ?? id, count: 0 })),
-];
+const icons = new Map<string, ComponentType<{ size?: number }>>();
 
-const WhereFilters: FC<BarProps> = ({ controls, counts }) => (
-  <div className="todo-where">
-    <FilterMenu
-      label="Projects"
-      placeholder="All projects"
-      options={projectChoices(counts?.projects ?? [], controls.filters.projects)}
-      value={controls.filters.projects}
-      onChange={controls.setProjects}
-      clearable={false}
-    />
-    <ToggleButton
-      className="filter-chip"
-      isSelected={controls.filters.show === 'general'}
-      onChange={controls.setGeneral}
-    >
-      General
-      <Count value={counts?.general} />
-    </ToggleButton>
-  </div>
-);
+/**
+ * A project's icon as a component, for a menu that takes one per option. Each look gets one
+ * component that lasts, so a menu redrawn with the same projects keeps its icons.
+ */
+const projectIconOf = (project: Project) => {
+  const key = [project.path, project.color, project.icon].join('\n');
+  const known = icons.get(key);
 
-const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
+  if (known) return known;
+
+  const Icon: FC<{ size?: number }> = ({ size }) => <ProjectIcon project={project} size={size} />;
+
+  icons.set(key, Icon);
+
+  return Icon;
+};
+
+// A picked project keeps its place even when no open to-do counts under it any more, and each
+// shows its own icon in its colour.
+const projectChoices = (
+  options: readonly MenuOption[],
+  picked: readonly string[],
+  projects: readonly Project[],
+) =>
+  [
+    ...options,
+    ...picked
+      .filter((id) => !options.some((option) => option.id === id))
+      .map((id) => ({ id, label: id.split('/').findLast(Boolean) ?? id, count: 0 })),
+  ].map((option) => {
+    const project = projects.find((item) => item.path === option.id);
+
+    return project ? { ...option, icon: projectIconOf(project) } : option;
+  });
+
+const WhereFilters: FC<BarProps> = ({ controls, counts }) => {
+  const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
+
+  return (
+    <div className="todo-where">
+      <FilterMenu
+        label="Projects"
+        placeholder="All projects"
+        options={projectChoices(counts?.projects ?? [], controls.filters.projects, projects)}
+        value={controls.filters.projects}
+        onChange={controls.setProjects}
+        clearable={false}
+      />
+      <ToggleButton
+        className="filter-chip"
+        isSelected={controls.filters.show === 'general'}
+        onChange={controls.setGeneral}
+      >
+        General
+        <Count value={counts?.general} />
+      </ToggleButton>
+    </div>
+  );
+};
+
+/** When or Project, beside the page's title. */
+export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
   <RadioGroup
     className="todo-group-by"
     aria-label="Group by"
@@ -114,7 +151,7 @@ const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
 );
 
 /**
- * Search, the project picks and grouping, then the states: one pane, its controls a row for Vim.
+ * Search and the project picks, then the states: one pane, its controls a row for Vim.
  */
 export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
   const input = useFilterShortcut();
@@ -141,7 +178,6 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
         />
       </SearchField>
       <WhereFilters controls={controls} counts={counts} />
-      <GroupBy controls={controls} />
       <StateChips controls={controls} counts={counts} />
     </div>
   );

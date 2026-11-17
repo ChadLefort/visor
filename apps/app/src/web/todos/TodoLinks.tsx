@@ -6,7 +6,7 @@ import type { CalendarEvent } from '@visor/shared/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
 import { toast } from '@visor/ui/toast';
-import { CalendarDays, FolderGit2, Ticket as TicketIcon } from 'lucide-react';
+import { CalendarDays, Ticket as TicketIcon } from 'lucide-react';
 import type { FC } from 'react';
 
 import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '@/web/calendar/hooks';
@@ -18,6 +18,7 @@ import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
 
 import { projectName } from './todo-start';
 import type { TodoDraftProps } from './TodoEditorFields';
+import { TodoProjectIcon } from './TodoProject';
 
 type TodoLinksProps = TodoDraftProps & {
   todo?: Todo;
@@ -77,7 +78,9 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
           {
             id: `project:${values.project}`,
             label: projectName(values.project, projects),
-            icon: <FolderGit2 size={14} aria-hidden="true" />,
+            icon: (
+              <TodoProjectIcon project={projects.find((item) => item.path === values.project)} />
+            ),
           },
         ]
       : []),

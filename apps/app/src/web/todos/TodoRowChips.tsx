@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Cron } from '@visor/shared/crons';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
-import { hasAnswered, type Ticket } from '@visor/shared/types';
+import { hasAnswered, type Project, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
@@ -10,7 +10,6 @@ import {
   Check,
   Clock,
   Columns3,
-  FolderGit2,
   Link2,
   Repeat2,
   Ticket as TicketIcon,
@@ -21,11 +20,13 @@ import { nextLabel } from '@/web/crons/next-run';
 import { useDashboardPart } from '@/web/data/dashboard';
 
 import { useTodoActions } from './hooks';
+import { projectTint } from './project-look';
 import { useRemoteBoard } from './remote-board';
 import { RemoteBoardChip } from './RemoteBoard';
 import { dueLabel, repeatLabel } from './todo-dates';
 import { projectName } from './todo-start';
 import type { TodoState } from './todo-state';
+import { TodoProjectIcon } from './TodoProject';
 
 const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
@@ -103,6 +104,20 @@ const ChatChip: FC<ChatChipProps> = ({ conversation, onSelect }) => (
   </Button>
 );
 
+type ProjectChipProps = { path: string; projects: readonly Project[] };
+
+// The project in its own icon and colour, tinted as a coloured project's chats are.
+const ProjectChip: FC<ProjectChipProps> = ({ path, projects }) => {
+  const project = projects.find((item) => item.path === path);
+
+  return (
+    <span className="todo-chip todo-project" {...projectTint(project)}>
+      <TodoProjectIcon project={project} />
+      <span>{projectName(path, projects)}</span>
+    </span>
+  );
+};
+
 /** What Start runs from: the ticket, opening it, and the project. */
 const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
@@ -115,11 +130,7 @@ const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
           <span>{todo.ticket}</span>
         </Link>
       )}
-      {todo.project && (
-        <TodoChip icon={<FolderGit2 size={14} aria-hidden="true" />}>
-          {projectName(todo.project, projects)}
-        </TodoChip>
-      )}
+      {todo.project && <ProjectChip path={todo.project} projects={projects} />}
     </>
   );
 };
@@ -164,7 +175,6 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
 
   return (
     <div className="todo-chips">
-      <DueChip todo={todo} />
       <StartLinks todo={todo} />
       {repeat && <TodoChip icon={<Repeat2 size={14} aria-hidden="true" />}>{repeat}</TodoChip>}
       {linked.map((conversation) => (
@@ -182,6 +192,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
       )}
       {todo.workflow && !todo.started?.length && <BoardChip todo={todo} />}
       {finished && linked.every(hasAnswered) && <CheckOff todo={todo} />}
+      <DueChip todo={todo} />
     </div>
   );
 };
