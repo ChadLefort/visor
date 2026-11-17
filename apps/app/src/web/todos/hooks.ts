@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { withChat } from '@visor/shared/links';
 import type { Todo, TodoEdit, TodoInput, TodoMove, TodoRevision } from '@visor/shared/todo-list';
@@ -7,10 +7,9 @@ import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
 import type { TodosApp } from '@/server/todos/route';
+import { useDashboardWrite } from '@/web/data/dashboard-write';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
-import { invalidatePlanning } from '@/web/planning/queries';
+import { updateDashboard } from '@/web/data/update-dashboard';
 
 import { cachedTodo, placeTodo } from './data';
 import { reorder } from './reorder';
@@ -56,23 +55,11 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
     }),
   );
 
-const useSettled = () => {
-  const client = useQueryClient();
-
-  return () => {
-    void refreshDashboard(client, { streamed: true });
-
-    return invalidatePlanning(client);
-  };
-};
-
 export const useTodoActions = (id = 'new') => {
   const client = useQueryClient();
-  const settled = useSettled();
 
-  const mutation = useMutation({
+  return useDashboardWrite({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (command: TodoCommand) => runCommand(id, command),
     onSuccess: (todo, command) => {
       const before =
@@ -82,19 +69,14 @@ export const useTodoActions = (id = 'new') => {
 
       placeTodo(client, { id: todo.id, todo, before });
     },
-    onSettled: settled,
   });
-
-  return { ...mutation, pending: mutation.isPending, submit: writeAction(mutation.mutateAsync) };
 };
 
 export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   const client = useQueryClient();
-  const settled = useSettled();
 
-  const mutation = useMutation({
+  return useDashboardWrite({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (input: TodoRevision) =>
       call(todos[':id'].delete.$post({ param: { id }, json: input })),
     onSuccess: () => {
@@ -103,23 +85,15 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
       placeTodo(client, { id, before });
       onDeleted?.(id);
     },
-    onSettled: settled,
   });
-
-  return {
-    ...mutation,
-    pending: mutation.isPending,
-  };
 };
 
 /** "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. */
 export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
-  const settled = useSettled();
 
-  const mutation = useMutation({
+  return useDashboardWrite({
     mutationKey: todoWriteKey(id),
-    retry: false,
     mutationFn: (input: TodoRevision) =>
       call(todos[':id'].start.$post({ param: { id }, json: input })),
     onSuccess: ({ todo }) => {
@@ -127,23 +101,18 @@ export const useStartTodoWorkflow = (id: string) => {
     },
     // No Try again: starting is work, and Start as workflow is still in the menu.
     onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
-    onSettled: settled,
   });
-
-  return { ...mutation, submit: writeAction(mutation.mutateAsync) };
 };
 
 /** Moves a to-do in the owner's order, showing the new order straight away. */
 export const useMoveTodo = () => {
   const client = useQueryClient();
-  const settled = useSettled();
 
   const reordered = (list: Todo[]) =>
     updateDashboard(client, (dashboard) => ({ ...dashboard, todos: list }));
 
-  const mutation = useMutation({
+  const mutation = useDashboardWrite({
     mutationKey: ['todo-move'],
-    retry: false,
     mutationFn: ({ id, ...input }: TodoMove & { id: string }) =>
       call(todos[':id'].move.$post({ param: { id }, json: input })),
     onMutate: ({ id, beforeId }) => {
@@ -154,11 +123,10 @@ export const useMoveTodo = () => {
     onSuccess: reordered,
     // Reading the list again puts the to-do back where it was.
     onError: (error) => toast.error("Couldn't move the to-do", { error }),
-    onSettled: settled,
   });
 
   return {
-    pending: mutation.isPending,
+    pending: mutation.pending,
     move: (id: string, beforeId: string | null) => mutation.mutate({ id, beforeId }),
   };
 };
