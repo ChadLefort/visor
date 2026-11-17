@@ -9,6 +9,7 @@ import type { FC } from 'react';
 
 import { conversation, keyed } from '@/web/data/conversations';
 import { refreshDashboard } from '@/web/data/update-dashboard';
+import { useLinkedInstance } from '@/web/instances/linked-instances';
 
 import { useConversationMentions } from '../mentions/conversation-mentions';
 import { InlineMention } from '../mentions/InlineMention';
@@ -76,7 +77,7 @@ type FailedHandOffProps = { ticketKey: string; handOff: HandOff };
 const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
   const retry = useRetryHandOff(ticketKey);
   const { model, id } = handOff;
-  const member = useMentionSources().instances.find((item) => item.url === handOff.instance.url);
+  const member = useLinkedInstance(handOff.instance.url);
   // The link names the instance even when the backend that tried couldn't reach it.
   const instance = { ...handOff.instance, name: member?.name ?? handOff.instance.name };
 

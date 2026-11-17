@@ -5,8 +5,8 @@ import { Monitor } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
-import { InstanceOption } from './InstancePicker';
-import { type InstanceChoice, useInstanceChoices } from './instances';
+import { InstanceTargetOption } from './InstancePicker';
+import { type InstanceTarget, useInstanceTargets } from './instances';
 import { useMoveRun } from './split-api';
 
 type MoveRunDialogProps = {
@@ -16,7 +16,7 @@ type MoveRunDialogProps = {
   onClose: () => void;
 };
 
-type TargetsProps = { run: Run; self?: string; choices: InstanceChoice[] };
+type TargetsProps = { run: Run; self?: string; choices: InstanceTarget[] };
 
 // Every instance it could go to but the one it's on; this one too, for a run elsewhere.
 const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
@@ -38,7 +38,7 @@ const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
           isDisabled={!choice.pickable}
         >
           <span className="radio-indicator" aria-hidden="true" />
-          <InstanceOption choice={choice} />
+          <InstanceTargetOption choice={choice} />
         </Radio>
       ))}
   </>
@@ -46,7 +46,7 @@ const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
 
 /** Moves a run that works or waits to another of the owner's instances, or brings one home. */
 export const MoveRunDialog: FC<MoveRunDialogProps> = ({ orchestrator, run, onClose }) => {
-  const { self, choices } = useInstanceChoices(run?.project ?? orchestrator.repository);
+  const { self, choices } = useInstanceTargets(run?.project ?? orchestrator.repository);
   const move = useMoveRun(orchestrator.key);
   const [target, setTarget] = useState<string>();
 
