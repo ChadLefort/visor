@@ -430,6 +430,11 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
 
   expect(notices([asked, shell, answer, offer])).toEqual([]);
   expect(notices([asked, { ...shell, toolName: 'ask_question' }])).toEqual([]);
+  // A proposed split ends the turn, and its card above the composer is the answer.
+  expect(notices([asked, { ...shell, toolName: 'propose_split' }])).toEqual([]);
+  expect(notices([asked, { ...shell, toolName: 'propose_split', error: true }])).toEqual(
+    unanswered,
+  );
   // Not while the turn runs, and not for work the owner didn't ask for.
   expect(notices([asked, shell], false)).toEqual([]);
   expect(notices([{ ...asked, source: 'workflow' }, shell])).toEqual([]);
