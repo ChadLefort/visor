@@ -1,4 +1,4 @@
-import { hoursShown } from '@visor/shared/frame-cards';
+import { cardBox, hoursShown } from '@visor/shared/frame-cards';
 import type { HomeWeatherShows } from '@visor/shared/home-cards';
 import type { FC, ReactNode } from 'react';
 
@@ -21,6 +21,8 @@ type Slot = { key: string; label: string; condition: string; value: string; rain
 const slotsOf = (
   forecast: NonNullable<ReturnType<typeof useForecast>['data']>,
   shows: 'hourly' | 'daily',
+  // On one line beside its label, a day has room for its high only.
+  stacked: boolean,
 ): Slot[] =>
   shows === 'hourly'
     ? forecast.hourly.map((item) => ({
@@ -35,7 +37,7 @@ const slotsOf = (
         // A date alone reads as midnight UTC; noon keeps it on its own day everywhere.
         label: index === 0 ? 'Today' : weekday.format(new Date(`${day.date}T12:00`)),
         condition: day.condition,
-        value: [day.high, day.low]
+        value: (stacked ? [day.high, day.low] : [day.high])
           .flatMap((value) => (value === undefined ? [] : [degrees(value)]))
           .join(' '),
         rain: day.precipitation,
@@ -91,8 +93,13 @@ export const ForecastCard: FC<ForecastCardProps> = ({ shows, connected, info, sk
   const { data, isPending } = useForecast(connected);
   const { title, icon } = info;
   const waiting = connected && isPending;
-  const many = Math.min(shows === 'hourly' ? 12 : 7, hoursShown(size));
   const parts = partsFor(size.h === 1 ? 0 : roomIn(size));
+
+  // Days take 72 px each, for their high and low side by side; hours the frame's 56.
+  const many =
+    shows === 'hourly'
+      ? hoursShown(size)
+      : Math.min(7, Math.max(2, Math.floor((cardBox(size).width - 40) / 72)));
 
   return (
     <HomeCard title={title} icon={icon} busy={waiting} reading>
@@ -104,7 +111,7 @@ export const ForecastCard: FC<ForecastCardProps> = ({ shows, connected, info, sk
           aria-label={shows === 'hourly' ? 'Next hours' : 'Next days'}
           style={{ gridTemplateColumns: `repeat(${many}, minmax(0, 1fr))` }}
         >
-          {slotsOf(data, shows)
+          {slotsOf(data, shows, parts.stacked)
             .slice(0, many)
             .map((slot) => (
               <SlotView key={slot.key} slot={slot} parts={parts} sky={sky} />

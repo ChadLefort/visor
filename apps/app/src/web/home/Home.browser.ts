@@ -690,17 +690,19 @@ test('Tab and Vim go through the cards in reading order, not the order they were
 
   expect(seen).toEqual(['Needs you', 'To-dos', 'Today']);
 
-  // Vim: right from Needs you is To-dos, saved before it but to its right.
+  // Vim: down from Needs you is Today, back up is Needs you, and right of it To-dos.
   await page.evaluate('window.vimMode(true)');
   await page.locator('.home-card .home-row').first().focus();
 
   const card = page.locator('.home-card:has(:focus) h2');
 
   await expect(card).toHaveText('Needs you');
+  await page.keyboard.press('Control+j');
+  await expect(card).toHaveText('Today');
+  await page.keyboard.press('Control+k');
+  await expect(card).toHaveText('Needs you');
   await page.keyboard.press('Control+l');
   await expect(card).toHaveText('To-dos');
-  await page.keyboard.press('Control+h');
-  await expect(card).toHaveText('Needs you');
 });
 
 test('stacks the same layout on a phone in reading order, each card at its phone height', async ({
@@ -795,16 +797,21 @@ for (const [name, sized] of SIZES)
     expect(await overflowing(page)).toEqual([]);
   });
 
-test('every kind fits its box stacked on a phone', async ({ page, openFixture }) => {
-  await open(page, openFixture, {
-    cards: stacked((card) => homeCardPresets(card).large),
-    shown: KINDS.length,
-    homeAssistant: true,
-    working: true,
-    servers: SERVERS,
-    width: 390,
+// A touch phone, whose rows are at least 44px tall.
+test.describe('on a touch phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('every kind fits its box stacked on a phone', async ({ page, openFixture }) => {
+    await open(page, openFixture, {
+      cards: stacked((card) => homeCardPresets(card).large),
+      shown: KINDS.length,
+      homeAssistant: true,
+      working: true,
+      servers: SERVERS,
+      width: 390,
+    });
+    await expect(page.getByRole('list', { name: 'Next days' })).toBeAttached();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await overflowing(page)).toEqual([]);
   });
-  await expect(page.getByRole('list', { name: 'Next days' })).toBeAttached();
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  expect(await overflowing(page)).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { Bone, lineWidth, range, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import { rowsThatFit, useHomeCardSize } from './home-card-size';
+import { inlineReading, rowsThatFit, useHomeCardSize } from './home-card-size';
 
 // Bones the cards that load on their own share with Home's skeleton. Nothing here draws an icon, so
 // those cards' chunks don't change which pages Lucide's icons load with.
@@ -37,13 +37,17 @@ export const Round: FC<{ size?: number }> = ({ size = 16 }) => (
   <Bone width={size} height={size} className="bone-round" />
 );
 
-/** A big reading's place while it loads: the number and a line. */
-export const ReadingBones: FC = () => (
-  <div className="home-reading" aria-hidden="true">
-    <Bone width="3em" height={28} />
-    <Bone width="8em" />
-  </div>
-);
+/** A reading's place while it loads: the number and a line, on one line where the reading is. */
+export const ReadingBones: FC = () => {
+  const inline = inlineReading(useHomeCardSize());
+
+  return (
+    <div className="home-reading" data-inline={inline || undefined} aria-hidden="true">
+      <Bone width="3em" height={inline ? undefined : 28} />
+      <Bone width="8em" />
+    </div>
+  );
+};
 
 /** A server's or the containers' lines before Beszel answers. */
 export const ServerBones: FC = () => (

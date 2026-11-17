@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/types';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { LucideIcon } from 'lucide-react';
 import { type FC, type ReactNode, type Ref, useId } from 'react';
 
@@ -28,8 +29,11 @@ export const HomeCard: FC<HomeCardProps> = ({
   const id = useId();
   const size = useHomeCardSize();
 
+  // Marked a pane, so its list is part of it rather than a pane of its own, and Ctrl+J and Ctrl+K
+  // go on to the card above or below rather than to this card's header.
   return (
     <section
+      {...{ [VIM.pane]: true }}
       className="card home-card"
       data-rows={size.h > 1 ? undefined : 1}
       data-reading={reading || undefined}

@@ -22,7 +22,12 @@ import './assets/home-server.css';
  * What a server card has room for, as the frame's: on Home's rows, 62 px apart against the frame's
  * 80, a card has the room of a frame card a row shorter. Two rows or fewer read as one line.
  */
-const partsOf = ({ w, h }: HomeCardSize) => ({ line: h <= 2, ...serverParts({ w, h: h - 1 }) });
+const partsOf = ({ w, h }: HomeCardSize) => ({
+  line: h <= 2,
+  // Under four columns, each meter's name and reading go over its bar.
+  narrow: w < 4,
+  ...serverParts({ w, h: h - 1 }),
+});
 
 // Each meter's name, how full it is and, for memory and disk, what that comes to.
 const readings = (system: System) =>
@@ -58,7 +63,11 @@ const Readings: FC<{ system: System; parts: ReturnType<typeof partsOf> }> = ({ s
 
   return (
     <>
-      <div className="home-server-meters" data-row={parts.row || undefined}>
+      <div
+        className="home-server-meters"
+        data-row={parts.row || undefined}
+        data-narrow={parts.narrow || undefined}
+      >
         {readings(system).map(([label, percent, used]) => (
           <ServerMeter
             key={label}

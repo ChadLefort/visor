@@ -26,13 +26,13 @@
   flex-direction: row;
   gap: var(--space-4);
 }
-.home-server-meters[data-row] .server-meter {
+.home-server-meters:is([data-row], [data-narrow]) .server-meter {
   flex: 1;
   grid-template-columns: minmax(0, 1fr) auto;
   row-gap: var(--space-1);
   min-width: 0;
 }
-.home-server-meters[data-row] .server-meter-track {
+.home-server-meters:is([data-row], [data-narrow]) .server-meter-track {
   grid-row: 2;
   grid-column: 1 / -1;
 }
@@ -51,4 +51,7 @@
   color: var(--dim);
   font-size: var(--text-xs);
   white-space: nowrap;
+}
+.home-server-meters[data-narrow] .server-meter-detail {
+  grid-column: 1 / -1;
 }
