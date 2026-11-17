@@ -9,34 +9,36 @@ import {
 import { settingsFixture } from './fixtures.test-utils';
 import {
   addStage,
-  addWorkflow,
   canMove,
   duplicateStage,
-  duplicateWorkflow,
   moveStage,
-  newStageId,
-  parseWorkflowDraft,
   placeAfter,
   placeStages,
-  readWorkflowFile,
   removeStage,
-  renameProblem,
   returnChoices,
-  savingProblem,
   setHandsBackAfter,
   setReturn,
   setStageKind,
   setStageRule,
-  type StageDraft,
-  stageTags,
   tidyStages,
+} from './stage-edits';
+import { stageTags } from './stage-tags';
+import {
+  parseWorkflowDraft,
+  savingProblem,
+  type StageDraft,
   withWorkflows,
   workflowDraft,
-  workflowFieldError,
-  workflowFile,
-  workflowId,
-  workflowProblem,
 } from './workflow-draft';
+import { readWorkflowFile, workflowFile } from './workflow-file';
+import {
+  addWorkflow,
+  duplicateWorkflow,
+  newStageId,
+  renameProblem,
+  workflowId,
+} from './workflow-names';
+import { workflowFieldError, workflowProblem } from './workflow-problems';
 
 const draft = () => workflowDraft({ workflow: DEFAULT_WORKFLOW });
 const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);

@@ -18,24 +18,20 @@ import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components
 import { MoveToStatuses } from './MoveToStatuses';
 import { SaveBar } from './SaveBar';
 import type { SectionProps } from './sections';
+import { addStage } from './stage-edits';
 import { CANVAS_MIN_WIDTH } from './stage-places';
+import { stageLabel } from './stage-tags';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
 import { useFrameWidth } from './useFrameWidth';
+import { firstPicked, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
 import {
-  addStage,
-  firstPicked,
   readWorkflowFile,
-  shippedWorkflow,
-  stageLabel,
-  stagesBase,
-  stagesOf,
   WORKFLOW_FILE_LIMIT,
   WORKFLOW_FILE_TOO_BIG,
   workflowFile,
-  type WorkflowSlot,
-} from './workflow-draft';
+} from './workflow-file';
 import {
   type SetStages,
   useFieldError,
@@ -43,6 +39,7 @@ import {
   type WorkflowForm,
   type WorkflowFormState,
 } from './workflow-form';
+import { shippedWorkflow } from './workflow-names';
 import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';
 

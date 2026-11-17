@@ -13,8 +13,9 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
+import { addStage, placeStages, tidyStages } from './stage-edits';
 import { ADD_NODE, canvasHeight, LANE_DROP, stagePlaces } from './stage-places';
-import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
+import { type StageDraft, stagesDraft } from './workflow-draft';
 
 const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
 const ids = (list: readonly StageDraft[] | undefined) => list?.map((stage) => stage.id);

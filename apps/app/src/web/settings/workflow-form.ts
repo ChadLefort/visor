@@ -20,10 +20,9 @@ import {
   stagesDraft,
   withWorkflows,
   workflowDraft,
-  workflowFieldError,
-  workflowProblem,
   type WorkflowSlot,
 } from './workflow-draft';
+import { workflowFieldError, workflowProblem } from './workflow-problems';
 
 // What Discard and the leave guard both read. `useForm`'s own `options` is a copy from the first
 // render, so it never sees what a save starts the form over from; the form's state does.

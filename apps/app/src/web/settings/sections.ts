@@ -5,6 +5,7 @@ import { VIEWS } from '@visor/shared/views';
 import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
 import type { SettingsGroupProps } from './draft';
+import { STAGE_LABELS } from './stage-labels';
 
 export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
@@ -228,12 +229,12 @@ const SECTION_LIST = [
       { id: 'stages.workflows', label: 'Workflows' },
       { id: 'stages.file', label: 'Import or export a workflow file' },
       { id: 'stages.list', label: 'Stages' },
-      { id: 'stages.stage', label: 'What the agent is told' },
-      { id: 'stages.commands', label: 'Commands that check the work' },
-      { id: 'stages.rules', label: 'What Visor enforces here' },
-      { id: 'stages.returns', label: 'Can go back to' },
-      { id: 'stages.kind', label: 'What this stage does' },
-      { id: 'stages.handsBackAfter', label: 'A run hands back after' },
+      { id: 'stages.stage', label: STAGE_LABELS.instructions },
+      { id: 'stages.commands', label: STAGE_LABELS.commands },
+      { id: 'stages.rules', label: STAGE_LABELS.rules },
+      { id: 'stages.returns', label: STAGE_LABELS.returnsTo },
+      { id: 'stages.kind', label: STAGE_LABELS.kind },
+      { id: 'stages.handsBackAfter', label: STAGE_LABELS.handsBackAfter },
       { id: 'stages.draft', label: 'Open pull requests as drafts' },
       { id: 'stages.jira', label: 'Jira ticket moves' },
     ],

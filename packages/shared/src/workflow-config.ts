@@ -116,6 +116,13 @@ const uniqueOf = <Item extends string>(values: readonly Item[]) =>
 
 type StageIssue = { index: number; field: keyof WorkflowStage; message: string };
 
+/**
+ * Whether a later stage can go back to this one: one that changes files, or the one that starts
+ * runs, since going back to it sends a part back to its run.
+ */
+export const reachable = (stage: Pick<WorkflowStage, 'readOnly' | 'kind'>) =>
+  !stage.readOnly || stage.kind === 'runs';
+
 // The first problem with how a stage fits the stages around it, which each stage alone can't tell.
 const stageProblem = (
   stage: WorkflowStage,
@@ -141,9 +148,6 @@ const stageProblem = (
     return { field: 'movesJira', message: 'A read-only stage can’t move Jira tickets.' };
 
   if (!uniqueOf(stage.returnsTo)) return { field: 'returnsTo', message: 'List each stage once.' };
-
-  // Going back to the stage that starts runs sends a part back to its run, which changes files.
-  const reachable = (other: WorkflowStage) => !other.readOnly || other.kind === 'runs';
 
   if (!stage.returnsTo.every((id) => earlier.some((other) => other.id === id && reachable(other))))
     return {
