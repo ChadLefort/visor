@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
+import { fakeBackend } from '@visor/testing/browser.fixture';
 
+import { calendarBackend } from '@/web/calendar/calendar-backend.fixture';
+import { homeBackend } from '@/web/home/home-backend.fixture';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { memoryOverview } from '@/web/settings/memory/memory.fixture';
 import { openSettings } from '@/web/settings/settings-layout.fixture';
@@ -19,6 +22,20 @@ const addAppRing = async (page: Page) => {
   await page.addStyleTag({ content: ring });
 };
 
+/** The corners and outline `ringed` draws. */
+const ringOf = (ringed: Locator) =>
+  ringed.evaluate((element) => {
+    const style = getComputedStyle(element);
+
+    return {
+      radius: Number.parseFloat(style.borderTopLeftRadius),
+      bottomRadius: Number.parseFloat(style.borderBottomLeftRadius),
+      outline: style.outlineStyle,
+      width: Number.parseFloat(style.outlineWidth),
+      offset: style.outlineOffset,
+    };
+  });
+
 /** Tabs until `target` has focus, then reads the ring `ringed` draws: by default, the target's. */
 const tabbedRing = async (page: Page, target: Locator, ringed = target) => {
   for (let presses = 0; presses < 80; presses++) {
@@ -29,18 +46,10 @@ const tabbedRing = async (page: Page, target: Locator, ringed = target) => {
 
   await expect(target).toBeFocused();
 
-  return ringed.evaluate((element) => {
-    const style = getComputedStyle(element);
-
-    return {
-      radius: Number.parseFloat(style.borderTopLeftRadius),
-      outline: style.outlineStyle,
-      width: Number.parseFloat(style.outlineWidth),
-    };
-  });
+  return ringOf(ringed);
 };
 
-const expectRounded = (ring: Awaited<ReturnType<typeof tabbedRing>>) => {
+const expectRounded = (ring: Awaited<ReturnType<typeof ringOf>>) => {
   expect(ring.radius).toBeGreaterThan(0);
   expect(ring.outline).toBe('solid');
   expect(ring.width).toBeGreaterThan(0);
@@ -81,6 +90,66 @@ test('every keyboard focus ring has rounded corners', async ({
 
   // The search field rings as a whole, around its icon and its input.
   expectRounded(await tabbedRing(page, search, page.locator('.search-field')));
-  expectRounded(await tabbedRing(page, page.locator('.settings-rows a').first()));
+
+  // A row is a link in a list item, yet keeps its ring inside, not outside as running text's.
+  const row = await tabbedRing(page, page.locator('.settings-rows a').first());
+
+  expectRounded(row);
+  expect(row.offset).toBe('-2px');
   expectRounded(await tabbedRing(page, page.locator('.memory-review-chats a').first()));
+});
+
+test('a calendar day, a ringed search strip and a card link on Home round their rings too', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fakeBackend(page, calendarBackend().handleRequest);
+  await openFixture(new URL('../calendar/Calendar.fixture.tsx', import.meta.url), {
+    search: '?view=month',
+  });
+
+  // A day has no corners of its own, so only base.css rounds its ring.
+  await expect(page.locator('.calendar-month-cell').first()).toBeVisible();
+
+  for (let presses = 0; presses < 40; presses++) {
+    await page.keyboard.press('Tab');
+
+    if (await page.evaluate(() => document.activeElement?.matches('.calendar-month-cell'))) break;
+  }
+
+  expectRounded(await ringOf(page.locator('.calendar-month-cell:focus')));
+
+  await openFixture(new URL('../panels/ChoiceMenus.fixture.tsx', import.meta.url));
+  await page.getByRole('button', { name: 'Assignee: Unassigned. Change assignee' }).focus();
+  await page.keyboard.press('Enter');
+
+  // Opened from the keyboard, the popover focuses its field, which React Aria marks focus-visible,
+  // but without Tab it shows no ring and keeps its own square corners.
+  const strip = page.locator('.run-actions-popover .picker-search');
+  const field = strip.locator('input');
+
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('data-focus-visible');
+  expect((await ringOf(field)).radius).toBe(0);
+
+  // The fixture has no app root to mark Tab navigation, which the strip needs to ring. It rings
+  // as one, and its square bottom corners round with it.
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-tab-focus', true));
+
+  const ring = await ringOf(strip);
+
+  expectRounded(ring);
+  expect(ring.bottomRadius).toBeGreaterThan(0);
+
+  await page.keyboard.press('Escape');
+  await fakeBackend(page, homeBackend().handleRequest);
+  await openFixture(new URL('../home/Home.fixture.tsx', import.meta.url));
+  await expect(page.locator('.home-card')).toHaveCount(3);
+
+  // Its box is just its words, so the ring sits outside them.
+  const link = await tabbedRing(page, page.getByRole('link', { name: 'Calendar' }));
+
+  expectRounded(link);
+  expect(link.offset).toBe('2px');
 });
