@@ -19,7 +19,7 @@ import { AgentGlyph } from '@/web/runs/agents/agent-identity';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EDITOR_PLACE, refreshSubagents, subagentFilesApi } from './data';
-import { Location } from './FileEditor';
+import { Location, Unwritable } from './FileEditor';
 import { DeleteSubagent, RenameSubagent } from './SubagentDialogs';
 
 const CHECK_WAIT = 300;
@@ -219,7 +219,7 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
       <Standing file={file} look={look} />
       {!file.writable && (
         <ErrorNotice>
-          Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
+          <Unwritable path={file.path} target={file.target} />
         </ErrorNotice>
       )}
       <LazyMarkdownEditor
