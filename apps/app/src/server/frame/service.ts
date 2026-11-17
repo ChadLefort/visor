@@ -61,7 +61,7 @@ import { createFramePresence, type FramePresence } from './presence';
 import { createFrameSettings, type FrameSettingsStore } from './settings';
 import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } from './today';
 
-/** Home Assistant's pinned entities for the frame, kept live. */
+/** Home Assistant's pinned entities for the frame, kept live (home-assistant/frame/home.ts). */
 export type FrameHomeSource = {
   snapshot: () => FrameHome;
   subscribe: (listener: () => void) => () => void;
@@ -79,7 +79,7 @@ export type FrameHomeSource = {
   close?: () => void;
 };
 
-/** What Home Assistant's voice satellites are doing. */
+/** What Home Assistant's voice satellites are doing (home-assistant/frame/voice.ts). */
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
   satellites?: () => string[];
@@ -87,7 +87,7 @@ export type FrameVoiceSource = {
   close?: () => void;
 };
 
-/** The last day of the cards' numeric sensors and thermostats. */
+/** The last day of the cards' numeric sensors and thermostats (home-assistant/frame/history.ts). */
 export type FrameHistorySource = {
   snapshot: () => FrameHistory;
   subscribe: (listener: () => void) => () => void;
@@ -96,14 +96,14 @@ export type FrameHistorySource = {
   close?: () => void;
 };
 
-/** The home's weather and forecasts, kept live. */
+/** The home's weather and forecasts, kept live (home-assistant/frame/forecast.ts). */
 export type FrameForecastSource = {
   snapshot: () => FrameForecast;
   subscribe: (listener: () => void) => () => void;
   close?: () => void;
 };
 
-/** Beszel's systems, read every minute. */
+/** Beszel's systems, read every minute (beszel/service.ts). */
 export type FrameServersSource = {
   snapshot: () => FrameServers;
   subscribe: (listener: () => void) => () => void;
@@ -111,7 +111,7 @@ export type FrameServersSource = {
 
 type FramePhotoList = { id: string; focus?: [number, number] }[];
 
-/** Immich's albums and newest photos, resized for the frame. */
+/** Immich's albums and newest photos, resized for the frame (immich/). */
 export type FramePhotoLibrary = {
   configured: () => Promise<boolean>;
   albums: (signal?: AbortSignal) => Promise<FrameAlbum[]>;
@@ -147,7 +147,7 @@ export type FrameDependencies = {
   /** The other linked instances, whose badges their reports show in a chat. */
   instances?: () => readonly LinkMember[];
   operations: FrameOperations;
-  /** Starts a voice satellite listening, its next request going to `chat`. */
+  /** Starts a voice satellite listening, its next request going to `chat` (home-assistant/frame/runtime.ts). */
   listen?: (chat: string) => Promise<FrameListening>;
   /** Sends what a satellite hears next back to the day's chat. */
   unlisten?: (chat: string) => void;

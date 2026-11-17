@@ -23,7 +23,7 @@ import {
   type FrameServersSource,
 } from './service';
 
-/** What the frame reads from and does through Home Assistant. */
+/** What the frame reads from and does through Home Assistant (home-assistant/frame/runtime.ts). */
 type FrameHomeAssistant = Pick<
   FrameDependencies,
   'home' | 'voice' | 'forecast' | 'history' | 'camera' | 'cameraEvents' | 'listen' | 'unlisten'
