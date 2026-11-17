@@ -146,7 +146,8 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
   onSelect,
 }) => {
   const repeat = repeatLabel(todo.repeat);
-  const working = state?.progress?.state === 'not-started' ? undefined : state?.progress?.key;
+  const work = state?.work;
+  const working = work && 'key' in work ? work.key : undefined;
   // The conversation Start made shows as its progress beside the row, not twice.
   const keys = new Set(todo.conversationKeys?.filter((key) => key !== working));
   const linked = conversations.filter((item) => keys.has(item.key));
@@ -179,7 +180,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
           {links} {links === 1 ? 'link' : 'links'}
         </TodoChip>
       )}
-      {todo.workflow && !todo.started && <BoardChip todo={todo} />}
+      {todo.workflow && !todo.started?.length && <BoardChip todo={todo} />}
       {finished && linked.every(hasAnswered) && <CheckOff todo={todo} />}
     </div>
   );

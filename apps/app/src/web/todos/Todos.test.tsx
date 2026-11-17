@@ -695,11 +695,8 @@ it('a started to-do shows where its work stands and leads to it, here or on its 
 
   const page = await open('', {
     todos: [
-      item('w', { started: { key, at: '2099-07-14T10:00:00.000Z' } }),
-      item('r', {
-        title: 'On GLaDOS',
-        started: { key: 'chat-1', at: '2099-07-14T10:00:00.000Z', on: glados },
-      }),
+      item('w', { started: [{ key, at: '2099-07-14T10:00:00.000Z' }] }),
+      item('r', { title: 'On GLaDOS', asked: [glados] }),
     ],
     dashboard: {
       tickets: [
@@ -719,7 +716,10 @@ it('a started to-do shows where its work stands and leads to it, here or on its 
       members: [{ url: glados, name: 'GLaDOS' }],
       sync: { todos: true, calendar: false },
     },
-    progress: { state: 'needs-you', key: 'chat-1' },
+    work: {
+      [item('w').id]: { state: 'in-progress', key },
+      [item('r').id]: { state: 'needs-you', key: 'chat-1', on: glados },
+    },
   });
 
   const working = await screen.findByRole('button', { name: /^Working, Research/ });
@@ -841,8 +841,8 @@ it('once its work has finished, Start says what a press does now', async () => {
 
   await open('', {
     todos: [
-      item('f', { started: { key: 'chat-done', at } }),
-      item('g', { ticket: 'AP-1', started: { key: 'AP-1', at } }),
+      item('f', { started: [{ key: 'chat-done', at }] }),
+      item('g', { ticket: 'AP-1', started: [{ key: 'AP-1', at }] }),
     ],
   });
   expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
@@ -853,7 +853,8 @@ it("says plainly when the instance a to-do's work is on doesn't answer, and offe
   const glados = 'https://pi-glados.example.com';
 
   await open('', {
-    todos: [item('u', { started: { key: 'chat-1', at: '2099-07-14T10:00:00.000Z', on: glados } })],
+    todos: [item('u', { asked: [glados] })],
+    work: { [item('u').id]: { state: 'unknown', on: glados } },
     link: {
       linked: true,
       self: 'https://here.example.com',

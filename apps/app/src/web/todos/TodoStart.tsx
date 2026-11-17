@@ -1,4 +1,4 @@
-import { type Todo, type TodoProgress } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { StatusIcon } from '@visor/ui/ui';
@@ -51,7 +51,9 @@ export const StartButton: FC<StartButtonProps> = ({
   );
 };
 
-const progressWords = (progress: TodoProgress, conversation: Ticket | undefined) => {
+type Going = Extract<TodoWork, { key: string }>;
+
+const progressWords = (progress: Going, conversation: Ticket | undefined) => {
   if (progress.state === 'needs-you') return 'Needs you';
 
   return conversation && !isChat(conversation)
@@ -60,14 +62,14 @@ const progressWords = (progress: TodoProgress, conversation: Ticket | undefined)
 };
 
 type ProgressChipProps = {
-  progress: Exclude<TodoProgress, { state: 'not-started' }>;
-  on?: string;
+  progress: Going;
   conversations: Ticket[];
   onSelect: (key: string) => void;
 };
 
 /** Where the work Start made stands, opening its conversation, here or on its instance. */
-const ProgressChip: FC<ProgressChipProps> = ({ progress, on, conversations, onSelect }) => {
+const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect }) => {
+  const { on } = progress;
   const name = useInstanceNames();
   const there = useOpenThere();
   const conversation = conversations.find((item) => item.key === progress.key);
@@ -111,8 +113,8 @@ type RowStartProps = {
   onSelect: (key: string) => void;
 };
 
-const RowStartButton: FC<Pick<RowStartProps, 'todo' | 'onSelect'>> = ({ todo, onSelect }) => {
-  const plan = useStartPlan(todo);
+const RowStartButton: FC<Omit<RowStartProps, 'conversations'>> = ({ todo, state, onSelect }) => {
+  const plan = useStartPlan(todo, state?.ranBefore ?? false);
   const start = useStartPress(todo, onSelect);
 
   return (
@@ -133,23 +135,14 @@ const RowStartButton: FC<Pick<RowStartProps, 'todo' | 'onSelect'>> = ({ todo, on
  * instance it's on hasn't said yet, or once the to-do is done.
  */
 export const RowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect }) => {
-  if (todo.completedAt) return null;
+  const work = state?.work;
 
-  const progress = state?.progress;
+  if (todo.completedAt || !work) return null;
 
-  if (progress && progress.state !== 'not-started')
-    return (
-      <ProgressChip
-        progress={progress}
-        on={state.on}
-        conversations={conversations}
-        onSelect={onSelect}
-      />
-    );
+  if (work.state === 'unknown') return <UnknownChip on={work.on} />;
 
-  if (state?.on && state.unknown) return <UnknownChip on={state.on} />;
+  if (work.state !== 'not-started')
+    return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
 
-  if (!progress) return null;
-
-  return <RowStartButton todo={todo} onSelect={onSelect} />;
+  return <RowStartButton todo={todo} state={state} onSelect={onSelect} />;
 };

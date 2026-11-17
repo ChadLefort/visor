@@ -1,6 +1,6 @@
 import type { Tx } from '@earendil-works/pi-durable';
 import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
-import { TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import { type Todo, TODO_ID, TodoSchema } from '@visor/shared/todo-list';
 import type * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -13,8 +13,7 @@ import {
 import type { RecordStore, SyncRecord } from '@/server/link/record-store';
 import { isNewerRecord } from '@/server/link/records';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type StoredTodo, TodoListDoc } from '@/server/todos/documents';
-import { localWork, mergeSynced } from '@/server/todos/merge';
+import { sameWords, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 
@@ -33,41 +32,27 @@ const shared = ({
   revision: number;
 }) => value;
 
-// A to-do's Board task and the work Start made say which instance they run on, this one unless
-// they came from another. Here, what runs on this instance doesn't name it. Whether the owner wrote
-// its words here is this instance's own, like its revision.
-const todoRecord = (
-  { ownerWrote: _ownerWrote, ...todo }: StoredTodo,
-  self: string,
-): SyncRecord => ({
-  id: todo.id,
-  at: Date.parse(todo.updatedAt),
+// Whether the owner wrote a to-do's words here and what Start did here are this instance's own,
+// like its revision: never sent, and never taken from a copy.
+const synced = <T extends Todo>({ ownerWrote: _o, started: _s, asked: _a, ...todo }: T) => todo;
+
+// A to-do started as a workflow says which instance its Board task runs on, this one unless it came
+// from another. Here, one that runs on this instance doesn't name it.
+const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
+  id: stored.id,
+  at: Date.parse(stored.updatedAt),
   value: {
-    ...shared(todo),
-    ...(todo.workflow ? { workflowOn: todo.workflowOn ?? self } : {}),
-    ...(todo.started ? { started: named(todo.started, self) } : {}),
-    ...(todo.otherStarts
-      ? { otherStarts: todo.otherStarts.map((start) => named(start, self)) }
-      : {}),
+    ...shared(synced(stored)),
+    ...(stored.workflow ? { workflowOn: stored.workflowOn ?? self } : {}),
   },
 });
 
-type Started = NonNullable<StoredTodo['started']>;
-
-// A start names the instance it runs on to the others.
-const named = (start: Started, self: string): Started => ({ ...start, on: start.on ?? self });
-
-// A start that runs on this instance doesn't name it here.
-const local = ({ on, ...start }: Started, self: string): Started =>
-  on === self || !on ? start : { ...start, on };
-
-// What a synced to-do runs here stops naming this instance.
-const here = (
-  { started, otherStarts }: Pick<StoredTodo, 'started' | 'otherStarts'>,
-  self: string,
-) => ({
-  ...(started ? { started: local(started, self) } : {}),
-  ...(otherStarts ? { otherStarts: otherStarts.map((start) => local(start, self)) } : {}),
+// What this instance keeps of its own through a synced copy: what Start did here, and the owner's
+// marker while the words are still the ones the owner wrote.
+const ownHere = (existing: StoredTodo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
+  ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
+  ...(existing?.started ? { started: existing.started } : {}),
+  ...(existing?.asked ? { asked: existing.asked } : {}),
 });
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({
@@ -182,18 +167,15 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       if (!owner || !todo) return false;
 
-      const { workflowOn, started, otherStarts, ...rest } = todo;
+      const { workflowOn, ...rest } = synced(todo);
       const list = await doc(tx);
 
-      const synced = {
+      list.todos[todo.id] = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
-        ...here({ started, otherStarts }, self),
+        ...ownHere(existing, rest),
+        owner: { ...owner },
       };
-
-      const work = await localWork(tx, options.root().id, existing, synced);
-
-      list.todos[todo.id] = { ...mergeSynced(synced, existing, work), owner: { ...owner } };
 
       if (!existing) list.order.push(todo.id);
 

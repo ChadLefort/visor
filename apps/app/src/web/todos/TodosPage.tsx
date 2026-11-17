@@ -85,7 +85,7 @@ const useTodosPage = () => {
     ]),
   ).filter((item, index, all) => all.findIndex((other) => other.key === item.key) === index);
 
-  const states = useTodoStates([...todos, ...completed.todos], conversations);
+  const states = useTodoStates([...todos, ...completed.todos]);
 
   const show = (todo?: string) => {
     void navigate({ search: (previous) => ({ ...previous, todo }) });

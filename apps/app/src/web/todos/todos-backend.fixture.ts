@@ -2,7 +2,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { LinkView } from '@visor/shared/link';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type Todo, TodoInputSchema, type TodoProgress } from '@visor/shared/todo-list';
+import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -33,7 +33,8 @@ export type TodosSeed = {
   /** This instance's place among linked instances; unlinked unless it says. */
   link?: LinkView;
   /** How a to-do's work on another instance stands, as that instance answers. */
-  progress?: TodoProgress;
+  /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
+  work?: Record<string, TodoWork>;
   /** Start's answer for the conversation it made; a chat here unless it says. */
   started?: { key: string; on?: string };
   /** Start is refused with this reason. */
@@ -45,7 +46,7 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, link, progress, settings }: TodosSeed,
+  { instances = [], unanswered, held, link, settings }: TodosSeed,
 ) => {
   if (path === '/api/dashboard') {
     await held;
@@ -62,9 +63,6 @@ const read = async (
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
 
   if (path === '/api/link') return Response.json(link ?? { linked: false });
-
-  if (path.endsWith('/progress'))
-    return progress ? Response.json(progress) : Response.json({ error: 'Away.' }, { status: 400 });
 
   if (path === '/api/link/repository') return Response.json({ instances: [] });
 
@@ -195,7 +193,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
       const started = {
         ...found,
         revision: revision + 1,
-        started: { ...answer, at: '2099-07-14T10:00:00.000Z' },
+        ...(answer.on ? {} : { started: [{ key: answer.key, at: '2099-07-14T10:00:00.000Z' }] }),
       };
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
@@ -209,6 +207,13 @@ export const todosBackend = (seed: TodosSeed = {}) => {
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (path === '/api/todos/progress')
+      return Response.json({
+        items: Object.fromEntries(
+          todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
+        ),
+      });
 
     if (request.method !== 'POST') return query(url) ?? read(path, current, seed);
 

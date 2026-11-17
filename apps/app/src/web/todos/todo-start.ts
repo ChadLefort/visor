@@ -21,13 +21,14 @@ export const projectName = (path: string, projects: readonly Named[]) =>
  * makes another chat, while a ticket or Board task answers the run it had, which it opens.
  */
 export const startLabel = (
-  todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start' | 'started'>,
+  todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
   projects: readonly Named[],
   workflows: readonly WorkflowChoice[],
+  ranBefore = false,
 ) => {
   const kind = todoStartKind(todo);
 
-  if (todo.started) return kind === 'chat' ? 'Start another chat' : 'Open the finished run';
+  if (ranBefore) return kind === 'chat' ? 'Start another chat' : 'Open the finished run';
 
   if (kind === 'chat') return 'Start chat';
 

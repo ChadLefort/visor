@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/mentions';
 import { type Todo, todoStartRefusal } from '@visor/shared/todo-list';
 import { workflowChoices } from '@visor/shared/workflow-config';
@@ -11,6 +11,7 @@ import { useSettings } from '@/web/settings/useSettings';
 import { useStartTodoWorkflow } from './hooks';
 import { useOpenThere } from './open-there';
 import { instanceRefusal, startLabel, todoInstanceChoices } from './todo-start';
+import { refreshTodoProgress } from './todo-state';
 
 /** Names linked instances by the names they give themselves, or by their hosts. */
 export const useInstanceNames = () => {
@@ -44,7 +45,7 @@ const useChosenInstance = (todo: Todo) => {
  * What Start says it starts, and why it would be refused, from what this page can tell: the to-do
  * itself, this instance's projects, and the linked instance chosen to run it.
  */
-export const useStartPlan = (todo: Todo) => {
+export const useStartPlan = (todo: Todo, ranBefore = false) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
   const settings = useSettings().data?.settings;
   const instance = useChosenInstance(todo);
@@ -59,7 +60,7 @@ export const useStartPlan = (todo: Todo) => {
         );
 
   return {
-    label: startLabel(todo, projects, settings ? workflowChoices(settings) : []),
+    label: startLabel(todo, projects, settings ? workflowChoices(settings) : [], ranBefore),
     refusal,
   };
 };
@@ -70,15 +71,22 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
   const there = useOpenThere();
   const name = useInstanceNames();
 
+  const client = useQueryClient();
+
+  // Where its work stands is read again either way: a refused press can find it going elsewhere.
   const press = (revision?: number, onStarted?: () => void) =>
-    start.submit({ revision: revision ?? todo.revision }, (result) => {
-      onStarted?.();
+    void start
+      .mutateAsync({ revision: revision ?? todo.revision })
+      .then((result) => {
+        onStarted?.();
 
-      const on = 'on' in result && typeof result.on === 'string' ? result.on : undefined;
+        const on = 'on' in result && typeof result.on === 'string' ? result.on : undefined;
 
-      if (on) void there.open(on, result.key, name(on));
-      else onSelect(result.key);
-    });
+        if (on) void there.open(on, result.key, name(on));
+        else onSelect(result.key);
+      })
+      .catch(() => {})
+      .finally(() => void refreshTodoProgress(client));
 
   return { press, pending: start.isPending, unanswered: there.unanswered };
 };

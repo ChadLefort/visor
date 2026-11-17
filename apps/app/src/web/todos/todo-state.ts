@@ -1,13 +1,7 @@
-import { queryOptions, useQueries } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
 import type { SettingsValues } from '@visor/shared/settings';
-import {
-  type Todo,
-  type TodoConversation,
-  type TodoProgress,
-  todoProgress,
-  todoWorkOn,
-} from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -16,17 +10,15 @@ import { useSettings } from '@/web/settings/useSettings';
 
 const todos = hc<TodosApp>('/api').todos;
 
-/** Where a to-do's work stands, where it runs and the project it counts under. */
+/** Where a to-do's work stands, whether it ran before, and the project it counts under. */
 export type TodoState = {
-  /** Undefined while the linked instance it runs on hasn't said, or doesn't answer. */
-  progress?: TodoProgress;
-  /** The linked instance its work is on, when it isn't this one. */
-  on?: string;
   /**
-   * That instance didn't answer, so where its work stands is unknown: never read it as not
-   * started.
+   * Where its work stands on whichever instance it's on, as the server answers: undefined until
+   * it has. `unknown` is an instance it was sent to that doesn't answer, never "not started".
    */
-  unknown?: true;
+  work?: TodoWork;
+  /** Start ran it before, here or by asking another instance, and nothing of it is going now. */
+  ranBefore: boolean;
   /** Its own project, or else the one its ticket's Jira project starts tickets in. */
   project?: string;
 };
@@ -37,62 +29,45 @@ type JiraProjects = SettingsValues['jiraProjects'];
 const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
   todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-type Remote = ReadonlyMap<string, { progress?: TodoProgress; unknown?: true }>;
+const PROGRESS_KEY = ['todo-progress'] as const;
+
+// Every open to-do's work in one answer, which the server keeps a few seconds.
+const progressOptions = queryOptions({
+  queryKey: PROGRESS_KEY,
+  queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
+  staleTime: 5_000,
+  refetchInterval: 15_000,
+  refetchOnWindowFocus: true,
+  retry: false,
+});
+
+/** Reads every to-do's work again, as after a Start or an edit. */
+export const refreshTodoProgress = (client: QueryClient) =>
+  client.invalidateQueries({ queryKey: PROGRESS_KEY });
 
 /**
- * Every to-do's state at once, by its id: its progress from this instance's conversations, or from
- * `remote` for work on another linked instance, and the project it counts under.
+ * The states of a list of to-dos, from one answer for the whole list: the rows, their chips and
+ * the filters read the same map, by each to-do's id.
  */
-const todoStates = (
-  list: readonly Todo[],
-  conversations: readonly TodoConversation[],
-  remote: Remote,
-  jira?: JiraProjects,
-) =>
-  new Map(
+export const useTodoStates = (list: readonly Todo[]) => {
+  const jira = useSettings().data?.settings.jiraProjects;
+  const items = useQuery(progressOptions).data?.items;
+
+  return new Map(
     list.map((todo): [string, TodoState] => {
-      const on = todoWorkOn(todo);
+      const work = items?.[todo.id];
+      const ran = Boolean(todo.started?.length || todo.asked?.length);
 
-      const there = on
-        ? (remote.get(todo.id) ?? {})
-        : { progress: todoProgress(todo, conversations) };
-
-      return [todo.id, { ...there, ...(on ? { on } : {}), project: todoProject(todo, jira) }];
+      return [
+        todo.id,
+        {
+          ...(work ? { work } : {}),
+          ranBefore: ran && work?.state === 'not-started',
+          project: todoProject(todo, jira),
+        },
+      ];
     }),
   );
-
-const progressOptions = (todo: Todo) =>
-  queryOptions({
-    queryKey: ['todo-progress', todo.id, todoWorkOn(todo)],
-    queryFn: ({ signal }) =>
-      call(todos[':id'].progress.$get({ param: { id: todo.id } }, { init: { signal } })),
-    refetchInterval: 15_000,
-    retry: false,
-  });
-
-/**
- * The states of a list of to-dos, read once for the whole list: open ones whose work is on another
- * instance ask it, the rest read `conversations`. The filters and the rows read the same map.
- */
-export const useTodoStates = (
-  list: readonly Todo[],
-  conversations: readonly TodoConversation[],
-) => {
-  const jira = useSettings().data?.settings.jiraProjects;
-  const asked = list.filter((todo) => !todo.completedAt && todoWorkOn(todo));
-
-  const remote = useQueries({
-    queries: asked.map(progressOptions),
-    combine: (results): Remote =>
-      new Map(
-        results.map((result, index) => [
-          asked[index]?.id ?? '',
-          result.isError ? { unknown: true } : { progress: result.data },
-        ]),
-      ),
-  });
-
-  return todoStates(list, conversations, remote, jira);
 };
 
 /** The Jira project keys this instance links tickets from, while Jira is on. */

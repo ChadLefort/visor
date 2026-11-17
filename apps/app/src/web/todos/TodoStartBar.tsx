@@ -12,6 +12,7 @@ import { linkOptions } from '@/web/settings/instances/link-hooks';
 
 import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
 import { todoInstanceChoices } from './todo-start';
+import { useTodoStates } from './todo-state';
 import { StartButton } from './TodoStart';
 import type { useTodoForm } from './useTodoForm';
 
@@ -118,7 +119,8 @@ type StartBarProps = {
 export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const shown = { ...todo, ...values, start: values.start };
-  const plan = useStartPlan(shown);
+  const ranBefore = useTodoStates([todo]).get(todo.id)?.ranBefore ?? false;
+  const plan = useStartPlan(shown, ranBefore);
   const press = useStartPress(todo, onSelect);
 
   const instance = useOtherInstance(values.start?.instance);

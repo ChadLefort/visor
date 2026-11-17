@@ -1,4 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Todo } from '@visor/shared/todo-list';
 import { draftForm, draftProblem } from '@visor/ui/form';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useDashboard } from '@/web/data/dashboard';
 import { useTodoActions } from './hooks';
 import { todoDateTime } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
+import { refreshTodoProgress } from './todo-state';
 
 // Tickets and chats a to-do can link, once each, with the archived ones it already links.
 const useConversationChoices = (todo: Todo | undefined) => {
@@ -25,6 +27,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
   const [revision, setRevision] = useState(todo?.revision);
 
   const actions = useTodoActions(todo?.id);
+  const client = useQueryClient();
 
   const form = useForm({
     ...draftForm(defaultValues, todoDraftProblem),
@@ -36,6 +39,8 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
           ? { action: 'edit', input: { ...input, revision } }
           : { action: 'create', input },
       );
+      // A new project, ticket or instance can change where its work stands.
+      void refreshTodoProgress(client);
       onClose();
     },
   });
@@ -61,6 +66,7 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     });
 
     follow(saved);
+    void refreshTodoProgress(client);
 
     return saved;
   };
