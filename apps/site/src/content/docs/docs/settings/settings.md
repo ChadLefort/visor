@@ -86,17 +86,17 @@ A project's definitions are files in your checkout, like its `AGENTS.md`. A work
 
 ![Settings, Projects, with the project list and Add a project, and the visor CLI panel](../../../../assets/screenshots/settings-projects.webp)
 
-| Setting                       | Used for                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| Projects                      | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
-| Agents directory, under Tools | Global subagent definitions offered by `@` and `list_agents`                            |
-| Ports, under Advanced         | The range assigned to dev servers                                                       |
+| Setting                                            | Used for                                                                                |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Projects                                           | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
+| Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and `list_agents`                            |
+| Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
 Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder and a workflow of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in and the workflow they follow. See [Jira](/docs/connect/jira/#intake).
 
 **Clone folder**, under the project list, is where this instance clones a repository it hasn't got, when another of your linked instances sends it a run. It's empty by default, which refuses. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
 
-Agents directory sits beside Skills directory under Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
+Agents directory sits under Subagents in Instructions and subagents, on the All projects tab. Skills directory is on the Skills tab of Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
 Project and folder changes apply to new tasks immediately. Network, browser and Jira intake changes need a restart.
 
