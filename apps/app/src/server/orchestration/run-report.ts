@@ -292,7 +292,11 @@ const lookAt = async (
     return look && (await dependencies.landRemote(input, look));
   }
 
-  const read = await dependencies.readRun(run.key);
+  // A read that fails is no news, like an instance that didn't answer: an error thrown from here
+  // would fault the watcher, and nothing starts it again.
+  const read = await dependencies.readRun(run.key).catch(() => undefined);
+
+  if (read === undefined) return undefined;
 
   return read ? lookOf(read, await dependencies.readWorkflows()) : GONE;
 };
