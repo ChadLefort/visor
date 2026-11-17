@@ -64,9 +64,9 @@ const OFFLINE = instanceStatus({ online: false, repository: 'unknown', canClone:
 
 /** Why another instance can't take a to-do's Start, in words, or undefined when it can. */
 export const instanceRefusal = (name: string, choice: Choice | undefined, sync: boolean) => {
-  if (!sync) return `To-do sync is off, so ${name} doesn't have this to-do.`;
-
   if (!choice) return `${name} isn't linked any more. Choose this instance.`;
+
+  if (!sync) return `To-do sync is off, so ${name} doesn't have this to-do.`;
 
   if (choice.pickable) return undefined;
 

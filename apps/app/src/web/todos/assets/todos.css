@@ -288,6 +288,23 @@
 .todo-start {
   white-space: nowrap;
 }
+/* Disabled but still focusable, so its reason is read: dimmed as a disabled button is. */
+.todo-start[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Start's place while its work's state is awaited: an outline of its size, holding nothing. */
+.button.todo-start-waiting {
+  border-style: dashed;
+  border-color: var(--border);
+  background: none;
+  cursor: default;
+}
+.todo-start-waiting::before {
+  content: attr(data-label);
+  visibility: hidden;
+  padding-left: calc(14px + var(--space-2));
+}
 .todo-start-reason,
 .todo-start-literal,
 .todo-capture-ticket {

@@ -15,6 +15,7 @@ import { invalidatePlanning } from '@/web/planning/queries';
 
 import { cachedTodo, placeTodo } from './data';
 import { reorder } from './reorder';
+import { refreshTodoProgress, startsUnstarted } from './todo-state';
 
 type TodoCommand =
   | { action: 'create'; input: TodoInput }
@@ -69,8 +70,10 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
 const useSettled = () => {
   const client = useQueryClient();
 
+  // A to-do's links and instance say where its work is, so every change reads that again too.
   return () => {
     void refreshDashboard(client, { streamed: true });
+    void refreshTodoProgress(client);
 
     return invalidatePlanning(client);
   };
@@ -91,6 +94,8 @@ export const useTodoActions = (id = 'new') => {
           : cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), todo.id);
 
       placeTodo(client, { id: todo.id, todo, before });
+
+      if (command.action === 'create') startsUnstarted(client, todo);
     },
     onSettled: settled,
   });
@@ -124,10 +129,9 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
 
 /**
  * Starts a to-do from the revision shown, saying what the press means: `run` is Start, which runs
- * its ticket, project or chat at once; `board`, the default, is "Start as workflow", a Board task
- * that runs when started on the Board.
+ * its ticket, project or chat at once.
  */
-export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action'] = 'board') => {
+export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action']) => {
   const client = useQueryClient();
   const settled = useSettled();
 
@@ -140,15 +144,11 @@ export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action'
       placeTodo(client, { id: todo.id, todo, before: todo });
     },
     // No Try again: starting is work, and the press is still there.
-    onError: (error) =>
-      toast.error(
-        action === 'board' ? "Couldn't start the to-do as a workflow" : "Couldn't start the to-do",
-        { error },
-      ),
+    onError: (error) => toast.error("Couldn't start the to-do", { error }),
     onSettled: settled,
   });
 
-  return { ...mutation, submit: writeAction(mutation.mutateAsync) };
+  return mutation;
 };
 
 /** Moves a to-do in the owner's order, showing the new order straight away. */

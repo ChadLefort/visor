@@ -1,10 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { type Todo, type TodoStart, todoStartKind } from '@visor/shared/todo-list';
+import { sameWords, type Todo, type TodoStart, todoStartKind } from '@visor/shared/todo-list';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { type FC, useState } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { InstanceSelect } from '@/web/orchestration/InstancePicker';
 import { useInstanceChoices } from '@/web/orchestration/instances';
 import { ModelChoiceChips, WorkflowChoice } from '@/web/orchestration/LineChoices';
@@ -13,34 +12,67 @@ import { linkOptions } from '@/web/settings/instances/link-hooks';
 import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
 import { todoInstanceChoices } from './todo-start';
 import { useTodoStates } from './todo-state';
-import { StartButton } from './TodoStart';
+import { StartButton, StartOrWork } from './TodoStart';
 import type { useTodoForm } from './useTodoForm';
 
 type Draft = ReturnType<typeof useTodoForm>;
 
 type ChoicesProps = { draft: Draft; title: string };
 
-/** Where a to-do may run: this instance or a linked one, while to-do sync is on. */
-const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } }) => {
-  const values = useSelector(form.store, (state) => state.values);
+// The linked instances a to-do may run on, none while to-do sync is off, and the one chosen when
+// it isn't linked any more, so the select names it and choosing this instance stays possible.
+const useInstanceOptions = (project: string | undefined, chosen: string | undefined) => {
   const sync = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
-  const { choices } = useInstanceChoices(values.project);
+  const { self, choices } = useInstanceChoices(project);
+  const name = useInstanceName(chosen);
   const on = sync?.linked ? sync.sync.todos : false;
 
-  if (!choices.length) return null;
+  const options = todoInstanceChoices(choices).map((choice) =>
+    on ? choice : { ...choice, pickable: false },
+  );
+
+  const gone = Boolean(
+    sync && chosen && chosen !== self && !choices.some((item) => item.url === chosen),
+  );
+
+  return {
+    on,
+    gone: gone ? name : undefined,
+    options:
+      gone && chosen && name
+        ? [...options, { url: chosen, name, status: 'Not linked', pickable: false }]
+        : options,
+  };
+};
+
+/**
+ * Where a to-do may run: this instance or a linked one, while to-do sync is on. Once one is chosen
+ * the select stays usable, so this instance can always be chosen again, with why the one chosen
+ * can't take it.
+ */
+const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } }) => {
+  const values = useSelector(form.store, (state) => state.values);
+  const chosen = values.start?.instance;
+  const { on, gone, options } = useInstanceOptions(values.project, chosen);
+
+  if (!options.length) return null;
 
   return (
     <>
       <InstanceSelect
-        choices={todoInstanceChoices(choices)}
-        value={values.start?.instance}
-        isDisabled={disabled || !on}
+        choices={options}
+        value={chosen}
+        isDisabled={disabled || (!on && !chosen)}
         onChange={(instance) => form.setFieldValue('start', { ...values.start, instance })}
       />
-      {!on && (
-        <span className="todo-start-reason">
-          Turn on Sync to-dos in Settings to run it on another instance.
-        </span>
+      {gone ? (
+        <span className="todo-start-reason">{gone} isn&apos;t linked any more.</span>
+      ) : (
+        !on && (
+          <span className="todo-start-reason">
+            Turn on Sync to-dos in Settings to run it on another instance.
+          </span>
+        )
       )}
     </>
   );
@@ -115,45 +147,64 @@ type StartBarProps = {
   onSelect: (key: string) => void;
 };
 
-/** The details' Start, with its choices, saving what changed first so Start runs what's shown. */
-export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
+// Whether Start sends the words as they are: when the owner didn't write them here and an edit
+// keeps their words, as the server compares them, or always on another instance.
+const useSentAsWritten = (draft: Draft, todo: Todo) => {
   const values = useSelector(draft.form.store, (state) => state.values);
-  const shown = { ...todo, ...values, start: values.start };
-  const ranBefore = useTodoStates([todo]).get(todo.id)?.ranBefore ?? false;
-  const plan = useStartPlan(shown, ranBefore);
-  const press = useStartPress(todo, onSelect);
-
   const instance = useOtherInstance(values.start?.instance);
 
-  // Text edited here is the owner's once saved, so the line waits for what Start would send.
   const literal =
     instance !== undefined ||
     (!todo.ownerWrote &&
-      todoStartKind(shown) !== 'ticket' &&
-      values.title === todo.title &&
-      values.notes === todo.notes);
+      todoStartKind({ ...todo, ...values, start: values.start }) !== 'ticket' &&
+      sameWords(values, todo));
 
-  const run = async () => {
-    const revision = draft.changed
-      ? (await draft.save().catch(() => undefined))?.revision
-      : todo.revision;
+  return { literal, instance };
+};
 
-    if (revision !== undefined) press.press(revision, onStarted);
-  };
+/**
+ * The details' Start, with its choices, saving what changed first so Start runs what's shown, from
+ * the revision what's shown was read at. Where its work stands takes Start's place once it's going.
+ */
+export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
+  const values = useSelector(draft.form.store, (state) => state.values);
+  const shown = { ...todo, ...values, start: values.start };
+  const state = useTodoStates([todo]).get(todo.id);
+  const plan = useStartPlan(shown, state?.ranBefore ?? false);
+  const press = useStartPress(todo, onSelect);
+  const { literal, instance } = useSentAsWritten(draft, todo);
+
+  const revisionOf = () =>
+    draft.changed
+      ? draft.save().then(
+          (saved) => saved.revision,
+          () => undefined,
+        )
+      : draft.revision;
 
   return (
     <div className="todo-start-bar">
       <StartChoices draft={draft} title={values.title} />
       <div className="todo-start-go">
-        {literal && <SentAsWritten instance={instance} />}
-        <StartButton
-          prominent
+        <StartOrWork
+          work={state?.work}
           label={plan.label}
-          refusal={plan.refusal ?? (draft.canSave ? undefined : draft.problem)}
-          pending={press.pending || draft.pending}
-          onPress={() => void run()}
-        />
-        <InstanceUnanswered name={press.unanswered} />
+          conversations={draft.conversations}
+          onSelect={(key) => {
+            onStarted();
+            onSelect(key);
+          }}
+          prominent
+        >
+          {literal && <SentAsWritten instance={instance} />}
+          <StartButton
+            prominent
+            label={plan.label}
+            refusal={plan.refusal ?? (draft.canSave ? undefined : draft.problem)}
+            pending={press.pending || draft.pending}
+            onPress={() => press.press(revisionOf, onStarted)}
+          />
+        </StartOrWork>
       </div>
     </div>
   );

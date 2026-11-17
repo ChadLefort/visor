@@ -1,7 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/mentions';
 import { type Todo, todoStartRefusal } from '@visor/shared/todo-list';
 import { workflowChoices } from '@visor/shared/workflow-config';
+import { toast } from '@visor/ui/toast';
+import { useRef, useState } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { useInstanceChoices } from '@/web/orchestration/instances';
@@ -9,9 +11,8 @@ import { linkOptions } from '@/web/settings/instances/link-hooks';
 import { useSettings } from '@/web/settings/useSettings';
 
 import { useStartTodoWorkflow } from './hooks';
-import { useOpenThere } from './open-there';
+import { openThere } from './open-there';
 import { instanceRefusal, startLabel, todoInstanceChoices } from './todo-start';
-import { refreshTodoProgress } from './todo-state';
 
 /** Names linked instances by the names they give themselves, or by their hosts. */
 export const useInstanceNames = () => {
@@ -27,11 +28,12 @@ export const useInstanceName = (url: string | undefined) => {
   return url ? name(url) : undefined;
 };
 
-// The other linked instance chosen to run it, when one is.
+// The other instance chosen to run it, when one is, linked still or not: one that isn't any more
+// is refused here rather than by the server. Nothing until this instance's link has been read.
 const useChosenInstance = (todo: Todo) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const chosen = todo.start?.instance;
-  const other = link?.linked && chosen && chosen !== link.self ? chosen : undefined;
+  const other = link && chosen && !(link.linked && chosen === link.self) ? chosen : undefined;
   const { choices } = useInstanceChoices(other ? todo.project : undefined);
 
   return {
@@ -65,28 +67,65 @@ export const useStartPlan = (todo: Todo, ranBefore = false) => {
   };
 };
 
-/** One press of Start, from the revision shown, opening the conversation it answers. */
+/** The revision a press starts from, or undefined when it can't, as after a save that failed. */
+type RevisionOf = () => Promise<number | undefined> | number | undefined;
+
+/**
+ * One press of Start, from the revision its label was read at, opening the conversation it
+ * answers. A press while one is going does nothing, from the first press until what it started
+ * has opened, so a double press or one during the save before it never starts twice.
+ */
 export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
   const start = useStartTodoWorkflow(todo.id, 'run');
-  const there = useOpenThere();
   const name = useInstanceNames();
+  const going = useRef(false);
+  const [busy, setBusy] = useState(false);
 
-  const client = useQueryClient();
+  // Work on another instance opens there, and the dialog closes after; when that instance doesn't
+  // answer, the work has still started, so the toast says where.
+  const open = async (
+    { key, on }: { key: string; on: string | undefined },
+    onStarted?: () => void,
+  ) => {
+    if (!on) {
+      onStarted?.();
+      onSelect(key);
 
-  // Where its work stands is read again either way: a refused press can find it going elsewhere.
-  const press = (revision?: number, onStarted?: () => void) =>
-    void start
-      .mutateAsync({ revision: revision ?? todo.revision })
-      .then((result) => {
-        onStarted?.();
+      return;
+    }
 
-        const on = 'on' in result && typeof result.on === 'string' ? result.on : undefined;
+    const opened = await openThere(on, key, name(on));
 
-        if (on) void there.open(on, result.key, name(on));
-        else onSelect(result.key);
-      })
+    onStarted?.();
+
+    if (!opened)
+      toast.warning(`Started on ${name(on)}`, { detail: "Visor couldn't open it there." });
+  };
+
+  const run = async (revision: number | undefined, onStarted?: () => void) => {
+    if (revision === undefined) return;
+
+    const result = await start.mutateAsync({ revision });
+    const on = 'on' in result && typeof result.on === 'string' ? result.on : undefined;
+
+    await open({ key: result.key, on }, onStarted);
+  };
+
+  const press = (revisionOf?: RevisionOf, onStarted?: () => void) => {
+    if (going.current) return;
+
+    going.current = true;
+    setBusy(true);
+
+    // A refused start says why in its own toast, and the press is still there.
+    void Promise.resolve(revisionOf ? revisionOf() : todo.revision)
+      .then((revision) => run(revision, onStarted))
       .catch(() => {})
-      .finally(() => void refreshTodoProgress(client));
+      .finally(() => {
+        going.current = false;
+        setBusy(false);
+      });
+  };
 
-  return { press, pending: start.isPending, unanswered: there.unanswered };
+  return { press, pending: busy || start.isPending };
 };

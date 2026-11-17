@@ -3,7 +3,7 @@ import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { type FC, type ReactNode, useId } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
@@ -15,13 +15,17 @@ type StartButtonProps = {
   label: string;
   /** Why Start would be refused, shown beside it, which disables it. */
   refusal?: string;
+  /** A press is going, so another does nothing. */
   pending: boolean;
   onPress: () => void;
   /** The details' Start leads; a row's is quieter. */
   prominent?: boolean;
 };
 
-/** Start, saying what it starts, and why it can't when it can't. */
+/**
+ * Start, saying what it starts, and why it can't when it can't. Disabled, it stays in the tab order
+ * and among a row's arrow keys, so the reason it's described by is read, and a press does nothing.
+ */
 export const StartButton: FC<StartButtonProps> = ({
   label,
   refusal,
@@ -30,14 +34,17 @@ export const StartButton: FC<StartButtonProps> = ({
   prominent,
 }) => {
   const reason = useId();
+  const blocked = Boolean(refusal) || pending;
 
   return (
     <>
       <Button
         className={`button ${prominent ? 'button-approve' : ''} todo-start`}
-        isDisabled={Boolean(refusal) || pending}
+        aria-disabled={blocked || undefined}
         aria-describedby={refusal ? reason : undefined}
-        onPress={onPress}
+        onPress={() => {
+          if (!blocked) onPress();
+        }}
       >
         <Play size={14} aria-hidden="true" />
         <span>{label}</span>
@@ -106,6 +113,48 @@ const UnknownChip: FC<{ on: string }> = ({ on }) => {
   );
 };
 
+// Start's place while where its work stands hasn't been answered: its size, with nothing to press.
+const StartWaiting: FC<{ label: string; prominent?: boolean }> = ({ label, prominent }) => (
+  <span
+    className={`button ${prominent ? 'button-approve' : ''} todo-start todo-start-waiting`}
+    data-label={label}
+    aria-hidden="true"
+  />
+);
+
+type StartOrWorkProps = {
+  work: TodoWork | undefined;
+  /** What Start would say, for the size of its place while the answer is awaited. */
+  label: string;
+  conversations: Ticket[];
+  onSelect: (key: string) => void;
+  prominent?: boolean;
+  /** Start itself, shown only once the answer says the work hasn't started. */
+  children: ReactNode;
+};
+
+/**
+ * Start while a to-do's work hasn't started, or else where that work stands: on a row and in the
+ * details alike. A quiet placeholder while the instance it's on hasn't said yet.
+ */
+export const StartOrWork: FC<StartOrWorkProps> = ({
+  work,
+  label,
+  conversations,
+  onSelect,
+  prominent,
+  children,
+}) => {
+  if (!work) return <StartWaiting label={label} prominent={prominent} />;
+
+  if (work.state === 'unknown') return <UnknownChip on={work.on} />;
+
+  if (work.state !== 'not-started')
+    return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
+
+  return children;
+};
+
 type RowStartProps = {
   todo: Todo;
   state: TodoState | undefined;
@@ -113,36 +162,27 @@ type RowStartProps = {
   onSelect: (key: string) => void;
 };
 
-const RowStartButton: FC<Omit<RowStartProps, 'conversations'>> = ({ todo, state, onSelect }) => {
+const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect }) => {
   const plan = useStartPlan(todo, state?.ranBefore ?? false);
   const start = useStartPress(todo, onSelect);
 
   return (
-    <>
+    <StartOrWork
+      work={state?.work}
+      label={plan.label}
+      conversations={conversations}
+      onSelect={onSelect}
+    >
       <StartButton
         label={plan.label}
         refusal={plan.refusal}
         pending={start.pending}
         onPress={() => start.press()}
       />
-      <InstanceUnanswered name={start.unanswered} />
-    </>
+    </StartOrWork>
   );
 };
 
-/**
- * A row's Start while its work hasn't started, or else where that work stands. Nothing while the
- * instance it's on hasn't said yet, or once the to-do is done.
- */
-export const RowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect }) => {
-  const work = state?.work;
-
-  if (todo.completedAt || !work) return null;
-
-  if (work.state === 'unknown') return <UnknownChip on={work.on} />;
-
-  if (work.state !== 'not-started')
-    return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
-
-  return <RowStartButton todo={todo} state={state} onSelect={onSelect} />;
-};
+/** A row's Start, or where its work stands; nothing once the to-do is done. */
+export const RowStart: FC<RowStartProps> = (props) =>
+  props.todo.completedAt ? null : <OpenRowStart {...props} />;
