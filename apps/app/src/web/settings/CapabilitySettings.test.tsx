@@ -12,8 +12,12 @@ import { CapabilitySettings } from './CapabilitySettings';
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';
+import type { ToolTab } from './tool-tabs';
 
-const render = () => {
+// All three parts, as the page shows them one tab at a time.
+const render = () => (['tools', 'skills', 'mcp'] as const).map(renderPart).join('');
+
+const renderPart = (tab: ToolTab) => {
   const client = new QueryClient();
 
   client.setQueryData(['capabilities'], capabilitiesFixture);
@@ -23,6 +27,7 @@ const render = () => {
       <CapabilitySettings
         value={{ ...defaultSettings(), disabledTools: ['bash'], webFetchProvider: 'direct' }}
         disabled={false}
+        tab={tab}
       />
     </QueryClientProvider>,
   );
@@ -222,7 +227,7 @@ it("a skill's details set whether it runs on its slash command only, in its own 
   const sent: unknown[] = [];
   const settings = fakeSettings(settingsFixture);
 
-  const page = await renderSettings('/settings/tools', async (request) => {
+  const page = await renderSettings('/settings/tools?part=skills', async (request) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/settings') return settings.handleRequest(request);

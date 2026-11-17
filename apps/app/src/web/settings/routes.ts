@@ -19,4 +19,6 @@ export const SectionSearchSchema = z.object({
   memory: param(MemoryIdSchema),
   /** An open memory shows only its flagged entries. */
   entries: param(z.literal('flagged')),
+  /** The part Tools, skills and MCP shows, when it's not Tools. */
+  part: param(z.enum(['skills', 'mcp'])),
 });

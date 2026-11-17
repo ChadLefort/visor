@@ -27,6 +27,7 @@ import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
 import { SkillSlashOnly } from './SkillSlashOnly';
+import type { ToolTab } from './tool-tabs';
 
 const mcpStatus = (server: McpServerInfo) => {
   switch (server.status) {
@@ -374,10 +375,18 @@ const McpServersSection: FC<CapabilitySectionProps> = ({ value, disabled, capabi
   );
 };
 
-export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
-  value,
-  disabled,
-}) => {
+const PARTS: Record<ToolTab, FC<CapabilitySectionProps>> = {
+  tools: ToolsSection,
+  skills: SkillsSection,
+  mcp: McpServersSection,
+};
+
+type CapabilitySettingsProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
+  /** Which of the tools, skills and MCP servers shows. */
+  tab: ToolTab;
+};
+
+export const CapabilitySettings: FC<CapabilitySettingsProps> = ({ value, disabled, tab }) => {
   const capabilities = useQuery({
     ...capabilitiesOptions,
     refetchInterval: (query) =>
@@ -406,11 +415,11 @@ export const CapabilitySettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled
       </div>
     );
 
+  const Part = PARTS[tab];
+
   return (
     <div className="settings-group">
-      <ToolsSection {...group} />
-      <SkillsSection {...group} />
-      <McpServersSection {...group} />
+      <Part {...group} />
     </div>
   );
 };

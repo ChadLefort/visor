@@ -1,0 +1,21 @@
+import { useSearch } from '@tanstack/react-router';
+
+/** The three parts of Tools, skills and MCP, one shown at a time. */
+export type ToolTab = 'tools' | 'skills' | 'mcp';
+
+// The part each setting a search finds sits in; the folders show under every part.
+const SETTING_TABS: Readonly<Record<string, ToolTab>> = {
+  webSearchProvider: 'tools',
+  webFetchProvider: 'tools',
+  disabledTools: 'tools',
+  disabledSkills: 'skills',
+  disabledMcpServers: 'mcp',
+};
+
+/** The part the address names, or the one holding the setting a search opened, else Tools. */
+export const useToolTab = (): ToolTab => {
+  const part = useSearch({ strict: false, select: (search) => search.part });
+  const setting = useSearch({ strict: false, select: (search) => search.setting });
+
+  return (setting && SETTING_TABS[setting]) || part || 'tools';
+};
