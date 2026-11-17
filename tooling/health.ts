@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { fallow } from './check-output';
+import { fallow, HEALTH_SCORE, NEAR_FLOOR } from './check-output';
 
 /** The lowest health score `bun run health` passes. */
 const FLOOR = 92;
@@ -139,9 +139,9 @@ const checkScore = () => {
   const margin = Math.round((value - FLOOR) * 10) / 10;
 
   // A score that sits just above its floor fails on the next small change, so it says so first.
-  if (margin < 0) console.error(`Health score ${value} is under the floor of ${FLOOR}.`);
-  else if (margin < 1) console.log(`Health score ${value}, ${margin} above the floor of ${FLOOR}.`);
-  else console.log(`Health score ${value}, floor ${FLOOR}.`);
+  if (margin < 0) console.error(`${HEALTH_SCORE}${value} is under the floor of ${FLOOR}.`);
+  else if (margin < 1) console.log(`${HEALTH_SCORE}${value}, ${margin} ${NEAR_FLOOR} of ${FLOOR}.`);
+  else console.log(`${HEALTH_SCORE}${value}, floor ${FLOOR}.`);
 
   return scored.exitCode;
 };

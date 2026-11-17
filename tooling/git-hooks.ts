@@ -1,6 +1,7 @@
 import { chmod, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { NEAR_FLOOR, SKIPPED } from './check-output';
 import { git } from './repo';
 
 const MARKER = 'Installed by tooling/git-hooks.ts';
@@ -24,7 +25,7 @@ if ! "$bun" run check >"$log" 2>&1; then
   exit 1
 fi
 # What it skipped on this machine, and a health score close to its floor, still show.
-grep -E 'skipped:|above the floor' "$log" || true
+grep -E '${SKIPPED}|${NEAR_FLOOR}' "$log" || true
 `;
 
 /** The hooks Visor installs, by name. */

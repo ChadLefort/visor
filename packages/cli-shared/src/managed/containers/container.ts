@@ -28,14 +28,9 @@ import {
 } from '../proxy/proxy';
 import { devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
+import { reportFailure } from './failure';
 import { assertProjectOwner, lifecycleCommand, lockProject, ownCompose } from './project';
-import {
-  ContainerFailure,
-  type ContainerRun,
-  installCredentials,
-  runContainer,
-  withCredentials,
-} from './run';
+import { type ContainerRun, installCredentials, runContainer, withCredentials } from './run';
 
 const stateSchema = z.object({
   initialized: z.boolean(),
@@ -72,26 +67,6 @@ export const containerFiles = async (workspace: string) => {
     config: join(directory, 'devcontainer.json'),
     log: join(directory, 'managed-container.log'),
   };
-};
-
-const TAIL_LINES = 40;
-
-const reported = async (log: string, error: unknown) => {
-  if (!(error instanceof ContainerFailure)) return error;
-
-  // Without the log, the tail below is all there is, and the message doesn't point at a missing file.
-  const saved = await writeFile(log, error.output, { mode: 0o600 }).then(
-    () => true,
-    () => false,
-  );
-
-  const tail = error.output.trim().split('\n').slice(-TAIL_LINES).join('\n').slice(-4000);
-
-  return new ManagedError(
-    [error.message, tail && `Last output:\n${tail}`, saved && `Full output: ${log}`]
-      .filter(Boolean)
-      .join('\n'),
-  );
 };
 
 type Files = Awaited<ReturnType<typeof containerFiles>>;
@@ -507,7 +482,7 @@ export const containerCommand = async (...args: Parameters<typeof lockedCommand>
   try {
     return await lockedCommand(...args);
   } catch (error) {
-    throw await reported((await containerFiles(args[1])).log, error);
+    throw await reportFailure((await containerFiles(args[1])).log, error);
   }
 };
 
@@ -557,7 +532,7 @@ export const containerExec = async (
       )
     ).exitCode;
   } catch (error) {
-    throw await reported(files.log, error);
+    throw await reportFailure(files.log, error);
   } finally {
     await release();
   }

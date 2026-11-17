@@ -14,7 +14,7 @@ import lockfile from 'proper-lockfile';
 
 import { sharedStatePath } from '../../cli/state';
 import { writeJsonFile } from '../../utils/json-file';
-import { ContainerFailure, type ContainerRun, runContainer } from '../containers/run';
+import { ContainerFailure, type ContainerRun, PortConflict, runContainer } from '../containers/run';
 import { gitDir } from '../git-dir';
 import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
 
@@ -136,10 +136,7 @@ const startProxy = async (run: ContainerRun) => {
   try {
     await run('docker', ['start', PROXY_NAME]);
   } catch (error) {
-    if (
-      error instanceof ManagedError &&
-      /port.*(?:in use|allocated)|address already in use/i.test(error.message)
-    )
+    if (error instanceof PortConflict)
       throw new ManagedError(
         'Port 80 is already in use. Check another Traefik container, a web server, or Docker port bindings (lsof -nP -iTCP:80 -sTCP:LISTEN).',
       );

@@ -92,7 +92,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { execa } = await import('execa');
 const { ManagedError } = await import('../provider');
-const { ContainerFailure } = await import('../containers/run');
+const { ContainerFailure, PortConflict } = await import('../containers/run');
 
 const {
   awaitRoutes: waitForDesiredRoutes,
@@ -298,8 +298,7 @@ describe('the proxy from before the rename', () => {
 
 it('explains port 80 collisions without leaking Docker output', async () => {
   const run = mock<ContainerRun>(async (_command, args) => {
-    if (args[0] === 'start')
-      throw new ManagedError('A fixed host port in this dev container config is already in use.');
+    if (args[0] === 'start') throw new PortConflict();
 
     return { stdout: '', exitCode: 0 };
   });

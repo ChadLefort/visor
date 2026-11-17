@@ -1,5 +1,12 @@
 import { ROOT } from './repo';
 
+// What a passing check still says, which `bun run check` and the commit hooks pick out of its
+// output: a part it skipped on this machine, like `desktop:typecheck skipped: …`, and health's score.
+export const SKIPPED = 'skipped:';
+export const HEALTH_SCORE = 'Health score ';
+// Health's word for a score close to its floor, which the hooks show even when the check passes.
+export const NEAR_FLOOR = 'above the floor';
+
 const NOISE = [
   // Bun echoes every script it runs, so nested `bun run`s bury the output in their command lines.
   /^\$ /,

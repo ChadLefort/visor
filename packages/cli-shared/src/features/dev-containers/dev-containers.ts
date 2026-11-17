@@ -5,7 +5,6 @@ import type { ManagedResult } from '@visor/shared/managed-protocol';
 import { workspaceHost } from '@visor/shared/managed-workspace';
 
 import type { ManagedClient } from '../../managed/client';
-import { redact } from '../../managed/containers/run';
 import { exists } from '../../managed/files';
 import { describeWorkspace } from '../../managed/workspaces/services';
 import type { Worktree } from '../../types/common';
@@ -105,17 +104,3 @@ export const restartContainer = async (
 export const runningServices = (status: ManagedResult<'status'> | undefined) => [
   ...new Set(status?.services.map((endpoint) => endpoint.service)),
 ];
-
-export type Failure = { message: string; tail: string[]; log?: string };
-
-const LAST_OUTPUT = '\nLast output:\n';
-const FULL_OUTPUT = 'Full output: ';
-
-export const splitFailure = (error: unknown): Failure => {
-  const text = redact(message(error)).trim();
-  const lines = text.split('\n');
-  const log = lines.at(-1)?.startsWith(FULL_OUTPUT) ? lines.pop()?.slice(FULL_OUTPUT.length) : '';
-  const [head = '', tail = ''] = lines.join('\n').split(LAST_OUTPUT);
-
-  return { message: head, tail: tail ? tail.split('\n') : [], ...(log ? { log } : {}) };
-};

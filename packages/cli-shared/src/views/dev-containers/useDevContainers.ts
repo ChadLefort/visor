@@ -8,15 +8,14 @@ import { useApp } from '../../app/context';
 import { formatDuration } from '../../cli/history';
 import {
   type DevWorktree,
-  type Failure,
   hasDevcontainerConfig,
   listDevWorktrees,
   runningServices,
-  splitFailure,
   type Stage,
 } from '../../features/dev-containers/dev-containers';
 import { getWorktreePaths } from '../../features/worktrees/git';
 import { usePatchState } from '../../hooks/usePatchState';
+import { type Failure, splitFailure } from '../../managed/containers/failure';
 import type { View } from '../../types/view';
 import { type DevContainerAction, performAction, stagesFor } from './actions';
 

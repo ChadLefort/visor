@@ -1,4 +1,4 @@
-import { readable } from './check-output';
+import { HEALTH_SCORE, readable, SKIPPED } from './check-output';
 import { ROOT } from './repo';
 
 /**
@@ -20,8 +20,7 @@ type Stage = (typeof STAGES)[number];
 
 export type Result = { stage: Stage; passed: boolean; output: string; seconds: number };
 
-// What a passing stage still says: a part it skipped on this machine, and the health score.
-const NOTE = /skipped:|^Health score /;
+const NOTE = new RegExp(`${SKIPPED}|^${HEALTH_SCORE}`);
 
 const WIDTH = Math.max(...STAGES.map(({ name }) => name.length));
 
