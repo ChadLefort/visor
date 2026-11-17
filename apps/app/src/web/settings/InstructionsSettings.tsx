@@ -5,7 +5,7 @@ import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useState } from 'react';
+import { type FC, useEffect, useState } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { PageTabs } from '@/web/panels/PageTabs';
@@ -32,13 +32,15 @@ const useDrafts = () => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const hold = usePageHold(true);
 
-  const set = (key: string, text: string | undefined) => {
-    const rest = Object.entries(drafts).filter(([kept]) => kept !== key);
-    const next = Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
+  // Each edit holds the page again, as one after a move that let the hold go must.
+  useEffect(() => hold(Object.keys(drafts).length > 0), [hold, drafts]);
 
-    setDrafts(next);
-    hold(Object.keys(next).length > 0);
-  };
+  const set = (key: string, text: string | undefined) =>
+    setDrafts((previous) => {
+      const rest = Object.entries(previous).filter(([kept]) => kept !== key);
+
+      return Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
+    });
 
   return { drafts, set };
 };
