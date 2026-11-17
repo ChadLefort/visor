@@ -1,7 +1,3 @@
-/**
- * What the active frame shows: a page of a tab by its screen's id, or a Home detail screen for one
- * entity. A tab's first page is page 0.
- */
 export type DetailKind =
   'light' | 'climate' | 'vacuum' | 'camera' | 'cover' | 'lock' | 'fan' | 'sensor' | 'media';
 
@@ -11,6 +7,10 @@ export type DetailKind =
  */
 export type TodayDetailKind = 'chat' | 'event' | 'todo' | 'weather' | 'server';
 
+/**
+ * What the active frame shows: a page of a tab by its screen's id, or a Home detail screen for one
+ * entity. A tab's first page is page 0.
+ */
 export type View =
   | {
       tab: string;
