@@ -225,6 +225,37 @@ test("an instance that isn't answering keeps its run, and the rest still go", as
   expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
 }, 30_000);
 
+test('an instance on an older version only releases its run, and the removal says so', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // Mac reads the release as an older version does: without the remove it doesn't know.
+  peers.set(MAC, async (request) => {
+    const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
+
+    if (!body || typeof body !== 'object' || !('remove' in body)) return serve(request);
+
+    const { remove: _, ...older } = body;
+
+    return serve(new Request(request, { body: JSON.stringify(older) }));
+  });
+
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([
+    'Mac needs updating to remove a run, so API part stays there as a conversation of its own.',
+  ]);
+
+  const { item } = await itemOf(mac, run?.instance?.key ?? '');
+
+  expect(item).toBeDefined();
+  expect(item?.runOf).toBeUndefined();
+}, 30_000);
+
 test('a part on another instance stops there', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

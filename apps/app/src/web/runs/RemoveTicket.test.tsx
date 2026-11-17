@@ -3,6 +3,7 @@ import { expect, mock, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/types';
+import { Toasts } from '@visor/ui/Toasts';
 
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -72,11 +73,14 @@ const runHere = (state: 'working' | 'handed-back'): Ticket => ({
 });
 
 // The dialog over an orchestrator, with its run here as the dashboard lists it, recording Remove.
-const removeOrchestrator = async (ticket: Ticket, here?: Ticket) => {
+const removeOrchestrator = async (ticket: Ticket, here?: Ticket, stayed: string[] = []) => {
   const sent: unknown[] = [];
 
   const view = await renderWebComponent(
-    <RemoveTicket ticket={ticket} isOpen onOpenChange={() => {}} />,
+    <>
+      <RemoveTicket ticket={ticket} isOpen onOpenChange={() => {}} />
+      <Toasts />
+    </>,
     {
       dashboard: { ...dashboard, chats: [ticket, ...(here ? [here] : [])] },
       handleRequest: async (request) => {
@@ -84,7 +88,7 @@ const removeOrchestrator = async (ticket: Ticket, here?: Ticket) => {
 
         sent.push(await request.json());
 
-        return Response.json({ ok: true, stayed: [] });
+        return Response.json({ ok: true, stayed });
       },
     },
   );
@@ -148,4 +152,16 @@ test('a run on another instance only is named with its instance, and staged work
       'Note from Cake (on Cake) leaves its list as well. Its files, worktree and branch stay on disk.',
     ),
   ).toBeTruthy();
+});
+
+test('a run an older instance only released is named in a toast', async () => {
+  const older =
+    'Cake needs updating to remove a run, so Note from Cake stays there as a conversation of its own.';
+
+  const { user } = await removeOrchestrator(orchestrator, undefined, [older]);
+
+  await screen.findByRole('checkbox', { name: 'Remove its run too' });
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+  expect(await screen.findByText(older)).toBeTruthy();
 });
