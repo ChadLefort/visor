@@ -46,7 +46,7 @@ type TodoList = { todos: Record<string, StoredTodo>; order: string[] };
 type CompletionDocs = { tx: Tx; root: ConversationId; doc: TodoList };
 
 // The next occurrence takes the to-do's place in the list, with its notes, repeat and links. The
-// Board task and the work Start made stay with the occurrence that started them. It's stamped as made when the one before
+// local task and the work Start made stay with the occurrence that started them. It's stamped as made when the one before
 // was, so the copy every instance makes is identical and older than any real edit or deletion of
 // it: a completion made later elsewhere never undoes one, and one deleted here stays deleted.
 const addNext = async ({ tx, root, doc }: CompletionDocs, todo: StoredTodo, dueAt: string) => {

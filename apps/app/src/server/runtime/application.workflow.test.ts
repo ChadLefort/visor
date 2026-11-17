@@ -22,6 +22,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { normalizedLinks } from '@/server/chats/links';
 import { JiraDoc } from '@/server/jira/jira';
 import { LocalTasksDoc } from '@/server/local-tasks/documents';
+import { storeChatTask } from '@/server/local-tasks/local-tasks.fixture';
 import { BoardDoc, requireItem } from '@/server/workflow/documents';
 
 import type { Application } from './application';
@@ -400,7 +401,7 @@ describe('several workflows', () => {
     expect(said).toContain('Try the idea out.');
   });
 
-  test("a Board task follows its project's workflow, and one stored without a workflow the default", async () => {
+  test("a local task follows its project's workflow, and one stored without a workflow the default", async () => {
     const { app, root } = await openScriptedApp({}, { workflows: [spike] });
 
     await followProject(app, root, 'spike');
@@ -426,7 +427,7 @@ describe('several workflows', () => {
     expect(plain).toMatchObject({ status: 'approval', stage: 'branch' });
   });
 
-  test("a chat's Board card runs its stages under the workflow of the chat's project", async () => {
+  test("a chat's local task runs its stages under the workflow of the chat's project", async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-chat-workflow-'));
     const { options, faux } = createFixtureModels();
 
@@ -456,7 +457,7 @@ describe('several workflows', () => {
 
     await settle(app, chat.key);
 
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
+    const card = await storeChatTask(app, chat.key, owner);
 
     expect(await app.localTasks.startLocalTask(card.id, { revision: 0 }, owner)).toMatchObject({
       key: chat.key,
@@ -1473,16 +1474,7 @@ describe('flow', () => {
 
     await app.conversations.link(chat.key, { linkedTicket: { key: 'PROJ-7' } });
 
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
-
-    expect(card).toMatchObject({
-      title: 'Plan the footer change.',
-      repository: root,
-      planning: 'backlog',
-      chat: chat.key,
-    });
-    // Adding it again gives the same card.
-    expect(await app.conversations.addChatToBoard(chat.key, owner)).toMatchObject({ id: card.id });
+    const card = await storeChatTask(app, chat.key, owner);
 
     // The card runs its stages in the chat's conversation, keeping its turns and links.
     expect(await app.localTasks.startLocalTask(card.id, { revision: 0 }, owner)).toMatchObject({
@@ -1524,7 +1516,7 @@ describe('flow', () => {
     expect(dashboard.tickets).toEqual([]);
     expect(dashboard.localTasks).toEqual([]);
 
-    // Jira still lists it as assigned, but it's this chat now, so the Board doesn't offer it again.
+    // Jira still lists it as assigned, but it's this chat now, so it isn't offered again.
     await app.root.commit(async (tx) => {
       (await tx.doc(JiraDoc, app.root.id)).candidates = [
         { key: chat.key, summary: 'Already a chat' },
@@ -1730,7 +1722,7 @@ describe('general flow', () => {
 
     await settle(app, chat.key);
 
-    const card = await app.conversations.addChatToBoard(chat.key, owner);
+    const card = await storeChatTask(app, chat.key, owner);
     const draft = { title: card.title, body: card.body, planning: 'backlog' } as const;
 
     await app.localTasks.editLocalTask(card.id, { ...draft, repository: root, revision: 0 });

@@ -19,7 +19,6 @@ import { IssuePage } from '@/web/jira/IssuePage';
 import { JiraView } from '@/web/jira/JiraView';
 import { JiraSearchSchema } from '@/web/jira/search';
 import { setVimMode } from '@/web/keys/vim-preference';
-import { Board } from '@/web/local-tasks/Board';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 import { SETTINGS_KEY } from '@/web/settings/data';
@@ -80,13 +79,6 @@ const routes = [
     getParentRoute: () => workspace,
     path: '/github/$owner/$repo/pull/$number',
     component: PullPage,
-  }),
-  createRoute({
-    getParentRoute: () => workspace,
-    path: '/board',
-    component: () => (
-      <Board dashboard={dashboard} onSelect={(key) => Object.assign(window, { opened: key })} />
-    ),
   }),
   createRoute({ getParentRoute: () => workspace, path: '/bot/', component: CronsView }),
   createRoute({

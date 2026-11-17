@@ -15,7 +15,6 @@ import {
 } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 
-import { parseBoardMove } from './board';
 import { parseLocalRevision, parseLocalTask, parseLocalTaskEdit } from './documents';
 import type { localTaskActions } from './runtime';
 
@@ -35,7 +34,7 @@ const signedIn = stillSignedIn('Sign in to manage tasks.');
 const taskBody = <T extends object>(parse: (input: Record<string, unknown>) => T) =>
   parsedBody(parse, MAX_IMAGE_BODY_BYTES);
 
-/** Kanban tasks the owner makes, edits, starts or deletes, and cards moved between lanes. */
+/** Local tasks the owner makes, edits, starts or deletes. */
 export const createLocalTaskRoutes = (app: LocalTasks) =>
   new Hono<ApiEnv>()
     .basePath('/local-tasks')
@@ -45,9 +44,6 @@ export const createLocalTaskRoutes = (app: LocalTasks) =>
         await app.createLocalTask(c.req.valid('json'), c.var.session.owner, requestContext(c)),
         201,
       ),
-    )
-    .post('/board/move', taskBody(parseBoardMove), ready, signedIn, async (c) =>
-      c.json(await app.moveBoardCard(c.req.valid('json'), requestContext(c))),
     )
     .post('/:id/edit', task, taskBody(parseLocalTaskEdit), ready, signedIn, async (c) =>
       c.json(

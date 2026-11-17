@@ -335,7 +335,7 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
       { path: dotfiles, name: '.dotfiles', reason: expect.stringContaining('Hidden folders') },
     ]);
 
-    // Nothing works there: not a Board task, a Jira choice or the Code view.
+    // Nothing works there: not a local task, a Jira choice or the Code view.
     await expect(
       app.localTasks.createLocalTask({
         title: 'Tidy',

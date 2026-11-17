@@ -282,9 +282,9 @@ it('says so when a memory holds nothing yet', async () => {
 for (const [id, readers] of [
   [
     '/work/test-chamber',
-    'Read by every chat, ticket and Board task in /work/test-chamber and its worktrees.',
+    'Read by every chat, ticket and local task in /work/test-chamber and its worktrees.',
   ],
-  ['projects', "Read by every project's chats, tickets and Board tasks."],
+  ['projects', "Read by every project's chats, tickets and local tasks."],
 ] as const)
   it(`says who reads ${id}`, async () => {
     const memory = memoryOverview().memories.find((each) => each.id === id);

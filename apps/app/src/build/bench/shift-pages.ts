@@ -185,20 +185,6 @@ const PAGES: PageDefinition[] = [
     main: 'main.main-content > :first-child',
   }),
   workspace(
-    'board',
-    '/board',
-    {
-      heading: '.board-heading',
-      'new task': '.board-heading > :last-child',
-      filters: '.filter-bar',
-      'filter 1': '.filter-bar > :first-child',
-      columns: '.board-columns',
-      ...nth('column', '.board-column', 3),
-      ...BOARD_CARDS,
-    },
-    { rows: same('.board-card-list > .board-card-row') },
-  ),
-  workspace(
     'jira board',
     '/jira',
     {
@@ -391,7 +377,6 @@ const BUDGETS: Record<string, Record<Visit, Sized>> = {
   chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   development: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  board: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira board': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira search': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira issue': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },

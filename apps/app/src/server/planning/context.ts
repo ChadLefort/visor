@@ -77,7 +77,7 @@ const linkedSources = async (
     ].flatMap((id) => linked(id)?.id ?? []),
   );
 
-  // A to-do's workflow runs under its Board task's id, so that run sees the to-do too.
+  // A todo's workflow runs under its local task's id, so that run sees the todo too.
   const todos = Object.values(stored.todos)
     .filter((todo) => todo.owner.id === owner.id && (todo.workflow === key || named.has(todo.id)))
     .slice(0, 100)

@@ -171,7 +171,7 @@ it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen
   expect((await app.dashboard()).tickets.map((ticket) => ticket.key)).toEqual(['PROJ-7']);
 });
 
-it('Start in a project makes its Board task once and runs it there', async () => {
+it('Start in a project makes its local task once and runs it there', async () => {
   const project = await realpath(await mkdtemp(join(tmpdir(), 'todo-start-')));
 
   cleanups.push(() => rm(project, { recursive: true, force: true }));
@@ -215,7 +215,7 @@ it('Start in a project makes its Board task once and runs it there', async () =>
   expect(seen[0]?.split(draft.notes)).toHaveLength(2);
 });
 
-it('a to-do that made a Board task before starts that task rather than another', async () => {
+it('a todo that made a local task before starts that task rather than another', async () => {
   const started = await fixture();
   const { app, create, owner } = started;
   const todo = await create();
@@ -472,7 +472,7 @@ it("Start reads a skill in text the owner wrote, and sends an agent's text word 
   ).toMatchObject({ ownerWrote: true });
 });
 
-it('a to-do whose Board task was deleted starts again by its links', async () => {
+it('a todo whose local task was deleted starts again by its links', async () => {
   const started = await fixture();
   const { app, create, owner } = started;
   const todo = await create();
@@ -520,7 +520,7 @@ it('a sign-out partway through a ticket Start answers as signed out', async () =
   expect((await started.app.dashboard()).tickets).toEqual([]);
 });
 
-it('two presses at once make one Board task, and one ticket run', async () => {
+it('two presses at once make one local task, and one ticket run', async () => {
   const project = await projectFolder();
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
   const started = await fixture({ workspace: project, assigned });
@@ -701,7 +701,7 @@ it("a to-do in main's stored shape reads, edits, answers its progress and starts
   const board = 'todo-12345678-1234-4234-8234-123456789abd';
   const at = '2026-11-01T09:00:00.000Z';
 
-  // Main's shape: no `started` or `ownerWrote`; one Board task on another instance.
+  // Main's shape: no `started` or `ownerWrote`; one local task on another instance.
   await app.root.commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, app.root.id);
 
@@ -866,7 +866,7 @@ it('a finished run reads as finished only while the board still has it', async (
     expect(await progressOf(started, todo.id)).toEqual({ state: 'finished', key: run.key });
   }
 
-  // The ticket taken off the board, and the Board card deleted with its run: nothing to open.
+  // The ticket taken off the board, and the local task deleted with its run: nothing to open.
   await app.chats.remove('PROJ-7');
 
   const [task] = (await app.dashboard()).localTasks ?? [];
@@ -877,7 +877,7 @@ it('a finished run reads as finished only while the board still has it', async (
     expect(await progressOf(started, todo.id)).toEqual({ state: 'not-started' });
 });
 
-it('an old Board card with no project runs as its card says, whatever project the to-do links', async () => {
+it('an old local task with no project runs as its card says, whatever project the todo links', async () => {
   const project = await projectFolder();
   const started = await fixture({ workspace: project });
   const { app, create, owner } = started;

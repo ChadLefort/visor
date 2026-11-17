@@ -24,7 +24,7 @@ const itemsIn = (entry: unknown): object[] => {
 const labelled = (menu: unknown, label: string) =>
   itemsIn(menu).find((item) => 'label' in item && item.label === label);
 
-test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward, without the retired Board', () => {
+test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () => {
   const go = submenu('Go');
   const items = go && 'submenu' in go ? (go.submenu ?? []) : [];
   const labelled = items.filter((item) => 'label' in item);
@@ -59,7 +59,7 @@ test('one instance lists no switcher, and the page’s own shortcuts stay with t
 });
 
 test('only known pages, commands and instances come back from a click', () => {
-  expect(menuAction('go:/board')).toEqual({ go: '/board' });
+  expect(menuAction('go:/board')).toBeUndefined();
   expect(menuAction('go:/todos')).toEqual({ go: '/todos' });
   expect(menuAction('go:/calendar')).toEqual({ go: '/calendar' });
   expect(menuAction('go:/settings')).toEqual({ go: '/settings' });

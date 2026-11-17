@@ -77,7 +77,6 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
   const views = [
     createRoute({ getParentRoute: () => workspace, path: '/development', loader: preloadRun }),
     createRoute({ getParentRoute: () => workspace, path: '/development/$key', loader: preloadRun }),
-    createRoute({ getParentRoute: () => workspace, path: '/board' }),
   ];
 
   const router = createRouter({
@@ -112,22 +111,15 @@ const insideDiv = (html: string, marker: string) => {
   return undefined;
 };
 
-it('selects board, conversation and focus views without applying focus mode to the board', async () => {
-  const board = await renderApp('/board?zen=true');
-
-  expect(board).toContain('class="main-content main-content-board"');
-  expect(board).toContain('Opening the board');
-  expect(board).not.toContain('app-shell zen-mode');
-
+it('selects conversation and focus views', async () => {
   const conversation = await renderApp('/development');
 
   expect(conversation).toContain('class="main-content"');
-  expect(conversation).not.toContain('main-content-board');
+  expect(conversation).not.toContain('app-shell zen-mode');
 
   const focus = await renderApp('/development?zen=true');
 
   expect(focus).toContain('app-shell zen-mode');
-  expect(focus).not.toContain('main-content-board');
   expect(focus).toContain('aria-label="Exit focus conversation"');
   expect(focus).toContain('aria-label="Tickets"');
   expect(focus).not.toContain('class="conversation-panel"');
@@ -187,19 +179,13 @@ it('orders conversation tools before details and focus, with More last in normal
   }
 });
 
-it('leaves the retired Board off the rail, while its page still opens with the rail beside it', async () => {
-  for (const path of ['/development', '/board']) {
-    const html = await renderApp(path);
+it('leaves the Board off the rail, even for a saved layout that still names it', async () => {
+  const html = await renderApp('/development', undefined, {
+    order: ['board', 'chat'],
+    off: ['board'],
+  });
 
-    expect(html).toContain('aria-label="Workspace views"');
-    expect(html).toContain('>Development</span>');
-    expect(html).not.toContain('>Board</span>');
-  }
-});
-
-it('opens the retired Board at its address for an owner who turned it off before it retired', async () => {
-  const html = await renderApp('/board', undefined, { off: ['board'] });
-
-  expect(html).toContain('Moving a card never starts work.');
-  expect(html).not.toContain('Turned off in Settings, Sidebar');
+  expect(html).toContain('aria-label="Workspace views"');
+  expect(html).toContain('>Development</span>');
+  expect(html).not.toContain('>Board</span>');
 });

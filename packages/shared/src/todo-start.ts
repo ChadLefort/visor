@@ -9,7 +9,7 @@ import { isActiveTicket, needsOwner, type Ticket } from './types';
 export type TodoStartKind = 'ticket' | 'project' | 'chat';
 
 /**
- * What Start runs for a to-do. A Board task it already made is started rather than made again;
+ * What Start runs for a todo. A local task it already made is started rather than made again;
  * otherwise a chat when one was chosen, then its ticket, then staged work in its project or on the
  * workflow chosen, and else a chat.
  */
@@ -36,7 +36,7 @@ export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title
 export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
   [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
 
-/** The linked instance a to-do's Board task is on, when it isn't this one. */
+/** The linked instance a todo's local task is on, when it isn't this one. */
 export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
   todo.workflow ? todo.workflowOn : undefined;
 
@@ -54,7 +54,7 @@ export const todoStartRefusal = (
   if (todo.completedAt) return 'Reopen this to-do before starting it.';
 
   if (todoWorkOn(todo))
-    return "This to-do's Board task is on another linked instance. Start it there.";
+    return "This todo's staged work is on another linked instance. Start it there.";
 
   const kind = todoStartKind(todo);
 
@@ -72,7 +72,7 @@ export type TodoConversation = Pick<Ticket, 'key'> &
   Parameters<typeof needsOwner>[0] &
   Partial<Pick<Ticket, 'archivedAt'>>;
 
-/** The conversations a to-do's work is in here: the runs Start made, and its Board task's run. */
+/** The conversations a todo's work is in here: the runs Start made, and its local task's run. */
 export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) => [
   ...new Set([
     ...(todo.started ?? []).map(({ key }) => key),

@@ -240,7 +240,7 @@ const lift = (event: Event) => liftPane(event.type === 'focusin' ? event.target 
 
 /**
  * Vim keys while Vim mode is on: j, k, gg, G, { and } through a pane's rows across its lists and
- * sections, h, j, k and l across a row of controls, motions in menus, trees and the Board's lanes,
+ * sections, h, j, k and l across a row of controls, motions in menus, trees and a board's lanes,
  * scrolling on plain pages, and Ctrl+H/J/K/L between adjacent panes.
  */
 export const useVimNavigation = () => {

@@ -290,7 +290,6 @@ const readDashboard = async (
     localTasks: localTasks.map((task) =>
       archivedKeys.has(task.ticketKey ?? task.id) ? { ...task, archived: true as const } : task,
     ),
-    boardPlanning: board?.planning,
     todos,
     doneTodos,
     crons,

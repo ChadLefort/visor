@@ -69,7 +69,7 @@ export const createWorkflow = ({
   sendNow: Pick<SendNow, 'send'>;
   scopes: ChatScopes;
 }) => {
-  // General chats live beside the database, away from every repository. Board tasks without a
+  // General chats live beside the database, away from every repository. Local tasks without a
   // project research there too.
   const chatFolder = profilePaths(config.database).chats;
 

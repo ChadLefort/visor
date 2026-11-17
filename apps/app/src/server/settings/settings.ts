@@ -115,19 +115,33 @@ const retiredJiraWorkspace = (values: Record<string, unknown>) => {
     values.jiraProjects = Object.fromEntries(keys.map((key) => [key, [resolve(jiraWorkspace)]]));
 };
 
-export const readStoredSettings = (input: unknown) => {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return parseSettings(input);
+/**
+ * The rail's views without any this build doesn't have, like the removed Board, which a profile
+ * saved before, or a client still on an older build, can name.
+ */
+export const knownViews = (input: unknown) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
 
   const values: Record<string, unknown> = { ...input };
-
-  delete values.projectsFolder;
-  // Each project's worktrees go beside it now, unless it names a folder of its own.
-  delete values.worktreeRoot;
 
   if (Array.isArray(values.sidebarOrder))
     values.sidebarOrder = values.sidebarOrder.filter(isRailEntry);
 
   if (Array.isArray(values.sidebarOff)) values.sidebarOff = values.sidebarOff.filter(isViewId);
+
+  return values;
+};
+
+export const readStoredSettings = (input: unknown) => {
+  const known = knownViews(input);
+
+  if (!known || typeof known !== 'object' || Array.isArray(known)) return parseSettings(known);
+
+  const values: Record<string, unknown> = { ...known };
+
+  delete values.projectsFolder;
+  // Each project's worktrees go beside it now, unless it names a folder of its own.
+  delete values.worktreeRoot;
 
   if (Array.isArray(values.homeCards)) values.homeCards = storedHomeCards(values.homeCards);
 

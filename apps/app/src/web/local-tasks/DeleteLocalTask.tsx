@@ -89,10 +89,7 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
           actions.mutate({ revision: revision });
         }}
       >
-        <p>
-          Remove “{task.title}” from the Board and sidebar? Running work stops; the worktree is
-          kept.
-        </p>
+        <p>Remove “{task.title}” from the sidebar? Running work stops; the worktree is kept.</p>
         {changed && (
           <ErrorNotice>The task changed. Cancel and review it before deleting.</ErrorNotice>
         )}

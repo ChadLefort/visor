@@ -124,7 +124,6 @@ test("a run keeps its own row in a view that doesn't show its orchestrator's", (
   const items = { ...dashboard([orchestrator]), tickets: [run] };
 
   expect(sidebarItems(items, 'conversation').excluded.has('tests')).toBe(false);
-  expect(sidebarItems(items, 'board').excluded.has('tests')).toBe(false);
   // Recent shows the chat, so the run folds under it there.
   expect(sidebarItems(items, 'chat').excluded.has('tests')).toBe(true);
 

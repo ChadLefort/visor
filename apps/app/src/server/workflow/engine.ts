@@ -921,7 +921,7 @@ const stageChat = async (
   return item.kind;
 };
 
-// A chat's Board card starts the stages in the chat's own conversation, so Visor keeps every turn,
+// A chat's local task starts the stages in the chat's own conversation, so Visor keeps every turn,
 // link and worktree it had. A chat without a repository becomes a read-only general task.
 const startStages = async (
   options: EngineOptions,
@@ -972,7 +972,7 @@ const startStages = async (
       'This task continues the conversation above. Build on what it already settled, and keep its worktree and branch if it has one.',
       kickoffPrompt({ ...ticket, kind, workflowChoices: task.workflowChoices }, workflow),
     ].join('\n\n'),
-    // A chat can go onto the Board and start again after it continued as a chat.
+    // A chat's local task can start its stages again after it went back to being a chat.
     `stages:${conversation.id}:${ticket.updatedAt}`,
     workflowContext(first, ticket),
     task.images,

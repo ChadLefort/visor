@@ -36,7 +36,6 @@ const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
   chat: 'Recent',
   projects: 'Projects',
   conversation: 'Tickets',
-  board: 'Tickets',
 };
 
 type SidebarListsProps = {
@@ -45,7 +44,6 @@ type SidebarListsProps = {
   selected: string;
   onSelect: (key: string) => void;
   onNavigate?: () => void;
-  onCreate: () => void;
   remote: ReturnType<typeof useLinkedItems>;
   attentionKeys: ReadonlySet<string>;
   handoffs: NeedsYouItem[];
@@ -188,7 +186,6 @@ const SidebarLists = ({
   selected,
   onSelect,
   onNavigate,
-  onCreate,
   remote,
 }: SidebarListsProps) => {
   const archivedFold = useSectionFold('archivedCollapsed');
@@ -216,14 +213,13 @@ const SidebarLists = ({
           onSelect={onSelect}
         />
       )}
-      {(view === 'conversation' || view === 'board') && (
+      {view === 'conversation' && (
         <TicketsPanel
           dashboard={dashboard}
           excluded={excluded}
           onNavigate={onNavigate}
           selected={selected}
           onSelect={onSelect}
-          onCreate={onCreate}
         />
       )}
       <SnoozedList items={priority.snoozed} selected={selected} onSelect={onSelect} />

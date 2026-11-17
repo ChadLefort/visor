@@ -67,25 +67,18 @@ const ticketKeyOf = async (options: LocalTaskActionOptions, id: string, context:
 const started = async (options: LocalTaskActionOptions, id: string, context: Context) =>
   exists(options, await ticketKeyOf(options, id, context), context);
 
-/** Adds a card inside a commit that may change other documents too. */
+/** Adds a task inside a commit that may change other documents too. */
 export const addLocalTask = async (
   tx: Tx,
   root: ConversationId,
   input: LocalTaskInput,
   owner: OwnerPrincipal,
-  chat?: string,
 ) => {
   const { tasks } = await tx.doc(LocalTasksDoc, root);
-  // A chat has one card, however often it's added.
-  const existing = chat && Object.values(tasks).find((task) => task.chat === chat);
-
-  if (existing) return publicLocalTask(existing);
-
   const now = new Date().toISOString();
 
   const task = {
     ...input,
-    ...(chat ? { chat } : {}),
     id: `task-${randomUUID()}`,
     revision: 0,
     owner: { ...owner },
@@ -103,7 +96,6 @@ const createLocalTask = async (
   input: LocalTaskInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
-  chat?: string,
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
 
@@ -111,7 +103,7 @@ const createLocalTask = async (
 
   return options
     .root()
-    .commit((tx) => addLocalTask(tx, options.root().id, input, principal, chat), context);
+    .commit((tx) => addLocalTask(tx, options.root().id, input, principal), context);
 };
 
 const editLocalTask = async (
@@ -253,12 +245,6 @@ const deleteLocalTask = async (
 export const createLocalTaskActions = (options: LocalTaskActionOptions) => ({
   createLocalTask: (input: LocalTaskInput, owner?: OwnerPrincipal, context = options.context) =>
     createLocalTask(options, input, owner, context),
-  addChatCard: (
-    chat: string,
-    input: LocalTaskInput,
-    owner?: OwnerPrincipal,
-    context = options.context,
-  ) => createLocalTask(options, input, owner, context, chat),
   editLocalTask: (id: string, input: EditLocalTaskInput, context = options.context) =>
     editLocalTask(options, id, input, context),
   startLocalTask: (

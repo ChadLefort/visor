@@ -277,7 +277,7 @@
     overflow-y: auto;
   }
   /* The top bar names the page, so phones keep its own title for screen readers only. */
-  .app-shell :is(.page-header .page-title, #board-title, #usage-title, #projects-title) {
+  .app-shell :is(.page-header .page-title, #usage-title, #projects-title) {
     position: absolute;
     width: 1px;
     height: 1px;

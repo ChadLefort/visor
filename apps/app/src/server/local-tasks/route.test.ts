@@ -7,6 +7,7 @@ import type { LocalTask } from '@visor/shared/tasks/local-tasks';
 import { createApiHandler } from '@/server/api';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { storeChatTask } from '@/server/local-tasks/local-tasks.fixture';
 import { openApplication } from '@/server/runtime/application';
 import { createFixtureModels } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
@@ -158,55 +159,21 @@ it('guards persistent local planning with session, origin, strict input and CAS 
   expect((await app.dashboard()).tickets).toEqual([]);
 });
 
-it('guards planning moves for every ticket source with session, origin, strict DTO and board CAS checks', async () => {
-  const { app, models, request, cookie } = await fixture();
-  const created = await request('/api/local-tasks', cookie, draft);
-  const task: LocalTask = await created.json();
-  const input = { revision: 0, id: task.id, column: 'Done', beforeId: null };
-  const path = '/api/local-tasks/board/move';
-
-  expect((await request(path, undefined, input)).status).toBe(401);
-  expect((await request(path, cookie, input, 'https://untrusted.example')).status).toBe(403);
-  expect((await request(`${path}?status=completed`, cookie, input)).status).toBe(400);
-  expect((await request(path, cookie, { ...input, status: 'completed' })).status).toBe(400);
-  expect((await request(path, cookie, { ...input, id: 'PROJ-999' })).status).toBe(400);
-
-  const moved = await request(path, cookie, input);
-
-  expect(moved.status).toBe(200);
-  expect(await moved.json()).toMatchObject({ revision: 1, columns: { [task.id]: 'Done' } });
-  expect((await request(path, cookie, input)).status).toBe(409);
-  expect((await app.dashboard()).localTasks).toEqual([task]);
-  expect((await app.dashboard()).tickets).toEqual([]);
-  expect(models.faux.state.callCount).toBe(0);
-  expect((await request('/api/auth/sign-out', cookie, {})).status).toBe(200);
-  expect((await request(path, cookie, { ...input, revision: 1 })).status).toBe(401);
-});
-
-it('moves through a real authenticated session when workflow and authentication share the locked SQLite store', async () => {
+it('edits through a real authenticated session when workflow and authentication share the locked SQLite store', async () => {
   const { app, models, request, cookie } = await fixture(true);
   const response = await request('/api/local-tasks', cookie, draft);
 
   expect(response.status).toBe(201);
 
   const task: LocalTask = await response.json();
-  const input = { revision: 0, id: task.id, column: 'Ready', beforeId: null };
-  const moved = await request('/api/local-tasks/board/move', cookie, input);
+  const edit = `/api/local-tasks/${task.id}/edit`;
+  const edited = await request(edit, cookie, { ...draft, title: 'Renamed', revision: 0 });
 
-  expect(moved.status).toBe(200);
-  expect(await moved.json()).toMatchObject({ revision: 1, columns: { [task.id]: 'Ready' } });
-  expect((await app.dashboard()).boardPlanning?.columns[task.id]).toBe('Ready');
+  expect(edited.status).toBe(200);
+  expect(await edited.json()).toMatchObject({ title: 'Renamed', revision: 1 });
   expect((await request('/api/auth/sign-out', cookie, {})).status).toBe(200);
-  expect(
-    (
-      await request('/api/local-tasks/board/move', cookie, {
-        ...input,
-        revision: 1,
-        column: 'Done',
-      })
-    ).status,
-  ).toBe(401);
-  expect((await app.dashboard()).boardPlanning?.revision).toBe(1);
+  expect((await request(edit, cookie, { ...draft, revision: 1 })).status).toBe(401);
+  expect((await app.dashboard()).localTasks).toMatchObject([{ title: 'Renamed', revision: 1 }]);
   expect(models.faux.state.callCount).toBe(0);
 });
 
@@ -258,7 +225,7 @@ it('routes authenticated local runs through the conversation and SSE endpoints',
 });
 
 it.each(['host', 'container'] as const)(
-  'stores the %s choice from Board Start',
+  "stores the %s choice from a local task's Start",
   async (workspaceRuntime) => {
     const { app, request, cookie } = await fixture();
     const created = await request('/api/local-tasks', cookie, draft);
@@ -296,7 +263,7 @@ it('chat runtime changes are owner-only and stop when a worktree is recorded', a
   expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe('container');
 });
 
-it('Board Start keeps the prepared runtime when a chat becomes a task', async () => {
+it('Start keeps the prepared runtime of the chat a task came from', async () => {
   const { app, request, cookie, owner } = await fixture();
 
   const chat = await app.chats.createChat(
@@ -306,7 +273,7 @@ it('Board Start keeps the prepared runtime when a chat becomes a task', async ()
 
   expect(chat.workspaceRuntime).toBe('host');
 
-  const task = await app.conversations.addChatToBoard(chat.key, owner);
+  const task = await storeChatTask(app, chat.key, owner);
   const id = await app.conversations.conversationId(chat.key);
 
   await app.harness.commit(async (tx) => {

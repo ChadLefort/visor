@@ -20,7 +20,7 @@ import {
 } from '@/server/models/settings/favorites';
 
 import { createSettingsFile, openFileSettings } from './file-settings';
-import { defaultSettings, parseSettings } from './settings';
+import { defaultSettings, knownViews, parseSettings } from './settings';
 
 export type SettingsRepository = {
   read: () => Promise<SettingsSnapshot>;
@@ -57,7 +57,10 @@ export const parseSettingsUpdate = (input: unknown): SettingsUpdate => {
   if (!update.success)
     throw new RequestError('invalid-request', 'Provide settings and their current revision.');
 
-  return { revision: update.data.revision, settings: parseSettings(update.data.settings) };
+  return {
+    revision: update.data.revision,
+    settings: parseSettings(knownViews(update.data.settings)),
+  };
 };
 
 export const createSettingsRepository = async (

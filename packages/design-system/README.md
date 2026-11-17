@@ -4,7 +4,7 @@ The real components live in Storybook. Run `bun run storybook` and open http://l
 Stories sit beside their source and use the app's React Aria controls, styles, fonts and built-in themes.
 The artifact carries tokens, the brand book, component guidelines and the cover, with no static component renditions.
 
-Visor is the owner's local development dashboard for running coding agents. It walks a Jira ticket or a local Kanban card through **Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit** to a green pull request, with one agent conversation per item. Around that sit plain chats and projects, **Needs you** (what is waiting on the owner), a calendar and todos, crons, a Board, a code editor, and GitHub and Jira pages. Everything runs on the owner's machine, and the desktop app is a window onto that local backend.
+Visor is the owner's local development dashboard for running coding agents. It walks a Jira ticket or a todo through **Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit** to a green pull request, with one agent conversation per item. Around that sit plain chats and projects, **Needs you** (what is waiting on the owner), a calendar and todos, crons, a code editor, and GitHub and Jira pages. Everything runs on the owner's machine, and the desktop app is a window onto that local backend.
 
 Every screen answers four questions: the current stage, what the agent is doing, any blocker, and the owner's next action. Logs, tool output and evidence stay one disclosure away. Errors and the consequences of an approval stay visible.
 

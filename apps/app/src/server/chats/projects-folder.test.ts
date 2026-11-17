@@ -61,7 +61,7 @@ test("a Projects folder's repositories become projects once, and Jira keeps the 
       PROJ: [join(folder, 'claimed')],
     });
 
-    // A Board task saved with the worktree checkout still has its project.
+    // A local task saved with the worktree checkout still has its project.
     await app.localTasks.createLocalTask({
       title: 'Fix it',
       body: '',

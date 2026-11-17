@@ -7,7 +7,7 @@ import { RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { settings } from '@/server/database/schema';
 
-import { createSettingsRepository } from './repository';
+import { createSettingsRepository, parseSettingsUpdate } from './repository';
 import { defaultSettings } from './settings';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -32,6 +32,36 @@ const fixture = async () => {
 
 const edit = (path: string, values: unknown) =>
   writeFile(path, JSON.stringify({ version: 1, settings: values }), { mode: 0o600 });
+
+test('reads a profile saved with the removed Board in the rail, and takes a save that still names it', async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const { settings: saved } = await repository.read();
+
+  await edit(f.path, {
+    ...saved,
+    sidebarOrder: ['chat', 'board', 'divider', 'todos'],
+    sidebarOff: ['board', 'calendar'],
+  });
+
+  const current = await (await f.open()).read();
+
+  expect(current.settings.sidebarOrder).toEqual(['chat', 'divider', 'todos']);
+  expect(current.settings.sidebarOff).toEqual(['calendar']);
+
+  // A client still on a build with the Board sends it back as it saves.
+  const update = parseSettingsUpdate({
+    revision: current.revision,
+    settings: { ...current.settings, sidebarOrder: ['board', 'chat'], sidebarOff: ['board'] },
+  });
+
+  await repository.update(update);
+
+  expect((await repository.read()).settings).toMatchObject({
+    sidebarOrder: ['chat'],
+    sidebarOff: [],
+  });
+});
 
 test('reads a file saved with a Projects folder, which the next save leaves out', async () => {
   const f = await fixture();

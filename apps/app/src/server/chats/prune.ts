@@ -49,7 +49,7 @@ const uncommittedChanges = async (folder: string) => {
   return code !== 0 || stdout.trim().length > 0;
 };
 
-// What keeps a chat however old it is, as each owner says: pinned, on a Board card, snoozed, or
+// What keeps a chat however old it is, as each owner says: pinned, on a local task, snoozed, or
 // linked from a to-do, event or cron. None of them touches its timestamp.
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
   const [pinned, onCards, snoozed, linked] = await Promise.all([
@@ -121,7 +121,7 @@ const chatChecks = (
  * Removes chats whose last message is older than Settings keeps them: chats without a project, like
  * cron runs and Discord DMs, after a couple of days, and project chats after a month by default.
  * A chat that's pinned, running, blocked, waiting on an answer here or on another instance, or in a
- * worktree with uncommitted changes stays. Tickets and Kanban tasks are never removed here.
+ * worktree with uncommitted changes stays. Tickets and local tasks are never removed here.
  */
 export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date.now()) => {
   const { harness, root, context } = dependencies;

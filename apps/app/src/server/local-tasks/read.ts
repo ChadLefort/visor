@@ -11,7 +11,7 @@ export const readLocalTasks = async (harness: Harness, root: Conversation) =>
     .map(publicLocalTask)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-/** Chats a Board card was made from, which stay with the card. */
+/** Chats a local task was made from, which stay with the card. */
 export const readCardChats = async (feature: FeatureContext) => {
   const doc = await feature.harness().snapshot(LocalTasksDoc, feature.root().id, feature.context);
 

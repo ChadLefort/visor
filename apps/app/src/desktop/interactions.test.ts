@@ -688,7 +688,7 @@ test('links to other sites go to the host, from a click or window.open, and Viso
   };
 
   expect(click('https://paperless.test/documents/21')).toBe(true);
-  expect(click(`${origin}/board`)).toBe(false);
+  expect(click(`${origin}/todos`)).toBe(false);
   expect(click('https://paperless.test/other', 1)).toBe(false);
   expect((window.open as (url: string) => unknown)('https://github.com/x')).toBeNull();
   expect((window.open as (url: string) => unknown)('/settings')).toBe('window');

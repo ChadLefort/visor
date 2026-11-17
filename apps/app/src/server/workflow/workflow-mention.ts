@@ -51,7 +51,7 @@ export const newChatWorkflow = (
   return { choice, ...noted(choice, takes ? 'started' : 'needs-project') };
 };
 
-/** Gives a chat the workflow's stages from its first one, as starting its Board card does. */
+/** Gives a chat the workflow's stages from its first one, as starting its local task does. */
 export const startWorkflowStages = (
   engine: Engine,
   settings: WorkflowSettings,
