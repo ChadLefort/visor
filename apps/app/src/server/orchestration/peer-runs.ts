@@ -209,9 +209,15 @@ const start = async (
   caller: Peer,
   request: Extract<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
-  const started = await ownRun(dependencies, caller, request);
+  const found = await runHere(dependencies, caller, request);
 
-  if (started) return { key: started.key };
+  if (found && isOwn(found.item, caller)) return { key: found.key };
+
+  // Released, it's the owner's own conversation now, which no start may take back.
+  if (found)
+    return refused(
+      `"${found.item.summary}" stands on its own here now, so it doesn't start again as a run. Start the split again for a new run.`,
+    );
 
   const project = request.repository && (await dependencies.projectFor(request.repository));
   const cloning = Boolean(request.repository && !project);
@@ -243,8 +249,8 @@ const startNow = (
     throw error;
   });
 
-// The run this caller started, by the key it re-derives, or nothing when it isn't one.
-const ownRun = async (
+// The conversation a run this caller started would be here, whoever it answers to now.
+const runHere = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
   request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
@@ -259,7 +265,20 @@ const ownRun = async (
 
   const item = id && (await harness.snapshot(ItemDoc, id, dependencies.context))?.item;
 
-  return item && item.runOf?.instance?.url === caller.url ? { key, item } : undefined;
+  return item ? { key, item } : undefined;
+};
+
+const isOwn = (item: StoredItem, caller: Peer) => item.runOf?.instance?.url === caller.url;
+
+// The run this caller started, by the key it re-derives, or nothing when it isn't one.
+const ownRun = async (
+  dependencies: PeerRunDependencies,
+  caller: Peer,
+  request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
+) => {
+  const found = await runHere(dependencies, caller, request);
+
+  return found && isOwn(found.item, caller) ? found : undefined;
 };
 
 // The commit at the tip of the run's branch, which the caller fetches only when it moves.
@@ -370,7 +389,12 @@ const act = async (
   caller: Peer,
   request: Exclude<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
-  const own = await ownRun(dependencies, caller, request);
+  const found = await runHere(dependencies, caller, request);
+  const own = found && isOwn(found.item, caller) ? found : undefined;
+
+  // One it released is the owner's own conversation now, which it neither stops nor removes.
+  if (found && !own) return refused(`That isn't a run ${caller.name} started here.`);
+
   const pending = !own && (await actPending(starts, peerRunKey(caller, request), request));
 
   if (pending) return pending;

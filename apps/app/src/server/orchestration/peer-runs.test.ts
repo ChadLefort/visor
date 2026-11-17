@@ -256,6 +256,57 @@ test('an instance on an older version only releases its run, and the removal say
   expect(item?.runOf).toBeUndefined();
 }, 30_000);
 
+test('a released run never starts again as a run, nor goes with a later remove', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // What Tower asked Mac to start, to ask it again once Mac has let the run go.
+  let first: { url: string; headers: Headers; body: Record<string, unknown> } | undefined;
+
+  peers.set(MAC, async (request) => {
+    const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
+
+    if (!first && body && typeof body === 'object' && 'action' in body && body.action === 'start')
+      first = { url: request.url, headers: new Headers(request.headers), body: { ...body } };
+
+    return serve(request);
+  });
+
+  const lines = [{ title: 'Note from Mac', brief: 'Write a note.', chat: true, instance: 'Mac' }];
+  const tower = await openTower(home, lines);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+
+  await tower.chats.remove('PROJ-1');
+
+  if (!first) throw new Error('Tower never asked Mac to start the run.');
+
+  const ask = async (body: Record<string, unknown>): Promise<unknown> => {
+    const request = new Request(first?.url ?? '', {
+      method: 'POST',
+      headers: first?.headers,
+      body: JSON.stringify(body),
+    });
+
+    return (await serve(request)).json();
+  };
+
+  expect(await ask(first.body)).toMatchObject({
+    refused: expect.stringContaining('stands on its own here now'),
+  });
+  expect(await ask({ ...first.body, action: 'release', remove: true })).toMatchObject({
+    refused: expect.any(String),
+  });
+
+  const { item } = await itemOf(mac, key);
+
+  expect(item).toMatchObject({ summary: 'Note from Mac' });
+  expect(item?.runOf).toBeUndefined();
+}, 30_000);
+
 test('a part on another instance stops there', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);
