@@ -67,34 +67,83 @@ const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
   ];
 };
 
-// Where each row starts: a row with a split lane stage in it is taller by the lane's drop.
-const rowTops = (slots: readonly Slot[], columns: number) => {
-  const rows = Math.floor(Math.max(...slots.map((slot) => slot.column)) / columns) + 1;
+/**
+ * The room a forked rail adds before the lanes start and again before the stage they rejoin at, so
+ * the line down into the split lane and the one back up run straight through clear space. A tag
+ * reads as one even where it's wider than its stage: the widest, Waits for Start, reaches about
+ * 13px past a stage's box on either side, and this leaves twice that clear between two of them.
+ */
+export const LANE_GUTTER = 48;
+
+/** How wide a stage's circle is drawn, centred in its stage's width (stage-canvas.css). */
+const CIRCLE = 56;
+
+/**
+ * How far left of the circle it points at the line back from the split lane rises: the middle of
+ * the gutter before the stage the lanes rejoin at, clear of the tags on either side of it.
+ */
+export const REJOIN_RISE = (NODE_WIDTH - CIRCLE) / 2 + (SLOT - NODE_WIDTH + LANE_GUTTER) / 2;
+
+// The columns a gutter comes before: the lanes' first, and the stage they rejoin at, if any.
+const gutters = (stages: readonly StageDraft[]) => {
+  const fork = stageFork(stages);
+
+  if (!fork) return new Set<number>();
+
+  const { first, here, split, rejoin } = fork;
+
+  return new Set([
+    first + 1,
+    ...(rejoin === undefined ? [] : [first + 1 + Math.max(here.length, split.length)]),
+  ]);
+};
+
+// Where each column sits, left to right with a gutter before the lanes and after them, starting a
+// row whenever the next would pass `last`; the gutter isn't needed at a row's start.
+const columnPlaces = (count: number, before: ReadonlySet<number>, last: number) => {
+  const places: { row: number; x: number }[] = [];
+
+  for (let column = 0; column < count; column++) {
+    const previous = places[column - 1];
+    const x = previous ? previous.x + SLOT + (before.has(column) ? LANE_GUTTER : 0) : 0;
+
+    places.push(
+      previous && x > last ? { row: previous.row + 1, x: 0 } : { row: previous?.row ?? 0, x },
+    );
+  }
+
+  return places;
+};
+
+// Each stage's place on a forked rail: its column's, a row with a split lane stage in it taller
+// by the lane's drop.
+const forkPlaces = (stages: readonly StageDraft[], last: number) => {
+  const slots = forkSlots(stages);
+
+  const columns = columnPlaces(
+    Math.max(...slots.map((slot) => slot.column)) + 1,
+    gutters(stages),
+    last,
+  );
+
+  const rows = Math.max(...columns.map((column) => column.row)) + 1;
 
   const dropped = (row: number) =>
-    slots.some((slot) => slot.low && Math.floor(slot.column / columns) === row);
+    slots.some((slot) => slot.low && columns[slot.column]?.row === row);
 
-  return Array.from({ length: rows }, (_, row) =>
+  const tops = Array.from({ length: rows }, (_, row) =>
     Array.from({ length: row }, (_, above) => ROW + (dropped(above) ? LANE_DROP : 0)).reduce(
       (sum, height) => sum + height,
       0,
     ),
   );
-};
-
-// Each stage's place on a forked rail, wrapping by columns.
-const forkPlaces = (stages: readonly StageDraft[], columns: number) => {
-  const slots = forkSlots(stages);
-  const tops = rowTops(slots, columns);
 
   return new Map(
-    slots.map(({ id, column, low }) => [
-      id,
-      {
-        x: (column % columns) * SLOT,
-        y: (tops[Math.floor(column / columns)] ?? 0) + (low ? LANE_DROP : 0),
-      },
-    ]),
+    slots.map(({ id, column, low }) => {
+      const { row = 0, x = 0 } = columns[column] ?? {};
+
+      return [id, { x, y: (tops[row] ?? 0) + (low ? LANE_DROP : 0) }];
+    }),
   );
 };
 
@@ -121,10 +170,10 @@ const placed = (stages: readonly StageDraft[]) =>
 
 // A workflow with a split lane: the fork's own places, and a stage the owner placed keeps its
 // place, the rest stepping down a row rather than land on it.
-const placesWithFork = (stages: readonly StageDraft[], columns: number) => {
+const placesWithFork = (stages: readonly StageDraft[], last: number) => {
   const places = placed(stages);
 
-  for (const [id, slot] of forkPlaces(stages, columns)) {
+  for (const [id, slot] of forkPlaces(stages, last)) {
     if (places.has(id)) continue;
 
     places.set(id, clear(slot, places, stages.length));
@@ -145,7 +194,7 @@ export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
   const last = (columns - 1) * SLOT;
 
   // With a split lane, the rail forks after the first stage; see `forkPlaces`.
-  if (stageFork(stages)) return placesWithFork(stages, columns);
+  if (stageFork(stages)) return placesWithFork(stages, last);
 
   const places = placed(stages);
 

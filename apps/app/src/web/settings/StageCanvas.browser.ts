@@ -11,6 +11,7 @@ import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings, settingsScreenshot } from './settings-layout.fixture';
+import { LANE_GUTTER } from './stage-places';
 
 // The canvas needs a real page: layout, pointer drags, focus and wheel scrolling.
 
@@ -207,6 +208,57 @@ const crossings = (page: Page, id: string) =>
             point.x > box.left && point.x < box.right && point.y > box.top && point.y < box.bottom,
         ),
       ).length;
+    });
+
+// A line's upright runs on screen, and whether any of them passes through a stage's box or its
+// tags, which can be wider than the stage: a straight connector has one, a kinked one more.
+const uprights = (page: Page, id: string) =>
+  canvas(page)
+    .locator(`.react-flow__edge[data-id="${id}"] .react-flow__edge-path`)
+    .evaluate((path) => {
+      if (!(path instanceof SVGPathElement)) throw new Error('Not a path.');
+
+      const matrix = path.getScreenCTM();
+
+      if (!matrix) throw new Error('Not drawn.');
+
+      const length = path.getTotalLength();
+
+      const points = Array.from({ length: 401 }, (_, at) =>
+        path.getPointAtLength((length * at) / 400).matrixTransform(matrix),
+      );
+
+      // Runs of points going straight up or down, longer than a corner's curve.
+      const runs: { x: number; top: number; bottom: number }[] = [];
+      let start = 0;
+
+      for (let at = 1; at <= points.length; at++) {
+        const [from, to] = [points[start], points[at]];
+        const upright = from && to && Math.abs(to.x - from.x) < 0.5;
+
+        if (upright) continue;
+
+        const end = points[at - 1];
+
+        if (from && end && Math.abs(end.y - from.y) > 16)
+          runs.push({ x: from.x, top: Math.min(from.y, end.y), bottom: Math.max(from.y, end.y) });
+
+        start = at;
+      }
+
+      const boxes = [...document.querySelectorAll('.react-flow__node, .stage-node-tags')].map(
+        (box) => box.getBoundingClientRect(),
+      );
+
+      return {
+        count: runs.length,
+        through: runs.some((run) =>
+          boxes.some(
+            (box) =>
+              run.x > box.left && run.x < box.right && run.top < box.bottom && run.bottom > box.top,
+          ),
+        ),
+      };
     });
 
 // Whether any two stages' boxes, or a stage's and Add stage's, overlap on the canvas.
@@ -773,7 +825,8 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   page,
   openFixture,
 }) => {
-  const backend = await openStages(page, openFixture, { orchestrator: true });
+  // Wide enough for the whole rail on one row, gutters and all, as on the owner's window.
+  const backend = await openStages(page, openFixture, { width: 1600, orchestrator: true });
 
   await expect(canvas(page).locator('.stage-line-next')).toHaveCount(11);
 
@@ -813,12 +866,22 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   );
 
   const steps = top.slice(1).map((each, at) => Math.round(each.x - (top[at]?.x ?? 0)));
+  const gutter = 104 + LANE_GUTTER;
 
-  expect(new Set(steps)).toEqual(new Set([104]));
+  // One step between stages, with a gutter before the lanes and again before Validate.
+  expect(steps).toEqual([gutter, 104, 104, gutter, 104, 104, 104, 104]);
   expect(new Set(top.map((each) => Math.round(each.y)))).toEqual(new Set([Math.round(research.y)]));
   // The lane's line rises into Validate clear of every name, as does the line down into it.
   expect(await crossings(page, 'next:combine:validate')).toBe(0);
   expect(await crossings(page, 'next:research:split')).toBe(0);
+
+  // Down into the lane and back up are each one straight upright through clear space, and the top
+  // row's own lines either side of the lanes are flat.
+  for (const id of ['next:research:split', 'next:combine:validate'])
+    expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
+
+  for (const id of ['next:research:branch', 'next:implement:validate'])
+    expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 0, through: false });
 
   const [branchName, splitLabel] = await Promise.all([
     node(page, 'branch').locator('.stage-node-tags, .stage-node-name').last().boundingBox(),
@@ -926,7 +989,7 @@ for (const [lane, here, dropped] of [
       expect(at(id).x).toBeLessThan(at('validate').x);
     }
 
-    expect(Math.round(at('validate').x - ends)).toBe(104);
+    expect(Math.round(at('validate').x - ends)).toBe(104 + LANE_GUTTER);
     expect(Math.round(at('validate').y)).toBe(Math.round(at('research').y));
     expect(await overlapping(page)).toBe(false);
     await canvas(page).screenshot({
@@ -939,6 +1002,9 @@ for (const [lane, here, dropped] of [
       .evaluateAll((edges) => edges.map((edge) => edge.getAttribute('data-id') ?? ''));
 
     expect(lines).toContain(`next:${last}:validate`);
+
+    for (const id of ['next:research:split', `next:${last}:validate`])
+      expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
 
     for (const id of lines)
       expect({ id, crossings: await crossings(page, id) }).toEqual({ id, crossings: 0 });

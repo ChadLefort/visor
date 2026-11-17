@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 
 import { stageFork, stageSteps } from './stage-lanes';
-import { ADD_NODE } from './stage-places';
+import { ADD_NODE, REJOIN_RISE } from './stage-places';
 import {
   canPlaceAfter,
   placeAfter,
@@ -379,10 +379,6 @@ type Ends = { sourceX: number; sourceY: number; targetX: number; targetY: number
 
 // The gap a line leaves before the circle it leaves and the one it points at.
 const GAP = { start: 10, end: 7, head: 8 };
-
-// How far left of the circle it points at a line back from the split lane rises: between the
-// names under the stage before and the stage it rejoins at, so it crosses neither.
-const REJOIN_RISE = 24;
 
 // How far above the row it goes on to a line crosses back over, on a forked rail: below the split
 // lane's names and tags rather than through them.

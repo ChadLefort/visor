@@ -13,7 +13,7 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import { ADD_NODE, canvasHeight, LANE_DROP, stagePlaces } from './stage-places';
+import { ADD_NODE, canvasHeight, LANE_DROP, LANE_GUTTER, stagePlaces } from './stage-places';
 import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
 
 const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
@@ -257,20 +257,26 @@ it('forks the rail after the first stage, the split lane under the stages it sta
   const places = stagePlaces(forked(), 1440);
   const at = (id: string) => places.get(id);
 
-  // Both lanes start a step after Research; the top row keeps one step to Babysit, then Add stage.
-  expect(at('branch')).toEqual({ x: 104, y: 0 });
-  expect(at('split')).toEqual({ x: 104, y: LANE_DROP });
-  expect(at('combine')).toEqual({ x: 312, y: LANE_DROP });
-  expect(at('validate')).toEqual({ x: 416, y: 0 });
-  expect(at('babysit')).toEqual({ x: 728, y: 0 });
-  expect(at(ADD_NODE)).toEqual({ x: 832, y: 0 });
+  // Both lanes start a step and a gutter after Research, for the line down into the split lane.
+  // Inside the lanes and after them the stages keep one step, with a gutter again before Validate
+  // for the line back up, then Add stage.
+  const step = 104 + LANE_GUTTER;
+
+  expect(at('branch')).toEqual({ x: step, y: 0 });
+  expect(at('implement')).toEqual({ x: step + 208, y: 0 });
+  expect(at('split')).toEqual({ x: step, y: LANE_DROP });
+  expect(at('combine')).toEqual({ x: step + 208, y: LANE_DROP });
+  expect(at('validate')).toEqual({ x: 2 * step + 208, y: 0 });
+  expect(at('babysit')).toEqual({ x: 2 * step + 520, y: 0 });
+  expect(at(ADD_NODE)).toEqual({ x: 2 * step + 624, y: 0 });
   expect(canvasHeight(places)).toBe(310 + LANE_DROP);
 
-  // Narrower, it wraps by steps, and the row the lane is in is taller by its drop.
+  // Narrower, it wraps by steps, a row that starts needing no gutter, and a row the lane is in is
+  // taller by its drop.
   const narrow = stagePlaces(forked(), 480);
 
-  expect(narrow.get('combine')).toEqual({ x: 312, y: LANE_DROP });
-  expect(narrow.get('validate')).toEqual({ x: 0, y: 320 + LANE_DROP });
+  expect(narrow.get('combine')).toEqual({ x: 0, y: 320 + 2 * LANE_DROP });
+  expect(narrow.get('validate')).toEqual({ x: step, y: 320 + LANE_DROP });
 });
 
 // The fork with only the `here` stages named, so its lane is longer or shorter than they are.
@@ -287,15 +293,17 @@ it('keeps a longer split lane under the stages it stands in for, the rejoin wait
   const places = stagePlaces(forkedWith(['branch']), 1440);
   const at = (id: string) => places.get(id);
 
-  // The lane runs on a step past Branch, and Validate waits a step after the lane's last stage.
+  // The lane runs on a step past Branch, and Validate waits a step and the gutter after its end.
+  const step = 104 + LANE_GUTTER;
+
   expect([at('split'), at('run'), at('combine')]).toEqual([
-    { x: 104, y: LANE_DROP },
-    { x: 208, y: LANE_DROP },
-    { x: 312, y: LANE_DROP },
+    { x: step, y: LANE_DROP },
+    { x: step + 104, y: LANE_DROP },
+    { x: step + 208, y: LANE_DROP },
   ]);
-  expect(at('branch')).toEqual({ x: 104, y: 0 });
-  expect(at('validate')).toEqual({ x: 416, y: 0 });
-  expect(at(ADD_NODE)).toEqual({ x: 832, y: 0 });
+  expect(at('branch')).toEqual({ x: step, y: 0 });
+  expect(at('validate')).toEqual({ x: 2 * step + 208, y: 0 });
+  expect(at(ADD_NODE)).toEqual({ x: 2 * step + 624, y: 0 });
   expect(canvasHeight(places)).toBe(310 + LANE_DROP);
 });
 
@@ -303,10 +311,10 @@ it('hangs a shorter split lane under the first stages it stands in for, and rejo
   const stages = forked().filter((stage) => stage.id !== 'combine');
   const places = stagePlaces(stages, 1440);
 
-  expect(places.get('split')).toEqual({ x: 104, y: LANE_DROP });
-  expect(places.get('validate')).toEqual({ x: 416, y: 0 });
+  expect(places.get('split')).toEqual({ x: 104 + LANE_GUTTER, y: LANE_DROP });
+  expect(places.get('validate')).toEqual({ x: 208 + 2 * (104 + LANE_GUTTER), y: 0 });
 
-  // Its line back from the lane is the one that rises just before Validate.
+  // Its line back from the lane is the one that rises in the gutter before Validate.
   const lines = canvasEdges(stages, undefined, true).filter(
     (edge) => edge.data?.route === 'rejoin',
   );
