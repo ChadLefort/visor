@@ -8,6 +8,7 @@ import type { CalendarEvent } from '@visor/shared/calendar';
 import { createCalendarActions } from '@/server/calendar/actions';
 import { calendarDraft } from '@/server/calendar/calendar.fixture';
 import { createTodoActions } from '@/server/todos/actions';
+import { TodoListDoc } from '@/server/todos/documents';
 
 import { createLinkedRecords } from './linked-records';
 
@@ -40,6 +41,7 @@ const instance = async (url: string, ownerId: string) => {
 
   return {
     url,
+    root,
     moved,
     retired,
     todos: createTodoActions(options),
@@ -63,9 +65,16 @@ const instance = async (url: string, ownerId: string) => {
 
 type Instance = Awaited<ReturnType<typeof instance>>;
 
-// Everything one instance has, written to another, as a sync round does through the leader.
-const copy = async (from: Instance, to: Instance) => {
-  await to.records.todos.write(await from.records.todos.read(from.url), to.url);
+// Everything one instance has, written to another, as a sync round does through the leader, each
+// to-do changed by `change`.
+const copy = async (from: Instance, to: Instance, change = (value: object) => value) => {
+  const todos = (await from.records.todos.read(from.url)).map((record) =>
+    record.value && typeof record.value === 'object'
+      ? { ...record, value: change(record.value) }
+      : record,
+  );
+
+  await to.records.todos.write(todos, to.url);
   await to.records.events.write(await from.records.events.read(), to.url);
 };
 
@@ -130,12 +139,20 @@ test('a deleted to-do or event leaves a tombstone a stale copy can’t bring bac
 test('a to-do started as a workflow names the instance its Board task runs on elsewhere', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
-  const { todo: started } = await macbook.todos.startTodoWorkflow(made.id, { revision: 0 });
+  const task = 'task-12345678-1234-4234-8234-123456789abc';
+
+  await macbook.root.commit(async (tx) => {
+    const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
+
+    if (todo) todo.workflow = task;
+  }, context);
+
+  const [started] = await macbook.todos.listTodos();
 
   expect(started).not.toHaveProperty('workflowOn');
   await copy(macbook, imac);
   expect((await imac.todos.listTodos())[0]).toMatchObject({
-    workflow: started.workflow,
+    workflow: task,
     workflowOn: macbookUrl,
   });
 
@@ -145,6 +162,152 @@ test('a to-do started as a workflow names the instance its Board task runs on el
   expect(await imac.records.todos.read(imacUrl)).toEqual(
     await macbook.records.todos.read(macbookUrl),
   );
+});
+
+const startFields = {
+  ticket: 'PROJ-42',
+  project: '/work/visor',
+  start: { workflow: 'build', model: { provider: 'fixture', modelId: 'fixture' } },
+};
+
+test("a to-do's ticket, project and start sync, and one without them holds only what it always had", async () => {
+  const { macbook, imac } = await pair();
+  const plain = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
+
+  const linked = await macbook.todos.createTodo({
+    title: 'Fix the login',
+    notes: '',
+    ...startFields,
+  });
+
+  // A plain to-do's record holds only the fields it always had.
+  expect((await macbook.records.todos.read(macbookUrl)).find(({ id }) => id === plain.id)).toEqual({
+    id: plain.id,
+    at: Date.parse(plain.updatedAt),
+    value: {
+      id: plain.id,
+      title: 'Water the plants',
+      notes: '',
+      createdAt: plain.createdAt,
+      updatedAt: plain.updatedAt,
+    },
+  });
+
+  await copy(macbook, imac);
+  expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
+});
+
+test("what Start did and the owner's marker stay home, a copy claiming them plants nothing, and the copies agree", async () => {
+  const { macbook, imac } = await pair();
+
+  const made = await macbook.todos.createTodo(
+    { title: 'Fix the login', notes: '' },
+    undefined,
+    context,
+    true,
+  );
+
+  await macbook.root.commit(async (tx) => {
+    const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
+
+    if (todo) {
+      todo.started = [
+        { key: 'chat-12345678-1234-4234-8234-123456789abc', at: '2026-03-01T12:00:00.000Z' },
+      ];
+    }
+  }, context);
+
+  const [started] = await macbook.todos.listTodos();
+
+  // Nothing of it goes out with the record.
+  expect(JSON.stringify(await macbook.records.todos.read(macbookUrl))).not.toMatch(
+    /started|ownerWrote/,
+  );
+
+  await copy(macbook, imac, (value) => ({
+    ...value,
+    started: [{ key: 'chat-12345678-1234-4234-8234-123456789abd', at: '2026-03-01T12:00:00.000Z' }],
+    ownerWrote: true,
+  }));
+
+  for (const field of ['started', 'ownerWrote'])
+    expect((await imac.todos.listTodos())[0]).not.toHaveProperty(field);
+
+  await copy(imac, macbook);
+  expect((await macbook.todos.listTodos())[0]).toEqual(started);
+  expect(await imac.records.todos.read(imacUrl)).toEqual(
+    await macbook.records.todos.read(macbookUrl),
+  );
+});
+
+test("a copy whose words differ takes the owner's marker away; one that only respaces them keeps it", async () => {
+  const { macbook, imac } = await pair();
+
+  const made = await macbook.todos.createTodo(
+    { title: 'Fix the login', notes: 'Look at the session.' },
+    undefined,
+    context,
+    true,
+  );
+
+  await copy(macbook, imac);
+  imac.later();
+  await imac.todos.editTodo(made.id, {
+    title: 'Fix  the login',
+    notes: 'Look at the\nsession.',
+    revision: 0,
+  });
+  await copy(imac, macbook);
+  expect((await macbook.todos.listTodos())[0]).toMatchObject({ ownerWrote: true });
+
+  imac.later();
+  await imac.todos.editTodo(made.id, { title: 'Fix the login page', notes: '', revision: 1 });
+  await copy(imac, macbook);
+
+  const [after] = await macbook.todos.listTodos();
+
+  expect(after).toMatchObject({ title: 'Fix the login page' });
+  expect(after).not.toHaveProperty('ownerWrote');
+});
+
+// The deploy risk: a copy without the fields, edited later, is the newest edit and wins whole.
+test('an edit made later on a copy without the new fields drops them everywhere', async () => {
+  const { macbook, imac } = await pair();
+  const plain = { title: 'Fix the login', notes: '' };
+  const made = await macbook.todos.createTodo(plain);
+
+  await copy(macbook, imac);
+  macbook.later();
+  await macbook.todos.editTodo(made.id, { ...plain, ...startFields, revision: 0 });
+  // An older iMac refuses that version, so it edits the copy it has.
+  imac.later(120_000);
+  await imac.todos.editTodo(made.id, { ...plain, title: 'Fix the login page', revision: 0 });
+  await copy(imac, macbook);
+
+  const [after] = await macbook.todos.listTodos();
+
+  expect(after).toMatchObject({ title: 'Fix the login page' });
+  expect(after).not.toContainAnyKeys(['ticket', 'project', 'start']);
+});
+
+// What a build without these fields does: it refuses that one record and keeps the rest.
+test('a record with a field this build does not know is refused alone', async () => {
+  const { macbook, imac } = await pair();
+  const known = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
+  const unknown = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
+  const records = await macbook.records.todos.read(macbookUrl);
+
+  const refused = await imac.records.todos.write(
+    records.map((record) =>
+      record.id === unknown.id
+        ? { ...record, value: { ...unknown, revision: undefined, nextYear: true } }
+        : record,
+    ),
+    imacUrl,
+  );
+
+  expect(refused).toEqual([unknown.id]);
+  expect((await imac.todos.listTodos()).map(({ id }) => id)).toEqual([known.id]);
 });
 
 test('two instances completing the same repeating to-do make one next occurrence', async () => {

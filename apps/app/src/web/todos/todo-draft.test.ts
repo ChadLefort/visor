@@ -14,6 +14,9 @@ it('round trips to-do metadata without losing links or repeats', () => {
     repeat: { kind: 'weekly' as const, days: [2, 4], times: ['09:00'] },
     conversationKeys: ['PROJ-123'],
     urls: ['https://github.com/example/repo/pull/4'],
+    ticket: 'PROJ-7',
+    project: '/work/app',
+    start: { workflow: 'build', model: { provider: 'fixture', modelId: 'fixture' } },
   };
 
   const draft = todoDraft(original);
@@ -26,6 +29,9 @@ it('round trips to-do metadata without losing links or repeats', () => {
     repeat: original.repeat,
     conversationKeys: original.conversationKeys,
     urls: original.urls,
+    ticket: original.ticket,
+    project: original.project,
+    start: original.start,
   });
 });
 

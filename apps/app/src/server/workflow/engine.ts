@@ -122,6 +122,8 @@ type Admission = {
   planningSources?: StoredItem['planningSources'];
   /** A chat a ticket's agent started keeps the ticket's hard rules (see guard.ts). */
   guarded?: true;
+  /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
+  literal?: true;
   /** A sandboxed cron's chat, or one a sandboxed chat started: its tools work in the sandbox. */
   sandboxed?: true;
   /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
@@ -367,6 +369,7 @@ const admissionFields = ({
   images: _images,
   agent: _agent,
   sendNote: _sendNote,
+  literal: _literal,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -435,7 +438,7 @@ const createItem = async (
       updatedAt: now,
     };
 
-    if (isChat(input)) noteSentComments(item, input.description);
+    if (isChat(input) && !input.literal) noteSentComments(item, input.description);
 
     (await tx.doc(ItemDoc, conversation.id)).item = item;
     board.tickets[input.key] = conversation.id;

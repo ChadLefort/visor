@@ -1,24 +1,91 @@
-import { defineDoc } from '@earendil-works/pi-durable';
+import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
-  TodoEditSchema,
   type TodoInput,
   TodoInputSchema,
-  TodoMoveSchema,
-  TodoRevisionSchema,
   TodoSchema,
   todoSeries,
 } from '@visor/shared/todo-list';
+import {
+  TodoEditSchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+  TodoStartInputSchema,
+} from '@visor/shared/todo-requests';
+import { todoProgress } from '@visor/shared/todo-start';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { changedAt } from '@/server/planning/tombstones';
 
+import { conversationsIn } from './conversations';
+
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
+type TodoList = {
+  todos: Record<string, StoredTodo>;
+  order: string[];
+  /** The runs Start made here for to-dos since deleted, by id, while a copy may bring one back. */
+  gone?: Record<string, Pick<Todo, 'started'>>;
+};
+
+// As many deleted to-dos as keep what Start did for them before one whose runs have all finished
+// makes room. Each delete past it checks only the few oldest, so the work stays small; ones still
+// going move to the back, so the next delete checks others.
+const MAX_GONE = 200;
+const CHECKED = 5;
+
+// The oldest records' runs, read now, or undefined when they can't be read.
+const finishedAmong = async (
+  tx: Tx,
+  root: ConversationId,
+  oldest: readonly [string, Pick<Todo, 'started'>][],
+) => {
+  try {
+    const keys = oldest.flatMap(([, kept]) => (kept.started ?? []).map(({ key }) => key));
+    const rows = await conversationsIn(tx, root, keys);
+
+    return oldest.find(([, kept]) => todoProgress(kept, rows).state === 'not-started')?.[0];
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Keeps the runs Start made here for a to-do being deleted, so they still answer for it when a
+ * newer copy brings it back, and a press then doesn't start another beside one going. A record
+ * whose run may still be going is never dropped, and nothing here fails the delete.
+ */
+export const keepStarts = async (
+  tx: Tx,
+  root: ConversationId,
+  doc: TodoList,
+  { id, started }: StoredTodo,
+) => {
+  if (!started) return;
+
+  const gone = Object.entries({ ...doc.gone, [id]: { started } });
+
+  if (gone.length <= MAX_GONE) {
+    doc.gone = Object.fromEntries(gone);
+
+    return;
+  }
+
+  const oldest = gone.slice(0, Math.min(CHECKED, gone.length - 1));
+  const finished = await finishedAmong(tx, root, oldest);
+  const rest = gone.slice(oldest.length);
+
+  doc.gone = Object.fromEntries(
+    finished
+      ? gone.filter(([key]) => key !== finished)
+      : [...rest.slice(0, -1), ...oldest, ...rest.slice(-1)],
+  );
+};
+
 // `durable.todos` is taken by a conversation's own todo list.
-export const TodoListDoc = defineDoc<{ todos: Record<string, StoredTodo>; order: string[] }>({
+export const TodoListDoc = defineDoc<TodoList>({
   kind: 'durable.todo-list',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -57,17 +124,21 @@ export const todoLinks = (todos: StoredTodos) => {
 export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);
 
 const TODO_ERROR =
-  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs.';
+  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
 
-// Empty optional fields are the same as none sent, so an edit clears them.
+// Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
+// chosen is none, so a plain to-do stores and syncs the same as before.
 const normalized = (todo: TodoInput): TodoInput => ({
   title: todo.title,
-  notes: todo.notes,
+  notes: todo.notes.replace(/\r\n?/g, '\n'),
   ...(todo.dueAt === undefined ? {} : { dueAt: todo.dueAt }),
   ...(todo.timeZone === undefined ? {} : { timeZone: todo.timeZone }),
   ...(todo.repeat === undefined ? {} : { repeat: todo.repeat }),
   ...(todo.conversationKeys?.length ? { conversationKeys: todo.conversationKeys } : {}),
   ...(todo.urls?.length ? { urls: todo.urls } : {}),
+  ...(todo.ticket ? { ticket: todo.ticket } : {}),
+  ...(todo.project ? { project: todo.project } : {}),
+  ...(todo.start && Object.keys(todo.start).length ? { start: todo.start } : {}),
 });
 
 export const parseTodo = (input: unknown) =>
@@ -81,6 +152,14 @@ export const parseTodoEdit = (input: unknown) => {
 
 export const parseTodoRevision = (input: unknown) =>
   parseRequest(TodoRevisionSchema, input, 'Provide the current to-do revision.');
+
+// An older page sends only the revision, for a press that meant something else then.
+export const parseTodoStart = (input: unknown) =>
+  parseRequest(
+    TodoStartInputSchema,
+    input,
+    'This page is older than Visor. Reload Visor, then press Start again.',
+  );
 
 export const parseTodoMove = (input: unknown) =>
   parseRequest(TodoMoveSchema, input, 'Name the to-do to move before, or null for the end.');

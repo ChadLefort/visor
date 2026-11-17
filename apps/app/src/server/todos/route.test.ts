@@ -1,75 +1,11 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { Todo } from '@visor/shared/todo-list';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { occurrenceId } from '@/server/todos/completion';
+import { occurrenceId } from './completion';
+import { closeTodos, draft, fixture } from './todos.fixture';
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) await close();
-});
-
-const draft = { title: 'Water the plants', notes: 'The **big** fern first.' };
-
-const fixture = async () => {
-  const origin = loadConfig().origin;
-  const owner = await createAuthFixture(origin);
-  const config = loadConfig({});
-  const models = createFixtureModels();
-
-  const app = await openApplication({
-    config,
-    settings: createMemorySettings(config),
-    secrets: createMemorySecretRows(),
-    storage: new MemoryStorage(),
-    modelOptions: models.options,
-  });
-
-  const api = createApiHandler(app, config, owner.auth);
-
-  cleanups.push(async () => {
-    await api.close();
-    await app.close();
-    await owner.close();
-  });
-
-  const request = (path: string, cookie?: string, input?: unknown, from = config.origin) =>
-    api.fetch(
-      new Request(`${config.origin}${path}`, {
-        method: input === undefined ? 'GET' : 'POST',
-        headers: {
-          Host: new URL(config.origin).host,
-          Origin: from,
-          ...(cookie ? { Cookie: cookie } : {}),
-        },
-        ...(input === undefined ? {} : { body: JSON.stringify(input) }),
-      }),
-    );
-
-  const signedIn = await request('/api/auth/sign-in/username', undefined, owner.credentials);
-  const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
-
-  if (!cookie) throw new Error('Expected an owner session.');
-
-  const create = async (input: object = draft): Promise<Todo> => {
-    const response = await request('/api/todos', cookie, input);
-
-    expect(response.status).toBe(201);
-
-    return response.json();
-  };
-
-  return { app, models, request, cookie, create, owner: owner.owner };
-};
+afterEach(closeTodos);
 
 it('makes, lists and edits to-dos behind a session, a trusted origin and strict input', async () => {
   const { app, models, request, cookie, create } = await fixture();
@@ -117,6 +53,7 @@ it('makes, lists and edits to-dos behind a session, a trusted origin and strict 
   expect(edited.status).toBe(200);
   expect(await edited.json()).toEqual({
     ...draft,
+    ownerWrote: true,
     id: todo.id,
     revision: 1,
     createdAt: todo.createdAt,
@@ -291,47 +228,6 @@ it('reorders and deletes to-dos in the owner list', async () => {
     200,
   );
   expect(await titles()).toEqual(['Third', 'First']);
-});
-
-it('Start as workflow hands an open to-do to the Board once, without running it', async () => {
-  const { app, models, request, cookie, create } = await fixture();
-  const todo = await create();
-  const path = `/api/todos/${todo.id}/start`;
-
-  expect((await request(path, cookie, { revision: 1 })).status).toBe(409);
-
-  const started = await request(path, cookie, { revision: 0 });
-
-  expect(started.status).toBe(200);
-
-  const result: { todo: Todo; task: { id: string } } = await started.json();
-  const [task] = (await app.dashboard()).localTasks ?? [];
-
-  expect(task).toMatchObject({ title: todo.title, body: todo.notes, planning: 'backlog' });
-  expect(result.todo).toMatchObject({ workflow: task?.id, revision: 1 });
-  expect(result.task.id).toBe(task?.id ?? '');
-  expect((await request(path, cookie, { revision: 1 })).status).toBe(409);
-  expect((await app.dashboard()).localTasks).toHaveLength(1);
-  expect((await app.dashboard()).tickets).toEqual([]);
-  expect(models.faux.state.callCount).toBe(0);
-
-  const done = await create();
-
-  await request(`/api/todos/${done.id}/complete`, cookie, { revision: 0 });
-  expect((await request(`/api/todos/${done.id}/start`, cookie, { revision: 1 })).status).toBe(409);
-});
-
-it('two presses of Start as workflow at once make one Board card', async () => {
-  const { app, request, cookie, create } = await fixture();
-  const todo = await create();
-  const path = `/api/todos/${todo.id}/start`;
-
-  const statuses = await Promise.all(
-    [0, 1].map(async () => (await request(path, cookie, { revision: 0 })).status),
-  );
-
-  expect(statuses.toSorted()).toEqual([200, 409]);
-  expect((await app.dashboard()).localTasks).toHaveLength(1);
 });
 
 it('a run linked to a completed or deleted to-do skips with its reason', async () => {

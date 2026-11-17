@@ -1,12 +1,14 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
+import type { SettingsValues } from '@visor/shared/settings';
+import { type Todo, TodoInputSchema, type TodoProgress } from '@visor/shared/todo-list';
 import {
-  type Todo,
   TodoEditSchema,
-  TodoInputSchema,
   TodoMoveSchema,
   TodoRevisionSchema,
-} from '@visor/shared/todo-list';
+  TodoStartInputSchema,
+} from '@visor/shared/todo-requests';
+import { sameWords } from '@visor/shared/todo-start';
 import * as z from 'zod/mini';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';
@@ -26,6 +28,16 @@ export type TodosSeed = {
   unanswered?: boolean;
   /** The dashboard's read answers only once this settles, to see the page while it loads. */
   held?: Promise<void>;
+  /** Settings beside the fixture's own. */
+  settings?: Partial<SettingsValues>;
+  /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
+  work?: Record<string, TodoProgress>;
+  /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
+  progressHeld?: () => Promise<void> | undefined;
+  /** Start answers only once this settles, to press again while it's going. */
+  startHeld?: Promise<void>;
+  /** Start is refused with this reason. */
+  refuse?: string;
 };
 
 type Saved = { path: string; body: unknown };
@@ -33,7 +45,7 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held }: TodosSeed,
+  { instances = [], unanswered, held, settings }: TodosSeed,
 ) => {
   if (path === '/api/dashboard') {
     await held;
@@ -44,12 +56,14 @@ const read = async (
   if (path === '/api/settings')
     return Response.json({
       ...settingsFixture,
-      settings: { ...settingsFixture.settings, instances },
+      settings: { ...settingsFixture.settings, instances, ...settings },
     });
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
 
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
+
+  if (path === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
   if (path === '/api/models/available') return Response.json({ models: [] });
 
@@ -125,7 +139,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return Response.json(next);
   };
 
-  const change = (found: Todo, path: string, body: unknown) => {
+  const change = async (found: Todo, path: string, body: unknown) => {
     if (path.endsWith('/move')) {
       const { beforeId } = TodoMoveSchema.parse(body);
       const rest = todos.filter((item) => item.id !== found.id);
@@ -141,10 +155,20 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
 
-      return replace({ ...found, ...input, revision: revision + 1 });
+      // As the server does, text whose words change is the owner's from then on.
+      const ownerWrote = found.ownerWrote || !sameWords(found, input);
+
+      return replace({
+        ...found,
+        ...input,
+        revision: revision + 1,
+        ...(ownerWrote ? { ownerWrote: true as const } : {}),
+      });
     }
 
-    const { revision } = TodoRevisionSchema.parse(body);
+    const { revision } = (
+      path.endsWith('/start') ? TodoStartInputSchema : TodoRevisionSchema
+    ).parse(body);
 
     if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
 
@@ -165,12 +189,21 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     }
 
     if (path.endsWith('/start')) {
-      const task = { id: 'task-77777777-1234-4234-8234-123456789abc' };
-      const started = { ...found, revision: revision + 1, workflow: task.id };
+      await seed.startHeld;
+
+      if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
+
+      const key = 'chat-77777777-1234-4234-8234-123456789abc';
+
+      const started = {
+        ...found,
+        revision: revision + 1,
+        started: [{ key, at: '2099-07-14T10:00:00.000Z' }],
+      };
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, task });
+      return Response.json({ todo: started, key, progress: { state: 'in-progress', key } });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });
@@ -179,6 +212,16 @@ export const todosBackend = (seed: TodosSeed = {}) => {
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (path === '/api/todos/progress') {
+      await seed.progressHeld?.();
+
+      return Response.json({
+        items: Object.fromEntries(
+          todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
+        ),
+      });
+    }
 
     if (request.method !== 'POST') return query(url) ?? read(path, current, seed);
 
@@ -213,5 +256,10 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  return { handleRequest, requests, state, current };
+  /** Changes a to-do behind the page's back, as an agent, sync or another tab would. */
+  const changeBehind = (next: Todo) => {
+    todos = todos.map((item) => (item.id === next.id ? next : item));
+  };
+
+  return { handleRequest, requests, state, current, changeBehind };
 };

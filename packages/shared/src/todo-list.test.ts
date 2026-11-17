@@ -13,6 +13,8 @@ const todo: Todo = {
 
 const input = { title: todo.title, notes: todo.notes };
 
+const AT = '2099-01-01T00:00:00Z';
+
 it('accepts optional dates, repeats and bounded links', () => {
   expect(TodoInputSchema.parse(input)).toEqual(input);
   expect(
@@ -56,6 +58,13 @@ it.each([
   { urls: [`https://example.test/${'a'.repeat(2048)}`] },
   { completedAt: '2099-01-01T00:00:00Z' },
   { workflow: 'task-12345678-1234-4234-8234-123456789abc' },
+  { ticket: 'proj-1' },
+  { project: 'relative/path' },
+  { start: { chat: false } },
+  { start: { model: { provider: 'fixture' } } },
+  { start: { instance: 'https://other.example' } },
+  { started: [{ key: 'chat-1', at: AT }] },
+  { ownerWrote: true },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
 });

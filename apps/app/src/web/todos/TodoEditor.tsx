@@ -5,7 +5,9 @@ import { type FC, useState } from 'react';
 import { DeleteTodo } from './DeleteTodo';
 import { TodoAgent } from './TodoAgent';
 import { CompletionStatus, TodoCompletion } from './TodoCompletion';
-import { TodoLinks, TodoNotes, TodoProperties, TodoTitle } from './TodoEditorFields';
+import { TodoNotes, TodoProperties, TodoTitle } from './TodoEditorFields';
+import { TodoLinks } from './TodoLinks';
+import { TodoStartBar } from './TodoStartBar';
 import { useTodoForm } from './useTodoForm';
 import './assets/todos.css';
 
@@ -47,9 +49,17 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
       onClose={onClose}
     >
       <TodoProperties draft={draft} />
-      <TodoNotes draft={draft} />
       <TodoLinks draft={draft} todo={todo} onOpen={onSelect && open} />
-      {todo && <TodoAgent todo={todo} onStarted={draft.follow} />}
+      <TodoNotes draft={draft} isNew={!todo} />
+      {todo && !todo.completedAt && (
+        <TodoStartBar
+          draft={draft}
+          todo={todo}
+          onStarted={onClose}
+          onSelect={(key) => onSelect?.(key)}
+        />
+      )}
+      {todo && <TodoAgent todo={todo} />}
     </FormModal>
   );
 };

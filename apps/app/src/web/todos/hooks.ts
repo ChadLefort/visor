@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { withChat } from '@visor/shared/links';
-import type { Todo, TodoEdit, TodoInput, TodoMove, TodoRevision } from '@visor/shared/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todo-list';
+import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todo-requests';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
@@ -13,6 +14,7 @@ import { writeAction } from '@/web/data/write-action';
 import { invalidatePlanning } from '@/web/planning/queries';
 
 import { cachedTodo, placeTodo } from './data';
+import { placeProgress, refreshTodoProgress, startsUnstarted } from './progress-cache';
 import { reorder } from './reorder';
 
 type TodoCommand =
@@ -38,29 +40,39 @@ const runCommand = (id: string, command: TodoCommand): Promise<Todo> => {
   }
 };
 
-/** Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. */
-export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> =>
-  call(
+/**
+ * Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. What
+ * the server keeps for itself stays out, so every field the owner sets goes back as it was.
+ */
+export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> => {
+  const {
+    id,
+    completedAt: _completedAt,
+    workflow: _workflow,
+    workflowOn: _workflowOn,
+    series: _series,
+    started: _started,
+    ownerWrote: _ownerWrote,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...fields
+  } = todo;
+
+  return call(
     todos[':id'].edit.$post({
-      param: { id: todo.id },
-      json: {
-        title: todo.title,
-        notes: todo.notes,
-        dueAt: todo.dueAt,
-        timeZone: todo.timeZone,
-        repeat: todo.repeat,
-        urls: todo.urls,
-        conversationKeys: withChat(todo.conversationKeys, key, set),
-        revision: todo.revision,
-      },
+      param: { id },
+      json: { ...fields, conversationKeys: withChat(todo.conversationKeys, key, set) },
     }),
   );
+};
 
 const useSettled = () => {
   const client = useQueryClient();
 
+  // A to-do's links say where its work is, so every change reads that again too.
   return () => {
     void refreshDashboard(client, { streamed: true });
+    void refreshTodoProgress(client);
 
     return invalidatePlanning(client);
   };
@@ -81,6 +93,8 @@ export const useTodoActions = (id = 'new') => {
           : cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), todo.id);
 
       placeTodo(client, { id: todo.id, todo, before });
+
+      if (command.action === 'create') startsUnstarted(client, todo);
     },
     onSettled: settled,
   });
@@ -112,7 +126,10 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   };
 };
 
-/** "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. */
+/**
+ * Starts a to-do from the revision shown: its ticket, project or chat at once. Where its work stands
+ * shows as the answer says, then is read again with the list.
+ */
 export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
   const settled = useSettled();
@@ -121,16 +138,17 @@ export const useStartTodoWorkflow = (id: string) => {
     mutationKey: todoWriteKey(id),
     retry: false,
     mutationFn: (input: TodoRevision) =>
-      call(todos[':id'].start.$post({ param: { id }, json: input })),
-    onSuccess: ({ todo }) => {
+      call(todos[':id'].start.$post({ param: { id }, json: { ...input, action: 'run' } })),
+    onSuccess: ({ todo, progress }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });
+      placeProgress(client, todo.id, progress);
     },
-    // No Try again: starting is work, and Start as workflow is still in the menu.
-    onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
+    // No Try again: starting is work, and the press is still there.
+    onError: (error) => toast.error("Couldn't start the to-do", { error }),
     onSettled: settled,
   });
 
-  return { ...mutation, submit: writeAction(mutation.mutateAsync) };
+  return mutation;
 };
 
 /** Moves a to-do in the owner's order, showing the new order straight away. */

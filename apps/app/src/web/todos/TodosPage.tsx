@@ -1,13 +1,15 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { Todo } from '@visor/shared/todo-list';
+import { type Todo } from '@visor/shared/todo-list';
+import { todoConversationKeys } from '@visor/shared/todo-start';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, useState } from 'react';
+import { type FC, lazy, Suspense, useState } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
+import { typedTicketKey } from '@/web/link-picker/typed-ticket';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { SectionToggle } from '@/web/shared/SectionToggle';
 
@@ -16,12 +18,18 @@ import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { dayLabel } from './todo-dates';
 import { groupTodos } from './todo-groups';
+import { useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
-import { TodoEditor } from './TodoEditor';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
 import { rememberOutline } from './todos-outline';
 import { TodosSkeleton } from './TodosSkeleton';
 import './assets/todos.css';
+
+// The details load when a to-do first opens, with its editor, links and Start choices, as the
+// calendar loads them.
+const TodoEditor = lazy(() =>
+  import('./TodoEditor').then((module) => ({ default: module.TodoEditor })),
+);
 
 // The completed ones the dashboard carries, from the last week, and older ones read a page at a
 // time while the section is open, each once, the latest completed first.
@@ -72,8 +80,13 @@ const useTodosPage = () => {
   // Linked chats the dashboard doesn't list, as archived ones, are read by their keys.
   const conversations = useConversationsWith(
     dashboard,
-    [...todos, ...completed.todos].flatMap((todo) => todo.conversationKeys ?? []),
+    [...todos, ...completed.todos].flatMap((todo) => [
+      ...(todo.conversationKeys ?? []),
+      ...todoConversationKeys(todo),
+    ]),
   ).filter((item, index, all) => all.findIndex((other) => other.key === item.key) === index);
+
+  const states = useTodoStates([...todos, ...completed.todos]);
 
   const show = (todo?: string) => {
     void navigate({ search: (previous) => ({ ...previous, todo }) });
@@ -82,6 +95,7 @@ const useTodosPage = () => {
   const rows: TodoRowsContext = {
     order: todos.map((todo) => todo.id),
     conversations,
+    states,
     crons: dashboard?.crons ?? [],
     moving: moves.pending,
     onMove: moves.move,
@@ -165,13 +179,14 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows } }) => {
 
 export const TodosPage: FC = () => {
   const page = useTodosPage();
+  const ticketProjects = useTicketProjects();
 
   return (
     <section className="todos-page" aria-label="To-dos">
       <header className="todos-heading">
         {/* The top bar already says To-dos, so the heading is only for screen readers. */}
         <h1 className="sr-only">To-dos</h1>
-        <QuickCapture />
+        <QuickCapture ticketIn={(title) => typedTicketKey(title, ticketProjects)} />
       </header>
       {page.loaded ? (
         <div className="todos-list" ref={rememberOutline} {...{ [VIM.pane]: 'todos' }}>
@@ -189,12 +204,14 @@ export const TodosPage: FC = () => {
         <TodosSkeleton />
       )}
       {page.editing && (
-        <TodoEditor
-          key={page.editing.id}
-          todo={page.editing}
-          onClose={() => page.show(undefined)}
-          onSelect={page.selectConversation}
-        />
+        <Suspense fallback={null}>
+          <TodoEditor
+            key={page.editing.id}
+            todo={page.editing}
+            onClose={() => page.show(undefined)}
+            onSelect={page.selectConversation}
+          />
+        </Suspense>
       )}
     </section>
   );
