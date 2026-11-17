@@ -5,15 +5,27 @@ import { hasAnswered, type Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
-import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  Clock,
+  Columns3,
+  FolderGit2,
+  Link2,
+  Repeat2,
+  Ticket as TicketIcon,
+} from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { nextLabel } from '@/web/crons/next-run';
+import { useDashboardPart } from '@/web/data/dashboard';
 
 import { useTodoActions } from './hooks';
 import { useRemoteBoard } from './remote-board';
 import { RemoteBoardChip } from './RemoteBoard';
 import { dueLabel, repeatLabel } from './todo-dates';
+import { projectName } from './todo-start';
+import type { TodoState } from './todo-state';
 
 const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
@@ -60,6 +72,7 @@ const CheckOff: FC<{ todo: Todo }> = ({ todo }) => {
 
 type TodoRowChipsProps = {
   todo: Todo;
+  state?: TodoState;
   conversations: Ticket[];
   crons: Cron[];
   onSelect: (key: string) => void;
@@ -90,9 +103,52 @@ const ChatChip: FC<ChatChipProps> = ({ conversation, onSelect }) => (
   </Button>
 );
 
-export const TodoRowChips: FC<TodoRowChipsProps> = ({ todo, conversations, crons, onSelect }) => {
+/** What Start runs from: the ticket, opening it, and the project. */
+const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
+  const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
+
+  return (
+    <>
+      {todo.ticket && (
+        <Link to="/jira/$key" params={{ key: todo.ticket }} className="todo-chip todo-ticket">
+          <TicketIcon size={14} aria-hidden="true" />
+          <span>{todo.ticket}</span>
+        </Link>
+      )}
+      {todo.project && (
+        <TodoChip icon={<FolderGit2 size={14} aria-hidden="true" />}>
+          {projectName(todo.project, projects)}
+        </TodoChip>
+      )}
+    </>
+  );
+};
+
+/** A Board task Start as workflow made before Start ran it, on the Board here or elsewhere. */
+const BoardChip: FC<{ todo: Todo }> = ({ todo }) => {
+  const board = useRemoteBoard(todo);
+
+  return board ? (
+    <RemoteBoardChip board={board} />
+  ) : (
+    <Link to="/board" className="todo-chip">
+      <Columns3 size={14} aria-hidden="true" />
+      <span>On the Board</span>
+    </Link>
+  );
+};
+
+export const TodoRowChips: FC<TodoRowChipsProps> = ({
+  todo,
+  state,
+  conversations,
+  crons,
+  onSelect,
+}) => {
   const repeat = repeatLabel(todo.repeat);
-  const keys = new Set(todo.conversationKeys);
+  const working = state?.progress?.state === 'not-started' ? undefined : state?.progress?.key;
+  // The conversation Start made shows as its progress beside the row, not twice.
+  const keys = new Set(todo.conversationKeys?.filter((key) => key !== working));
   const linked = conversations.filter((item) => keys.has(item.key));
   const series = todoSeries(todo);
 
@@ -102,13 +158,13 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({ todo, conversations, crons
       ? []
       : crons.filter((cron) => cron.nextRunAt && cron.context?.todoIds?.includes(series));
 
-  const finished = !todo.completedAt && linked.length > 0;
+  const finished = !todo.completedAt && !working && linked.length > 0;
   const links = todo.urls?.length ?? 0;
-  const board = useRemoteBoard(todo);
 
   return (
     <div className="todo-chips">
       <DueChip todo={todo} />
+      <StartLinks todo={todo} />
       {repeat && <TodoChip icon={<Repeat2 size={14} aria-hidden="true" />}>{repeat}</TodoChip>}
       {linked.map((conversation) => (
         <ChatChip key={conversation.key} conversation={conversation} onSelect={onSelect} />
@@ -123,13 +179,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({ todo, conversations, crons
           {links} {links === 1 ? 'link' : 'links'}
         </TodoChip>
       )}
-      {board && <RemoteBoardChip board={board} />}
-      {todo.workflow && !board && (
-        <Link to="/board" className="todo-chip">
-          <Columns3 size={14} aria-hidden="true" />
-          <span>On the Board</span>
-        </Link>
-      )}
+      {todo.workflow && !todo.started && <BoardChip todo={todo} />}
       {finished && linked.every(hasAnswered) && <CheckOff todo={todo} />}
     </div>
   );

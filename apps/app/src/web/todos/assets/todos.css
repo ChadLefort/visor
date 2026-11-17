@@ -137,7 +137,7 @@
 .todo-row {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: start;
   gap: var(--space-1) var(--space-2);
   padding: var(--space-1) var(--space-2);
@@ -235,6 +235,8 @@
   outline-offset: var(--focus-ring-offset);
 }
 .todo-drag {
+  grid-row: 1;
+  grid-column: 4;
   display: grid;
   place-items: center;
   width: 32px;
@@ -268,7 +270,83 @@
     opacity: 0.6;
   }
 }
+/* A row's Start, or where its work stands, at its end; under its title on a phone. */
+.todo-row-start {
+  grid-row: 1;
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  max-width: 40ch;
+  padding-top: var(--space-1);
+}
+.todo-row-start:empty {
+  display: none;
+}
+.todo-start {
+  white-space: nowrap;
+}
+.todo-start-reason,
+.todo-start-literal,
+.todo-capture-ticket {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.todo-capture-ticket {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+.todo-ticket > span,
+.todo-capture-ticket {
+  font-family: var(--mono);
+}
+.todo-start-literal {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline dotted;
+  cursor: help;
+}
+.todo-start-literal[data-focus-visible],
+.todo-start-literal:focus-visible {
+  outline: var(--focus-ring);
+}
+.todo-start-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.todo-start-choices,
+.todo-start-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.todo-start-go {
+  justify-content: flex-end;
+  margin-left: auto;
+}
 @media (max-width: 760px) {
+  .todo-row-main {
+    grid-column: 2 / 4;
+  }
+  .todo-row-start {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    max-width: none;
+    padding: 0 0 var(--space-2);
+  }
   .todos-page {
     gap: var(--space-5);
     padding: var(--space-4);

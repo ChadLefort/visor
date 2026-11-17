@@ -13,13 +13,17 @@ import {
 
 import { dueLabel } from './todo-dates';
 import { moveTarget } from './todo-groups';
+import type { TodoState } from './todo-state';
 import { TodoCompletion } from './TodoCompletion';
 import { TodoRowChips } from './TodoRowChips';
+import { RowStart } from './TodoStart';
 
 export type TodoRowsContext = {
   /** Every to-do in the owner's order, which a move places this group's rows within. */
   order: string[];
   conversations: Ticket[];
+  /** Each to-do's state, read once for the page. */
+  states: ReadonlyMap<string, TodoState>;
   crons: Cron[];
   moving: boolean;
   onMove: (id: string, beforeId: string | null) => void;
@@ -66,7 +70,13 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
       dragAndDropHooks={dragAndDropHooks}
       onAction={(key) => context.onOpen(String(key))}
       // A chat or cron can change while its to-do doesn't, and the list would keep the old row.
-      dependencies={[context.conversations, context.crons, context.onSelect, sortable]}
+      dependencies={[
+        context.conversations,
+        context.states,
+        context.crons,
+        context.onSelect,
+        sortable,
+      ]}
     >
       {(todo) => (
         <GridListItem
@@ -82,7 +92,16 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
             <TodoRowChips
               todo={todo}
               conversations={context.conversations}
+              state={context.states.get(todo.id)}
               crons={context.crons}
+              onSelect={context.onSelect}
+            />
+          </div>
+          <div className="todo-row-start">
+            <RowStart
+              todo={todo}
+              state={context.states.get(todo.id)}
+              conversations={context.conversations}
               onSelect={context.onSelect}
             />
           </div>
