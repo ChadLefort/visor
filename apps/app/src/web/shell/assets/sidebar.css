@@ -63,6 +63,25 @@
   color: var(--muted);
   cursor: pointer;
 }
+/* A count in the button's corner, as a filter's is, so the icon keeps its place. The button's label
+   says it to a screen reader. */
+.sidebar .workspace-nav[data-count] {
+  position: relative;
+}
+.workspace-nav[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 var(--text-xs) / 16px var(--mono);
+  text-align: center;
+}
 .workspace-nav[data-hovered],
 .sidebar-settings:hover {
   background: var(--surface-hover);
