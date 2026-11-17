@@ -2,10 +2,10 @@ import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
-import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useJiraSet } from './jira-set';
+import { Segmented } from './Segmented';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { SettingSwitch } from './SettingSwitch';
 
@@ -194,30 +194,17 @@ const ChatCleanupFields: FC<SettingsGroupProps> = (group) => (
 );
 
 export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
-  <RadioGroup
-    className="field"
+  <Segmented
+    label="Default mode for new tasks"
     name="workflowDefaultMode"
-    data-setting-id="workflowDefaultMode"
+    setting="workflowDefaultMode"
+    options={[
+      { id: 'manual', label: 'Manual' },
+      { id: 'auto', label: 'Auto' },
+    ]}
     value={value.workflowDefaultMode}
-    orientation="horizontal"
-    isDisabled={disabled}
-    onChange={(workflowDefaultMode) => {
-      if (workflowDefaultMode === 'manual' || workflowDefaultMode === 'auto')
-        onChange({ workflowDefaultMode });
-    }}
-    data-setting-field
-  >
-    <Label>Default mode for new tasks</Label>
-    <div className="segmented">
-      <Radio className="segment" value="manual">
-        Manual
-      </Radio>
-      <Radio className="segment" value="auto">
-        Auto
-      </Radio>
-    </div>
-    <Text slot="description">
-      Manual pauses after each stage. Auto keeps going until Visor needs you.
-    </Text>
-  </RadioGroup>
+    onChange={(workflowDefaultMode) => onChange({ workflowDefaultMode })}
+    disabled={disabled}
+    description="Manual pauses after each stage. Auto keeps going until Visor needs you."
+  />
 );

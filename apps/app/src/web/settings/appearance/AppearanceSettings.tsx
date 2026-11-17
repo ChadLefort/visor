@@ -13,7 +13,7 @@ import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useEffect, useEffectEvent, useState } from 'react';
-import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
+import { Radio, RadioGroup, Switch } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { preferences } from '@/web/preferences/store';
@@ -27,6 +27,7 @@ import {
 } from '@/web/themes/apply';
 
 import { usePageHold } from '../draft-context';
+import { Segmented } from '../Segmented';
 import { SettingSwitch } from '../SettingSwitch';
 import { ThemeEditor } from './ThemeEditor';
 
@@ -136,34 +137,23 @@ const CardSize: FC = () => {
 
   return (
     <>
-      <RadioGroup
-        className="field"
+      <Segmented
+        label="Sidebar"
+        setting="appearance.sidebar"
+        options={[
+          { id: 'comfortable', label: 'Comfortable' },
+          { id: 'compact', label: 'Compact' },
+        ]}
         value={appearance?.sidebarDensity ?? 'compact'}
-        data-setting-id="appearance.sidebar"
-        isDisabled={!appearance || save.isPending}
-        orientation="horizontal"
-        onChange={(size) =>
+        onChange={(sidebarDensity) =>
           mutateWithRetry(
             save.mutate,
-            (saved: Appearance): Appearance => ({
-              ...saved,
-              sidebarDensity: size === 'compact' ? 'compact' : 'comfortable',
-            }),
+            (saved: Appearance): Appearance => ({ ...saved, sidebarDensity }),
             "Couldn't change the sidebar size",
           )
         }
-        data-setting-field
-      >
-        <Label>Sidebar</Label>
-        <div className="segmented">
-          <Radio className="segment" value="comfortable">
-            Comfortable
-          </Radio>
-          <Radio className="segment" value="compact">
-            Compact
-          </Radio>
-        </div>
-      </RadioGroup>
+        disabled={!appearance || save.isPending}
+      />
     </>
   );
 };

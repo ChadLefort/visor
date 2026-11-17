@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
+import { Segmented } from '../Segmented';
 import { IconPicker } from './IconPicker';
 import {
   CARD_LABELS,
@@ -40,7 +41,6 @@ import {
 import { MoveToPage, TabPages } from './PageControls';
 import { LookSlider, NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
-import { Segmented } from './Segmented';
 
 import '../assets/checkbox.css';
 

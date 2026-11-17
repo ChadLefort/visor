@@ -24,10 +24,10 @@ import {
   useFilter,
 } from 'react-aria-components';
 
+import { Segmented } from '../Segmented';
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
 import { CARD_DRAG, NIGHT_SCREEN } from './layout-editor';
-import { Segmented } from './Segmented';
 
 const LIBRARY: { kind: FrameCardKind; label: string; hint: string }[] = [
   { kind: 'needs', label: 'Needs you', hint: "What's waiting on you" },

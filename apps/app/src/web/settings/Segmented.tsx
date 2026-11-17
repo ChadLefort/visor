@@ -1,4 +1,5 @@
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import type { ReactNode } from 'react';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 type Option<T extends string> = { id: T; label: string };
 
@@ -9,6 +10,10 @@ type SegmentedProps<T extends string> = {
   value: T | undefined;
   onChange: (value: T) => void;
   disabled: boolean;
+  /** The id Settings search opens it by, and the field's name. */
+  setting?: string;
+  name?: string;
+  description?: ReactNode;
   /** In a row beside other controls, named for screen readers only. */
   inline?: boolean;
 };
@@ -20,11 +25,16 @@ export const Segmented = <T extends string>({
   value,
   onChange,
   disabled,
+  setting,
+  name,
+  description,
   inline = false,
 }: SegmentedProps<T>) => (
   <RadioGroup
     className={inline ? 'frame-segmented-inline' : 'field'}
     aria-label={inline ? label : undefined}
+    name={name}
+    data-setting-id={setting}
     orientation="horizontal"
     value={value ?? null}
     onChange={(chosen) => {
@@ -43,5 +53,6 @@ export const Segmented = <T extends string>({
         </Radio>
       ))}
     </div>
+    {description && <Text slot="description">{description}</Text>}
   </RadioGroup>
 );
