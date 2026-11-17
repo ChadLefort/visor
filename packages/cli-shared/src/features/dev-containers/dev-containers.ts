@@ -5,6 +5,7 @@ import type { ManagedResult } from '@visor/shared/managed-protocol';
 import { workspaceHost } from '@visor/shared/managed-workspace';
 
 import type { ManagedClient } from '../../managed/client';
+import { DEVCONTAINER_CONFIGS } from '../../managed/containers/devcontainer';
 import { exists } from '../../managed/files';
 import { describeWorkspace } from '../../managed/workspaces/services';
 import type { Worktree } from '../../types/common';
@@ -45,9 +46,11 @@ export const listDevWorktrees = async (
     }),
   );
 
-export const hasDevcontainerConfig = async (path: string) =>
-  (await exists(join(path, '.devcontainer/devcontainer.json'))) ||
-  exists(join(path, '.devcontainer.json'));
+export const hasDevcontainerConfig = async (path: string) => {
+  for (const config of DEVCONTAINER_CONFIGS) if (await exists(join(path, config))) return true;
+
+  return false;
+};
 
 export type Started = { status: ManagedResult<'status'>; notes: string[] };
 

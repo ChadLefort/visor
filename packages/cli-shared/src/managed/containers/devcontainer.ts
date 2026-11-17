@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { writeJsonFile } from '../../utils/json-file';
 import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
+import { ASTRO_DEV_ENV } from '../generic-provider';
 import { containerPackageCommands, planServices } from '../plan';
 import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from '../provider';
 import {
@@ -47,6 +48,15 @@ const stateSchema = z.object({
   port: z.number().optional(),
 });
 
+/** Where a repository keeps its own dev container config, in the order the CLI looks. */
+export const DEVCONTAINER_CONFIGS = ['.devcontainer/devcontainer.json', '.devcontainer.json'];
+
+// Marks the containers visor's dev container runs start, beside the workspace label.
+const DEVCONTAINER_LABEL = 'pi.devcontainer=true';
+
+// The port the generic stack's dev server listens on inside its container.
+const APP_PORT = 3000;
+
 const argumentsFor = (workspace: string, files: Files, config: string) => [
   '--workspace-folder',
   workspace,
@@ -55,7 +65,7 @@ const argumentsFor = (workspace: string, files: Files, config: string) => [
   '--id-label',
   `${WORKSPACE_LABEL}=${files.workspace}`,
   '--id-label',
-  'pi.devcontainer=true',
+  DEVCONTAINER_LABEL,
   ...(config === files.config ? [] : ['--override-config', files.config]),
   '--mount-workspace-git-root',
   'false',
@@ -68,7 +78,7 @@ const workspaceContainers = async (files: Files, run: ContainerRun) => {
     '--filter',
     `label=${WORKSPACE_LABEL}=${files.workspace}`,
     '--filter',
-    'label=pi.devcontainer=true',
+    `label=${DEVCONTAINER_LABEL}`,
   ]);
 
   return result.stdout.trim().split('\n').filter(Boolean);
@@ -196,14 +206,14 @@ const writeGenericCompose = async (
               'cache:/root/.cache',
               'bun:/root/.bun',
             ],
-            ports: ['127.0.0.1::3000'],
+            ports: [`127.0.0.1::${APP_PORT}`],
           },
         },
         volumes: { node_modules: {}, npm_cache: {}, cache: {}, bun: {} },
       },
       provider,
       routing,
-      Object.fromEntries(services.map((service) => [service, 3000])),
+      Object.fromEntries(services.map((service) => [service, APP_PORT])),
     ),
   );
 
@@ -251,7 +261,7 @@ const initializeConfig = async (
       `${workspace} has host node_modules from a host-mode run. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );
 
-  for (const candidate of ['.devcontainer/devcontainer.json', '.devcontainer.json']) {
+  for (const candidate of DEVCONTAINER_CONFIGS) {
     if (await exists(join(workspace, candidate))) {
       state.config = join(workspace, candidate);
       break;
@@ -423,7 +433,7 @@ const discoverPublishedPort = async (
       Number(match[3]) <= MAX_PORT,
   );
 
-  const port = ports.find((match) => match[1] === '3000') ?? ports[0];
+  const port = ports.find((match) => match[1] === String(APP_PORT)) ?? ports[0];
 
   if (!port)
     throw new ManagedError(
@@ -457,8 +467,7 @@ const launchDevServer = async (
       'env',
       `PORT=${state.port}`,
       'HOST=0.0.0.0',
-      'ASTRO_TELEMETRY_DISABLED=1',
-      'ASTRO_DEV_BACKGROUND=1',
+      ...Object.entries(ASTRO_DEV_ENV).map(([name, value]) => `${name}=${value}`),
       ...commands.dev,
       '--host',
       '0.0.0.0',
