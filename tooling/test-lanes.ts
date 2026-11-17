@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import * as z from 'zod';
 
-import { createGraph, namedBeside } from './import-graph';
+import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
 import { BASE, changedFiles, ROOT } from './repo';
 
 /**
@@ -116,15 +115,13 @@ export const testLanes = (
 ];
 
 /**
- * Files every test depends on without importing them: the installed dependencies, the configs Bun
- * and TypeScript read, this script, and what the preload loads before each file. `--changed`
- * follows imports alone, so a change to one of these runs everything.
+ * Files every test depends on without importing them: those of every affected run, this script,
+ * and what the preload loads before each file. `--changed` follows imports alone, so a change to
+ * one of these runs everything.
  */
 const RUNS_EVERYTHING = [
-  /^bun\.lock$/,
-  /(^|\/)bunfig\.toml$/,
-  /(^|\/)tsconfig[^/]*\.json$/,
-  /^tooling\/(test-lanes|import-graph|repo)\.ts$/,
+  ...UNIMPORTED,
+  /^tooling\/test-lanes\.ts$/,
   /^apps\/app\/src\/test-setup\.ts$/,
   /^packages\/testing\/src\/isolation(-preload)?\.ts$/,
 ];
@@ -170,17 +167,10 @@ export const startedTests = (
   naming: readonly string[],
   changed: readonly string[],
 ): string[] => {
-  const { reaches } = createGraph(root);
-  const absolute = new Set(changed.map((file) => join(root, file)));
-  const packages = changed.some((file) => file.startsWith('packages/'));
+  const { reaches, builds } = changeReach(root, changed);
+  const whole = WHOLE_APPS.flatMap(({ test, app }) => (builds(app) ? [test] : []));
 
-  const whole = WHOLE_APPS.flatMap(({ test, app }) =>
-    packages || changed.some((file) => app.test(file)) ? [test] : [],
-  );
-
-  return [
-    ...new Set([...whole, ...naming.filter((test) => reaches(join(root, test), absolute))]),
-  ].sort();
+  return [...new Set([...whole, ...naming.filter(reaches)])].sort();
 };
 
 /**
