@@ -25,21 +25,16 @@ export const ownerDoc = <T extends JsonObject>(kind: string, initial: () => T) =
     Doc,
     read: ({ harness, root, context }: FeatureContext) =>
       harness().snapshot(Doc, root().id, context),
-    /** Changes the document in one transaction and answers with what `change` returns. */
-    write: async <R>(
+    /** Changes the document in one transaction. */
+    write: async (
       { root, context }: FeatureContext,
-      change: (doc: Resolved<ReturnType<typeof draft>>) => R,
+      change: (doc: Resolved<ReturnType<typeof draft>>) => void,
     ) => {
       const conversation = root();
 
-      const result = await conversation.commit(
-        async (tx) => change(await draft(tx, conversation.id)),
-        context,
-      );
+      await conversation.commit(async (tx) => change(await draft(tx, conversation.id)), context);
 
       for (const changed of watchers.get(conversation.id) ?? []) changed();
-
-      return result;
     },
     /** Calls `changed` after each saved change. Returns what stops watching. */
     watch: ({ root }: FeatureContext, changed: () => void) => {
