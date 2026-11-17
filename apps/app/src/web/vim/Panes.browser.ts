@@ -60,6 +60,15 @@ const spotlit = async (page: Page, lit: readonly string[], dimmed: readonly stri
 
 const undimmed = (page: Page) => spotlit(page, AREAS, []);
 
+const outline = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => getComputedStyle(element).outlineStyle);
+
+// What has focus draws a ring, unless it's a pane's own view a pane key focused.
+const ringed = (page: Page, ring: boolean) =>
+  ring
+    ? expect.poll(() => outline(page, ':focus')).not.toBe('none')
+    : expect.poll(() => outline(page, ':focus')).toBe('none');
+
 const openDetails = async (page: Page) => {
   await page.locator('#details-toggle').click();
   await expect(page.locator('#details')).toBeAttached();
@@ -262,6 +271,38 @@ test('Space w lands where focus last was in a pane', async ({ page }) => {
   await expect(timeline(page)).toBeFocused();
   await typeSequence(page, ' ws');
   await focused(page, 'Chat two');
+});
+
+test('a pane’s own view draws no ring when a pane key focuses it, and its rows keep theirs', async ({
+  page,
+}) => {
+  await timeline(page).focus();
+  await page.keyboard.press('Control+h');
+  await focused(page, 'Chat one');
+  await ringed(page, true);
+  await page.keyboard.press('Control+l');
+  await expect(timeline(page)).toBeFocused();
+  await ringed(page, false);
+  // Still none once you act in it and the dim lifts.
+  await page.keyboard.press('j');
+  await undimmed(page);
+  await ringed(page, false);
+  await page.keyboard.press('Control+h');
+  await focused(page, 'Chat one');
+  await ringed(page, true);
+  await typeSequence(page, ' wc');
+  await expect(timeline(page)).toBeFocused();
+  await ringed(page, false);
+
+  for (const [keys, text] of [
+    [' wn', 'Chat'],
+    [' wt', 'Active runs'],
+    [' wa', 'Details'],
+  ]) {
+    await typeSequence(page, keys);
+    await focused(page, text);
+    await ringed(page, true);
+  }
 });
 
 test('the areas around where a pane key lands dim, and another pane key moves the dim', async ({

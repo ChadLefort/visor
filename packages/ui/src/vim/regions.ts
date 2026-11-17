@@ -401,6 +401,14 @@ const arrive = (pane: Pane, destination: HTMLElement) => {
   if (!pane.key.closest(MODAL))
     for (const element of pane.elements) element.setAttribute(VIM_ATTRIBUTE.landed, '');
 
+  // A pane's own view, like the transcript, shows no ring for that focus; the dim shows the way.
+  if (destination.matches(VIM_SELECTOR.scroll) || isVimPane(destination)) {
+    destination.setAttribute(VIM_ATTRIBUTE.quiet, '');
+    destination.addEventListener('blur', () => destination.removeAttribute(VIM_ATTRIBUTE.quiet), {
+      once: true,
+    });
+  }
+
   destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
 };
 

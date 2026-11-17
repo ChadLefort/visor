@@ -43,6 +43,13 @@
   }
 }
 
+/* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
+   over the base ring for anything focusable. */
+[data-vim-quiet]:focus,
+[data-vim-quiet]:focus:focus-visible {
+  outline: none;
+}
+
 .which-key {
   position: fixed;
   right: var(--space-4);

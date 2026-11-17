@@ -20,6 +20,8 @@ export const VIM_ATTRIBUTE = {
   jump: 'data-vim-jump',
   /** On the pane, or part of one, a pane key landed in; the panes around it dim until you act. */
   landed: 'data-vim-landed',
+  /** On a pane's own view, like a transcript, while it has the focus a pane key gave it: no ring. */
+  quiet: 'data-vim-quiet',
   /** The editing surfaces whose normal mode can take the leader: the file editor's, */
   fileEditor: 'data-file-editor',
   /** the message box's, */
