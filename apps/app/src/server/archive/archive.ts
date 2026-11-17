@@ -12,7 +12,7 @@ import { needsOwnerDecision, type TicketState, waitsOnOwner } from '@visor/share
 import { pendingQuestion } from '@/server/chats/turn';
 import { readTicketState } from '@/server/conversations/tickets';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { PinsDoc } from '@/server/pins/pins';
+import { pinsDoc } from '@/server/pins/pins';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import { BoardDoc, ticketId } from '@/server/workflow/documents';
@@ -113,7 +113,7 @@ export const readArchivedTickets = async <Item extends TicketState>(
 
   forgetRemoved(doc, board.tickets);
 
-  const { pins } = await tx.doc(PinsDoc, root);
+  const { pins } = await tx.doc(pinsDoc.Doc, root);
 
   for (const ticket of tickets) {
     const id = ticketId(board, ticket.key);

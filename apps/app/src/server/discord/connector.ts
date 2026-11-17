@@ -1,4 +1,3 @@
-import { defineDoc } from '@earendil-works/pi-durable';
 import { AsyncRetryer } from '@tanstack/pacer/async-retryer';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { DiscordStatus } from '@visor/shared/integrations/discord';
@@ -8,7 +7,7 @@ import type { Ticket } from '@visor/shared/types';
 import { askOnSurface, readSurfaceReplies, undelivered } from '@/server/chats/surface-replies';
 import { firstLine } from '@/server/chats/text';
 import { type ChatTurn, pendingQuestion } from '@/server/chats/turn';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { startBackgroundTask } from '@/server/runtime/harness';
 
@@ -23,12 +22,9 @@ import {
 } from './reply-task';
 
 /** Which chat each DM or thread talks to; a DM moves on to a new chat after `/new`. */
-const DiscordDoc = defineDoc<{ channels: Record<string, string> }>({
-  kind: 'durable.discord',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ channels: {} }),
-});
+const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.discord', () => ({
+  channels: {},
+}));
 
 export type DiscordSettings = {
   gateway: DiscordGateway;
@@ -79,19 +75,16 @@ type Connector = {
   conversing: Promise<unknown>;
 };
 
-const linkedChannels = async ({ options }: Connector) =>
-  (await options.harness().snapshot(DiscordDoc, options.root().id, options.context))?.channels;
+const linkedChannels = async ({ options }: Connector) => (await discordDoc.read(options))?.channels;
 
 const chatFor = async (connector: Connector, channel: string) =>
   (await linkedChannels(connector))?.[channel];
 
 const link = ({ options }: Connector, channel: string, chat: string | undefined) =>
-  options.root().commit(async (tx) => {
-    const { channels } = await tx.doc(DiscordDoc, options.root().id);
-
+  discordDoc.write(options, ({ channels }) => {
     if (chat) channels[channel] = chat;
     else delete channels[channel];
-  }, options.context);
+  });
 
 const reply = ({ options }: Connector, input: DiscordReplyInput) =>
   options.root().commit(async (tx) => {

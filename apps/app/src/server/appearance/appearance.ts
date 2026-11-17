@@ -1,4 +1,3 @@
-import { type ConversationId, defineDoc } from '@earendil-works/pi-durable';
 import {
   type Appearance,
   AppearanceSchema,
@@ -9,31 +8,16 @@ import {
 import { parseRequest } from '@visor/shared/responses';
 import { themeTokens } from '@visor/ui/themes/theme-tokens';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { ownerDoc } from '@/server/database/owner-doc';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
 /** The owner's themes, sidebar layout and message sides, shared by every device and linked instance. */
-const AppearanceDoc = defineDoc<Appearance>({
-  kind: 'durable.appearance',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => DEFAULT_APPEARANCE,
-});
-
-// Who hears each saved change, by the profile's root conversation; every write goes through here.
-const watchers = new Map<ConversationId, Set<() => void>>();
-
-const notify = ({ root }: FeatureContext) => {
-  for (const changed of watchers.get(root().id) ?? []) changed();
-};
+const appearanceDoc = ownerDoc<Appearance>('durable.appearance', () => DEFAULT_APPEARANCE);
 
 // Checked again, which also copies it so it still reads once the snapshot settles; a theme saved by
 // an older version that no longer fits falls back to the default rather than breaking the page.
-export const readAppearance = async ({ harness, root, context }: FeatureContext) => {
-  const saved = await harness().snapshot(AppearanceDoc, root().id, context);
-
-  return parseAppearance(saved) ?? DEFAULT_APPEARANCE;
-};
+export const readAppearance = async (store: FeatureContext) =>
+  parseAppearance(await appearanceDoc.read(store)) ?? DEFAULT_APPEARANCE;
 
 export const parseAppearanceInput = (input: unknown) =>
   parseRequest(
@@ -43,11 +27,7 @@ export const parseAppearanceInput = (input: unknown) =>
   );
 
 export const saveAppearance = async (options: FeatureContext, appearance: Appearance) => {
-  const root = options.root();
-
-  await root.commit(async (tx) => {
-    const doc = await tx.doc(AppearanceDoc, root.id);
-
+  await appearanceDoc.write(options, (doc) => {
     doc.theme = appearance.theme;
     doc.custom = appearance.custom;
 
@@ -59,8 +39,7 @@ export const saveAppearance = async (options: FeatureContext, appearance: Appear
 
     if (appearance.messageSides) doc.messageSides = true;
     else delete doc.messageSides;
-  }, options.context);
-  notify(options);
+  });
 
   return readAppearance(options);
 };
@@ -71,15 +50,10 @@ export const saveAppearance = async (options: FeatureContext, appearance: Appear
  * saved meanwhile stays.
  */
 export const chooseTheme = async (options: FeatureContext, theme: string) => {
-  const root = options.root();
-
-  await root.commit(async (tx) => {
-    const doc = await tx.doc(AppearanceDoc, root.id);
-
+  await appearanceDoc.write(options, (doc) => {
     parseAppearanceInput({ theme, custom: doc.custom });
     doc.theme = theme;
-  }, options.context);
-  notify(options);
+  });
 
   return readAppearance(options);
 };
@@ -89,18 +63,7 @@ export const chooseTheme = async (options: FeatureContext, theme: string) => {
  * instance or the app's menu: a theme chosen, a custom theme edited or the sidebar resized. Callers
  * read the appearance again and compare what they use. Returns what stops watching.
  */
-export const watchAppearance = ({ root }: FeatureContext, changed: () => void) => {
-  const id = root().id;
-  const listeners = watchers.get(id) ?? new Set();
-
-  watchers.set(id, listeners.add(changed));
-
-  return () => {
-    listeners.delete(changed);
-
-    if (!listeners.size) watchers.delete(id);
-  };
-};
+export const watchAppearance = appearanceDoc.watch;
 
 /**
  * The active theme with every color and shadow it draws as a concrete hex or `rgba()` value, for
