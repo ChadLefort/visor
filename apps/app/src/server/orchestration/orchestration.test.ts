@@ -21,6 +21,7 @@ import {
   seedProjects,
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { createTaskClock } from '@/server/runtime/task-clock.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
 import { runKey, SplitDoc } from './documents';
@@ -201,6 +202,7 @@ const openSplitApp = async (
 ) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-split-'));
   const { options, faux } = createFixtureModels();
+  const clock = createTaskClock();
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
 
@@ -222,10 +224,13 @@ const openSplitApp = async (
     },
     storage: new MemoryStorage(),
     modelOptions: options,
-    runPollMs: 100,
+    now: clock.now,
   });
 
+  const stopClock = clock.start(app.harness);
+
   cleanup.push(async () => {
+    stopClock();
     await app.close();
     await rm(root, { recursive: true, force: true });
   });

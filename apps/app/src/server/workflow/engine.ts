@@ -38,7 +38,6 @@ import {
   splitStage,
   stageOutline,
   type WorkflowChoice,
-  type WorkflowOf,
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
@@ -46,7 +45,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { FastDoc } from '@/server/models/fast-mode';
-import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
+import { SplitDoc } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -73,9 +72,11 @@ import { addPull, pullRequestsOf, removePull } from './pulls';
 import { type SendNow } from './send-now';
 import {
   ARTIFACT_GUIDANCE,
+  chatSplits,
   kickoffPrompt,
   type ReadWorkflows,
   runKickoffPrompt,
+  SPLIT_GUIDANCE,
   stageInstructions,
   workflowContext,
 } from './transitions';
@@ -145,21 +146,6 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
     : 'Edit directly in the working directory unless the owner asks for a worktree; then call `prepare_workspace` with a short branch name.';
 };
 
-const SPLIT_GUIDANCE =
-  'When work comes apart into parts that can be done at the same time, you can split it into separate conversations with `propose_split`, loaded with tool_search, but only when the owner asks for that or agrees to it. When it clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 conversations?" instead. Nothing starts until the owner presses Start.';
-
-// A chat hears it can split only with Orchestrator on, which gives every workflow a split lane,
-// and never one Visor started, a sandboxed one or a memory review that only reads, which can't.
-const splitsHere = (
-  workflowOf: WorkflowOf,
-  chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>,
-) =>
-  Boolean(splitStage(workflowOf())) &&
-  chat.origin !== 'agent' &&
-  !chat.sandboxed &&
-  !chat.readOnly &&
-  !chat.runOf;
-
 // A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
   [
@@ -214,8 +200,8 @@ type EngineOptions = FeatureContext & {
   defaultMode: () => Promise<WorkflowMode>;
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Tells other instances a split's runs there have nobody to hand back to. */
-  releaseRemote?: (origin: string, runs: readonly StoredRun[]) => Promise<void>;
+  /** Lets a split's runs stand on their own once the conversation that started them is gone. */
+  releaseRuns: (key: string, conversation: Conversation) => Promise<void>;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -389,7 +375,7 @@ const createItem = async (
   const agent = await options.agentDefaults(input.agent);
   const mode = input.mode ?? (await options.defaultMode());
   const general = isGeneralChat(input);
-  const splits = splitsHere(await options.workflows(), input);
+  const splits = chatSplits(await options.workflows(), input);
 
   const cwd =
     (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
@@ -741,47 +727,12 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
   if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
 };
 
-/**
- * A split's runs here outlive the conversation that started them once it is gone or a chat again:
- * the ones still working stop, having nobody to hand back to, and every one stands on its own,
- * in Needs you and notices like any other work. Its split is cleared.
- */
-const releaseRuns = async (options: EngineOptions, key: string, conversation: Conversation) => {
-  const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-
-  await options.releaseRemote?.(key, split?.runs ?? []);
-
-  for (const run of split?.runs ?? []) {
-    const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
-
-    if (!found) continue;
-
-    if (run.state === 'working') await found.abort(options.context, { background: true });
-
-    await found.commit(async (tx) => {
-      const item = await requireItem(tx, found.id);
-
-      if (run.state === 'working') item.status = 'stopped';
-
-      delete item.runOf;
-    }, options.context);
-  }
-
-  if (split?.runs.length || split?.proposal)
-    await conversation.commit(async (tx) => {
-      const stored = await tx.doc(SplitDoc, conversation.id);
-
-      stored.runs = [];
-      delete stored.proposal;
-    }, options.context);
-};
-
 // Removes the ticket from the board; its conversation and worktree stay on disk.
 const remove = async (options: EngineOptions, key: string) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
 
-  await releaseRuns(options, key, conversation);
+  await options.releaseRuns(key, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
@@ -806,7 +757,7 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
       cwd: folder,
-      instructions: chatInstructions('folder', splitsHere(workflowOf, item)),
+      instructions: chatInstructions('folder', chatSplits(workflowOf, item)),
       ...options.scopes.work,
     });
 
@@ -826,7 +777,7 @@ const continueAsChat = async (
   const workflowOf = await options.workflows();
 
   await conversation.abort(options.context, { background: true });
-  await releaseRuns(options, key, conversation);
+  await options.releaseRuns(key, conversation);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -847,7 +798,7 @@ const continueAsChat = async (
     delete item.blocker;
     item.updatedAt = new Date().toISOString();
 
-    const splits = splitsHere(workflowOf, item);
+    const splits = chatSplits(workflowOf, item);
 
     // Without a repository it's a general chat now, so it becomes the bot's.
     await configure(

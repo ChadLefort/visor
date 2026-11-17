@@ -13,15 +13,15 @@ import type { StoredItem } from '@/server/workflow/documents';
 
 import type { StoredRun } from './documents';
 import type { RunLook } from './run-report';
-import type { RunWatchInput } from './split';
+
+/** A linked instance, by its address and the name the group gives it. */
+export type Peer = { url: string; name: string };
 
 /** The other linked instances, as a split reaches them. */
 export type Peers = {
   /** Another linked instance by its address or name; never this one. */
-  other: (name: string) => { url: string; name: string } | undefined;
+  other: (name: string) => Peer | undefined;
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
-  /** A checkout's repository by its origin remote, which another instance finds its own by. */
-  identity: (path: string) => Promise<string | undefined>;
   /** Asks another instance whether it has a repository or could clone it. */
   repository: (url: string, repository: string) => Promise<unknown>;
 };
@@ -100,7 +100,7 @@ export const startRemote = async (
   model: ModelChoice | undefined,
   carry?: { branch: string; from: string },
 ) => {
-  const repository = run.project && (await peers.identity(run.project));
+  const repository = run.project && (await repositoryIdentity(run.project));
 
   return asked(peers, run, {
     action: 'start',
@@ -135,20 +135,14 @@ export const askRemote = (
  */
 export const lookRemote = async (
   peers: Peers,
-  input: RunWatchInput,
+  origin: string,
+  run: StoredRun,
 ): Promise<RunLook | undefined> => {
-  if (!input.instance) return undefined;
+  if (!isRemote(run)) return undefined;
 
-  const run: RemoteRun = {
-    key: input.run,
-    line: 'run',
-    title: input.title,
-    state: 'working',
-    instance: { url: input.instance, name: peers.other(input.instance)?.name ?? input.instance },
-    ...(input.chat ? { chat: true as const } : {}),
-  };
-
-  const answer = await askRemote(peers, input.orchestrator, run, { action: 'look' });
+  // A look never names the try: any try's run answers how it stands.
+  const { attempt: _attempt, ...looked } = run;
+  const answer = await askRemote(peers, origin, looked, { action: 'look' });
 
   if (answer.kind === 'away') return undefined;
 
@@ -167,7 +161,6 @@ export const peersOf = (link: () => LinkService): Peers => ({
   },
   ask: (url, request) => link().askRun(url, request),
   repository: (url, repository) => link().askRepository(url, { repository }),
-  identity: repositoryIdentity,
 });
 
 /**

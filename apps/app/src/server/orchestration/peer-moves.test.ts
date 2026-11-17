@@ -994,7 +994,7 @@ test('a move Mac never answers says it waits, then gives up and stops the new ru
 
   await openMac(there);
 
-  const tower = await openTower(home, HERE, { moveWaitMs: 1500 });
+  const tower = await openTower(home, HERE);
 
   await waitingRun(tower);
 
@@ -1014,8 +1014,10 @@ test('a move Mac never answers says it waits, then gives up and stops the new ru
       (await runsOf(tower))[0]?.note ===
       'Waiting for Mac to take it. Stop the run to call the move off.',
   );
-  await eventually(async () =>
-    (await runsOf(tower))[0]?.note?.startsWith("Mac didn't answer for 10 minutes"),
+  // Ten minutes on the moving Harness clock take about 12 seconds.
+  await eventually(
+    async () => (await runsOf(tower))[0]?.note?.startsWith("Mac didn't answer for 10 minutes"),
+    { timeout: 45_000 },
   );
   expect(await runsOf(tower)).toHaveLength(1);
   expect(stops.count).toBeGreaterThan(0);

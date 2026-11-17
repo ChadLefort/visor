@@ -94,7 +94,8 @@ import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
 import { cloneRepository } from '@/server/orchestration/clone';
-import { peersOf, releaseRemote } from '@/server/orchestration/remote-runs';
+import { peersOf } from '@/server/orchestration/remote-runs';
+import { releaseRuns } from '@/server/orchestration/runs';
 import { createOrchestration } from '@/server/orchestration/runtime';
 import { createPiFork } from '@/server/pi-handoff/runtime';
 import { createPinContext } from '@/server/pins/context';
@@ -298,8 +299,7 @@ const createStartedChats = (
     modelState,
     readSettings,
     startChat: scheduled.startChat,
-    pollMs: options.runPollMs,
-    moveWaitMs: options.moveWaitMs,
+    now: options.now ?? Date.now,
     ...(options.owner ? { owner: options.owner } : {}),
     folderRules: ownerFolderRules(options),
     clone: options.cloneRepository ?? cloneRepository,
@@ -560,7 +560,8 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
-    releaseRemote: (origin, runs) => releaseRemote(peersOf(late.link), origin, runs),
+    releaseRuns: (key, conversation) =>
+      releaseRuns({ ...late, peers: peersOf(late.link) }, key, conversation),
   });
 
   const createTicket = createTicketAdmission({

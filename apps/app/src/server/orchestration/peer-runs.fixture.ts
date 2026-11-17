@@ -22,6 +22,7 @@ import {
   seedProjects,
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { createTaskClock } from '@/server/runtime/task-clock.fixture';
 import { createSettingsRepository } from '@/server/settings/repository';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
@@ -191,7 +192,7 @@ const GROUP = {
 
 // Each instance's API by its link address; one left out, or answering for itself, is offline.
 /** What a test may set on an instance beyond its settings. */
-type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number };
+type Extra = { cloneRepository?: CloneRepository };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
 
@@ -248,6 +249,7 @@ const openInstance = async (
 
   const config = { ...loadConfig({ PUBLIC_ORIGIN: local.origin }), database: local.database };
   const { options, faux } = createFixtureModels();
+  const clock = createTaskClock();
 
   faux.setResponses(Array.from({ length: 200 }, () => agent as never));
 
@@ -261,13 +263,17 @@ const openInstance = async (
       link: { self, key: KEYS[self] ?? '', group: GROUP, shared: {}, invites: [] },
     }),
     jiraReader: async () => [],
-    runPollMs: 50,
+    now: clock.now,
     // Branches travel through this instance's own folder, never the machine's temp folder.
     transferFolder: local.root,
     ...extra,
   });
 
   cleanups.push(() => app.close());
+
+  const stopClock = clock.start(app.harness);
+
+  cleanups.push(async () => stopClock());
 
   const api = createApiHandler(app, config, local.auth);
 

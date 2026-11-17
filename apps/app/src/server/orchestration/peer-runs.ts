@@ -1,6 +1,3 @@
-import type { Context } from '@earendil-works/chord/context';
-import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkMember } from '@visor/shared/link';
 import {
   LinkedRepositoryRequestSchema,
   type LinkedRunBundleRequest,
@@ -11,13 +8,7 @@ import {
   LinkedRunRequestSchema,
 } from '@visor/shared/linked-runs';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
-import {
-  type AgentSettings,
-  type ModelChoice,
-  type RunState,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import { TICKET_KINDS } from '@visor/shared/types';
 import {
   runStages,
   startingWorkflow,
@@ -26,55 +17,28 @@ import {
 } from '@visor/shared/workflow-config';
 
 import { json } from '@/lib/http/response.server';
-import type { OwnerPrincipal } from '@/server/auth/principal';
 import { projectWorkflowOf } from '@/server/chats/projects';
 import { repositoryIdentity } from '@/server/chats/repository-identity';
-import type { StartChat } from '@/server/chats/start-chat-tool';
 import { captureGit } from '@/server/processes/git';
-import {
-  BoardDoc,
-  ItemDoc,
-  requireItem,
-  type StoredItem,
-  ticketId,
-} from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+import { BoardDoc, requireItem, type StoredItem, ticketId } from '@/server/workflow/documents';
 
-import { runKey } from './documents';
-import { movingBundle } from './move-bundle';
-import { type FetchBundle, plainReason } from './peer-carry';
+import { readStored, runKey } from './documents';
+import { plainReason } from './peer-carry';
 import {
-  type CloneDependencies,
   createPeerStarts,
-  type Peer,
+  type PeerRunDependencies,
   type PeerStarts,
   repositoryAnswer,
 } from './peer-starts';
+import type { Peer } from './remote-runs';
 import { bundleReply } from './run-bundle';
-import { lookOf, type RunRead } from './run-report';
-import { reopen, stopHere } from './runs';
-
-export type PeerRunDependencies = {
-  engine: () => Engine;
-  harness: () => Harness;
-  root: () => Conversation;
-  context: Context;
-  readSettings: () => Promise<SettingsValues>;
-  /** The linked instance a call comes from. */
-  caller: (headers: Headers) => LinkMember | undefined;
-  /** This instance's checkout of a repository, by its origin remote. */
-  projectFor: (repository: string) => Promise<string | undefined>;
-  agentFor: (model: ModelChoice) => Promise<AgentSettings>;
-  startChat: StartChat;
-  readRun: (key: string) => Promise<RunRead | null>;
-  /** Saves a run's branch from another instance to a file, for a run that moved here. */
-  fetchBundle: FetchBundle;
-  /** Where a run's branch is written while it travels between instances. */
-  temp: string;
-  owner?: OwnerPrincipal;
-};
+import { lookOf } from './run-report';
+import { noteRunState, sendHere, stopHere } from './runs';
+import { admitStagedRun, startRunChat } from './split';
 
 const refused = (reason: string): LinkedRunReply => ({ refused: reason });
+
+type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
 /**
  * A run's key here, from who asked, the conversation there that split and the run's key there, so
@@ -88,7 +52,7 @@ const peerRunKey = (caller: Peer, request: Pick<LinkedRunRequest, 'origin' | 'ru
 // run's stages end where its lane hands back, whatever this instance's own switch says.
 const runPlan = async (
   dependencies: PeerRunDependencies,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ) => {
   const settings = await dependencies.readSettings();
@@ -111,17 +75,30 @@ const runPlan = async (
   return { workflow, plan: plan.map((stage) => stage.id) };
 };
 
-const runOfFor = (caller: Peer, request: Extract<LinkedRunRequest, { action: 'start' }>) => ({
-  key: request.origin,
-  summary: request.summary,
-  instance: { url: caller.url, name: caller.name, path: request.path },
-  state: 'working' as const,
+// The run as it starts here: its limits come with it, and a ticket's rules always do.
+const runStart = (caller: Peer, request: StartRequest, project: string | undefined) => ({
+  key: peerRunKey(caller, request),
+  title: request.title,
+  brief: request.brief,
+  project,
+  model: request.model,
+  runOf: {
+    key: request.origin,
+    summary: request.summary,
+    instance: { url: caller.url, name: caller.name, path: request.path },
+    state: 'working' as const,
+  },
+  limits: {
+    guarded: true as const,
+    ...(request.sandboxed ? { sandboxed: true as const } : {}),
+    ...(request.unattended ? { unattended: true as const } : {}),
+  },
 });
 
 const startStaged = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ): Promise<LinkedRunReply> => {
   const { owner } = dependencies;
@@ -133,25 +110,9 @@ const startStaged = async (
   if (!plan.length)
     return refused("This instance's workflow for that project has no stages a run does.");
 
-  const ticket = await dependencies.engine().admit(
-    {
-      key: peerRunKey(caller, request),
-      source: 'local',
-      kind: project ? 'coding' : 'general',
-      summary: request.title,
-      description: request.brief,
-      ...(project ? { sourceRepo: project } : {}),
-      ...(workflow ? { workflow } : {}),
-      plan,
-      ...(request.carry ? { carry: request.carry.branch } : {}),
-      mode: 'auto',
-      runOf: runOfFor(caller, request),
-      origin: 'agent',
-      guarded: true,
-      ...(request.sandboxed ? { sandboxed: true } : {}),
-      ...(request.unattended ? { unattended: true } : {}),
-      ...(request.model ? { agent: await dependencies.agentFor(request.model) } : {}),
-    },
+  const ticket = await admitStagedRun(
+    dependencies,
+    { ...runStart(caller, request, project), workflow, plan, carry: request.carry?.branch },
     owner,
   );
 
@@ -161,36 +122,17 @@ const startStaged = async (
 const startPlain = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ): Promise<LinkedRunReply> => {
-  const key = peerRunKey(caller, request);
+  const run = runStart(caller, request, project);
 
-  await dependencies.startChat(
-    {
-      content: request.brief,
-      asides: [
-        `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
-      ],
-      mode: project ? 'worktree' : 'folder',
-      ...(project ? { folder: project } : {}),
-    },
-    {
-      guarded: true,
-      ...(request.sandboxed ? { sandboxed: true } : {}),
-      ...(request.unattended ? { unattended: true } : {}),
-    },
-    request.model,
-    key,
-  );
+  await startRunChat(dependencies, {
+    ...run,
+    aside: `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
+  });
 
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = runOfFor(caller, request);
-  }, dependencies.context);
-
-  return { key };
+  return { key: run.key };
 };
 
 // A run in a repository works in this instance's checkout of it. One whose checkout has to be
@@ -200,7 +142,7 @@ const start = async (
   dependencies: PeerRunDependencies,
   starts: PeerStarts,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
 ): Promise<LinkedRunReply> => {
   const started = await ownRun(dependencies, caller, request);
 
@@ -223,7 +165,7 @@ const start = async (
 const startNow = (
   dependencies: PeerRunDependencies,
   caller: Peer,
-  request: Extract<LinkedRunRequest, { action: 'start' }>,
+  request: StartRequest,
   project: string | undefined,
 ) =>
   (request.chat
@@ -236,6 +178,18 @@ const startNow = (
     throw error;
   });
 
+// A conversation's item and split here by its key, read without a commit; nothing for a key no
+// conversation here has.
+const storedByKey = async (dependencies: PeerRunDependencies, key: string) => {
+  const board = await dependencies
+    .harness()
+    .snapshot(BoardDoc, dependencies.root().id, dependencies.context);
+
+  const id = ticketId(board, key);
+
+  return id ? readStored(dependencies, id) : { item: undefined, runs: [] };
+};
+
 // The run this caller started, by the key it re-derives, or nothing when it isn't one.
 const ownRun = async (
   dependencies: PeerRunDependencies,
@@ -243,14 +197,7 @@ const ownRun = async (
   request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
 ) => {
   const key = peerRunKey(caller, request);
-  const harness = dependencies.harness();
-
-  const id = ticketId(
-    await harness.snapshot(BoardDoc, dependencies.root().id, dependencies.context),
-    key,
-  );
-
-  const item = id && (await harness.snapshot(ItemDoc, id, dependencies.context))?.item;
+  const { item } = await storedByKey(dependencies, key);
 
   return item && item.runOf?.instance?.url === caller.url ? { key, item } : undefined;
 };
@@ -265,17 +212,6 @@ const headOf = async (item: StoredItem) => {
   );
 
   return code === 0 ? stdout.trim() : undefined;
-};
-
-// Keeps the run's own record of where it stands in step with what the caller hears.
-const noteState = async (dependencies: PeerRunDependencies, key: string, state: RunState) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  await conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
-    if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
-  }, dependencies.context);
 };
 
 // Changes in the run's worktree not committed, which a move would leave behind.
@@ -298,7 +234,7 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
   const seen = lookOf(read, workflowLookup({ ...settings, orchestrator: true }));
   const head = await headOf(item);
 
-  await noteState(dependencies, key, seen.state);
+  await noteRunState(dependencies, key, seen.state);
 
   const answer: LinkedRunLook = {
     state: seen.state,
@@ -370,18 +306,32 @@ const act = async (
     return { key: own.key };
   }
 
-  const instructions = await reopen(dependencies, own.key);
-
-  await dependencies
-    .engine()
-    .message(
-      own.key,
-      instructions ? `${request.message}\n\n${instructions}` : request.message,
-      'followUp',
-      `peer-message:${crypto.randomUUID()}`,
-    );
+  await sendHere(dependencies, own.key, request.message, 'peer-message');
 
   return { key: own.key };
+};
+
+/**
+ * The branch a moved run carries its work on with, for the instance it moves to: only that
+ * instance may fetch it, and only the branch the move recorded, from this instance's repository.
+ */
+const movingBundle = async (
+  dependencies: PeerRunDependencies,
+  caller: Peer,
+  request: LinkedRunBundleRequest,
+) => {
+  const { item, runs } = await storedByKey(dependencies, request.origin);
+  const run = runs.find((each) => each.key === request.run);
+  const move = run?.move;
+  const repository = run?.project ?? item?.sourceRepo;
+
+  if (!move?.branch || move.url !== caller.url || !repository)
+    return json(404, { error: `That isn't a run moving to ${caller.name}.` });
+
+  if ((await repositoryIdentity(repository)) !== request.repository)
+    return json(409, { error: 'That run works in another repository.' });
+
+  return bundleReply(repository, move.branch, Boolean(request.full), dependencies.temp);
 };
 
 // A run's branch for the instance that started it, from the checkout it works in, and only when
@@ -418,7 +368,7 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
  * Runs other linked instances start here as parts of their splits. Each is a conversation of this
  * instance's own, which only the instance that started it can look at, message or stop.
  */
-export const createPeerRuns = (dependencies: CloneDependencies) => {
+export const createPeerRuns = (dependencies: PeerRunDependencies) => {
   const starts = createPeerStarts(dependencies, {
     start: (caller, request, project) => startNow(dependencies, caller, request, project),
     stop: async (key) => {

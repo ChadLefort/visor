@@ -1,13 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
-import { RequestError } from '@visor/shared/responses';
-import type { RunState } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { createProjectActions, projectFolders } from '@/server/chats/projects';
-import { waitForIdleChat } from '@/server/chats/read-turn';
-import { checkoutOf, repositoryIdentity } from '@/server/chats/repository-identity';
+import { addProject, checkoutFor, projectFolders } from '@/server/chats/projects';
+import { idleChatWait } from '@/server/chats/read-turn';
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import type { StartChat } from '@/server/chats/start-chat-tool';
 import { readTicketState } from '@/server/conversations/tickets';
 import type { FolderRules } from '@/server/folders/owner-folders';
@@ -18,18 +16,19 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ensureTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '@/server/settings/repository';
-import { ItemDoc, requireItem } from '@/server/workflow/documents';
+import { unlessGone } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { CloneRepository } from './clone';
-import { SplitDoc, type StoredRun } from './documents';
+import { readStored, type StoredRun } from './documents';
 import { finishMove, type MoveDependencies, moveRun } from './move';
+import type { FetchBundle } from './peer-carry';
 import { createPeerRuns } from './peer-runs';
 import { type LandingDependencies, landRemote } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
 import { createRunInstances } from './run-instances';
 import { createRunReportTask, type MoveOutcome, type RunLook, type RunRead } from './run-report';
-import { stopRun } from './runs';
+import { noteRunState, stopRun } from './runs';
 import {
   editSplit,
   readSplit,
@@ -48,10 +47,8 @@ type OrchestrationOptions = {
   modelState: ApplicationModelState;
   readSettings: ReadSettings;
   startChat: StartChat;
-  /** How long a run's watcher waits between looks, which tests shorten. */
-  pollMs?: number;
-  /** How long a move waits on an instance that doesn't answer at all, which tests shorten. */
-  moveWaitMs?: number;
+  /** The Harness clock. */
+  now: () => number;
   /** What a folder the owner chooses is checked against, a clone folder included. */
   folderRules: () => FolderRules;
   /** Clones a repository a run here waits on. */
@@ -64,14 +61,7 @@ type OrchestrationOptions = {
 const runReader =
   (late: OrchestrationOptions['late']) =>
   async (key: string): Promise<RunRead | null> => {
-    const conversation = await late
-      .engine()
-      .conversationFor(key)
-      .catch((error: unknown) => {
-        if (error instanceof RequestError && error.code === 'not-found') return null;
-
-        throw error;
-      });
+    const conversation = await unlessGone(late.engine().conversationFor(key));
 
     if (!conversation) return null;
 
@@ -86,29 +76,20 @@ const runReader =
     );
   };
 
-// Tells a run here where it stands as a run, for its own row in the lists.
-const runStateNoter =
-  (late: OrchestrationOptions['late']) => async (key: string, state: RunState) => {
-    const conversation = await late.engine().conversationFor(key);
+const fetchBundleOf =
+  (late: OrchestrationOptions['late']): FetchBundle =>
+  (url, request, dest) =>
+    late.link().fetchRunBundle(url, request, dest);
 
-    await conversation.commit(async (tx) => {
-      const item = await requireItem(tx, conversation.id);
-
-      if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
-    }, context);
-  };
-
-// Where a branch from another instance lands, and how this one fetches it.
 const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
   harness: late.harness,
   conversationFor: (key) => late.engine().conversationFor(key),
   context,
   identity: repositoryIdentity,
-  fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+  fetchBundle: fetchBundleOf(late),
 });
 
-// This instance as its linked group names it, when it is linked.
 const selfOf = (link: () => LinkService) => () => {
   const view = link().view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
@@ -120,46 +101,41 @@ const createWatcher = (
   options: OrchestrationOptions,
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
-  const { late, readSettings, pollMs } = options;
+  const { late, readSettings } = options;
   const peers = peersOf(late.link);
 
   return createRunReportTask({
     readRun: runReader(late),
-    lookRemote: (input) => lookRemote(peers, input),
+    lookRemote: (orchestrator, run) => lookRemote(peers, orchestrator, run),
     landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
-    noteRunState: runStateNoter(late),
+    noteRunState: (key, state) => noteRunState({ ...late, context }, key, state),
     stored: async (orchestrator, key) => {
-      const harness = late.harness();
-      const item = (await harness.snapshot(ItemDoc, orchestrator.id, context))?.item;
-      const split = await harness.snapshot(SplitDoc, orchestrator.id, context);
-      const run = split?.runs.find((each) => each.key === key);
+      const { item, runs } = await readStored({ ...late, context }, orchestrator.id);
+      const run = runs.find((each) => each.key === key);
 
       return { ...(item ? { item } : {}), ...(run ? { run } : {}) };
     },
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late.engine),
     conversationFor: (key) => late.engine().conversationFor(key),
     readWorkflows: async () => workflowLookup(await readSettings()),
-    ...(pollMs === undefined ? {} : { pollMs, idlePollMs: pollMs }),
   });
 };
 
 // Runs other linked instances start here, cloning a repository first when the owner allows it.
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
   const { late, owner, folderRules, clone, temp } = options;
-  const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
 
   return createPeerRuns({
     ...dependencies,
     caller: (headers) => late.link().caller(headers),
-    projectFor: async (repository) =>
-      checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+    projectFor: (repository) => checkoutFor(late, repository),
     readRun: runReader(late),
-    fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+    fetchBundle: fetchBundleOf(late),
     clone,
     folderRules,
     temp,
-    addProject: (path) => projects.addProject({ path }),
+    addProject: (path) => addProject({ ...late, folderRules }, path),
     ...(owner ? { owner } : {}),
   });
 };
@@ -182,7 +158,6 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     peers: peersOf(late.link),
     readSettings,
     projectFolders: () => projectFolders(late.harness(), late.root(), context),
-    checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
     watch: (tx, stored, input) => ensureTask(tx, stored, runReportTask, input),
@@ -192,7 +167,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     ...dependencies,
     self: selfOf(late.link),
     landing: landingOf(options),
-    ...(options.moveWaitMs === undefined ? {} : { moveWaitMs: options.moveWaitMs }),
+    now: options.now,
   };
 
   const peerRuns = createReceiver(options, dependencies);
@@ -217,7 +192,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
         return readSplit(dependencies, key);
       },
-      runInstances: createRunInstances(late.link, dependencies.projectFolders),
+      runInstances: createRunInstances(late.link, dependencies.peers, dependencies.projectFolders),
     },
   };
 };
