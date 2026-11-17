@@ -12,6 +12,9 @@ export const createHomeAssistantRoutes = (homeAssistant: ReturnType<typeof openH
   new Hono<ApiEnv>()
     .get('/home-assistant', async (c) => c.json(await homeAssistant.settings()))
     .get('/home-assistant/weather', async (c) => c.json({ weather: await homeAssistant.weather() }))
+    .get('/home-assistant/forecast', async (c) =>
+      c.json({ forecast: await homeAssistant.forecast() }),
+    )
     .post('/home-assistant', parsedBody(parseHomeAssistantUpdate), async (c) =>
       c.json(await homeAssistant.save(c.req.valid('json'))),
     )

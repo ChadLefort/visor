@@ -1,6 +1,5 @@
 import { getLogger } from '@logtape/logtape';
 import {
-  FRAME_BUSY_CONTAINERS,
   FRAME_SYSTEMS_MAX,
   type FrameServers,
   NO_FRAME_SERVERS,
@@ -17,6 +16,8 @@ import {
   type ServersOverview,
 } from '@visor/shared/integrations/beszel';
 import {
+  BUSY_CONTAINERS,
+  type BusyContainer,
   type ServerContainer,
   type ServerSeries,
   type ServerSystem,
@@ -166,7 +167,7 @@ const createAlertClock = (now: () => number) => {
   };
 };
 
-const busiest = (snapshot: Snapshot): FrameServers['containers'] =>
+const busiest = (snapshot: Snapshot): BusyContainer[] =>
   snapshot.systems
     .flatMap((system) =>
       (snapshot.containers.get(system.id) ?? []).map((container) => ({
@@ -175,7 +176,7 @@ const busiest = (snapshot: Snapshot): FrameServers['containers'] =>
       })),
     )
     .sort((a, b) => b.cpu - a.cpu)
-    .slice(0, FRAME_BUSY_CONTAINERS);
+    .slice(0, BUSY_CONTAINERS);
 
 type Client = ReturnType<typeof createBeszelClient>;
 
@@ -392,6 +393,7 @@ export const openBeszel = ({
         ...(error ? { error } : {}),
         range,
         systems: found.systems.map((system) => ({ ...system, spark: cpu(system.id) })),
+        containers: busiest(found),
       };
     },
     detail: async (id: string, range: ServerRange): Promise<ServerDetail> => {
