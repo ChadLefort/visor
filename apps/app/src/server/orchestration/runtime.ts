@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
-import type { RunState } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -17,7 +16,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ensureTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '@/server/settings/repository';
-import { requireItem, unlessGone } from '@/server/workflow/documents';
+import { unlessGone } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { CloneRepository } from './clone';
@@ -28,7 +27,7 @@ import { type LandingDependencies, landRemote } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
 import { createRunInstances } from './run-instances';
 import { createRunReportTask, type MoveOutcome, type RunLook, type RunRead } from './run-report';
-import { stopRun } from './runs';
+import { noteRunState, stopRun } from './runs';
 import {
   editSplit,
   readSplit,
@@ -76,18 +75,6 @@ const runReader =
     );
   };
 
-// Tells a run here where it stands as a run, for its own row in the lists.
-const runStateNoter =
-  (late: OrchestrationOptions['late']) => async (key: string, state: RunState) => {
-    const conversation = await late.engine().conversationFor(key);
-
-    await conversation.commit(async (tx) => {
-      const item = await requireItem(tx, conversation.id);
-
-      if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
-    }, context);
-  };
-
 // Where a branch from another instance lands, and how this one fetches it.
 const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
@@ -118,7 +105,7 @@ const createWatcher = (
     lookRemote: (orchestrator, run) => lookRemote(peers, orchestrator, run),
     landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
-    noteRunState: runStateNoter(late),
+    noteRunState: (key, state) => noteRunState({ ...late, context }, key, state),
     stored: async (orchestrator, key) => {
       const { item, runs } = await readStored({ ...late, context }, orchestrator.id);
       const run = runs.find((each) => each.key === key);

@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { type Conversation, type TaskId, type Tx } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { hasStages } from '@visor/shared/types';
+import { hasStages, type RunState } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
 import { ItemDoc, requireItem, type StoredItem, unlessGone } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions } from '@/server/workflow/transitions';
+import { leaveStage, stageInstructions } from '@/server/workflow/transitions';
 
 import { isMoving, noteRuns, runCopy, type StoredRun, withRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
@@ -65,19 +65,15 @@ export const reopen = async (
 
     if (!target) return undefined;
 
-    const now = new Date().toISOString();
-
-    item.results.push({
-      stage: item.stage,
-      outcome: 'returned',
-      summary: 'The conversation that started this run sent it more work.',
-      recordedAt: now,
-      returnedTo: target,
-    });
-    item.stage = target;
-    item.status = 'running';
-    item.updatedAt = now;
-    delete item.blocker;
+    leaveStage(
+      item,
+      {
+        outcome: 'returned',
+        summary: 'The conversation that started this run sent it more work.',
+        returnedTo: target,
+      },
+      target,
+    );
 
     return stageInstructions(target, workflow);
   }, dependencies.context);
@@ -260,6 +256,21 @@ export const stopHere = async (
     item.status = 'stopped';
 
     if (item.runOf) item.runOf.state = state;
+  }, dependencies.context);
+};
+
+/** Keeps a run's own record of where it stands in step with what its orchestrator hears. */
+export const noteRunState = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'context'>,
+  key: string,
+  state: RunState,
+) => {
+  const conversation = await dependencies.engine().conversationFor(key);
+
+  await conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
   }, dependencies.context);
 };
 

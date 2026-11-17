@@ -21,7 +21,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
+import { leaveStage, stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
 import { noteRuns, publicSplit, readStored, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
@@ -376,21 +376,15 @@ export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => (
 // plan, which keeps track of them.
 const leaveSplitStage = (item: StoredItem, started: number) => {
   const plan = item.stagePlan ?? [];
-  const next = plan[plan.indexOf(item.stage) + 1];
-  const now = new Date().toISOString();
 
-  item.results.push({
-    stage: item.stage,
-    outcome: 'completed',
-    summary: `The owner started ${started} run${started === 1 ? '' : 's'}.`,
-    recordedAt: now,
-  });
-
-  if (next) item.stage = next;
-
-  item.status = 'running';
-  item.updatedAt = now;
-  delete item.blocker;
+  leaveStage(
+    item,
+    {
+      outcome: 'completed',
+      summary: `The owner started ${started} run${started === 1 ? '' : 's'}.`,
+    },
+    plan[plan.indexOf(item.stage) + 1],
+  );
 };
 
 // Notes what admitting found on a run: why it failed, that its instance was away, or its key there.

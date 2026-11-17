@@ -578,37 +578,49 @@ export const returnStageRefusal = (
   return args.nextBranch ? nextPartRefusal(item, args, targets[0]) : undefined;
 };
 
+type StageEnd = Omit<StoredItem['results'][number], 'stage' | 'recordedAt'>;
+
+/** Records how the current stage ended, and the work runs on in `to`, or where it is. */
+export const leaveStage = (item: StoredItem, ended: StageEnd, to?: Stage) => {
+  const now = new Date().toISOString();
+
+  item.results.push({ stage: item.stage, ...ended, recordedAt: now });
+
+  if (to) item.stage = to;
+
+  item.status = 'running';
+  item.updatedAt = now;
+  delete item.blocker;
+};
+
 // Records why the work went back, moves the item there, and says what comes next. A next part
 // takes over the item's branch, and its pull request replaces the finished part's once published;
 // the finished part stays in the results, where the heartbeat still watches it.
 export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConfig) => {
-  const now = new Date().toISOString();
   const plan = args.nextBranch ? nextPartPlan(item, args.nextBranch, workflow) : '';
 
-  item.results.push({
-    stage: item.stage,
-    outcome: 'returned',
-    summary: args.reason,
-    recordedAt: now,
-    returnedTo: args.stage,
-    ...(args.nextBranch
-      ? {
-          part: {
-            ...(item.branch ? { branch: item.branch } : {}),
-            ...(item.pullRequest ? { pullRequest: { ...item.pullRequest } } : {}),
-          },
-        }
-      : {}),
-  });
+  leaveStage(
+    item,
+    {
+      outcome: 'returned',
+      summary: args.reason,
+      returnedTo: args.stage,
+      ...(args.nextBranch
+        ? {
+            part: {
+              ...(item.branch ? { branch: item.branch } : {}),
+              ...(item.pullRequest ? { pullRequest: { ...item.pullRequest } } : {}),
+            },
+          }
+        : {}),
+    },
+    args.stage,
+  );
 
   if (args.nextBranch) {
     item.branch = args.nextBranch;
     delete item.pullRequest;
   }
-
-  item.stage = args.stage;
-  item.updatedAt = now;
-  delete item.blocker;
 
   if (item.mode === 'manual') {
     item.status = 'approval';
@@ -618,8 +630,6 @@ export const returnToStage = (item: StoredItem, args: ReturnArgs, workflow: Work
       ends: true,
     };
   }
-
-  item.status = 'running';
 
   return {
     reply: `Recorded. Back to ${args.stage}.${plan ? ` ${plan}` : ''}\n\n${stageInstructions(args.stage, workflow)}`,

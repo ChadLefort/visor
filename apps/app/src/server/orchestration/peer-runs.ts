@@ -8,7 +8,7 @@ import {
   LinkedRunRequestSchema,
 } from '@visor/shared/linked-runs';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { type RunState, TICKET_KINDS } from '@visor/shared/types';
+import { TICKET_KINDS } from '@visor/shared/types';
 import {
   runStages,
   startingWorkflow,
@@ -33,7 +33,7 @@ import {
 import type { Peer } from './remote-runs';
 import { bundleReply } from './run-bundle';
 import { lookOf } from './run-report';
-import { reopen, stopHere } from './runs';
+import { noteRunState, reopen, stopHere } from './runs';
 
 const refused = (reason: string): LinkedRunReply => ({ refused: reason });
 
@@ -233,17 +233,6 @@ const headOf = async (item: StoredItem) => {
   return code === 0 ? stdout.trim() : undefined;
 };
 
-// Keeps the run's own record of where it stands in step with what the caller hears.
-const noteState = async (dependencies: PeerRunDependencies, key: string, state: RunState) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  await conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
-    if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
-  }, dependencies.context);
-};
-
 // Changes in the run's worktree not committed, which a move would leave behind.
 const dirtyAt = async (item: StoredItem) => {
   if (!item.workspace) return false;
@@ -264,7 +253,7 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
   const seen = lookOf(read, workflowLookup({ ...settings, orchestrator: true }));
   const head = await headOf(item);
 
-  await noteState(dependencies, key, seen.state);
+  await noteRunState(dependencies, key, seen.state);
 
   const answer: LinkedRunLook = {
     state: seen.state,
