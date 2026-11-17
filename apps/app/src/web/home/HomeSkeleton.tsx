@@ -1,11 +1,13 @@
+import { type HomeCard as Card, type HomeCardKind, homeCardWidth } from '@visor/shared/home-cards';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
-import { ShieldCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
 import { QuickCaptureBone } from '@/web/todos/QuickCapture';
-import { VIEW_ICONS } from '@/web/views/view-icons';
 
+import { ClockCard } from './ClockCard';
+import { HOME_CARD_INFO } from './home-card-kinds';
+import { HomeCardWidth } from './home-card-width';
 import { HOME_ROWS } from './home-rows';
 import { HomeCard } from './HomeCard';
 
@@ -69,12 +71,49 @@ const TodosBones: FC = () => (
   </>
 );
 
+/** A big reading's place while it loads: its mark, the number and a line. */
+export const ReadingBones: FC = () => (
+  <div className="home-reading" aria-hidden="true">
+    <Bone width={40} height={40} className="bone-round" />
+    <Bone width="3em" height={36} />
+    <Bone width="8em" />
+  </div>
+);
+
+const WorkingBones: FC = () => (
+  <CardBones card={3} lead={<Bone width={16} height={16} className="bone-round" />} />
+);
+
+const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
+  needs: NeedsYouBones,
+  today: TodayBones,
+  todos: TodosBones,
+  working: WorkingBones,
+  weather: ReadingBones,
+};
+
+type SkeletonCardProps = { card: Card; height: { blockSize: number } | undefined };
+
+/** A card's header with bones where what it lists goes. The clock needs nothing, so it shows. */
+export const SkeletonCard: FC<SkeletonCardProps> = ({ card, height }) => {
+  if (card.kind === 'clock') return <ClockCard />;
+
+  const { title, icon } = HOME_CARD_INFO[card.kind];
+  const Bones = BONES[card.kind];
+
+  return (
+    <HomeCard title={title} icon={icon} height={height}>
+      <Bones />
+    </HomeCard>
+  );
+};
+
 /**
- * Home before the dashboard lands: the weather and summary lines and the three cards, with bones
+ * Home before the dashboard lands: the weather and summary lines and the owner's cards, with bones
  * where their text goes, so the real ones take the same places. Where the cards stack on a phone,
  * each is as tall as it was last time.
  */
-export const HomeSkeleton: FC = () => {
+export const HomeSkeleton: FC<{ cards: readonly Card[] }> = ({ cards }) => {
   const heights = useRememberedHeights('home:cards');
 
   return (
@@ -86,15 +125,11 @@ export const HomeSkeleton: FC = () => {
         <Bone width="11em" />
       </p>
       <div className="home-cards" {...skeleton('Loading Home')}>
-        <HomeCard title="Needs you" icon={ShieldCheck} height={heightOf(heights, 0)}>
-          <NeedsYouBones />
-        </HomeCard>
-        <HomeCard title="Today" icon={VIEW_ICONS.calendar} height={heightOf(heights, 1)}>
-          <TodayBones />
-        </HomeCard>
-        <HomeCard title="To-dos" icon={VIEW_ICONS.todos} height={heightOf(heights, 2)}>
-          <TodosBones />
-        </HomeCard>
+        {cards.map((card, index) => (
+          <HomeCardWidth key={card.id} value={homeCardWidth(card)}>
+            <SkeletonCard card={card} height={heightOf(heights, index)} />
+          </HomeCardWidth>
+        ))}
       </div>
     </>
   );

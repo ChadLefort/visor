@@ -1,10 +1,10 @@
-import { useMutationState, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   type FrameSettingsUpdate,
   FrameSettingsUpdateSchema,
   type FrameSettingsView,
 } from '@visor/shared/frame';
-import { call, errorText } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import * as z from 'zod/mini';
 
@@ -12,7 +12,7 @@ import { useOptimisticChanges, usePendingChanges } from '@/web/shared/useOptimis
 
 import { FRAME_KEY, frameApi, useFrameSettings } from './frame-hooks';
 
-const FRAME_CHANGES = [...FRAME_KEY, 'save'] as const;
+export const FRAME_CHANGES = [...FRAME_KEY, 'save'] as const;
 
 const FrameChangeSchema = z.object({
   update: FrameSettingsUpdateSchema,
@@ -103,27 +103,4 @@ export const useFrameChange = () => {
 
     push({ update, done, undo: undoOf(shownView(saved, pending), update) });
   };
-};
-
-/** What the header says about saving: saving now, the last save's failure, or that it saved. */
-export const useFrameSaveState = (savedText: string) => {
-  const states = useMutationState({
-    filters: { mutationKey: FRAME_CHANGES },
-    select: (mutation) => mutation.state,
-  });
-
-  const last = states.at(-1);
-
-  if (!last) return undefined;
-
-  if (states.some((state) => state.status === 'pending'))
-    return { tone: 'saving' as const, text: 'Saving…' };
-
-  if (last.status === 'error')
-    return {
-      tone: 'error' as const,
-      text: `Not saved. ${errorText(last.error)}`,
-    };
-
-  return { tone: 'saved' as const, text: savedText };
 };

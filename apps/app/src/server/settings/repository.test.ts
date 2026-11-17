@@ -80,3 +80,21 @@ it('drops sidebar views this build doesn’t know rather than refusing the setti
     }),
   ).toMatchObject({ sidebarOrder: ['chat', 'divider'], sidebarOff: ['todos'] });
 });
+
+it('keeps the Home cards this build knows, each once, rather than refusing the settings', () => {
+  expect(
+    readStoredSettings({
+      ...defaultSettings(),
+      homeCards: [
+        { id: 'clock', kind: 'clock', width: 3 },
+        { id: 'radar', kind: 'radar' },
+        { id: 'needs', kind: 'needs', width: 4 },
+        { id: 'clock-2', kind: 'clock' },
+        { id: 'todos', kind: 'todos' },
+      ],
+    }).homeCards,
+  ).toEqual([
+    { id: 'clock', kind: 'clock', width: 3 },
+    { id: 'todos', kind: 'todos' },
+  ]);
+});

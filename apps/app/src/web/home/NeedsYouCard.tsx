@@ -148,16 +148,23 @@ type NeedsYouCardProps = {
 
 type NeedRowProps = { need: Need; dashboard: Dashboard; onDismiss: Dismiss };
 
-const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) => {
-  if (need.kind === 'need') return <HandoffRow need={need.need} onDismiss={onDismiss} />;
+type AttentionRowProps = { item: AttentionItem; dashboard: Dashboard };
 
+/** A chat or ticket's row, here or on a linked instance, opening where it lives. */
+export const AttentionRow: FC<AttentionRowProps> = ({ item, dashboard }) =>
   // A chat whose chat on another instance waits on the owner opens that one, like a linked row.
-  return isRemote(need.item) || need.item.remoteWaiting ? (
-    <RemoteRow item={need.item} />
+  isRemote(item) || item.remoteWaiting ? (
+    <RemoteRow item={item} />
   ) : (
-    <TicketRow item={need.item} dashboard={dashboard} />
+    <TicketRow item={item} dashboard={dashboard} />
   );
-};
+
+const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) =>
+  need.kind === 'need' ? (
+    <HandoffRow need={need.need} onDismiss={onDismiss} />
+  ) : (
+    <AttentionRow item={need.item} dashboard={dashboard} />
+  );
 
 type Leaving = { id: string; index: number };
 

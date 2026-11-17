@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { ReminderSchema } from './calendar';
 import { CalendarStylesSchema } from './calendar-sources';
+import { HomeCardsSchema } from './home-cards';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -250,6 +251,8 @@ export const SETTINGS = {
     schema: z.optional(z.array(RailEntrySchema).check(z.maxLength(VIEWS.length * 2))),
     restart: 'live',
   },
+  /** Home's cards under the greeting, in order, with their widths; unset is `DEFAULT_HOME_CARDS`. */
+  homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
   /** Views turned off: out of the rail, palette, Mac menu and Needs you. */
   sidebarOff: {
     schema: z.optional(uniqueList(ViewIdSchema, VIEWS.length)),

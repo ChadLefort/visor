@@ -1,8 +1,10 @@
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { HomeCard } from '@visor/shared/home-cards';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
+import type { ViewId } from '@visor/shared/views';
 
 import { fixtureEvent } from '@/web/calendar/event.fixture';
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
@@ -48,6 +50,7 @@ const seed = (
   crons: [
     {
       ...cronFixture,
+      nextRunAt: new Date(now + 120 * MINUTE).toISOString(),
       runs: [
         { at: new Date(now - 60 * MINUTE).toISOString(), status: 'started', chat: 'chat-briefing' },
       ],
@@ -84,6 +87,14 @@ const seed = (
 });
 
 type Saved = { method: string; path: string; body?: unknown };
+
+const workingChat: Ticket = {
+  ...generalTicket,
+  key: 'chat-working',
+  kind: 'chat',
+  summary: 'Tidy the release notes',
+  status: 'running',
+};
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
@@ -131,6 +142,9 @@ export const homeBackend = ({
   quiet = false,
   linked = false,
   reading = false,
+  cards,
+  working = false,
+  off,
 }: {
   homeAssistant?: boolean;
   /** Home Assistant has a weather entity to read. */
@@ -146,6 +160,12 @@ export const homeBackend = ({
   linked?: boolean;
   /** The other calendars' first read is still going, as a glance that stopped waiting says. */
   reading?: boolean;
+  /** Home's cards as saved in Customize Home; the default three without. */
+  cards?: HomeCard[];
+  /** A chat working now, beside the waiting tickets. */
+  working?: boolean;
+  /** Views turned off in Settings, Sidebar. */
+  off?: ViewId[];
 } = {}) => {
   const seeded = seed(Date.now(), homeAssistant, todos && !quiet, extra);
 
@@ -156,7 +176,14 @@ export const homeBackend = ({
     ...(reading ? { reading: true } : {}),
   };
 
-  let current: Dashboard = { ...seeded, ...(quiet ? { tickets: [] } : {}), upcoming };
+  let current: Dashboard = {
+    ...seeded,
+    ...(quiet ? { tickets: [] } : {}),
+    ...(working ? { chats: [...(seeded.chats ?? []), workingChat] } : {}),
+    ...(cards ? { home: { cards } } : {}),
+    ...(off ? { sidebar: { off } } : {}),
+    upcoming,
+  };
   const requests: Saved[] = [];
 
   const replaceTodos = (todos: Todo[]) => {

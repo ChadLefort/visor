@@ -25,6 +25,7 @@ export const settingsSaved = (client: QueryClient, saved: SettingsSnapshot) => {
   updateDashboard(client, (dashboard) => ({
     ...dashboard,
     sidebar: { order: saved.settings.sidebarOrder, off: saved.settings.sidebarOff },
+    home: { cards: saved.settings.homeCards },
   }));
 
   // Queries name the settings they read, and a change to any of them reads the query again.

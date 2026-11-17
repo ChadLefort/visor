@@ -81,6 +81,8 @@ export const DashboardSchema = z.object({
   sidebar: z.optional(
     z.object({ order: z.optional(z.array(z.string())), off: z.optional(z.array(z.string())) }),
   ),
+  /** Home's cards as saved in Settings, read through `homeCardsOf`; no cards means the default. */
+  home: z.optional(z.object({ cards: z.optional(z.array(z.unknown())) })),
   /** The owner's scripts folder and the scripts in it, which crons and general chats can run. */
   scripts: z.optional(z.object({ folder: z.string(), names: z.array(z.string()) })),
   /** Whether Whisper can hear recordings and Piper can read replies aloud. */

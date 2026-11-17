@@ -298,6 +298,7 @@ const readDashboard = async (
     ...(core.beszel.alerts().length ? { servers: core.beszel.alerts() } : {}),
     upcoming,
     sidebar: { order: settings.sidebarOrder, off: settings.sidebarOff },
+    home: { cards: settings.homeCards },
     reminderNotices: {
       events: settings.eventNotifications !== false,
       todos: settings.todoNotifications !== false,
