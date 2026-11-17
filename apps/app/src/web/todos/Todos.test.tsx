@@ -11,6 +11,7 @@ import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
+import { PROGRESS_KEY } from './progress-cache';
 import { todo } from './todo.fixture';
 import { todosBackend, type TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';
@@ -837,17 +838,52 @@ it('says nothing of the kind for text the owner wrote', async () => {
   expect(screen.queryByText('Sent as written')).toBeNull();
 });
 
-it('once its work has finished, Start says what a press does now', async () => {
+it('once its work has finished, Start says what a press does now, as the server tells it', async () => {
   const at = '2099-07-14T10:00:00.000Z';
+  const task = 'task-77777777-1234-4234-8234-123456789abc';
 
   await open('', {
     todos: [
       item('f', { started: [{ key: 'chat-done', at }] }),
       item('g', { ticket: 'AP-1', started: [{ key: 'AP-1', at }] }),
+      // A run recorded that the board no longer has: a press starts afresh.
+      item('h', { ticket: 'AP-2', started: [{ key: 'AP-2', at }] }),
+      // A chat that finished before the ticket was linked: a press starts the ticket.
+      item('i', { ticket: 'AP-3', started: [{ key: 'chat-old', at }] }),
+      // An old Board card runs as its card says, whatever project the to-do links.
+      item('j', { project: '/repos/visor', workflow: task }),
     ],
+    dashboard: { projects },
+    work: {
+      [item('f').id]: { state: 'finished', key: 'chat-done' },
+      [item('g').id]: { state: 'finished', key: 'AP-1' },
+      [item('i').id]: { state: 'finished', key: 'chat-old' },
+    },
   });
   expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Open the finished run' })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'Open the finished run' })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Start AP-2' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start AP-3' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start Board task' })).toBeTruthy();
+});
+
+it("a press shows its work going at once, from Start's answer, before the list is read again", async () => {
+  const held = Promise.withResolvers<void>();
+  let reads = 0;
+
+  const page = await open('', {
+    todos: [chatTodo],
+    progressHeld: () => (reads++ ? held.promise : undefined),
+  });
+
+  await page.click(await screen.findByRole('button', { name: 'Start chat' }));
+  await waitFor(() => expect(page.location()).toStartWith('/chat/'));
+  expect(page.queryClient.getQueryData(PROGRESS_KEY)).toEqual({
+    items: {
+      [chatTodo.id]: { state: 'in-progress', key: 'chat-77777777-1234-4234-8234-123456789abc' },
+    },
+  });
+  held.resolve();
 });
 
 const startPaths = (page: Awaited<ReturnType<typeof open>>) =>

@@ -88,7 +88,7 @@ export const TodoStartBar: FC<StartBarProps> = ({ draft, todo, onStarted, onSele
   const values = useSelector(draft.form.store, (state) => state.values);
   const shown = { ...todo, ...values, start: values.start };
   const state = useTodoStates([todo]).get(todo.id);
-  const plan = useStartPlan(shown, state?.ranBefore ?? false);
+  const plan = useStartPlan(shown, state?.finished);
   const press = useStartPress(todo, onSelect);
   const literal = useSentAsWritten(draft, todo);
 

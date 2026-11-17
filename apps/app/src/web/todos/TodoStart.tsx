@@ -55,7 +55,7 @@ export const StartButton: FC<StartButtonProps> = ({
   );
 };
 
-type Going = Extract<TodoProgress, { key: string }>;
+type Going = Extract<TodoProgress, { state: 'in-progress' | 'needs-you' }>;
 
 const progressWords = (progress: Going, conversation: Ticket | undefined) => {
   if (progress.state === 'needs-you') return 'Needs you';
@@ -126,7 +126,7 @@ export const StartOrWork: FC<StartOrWorkProps> = ({
 }) => {
   if (!work) return <StartWaiting label={label} prominent={prominent} />;
 
-  if (work.state !== 'not-started')
+  if (work.state === 'in-progress' || work.state === 'needs-you')
     return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
 
   return children;
@@ -140,7 +140,7 @@ type RowStartProps = {
 };
 
 const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect }) => {
-  const plan = useStartPlan(todo, state?.ranBefore ?? false);
+  const plan = useStartPlan(todo, state?.finished);
   const start = useStartPress(todo, onSelect);
 
   return (

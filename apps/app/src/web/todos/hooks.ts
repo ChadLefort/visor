@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { withChat } from '@visor/shared/links';
 import type { Todo, TodoInput } from '@visor/shared/todo-list';
-import type { TodoEdit, TodoMove, TodoRevision, TodoStartInput } from '@visor/shared/todo-requests';
+import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todo-requests';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
@@ -14,7 +14,7 @@ import { writeAction } from '@/web/data/write-action';
 import { invalidatePlanning } from '@/web/planning/queries';
 
 import { cachedTodo, placeTodo } from './data';
-import { refreshTodoProgress, startsUnstarted } from './progress-cache';
+import { placeProgress, refreshTodoProgress, startsUnstarted } from './progress-cache';
 import { reorder } from './reorder';
 
 type TodoCommand =
@@ -127,10 +127,10 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
 };
 
 /**
- * Starts a to-do from the revision shown, saying what the press means: `run` is Start, which runs
- * its ticket, project or chat at once.
+ * Starts a to-do from the revision shown: its ticket, project or chat at once. Where its work stands
+ * shows as the answer says, then is read again with the list.
  */
-export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action']) => {
+export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
   const settled = useSettled();
 
@@ -138,9 +138,10 @@ export const useStartTodoWorkflow = (id: string, action: TodoStartInput['action'
     mutationKey: todoWriteKey(id),
     retry: false,
     mutationFn: (input: TodoRevision) =>
-      call(todos[':id'].start.$post({ param: { id }, json: { ...input, action } })),
-    onSuccess: ({ todo }) => {
+      call(todos[':id'].start.$post({ param: { id }, json: { ...input, action: 'run' } })),
+    onSuccess: ({ todo, progress }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });
+      placeProgress(client, todo.id, progress);
     },
     // No Try again: starting is work, and the press is still there.
     onError: (error) => toast.error("Couldn't start the to-do", { error }),

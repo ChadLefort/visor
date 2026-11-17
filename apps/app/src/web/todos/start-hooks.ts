@@ -13,12 +13,12 @@ import { startLabel } from './todo-start';
  * What Start says it starts, and why it would be refused, from what this page can tell: the to-do
  * itself and this instance's projects.
  */
-export const useStartPlan = (todo: Todo, ranBefore = false) => {
+export const useStartPlan = (todo: Todo, finished?: string) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
   const settings = useSettings().data?.settings;
 
   return {
-    label: startLabel(todo, projects, settings ? workflowChoices(settings) : [], ranBefore),
+    label: startLabel(todo, projects, settings ? workflowChoices(settings) : [], finished),
     refusal: todoStartRefusal(
       todo,
       projects.map((project) => project.path),
@@ -35,7 +35,7 @@ type RevisionOf = () => Promise<number | undefined> | number | undefined;
  * has opened, so a double press or one during the save before it never starts twice.
  */
 export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
-  const start = useStartTodoWorkflow(todo.id, 'run');
+  const start = useStartTodoWorkflow(todo.id);
   const going = useRef(false);
   const [busy, setBusy] = useState(false);
 

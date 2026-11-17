@@ -16,8 +16,8 @@ const todos = hc<TodosApp>('/api').todos;
 export type TodoState = {
   /** Where its work stands, as the server answers: undefined until it has. */
   work?: TodoProgress;
-  /** Start ran it before, and nothing of it is going now. */
-  ranBefore: boolean;
+  /** The finished run a press now opens, or for a chat follows on from, as the server says. */
+  finished?: string;
   /** Its own project, or else the one its ticket's Jira project starts tickets in. */
   project?: string;
 };
@@ -28,11 +28,12 @@ type JiraProjects = SettingsValues['jiraProjects'];
 const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
   todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-// Every open to-do's work in one answer, which the server keeps a few seconds.
+// Every open to-do's work in one answer, read from this instance's own conversations. It's cheap, so
+// it's read again on focus, after every write and gently while the page is open.
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
-  staleTime: 5_000,
+  staleTime: 1_000,
   refetchInterval: 15_000,
   refetchOnWindowFocus: true,
   retry: false,
@@ -49,13 +50,12 @@ export const useTodoStates = (list: readonly Todo[]) => {
   return new Map(
     list.map((todo): [string, TodoState] => {
       const work = items?.[todo.id];
-      const ran = Boolean(todo.started?.length);
 
       return [
         todo.id,
         {
           ...(work ? { work } : {}),
-          ranBefore: ran && work?.state === 'not-started',
+          ...(work?.state === 'finished' ? { finished: work.key } : {}),
           project: todoProject(todo, jira),
         },
       ];

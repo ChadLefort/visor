@@ -10,6 +10,12 @@ type Progress = { items: Record<string, TodoProgress> };
 
 const NOT_STARTED: TodoProgress = { state: 'not-started' };
 
+/** Where a to-do's work stands as Start just answered, until the next answer for the list. */
+export const placeProgress = (client: QueryClient, id: string, progress: TodoProgress) =>
+  client.setQueryData<Progress>(PROGRESS_KEY, (answer) =>
+    answer ? { ...answer, items: { ...answer.items, [id]: progress } } : answer,
+  );
+
 /** Reads every to-do's work again, as after a Start or an edit. */
 export const refreshTodoProgress = (client: QueryClient) =>
   client.invalidateQueries({ queryKey: PROGRESS_KEY });

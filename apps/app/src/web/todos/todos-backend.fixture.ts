@@ -203,7 +203,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, key });
+      return Response.json({ todo: started, key, progress: { state: 'in-progress', key } });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });

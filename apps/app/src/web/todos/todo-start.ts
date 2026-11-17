@@ -11,28 +11,35 @@ export const projectName = (path: string, projects: readonly Named[]) =>
   path.split('/').findLast(Boolean) ??
   path;
 
+// Whether a press opens the finished run the server named: the ticket's own, or the Board task's.
+const opens = (todo: Pick<Todo, 'workflow' | 'ticket'>, kind: string, finished: string) =>
+  kind === 'ticket' ? finished === todo.ticket : Boolean(todo.workflow);
+
 /**
- * What Start says it starts: the ticket, staged work in the project, a Board task made before,
- * the workflow chosen for a to-do with neither, or a chat. Once its work has finished, a press
- * makes another chat, while a ticket or Board task answers the run it had, which it opens.
+ * What Start says it starts: the ticket, a Board task made before, which runs as its card says,
+ * staged work in the project, the workflow chosen for a to-do with neither, or a chat. With a
+ * finished run the server named, a chat's press makes another chat, and a ticket's or Board task's
+ * opens that run.
  */
 export const startLabel = (
   todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
   projects: readonly Named[],
   workflows: readonly WorkflowChoice[],
-  ranBefore = false,
+  finished?: string,
 ) => {
   const kind = todoStartKind(todo);
 
-  if (ranBefore) return kind === 'chat' ? 'Start another chat' : 'Open the finished run';
+  if (finished && kind === 'chat') return 'Start another chat';
+
+  if (finished && opens(todo, kind, finished)) return 'Open the finished run';
 
   if (kind === 'chat') return 'Start chat';
 
   if (kind === 'ticket') return `Start ${todo.ticket}`;
 
-  if (todo.project) return `Start in ${projectName(todo.project, projects)}`;
-
   if (todo.workflow) return 'Start Board task';
+
+  if (todo.project) return `Start in ${projectName(todo.project, projects)}`;
 
   const workflow = workflows.find((item) => item.id === todo.start?.workflow);
 
