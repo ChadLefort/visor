@@ -35,7 +35,7 @@ const VIEWS = [
     x: 13,
     y: 82,
     look: { x: -3, y: 2 },
-    alt: 'An iPhone simulator beside the conversation, showing the chamber board',
+    alt: 'An iPhone simulator beside the conversation, showing the chamber cards',
   },
   {
     src: sideChat,
@@ -75,7 +75,7 @@ export const Thesis = () => {
       aria-labelledby="thesis-title"
     >
       <h2 id="thesis-title" className="display thesis-title">
-        <TypedLine text="One conversation per item" elapsed={typing - 0.3} />
+        <TypedLine text="One conversation per task" elapsed={typing - 0.3} />
       </h2>
       <p className="lede">
         The ticket, the code, the review and the pull request all link to that one chat.
