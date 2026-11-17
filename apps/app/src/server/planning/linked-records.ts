@@ -19,11 +19,7 @@ import { localWork, mergeSynced } from '@/server/todos/merge';
 import { TombstonesDoc } from './tombstones';
 
 /** `onMoved` brings the schedules that follow an event along when a synced edit moves it. */
-type LinkedRecordsOptions = FeatureContext & {
-  owner?: OwnerPrincipal;
-  onMoved?: EventMoved;
-  now?: () => number;
-};
+type LinkedRecordsOptions = FeatureContext & { owner?: OwnerPrincipal; onMoved?: EventMoved };
 
 type Graves = Record<string, string>;
 
@@ -49,18 +45,30 @@ const todoRecord = (
   value: {
     ...shared(todo),
     ...(todo.workflow ? { workflowOn: todo.workflowOn ?? self } : {}),
-    ...(todo.started ? { started: { ...todo.started, on: todo.started.on ?? self } } : {}),
+    ...(todo.started ? { started: named(todo.started, self) } : {}),
+    ...(todo.otherStarts
+      ? { otherStarts: todo.otherStarts.map((start) => named(start, self)) }
+      : {}),
   },
 });
 
+type Started = NonNullable<StoredTodo['started']>;
+
+// A start names the instance it runs on to the others.
+const named = (start: Started, self: string): Started => ({ ...start, on: start.on ?? self });
+
+// A start that runs on this instance doesn't name it here.
+const local = ({ on, ...start }: Started, self: string): Started =>
+  on === self || !on ? start : { ...start, on };
+
 // What a synced to-do runs here stops naming this instance.
-const here = (started: StoredTodo['started'], self: string) => {
-  if (!started || started.on !== self) return started ? { started } : {};
-
-  const { on: _on, ...local } = started;
-
-  return { started: local };
-};
+const here = (
+  { started, otherStarts }: Pick<StoredTodo, 'started' | 'otherStarts'>,
+  self: string,
+) => ({
+  ...(started ? { started: local(started, self) } : {}),
+  ...(otherStarts ? { otherStarts: otherStarts.map((start) => local(start, self)) } : {}),
+});
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({
   id: event.id,
@@ -174,25 +182,18 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       if (!owner || !todo) return false;
 
-      const { workflowOn, started, ...rest } = todo;
+      const { workflowOn, started, otherStarts, ...rest } = todo;
       const list = await doc(tx);
-      const work = await localWork(tx, options.root().id, existing);
 
       const synced = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
-        ...here(started, self),
+        ...here({ started, otherStarts }, self),
       };
 
-      list.todos[todo.id] = {
-        ...mergeSynced(
-          synced,
-          existing,
-          work,
-          new Date(options.now?.() ?? Date.now()).toISOString(),
-        ),
-        owner: { ...owner },
-      };
+      const work = await localWork(tx, options.root().id, existing, synced);
+
+      list.todos[todo.id] = { ...mergeSynced(synced, existing, work), owner: { ...owner } };
 
       if (!existing) list.order.push(todo.id);
 

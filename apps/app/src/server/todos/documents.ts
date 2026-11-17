@@ -62,12 +62,8 @@ export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => Todo
 const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
 
-// What the text says, whatever its line endings and the spaces at the ends of its lines.
-const words = (text: string) =>
-  text
-    .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]+$/gm, '')
-    .trim();
+// What the text says, whatever its spacing: every run of spaces, tabs and line breaks reads as one.
+const words = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Whether a to-do's title and notes say the same as another's, as the owner would read them. */
 export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>

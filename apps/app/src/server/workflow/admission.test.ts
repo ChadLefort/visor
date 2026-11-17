@@ -490,3 +490,40 @@ test('a reply while a stage waits for approval tells the agent not to start it, 
     shown: 'What would you change?',
   });
 });
+
+test("a literal chat's first message leaves its comment ids unread", async () => {
+  const f = await fixture();
+
+  f.faux.setResponses([fauxAssistantMessage('Read.'), fauxAssistantMessage('Read.')]);
+
+  const description = '### 1. Fix the header\n<!-- comment: c-1 -->';
+
+  for (const literal of [undefined, true] as const) {
+    const key = `chat-${randomUUID()}`;
+
+    await f.engine.admit(
+      {
+        key,
+        source: 'local',
+        kind: 'chat',
+        summary: 'Comments',
+        description,
+        sourceRepo: f.folder,
+        workspaceMode: 'folder',
+        ...(literal ? { literal } : {}),
+      },
+      owner,
+    );
+
+    const conversation = await f.engine.conversationFor(key);
+
+    await conversation.waitForIdle(context);
+
+    const item = (await f.harness.snapshot(ItemDoc, conversation.id, context))?.item;
+
+    if (literal) expect(item).not.toHaveProperty('commentIds');
+    else expect(item?.commentIds).toEqual(['c-1']);
+
+    expect(item).not.toHaveProperty('literal');
+  }
+});

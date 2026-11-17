@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { Tx } from '@earendil-works/pi-durable';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
@@ -14,7 +14,6 @@ import type { TodoStartInput } from '@visor/shared/todo-requests';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 
-import { readArchiveMarks } from '@/server/archive/archive';
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatStarter } from '@/server/chats/actions';
@@ -26,10 +25,10 @@ import { addLocalTask, type LocalTaskActions, type TaskStart } from '@/server/lo
 import { LocalTasksDoc } from '@/server/local-tasks/documents';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { ReadSettings } from '@/server/settings/repository';
-import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
 import type { AdmissionLink } from '@/server/workflow/engine';
 
 import { linkTodoConversation } from './actions';
+import { conversationsIn } from './conversations';
 import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
 import { createTodoPeer, progressElsewhere, startElsewhere, type TodoPeers } from './peer-start';
 
@@ -89,27 +88,6 @@ const readTodo = async (
   const todos = doc?.todos ?? {};
 
   return publicTodo(requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision));
-};
-
-// The conversations with these keys that the board still has, each marked archived while it is,
-// read inside a commit and used there.
-const conversationsIn = async (tx: Tx, root: ConversationId, keys: readonly string[]) => {
-  const board = await tx.doc(BoardDoc, root);
-  const archived = await readArchiveMarks(tx, root);
-
-  const items = await Promise.all(
-    keys.map(async (key) => {
-      const id = ticketId(board, key);
-
-      return id ? (await tx.doc(ItemDoc, id)).item : undefined;
-    }),
-  );
-
-  return items.flatMap((item) =>
-    item
-      ? [{ ...item, ...(archived[item.key] ? { archivedAt: archived[item.key]?.at } : {}) }]
-      : [],
-  );
 };
 
 /** How the work Start made here stands, from this instance's own conversations. */
