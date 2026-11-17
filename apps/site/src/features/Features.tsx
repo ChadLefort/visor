@@ -20,7 +20,7 @@ const FEATURES = [
     span: 4,
     src: btw,
     title: 'Talk it through',
-    text: 'Comment on any line, attach a screenshot, or /btw to ask on the side without interrupting.',
+    text: 'Reply in the conversation, attach a screenshot, or /btw to ask on the side without interrupting.',
   },
   {
     span: 2,
@@ -44,7 +44,7 @@ const FEATURES = [
     span: 2,
     src: guided,
     title: 'Guided review',
-    text: 'An agent walks you through the hot spots worth a human look, most important first.',
+    text: "On a pull request's files, an agent walks you through the hot spots worth a human look, most important first.",
   },
   {
     span: 2,
@@ -63,8 +63,8 @@ const FEATURES = [
   {
     span: 4,
     src: editor,
-    title: 'A full editor, when you need one',
-    text: "Go to definition, references and diagnostics from TypeScript's own language server.",
+    title: 'Ask in the code',
+    text: "Comment on a line or selection in the editor and send it to the conversation or a side chat. Definitions, references and diagnostics come from TypeScript's own language server.",
   },
   {
     span: 2,
