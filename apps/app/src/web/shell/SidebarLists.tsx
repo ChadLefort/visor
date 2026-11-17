@@ -14,6 +14,7 @@ import { CronSidebarList } from '@/web/crons/CronSidebarList';
 import { GithubSidebarList } from '@/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '@/web/instances/InstanceSwitcher';
 import { JiraSidebarList } from '@/web/jira/JiraSidebarList';
+import { linkedRows } from '@/web/orchestration/fold';
 import { PinnedList } from '@/web/pins/PinnedList';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
@@ -190,10 +191,7 @@ const SidebarLists = ({
 
   if (!dashboard) return <ListsSkeleton view={view} />;
 
-  const { priority, pins, excluded } = sidebarItems(dashboard, view, [
-    ...remote.waiting,
-    ...remote.working,
-  ]);
+  const { priority, pins, excluded } = sidebarItems(dashboard, view, linkedRows(remote));
 
   return (
     <>

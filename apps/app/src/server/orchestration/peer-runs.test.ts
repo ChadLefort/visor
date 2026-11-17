@@ -6,6 +6,8 @@ import { needsOwner } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, runStages, workflowLookup } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { mountRoutes } from '@/lib/http/routes.fixture';
+import { createChatRemovalRoutes } from '@/server/chats/route';
 import { BoardDoc, requireItem } from '@/server/workflow/documents';
 
 import { SplitDoc } from './documents';
@@ -288,7 +290,17 @@ test('removing the orchestrator with its runs removes them here and there, and o
   ).rejects.toThrow('Its runs changed since you looked.');
   expect((await itemOf(tower, 'PROJ-1')).id).toBeDefined();
 
-  expect(await tower.chats.remove('PROJ-1', { runs: true, seen: removable })).toEqual([]);
+  // Ticked, through the route the dialog uses.
+  const removed = await mountRoutes('/api', createChatRemovalRoutes(tower.chats)).request(
+    '/api/tickets/PROJ-1/remove',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runs: true, seen: removable }),
+    },
+  );
+
+  expect(await removed.json()).toEqual({ ok: true, stayed: [] });
   expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
   expect((await itemOf(tower, here?.key ?? '')).id).toBeUndefined();
   expect((await itemOf(mac, away?.instance?.key ?? '')).id).toBeUndefined();
@@ -343,8 +355,23 @@ test('removing the orchestrator alone leaves its runs as conversations of their 
   const mac = await openMac(there);
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const routes = mountRoutes('/api', createChatRemovalRoutes(tower.chats));
 
-  expect(await tower.chats.remove('PROJ-1')).toEqual([]);
+  // Through the routes the dialog uses: it reads the runs, then removes with the box left off.
+  const listed = (await (await routes.request('/api/tickets/PROJ-1/remove')).json()) as {
+    runs: { key: string }[];
+  };
+
+  const removed = await routes.request('/api/tickets/PROJ-1/remove', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ runs: false, seen: listed.runs.map((each) => each.key) }),
+  });
+
+  expect(listed.runs.map((each) => each.key)).toEqual([run?.key]);
+  expect(removed.status).toBe(200);
+  expect(await removed.json()).toEqual({ ok: true, stayed: [] });
+  expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
 
   const { item } = await itemOf(mac, run?.instance?.key ?? '');
 
