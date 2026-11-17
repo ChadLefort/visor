@@ -836,7 +836,7 @@ a.button-quiet:hover {
   color: var(--accent);
 }
 
-/* Split: the MacBook's split card above, the machines its lines run on in a row below. */
+/* Split: the MacBook's conversation above, the machines its lines run on in a row below. */
 
 .split {
   text-align: center;
@@ -848,7 +848,7 @@ a.button-quiet:hover {
 
 .fleet {
   position: relative;
-  height: 690px;
+  height: 750px;
   margin-top: 72px;
   text-align: left;
 }
@@ -871,12 +871,12 @@ a.button-quiet:hover {
   left: 50%;
   top: 0;
   width: 60%;
-  height: 380px;
+  height: 440px;
 }
 
 .fleet-left,
 .fleet-right {
-  top: 71%;
+  top: 72.6%;
   width: 30%;
   min-height: 190px;
 }
@@ -904,11 +904,22 @@ a.button-quiet:hover {
   color: var(--dim);
 }
 
+.split-stack {
+  display: grid;
+  margin-top: auto;
+}
+
+/* The runs and the council share one place, so the card keeps the taller one's height. */
+.split-card,
+.council-card {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+
 .split-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-top: auto;
   padding: var(--space-3) var(--space-4);
   font: 400 var(--text-sm) var(--mono);
   background: var(--bg-solid);
@@ -921,21 +932,16 @@ a.button-quiet:hover {
     translate var(--motion-slow) var(--ease-out);
 }
 
-.split-card.shown {
+.split-card.shown,
+.council-card.shown {
   opacity: 1;
   translate: none;
 }
 
-.split-card-head {
+.split-card h3,
+.council-card h3 {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.split-card-head h3 {
-  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -945,11 +951,12 @@ a.button-quiet:hover {
 
 .split-stages {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-xs);
+  font: 400 var(--text-xs) var(--mono);
   color: var(--dim);
 }
 
@@ -1048,69 +1055,30 @@ a.button-quiet:hover {
   color: var(--accent);
 }
 
-.split-notes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
-  max-width: 860px;
-  margin: 56px auto 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: var(--muted);
-  text-align: left;
-}
-
-.split-notes li {
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--accent-border);
-}
-
-/* Councils: a small card held at its end, the lineup done and the report in. */
-
-.council {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  align-items: center;
-  gap: 48px;
-  margin-top: 72px;
-  text-align: left;
-}
-
-.council-copy h3 {
-  margin: 0;
-  font: 300 var(--text-2xl) var(--mono);
-}
-
-.council-copy p {
-  margin: var(--space-4) 0 0;
-  line-height: 1.6;
-  color: var(--muted);
-}
+/* The council in the MacBook's conversation: its lineup beside the report it lands. */
 
 .council-card {
   display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  grid-template-columns: 1fr 1.2fr;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   font: 400 var(--text-sm) var(--mono);
-  background: var(--panel-solid);
+  background: var(--bg-solid);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity var(--motion-slow) var(--ease-out),
+    translate var(--motion-slow) var(--ease-out);
 }
 
-.council-card h4 {
+.council-card h3 {
   grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font: 300 var(--text-lg) var(--mono);
 }
 
 .council-tag {
+  white-space: nowrap;
   padding: 1px var(--space-2);
   font-size: var(--text-xs);
   color: var(--muted);
@@ -1119,6 +1087,7 @@ a.button-quiet:hover {
 }
 
 .council-tag-accent {
+  justify-self: start;
   color: var(--accent);
   border-color: var(--accent-border);
 }
@@ -1126,17 +1095,17 @@ a.button-quiet:hover {
 .council-members {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .council-group,
 .council-report {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
 }
 
-.council-group p,
-.council-report p {
+.council-group p {
   margin: 0;
 }
 
@@ -1159,14 +1128,27 @@ a.button-quiet:hover {
   color: var(--text);
 }
 
-.council-done {
+.council-state {
+  color: var(--dim);
+}
+
+.council-working .council-state {
+  color: var(--text);
+}
+
+.council-done .council-state {
   color: var(--accent);
 }
 
 .council-report {
-  align-content: start;
   padding-left: var(--space-4);
   border-left: 1px solid var(--border);
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+.council-report.shown {
+  opacity: 1;
 }
 
 .council-report ul {
@@ -1180,7 +1162,7 @@ a.button-quiet:hover {
 .council-finding {
   display: grid;
   grid-template-columns: auto auto 1fr;
-  gap: var(--space-1) var(--space-2);
+  gap: 2px var(--space-2);
   align-items: center;
 }
 
@@ -1206,7 +1188,7 @@ a.button-quiet:hover {
 
 .council-finding span {
   grid-column: 2 / -1;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--muted);
 }
 
@@ -1217,7 +1199,6 @@ a.button-quiet:hover {
 
 .council-fix {
   justify-self: start;
-  margin-top: var(--space-2);
   padding: var(--space-1) var(--space-3);
   color: var(--on-accent);
   background: var(--accent);
@@ -1573,7 +1554,6 @@ a.button-quiet:hover {
 
   .fleet-here {
     height: auto;
-    min-height: 470px;
   }
 
   .fleet-here .machine-prompt {
@@ -1590,18 +1570,12 @@ a.button-quiet:hover {
     min-height: 1.4em;
   }
 
-  .split-notes,
-  .council,
   .council-card {
     grid-template-columns: 1fr;
   }
 
-  .council {
-    gap: var(--space-6);
-  }
-
   .council-report {
-    padding: var(--space-4) 0 0;
+    padding: var(--space-3) 0 0;
     border-top: 1px solid var(--border);
     border-left: 0;
   }

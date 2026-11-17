@@ -1,6 +1,6 @@
 # Visor site
 
-Visor's marketing page and its user docs, one [Astro](https://astro.build) project. The page: the Sentinel, the software factory, Needs you, linked machines, splitting work and councils, the app's features in screenshots, themes, the tour and the download. The [docs](#the-docs), published at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/), are [Starlight](https://starlight.astro.build).
+Visor's marketing page and its user docs, one [Astro](https://astro.build) project. The page: the Sentinel, the software factory, Needs you, linked machines, splitting work across machines with a council's review, the app's features in screenshots, themes, the tour and the download. The [docs](#the-docs), published at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/), are [Starlight](https://starlight.astro.build).
 
 ```sh
 bun run site:dev        # http://localhost:3180 with the docs at /docs, one dev server with live reload

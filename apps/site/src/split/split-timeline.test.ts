@@ -7,12 +7,17 @@ import {
   LINES,
   lineStateAt,
   LOOP,
+  memberStateAt,
   progressAt,
   pulseAt,
+  REPORT_AT,
   REST,
+  REVIEW_AT,
+  REVIEWERS,
   stageAt,
   START_AT,
   TRAVEL,
+  WORKERS,
 } from './split-timeline';
 
 const [api, page, docs] = LINES;
@@ -43,11 +48,24 @@ test('a pulse goes down each wire at Start and comes back with its report', () =
   expect(pulseAt(docs, START_AT + 0.1)).toBeUndefined();
 });
 
-test('the stack is combined once every report is back, and the loop holds it', () => {
+test('the stack is combined once every report is back, then the Review stage follows', () => {
   expect(LINES.every((line) => backAt(line) < COMBINE_AT)).toBe(true);
   expect(stageAt(START_AT - 0.1)).toBe('Split');
   expect(stageAt(START_AT + 1)).toBe('Run');
   expect(stageAt(COMBINE_AT)).toBe('Combine');
+  expect(stageAt(REVIEW_AT)).toBe('Review');
+});
+
+test("the council's reviewers wait for every worker, and the report lands last", () => {
+  const reviewer = REVIEWERS[0];
+  const workersDone = (t: number) => WORKERS.every((worker) => memberStateAt(worker, t) === 'Done');
+
+  if (!reviewer) throw new Error('The council has a reviewer.');
+
+  for (let t = REVIEW_AT; t < REPORT_AT; t += 0.1)
+    if (memberStateAt(reviewer, t) !== 'Waiting') expect(workersDone(t)).toBe(true);
+
+  expect(memberStateAt(reviewer, REPORT_AT)).toBe('Done');
   expect(REST).toBeLessThan(LOOP);
   expect(LINES.map((line) => lineStateAt(line, REST))).toEqual(['back', 'back', 'back']);
 });
