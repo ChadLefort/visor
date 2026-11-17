@@ -1,13 +1,19 @@
 import type { Todo } from '@visor/shared/todo-list';
 import { FormModal } from '@visor/ui/FormModal';
-import { type FC, useState } from 'react';
+import { type FC, lazy, Suspense, useState } from 'react';
 
 import { DeleteTodo } from './DeleteTodo';
 import { TodoAgent } from './TodoAgent';
 import { CompletionStatus, TodoCompletion } from './TodoCompletion';
-import { TodoLinks, TodoNotes, TodoProperties, TodoTitle } from './TodoEditorFields';
+import { TodoNotes, TodoProperties, TodoTitle } from './TodoEditorFields';
+import { TodoLinks } from './TodoLinks';
 import { useTodoForm } from './useTodoForm';
 import './assets/todos.css';
+
+// Start's choices bring the model and workflow pickers, which load once a to-do opens.
+const TodoStartBar = lazy(() =>
+  import('./TodoStartBar').then((module) => ({ default: module.TodoStartBar })),
+);
 
 type TodoEditorProps = {
   /** An existing to-do; without one the dialog creates a to-do. */
@@ -47,9 +53,19 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
       onClose={onClose}
     >
       <TodoProperties draft={draft} />
-      <TodoNotes draft={draft} />
       <TodoLinks draft={draft} todo={todo} onOpen={onSelect && open} />
-      {todo && <TodoAgent todo={todo} onStarted={draft.follow} />}
+      <TodoNotes draft={draft} isNew={!todo} />
+      {todo && !todo.completedAt && (
+        <Suspense fallback={null}>
+          <TodoStartBar
+            draft={draft}
+            todo={todo}
+            onStarted={onClose}
+            onSelect={(key) => onSelect?.(key)}
+          />
+        </Suspense>
+      )}
+      {todo && <TodoAgent todo={todo} />}
     </FormModal>
   );
 };

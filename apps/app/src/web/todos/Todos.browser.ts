@@ -130,6 +130,34 @@ for (const [width, isMobile] of [
       expect(line && field && line.y >= field.y + field.height).toBe(true);
     });
 
+    test('details fit: links, the editor, the choices and Start wrap without scrolling sideways', async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(
+        page,
+        todosBackend({
+          todos: [{ ...todo, ticket: 'TEST-5394', project: '/repos/visor', notes: 'Notes.' }],
+          dashboard: { projects: [{ path: '/repos/visor', name: 'visor' }] },
+        }).handleRequest,
+      );
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${todo.id}`,
+      });
+
+      const dialog = page.locator('.item-modal');
+
+      await expect(dialog.getByRole('button', { name: 'Start TEST-5394' })).toBeVisible();
+      await expect(dialog.getByRole('tab', { name: 'Preview' })).toBeVisible();
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('.item-modal .form-modal-body, .todo-start-bar')].map(
+            (element) => element.scrollWidth <= element.clientWidth,
+          ),
+        ),
+      ).toEqual([true, true]);
+    });
+
     test("a selected row's ring shows whole, inside the view that scrolls the page", async ({
       page,
       openFixture,
@@ -299,25 +327,174 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await expect(capture(page)).toBeFocused();
 });
 
-test('starting a to-do as a workflow swaps its menu item for the Board without a crash', async ({
+// A to-do the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
+const written = {
+  ...todo,
+  title: 'Fix the login loop',
+  notes: 'People land back on **/login**.',
+  ticket: 'TEST-5394',
+  ownerWrote: true as const,
+};
+
+const plain = {
+  ...todo,
+  id: 'todo-12345678-1234-4234-8234-123456789acf',
+  title: 'Find a backup schedule',
+  notes: '',
+};
+
+test('Start on a row is one press from the keyboard, and opens the chat it makes', async ({
   page,
   openFixture,
 }) => {
-  const errors: string[] = [];
+  const backend = todosBackend({ todos: [plain] });
 
-  page.on('pageerror', (error) => errors.push(error.message));
-  await fakeBackend(page, todosBackend().handleRequest);
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+
+  const start = page.getByRole('button', { name: 'Start chat' });
+
+  await page.locator('.todo-row').first().focus();
+
+  // Across the row's controls: its checkbox, then Start.
+  for (
+    let step = 0;
+    step < 4 && !(await start.evaluate((el) => el === document.activeElement));
+    step++
+  )
+    await page.keyboard.press('ArrowRight');
+
+  await expect(start).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.app-shell')).toHaveAttribute(
+    'data-location',
+    '/chat/chat-77777777-1234-4234-8234-123456789abc',
+  );
+  expect(backend.requests.map(({ path }) => path)).toEqual([`/api/todos/${plain.id}/start`]);
+});
+
+test('with Vim on, j steps the rows with their Start, and l reaches Start for Enter to press', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend({ todos: [plain, { ...written, ticket: undefined }] });
+
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
+  await page.evaluate('window.vimMode(true)');
+
+  const rows = page.locator('.todo-row');
+
+  await expect(rows).toHaveCount(2);
+  await rows.first().focus();
+  await typeSequence(page, 'j');
+  await expect(rows.nth(1)).toBeFocused();
+  await typeSequence(page, 'k');
+  await expect(rows.first()).toBeFocused();
+
+  const start = rows.first().getByRole('button', { name: 'Start chat' });
+
+  for (
+    let step = 0;
+    step < 4 && !(await start.evaluate((el) => el === document.activeElement));
+    step++
+  )
+    await typeSequence(page, 'l');
+
+  await expect(start).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => backend.requests.map(({ path }) => path))
+    .toEqual([`/api/todos/${plain.id}/start`]);
+});
+
+test('details open on Preview for text already there, and Write offers @ mentions', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend({ todos: [written] });
+
+  await fakeBackend(page, backend.handleRequest);
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
-    search: `?todo=${todo.id}`,
+    search: `?todo=${written.id}`,
   });
 
-  const more = page.getByRole('button', { name: 'More ways to do it' });
+  const dialog = page.locator('.item-modal');
 
-  await more.click();
-  await page.getByRole('menuitem', { name: 'Start as workflow' }).click();
-  await more.click();
-  await expect(page.getByRole('menuitem', { name: 'Open on the Board' })).toBeVisible();
-  expect(errors).toEqual([]);
+  await expect(dialog.getByRole('tab', { name: 'Preview' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(dialog.locator('.markdown-editor-preview strong')).toHaveText('/login');
+  await expect(dialog.getByRole('button', { name: 'Start TEST-5394' })).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Write' }).click();
+
+  const text = dialog.getByRole('textbox', { name: 'Notes' });
+
+  await text.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' Then @defa');
+
+  const mentions = page.getByRole('listbox', { name: 'Mentions' });
+
+  await expect(mentions.getByRole('option')).toHaveText(['Default workflow']);
+  await page.keyboard.press('Enter');
+  await expect(text).toContainText('Then @workflow:default');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(backend.requests).toHaveLength(1);
+  expect(backend.requests[0]?.body).toMatchObject({
+    notes: 'People land back on **/login**. Then @workflow:default ',
+  });
+});
+
+test('with Vim on, Esc in the notes closes the @ list, then leaves insert, and keeps the dialog', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: [written] });
+  await page.evaluate('window.vimMode(true)');
+  await page.locator('.todo-row').first().click();
+
+  const dialog = page.locator('.item-modal');
+
+  await dialog.getByRole('tab', { name: 'Write' }).click();
+  await dialog.getByRole('textbox', { name: 'Notes' }).click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' @defa');
+  await expect(page.getByRole('listbox', { name: 'Mentions' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox', { name: 'Mentions' })).toBeHidden();
+  await expect(dialog.locator('.markdown-editor')).toHaveAttribute('data-vim', 'insert');
+  await page.keyboard.press('Escape');
+  await expect(dialog.locator('.markdown-editor[data-vim="normal"]')).toHaveCount(1);
+  await expect(dialog).toBeVisible();
+});
+
+test('a new pick of a ticket replaces the one linked, and its chip removes it', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = todosBackend({ todos: [written] });
+
+  await fakeBackend(page, backend.handleRequest);
+  await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+    search: `?todo=${written.id}`,
+  });
+
+  const dialog = page.locator('.item-modal');
+
+  await dialog.getByRole('button', { name: /^Link an event/ }).click();
+  await page.getByRole('searchbox').fill('AP-77');
+  await page.getByRole('menuitem', { name: /AP-77/ }).first().click();
+
+  const links = dialog.getByRole('group', { name: 'Linked to this to-do' });
+
+  await expect(links.getByRole('button', { name: /^Remove link to AP/ })).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Start AP-77' })).toBeVisible();
+  await links.getByRole('button', { name: 'Remove link to AP-77' }).click();
+  await expect(dialog.getByRole('button', { name: 'Start chat' })).toBeVisible();
+  expect(backend.requests).toEqual([]);
 });
 
 const capture = (page: Page) => page.locator('input[aria-label="Add a to-do"]');

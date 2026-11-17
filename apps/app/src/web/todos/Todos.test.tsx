@@ -1,16 +1,14 @@
 /** @jest-environment happy-dom */
 import { afterEach, expect, it } from 'bun:test';
 
-import { type AnyRootRoute, createRoute } from '@tanstack/react-router';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { Todo } from '@visor/shared/todo-list';
 import { toastViews } from '@visor/ui/toast';
 
-import { NewChat } from '@/web/chats/NewChat';
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { todo } from './todo.fixture';
@@ -150,16 +148,13 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   await waitFor(() => page.query('[aria-label="Repeat: Repeats daily"]'));
   await page.user.keyboard('{Escape}');
   await waitFor(() => expect(document.querySelector('.property-editor')).toBeNull());
-  await page.click(page.query('[aria-label="Add web link"]'));
-  await waitFor(() => page.query('.property-editor input'));
-  await page.user.type(
-    page.query('.property-editor input'),
-    'https://github.com/example/repo/pull/42',
-  );
-  // Enter adds it, without saving the to-do, and closes the popover onto its chip.
-  await page.user.keyboard('{Enter}');
-  await waitFor(() => expect(document.querySelector('.property-editor')).toBeNull());
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('Add web link');
+  await page.click(screen.getByRole('button', { name: /^Link an event/ }));
+  fireEvent.input(await screen.findByRole('searchbox'), {
+    target: { value: 'https://github.com/example/repo/pull/42' },
+  });
+  // Picking it adds it, without saving the to-do.
+  await page.click(await page.menuItem('Link https://github.com/example/repo/pull/42'));
+  await screen.findByRole('button', { name: 'Remove link to github.com' });
   expect(page.requests).toEqual([]);
   await page.click('Save');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
@@ -191,7 +186,7 @@ it('the editor links a chat from the shared + Link, removes it from its ×, and 
     dashboard: { chats: [chat(notes, 'Drafting notes'), chat(plan, 'Release plan')] },
   });
 
-  await page.click(await screen.findByRole('button', { name: 'Link a chat' }));
+  await page.click(await screen.findByRole('button', { name: /^Link an event/ }));
 
   const linked = await page.menuItem('Drafting notes');
 
@@ -207,14 +202,19 @@ it('the editor links a chat from the shared + Link, removes it from its ×, and 
   expect(page.requests[0]?.body).toMatchObject({ conversationKeys: [plan] });
 });
 
-it('agent work starts only from an explicit action, each through what Visor already has', async () => {
+it('agent work starts only from Start or a schedule, the schedule starting off', async () => {
   const page = await open(`?todo=${todo.id}`);
   const due = new URL(page.query<HTMLAnchorElement>('.todo-due').href);
 
   expect(due.pathname).toBe('/calendar');
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
+  // Start, beside the text, is how a to-do starts work: no chat or Board item besides it.
+  expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
   await page.click('More ways to do it');
+  expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+    'Do on a schedule',
+  ]);
   await page.click(await page.menuItem('Do on a schedule'));
   await waitFor(() =>
     expect(page.query('.cron-context').textContent).toContain('Context for each run'),
@@ -225,77 +225,7 @@ it('agent work starts only from an explicit action, each through what Visor alre
   );
 
   expect(schedule?.querySelector('input')?.checked).toBe(false);
-
-  // The schedule's own Close, the last one on the page, leaves the to-do open.
-  const close = [...document.querySelectorAll('button[aria-label="Close"]')].at(-1);
-
-  if (!close) throw new Error('The schedule has no Close.');
-
-  await page.click(close);
-  await waitFor(() => expect(document.querySelector('.cron-context')).toBeNull());
   expect(page.requests).toEqual([]);
-
-  await page.click('More ways to do it');
-  await page.click(await page.menuItem('Start as workflow'));
-  await waitFor(() => expect(page.requests).toHaveLength(1));
-  expect(page.requests).toEqual([
-    { path: `/api/todos/${todo.id}/start`, body: { revision: 0, action: 'board' } },
-  ]);
-  await page.click('Do with an agent');
-  await page.click(await page.menuItem('General chat'));
-  await waitFor(() => expect(page.location()).toStartWith('/chat?'));
-  expect(new URL(page.location(), 'http://fixture').searchParams.get('link')).toBe(todo.id);
-  expect(page.requests).toHaveLength(1);
-});
-
-// The to-dos page beside the real new chat, which "Do with an agent" opens.
-const withNewChat = (root: AnyRootRoute) => [
-  ...todosRoutes(root),
-  createRoute({
-    getParentRoute: () => root,
-    path: '/chat',
-    validateSearch: DashboardSearchSchema,
-    component: () => <NewChat onCreated={() => undefined} />,
-  }),
-];
-
-// What the chat starts with from that chip is NewChat.test.tsx's.
-it("Do with an agent opens the new chat with the to-do in the composer's Link row", async () => {
-  const backend = todosBackend({ todos: [{ ...todo, title: 'Plan the release' }] });
-
-  const view = await renderWebComponent(<TodosShell />, {
-    dashboard: backend.current(),
-    route: `/todos?todo=${todo.id}`,
-    routes: withNewChat,
-    timeZone: 'UTC',
-    handleRequest: async (request) => {
-      const path = new URL(request.url).pathname;
-
-      if (path === '/api/session')
-        return Response.json({ authenticated: true, requiresAuth: true });
-
-      return backend.handleRequest(request);
-    },
-  });
-
-  const start = await screen.findByRole('button', { name: 'Do with an agent' });
-
-  await view.user.click(start);
-
-  const items = await screen.findAllByRole('menuitem');
-  const general = items.find((item) => item.textContent?.includes('General chat'));
-
-  if (!general) throw new Error('No General chat to start in.');
-
-  // The new chat's composer loads as it opens.
-  await act(() => view.user.click(general));
-
-  const links = await screen.findByRole('group', { name: 'Where and links' });
-  const name = 'Remove link to Plan the release';
-
-  expect(await within(links).findByRole('button', { name })).toBeTruthy();
-  // It's the only place the link shows, nothing under the greeting.
-  expect(screen.getAllByRole('button', { name })).toHaveLength(1);
 });
 
 it('a to-do started as a workflow on another instance names it and opens its Board there', async () => {
@@ -735,4 +665,173 @@ it('opens a to-do done long ago by its address again after editing it, at its ne
   expect(
     page.requests.map(({ body }) => (body as { title: string; revision: number }).revision),
   ).toEqual([0, 1]);
+});
+
+const ticketTodo = item('t', { title: 'Fix the login loop', ticket: 'TEST-5394' });
+const projectTodo = item('p', { title: 'Split the bundle', project: '/repos/visor' });
+const chatTodo = item('c', { title: 'Find a backup schedule' });
+const projects = [{ path: '/repos/visor', name: 'visor' }];
+
+it('Start names what it starts, and one press sends one Start and opens the chat', async () => {
+  const page = await open('', {
+    todos: [ticketTodo, projectTodo, chatTodo],
+    dashboard: { projects },
+  });
+
+  expect(await screen.findByRole('button', { name: 'Start TEST-5394' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start in visor' })).toBeTruthy();
+  await page.click(screen.getByRole('button', { name: 'Start chat' }));
+  await waitFor(() =>
+    expect(page.location()).toBe('/chat/chat-77777777-1234-4234-8234-123456789abc'),
+  );
+  expect(page.requests).toEqual([
+    { path: `/api/todos/${chatTodo.id}/start`, body: { revision: 0, action: 'run' } },
+  ]);
+});
+
+it('a started to-do shows where its work stands and leads to it, here or on its instance', async () => {
+  const glados = 'https://pi-glados.example.com';
+  const key = 'task-88888888-1234-4234-8234-123456789abc';
+
+  const page = await open('', {
+    todos: [
+      item('w', { started: { key, at: '2099-07-14T10:00:00.000Z' } }),
+      item('r', {
+        title: 'On GLaDOS',
+        started: { key: 'chat-1', at: '2099-07-14T10:00:00.000Z', on: glados },
+      }),
+    ],
+    dashboard: {
+      tickets: [
+        {
+          ...generalTicket,
+          key,
+          status: 'running',
+          stage: 'research',
+          stages: [{ id: 'research', name: 'Research' }],
+        },
+      ],
+    },
+    link: {
+      linked: true,
+      self: 'https://here.example.com',
+      master: 'https://here.example.com',
+      members: [{ url: glados, name: 'GLaDOS' }],
+      sync: { todos: true, calendar: false },
+    },
+    progress: { state: 'needs-you', key: 'chat-1' },
+  });
+
+  const working = await screen.findByRole('button', { name: /^Working, Research/ });
+
+  expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+  expect((await screen.findByRole('button', { name: /^Needs you on GLaDOS/ })).textContent).toBe(
+    'Needs you on GLaDOS',
+  );
+  await page.click(working);
+  await waitFor(() => expect(page.location()).toContain(key));
+  expect(page.requests).toEqual([]);
+});
+
+it('Start is disabled with its reason shown, and a refused press shows the reason', async () => {
+  const page = await open('', {
+    todos: [item('x', { project: '/repos/gone' }), chatTodo],
+    dashboard: { projects },
+    refuse: 'Jira says no.',
+  });
+
+  const gone = await screen.findByRole('button', { name: 'Start in gone' });
+
+  expect(gone.hasAttribute('disabled') || gone.getAttribute('aria-disabled') === 'true').toBe(true);
+  expect(
+    screen.getByText("This to-do's project isn't a project here. Choose another project."),
+  ).toBeTruthy();
+  await page.click(screen.getByRole('button', { name: 'Start chat' }));
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({
+        kind: 'error',
+        title: "Couldn't start the to-do",
+        detail: expect.stringContaining('Jira says no.'),
+      }),
+    ),
+  );
+  expect(page.location()).toStartWith('/todos');
+});
+
+it('choices beside Start save on the to-do and start nothing', async () => {
+  const page = await open(`?todo=${projectTodo.id}`, {
+    todos: [projectTodo],
+    dashboard: { projects },
+  });
+
+  const trigger = await screen.findByRole('button', { name: /Workflow/ });
+  const select = page.aria.createTester('Select', { root: trigger });
+
+  await select.open();
+
+  const chat = select.getOptions().find((option) => option.textContent === 'Chat');
+
+  if (!chat) throw new Error('Chat is missing.');
+
+  await page.click(chat);
+  // The details' Start says so at once; the row's waits for the save.
+  expect(await screen.findAllByRole('button', { name: 'Start chat' })).toHaveLength(1);
+  expect(page.requests).toEqual([]);
+  await page.click('Save');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  expect(page.requests[0]?.path).toEndWith('/edit');
+  expect(page.requests[0]?.body).toMatchObject({ start: { chat: true } });
+});
+
+it('a Jira key typed into capture links its ticket', async () => {
+  const page = await open('', {
+    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['AP'] } },
+  });
+
+  await page.user.type(capture(), 'Fix TEST-5394 login, not UTF-8');
+  expect((await screen.findByText(/^Links/)).textContent).toBe('Links TEST-5394');
+  await page.click('Add to-do');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  expect(page.requests[0]?.body).toEqual({
+    title: 'Fix TEST-5394 login, not UTF-8',
+    notes: '',
+    ticket: 'TEST-5394',
+  });
+});
+
+it("says text an agent wrote goes as written, and not once it's the owner's", async () => {
+  const agents = item('a', { title: 'Plan it', notes: 'Use @workflow:research-only' });
+
+  await open(`?todo=${agents.id}`, { todos: [agents] });
+  expect(await screen.findByText('Sent as written')).toBeTruthy();
+});
+
+it('says nothing of the kind for text the owner wrote', async () => {
+  const mine = item('m', {
+    title: 'Plan it',
+    notes: 'Use @workflow:research-only',
+    ownerWrote: true,
+  });
+
+  await open(`?todo=${mine.id}`, { todos: [mine] });
+  await screen.findAllByRole('button', { name: 'Start chat' });
+  expect(screen.queryByText('Sent as written')).toBeNull();
+});
+
+it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {
+  const glados = 'https://pi-glados.example.com';
+  const mine = item('g', { ownerWrote: true, start: { instance: glados } });
+
+  await open(`?todo=${mine.id}`, {
+    todos: [mine],
+    link: {
+      linked: true,
+      self: 'https://here.example.com',
+      master: 'https://here.example.com',
+      members: [{ url: glados, name: 'GLaDOS' }],
+      sync: { todos: true, calendar: false },
+    },
+  });
+  expect(await screen.findByText('Sent as written on GLaDOS')).toBeTruthy();
 });

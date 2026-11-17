@@ -1,6 +1,8 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
-import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
+import type { LinkView } from '@visor/shared/link';
+import type { SettingsValues } from '@visor/shared/settings';
+import { type Todo, TodoInputSchema, type TodoProgress } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -26,6 +28,16 @@ export type TodosSeed = {
   unanswered?: boolean;
   /** The dashboard's read answers only once this settles, to see the page while it loads. */
   held?: Promise<void>;
+  /** Settings beside the fixture's own. */
+  settings?: Partial<SettingsValues>;
+  /** This instance's place among linked instances; unlinked unless it says. */
+  link?: LinkView;
+  /** How a to-do's work on another instance stands, as that instance answers. */
+  progress?: TodoProgress;
+  /** Start's answer for the conversation it made; a chat here unless it says. */
+  started?: { key: string; on?: string };
+  /** Start is refused with this reason. */
+  refuse?: string;
 };
 
 type Saved = { path: string; body: unknown };
@@ -33,7 +45,7 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held }: TodosSeed,
+  { instances = [], unanswered, held, link, progress, settings }: TodosSeed,
 ) => {
   if (path === '/api/dashboard') {
     await held;
@@ -44,12 +56,21 @@ const read = async (
   if (path === '/api/settings')
     return Response.json({
       ...settingsFixture,
-      settings: { ...settingsFixture.settings, instances },
+      settings: { ...settingsFixture.settings, instances, ...settings },
     });
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
 
+  if (path === '/api/link') return Response.json(link ?? { linked: false });
+
+  if (path.endsWith('/progress'))
+    return progress ? Response.json(progress) : Response.json({ error: 'Away.' }, { status: 400 });
+
+  if (path === '/api/link/repository') return Response.json({ instances: [] });
+
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
+
+  if (path === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
   if (path === '/api/models/available') return Response.json({ models: [] });
 
@@ -167,12 +188,19 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     }
 
     if (path.endsWith('/start')) {
-      const task = { id: 'task-77777777-1234-4234-8234-123456789abc' };
-      const started = { ...found, revision: revision + 1, workflow: task.id };
+      if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
+
+      const answer = seed.started ?? { key: 'chat-77777777-1234-4234-8234-123456789abc' };
+
+      const started = {
+        ...found,
+        revision: revision + 1,
+        started: { ...answer, at: '2099-07-14T10:00:00.000Z' },
+      };
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, key: task.id });
+      return Response.json({ todo: started, ...answer });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });
