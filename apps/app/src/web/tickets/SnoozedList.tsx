@@ -11,7 +11,7 @@ import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 import { SidebarHeading } from '@/web/shell/SidebarHeading';
 
 import { linkedRowKey } from './attention';
-import { type RemoteItem, useLinkedItems } from './linked-items';
+import { useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
 import { LocalRow } from './PriorityList';
 
@@ -39,19 +39,12 @@ const Unsnooze: FC<{ item: Ticket }> = ({ item }) => {
 
 type SnoozedListProps = {
   items: Ticket[];
-  remote?: RemoteItem[];
   selected: string;
   onSelect: (key: string) => void;
 };
 
-export const SnoozedList: FC<SnoozedListProps> = ({
-  items,
-  remote: provided,
-  selected,
-  onSelect,
-}) => {
-  const linked = useLinkedItems();
-  const remote = provided ?? linked.snoozed;
+export const SnoozedList: FC<SnoozedListProps> = ({ items, selected, onSelect }) => {
+  const remote = useLinkedItems().snoozed;
   const fold = useSectionFold('snoozedCollapsed');
   const { collapsed, listId } = fold;
   const total = items.length + remote.length;

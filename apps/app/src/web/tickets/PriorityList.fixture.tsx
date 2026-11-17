@@ -21,7 +21,7 @@ import '@/web/shell/assets/sidebar.css';
 
 import { priorityItems } from './filters';
 import type { RemoteItem } from './linked-items';
-import { PriorityList } from './PriorityList';
+import { NeedsYouList, WorkingList } from './PriorityList';
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
@@ -93,9 +93,15 @@ const Fixture = () => {
       >
         <div style={{ width: 60, flexShrink: 0 }} />
         <div className="sidebar-content">
-          <PriorityList
-            items={{ waiting, working: [] }}
-            remote={remote}
+          <NeedsYouList
+            items={waiting}
+            remote={remote.waiting}
+            selected={selected}
+            onSelect={setSelected}
+          />
+          <WorkingList
+            items={[]}
+            remote={remote.working}
             selected={selected}
             onSelect={setSelected}
           />

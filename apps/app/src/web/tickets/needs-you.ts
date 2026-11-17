@@ -32,7 +32,8 @@ export type Need =
   | { kind: 'need'; id: string; need: NeedsYouItem }
   | { kind: 'item'; id: string; item: AttentionItem };
 
-const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 'todo';
+/** An event about to start or a due to-do, which leads Needs you and never waits behind Show more. */
+export const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 'todo';
 
 const fromNeed = (need: NeedsYouItem): Need => ({ kind: 'need', id: need.id, need });
 

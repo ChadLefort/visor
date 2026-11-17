@@ -19,7 +19,7 @@ import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
 import { sidebarItems } from '@/web/tickets/filters';
 import { useLinkedItems } from '@/web/tickets/linked-items';
 import { useNeeds } from '@/web/tickets/needs-you';
-import { PriorityList } from '@/web/tickets/PriorityList';
+import { NeedsYouList, WorkingList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
@@ -109,9 +109,9 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
-        <PriorityList
-          items={priority}
-          remote={remote}
+        <NeedsYouList
+          items={priority.waiting}
+          remote={remote.waiting}
           handoffs={handoffs}
           dismissed={dismissed}
           onDismiss={dismiss}
@@ -119,7 +119,6 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
           onSelect={props.onSelect}
           onNavigate={props.onNavigate}
           pending={settled ? undefined : last}
-          working={false}
         />
       </div>
       <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
@@ -181,12 +180,11 @@ const SidebarLists = ({
 
   return (
     <>
-      <PriorityList
-        items={priority}
-        remote={remote}
+      <WorkingList
+        items={priority.working}
+        remote={remote.working}
         selected={selected}
         onSelect={onSelect}
-        waiting={false}
       />
       <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
       {(view === 'chat' || view === 'projects') && (

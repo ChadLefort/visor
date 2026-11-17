@@ -18,48 +18,43 @@ import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
 import { linkedRowKey, waitingPage } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
-import type { priorityItems } from './filters';
-import type { RemoteItem, useLinkedItems } from './linked-items';
+import type { RemoteItem } from './linked-items';
 import { LinkedRow } from './LinkedRow';
+import { timely } from './needs-you';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
 // Needs you shows about this many rows, what's starting or due first, then the agents', and Show
 // more has the rest.
 
-type PriorityListProps = {
-  items: Pick<ReturnType<typeof priorityItems<Ticket>>, 'waiting' | 'working'>;
-  remote: ReturnType<typeof useLinkedItems>;
+type ListProps = {
+  items: Ticket[];
+  remote: RemoteItem[];
+  selected: string;
+  onSelect: (key: string) => void;
+};
+
+type NeedsYouListProps = ListProps & {
   /** Events starting soon and due to-dos before the agents' rows, then Jira handoffs and reviews. */
   handoffs?: NeedsYouItem[];
   /** What the owner put aside, for Show dismissed. */
   dismissed?: NeedDismissal[];
   onDismiss?: (item: NeedsYouItem, mode: NeedDismissalMode) => void;
-  selected: string;
-  onSelect: (key: string) => void;
   onNavigate?: () => void;
   /**
    * Needs you as it last settled, while a read it lists from is still coming: bones hold the rows
    * and buttons that haven't landed yet, so reads answering in any order move nothing below it.
    */
   pending?: NeedsShape;
-  waiting?: boolean;
-  working?: boolean;
 };
 
-type GroupProps = {
+type GroupProps = NeedsYouListProps & {
   title: string;
-  items: Ticket[];
-  remote: RemoteItem[];
-  handoffs?: NeedsYouItem[];
   limit?: number;
   fold: Extract<LayoutFold, 'priorityCollapsed' | 'workingCollapsed'>;
   /** Marks each chat with its project, where chats from every project mix. */
   showProjects?: boolean;
-} & Pick<
-  PriorityListProps,
-  'dismissed' | 'onDismiss' | 'selected' | 'onSelect' | 'onNavigate' | 'pending'
->;
+};
 
 type PendingProps = { pending: NeedsShape; shown: number; more: boolean; dismissed: boolean };
 
@@ -84,13 +79,12 @@ type Rows = Pick<GroupProps, 'items' | 'remote'> & { handoffs: NeedsYouItem[] };
 // The rows that fit in `room`, in their order. An event about to start or a due to-do can't wait
 // behind Show more.
 const fitting = ({ handoffs, items, remote }: Rows, room: number) => {
-  const timely = handoffs.filter((item) => item.kind === 'event' || item.kind === 'todo');
-  const soon = timely.slice(0, room);
+  const soon = handoffs.filter(timely).slice(0, room);
   const local = items.slice(0, room - soon.length);
   const linked = remote.slice(0, room - soon.length - local.length);
 
   const others = handoffs
-    .filter((item) => item.kind !== 'event' && item.kind !== 'todo')
+    .filter((item) => !timely(item))
     .slice(0, room - soon.length - local.length - linked.length);
 
   return { soon, local, linked, others };
@@ -181,7 +175,7 @@ type LocalRowProps = {
   trailing?: ReactNode;
   notice?: ReactNode;
   project?: Project;
-} & Pick<PriorityListProps, 'selected' | 'onSelect'>;
+} & Pick<ListProps, 'selected' | 'onSelect'>;
 
 export const LocalRow: FC<LocalRowProps> = ({
   item,
@@ -245,46 +239,12 @@ const MoreToggle: FC<MoreToggleProps> = ({ list, hidden, more, onToggle }) => (
   </Button>
 );
 
-export const PriorityList: FC<PriorityListProps> = ({
-  items,
-  remote,
-  handoffs,
-  dismissed,
-  onDismiss,
-  selected,
-  onSelect,
-  onNavigate,
-  pending,
-  waiting = true,
-  working = true,
-}) => (
-  <>
-    {waiting && (
-      <Group
-        title="Needs you"
-        items={items.waiting}
-        remote={remote.waiting}
-        handoffs={handoffs}
-        dismissed={dismissed}
-        onDismiss={onDismiss}
-        limit={NEEDS_YOU_SHOWN}
-        fold="priorityCollapsed"
-        selected={selected}
-        onSelect={onSelect}
-        onNavigate={onNavigate}
-        pending={pending}
-      />
-    )}
-    {working && (
-      <Group
-        title="Working"
-        items={items.working}
-        remote={remote.working}
-        fold="workingCollapsed"
-        showProjects
-        selected={selected}
-        onSelect={onSelect}
-      />
-    )}
-  </>
+/** What waits on the owner here and on linked instances, with the handoffs around them. */
+export const NeedsYouList: FC<NeedsYouListProps> = (props) => (
+  <Group {...props} title="Needs you" limit={NEEDS_YOU_SHOWN} fold="priorityCollapsed" />
+);
+
+/** What's working here and on linked instances, each chat marked with its project. */
+export const WorkingList: FC<ListProps> = (props) => (
+  <Group {...props} title="Working" fold="workingCollapsed" showProjects />
 );
