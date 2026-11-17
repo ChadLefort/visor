@@ -487,6 +487,14 @@
   margin-left: 0;
 }
 
+/* Under a thread on the diff, where GitHub puts its own Resolve conversation. */
+.thread-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* On a wide screen the tabs stay under the top bar, and take the title along once they're pinned. */
 .pull-tabs-title {
   display: none;

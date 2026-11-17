@@ -77,11 +77,13 @@ const PullImagesFixture = () => {
       <ThreadComments
         pull={detail.pull}
         thread={{
+          id: 'thread',
           path: 'src/example.ts',
           side: 'new',
           line: 1,
           resolved: false,
           outdated: false,
+          resolvable: false,
           comments: [
             {
               author: 'reviewer',

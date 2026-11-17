@@ -39,6 +39,8 @@ A Deploy tab joins the lists when Visor's `visor` CLI [offers deploys](/docs/set
 
 A PR page shows its conversation, changed files in the diff viewer and checks with logs. You can comment, attach inline comments to selected lines and submit a commenting, approving or changes-requested review. An inline comment can instead go straight to a linked conversation or a [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs) with Send now. **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr) beside it.
 
+**Resolve** resolves an open review thread on GitHub. The button is on the thread's card in the conversation and under the thread in the diff. Outdated threads appear only in the conversation, because the lines they were left on have moved.
+
 The Merge section offers the methods the repository allows and asks for confirmation. It merges the head commit the page showed. A newer push makes it fail instead of merging unseen code. Agents never merge.
 
 The status button under a PR's title marks a draft ready for review, converts it back to a draft or closes it. On a closed PR it reopens it, still a draft if it was one. Closing leaves the branch in place, and GitHub won't reopen a PR whose branch was deleted. A merged PR's status can't change.
