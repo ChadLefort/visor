@@ -28,23 +28,25 @@ test('a narrow compact sidebar shows the whole of a key longer than two letters'
   await expect(row.locator('.ticket-summary')).toBeVisible();
 });
 
-// The To-dos button's count: what it says, and whether its badge sits inside the button.
+// The To-dos button's count: what it shows, and whether its badge sits in the button's top right
+// corner, as laid out.
 const dueBadge = (page: Page) =>
   sidebarRoot(page)
     .getByRole('button', { name: 'To-dos, 1 due today' })
     .evaluate((button) => {
-      const badge = getComputedStyle(button, '::after');
-      const box = button.getBoundingClientRect();
-      const top = Number.parseFloat(badge.top);
-      const right = Number.parseFloat(badge.right);
+      const badge = button.querySelector('.workspace-nav-count');
+      const outer = button.getBoundingClientRect();
+      const inner = badge?.getBoundingClientRect();
 
       return {
-        text: badge.content,
-        inside:
-          top >= 0 &&
-          right >= 0 &&
-          top + Number.parseFloat(badge.height) <= box.height &&
-          right + Number.parseFloat(badge.width) <= box.width,
+        text: badge?.textContent,
+        corner:
+          !!inner &&
+          inner.width > 0 &&
+          inner.top >= outer.top &&
+          inner.right <= outer.right &&
+          inner.left >= outer.left + outer.width / 2 &&
+          inner.bottom <= outer.top + outer.height / 2,
       };
     });
 
@@ -61,7 +63,7 @@ for (const width of [1280, 390])
     await expect(rail.getByRole('button', { name: 'To-dos, 1 due today' })).toBeVisible();
     await expect(rail.getByRole('button', { name: 'Development' })).toBeVisible();
     await expect(rail.getByRole('button', { name: /^Board/ })).toHaveCount(0);
-    expect(await dueBadge(page)).toEqual({ text: '"1"', inside: true });
+    expect(await dueBadge(page)).toEqual({ text: '1', corner: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

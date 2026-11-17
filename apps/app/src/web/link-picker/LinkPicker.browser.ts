@@ -120,6 +120,25 @@ test('with Vim on, the search types the letters Vim moves by and picks with keys
   await expect(page.getByRole('button', { name: TITLE })).toBeFocused();
 });
 
+test('a pasted pull request takes Enter, with its plain web link after it', async ({
+  page,
+  openFixture,
+}) => {
+  const url = 'https://github.com/acme/bookshop/pull/1335';
+
+  await fakeLinks(page);
+  await openFixture(ENTRY, { search: '?pulls' });
+  await page.getByRole('button', { name: 'Link a ticket, pull request or web link' }).click();
+  await page.keyboard.insertText(url);
+
+  const rows = page.getByRole('menuitem');
+
+  await expect(rows.nth(1)).toHaveText(`Link ${url}`);
+  await expect(rows.first()).toContainText('bookshop#1335');
+  await page.keyboard.press('Enter');
+  await expect(chosen(page)).toHaveText(JSON.stringify([{ kind: 'pull', url, number: 1335 }]));
+});
+
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 

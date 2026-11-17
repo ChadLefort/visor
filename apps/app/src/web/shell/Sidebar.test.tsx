@@ -90,14 +90,23 @@ it("counts the to-dos due today on the rail's To-dos button, and leaves the Boar
   });
 
   expect(html).toContain('aria-label="To-dos, 2 due today"');
-  expect(html).toContain('data-count="2"');
+  expect(html).toContain('aria-hidden="true">2</b>');
   expect(html).toContain('aria-label="Development"');
   expect(html).not.toContain('aria-label="Board"');
 
   const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
 
   expect(none).toContain('aria-label="To-dos"');
-  expect(none).not.toContain('data-count');
+  expect(none).not.toContain('workspace-nav-count');
+
+  const many = await renderSidebar('/', {
+    ...dashboard,
+    todos: Array.from({ length: 120 }, (_, index) => todo(index + 10, Date.now() - day)),
+  });
+
+  // Three digits would cover the icon, so the badge stops at 99; the label keeps the number.
+  expect(many).toContain('aria-label="To-dos, 120 due today"');
+  expect(many).toContain('aria-hidden="true">99+</b>');
 });
 
 it('offers explicit refresh with automatic intake off and makes no network request on render', async () => {

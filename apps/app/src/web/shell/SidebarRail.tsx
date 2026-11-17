@@ -46,13 +46,17 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
                   className="workspace-nav"
                   aria-label={count ? `${railLabel}, ${count} due today` : railLabel}
                   aria-current={view === id ? 'page' : undefined}
-                  data-count={count}
                   onPress={() => {
                     setView(id);
                     onNavigate?.();
                   }}
                 >
                   <Icon size={19} />
+                  {count !== undefined && (
+                    <b className="workspace-nav-count" aria-hidden="true">
+                      {count > 99 ? '99+' : count}
+                    </b>
+                  )}
                   <span>{railLabel}</span>
                 </Button>
                 <Tooltip placement="end">{railLabel}</Tooltip>

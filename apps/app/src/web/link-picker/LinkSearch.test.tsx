@@ -52,6 +52,12 @@ const openPicker = async (offer: LinkOffer, linked = {}) => {
 
         if (pathname === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
+        if (pathname === '/api/github/pulls')
+          return Response.json({ login: 'owner', authored: [], reviewing: [] });
+
+        if (pathname === '/api/github/pulls/search' || pathname === '/api/jira/issues/search')
+          return Response.json([]);
+
         return undefined;
       },
     },
@@ -131,4 +137,20 @@ it('offers a typed or pasted http or https link, and only one the to-do could ke
     await within(menu).findByRole('menuitem', { name: 'Link http://example.com/notes?page=2' }),
   );
   expect(page.chosen).toEqual([{ kind: 'url', url: 'http://example.com/notes?page=2' }]);
+});
+
+it('puts a pasted pull request first, before the plain web link to it, where both are offered', async () => {
+  const page = await openPicker({ work: true, web: true });
+  const url = 'https://github.com/acme/bookshop/pull/1335';
+
+  await page.user.click(
+    screen.getByRole('button', { name: 'Link a ticket, pull request or web link' }),
+  );
+
+  const menu = await screen.findByRole('menu', { name: 'Tickets, pull requests and web links' });
+
+  search(url);
+  await waitFor(() => expect(groups(menu)).toEqual(['Pull requests', 'Web link']));
+  expect(within(menu).getAllByRole('menuitem')[0]?.textContent).toContain('bookshop#1335');
+  expect(within(menu).getAllByRole('menuitem')[1]?.textContent).toBe(`Link ${url}`);
 });

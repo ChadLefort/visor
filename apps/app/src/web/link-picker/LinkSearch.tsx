@@ -127,8 +127,16 @@ const urlRow = (url: string): Row => ({
   title: `Link ${url}`,
 });
 
-// Every group the picker shows for what's typed: local lists filtered here, searches as found. A
-// web link typed whole comes first, as it's what was meant.
+// The groups with rows, a link pasted whole first, as it's what was meant: a pull request's own row
+// before the plain link to it.
+const leading = (groups: Group[], pulls: PullResult[], term: string) => {
+  const lead = pulls.some(({ url }) => url === term) ? ['Pull requests', 'Web link'] : ['Web link'];
+  const rank = ({ name }: Group) => (lead.includes(name) ? lead.indexOf(name) : lead.length);
+
+  return groups.filter((group) => group.rows.length).toSorted((a, b) => rank(a) - rank(b));
+};
+
+// Every group the picker shows for what's typed: local lists filtered here, searches as found.
 const useGroups = (offer: LinkOffer, query: string) => {
   const kinds = new Set(offered(offer).map(({ kind }) => kind));
 
@@ -145,7 +153,6 @@ const useGroups = (offer: LinkOffer, query: string) => {
   const matching = (text: string) => !term || contains(text, term);
 
   const groups: Group[] = [
-    { name: 'Web link', rows: search.urls.map(urlRow) },
     {
       name: 'To-dos',
       rows: (offer.todos ?? [])
@@ -168,6 +175,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
     },
     { name: 'Tickets', rows: search.tickets.map(ticketRow) },
     { name: 'Pull requests', rows: search.pulls.map(pullRow) },
+    { name: 'Web link', rows: search.urls.map(urlRow) },
     {
       name: 'Projects',
       rows: search.projects
@@ -177,7 +185,7 @@ const useGroups = (offer: LinkOffer, query: string) => {
     },
   ];
 
-  return { groups: groups.filter((group) => group.rows.length), searching: search.searching };
+  return { groups: leading(groups, search.pulls, term), searching: search.searching };
 };
 
 const linkedIds = (linked: Linked) =>

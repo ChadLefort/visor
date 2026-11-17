@@ -64,12 +64,11 @@
   cursor: pointer;
 }
 /* A count in the button's corner, as a filter's is, so the icon keeps its place. The button's label
-   says it to a screen reader. */
-.sidebar .workspace-nav[data-count] {
+   says it to a screen reader, past the 99 it shows at most. */
+.sidebar .workspace-nav:has(> .workspace-nav-count) {
   position: relative;
 }
-.workspace-nav[data-count]::after {
-  content: attr(data-count);
+.workspace-nav-count {
   position: absolute;
   top: 2px;
   right: 2px;
