@@ -141,7 +141,7 @@ The run counts as working until its branch is here, so the Run stage waits for i
 
 Choose **Move to another instance** in a run's menu, while the run is working or waiting. **Where it carries on** lists the other instances with the same answers as the line's **Instance**, and **This instance** for a run on another instance. Choose **Move**.
 
-Visor first tells the run to stop, commit everything on its branch and say where it got to. Once that turn ends, a new run on the chosen instance takes the part on from the branch. It gets the part's brief, what the old run said and the branch. The old run shows as "Moved to Studio" once the new run has started there. A run that moves between two other instances comes through this one on the way.
+Visor first tells the run to stop, commit everything on its branch and say where it got to. Once that turn ends, a new run on the chosen instance takes the part on from the branch. It gets the part's brief, what the old run said and the branch. The old run shows as "Moved to Studio" once the new run has started there. While Studio gets ready, the old run's note reads "Waiting for Studio to take it. Stop the run to call the move off." If Studio gives no answer for 10 minutes, the run isn't moved. A run that moves between two other instances comes through this one on the way.
 
 If the new run can't start, the old run shows as Stopped. Its note starts "It wasn't moved:", gives the reason and names the branch its work is on. Write to it in its own conversation to carry on.
 
