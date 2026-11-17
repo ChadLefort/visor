@@ -118,7 +118,9 @@ export const createChatRemoval = ({
     const going =
       runs && conversation ? await runsToRemove({ harness, engine }, conversation.id) : [];
 
+    // Only runs that go need to be the ones the owner saw; left behind, they're only released.
     if (
+      runs &&
       seen &&
       !sameKeys(
         seen,
