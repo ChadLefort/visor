@@ -4,6 +4,7 @@ import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/s
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
+import { memoryOverview } from './memory/memory.fixture';
 import {
   expectSectionStill,
   openHeldSection,
@@ -380,4 +381,59 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   await expect(editor(page)).toBeFocused();
   await page.keyboard.press('Control+h');
   await expect(focused).toHaveText(/^Reviewer/u);
+});
+
+// Each part's size, weight and line height, as the page draws it.
+const typeOf = (page: Page, selectors: Record<string, string>) =>
+  page.evaluate(
+    (parts) =>
+      Object.fromEntries(
+        Object.entries(parts).map(([part, selector]) => {
+          const element = document.querySelector(selector);
+
+          if (!element) throw new Error(`Nothing matches ${selector}.`);
+
+          const { fontSize, fontWeight, lineHeight, fontFamily } = getComputedStyle(element);
+
+          return [part, { fontSize, fontWeight, lineHeight, mono: fontFamily.includes('Mono') }];
+        }),
+      ),
+    selectors,
+  );
+
+test("the list reads at Memory's sizes: headings, names and where each file is", async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+
+  await openSettings(page, openFixture, '/settings/instructions', async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/memory/overview') return Response.json(memoryOverview());
+
+    if (pathname === '/api/models/available') return Response.json({ models: [] });
+
+    return files.handleRequest(request);
+  });
+  await expect(row(page, 'Reviewer')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await settingsScreenshot(page, 'instructions-list', { x: 0, y: 0, width: 640, height: 520 });
+
+  const list = await typeOf(page, {
+    heading: '.instructions-list h3',
+    name: '.instructions-row-name',
+    where: '.instructions-row-note',
+  });
+
+  await page.evaluate(`router.navigate({ to: '/settings/memory' })`);
+  await expect(page.locator('.memory-row').first()).toBeVisible();
+
+  expect(list).toEqual(
+    await typeOf(page, {
+      heading: '.memory-group h2',
+      name: '.memory-row-name strong',
+      where: '.memory-row-file',
+    }),
+  );
 });
