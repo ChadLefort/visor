@@ -9,6 +9,7 @@ import { toastViews } from '@visor/ui/toast';
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { filters } from '@/web/router/filter-preferences';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { PROGRESS_KEY } from './progress-cache';
@@ -29,7 +30,10 @@ const open = async (search = '', seed: TodosSeed = {}) => {
   });
 
   await screen.findByRole('textbox', { name: 'Add a to-do' });
-  await waitFor(() => expect(document.querySelector('.todo-row')).not.toBeNull());
+  // Rows, or the line saying the address's filters leave none.
+  await waitFor(() =>
+    expect(document.querySelector('.todo-row, .todos-filtered-empty')).not.toBeNull(),
+  );
 
   const location = () => document.querySelector<HTMLElement>('.app-shell')?.dataset.location ?? '';
 
@@ -150,7 +154,7 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   await page.user.keyboard('{Escape}');
   await waitFor(() => expect(document.querySelector('.property-editor')).toBeNull());
   await page.click(screen.getByRole('button', { name: /^Link an event/ }));
-  fireEvent.input(await screen.findByRole('searchbox'), {
+  fireEvent.input(await waitFor(() => page.query('.picker-search input')), {
     target: { value: 'https://github.com/example/repo/pull/42' },
   });
   // Picking it adds it, without saving the to-do.
@@ -1020,4 +1024,179 @@ it('a refused Start stays in the tab order, described by its reason, and a press
   act(() => gone.focus());
   await page.user.keyboard('{Enter}');
   expect(page.requests).toEqual([]);
+});
+
+// The filters each page remembers outlast a render, so each test starts with none.
+afterEach(() => filters.setState({ lists: {} }));
+
+const SITE = '/repos/site';
+
+// A to-do on visor, one on site, a ticket whose Jira project starts in visor, and general ones.
+const backlog = {
+  todos: [
+    item('v', { title: 'Split the bundle', project: '/repos/visor' }),
+    item('s', { title: 'Write the launch post', project: SITE }),
+    item('t', { title: 'Fix the login loop', ticket: 'TEST-5394' }),
+    item('g', { title: 'Water the plants', notes: 'The fern too' }),
+    item('h', { title: 'Find a backup schedule' }),
+  ],
+  dashboard: { projects: [...projects, { path: SITE, name: 'site' }] },
+  settings: { jiraProjects: { AP: ['/repos/visor'] } },
+  work: {
+    [item('v').id]: { state: 'in-progress', key: 'chat-1' },
+    [item('t').id]: { state: 'needs-you', key: 'TEST-5394' },
+    [item('h').id]: { state: 'finished', key: 'chat-2' },
+  },
+} satisfies TodosSeed;
+
+const titles = () =>
+  [...document.querySelectorAll('.todos-list .todo-row-title')].map((title) => title.textContent);
+
+const headings = () =>
+  [...document.querySelectorAll('.todos-list .todo-group h2')].map(
+    (heading) => heading.textContent,
+  );
+
+const chip = (name: RegExp) => screen.getByRole('button', { name });
+
+// One state at a time, so the state chips are radios.
+const stateChip = (name: RegExp) => screen.getByRole('radio', { name });
+
+// A project in the Projects menu, which picks several with the menu left open.
+const pick = async (name: string) => {
+  const found = (await screen.findAllByRole('menuitemcheckbox')).find(
+    (option) => option.querySelector('[slot=label]')?.textContent === name,
+  );
+
+  if (!found) throw new Error(`No project reads ${name}.`);
+
+  return found;
+};
+
+const searchOf = (page: Awaited<ReturnType<typeof open>>) => page.router.state.location.search;
+
+it('state chips count each state, narrow to one, and say how many open todos they hide', async () => {
+  const page = await open('', backlog);
+
+  await waitFor(() => expect(stateChip(/^Finished/).textContent).toBe('Finished1'));
+  expect(stateChip(/^All/).textContent).toBe('All5');
+  expect(stateChip(/^Not started/).textContent).toBe('Not started2');
+  await page.click(stateChip(/^Needs you/));
+  await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
+  expect(stateChip(/^Needs you/).getAttribute('aria-checked')).toBe('true');
+  expect(searchOf(page)).toMatchObject({ state: 'needs-you' });
+  expect(page.query('.todos-hidden').textContent).toBe('4 open todos hidden by filters.Clear');
+  await page.click(within(page.query('.todos-hidden')).getByRole('button', { name: 'Clear' }));
+  await waitFor(() => expect(titles()).toHaveLength(5));
+  expect(document.querySelector('.todos-hidden')).toBeNull();
+  expect(page.requests).toEqual([]);
+});
+
+it('offers Finished only once an open todo has finished work', async () => {
+  await open('', { ...backlog, work: {} });
+
+  await waitFor(() => expect(stateChip(/^Not started/).textContent).toBe('Not started5'));
+  expect(screen.queryByRole('radio', { name: /^Finished/ })).toBeNull();
+});
+
+it("groups by project by name, a ticket under its ticket's project, No project last", async () => {
+  const page = await open('', backlog);
+
+  await page.click(screen.getByRole('radio', { name: 'Project' }));
+  await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
+  expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']);
+  expect(rowTitles('No project')).toEqual(['Water the plants', 'Find a backup schedule']);
+  expect(searchOf(page)).toMatchObject({ group: 'project' });
+  // Rows still drag, each placing its todo in the one order every view reads.
+  expect(screen.getByRole('button', { name: 'Drag Fix the login loop' })).toBeTruthy();
+});
+
+it('General and project picks are alternatives, each letting the other go', async () => {
+  const page = await open('', backlog);
+
+  await page.click(chip(/^Projects/));
+  await page.click(await pick('visor'));
+  await page.click(await pick('site'));
+  await waitFor(() =>
+    expect(titles()).toEqual(['Split the bundle', 'Write the launch post', 'Fix the login loop']),
+  );
+  await page.user.keyboard('{Escape}');
+  expect(searchOf(page)).toMatchObject({ projects: [SITE, '/repos/visor'] });
+  await page.click(chip(/^General/));
+  await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
+  expect(searchOf(page).projects).toBeUndefined();
+  expect(searchOf(page)).toMatchObject({ show: 'general' });
+  expect(chip(/^Projects/).textContent).toBe('All projects');
+});
+
+it('search matches the title, notes and a ticket key as it is typed, with no request', async () => {
+  const page = await open('', backlog);
+  const search = screen.getByRole('searchbox', { name: 'Search todos' });
+
+  await page.user.type(search, 'FERN');
+  await waitFor(() => expect(titles()).toEqual(['Water the plants']));
+  await page.user.clear(search);
+  await page.user.type(search, 'ap-5394');
+  await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
+  await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'ap-5394' }));
+  expect(page.requests).toEqual([]);
+});
+
+it('says when filters leave nothing, and Clear resets the filters but not the grouping', async () => {
+  const page = await open('?group=project&state=finished&projects=%22%2Frepos%2Fsite%22', backlog);
+
+  await waitFor(() => page.query('.todos-filtered-empty'));
+  expect(page.query('.todos-filtered-empty').textContent).toBe(
+    'No open todos match these filters.Clear',
+  );
+  expect(titles()).toEqual([]);
+  await page.click(
+    within(page.query('.todos-filtered-empty')).getByRole('button', { name: 'Clear' }),
+  );
+  await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
+  expect(searchOf(page)).toEqual({ group: 'project' });
+  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search todos' }));
+});
+
+it('a linked view opens as the address says, and the last one comes back without the open todo', async () => {
+  const page = await open(
+    `?group=project&state=needs-you&projects=%22%2Frepos%2Fvisor%22&q=loop&todo=${item('t').id}`,
+    backlog,
+  );
+
+  await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
+  expect(headings()).toEqual(['visor']);
+  expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' }).value).toBe(
+    'loop',
+  );
+  await act(() => page.router.navigate({ to: '/board' }));
+  await act(() => page.router.navigate({ to: '/todos' }));
+  await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
+  expect(searchOf(page)).toEqual({
+    group: 'project',
+    state: 'needs-you',
+    projects: '/repos/visor',
+    q: 'loop',
+  });
+});
+
+it('Completed follows the search and project picks, without a count it cannot know', async () => {
+  const page = await open('', {
+    ...backlog,
+    todos: [
+      ...backlog.todos,
+      item('d', { title: 'Water the lawn', completedAt: '2099-07-13T10:00:00.000Z' }),
+      item('e', { title: 'Renew the passport', completedAt: '2099-07-13T11:00:00.000Z' }),
+    ],
+  });
+
+  const toggle = () => page.query('[aria-controls="todos-completed"]');
+
+  await page.user.type(screen.getByRole('searchbox', { name: 'Search todos' }), 'water');
+  await waitFor(() => expect(toggle().textContent).toBe('Completed'));
+  await page.click(toggle());
+  await waitFor(() => expect(rowTitles('Completed')).toEqual(['Water the lawn']));
+  // The state filter leaves them, since only open todos have a state.
+  await page.click(stateChip(/^Not started/));
+  await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Water the lawn']));
 });
