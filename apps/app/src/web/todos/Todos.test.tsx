@@ -1195,6 +1195,21 @@ it("groups by project by name, a ticket under its ticket's project, No project l
   expect(screen.getByRole('button', { name: 'Drag Fix the login loop' })).toBeTruthy();
 });
 
+it("with where the work stands unread, a todo's project and its ticket's still list, group and filter", async () => {
+  const page = await open('', { ...backlog, progressFails: () => true });
+
+  await screen.findByText("Couldn't read where your todos' work stands.", { exact: false });
+  await page.click(filterButton());
+  expect(await optionCount('visor')).toBe('2');
+  expect(await optionCount('site')).toBe('1');
+  await page.click(await pick('visor'));
+  await waitFor(() => expect(titles()).toEqual(['Split the bundle', 'Fix the login loop']));
+  await page.user.keyboard('{Escape}');
+  await page.click(screen.getByRole('radio', { name: 'Project' }));
+  await waitFor(() => expect(headings()).toEqual(['visor']));
+  expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']);
+});
+
 it('General and project picks are alternatives, each letting the other go', async () => {
   const page = await open('', backlog);
 
