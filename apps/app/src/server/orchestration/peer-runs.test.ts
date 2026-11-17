@@ -50,7 +50,7 @@ test('a part runs on another instance with its workflow, reports back, and its b
         MAC_FLOW.id,
       ),
     ).map((stage) => stage.id),
-    runOf: { key: 'PROJ-1', instance: { url: TOWER } },
+    runOf: { key: 'PROJ-1', stem: 'PROJ-1', instance: { url: TOWER } },
     origin: 'agent',
     sourceRepo: there,
   });

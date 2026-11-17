@@ -650,7 +650,7 @@ const approve = async (options: EngineOptions, key: string) => {
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
   const workflow = itemWorkflow(await options.workflows(), item);
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-  const note = splitStageNote(split?.runs ?? [], item, workflow);
+  const note = splitStageNote(split?.runs ?? [], item, workflow, split?.stem);
   const instructions = stageInstructions(stage, workflow, pullRequestsOf(item));
 
   await instruct(

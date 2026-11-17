@@ -36,6 +36,8 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     model: z.optional(ModelChoiceSchema),
     /** The repository it works in, by its origin remote, to find the checkout here. */
     repository: z.optional(z.string().check(z.maxLength(300))),
+    /** What the run's branch name starts with, when it isn't `origin`; older callers leave it out. */
+    stem: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/))),
     /** A workflow id the calling instance named, which this one uses when it has one by that id. */
     workflow: z.optional(z.string().check(z.maxLength(40))),
     guarded: z.optional(z.literal(true)),

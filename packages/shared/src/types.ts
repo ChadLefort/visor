@@ -279,6 +279,8 @@ export const TicketSchema = z.object({
     z.object({
       key: z.string(),
       summary: z.string(),
+      /** What its branch's name starts with, when that isn't the key; older instances leave it out. */
+      stem: z.optional(z.string()),
       /**
        * The linked instance the conversation that started it is on, when it isn't this one, with
        * that conversation's page there.

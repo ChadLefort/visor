@@ -116,6 +116,7 @@ const runPlan = async (
 const runOfFor = (caller: Peer, request: Extract<LinkedRunRequest, { action: 'start' }>) => ({
   key: request.origin,
   summary: request.summary,
+  ...(request.stem ? { stem: request.stem } : {}),
   instance: { url: caller.url, name: caller.name, path: request.path },
   state: 'working' as const,
 });

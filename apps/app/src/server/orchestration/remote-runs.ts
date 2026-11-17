@@ -112,6 +112,7 @@ export const startRemote = async (
     ...(model ? { model } : {}),
     ...(repository ? { repository } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...(run.stem ? { stem: run.stem } : {}),
     ...(carry ? { carry } : {}),
     ...inheritedBy(item),
   });

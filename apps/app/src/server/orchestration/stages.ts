@@ -65,11 +65,16 @@ const REMOTE_CHECKOUT_NOTE =
  * What the stage after the one that started runs needs about them: each run, where its work is,
  * and which can't be brought together here. Work that changes no files gets the runs alone.
  */
-const runsNote = (runs: readonly StoredRun[], item: StoredItem, combines: boolean) =>
+const runsNote = (
+  runs: readonly StoredRun[],
+  item: StoredItem,
+  combines: boolean,
+  stem = item.key,
+) =>
   [
     'The runs, as they stand:',
     ...runs.map((run) => runLine(run, item.sourceRepo, combines)),
-    combines ? combineGuidance(item.key) : undefined,
+    combines ? combineGuidance(stem) : undefined,
     combines && runs.some((run) => run.instance) ? REMOTE_CHECKOUT_NOTE : undefined,
   ]
     .filter(Boolean)
@@ -87,6 +92,7 @@ export const splitStageNote = (
   runs: readonly StoredRun[],
   item: StoredItem,
   workflow: WorkflowConfig,
+  stem?: string,
 ) => {
   const started = runsStage(workflow);
 
@@ -102,7 +108,7 @@ export const splitStageNote = (
 
   if (item.stage !== plan[plan.indexOf(started.id) + 1]) return undefined;
 
-  return runsNote(runs, item, findStage(workflow, item.stage)?.readOnly === false);
+  return runsNote(runs, item, findStage(workflow, item.stage)?.readOnly === false, stem);
 };
 
 /** A move's reply with what Visor adds for split work, when the move goes straight on. */
@@ -115,7 +121,8 @@ export const withSplitNote = async (
 ) => {
   if (moved.ends || !item.lane) return moved;
 
-  const note = splitStageNote((await tx.doc(SplitDoc, id)).runs, item, workflow);
+  const split = await tx.doc(SplitDoc, id);
+  const note = splitStageNote(split.runs, item, workflow, split.stem);
 
   return note ? { ...moved, reply: `${moved.reply}\n\n${note}` } : moved;
 };

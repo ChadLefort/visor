@@ -28,6 +28,7 @@ import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './docum
 import { checkLines } from './lines';
 import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
 import { askInstance } from './run-instances';
+import { branchStem } from './stem';
 
 /** What a run's watcher is started with. */
 export type RunWatchInput = {
@@ -122,7 +123,12 @@ export const editSplit = async (dependencies: SplitDependencies, key: string, in
 };
 
 // What every run of a line is, wherever it runs.
-const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined): StoredRun => ({
+const lineRun = (
+  item: StoredItem,
+  line: SplitLine,
+  project: string | undefined,
+  stem: string | undefined,
+): StoredRun => ({
   key: runKey(item.key, line.id, Boolean(line.chat)),
   line: line.id,
   title: line.title,
@@ -131,13 +137,14 @@ const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined)
   ...(project ? { project } : {}),
   ...(line.model ? { model: { ...line.model } } : {}),
   ...(line.chat ? { chat: true as const } : {}),
+  ...(stem ? { stem } : {}),
 });
 
 // What a line's run is: its project, workflow and model, settled once so a retry starts the same.
 const plannedRun = async (
   dependencies: SplitDependencies,
   settings: SettingsValues,
-  item: StoredItem,
+  { item, stem }: { item: StoredItem; stem: string | undefined },
   line: SplitLine,
 ): Promise<StoredRun> => {
   const project = line.project ?? item.sourceRepo;
@@ -145,7 +152,7 @@ const plannedRun = async (
   // On another instance a workflow id is only a hint, which that instance follows if it has it.
   if (line.instance)
     return {
-      ...lineRun(item, line, project),
+      ...lineRun(item, line, project, stem),
       attempt: randomUUID(),
       ...(line.workflow && !line.chat ? { workflow: line.workflow } : {}),
       instance: {
@@ -173,7 +180,7 @@ const plannedRun = async (
               )),
           });
 
-  return { ...lineRun(item, line, project), ...(workflow ? { workflow } : {}) };
+  return { ...lineRun(item, line, project, stem), ...(workflow ? { workflow } : {}) };
 };
 
 // Why a line can't start on its instance now, as the card says beside it; nothing when it can, or
@@ -233,9 +240,11 @@ const recordRuns = async (
   const lines = sent ?? proposal.lines;
   const settings = await dependencies.readSettings();
   const workflowOf = workflowLookup(settings);
+  // Named once, as its first runs start; a split under way before stems keeps its key.
+  const stem = stored.stem ?? (stored.runs.length ? undefined : branchStem(item));
 
   const runs = await Promise.all(
-    lines.map((line) => plannedRun(dependencies, settings, item, line)),
+    lines.map((line) => plannedRun(dependencies, settings, { item, stem }, line)),
   );
 
   await conversation.commit(async (tx) => {
@@ -254,6 +263,9 @@ const recordRuns = async (
 
     split.runs.push(...structuredClone(runs));
     split.used.push(...runs.map((run) => run.line));
+
+    if (stem) split.stem = stem;
+
     delete split.proposal;
   }, dependencies.context);
 };
@@ -299,7 +311,7 @@ const admitStaged = async (
       plan: runStages(workflow).map((stage) => stage.id),
       ...(carry ? { carry } : {}),
       mode: 'auto',
-      runOf: { key: item.key, summary: item.summary },
+      runOf: { key: item.key, summary: item.summary, ...(run.stem ? { stem: run.stem } : {}) },
       origin: 'agent',
       ...inheritedBy(item),
       ...(model ? { agent: await dependencies.agentFor(model) } : {}),
@@ -307,8 +319,8 @@ const admitStaged = async (
     item.owner,
   );
 
-const RUN_CHAT_ASIDE = (item: StoredItem) =>
-  `This chat is one part of ${item.key}: ${item.summary}, which split its work into parts that run at the same time. Your answers go back to that conversation as reports. If you make a branch, name it \`${item.key}-\` followed by a short slug for your part, so no two parts pick the same branch.`;
+const RUN_CHAT_ASIDE = (item: StoredItem, run: StoredRun) =>
+  `This chat is one part of ${item.key}: ${item.summary}, which split its work into parts that run at the same time. Your answers go back to that conversation as reports. If you make a branch, name it \`${run.stem ?? item.key}-\` followed by a short slug for your part, so no two parts pick the same branch.`;
 
 const admitChat = async (
   dependencies: SplitDependencies,
@@ -323,7 +335,7 @@ const admitChat = async (
       asides: [
         carry
           ? `This chat carries on one part of ${item.key}: ${item.summary}, from the branch \`${carry}\`, where an earlier run of it left its work. Call \`prepare_workspace\` with exactly that branch and build on it. Your answers go back to that conversation as reports.`
-          : RUN_CHAT_ASIDE(item),
+          : RUN_CHAT_ASIDE(item, run),
       ],
       mode: run.project ? 'worktree' : 'folder',
       ...(run.project ? { folder: run.project } : {}),
@@ -339,7 +351,11 @@ const admitChat = async (
   await conversation.commit(async (tx) => {
     const started = await requireItem(tx, conversation.id);
 
-    started.runOf = { key: item.key, summary: item.summary };
+    started.runOf = {
+      key: item.key,
+      summary: item.summary,
+      ...(run.stem ? { stem: run.stem } : {}),
+    };
     started.summary = run.title;
   }, dependencies.context);
 };

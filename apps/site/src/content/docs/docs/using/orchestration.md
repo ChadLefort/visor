@@ -37,7 +37,7 @@ When you press Start, Visor starts a run for each line and moves the orchestrato
 
 ## Runs
 
-Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. Only committed work goes back.
+Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename the chat. Only committed work goes back.
 
 A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. It always runs in Auto. It does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. A run never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together.
 
@@ -135,7 +135,7 @@ Reports and questions come back as they do for a run here, with the instance's n
 
 ### The branch comes home
 
-When a run on another instance hands back, that instance sends its branch as a Git bundle. Visor checks the bundle with Git, takes only the run's branch from it and adds it to the orchestrator's repository as a new branch named after the orchestrator's key, like `PROJ-123-proj-123-api`. It never lands on a branch that exists or on the default branch. A run that committed nothing hands back with no branch.
+When a run on another instance hands back, that instance sends its branch as a Git bundle. Visor checks the bundle with Git, takes only the run's branch from it and adds it to the orchestrator's repository as a new branch named the same way, like `PROJ-123-proj-123-api`. It never lands on a branch that exists or on the default branch. A run that committed nothing hands back with no branch.
 
 The run counts as working until its branch is here, so the Run stage waits for it. While the other instance is slow or away, its note starts "Its branch hasn't come here yet" and Visor keeps trying. A branch that can never come fails the run with "Its branch can't come here:" and the reason. That covers a bundle over 512 MiB, one from another repository and one that fails Git's checks.
 
