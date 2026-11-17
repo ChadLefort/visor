@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { AgentDoc, type Conversation, type Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
@@ -142,6 +144,7 @@ const plannedRun = async (
   if (line.instance)
     return {
       ...lineRun(item, line, project),
+      attempt: randomUUID(),
       ...(line.workflow && !line.chat ? { workflow: line.workflow } : {}),
       instance: {
         url: line.instance,

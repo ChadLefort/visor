@@ -210,6 +210,8 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
     ...(run.workflow ? { workflow: run.workflow } : {}),
     ...(run.model ? { model: { ...run.model } } : {}),
     ...(run.chat ? { chat: true as const } : {}),
+    // Each move is a try of its own on the instance it goes to.
+    attempt: randomUUID(),
   };
 };
 

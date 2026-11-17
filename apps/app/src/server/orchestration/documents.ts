@@ -22,6 +22,8 @@ export type StoredRun = Run & {
   waitingSince?: string;
   /** The commit at the tip of a branch from another instance that landed here, to land it once. */
   landed?: string;
+  /** This try at starting it on another instance, sent with every request about it there. */
+  attempt?: string;
   /**
    * Its move to another instance: where to, the line its new run takes, the branch that carries its
    * work, which the instance it moves to may fetch, and the owner's or agent's note for the brief.
@@ -99,6 +101,7 @@ export const publicSplit = (split: {
         waitingSince: _waitingSince,
         landed: _landed,
         move: _move,
+        attempt: _attempt,
         ...run
       }) => runCopy(run),
     ),

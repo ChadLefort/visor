@@ -339,7 +339,7 @@ const actPending = async (
   if (request.action === 'look') return starts.lookFor(key);
 
   if (request.action === 'stop' || request.action === 'release')
-    return (await starts.cancel(key)) ? { key } : undefined;
+    return (await starts.cancel(key, request.attempt)) ? { key } : undefined;
 
   return undefined;
 };

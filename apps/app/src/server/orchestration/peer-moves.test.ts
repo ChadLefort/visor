@@ -3,6 +3,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link';
+import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { Application } from '@/server/runtime/application';
@@ -828,4 +829,89 @@ test('a part Mac turns away says why, rather than that Mac needs updating', asyn
     state: 'failed',
     note: "faux/not-there isn't signed in on this instance.",
   });
+}, 60_000);
+
+// Mac with a clone folder and a clone that fails until the owner puts its cause right.
+const fixableMac = async (folder: string, home: string) => {
+  const cloneFolder = join(folder, 'clones');
+  const state = { fixed: false, tries: 0 };
+
+  await mkdir(cloneFolder);
+
+  const clone: CloneRepository = async (_address, target) => {
+    state.tries += 1;
+
+    if (!state.fixed) throw new WorkflowControlError('unavailable', "Git couldn't clone it.");
+
+    git(folder, 'clone', '-q', home, target);
+    git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
+  };
+
+  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+
+  return { mac, state };
+};
+
+const failedRun = async (app: Application) => {
+  const [run] = await eventually(async () => {
+    const runs = await runsOf(app);
+
+    return runs[0]?.state === 'failed' ? runs : undefined;
+  });
+
+  return run;
+};
+
+test('a part that failed on Mac starts when its ticket is split again after the cause is fixed', async () => {
+  const { folder, tower: home } = await checkouts();
+  const { mac, state } = await fixableMac(folder, home);
+  const tower = await openTower(home);
+
+  await tower.split.startSplit('PROJ-1');
+  expect((await failedRun(tower))?.note).toBe("Cloning failed: Git couldn't clone it.");
+
+  // The owner signs Git in, and splits the ticket again: the same part, under the same key on Mac.
+  state.fixed = true;
+  await tower.chats.remove('PROJ-1');
+  await tower.jira.createTicket({ key: 'PROJ-1', summary: 'Split it', description: '' });
+  await settle(tower, 'PROJ-1');
+
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  await eventually(async () => (await itemOf(mac, run?.instance?.key ?? '')).item);
+  expect(state.tries).toBe(2);
+}, 60_000);
+
+test('the same start sent again after it failed says so again, and tries nothing', async () => {
+  const { folder, tower: home } = await checkouts();
+  const { state } = await fixableMac(folder, home);
+  const tower = await openTower(home);
+  const serve = peers.get(MAC);
+  let lost = false;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // Mac's answer to the first start is lost on the way back, so Tower sends the same start again.
+  peers.set(MAC, async (request) => {
+    const start = (await actionOf(request)) === 'start';
+    const response = await serve(request);
+
+    if (!start || lost) return response;
+
+    lost = true;
+
+    return Response.json({ error: 'Lost.' }, { status: 503 });
+  });
+  await tower.split.startSplit('PROJ-1');
+  await eventually(() => state.tries === 1);
+
+  // Fixed meanwhile, but this is the same try, which already failed.
+  state.fixed = true;
+  await eventually(async () => {
+    await tower.split.startSplit('PROJ-1');
+
+    return (await runsOf(tower))[0]?.state === 'failed';
+  });
+  expect((await runsOf(tower))[0]?.note).toBe("Cloning failed: Git couldn't clone it.");
+  expect(state.tries).toBe(1);
 }, 60_000);

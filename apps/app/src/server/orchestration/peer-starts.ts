@@ -22,7 +22,18 @@ type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
  * A run another instance started that can't start within the call: it waits on a clone, or on the
  * branch it carries on from. Kept by the run's key here until it starts, fails or is called off.
  */
-type PendingStart = { repository: string; task?: string; failed?: string; cancelled?: true };
+type PendingStart = {
+  repository: string;
+  /** The caller's try at starting it, which only that try's own requests answer for. */
+  attempt?: string;
+  task?: string;
+  failed?: string;
+  cancelled?: true;
+};
+
+// Whether this try is over before the run starts: stopped, released, or replaced by a newer try.
+const calledOff = (pending: PendingStart | undefined, attempt: string | undefined) =>
+  !pending || pending.cancelled || pending.attempt !== attempt;
 
 /** The starts runs wait on, on the root conversation. */
 export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
@@ -106,20 +117,20 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
   }
 
   // Called off while it cloned: nothing lands and nothing starts.
-  if ((await store.read(key))?.cancelled) return undefined;
+  if (calledOff(await store.read(key), request.attempt)) return undefined;
 
   const carried = project && (await carryBranch(dependencies, caller, request, project));
 
   if (carried) return carried;
 
-  if ((await store.read(key))?.cancelled) return undefined;
+  if (calledOff(await store.read(key), request.attempt)) return undefined;
 
   const started = await starter.start(caller, request, project).catch((error: unknown) => ({
     refused: `The run didn't start: ${plainReason(error, [project])}`,
   }));
 
   // Stopped while it started: it stops at once rather than run with nothing watching it.
-  if ((await store.read(key))?.cancelled) await starter.stop(key);
+  if (calledOff(await store.read(key), request.attempt)) await starter.stop(key);
 
   return 'refused' in started ? started.refused : undefined;
 };
@@ -156,14 +167,20 @@ const startTask = (preparing: Preparing) =>
       start: async ({ input }, runtime, context) => {
         const { store } = preparing;
 
-        const failed = (await store.read(input.key))?.cancelled
+        const { attempt } = input.request;
+
+        const failed = calledOff(await store.read(input.key), attempt)
           ? undefined
           : await prepareThenStart(preparing, input);
 
         await store.note(input.key, (clones) => {
-          if (clones[input.key]?.cancelled) return;
+          // A try that was called off, or replaced, leaves the record to what came after it.
+          if (calledOff(clones[input.key], attempt)) return;
 
-          if (failed) clones[input.key] = { repository: input.request.repository ?? '', failed };
+          const pending = clones[input.key];
+
+          // It keeps its try, so the same try asked again hears it failed.
+          if (failed && pending) clones[input.key] = { ...pending, failed };
           else delete clones[input.key];
         });
 
@@ -200,9 +217,10 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
     ): Promise<LinkedRunReply> => {
       const repository = request.repository ?? '';
       const earlier = await read(key);
+      const again = earlier?.attempt === request.attempt;
 
-      // Asked again after it failed or was called off: it says so, rather than start over.
-      if (earlier?.failed || earlier?.cancelled) return pendingReply(key, earlier);
+      // The same try asked again after it failed or was called off says so. A new try starts over.
+      if (again && (earlier?.failed || earlier?.cancelled)) return pendingReply(key, earlier);
 
       const refused = cloning ? await cloneRefusal(dependencies, repository) : undefined;
 
@@ -210,10 +228,16 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
 
       await root().commit(async (tx) => {
         const { clones } = await tx.doc(PeerStartsDoc, root().id);
-        const started = await ensureTask(tx, clones[key]?.task, task, { key, caller, request });
-        const running = started ?? clones[key]?.task;
+        // A new try gets a task of its own; the earlier one's sees it was replaced and stops.
+        const current = again ? clones[key]?.task : undefined;
+        const started = await ensureTask(tx, current, task, { key, caller, request });
+        const running = started ?? current;
 
-        clones[key] = { repository, ...(running ? { task: running } : {}) };
+        clones[key] = {
+          repository,
+          ...(request.attempt ? { attempt: request.attempt } : {}),
+          ...(running ? { task: running } : {}),
+        };
       }, dependencies.context);
 
       return { key, look: pendingLook(request, cloning) };
@@ -228,10 +252,13 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
      * Calls off a run still waiting to start, stopped or released: it never starts, and answers
      * as stopped from then on, even to a clone already under way. False when none was waiting.
      */
-    cancel: async (key: string) => {
+    cancel: async (key: string, attempt: string | undefined) => {
       const pending = await read(key);
 
       if (!pending) return false;
+
+      // A late stop meant for an earlier try leaves a newer one be.
+      if (pending.attempt !== attempt) return true;
 
       // The task checks the mark before each step, so a clone under way finishes and nothing more.
       await note(key, (clones) => {

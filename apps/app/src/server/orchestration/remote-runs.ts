@@ -85,6 +85,7 @@ const reference = (origin: string, run: RemoteRun) => ({
   origin,
   run: run.key,
   ...(run.chat ? { chat: true as const } : {}),
+  ...(run.attempt ? { attempt: run.attempt } : {}),
 });
 
 /** Starts the run on its instance, in that instance's checkout of the run's repository. */

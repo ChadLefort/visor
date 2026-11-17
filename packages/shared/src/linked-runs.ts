@@ -13,6 +13,11 @@ const RunRefSchema = z.object({
   /** The run's key there, which names it here too. */
   run: KeySchema,
   chat: z.optional(z.literal(true)),
+  /**
+   * Which try at starting the run this is: the same on every re-send, new when the owner starts it
+   * afresh, so an earlier try's failure or stop never answers for a later one.
+   */
+  attempt: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))),
 });
 
 /**
