@@ -28,7 +28,7 @@ const useQuickCapture = (ticketIn: TicketIn) => {
     ...draftForm({ title: '' }, (draft) =>
       TodoInputSchema.safeParse({ ...draft, notes: '' }).success
         ? undefined
-        : 'Give the to-do a title of up to 300 characters.',
+        : 'Give the todo a title of up to 300 characters.',
     ),
     onSubmit: async ({ value }) => {
       // The title and links stay, so Enter is there for another go.
@@ -41,7 +41,7 @@ const useQuickCapture = (ticketIn: TicketIn) => {
             ...linkedInput(links, ticketIn(value.title)),
           },
         },
-        { onError: (error) => toast.error("Couldn't add the to-do", { error }) },
+        { onError: (error) => toast.error("Couldn't add the todo", { error }) },
       );
       setSaved(`Added ${value.title.trim()}.`);
       setLinks(NO_LINKS);
@@ -63,10 +63,10 @@ const useQuickCapture = (ticketIn: TicketIn) => {
 type QuickCaptureProps = {
   /** The add button sits inside the field's end, so the field spans a narrow card. */
   inset?: boolean;
-  /** The Jira ticket a title names, which the new to-do links. */
+  /** The Jira ticket a title names, which the new todo links. */
   ticketIn?: TicketIn;
   /**
-   * Links picked as the to-do is written, drawn inside the field after the title, which then
+   * Links picked as the todo is written, drawn inside the field after the title, which then
    * leads with its add button. A page passes its own, so the others don't load the Link menu.
    */
   Links?: FC<CaptureLinksProps>;
@@ -99,7 +99,7 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
           {(field) => (
             <TextField
               className="field"
-              aria-label="Add a to-do"
+              aria-label="Add a todo"
               name="title"
               value={field.state.value}
               onChange={field.handleChange}
@@ -115,7 +115,7 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
         </form.Field>
         <TooltipTrigger>
           <IconButton
-            label={pending ? 'Adding to-do' : 'Add to-do'}
+            label={pending ? 'Adding todo' : 'Add todo'}
             className={
               Links
                 ? 'icon-button todo-capture-submit'
@@ -126,7 +126,7 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
           >
             <Plus size={18} aria-hidden="true" />
           </IconButton>
-          <Tooltip>Add to-do</Tooltip>
+          <Tooltip>Add todo</Tooltip>
         </TooltipTrigger>
         {Links && <Links links={links} typed={ticket} disabled={pending} onChange={setLinks} />}
       </Form>

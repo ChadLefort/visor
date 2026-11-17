@@ -30,15 +30,15 @@ export type TodosSeed = {
   held?: Promise<void>;
   /** Settings beside the fixture's own. */
   settings?: Partial<SettingsValues>;
-  /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
+  /** Where each todo's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoProgress>;
   /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
   planningHeld?: () => Promise<void> | undefined;
   /** Settings answer only once this settles, to see the page before a ticket has its project. */
   settingsHeld?: Promise<void>;
-  /** Reads of where the to-dos' work stands fail while this says so. */
+  /** Reads of where the todos' work stands fail while this says so. */
   progressFails?: () => boolean;
-  /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
+  /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
@@ -91,7 +91,7 @@ const read = async (
 };
 
 /**
- * A to-dos backend holding `seed`'s to-dos, one due in 2099 by default. It answers what the page
+ * A todos backend holding `seed`'s todos, one due in 2099 by default. It answers what the page
  * reads and saves, records each save in `requests`, and fails them while `state.fail` is set.
  */
 export const todosBackend = (seed: TodosSeed = {}) => {
@@ -276,7 +276,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  /** Changes a to-do behind the page's back, as an agent, sync or another tab would. */
+  /** Changes a todo behind the page's back, as an agent, sync or another tab would. */
   const changeBehind = (next: Todo) => {
     todos = todos.map((item) => (item.id === next.id ? next : item));
   };

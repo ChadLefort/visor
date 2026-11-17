@@ -17,10 +17,10 @@ import { updateDashboard } from '@/web/data/update-dashboard';
 
 const todos = hc<TodosApp>('/api').todos;
 
-/** Every to-do read beside the dashboard, its completed pages and look-ups, sits under this. */
+/** Every todo read beside the dashboard, its completed pages and look-ups, sits under this. */
 const TODOS_KEY = ['todos'] as const;
 
-/** Completed to-dos, the latest first, a page at a time. */
+/** Completed todos, the latest first, a page at a time. */
 const TODOS_DONE_KEY = ['todos', 'done'] as const;
 
 type DonePages = InfiniteData<TodoPage, string>;
@@ -35,9 +35,9 @@ export const doneTodosOptions = infiniteQueryOptions({
 });
 
 /**
- * The to-dos among `ids` the dashboard doesn't carry, read by id a few dozen at a time, open or
+ * The todos among `ids` the dashboard doesn't carry, read by id a few dozen at a time, open or
  * completed; one the answer leaves out was deleted. `settled` says every part has answered, so a
- * caller that forgets something for a to-do that's gone can tell gone from not asked yet.
+ * caller that forgets something for a todo that's gone can tell gone from not asked yet.
  */
 export const useTodoLookup = (
   carried: readonly Pick<Todo, 'id'>[] | undefined,
@@ -63,7 +63,7 @@ export const useTodoLookup = (
   });
 };
 
-/** The dashboard's to-dos, with the ones among `ids` it doesn't carry after them. */
+/** The dashboard's todos, with the ones among `ids` it doesn't carry after them. */
 export const useTodosWith = <T extends Pick<Todo, 'id'>>(
   carried: readonly T[] | undefined,
   ids: readonly string[],
@@ -82,7 +82,7 @@ export const useTodosRefresh = (doneTodos: number | undefined) => {
   }, [client, doneTodos]);
 };
 
-/** A to-do the page has read, from the dashboard or a completed page. */
+/** A todo the page has read, from the dashboard or a completed page. */
 export const cachedTodo = (client: QueryClient, dashboard: Dashboard | undefined, id: string) =>
   dashboard?.todos?.find((todo) => todo.id === id) ??
   client
@@ -90,7 +90,7 @@ export const cachedTodo = (client: QueryClient, dashboard: Dashboard | undefined
     ?.pages.flatMap((page) => page.items)
     .find((todo) => todo.id === id);
 
-// Every page loses the to-do, or the page that lists it takes the new copy; one no page lists yet
+// Every page loses the todo, or the page that lists it takes the new copy; one no page lists yet
 // goes first on the first page while it's completed.
 const intoPages = (pages: DonePages, todo: Todo | undefined, id: string): DonePages => {
   const listed = pages.pages.some((page) => page.items.some((item) => item.id === id));
@@ -109,7 +109,7 @@ const intoPages = (pages: DonePages, todo: Todo | undefined, id: string): DonePa
   };
 };
 
-// What the dashboard shows of one to-do: carried while open or done in the last week, else left
+// What the dashboard shows of one todo: carried while open or done in the last week, else left
 // to the completed pages. A revision already listed, as the stream may bring first, stays.
 const intoDashboard = (
   dashboard: Dashboard,
@@ -140,12 +140,12 @@ type Placed = {
   id: string;
   /** What the backend answered, or nothing once it's deleted. */
   todo?: Todo;
-  /** The to-do as the page showed it before, for the count of completed ones. */
+  /** The todo as the page showed it before, for the count of completed ones. */
   before?: Pick<Todo, 'completedAt'>;
 };
 
 /**
- * Writes what the backend answered about one to-do, or that it's deleted, into the dashboard and the
+ * Writes what the backend answered about one todo, or that it's deleted, into the dashboard and the
  * completed pages, each by its exact key, keeping the count of completed ones in step.
  */
 export const placeTodo = (client: QueryClient, placed: Placed) => {
@@ -159,7 +159,7 @@ export const placeTodo = (client: QueryClient, placed: Placed) => {
 };
 
 /**
- * A to-do as the backend has it now, to write it back whole: the dashboard's, which its stream
+ * A todo as the backend has it now, to write it back whole: the dashboard's, which its stream
  * keeps current, or else read by id, as one completed long ago. Undefined once it's deleted.
  */
 export const currentTodo = async (client: QueryClient, id: string) => {

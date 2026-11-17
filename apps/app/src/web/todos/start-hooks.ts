@@ -14,7 +14,7 @@ import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
 import { startLabel } from './todo-start';
 
 /**
- * What Start says it starts, and why it would be refused, from what this page can tell: the to-do
+ * What Start says it starts, and why it would be refused, from what this page can tell: the todo
  * itself and this instance's projects.
  */
 export const useStartPlan = (todo: Todo, finished?: string) => {

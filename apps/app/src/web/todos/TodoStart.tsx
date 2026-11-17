@@ -114,7 +114,7 @@ type StartOrWorkProps = {
 };
 
 /**
- * Start while a to-do's work hasn't started, or else where that work stands: on a row and in the
+ * Start while a todo's work hasn't started, or else where that work stands: on a row and in the
  * details alike. A quiet placeholder until the server has said.
  */
 export const StartOrWork: FC<StartOrWorkProps> = ({
@@ -170,6 +170,6 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   );
 };
 
-/** A row's Start, or where its work stands; nothing once the to-do is done. */
+/** A row's Start, or where its work stands; nothing once the todo is done. */
 export const RowStart: FC<RowStartProps> = (props) =>
   props.todo.completedAt ? null : <OpenRowStart {...props} />;

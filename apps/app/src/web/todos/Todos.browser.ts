@@ -14,7 +14,7 @@ const open = async (
 ) => {
   await fakeBackend(page, todosBackend(seed).handleRequest);
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
-  await expect(page.locator('input[aria-label="Add a to-do"]')).toBeAttached();
+  await expect(page.locator('input[aria-label="Add a todo"]')).toBeAttached();
   await expect(page.locator('.todo-row').first()).toBeAttached();
 };
 
@@ -48,7 +48,7 @@ for (const [width, isMobile] of [
 
           const todos = rect('.todos-page');
           const field = rect('.todo-capture-form');
-          const add = rect('button[aria-label="Add to-do"]');
+          const add = rect('button[aria-label="Add todo"]');
           const box = rect('h1');
 
           return {
@@ -100,7 +100,7 @@ for (const [width, isMobile] of [
       expect(box && inner && inner.x + inner.width <= box.x + box.width).toBe(true);
     });
 
-    test("completing a repeating to-do in its editor says so under the header, beside nothing in the title's row", async ({
+    test("completing a repeating todo in its editor says so under the header, beside nothing in the title's row", async ({
       page,
       openFixture,
     }) => {
@@ -122,7 +122,7 @@ for (const [width, isMobile] of [
       });
 
       const dialog = page.locator('.item-modal');
-      const title = dialog.getByRole('textbox', { name: 'To-do title' });
+      const title = dialog.getByRole('textbox', { name: 'Todo title' });
 
       await expect(title).toBeVisible();
       await dialog.locator('.todo-check').click();
@@ -185,7 +185,7 @@ for (const [width, isMobile] of [
     });
   });
 
-// Open to-dos on two days and someday, with nothing due today, and one done.
+// Open todos on two days and someday, with nothing due today, and one done.
 const spread = [
   { ...todo, title: 'First on the 14th', dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
   {
@@ -250,7 +250,7 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
       {
         ...todo,
         id: 'todo-12345678-1234-4234-8234-123456789abd',
-        title: 'Second to-do',
+        title: 'Second todo',
         dueAt: '2099-07-15T09:00:00.000Z',
         timeZone: 'UTC',
       },
@@ -342,7 +342,7 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await expect(capture(page)).toBeFocused();
 });
 
-// A to-do the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
+// A todo the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
 const written = {
   ...todo,
   title: 'Fix the login loop',
@@ -411,8 +411,9 @@ test("a refused Start is reached by the row's arrow keys, read with its reason, 
 
   await expect(start).toBeFocused();
   await expect(start).toHaveAttribute('aria-disabled', 'true');
+  // From the shared Start rules, whose spelling the repository-wide rename brings.
   await expect(start).toHaveAccessibleDescription(
-    "This to-do's project isn't a project here. Choose another project.",
+    /^This (todo|to-do)'s project isn't a project here\. Choose another project\.$/,
   );
   await page.keyboard.press('Enter');
   await expect(start).toBeFocused();
@@ -535,7 +536,7 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
   await page.getByRole('searchbox', { name: /^Search events/ }).fill('AP-77');
   await page.getByRole('menuitem', { name: /AP-77/ }).first().click();
 
-  const links = dialog.getByRole('group', { name: 'Linked to this to-do' });
+  const links = dialog.getByRole('group', { name: 'Linked to this todo' });
 
   await expect(links.getByRole('button', { name: /^Remove link to AP/ })).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'Start AP-77' })).toBeVisible();
@@ -544,7 +545,7 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
   expect(backend.requests).toEqual([]);
 });
 
-const capture = (page: Page) => page.locator('input[aria-label="Add a to-do"]');
+const capture = (page: Page) => page.locator('input[aria-label="Add a todo"]');
 
 const captureMode = (page: Page) => page.locator('.todo-capture .vim-mode');
 
@@ -594,7 +595,7 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(search(page)).toBeFocused();
 });
 
-test('with Vim on, Enter adds the to-do from either mode, and the next one types', async ({
+test('with Vim on, Enter adds the todo from either mode, and the next one types', async ({
   page,
   openFixture,
 }) => {
@@ -681,7 +682,7 @@ const reopenHeld = async (
     .not.toBeNull();
   await fakeBackend(page, todosBackend({ ...seed, held }).handleRequest);
   await page.reload();
-  await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+  await expect(page.getByRole('status', { name: 'Loading todos' })).toBeAttached();
 };
 
 for (const [width, isMobile] of [
@@ -727,7 +728,7 @@ for (const [width, isMobile] of [
 
         await expect(page.getByText(/Nothing/)).toHaveCount(0);
         release();
-        await expect(page.getByText('Nothing to do yet. Add a to-do above.')).toBeVisible();
+        await expect(page.getByText('Nothing to do yet. Add a todo above.')).toBeVisible();
         expectSameBoxes(await listBoxes(page), loading);
       } finally {
         release();
@@ -744,7 +745,7 @@ test('the first time, the list shows a usual day of bones and no empty state unt
   try {
     await fakeBackend(page, todosBackend({ todos: [overdue], held }).handleRequest);
     await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
-    await expect(page.getByRole('status', { name: 'Loading to-dos' })).toBeAttached();
+    await expect(page.getByRole('status', { name: 'Loading todos' })).toBeAttached();
     await expect(page.locator('.todo-row')).toHaveCount(3);
     await expect(page.getByText(/Nothing/)).toHaveCount(0);
 

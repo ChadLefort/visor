@@ -74,7 +74,7 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   );
 };
 
-/** The to-dos page under the workspace, beside a destination for anywhere else it links. */
+/** The todos page under the workspace, beside a destination for anywhere else it links. */
 export const todosRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 

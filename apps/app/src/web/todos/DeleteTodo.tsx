@@ -14,14 +14,14 @@ export const DeleteTodo: FC<DeleteTodoProps> = ({ todo, onDeleted }) => {
 
   return (
     <>
-      <IconButton label="Delete to-do" onPress={() => setOpen(true)}>
+      <IconButton label="Delete todo" onPress={() => setOpen(true)}>
         <Trash2 size={17} />
       </IconButton>
       <ConfirmDialog
         isOpen={open}
         onOpenChange={setOpen}
-        title="Delete this to-do?"
-        confirmLabel="Delete to-do"
+        title="Delete this todo?"
+        confirmLabel="Delete todo"
         pendingLabel="Deleting…"
         pending={actions.pending}
         error={actions.error}
@@ -30,7 +30,7 @@ export const DeleteTodo: FC<DeleteTodoProps> = ({ todo, onDeleted }) => {
         }}
       >
         <p>
-          The to-do will be removed. Linked conversations, Board tasks and agent schedules are kept;
+          The todo will be removed. Linked conversations, Board tasks and agent schedules are kept;
           its scheduled runs skip from now on.
         </p>
       </ConfirmDialog>

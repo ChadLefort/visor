@@ -39,7 +39,7 @@ type BarProps = { controls: TodoFilterControls; counts?: TodoFilterCounts };
 const Count: FC<{ value?: number }> = ({ value }) =>
   value === undefined ? null : <span className="filter-chip-count">{value}</span>;
 
-// One state at a time. Finished shows once an open to-do has finished work, or the address asks.
+// One state at a time. Finished shows once an open todo has finished work, or the address asks.
 const StateChips: FC<BarProps> = ({ controls: { filters, setState }, counts }) => (
   <ToggleButtonGroup
     className="filter-chips todo-states"
@@ -87,7 +87,7 @@ const projectIconOf = (project: Project) => {
   return Icon;
 };
 
-// A picked project keeps its place even when no open to-do counts under it any more, and each
+// A picked project keeps its place even when no open todo counts under it any more, and each
 // shows its own icon in its colour.
 const projectChoices = (
   options: readonly MenuOption[],

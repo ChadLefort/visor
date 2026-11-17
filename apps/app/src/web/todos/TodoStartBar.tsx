@@ -16,7 +16,7 @@ type Draft = ReturnType<typeof useTodoForm>;
 type ChoicesProps = { draft: Draft; title: string };
 
 /**
- * How Start runs it, chosen ahead: workflow or chat, model and effort. They save with the to-do
+ * How Start runs it, chosen ahead: workflow or chat, model and effort. They save with the todo
  * and never start anything.
  */
 const StartChoices: FC<ChoicesProps> = ({ draft: { form }, title }) => {

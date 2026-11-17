@@ -6,7 +6,7 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 
 import type { RemoteBoard } from './remote-board';
 
-/** A to-do started as a workflow on another linked instance names it, and opens its Board there. */
+/** A todo started as a workflow on another linked instance names it, and opens its Board there. */
 export const RemoteBoardChip: FC<{ board: RemoteBoard }> = ({ board }) => (
   <>
     <Button

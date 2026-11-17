@@ -292,7 +292,7 @@
   gap: var(--space-2);
   outline: none;
 }
-/* Each to-do is a card: its check, then its title with its chips beside it, or under it once they
+/* Each todo is a card: its check, then its title with its chips beside it, or under it once they
    don't fit, then Start and the drag handle. The first line's parts share one middle. */
 .todo-row {
   --row-line: 36px;
@@ -428,7 +428,7 @@
 :is(button, a).todo-chip {
   cursor: pointer;
 }
-/* Every chip, so a to-do's chips stay one height when some open something and some don't. */
+/* Every chip, so a todo's chips stay one height when some open something and some don't. */
 :is(button, a).todo-chip:is([data-hovered], :hover) {
   --chip-border: var(--border-strong);
   color: var(--text);
@@ -701,7 +701,7 @@
   flex-wrap: wrap;
 }
 
-/* Show more sits centred under the last completed to-do. */
+/* Show more sits centred under the last completed todo. */
 .todos-more {
   display: block;
   margin: var(--space-2) auto var(--space-3);

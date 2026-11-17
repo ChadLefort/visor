@@ -30,8 +30,8 @@ export const TodoCompletion: FC<TodoCompletionProps> = ({ todo, onChanged, onSta
             completed && todo.repeat
               ? 'Occurrence completed. The next one is added.'
               : completed
-                ? 'To-do completed.'
-                : 'To-do reopened.',
+                ? 'Todo completed.'
+                : 'Todo reopened.',
           );
         },
         // The box goes back, so ticking it again tries again.

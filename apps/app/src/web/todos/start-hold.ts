@@ -10,7 +10,7 @@ export const SETTLE_MS = 600;
 export const PRESS_LIMIT_MS = 30_000;
 
 type Hold = {
-  /** The to-do whose Start press is going, which holds every other Start. */
+  /** The todo whose Start press is going, which holds every other Start. */
   holder?: string;
   /** Until when, in milliseconds, every Start waits. */
   until: number;
@@ -29,7 +29,7 @@ export const isHeld = () => {
   return holder !== undefined || Date.now() < until;
 };
 
-/** A press of this to-do's Start is going; every other Start waits until it lets go. */
+/** A press of this todo's Start is going; every other Start waits until it lets go. */
 export const holdFor = (id: string) => hold.setState({ holder: id });
 
 /** The press let go: the other Starts wait a moment more, then go again. */
@@ -61,10 +61,10 @@ export const releaseStarts = () => {
   hold.setState({ holder: undefined, until: 0, settling: false });
 };
 
-/** The to-do whose press holds the rest, if one does. */
+/** The todo whose press holds the rest, if one does. */
 export const startHolder = () => hold.getState().holder;
 
-/** Whether another to-do's press holds this one's Start, which then shows as waiting. */
+/** Whether another todo's press holds this one's Start, which then shows as waiting. */
 export const useHeldByOther = (id: string) =>
   useStore(hold, (state) => state.holder !== undefined && state.holder !== id);
 

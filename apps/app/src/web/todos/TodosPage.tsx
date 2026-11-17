@@ -41,7 +41,7 @@ import { TodosSkeleton } from './TodosSkeleton';
 import { useTodoFilters } from './useTodoFilters';
 import './assets/todos.css';
 
-// The details load when a to-do first opens, with its editor, links and Start choices, as the
+// The details load when a todo first opens, with its editor, links and Start choices, as the
 // calendar loads them.
 const TodoEditor = lazy(() =>
   import('./TodoEditor').then((module) => ({ default: module.TodoEditor })),
@@ -62,7 +62,7 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
   const showMore = () => {
     void older.fetchNextPage().then((result) => {
       if (result.isFetchNextPageError)
-        toast.error("Couldn't show more completed to-dos", {
+        toast.error("Couldn't show more completed todos", {
           error: result.error,
           retry: showMore,
         });
@@ -81,7 +81,7 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
 
 type States = TodoRowsContext['states'];
 
-// Which open to-dos show, worked out again only when the filters or the answers they read change.
+// Which open todos show, worked out again only when the filters or the answers they read change.
 const useMembership = (
   open: readonly Todo[],
   states: States,
@@ -100,7 +100,7 @@ const useMembership = (
   return next;
 };
 
-// The open to-dos the filters leave, grouped by when they're due or by project, and the completed
+// The open todos the filters leave, grouped by when they're due or by project, and the completed
 // ones read that the search and the project or General pick leave.
 const useFilteredList = (
   todos: readonly Todo[],
@@ -151,7 +151,7 @@ const useTodosPage = () => {
   const todos = dashboard?.todos ?? [];
   const completed = useCompleted(groupTodos(todos).completed, dashboard?.doneTodos ?? 0);
 
-  // A to-do opened by its address that the dashboard doesn't carry, like one done long ago.
+  // A todo opened by its address that the dashboard doesn't carry, like one done long ago.
   const named = useTodoLookup(dashboard?.todos, search.todo ? [search.todo] : []).items;
 
   // Linked chats the dashboard doesn't list, as archived ones, are read by their keys.
@@ -365,7 +365,7 @@ export const TodosPage: FC = () => {
   return (
     <section
       className="todos-page"
-      aria-label="To-dos"
+      aria-label="Todos"
       ref={watchReflow}
       data-settling={settling || undefined}
     >
@@ -393,7 +393,7 @@ export const TodosPage: FC = () => {
         >
           <CompletionStatus message={page.status} />
           {page.empty ? (
-            <p className="todos-empty">Nothing to do yet. Add a to-do above.</p>
+            <p className="todos-empty">Nothing to do yet. Add a todo above.</p>
           ) : (
             <>
               <OpenList page={page} />

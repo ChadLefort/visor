@@ -21,7 +21,7 @@ import { projectName } from './todo-start';
 import type { TodoState } from './todo-state';
 import { TodoProjectIcon } from './TodoProject';
 
-/** When a to-do is due, opening that day in the calendar. */
+/** When a todo is due, opening that day in the calendar. */
 export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
 
@@ -43,7 +43,7 @@ export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   );
 };
 
-/** Offers to check the to-do off once its chats have finished. It never completes on its own. */
+/** Offers to check the todo off once its chats have finished. It never completes on its own. */
 const CheckOff: FC<{ todo: Todo }> = ({ todo }) => {
   const actions = useTodoActions(todo.id);
 
@@ -158,7 +158,7 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
   const linked = conversations.filter((item) => keys.has(item.key));
   const series = todoSeries(todo);
 
-  // A repeating to-do's schedules show on the occurrence still open, not on those completed.
+  // A repeating todo's schedules show on the occurrence still open, not on those completed.
   const runs =
     todo.completedAt && todo.repeat
       ? []

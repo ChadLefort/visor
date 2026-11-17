@@ -19,10 +19,10 @@ import { DueChip, TodoRowChips } from './TodoRowChips';
 import { RowStart } from './TodoStart';
 
 export type TodoRowsContext = {
-  /** Every to-do in the owner's order, which a move places this group's rows within. */
+  /** Every todo in the owner's order, which a move places this group's rows within. */
   order: string[];
   conversations: Ticket[];
-  /** Each to-do's state, read once for the page. */
+  /** Each todo's state, read once for the page. */
   states: ReadonlyMap<string, TodoState>;
   crons: Cron[];
   moving: boolean;
@@ -31,7 +31,7 @@ export type TodoRowsContext = {
   onSelect: (key: string) => void;
   /** Says what a row's checkbox did, on the page, since the row may move away. */
   onStatus: (message: string) => void;
-  /** The to-do whose details are open, whose row shows it. */
+  /** The todo whose details are open, whose row shows it. */
   open?: string;
 };
 
@@ -59,7 +59,7 @@ const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolea
     ),
   }).dragAndDropHooks;
 
-/** One group's rows: open a to-do with Enter or a click, and drag it within the group. */
+/** One group's rows: open a todo with Enter or a click, and drag it within the group. */
 export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ...context }) => {
   const dragAndDropHooks = useRowDrag(context, sortable);
 
@@ -71,7 +71,7 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
       selectionMode="none"
       dragAndDropHooks={dragAndDropHooks}
       onAction={(key) => context.onOpen(String(key))}
-      // A chat or cron can change while its to-do doesn't, and the list would keep the old row.
+      // A chat or cron can change while its todo doesn't, and the list would keep the old row.
       dependencies={[
         context.conversations,
         context.states,

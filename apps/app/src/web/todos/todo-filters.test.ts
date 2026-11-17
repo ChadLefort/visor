@@ -23,7 +23,7 @@ type Item = Pick<Todo, 'id' | 'title' | 'notes' | 'ticket' | 'project'>;
 const VISOR = '/repos/visor';
 const SITE = '/repos/site';
 
-// A to-do on its own project, a ticket-linked one under its ticket's project, general ones, and a
+// A todo on its own project, a ticket-linked one under its ticket's project, general ones, and a
 // ticket whose Jira project starts nowhere.
 const todos: Item[] = [
   { id: 'split', title: 'Split the bundle', notes: 'Settings is heavy', project: VISOR },

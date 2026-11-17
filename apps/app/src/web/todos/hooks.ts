@@ -41,7 +41,7 @@ const runCommand = (id: string, command: TodoCommand): Promise<Todo> => {
 };
 
 /**
- * Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. What
+ * Writes a todo back whole, from the revision shown, with a chat linked to it or taken off. What
  * the server keeps for itself stays out, so every field the owner sets goes back as it was.
  */
 export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> => {
@@ -69,7 +69,7 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
 const useSettled = () => {
   const client = useQueryClient();
 
-  // A to-do's links say where its work is, so every change reads that again too.
+  // A todo's links say where its work is, so every change reads that again too.
   return () => {
     void refreshDashboard(client, { streamed: true });
     void refreshTodoProgress(client);
@@ -127,7 +127,7 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
 };
 
 /**
- * Starts a to-do from the revision shown: its ticket, project or chat at once. Where its work stands
+ * Starts a todo from the revision shown: its ticket, project or chat at once. Where its work stands
  * shows as the answer says, then is read again with the list.
  */
 export const useStartTodoWorkflow = (id: string) => {
@@ -144,14 +144,14 @@ export const useStartTodoWorkflow = (id: string) => {
       placeProgress(client, todo.id, progress);
     },
     // No Try again: starting is work, and the press is still there.
-    onError: (error) => toast.error("Couldn't start the to-do", { error }),
+    onError: (error) => toast.error("Couldn't start the todo", { error }),
     onSettled: settled,
   });
 
   return mutation;
 };
 
-/** Moves a to-do in the owner's order, showing the new order straight away. */
+/** Moves a todo in the owner's order, showing the new order straight away. */
 export const useMoveTodo = () => {
   const client = useQueryClient();
   const settled = useSettled();
@@ -170,8 +170,8 @@ export const useMoveTodo = () => {
       if (list) reordered(reorder(list, id, beforeId));
     },
     onSuccess: reordered,
-    // Reading the list again puts the to-do back where it was.
-    onError: (error) => toast.error("Couldn't move the to-do", { error }),
+    // Reading the list again puts the todo back where it was.
+    onError: (error) => toast.error("Couldn't move the todo", { error }),
     onSettled: settled,
   });
 

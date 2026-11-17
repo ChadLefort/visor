@@ -10,8 +10,8 @@ import { useRemoteBoard } from './remote-board';
 import { todoDateTime } from './todo-dates';
 
 /**
- * A to-do's schedules, and a Board task Start as workflow made before, which still opens on the
- * Board. Start, beside the text, is how a to-do starts work now.
+ * A todo's schedules, and a Board task Start as workflow made before, which still opens on the
+ * Board. Start, beside the text, is how a todo starts work now.
  */
 export const TodoAgent: FC<{ todo: Todo }> = ({ todo }) => {
   const navigate = useNavigate();

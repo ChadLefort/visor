@@ -16,7 +16,7 @@ export type TodoFilters = Pick<TodosSearch, 'state' | 'show' | 'q'> & {
   projects: readonly string[];
 };
 
-/** A to-do with no project and no ticket, which starts a general chat. */
+/** A todo with no project and no ticket, which starts a general chat. */
 export const isGeneral = (todo: Pick<Todo, 'project' | 'ticket'>) => !todo.project && !todo.ticket;
 
 const matchesText = (todo: Filterable, q = '') =>
@@ -33,7 +33,7 @@ const matchesWhere = (todo: Filterable, states: States, { show, projects }: Todo
 const matchesState = (todo: Filterable, states: States, state?: WorkState) =>
   !state || states.get(todo.id)?.work?.state === state;
 
-/** The to-dos the filters leave, in the order given. */
+/** The todos the filters leave, in the order given. */
 export const filterTodos = <T extends Filterable>(
   todos: readonly T[],
   states: States,
@@ -46,7 +46,7 @@ export const filterTodos = <T extends Filterable>(
       matchesState(todo, states, filters.state),
   );
 
-/** The to-dos the search and the project or General pick leave, whatever their state. */
+/** The todos the search and the project or General pick leave, whatever their state. */
 export const filterByWhat = <T extends Filterable>(
   todos: readonly T[],
   states: States,
@@ -56,7 +56,7 @@ export const filterByWhat = <T extends Filterable>(
 export const isFiltered = ({ state, show, q, projects }: TodoFilters) =>
   Boolean(state || show || q?.trim() || projects.length);
 
-/** How many open to-dos are in each state; one whose answer hasn't come counts in none. */
+/** How many open todos are in each state; one whose answer hasn't come counts in none. */
 export const stateCounts = (todos: readonly Filterable[], states: States) => {
   const counts: Record<WorkState, number> = {
     'not-started': 0,
@@ -74,7 +74,7 @@ export const stateCounts = (todos: readonly Filterable[], states: States) => {
   return counts;
 };
 
-/** Each project the to-dos count under, by name, with how many count there. */
+/** Each project the todos count under, by name, with how many count there. */
 export const projectOptions = (
   todos: readonly Filterable[],
   states: States,
@@ -96,7 +96,7 @@ export const projectOptions = (
 export type ProjectGroup<T> = { project?: string; name: string; todos: T[] };
 
 /**
- * The to-dos a section per project, by name, those under none last. Within a section they keep
+ * The todos a section per project, by name, those under none last. Within a section they keep
  * the order given, which is the owner's.
  */
 export const groupByProject = <T extends Filterable>(
@@ -128,7 +128,7 @@ export const groupByProject = <T extends Filterable>(
 export type Answers = { progress: 'ready' | 'failed' | 'waiting'; projects: boolean };
 
 /**
- * Which open to-dos the filters left when they or the answers they read last changed, and which
+ * Which open todos the filters left when they or the answers they read last changed, and which
  * were on the page then.
  */
 export type Membership = { key: string; kept: ReadonlySet<string>; seen: ReadonlySet<string> };
@@ -163,7 +163,7 @@ export const membership = <T extends Filterable>(
 });
 
 /**
- * Membership with the to-dos new since it was worked out, as one just captured, each in if it
+ * Membership with the todos new since it was worked out, as one just captured, each in if it
  * matches as it first shows; the same membership when there are none.
  */
 export const admit = <T extends Filterable>(
@@ -209,9 +209,9 @@ type ViewInput<T> = {
 };
 
 /**
- * What the filters leave of the open to-dos and the completed ones read, how many open ones they
- * hide, and the bar's counts, each over every open to-do. The state filter leaves Completed alone,
- * since only open to-dos have a state.
+ * What the filters leave of the open todos and the completed ones read, how many open ones they
+ * hide, and the bar's counts, each over every open todo. The state filter leaves Completed alone,
+ * since only open todos have a state.
  */
 export const filterView = <T extends Filterable>({
   open,

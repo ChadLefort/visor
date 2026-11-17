@@ -38,7 +38,7 @@ const eventDay = (event: CalendarEvent) =>
     ? event.time.startDate
     : toCalendarDate(fromDate(new Date(event.time.start), getLocalTimeZone())).toString();
 
-/** Links an event to the to-do, or takes it off, on the event, which is where it's kept. */
+/** Links an event to the todo, or takes it off, on the event, which is where it's kept. */
 const useEventLink = (todo: Todo | undefined) => {
   const client = useQueryClient();
 
@@ -100,10 +100,10 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
 };
 
 /**
- * Everything the to-do links, as chips to open or remove, and the Link menu that adds more: one
+ * Everything the todo links, as chips to open or remove, and the Link menu that adds more: one
  * ticket and one project, which say what Start runs and which a new pick replaces, events, chats
  * and web links. Events are kept on the event, so they change at once; the rest saves with the
- * to-do.
+ * todo.
  */
 export const TodoLinks: FC<TodoLinksProps> = (props) => {
   const { draft, todo } = props;
@@ -137,7 +137,7 @@ export const TodoLinks: FC<TodoLinksProps> = (props) => {
   return (
     <div className="item-links">
       <LinkChips
-        label="Linked to this to-do"
+        label="Linked to this todo"
         links={chips}
         disabled={disabled}
         onRemove={remove}
