@@ -303,11 +303,20 @@ const remove = async (world: World, step: { on: Side; todo: number }) => {
   if (todo) await world.apps[step.on].todos.deleteTodo(todo.id, { revision: todo.revision });
 };
 
+// Tower takes Mac out of the group while Mac is away, so Mac can't trade its old group back.
 const unlink = async (world: World) => {
   if (world.unlinked) return;
 
   world.unlinked = true;
+  peers.delete(MAC);
   await world.apps.tower.link.remove({ url: MAC });
+
+  const view = world.apps.tower.link.view();
+
+  if (view.linked && view.members.some(({ url }) => url === MAC))
+    fail('Mac is still linked after Tower took it out');
+
+  if (!world.away.has('mac')) peers.set(MAC, world.serve.mac);
 };
 
 const runOf = (world: World, index: number) =>

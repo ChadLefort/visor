@@ -22,6 +22,7 @@ import type { Application } from '@/server/runtime/application';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
 import { TodoListDoc } from './documents';
+import { keysOn } from './start-checks.fixture';
 import { chatsOf, pair, press, recordsOf, sync, syncBack } from './todo-peers.fixture';
 
 afterEach(closePeers);
@@ -445,6 +446,12 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
     key: started.key,
     on: MAC,
   });
+
+  // A press after it ended, of the version Mac started, answers that run rather than start another.
+  const made = await keysOn(mac);
+
+  expect(await press(tower, todo)).toMatchObject({ key: started.key, on: MAC });
+  expect(await keysOn(mac)).toEqual(made);
 });
 
 test('a note toward an instance unlinked since stops nothing, and goes', async () => {

@@ -1591,6 +1591,19 @@ it('work going on another instance says where, and unknown there offers no Start
   expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
 });
 
+it('work finished on another instance offers Start again, as work not started here does', async () => {
+  await open('', {
+    todos: [item('d', { title: 'Done on GLaDOS', asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('d').id]: { state: 'finished', key: 'chat-1', on: glados } },
+  });
+
+  // Only a run here opens from this Start, so it names what it starts, not the finished run.
+  expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Open the finished run' })).toBeNull();
+  expect(screen.getByRole('radio', { name: /^Finished/ })).toBeTruthy();
+});
+
 it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {
   const mine = item('g', { ownerWrote: true, start: { instance: glados } });
 
