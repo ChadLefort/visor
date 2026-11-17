@@ -907,6 +907,7 @@ a.button-quiet:hover {
 
 .split-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: auto;
 }
 
@@ -1091,6 +1092,7 @@ a.button-quiet:hover {
 /* One row per member, full width like the runs, the state at the right edge. */
 .council-lineup {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -1506,6 +1508,11 @@ a.button-quiet:hover {
     display: none;
   }
 
+  /* One column the width of the page, so a machine's content wraps rather than widening it. */
+  .fleet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .fleet-here {
     height: auto;
   }
@@ -1514,12 +1521,14 @@ a.button-quiet:hover {
     min-height: 2.8em;
   }
 
-  .split-line {
+  .split-line,
+  .council-member {
     grid-template-columns: 6.5em 1fr;
   }
 
   /* Under the title, where the chips' second row leaves room, so the runs take no extra rows. */
-  .split-line-status {
+  .split-line-status,
+  .council-state {
     grid-row: 2;
     grid-column: 1;
     justify-self: start;
