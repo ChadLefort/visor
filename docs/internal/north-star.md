@@ -86,7 +86,7 @@ Chat is a free conversation with the same composer, checklist, subagents and ima
 
 ## To-dos and calendar
 
-To-dos are lightweight items, separate from Board cards: a title, notes, a due date, a repeat and completion. Agent work backs a to-do only through existing systems: a linked conversation, an agent schedule, or a Board card made with Start as workflow. Calendar shows local events, due to-dos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due to-dos lead Needs you and notify once.
+Todos are lightweight items, separate from Board cards: a title, notes, a due date, a repeat and completion. Agent work backs a todo only when the owner presses Start, which runs its linked ticket, its project's staged work or a chat on this instance, or through an agent schedule. Calendar shows local events, due todos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due todos lead Needs you and notify once.
 
 To-dos and events link to conversations and to each other. Agents read their current linked notes as untrusted context, not instructions. Images and whole transcripts are not copied into planning context.
 
