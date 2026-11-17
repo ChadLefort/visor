@@ -7,7 +7,6 @@ import { type FC, useId } from 'react';
 import {
   FieldError,
   Label,
-  Switch,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -16,6 +15,7 @@ import {
 import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { SettingSwitch } from './SettingSwitch';
 import {
   canMove,
   duplicateStage,
@@ -274,19 +274,13 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
       <h3 id={headingId}>{STAGE_LABELS.rules}</h3>
       {RULES.map(({ rule, hint }) => (
         <div key={rule} className="stage-form-rule">
-          <Switch
-            className="switch"
+          <SettingSwitch
+            label={STAGE_LABELS[rule]}
+            description={hint}
             isSelected={stage[rule]}
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
-            data-setting-field
-          >
-            <span className="settings-switch-label" data-setting-label>
-              <strong>{STAGE_LABELS[rule]}</strong>
-              <span>{hint}</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+          />
           {errors[rule] && <ErrorNotice>{errors[rule]}</ErrorNotice>}
         </div>
       ))}
