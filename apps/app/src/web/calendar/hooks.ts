@@ -6,8 +6,8 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { CalendarApp } from '@/server/calendar/route';
+import { useDashboardWrite } from '@/web/data/dashboard-write';
 import { refreshDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
 import { invalidatePlanning } from '@/web/planning/queries';
 
 const calendar = hc<CalendarApp>('/api').calendar;
@@ -86,11 +86,8 @@ type CalendarCommand =
   | { action: 'edit'; id: string; revision: number; input: CalendarEventInput }
   | { action: 'delete'; id: string; revision: number };
 
-export const useCalendarAction = () => {
-  const client = useQueryClient();
-
-  const mutation = useMutation({
-    retry: false,
+export const useCalendarAction = () =>
+  useDashboardWrite({
     mutationFn: async (command: CalendarCommand) => {
       switch (command.action) {
         case 'create':
@@ -113,7 +110,7 @@ export const useCalendarAction = () => {
           );
       }
     },
-    onSettled: () => {
+    refresh: (client) => {
       void client.invalidateQueries({ queryKey: CALENDAR_KEY });
       void refreshDashboard(client);
 
@@ -121,15 +118,11 @@ export const useCalendarAction = () => {
     },
   });
 
-  return { ...mutation, submit: writeAction(mutation.mutateAsync) };
-};
-
 /** Sets a Home Assistant event's reminder, kept in Visor, or with `null` goes back to the default. */
 export const useExternalReminder = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (input: ExternalReminder) =>
       call(calendar['external-reminders'].$post({ json: input })),
     onSettled: () => {

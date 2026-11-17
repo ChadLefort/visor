@@ -82,7 +82,6 @@ export const useOptimisticChanges = <Change, Result = unknown>({
   const mutation = useMutation({
     mutationKey,
     scope: { id: hashKey(mutationKey) },
-    retry: false,
     mutationFn: send,
     // The server has it now, so it stays when the change stops pending.
     onSuccess: (result, change) => confirm(client, change, result),

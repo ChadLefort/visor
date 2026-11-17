@@ -35,7 +35,6 @@ type Refresh = {
   streamed?: boolean;
 };
 
-/** How every write reads again what it changed. */
 export const refreshDashboard = async (
   client: QueryClient,
   { conversation, streamed = false }: Refresh = {},

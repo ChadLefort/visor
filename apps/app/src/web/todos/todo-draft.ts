@@ -1,5 +1,6 @@
 import { type Todo, type TodoInput, TodoInputSchema } from '@visor/shared/todo-list';
 
+import { browserTimeZone } from '@/web/shared/time-zone';
 import { tryParse } from '@/web/shared/try-parse';
 
 import { todoDateTime, todoDueAt } from './todo-dates';
@@ -11,7 +12,7 @@ export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
 };
 
 export const todoDraft = (todo?: Todo): TodoDraft => {
-  const timeZone = todo?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = todo?.timeZone ?? browserTimeZone();
 
   return {
     title: todo?.title ?? '',

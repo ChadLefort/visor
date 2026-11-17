@@ -8,7 +8,6 @@ import { useStore } from 'zustand';
 
 type Heights = { lists: Record<string, number[]> };
 
-/** Whether a stored value is a list of heights, each a size a row could have. */
 export const isHeights = (value: unknown): value is number[] =>
   Array.isArray(value) &&
   value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
@@ -35,7 +34,6 @@ export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') =>
   return Math.round(size * 100) / 100;
 };
 
-/** How tall each of `list`'s rows was last time, if it has shown here. */
 export const useRememberedHeights = (list: string): readonly number[] | undefined =>
   useStore(rememberedHeights, (state) => state.lists[list]);
 

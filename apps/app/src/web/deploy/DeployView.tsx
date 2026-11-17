@@ -51,6 +51,7 @@ import { ActionsRunLink } from '@/web/github/ActionsRunLink';
 import { CiStatusIcon } from '@/web/github/CiStatusIcon';
 import { runOptions } from '@/web/github/queries';
 import { RunJobs } from '@/web/github/RunPage';
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { DeployLineBone, DeploySkeleton } from './DeploySkeleton';
 import { clearDispatch, type Dispatching, startDispatch, useDispatchState } from './dispatch-store';
@@ -59,7 +60,6 @@ import './assets/deploy.css';
 
 type Group = { id: number; tag: string; apps: string[] };
 
-// What visor says each app is: a database, an API or a client.
 const APP_KINDS = {
   database: { icon: Database, label: 'Database' },
   api: { icon: Server, label: 'API' },
@@ -785,16 +785,7 @@ const DeployForm: FC<{ options: DeployOptions }> = ({ options }) => {
 export const DeployView: FC = () => {
   const options = useQuery(deployOptions);
 
-  if (options.error)
-    return (
-      <ErrorNotice
-        retry={() => {
-          void options.refetch();
-        }}
-      >
-        {errorText(options.error)}
-      </ErrorNotice>
-    );
+  if (options.error) return <QueryErrorNotice query={options} />;
 
   if (!options.data) return <DeploySkeleton />;
 

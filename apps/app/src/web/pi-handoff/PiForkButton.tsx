@@ -234,7 +234,6 @@ const usePiForkRefresh = (
       client.setQueryData(['pi-fork-preparation', ticketKey], next);
       onRefreshed(request.requestId);
     },
-    retry: false,
   });
 };
 
@@ -259,7 +258,6 @@ const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps =>
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The fork result is read from the mutation itself; no cached query changes.
   const fork = useMutation({
     mutationFn: (request: PiForkInput) => createPiFork(ticketKey, request),
-    retry: false,
   });
 
   const exported = fork.data && !('kind' in fork.data) ? fork.data : undefined;

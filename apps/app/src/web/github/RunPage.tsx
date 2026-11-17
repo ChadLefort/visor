@@ -18,6 +18,8 @@ import { StepLog } from './StepLog';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
 
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+
 const ROUTE = '/_workspace/github/$owner/$repo/actions/runs/$id';
 
 type JobCardProps = {
@@ -151,15 +153,7 @@ export const RunPage: FC = () => {
         <span>Run {id}</span>
       </nav>
       {query.isPending && <RunSkeleton />}
-      {query.error && (
-        <ErrorNotice
-          retry={() => {
-            void query.refetch();
-          }}
-        >
-          {errorText(query.error)}
-        </ErrorNotice>
-      )}
+      {query.error && <QueryErrorNotice query={query} />}
       {data && (
         <>
           <RunHeader

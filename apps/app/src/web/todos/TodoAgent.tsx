@@ -5,6 +5,7 @@ import { MenuItem } from 'react-aria-components';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { AgentRow } from '@/web/planning/AgentRow';
+import { browserTimeZone } from '@/web/shared/time-zone';
 
 import { useStartTodoWorkflow } from './hooks';
 import { useRemoteBoard } from './remote-board';
@@ -17,7 +18,7 @@ export const TodoAgent: FC<TodoAgentProps> = ({ todo, onStarted }) => {
   const navigate = useNavigate();
   const workflow = useStartTodoWorkflow(todo.id);
   const board = useRemoteBoard(todo);
-  const timeZone = todo.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = todo.timeZone ?? browserTimeZone();
 
   return (
     <AgentRow

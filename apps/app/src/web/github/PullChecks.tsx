@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import type { GithubCheck, GithubRunDetail } from '@visor/shared/github';
-import { errorText } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ExternalLink } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
+
+import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
 
 import { ActionsRunLink } from './ActionsRunLink';
 import { StepsSkeleton } from './ChecksSkeleton';
@@ -50,7 +50,6 @@ type JobProps = {
   onRerun: () => void;
 };
 
-// The job's run in the app and the job on GitHub.
 const JobLinks: FC<{ repository: string; check: ActionsCheck }> = ({ repository, check }) => {
   return (
     <>
@@ -131,15 +130,7 @@ const JobDetail: FC<JobProps> = ({ repository, check, onRerun }) => {
         }}
         onRerun={onRerun}
       />
-      {log.isError && (
-        <ErrorNotice
-          retry={() => {
-            void log.refetch();
-          }}
-        >
-          {errorText(log.error)}
-        </ErrorNotice>
-      )}
+      {log.isError && <QueryErrorNotice query={log} />}
       {run.isPending && <StepsSkeleton label="Reading steps" />}
       {job && (
         <StepLog

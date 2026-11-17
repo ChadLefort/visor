@@ -94,7 +94,6 @@ export const postToConversation = async (client: QueryClient, key: string, conte
   void refreshDashboard(client, { conversation: key, streamed: true });
 };
 
-/** Sends the question and what's waiting to this conversation. */
 export const sendToConversation = async (
   client: QueryClient,
   folder: string | undefined,

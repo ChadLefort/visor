@@ -11,7 +11,6 @@ const visibilityLabel = (open: boolean, shown: boolean) => {
   return shown ? 'Hide browser' : 'Show browser';
 };
 
-/** Puts the ticket's browser away, until the owner shows or opens it again. */
 export const hideBrowser = (ticketKey: string) => setSidePaneOpen('browser', ticketKey, false);
 
 /**

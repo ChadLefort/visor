@@ -246,7 +246,6 @@ type CalendarViewProps = {
   calendars: CalendarInfo[];
   /** The crons the filter offers. */
   schedules: Cron[];
-  /** Still waiting on the events. */
   loading?: boolean;
 };
 

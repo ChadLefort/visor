@@ -61,7 +61,6 @@ const useSubmitReview = ({
   const comments = review.draft.comments;
 
   const submit = useMutation({
-    retry: false,
     mutationFn: ({ event, body }: ReviewDraft) =>
       call(
         github.pulls[':owner'][':name'][':number'].reviews.$post({

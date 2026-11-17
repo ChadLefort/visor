@@ -1,8 +1,9 @@
 import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
 import { Layers } from 'lucide-react';
-import { type CSSProperties, type FC, useState } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import '@/web/shared/assets/stage.css';
+import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { StatusMark } from '@/web/shared/StatusMark';
 
 import {
@@ -122,37 +123,7 @@ export const DiffStat: FC<{ additions: number; deletions: number }> = ({
   );
 };
 
-/** Someone's initials in a photo's place, at the photo's `size` when it's other than 24 px. */
-export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) => (
-  <span
-    className="avatar-initials"
-    aria-hidden="true"
-    style={size ? { width: size, height: size } : undefined}
-  >
-    {name
-      .split(/[\s._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || '?'}
-  </span>
-);
-
 /** Someone's GitHub photo through the app's avatar route, or their initials without one. */
-export const Avatar: FC<{ login: string; avatar?: string }> = ({ login, avatar }) => {
-  const [failed, setFailed] = useState(false);
-
-  if (!avatar || failed) return <Initials name={login} />;
-
-  return (
-    <img
-      className="avatar-image"
-      src={`/api/github/avatar?u=${encodeURIComponent(avatar)}`}
-      alt=""
-      width={24}
-      height={24}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
-};
+export const Avatar: FC<{ login: string; avatar?: string }> = ({ login, avatar }) => (
+  <PhotoAvatar name={login} src={avatar && `/api/github/avatar?u=${encodeURIComponent(avatar)}`} />
+);

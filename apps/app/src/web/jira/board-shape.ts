@@ -41,7 +41,6 @@ const boardShapes = persistedStore<BoardShapes>({
   accept: (value): value is BoardShapes => BoardShapesSchema.safeParse(value).success,
 });
 
-/** The board as this device last saw it, if it has. */
 export const useBoardShape = (board: string): BoardShape | undefined =>
   useStore(boardShapes, (state) => state.boards[board]);
 

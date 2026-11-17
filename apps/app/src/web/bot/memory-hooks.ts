@@ -19,7 +19,6 @@ export const useSaveMemory = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (files: Partial<MemoryFiles>) => call(api.memory.$post({ json: files })),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: MEMORY_KEY });
