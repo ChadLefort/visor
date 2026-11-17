@@ -446,7 +446,8 @@ test.each([
       prepare(runtime === 'host' ? 'container' : 'host'),
       fauxAssistantMessage('Done.'),
     ].map((response) => (transcript: TranscriptContext) => {
-      const last = transcript.messages.at(-1);
+      // Past any section the move to the worktree brought, like the project's instructions.
+      const last = transcript.messages.findLast((message) => message.role !== 'system');
 
       if (last?.role === 'toolResult')
         results.push(

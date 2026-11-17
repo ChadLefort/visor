@@ -8,6 +8,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { type MentionAgentDefinition, parseModelToken } from '@visor/shared/mentions';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { AGENT_COLORS, type AgentColor } from '@visor/shared/stage-agents';
+import type { SubagentFolder } from '@visor/shared/subagent-files';
 import { THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
 import { parseDocument } from 'yaml';
 
@@ -174,11 +175,41 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
   return definitions;
 };
 
-export const loadAgentCatalog = async (scope: AgentCatalogScope, globalDirectory: string) => {
-  const global = await readDirectory(globalDirectory);
+/** The owner's global folders: the Agents directory setting and `agents` in Visor's profile. */
+export type GlobalAgentFolders = { agentsRoot: string; profileAgents: string };
 
+/**
+ * The folders definitions come from, lowest first: a later folder's definition replaces an earlier
+ * one's of the same name. Pi's comes before Visor's at each level, and global before a project's.
+ */
+export const agentFolders = (global: GlobalAgentFolders, project?: string): SubagentFolder[] => [
+  { scope: 'global', folder: 'pi', path: global.agentsRoot },
+  { scope: 'global', folder: 'visor', path: global.profileAgents },
+  ...(project
+    ? ([
+        { scope: 'project', folder: 'pi', path: join(project, '.pi', 'agents') },
+        { scope: 'project', folder: 'visor', path: join(project, '.visor', 'agents') },
+      ] as const)
+    : []),
+];
+
+const pathsOf = (folders: SubagentFolder[], scope: SubagentFolder['scope']) =>
+  folders.flatMap((folder) => (folder.scope === scope ? [folder.path] : []));
+
+// Later folders replace an earlier folder's definitions of the same name.
+const readDirectories = async (directories: string[]) => {
+  const definitions = new Map<string, AgentDefinition>();
+
+  for (const directory of directories)
+    for (const definition of (await readDirectory(directory)) ?? [])
+      definitions.set(definition.name, definition);
+
+  return [...definitions.values()];
+};
+
+export const loadAgentCatalog = async (scope: AgentCatalogScope, global: GlobalAgentFolders) => {
   const definitions = new Map<string, AgentDefinition & { source: 'global' | 'project' }>(
-    (global ?? []).map((definition) => [
+    (await readDirectories(pathsOf(agentFolders(global), 'global'))).map((definition) => [
       definition.name,
       { ...definition, source: 'global' as const },
     ]),
@@ -189,9 +220,9 @@ export const loadAgentCatalog = async (scope: AgentCatalogScope, globalDirectory
       [scope.workspace, scope.sourceProject].filter((item): item is string => Boolean(item)),
     ),
   ]) {
-    const local = await readDirectory(join(project, '.pi', 'agents'));
+    const local = await readDirectories(pathsOf(agentFolders(global, project), 'project'));
 
-    if (!local?.length) continue;
+    if (!local.length) continue;
 
     for (const definition of local)
       definitions.set(definition.name, { ...definition, source: 'project' });

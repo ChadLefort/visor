@@ -8,6 +8,8 @@ import { homeDirectory } from '@/server/runtime/home';
 export const profileFolders = (root: string) => ({
   root,
   chats: join(root, 'chats'),
+  /** The owner's subagent definitions, read beside the Agents directory setting's. */
+  agents: join(root, 'agents'),
   memory: join(root, 'memory'),
   scripts: join(root, 'scripts'),
   voice: join(root, 'voice'),

@@ -40,7 +40,13 @@ const fixture = async () => {
   await writeFile(join(local, 'Project.md'), '---\ndescription: Project checks\n---\nCheck.');
   await writeFile(join(local, 'Reviewer.md'), '---\ndescription: Project review\n---\nReview.');
 
-  const config = loadConfig({ JIRA_WORKSPACE: project, AGENTS_ROOT: global });
+  // A profile of the test's own, so a definition written there reaches no other test.
+  const config = loadConfig({
+    JIRA_WORKSPACE: project,
+    AGENTS_ROOT: global,
+    VISOR_DATABASE: join(root, 'profile', 'state.sqlite'),
+  });
+
   const owner = await createAuthFixture(config.origin);
   const settings = await createSettingsRepository(owner.store);
   const initial = await settings.read();
@@ -88,6 +94,14 @@ const fixture = async () => {
   const send = (path: string, body: object) => request(path, body, cookie);
 
   return { app, root, project, settings, request, read, send };
+};
+
+const writeProfileAgent = async (root: string, name: string, description: string) => {
+  await mkdir(join(root, 'profile', 'agents'), { recursive: true });
+  await writeFile(
+    join(root, 'profile', 'agents', `${name}.md`),
+    `---\ndescription: ${description}\n---\nHelp.`,
+  );
 };
 
 // Read what the model actually receives, including an input waiting at the next boundary.
@@ -169,6 +183,18 @@ test('reads global and overridden project agents for chats and tickets, and appl
   expect(updated.restartRequired).toBe(false);
   expect(await (await f.read(`/api/tickets/${chat.key}/agent-definitions`)).json()).toEqual([
     { name: 'Fresh', description: 'Fresh helper', source: 'global' },
+  ]);
+});
+
+test("reads the profile's agents folder beside the Agents directory, and prefers it", async () => {
+  const f = await fixture();
+
+  await writeProfileAgent(f.root, 'Scout', 'Visor scout');
+  await writeProfileAgent(f.root, 'Coder', 'Visor coder');
+  expect(await (await f.read('/api/agent-definitions')).json()).toEqual([
+    { name: 'Coder', description: 'Visor coder', source: 'global' },
+    { name: 'Reviewer', description: 'Global review', source: 'global' },
+    { name: 'Scout', description: 'Visor scout', source: 'global' },
   ]);
 });
 

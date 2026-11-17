@@ -93,5 +93,9 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
         </span>
       </footer>
     </form>
+    <p className="project-edit-files">
+      <span>Instructions and subagents</span>
+      This project's AGENTS.md and its own subagents, in Settings.
+    </p>
   </section>
 );

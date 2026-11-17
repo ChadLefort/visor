@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { BurdenPart } from '@visor/shared/context-burden';
 import { call } from '@visor/ui/api';
 import { ChevronRight } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { conversation, keyed } from '@/web/data/conversations';
@@ -21,6 +21,8 @@ const SHOWN = 8;
 const share = (tokens: number, total: number) => `${Math.round((tokens / total) * 100)}%`;
 
 const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
+  // The largest few, until the owner asks for every one.
+  const [all, setAll] = useState(false);
   const rest = part.items.slice(SHOWN);
   const restTokens = rest.reduce((sum, item) => sum + item.tokens, 0);
 
@@ -37,20 +39,20 @@ const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
         </Button>
       </Heading>
       <DisclosurePanel>
-        <ul className="burden-items">
-          {part.items.slice(0, SHOWN).map((item) => (
+        <ul className="burden-items" data-all={all || undefined}>
+          {(all ? part.items : part.items.slice(0, SHOWN)).map((item) => (
             <li key={item.label}>
               <span className="burden-label">{item.label}</span>
               <span className="burden-tokens">{formatTokens(item.tokens)}</span>
             </li>
           ))}
-          {rest.length > 0 && (
-            <li>
-              <span className="burden-label">{rest.length} more</span>
-              <span className="burden-tokens">{formatTokens(restTokens)}</span>
-            </li>
-          )}
         </ul>
+        {rest.length > 0 && (
+          <Button className="burden-more" onPress={() => setAll(!all)}>
+            <span className="burden-label">{all ? 'Show fewer' : `${rest.length} more`}</span>
+            {!all && <span className="burden-tokens">{formatTokens(restTokens)}</span>}
+          </Button>
+        )}
       </DisclosurePanel>
     </Disclosure>
   );

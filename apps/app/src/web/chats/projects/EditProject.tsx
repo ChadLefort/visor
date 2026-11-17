@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { defaultWorktreeFolder, type EditProjectDto } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
 import {
@@ -162,6 +162,16 @@ const EditProjectHeading: FC<EditProjectProps> = ({ project }) => (
   </header>
 );
 
+// Its files have their own editor and their own Save, so they open there, outside this form.
+const ProjectFiles: FC<{ path: string }> = ({ path }) => (
+  <p className="project-edit-files">
+    <Link to="/settings/$section" params={{ section: 'instructions' }} search={{ project: path }}>
+      Instructions and subagents
+    </Link>
+    This project's AGENTS.md and its own subagents, in Settings.
+  </p>
+);
+
 export const EditProject: FC<EditProjectProps> = ({ project }) => {
   const { form, preview, workflows, error, pending, close } = useProjectForm(project);
 
@@ -236,6 +246,7 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
           </Button>
         </footer>
       </Form>
+      <ProjectFiles path={project.path} />
     </section>
   );
 };

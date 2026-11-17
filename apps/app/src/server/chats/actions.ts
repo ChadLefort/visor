@@ -42,6 +42,8 @@ type ChatActionOptions = {
   settings: () => Promise<
     Pick<SettingsValues, 'skillsRoot' | 'agentsRoot' | 'workflow' | 'workflows' | 'orchestrator'>
   >;
+  /** The `agents` folder in Visor's profile, read beside the Agents directory setting's. */
+  profileAgents: string;
   /** The owner's project folders, which any chat may start in. */
   projects: () => Promise<string[]>;
   owner?: OwnerPrincipal;
@@ -150,7 +152,10 @@ const firstMessage = async (
   const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
 
   const definitions = mentionAgentDefinitions(
-    await loadAgentCatalog({ workspace: input.folder }, settings.agentsRoot),
+    await loadAgentCatalog(
+      { workspace: input.folder },
+      { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
+    ),
   );
 
   const text = expandSkillCommand(content, settings.skillsRoot);

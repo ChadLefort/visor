@@ -57,9 +57,10 @@ it('groups tools by when they load and skills by where they come from, with thei
   expect(html).not.toContain('On demand<');
   expect(html).not.toContain('Project chats, tickets');
   expect(html).not.toContain(' of 6 on');
-  // stage_report is always on and bug-hunter kept from agents: a lock each, not a switch.
+  // stage_report is always on and bug-hunter's own file keeps it to its slash command: a lock
+  // each, not a switch.
   expect(html.match(/aria-label="Always on"/g)).toHaveLength(1);
-  expect(html.match(/aria-label="Kept from agents"/g)).toHaveLength(1);
+  expect(html.match(/aria-label="On slash command only"/g)).toHaveLength(1);
 });
 
 // Settings' Tools page, with bash and screen_open off.
@@ -214,4 +215,48 @@ it('a group folds from its head, and a search opens it again', async () => {
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('cron');
   await shown('cron_list');
+});
+
+it("a skill's details set whether it runs on its slash command only, in its own file", async () => {
+  let skills = capabilitiesFixture.skills;
+  const sent: unknown[] = [];
+  const settings = fakeSettings(settingsFixture);
+
+  const page = await renderSettings('/settings/tools', async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/capabilities/skill-slash-only') {
+      const change = (await request.json()) as { name: string; slashOnly: boolean };
+
+      sent.push(change);
+      skills = skills.map((skill) =>
+        skill.name === change.name ? { ...skill, manualOnly: change.slashOnly } : skill,
+      );
+    }
+
+    return pathname.startsWith('/api/capabilities')
+      ? Response.json({ ...capabilitiesFixture, skills })
+      : Response.json({ error: 'Not here' }, { status: 404 });
+  });
+
+  const row = () => page.element('[aria-label="Skills"] [data-name="bug-hunter"]');
+
+  await waitFor(() => row());
+  // Its own file keeps it to its slash command, so the list shows a lock in the switch's place.
+  expect(within(row()).queryByRole('switch')).toBeNull();
+  await page.user.click(row().querySelector('.capability-row-name') as Element);
+
+  const slashOnly = await page.findByRole('switch', { name: 'bug-hunter on slash command only' });
+
+  expect(
+    slashOnly.getAttribute('aria-checked') ?? (slashOnly as HTMLInputElement).checked,
+  ).toBeTruthy();
+  await page.user.click(slashOnly);
+  await waitFor(() => expect(sent).toEqual([{ name: 'bug-hunter', slashOnly: false }]));
+  // The file no longer keeps it from agents, so its row has Visor's own switch again.
+  await waitFor(() =>
+    expect(within(row()).getByRole('switch', { name: 'bug-hunter' })).toBeTruthy(),
+  );
 });

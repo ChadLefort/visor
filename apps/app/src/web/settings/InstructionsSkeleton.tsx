@@ -1,4 +1,5 @@
-import type { InstructionsName } from '@visor/shared/instructions';
+import { useSearch } from '@tanstack/react-router';
+import { INSTRUCTIONS_NAMES, type InstructionsName } from '@visor/shared/instructions';
 import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
@@ -8,35 +9,13 @@ import '@/web/shared/markdown-editor/assets/markdown-editor.css';
 
 import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
 
+import { aboutInstructions } from './instructions/about';
+import { locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
-
-// Where the file is, and whether it's there yet, as it was last time: missing, before it's read,
-// and as tall, for a path that wraps.
-const LocationBones: FC<{ name: InstructionsName; index: number; about: string }> = ({
-  name,
-  index,
-  about,
-}) => {
-  const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
-  const heights = useRememberedHeights(`settings:instructions:${name}`);
-
-  return (
-    <p className="settings-section-description" style={heightOf(heights, 0)}>
-      {about}
-      <br />
-      <Bone width={`${24 + index * 6}ch`} className="settings-inline-bone" />
-      {missing && (
-        <>
-          <br />
-          <Bone width="22ch" className="settings-inline-bone" />
-        </>
-      )}
-    </p>
-  );
-};
+import './assets/instructions.css';
 
 // The Markdown editor's own shape, its text as lines, so the editor that loads takes its place.
-const EditorBones: FC<{ name: InstructionsName }> = ({ name }) => (
+const EditorBones: FC<{ name: string }> = ({ name }) => (
   <div className="markdown-editor" inert>
     <div className="markdown-editor-bar">
       <span className="markdown-editor-label">{name}</span>
@@ -66,37 +45,97 @@ const EditorBones: FC<{ name: InstructionsName }> = ({ name }) => (
   </div>
 );
 
-type InstructionsSkeletonProps = {
-  files: readonly InstructionsName[];
-  /** What each file is for, which doesn't wait on the read. */
-  about: (name: InstructionsName) => string;
+// A row's two lines, its name over where it is.
+const RowBones: FC<{ index: number }> = ({ index }) => (
+  <li className="instructions-row" style={wave(index)}>
+    <span className="instructions-row-name">
+      <Bone width={`${10 + (index % 3) * 3}ch`} className="settings-inline-bone" />
+    </span>
+    <span className="instructions-row-note">
+      <Bone width="12ch" className="settings-inline-bone" />
+    </span>
+  </li>
+);
+
+// The list as it was last time: as many instructions files and definitions, or none yet.
+const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
+  const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
+  const subagents = useRememberedCount('instructions:subagents', 0);
+
+  return (
+    <div className="instructions-list">
+      <h3>Instructions</h3>
+      <ul>
+        {range(files).map((index) => (
+          <RowBones key={index} index={index} />
+        ))}
+      </ul>
+      <div className="instructions-list-head">
+        <h3>Subagents</h3>
+        <Button className="button button-quiet instructions-new" isDisabled>
+          New
+        </Button>
+      </div>
+      {subagents ? (
+        <ul>
+          {range(subagents).map((index) => (
+            <RowBones key={index} index={files + index} />
+          ))}
+        </ul>
+      ) : (
+        <p className="instructions-list-empty">
+          <Bone width="9ch" className="settings-inline-bone" />
+        </p>
+      )}
+    </div>
+  );
+};
+
+// The open instructions file: what it's for, its path as a bone, as tall as it was last time.
+const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
+  const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
+  const heights = useRememberedHeights(locationHeights(name, inProject ? 'project' : undefined));
+
+  return (
+    <div className="instructions-editor">
+      <h2>{name}</h2>
+      <p className="settings-section-description" style={heightOf(heights, 0)}>
+        {aboutInstructions(name, inProject).description}
+        <br />
+        <Bone width="24ch" className="settings-inline-bone" />
+        {missing && (
+          <>
+            <br />
+            <Bone width="22ch" className="settings-inline-bone" />
+          </>
+        )}
+      </p>
+      <EditorBones name={name} />
+      <div className="settings-actions instructions-actions">
+        <Button className="button button-quiet" isDisabled>
+          Discard
+        </Button>
+        <Button className="button button-primary" isDisabled>
+          Save {name}
+        </Button>
+      </div>
+    </div>
+  );
 };
 
 /**
- * Each instructions file while they load: its name and what it's for, its path as a bone, the
- * editor with its text as lines, and Discard and Save as they'll be until there's an edit.
+ * The files while they load, in the shape they last had: the list with as many rows, and the open
+ * instructions file with its text as lines and its actions as they'll be until there's an edit.
  */
-export const InstructionsSkeleton: FC<InstructionsSkeletonProps> = ({ files, about }) => (
-  <>
-    {files.map((name, index) => (
-      <fieldset
-        key={name}
-        className="settings-section"
-        style={wave(index * 4)}
-        {...skeleton(`Loading ${name}`)}
-      >
-        <legend>{name}</legend>
-        <LocationBones name={name} index={index} about={about(name)} />
-        <EditorBones name={name} />
-        <div className="settings-actions">
-          <Button className="button button-quiet" isDisabled>
-            Discard
-          </Button>
-          <Button className="button button-primary" isDisabled>
-            Save {name}
-          </Button>
-        </div>
-      </fieldset>
-    ))}
-  </>
-);
+export const InstructionsSkeleton: FC = () => {
+  const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
+  const file = useSearch({ strict: false, select: (search) => search.file });
+  const name = INSTRUCTIONS_NAMES.find((it) => it === file) ?? 'AGENTS.md';
+
+  return (
+    <div className="instructions-panes" {...skeleton('Loading instructions and subagents')}>
+      <ListBones inProject={inProject} />
+      <FileBones name={name} inProject={inProject} />
+    </div>
+  );
+};

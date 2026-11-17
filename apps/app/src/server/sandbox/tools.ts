@@ -19,6 +19,7 @@ import {
 import { memoPromise } from '@/server/cache/promises';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '@/server/files/access';
 import { within } from '@/server/files/paths';
+import type { FolderInstructionsNote } from '@/server/instructions/project-instructions';
 import { readOwnedItem } from '@/server/workflow/documents';
 import { keepsToWorktree } from '@/server/workflow/guard';
 
@@ -51,6 +52,8 @@ type SandboxOptions = {
     api: ShellPreparationApi,
     context: Context,
   ) => void | Promise<void>;
+  /** After a file tool reads or changes a file, with the conversation's folder and the path it gave. */
+  onFileUse?: FolderInstructionsNote;
 };
 
 // A memory review reads its project to check entries against it, and changes nothing there.
@@ -188,9 +191,14 @@ const explained = async (
   return error;
 };
 
-const guarded = <T extends ToolRegistration>(tool: T, rules: readonly SandboxRule[]): T => ({
+const guarded = <T extends ToolRegistration>(
+  tool: T,
+  { rules, onFileUse }: Pick<SandboxOptions, 'rules' | 'onFileUse'>,
+): T => ({
   ...tool,
   execute: async (args, api, context) => {
+    const path = typeof args === 'object' && args !== null && 'path' in args ? args.path : null;
+
     const env = await conversationEnvironment({
       api,
       context,
@@ -198,13 +206,13 @@ const guarded = <T extends ToolRegistration>(tool: T, rules: readonly SandboxRul
       write: tool.name === 'write' || tool.name === 'edit',
     });
 
-    try {
-      return await tool.execute(args, { ...api, env }, context);
-    } catch (error) {
-      const path = typeof args === 'object' && args !== null && 'path' in args ? args.path : null;
-
+    const result = await tool.execute(args, { ...api, env }, context).catch(async (error) => {
       throw await explained(error, tool.name, path, env, context);
-    }
+    });
+
+    if (typeof path === 'string') await onFileUse?.(env.cwd, path, api, context);
+
+    return result;
   },
 });
 
@@ -233,13 +241,16 @@ export const createSandboxedCodingTools = ({
   rules,
   sandbox,
   prepareWorkspace,
+  onFileUse,
 }: SandboxOptions) => {
+  const options = { rules, onFileUse };
+
   return defineExtension({
     name: 'coding-tools',
     tools: [
-      guarded(createReadTool({ images: photonImages() }), rules),
-      guarded(createWriteTool(), rules),
-      guarded(createEditTool(), rules),
+      guarded(createReadTool({ images: photonImages() }), options),
+      guarded(createWriteTool(), options),
+      guarded(createEditTool(), options),
       createBashTool({
         prepare: prepareShellExecution({ rules, sandbox, prepareWorkspace }),
       }),

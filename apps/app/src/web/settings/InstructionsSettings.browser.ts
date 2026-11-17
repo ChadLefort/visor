@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { InstructionsFile } from '@visor/shared/instructions';
+import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
@@ -8,6 +9,7 @@ import {
   openHeldSection,
   openSettings,
   rememberCounts,
+  settingsScreenshot,
 } from './settings-layout.fixture';
 
 const LINKED: InstructionsFile = {
@@ -19,64 +21,153 @@ const LINKED: InstructionsFile = {
   text: 'Use Bun.',
 };
 
-const APPEND: InstructionsFile = {
-  name: 'APPEND_SYSTEM.md',
-  path: '/profile/APPEND_SYSTEM.md',
-  state: 'missing',
+const PROJECT = '/workspace/pi';
+
+const definition = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
+
+const subagent = (file: Partial<SubagentFile> & Pick<SubagentFile, 'name'>): SubagentFile => ({
+  scope: 'global',
+  folder: 'pi',
+  path: `/home/.pi/agent/agents/${file.name}.md`,
   writable: true,
-  text: '',
+  text: definition(file.name),
+  look: { description: file.name, enabled: true },
+  ...file,
+});
+
+const REVIEWER = subagent({
+  name: 'Reviewer',
+  target: '/dotfiles/agents/Reviewer.md',
+  look: { description: 'Reviewer', color: 'yellow', model: 'openai/gpt', enabled: true },
+});
+
+const BROKEN = subagent({
+  name: 'Scout',
+  scope: 'project',
+  folder: 'visor',
+  path: `${PROJECT}/.visor/agents/Scout.md`,
+  text: 'Find things.',
+  look: undefined,
+  error: 'Agent Scout requires YAML frontmatter.',
+});
+
+// Reads front matter the way the backend's check does, as far as these tests go.
+const check = (name: string, text: string): SubagentCheck => {
+  const description = /^---\ndescription: (.+)\n---/u.exec(text)?.[1];
+
+  return description
+    ? { look: { description, enabled: true } }
+    : { error: `Agent ${name} requires YAML frontmatter.` };
 };
 
-type Save = Pick<InstructionsFile, 'name' | 'text'>;
+type Sent = { path: string; body: Record<string, unknown> };
 
-// These type into CodeMirror, which needs Chrome; a file Visor can't write is in
-// InstructionsSettings.test.tsx.
+// These type into CodeMirror, which needs Chrome; a file Visor can't write and a project's list
+// are in InstructionsSettings.test.tsx.
 
 test.use({ viewport: { width: 1280, height: 1000 } });
 
-// Settings and the instructions files, which save what they're sent.
-const open = async (page: Page, openFixture: OpenFixture, initial: InstructionsFile[]) => {
-  let files = initial;
-  const saves: Save[] = [];
+type Backend = { instructions: InstructionsFile[]; subagents?: SubagentFile[] };
+
+// A backend that keeps what it's sent: both instructions files and the definitions.
+const fakeFiles = (initial: Backend) => {
+  let instructions = initial.instructions;
+  let subagents = initial.subagents ?? [];
+  const sent: Sent[] = [];
   const backend = { down: false };
 
-  await openSettings(page, openFixture, '/settings/instructions', async (request) => {
-    const { pathname } = new URL(request.url);
+  const post = (path: string, body: Record<string, unknown>) => {
+    const { name, text, to } = body as { name: string; text: string; to: string };
+    const at = (file: SubagentFile) => file.name === name && file.folder === body.folder;
+
+    sent.push({ path, body });
+
+    if (path === '/api/instructions') {
+      instructions = instructions.map((file) =>
+        file.name === name ? { ...file, text, state: 'ready' } : file,
+      );
+
+      return instructions.find((file) => file.name === name);
+    }
+
+    if (path === '/api/subagent-files/check') return check(name, text);
+
+    if (path === '/api/subagent-files/create') {
+      const created = subagent({
+        name,
+        scope: body.project ? 'project' : 'global',
+        folder: 'visor',
+        path: `/profile/agents/${name}.md`,
+        text,
+        look: { description: name, enabled: true },
+      });
+
+      subagents = [...subagents, created];
+
+      return created;
+    }
+
+    if (path === '/api/subagent-files/remove') {
+      subagents = subagents.filter((file) => !at(file));
+
+      return { ok: true };
+    }
+
+    const next = path.endsWith('/rename') ? { name: to } : { text, ...check(name, text) };
+
+    subagents = subagents.map((file) => (at(file) ? { ...file, error: undefined, ...next } : file));
+
+    return subagents.find((file) => file.name === (to ?? name));
+  };
+
+  const handleRequest = async (request: Request) => {
+    const { pathname, searchParams } = new URL(request.url);
 
     if (pathname === '/api/settings')
       return Response.json({ ...settingsFixture, restartRequired: false });
 
-    if (pathname === '/api/instructions' && request.method === 'POST') {
-      const save = (await request.json()) as Save;
+    if (!/^\/api\/(instructions|project-instructions|subagent-files)/u.test(pathname))
+      return undefined;
 
-      saves.push(save);
-      files = files.map((file) => (file.name === save.name ? { ...file, ...save } : file));
+    if (backend.down) return Response.json({ error: 'Backend restarting' }, { status: 503 });
 
-      return Response.json(files.find((file) => file.name === save.name));
-    }
+    if (request.method === 'POST') return Response.json(post(pathname, await request.json()));
 
-    if (pathname === '/api/instructions')
-      return backend.down
-        ? Response.json({ error: 'Backend restarting' }, { status: 503 })
-        : Response.json(files);
+    if (pathname === '/api/instructions') return Response.json(instructions);
 
-    return undefined;
-  });
+    if (pathname === '/api/project-instructions')
+      return Response.json({ ...LINKED, path: `${PROJECT}/AGENTS.md`, target: undefined });
 
+    return Response.json({
+      folders: [{ scope: 'global', folder: 'visor', path: '/profile/agents' }],
+      files: subagents.filter((file) => searchParams.get('project') || file.scope === 'global'),
+    } satisfies SubagentFiles);
+  };
+
+  return { handleRequest, sent, backend };
+};
+
+const open = async (page: Page, openFixture: OpenFixture, initial: Backend, at = '') => {
+  const files = fakeFiles(initial);
+
+  await openSettings(page, openFixture, `/settings/instructions${at}`, files.handleRequest);
   // The editor itself, not the stand-in drawn while its code loads.
-  await expect(page.locator('.cm-content[contenteditable]').first()).toHaveText('Use Bun.');
+  await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
 
-  return { saves, backend };
+  return files;
 };
 
 const saveButton = (page: Page, name: string) =>
   page.getByRole('button', { name: `Save ${name}`, exact: true });
 
-const editor = (page: Page, index: number) => page.locator('.cm-content').nth(index);
+const editor = (page: Page) => page.locator('.cm-content');
 
-const type = async (page: Page, index: number, text: string) => {
-  await editor(page, index).focus();
-  await expect(editor(page, index)).toBeFocused();
+const row = (page: Page, name: string) =>
+  page.locator('a.instructions-row').filter({ hasText: name }).first();
+
+const type = async (page: Page, text: string) => {
+  await editor(page).focus();
+  await expect(editor(page)).toBeFocused();
   await page.keyboard.insertText(text);
 };
 
@@ -99,83 +190,194 @@ const keepEditing = async (page: Page) => {
   await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
 };
 
-test('both files save through Settings, and an unsaved edit in either holds the page', async ({
+test('the file saves, and an unsaved edit survives a look at another file and holds the page', async ({
   page,
   openFixture,
 }) => {
-  const { saves } = await open(page, openFixture, [LINKED, APPEND]);
+  const { sent } = await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
 
-  await expect(page.locator('.settings-section-description')).toHaveText([
+  await expect(editor(page)).toHaveText('Use Bun.');
+  await expect(page.locator('.instructions-editor .settings-section-description')).toHaveText(
     'Goes first in every conversation. More specific instructions win./profile/AGENTS.md → /home/.pi/agent/AGENTS.md',
-    "Added to the end of every conversation's system prompt./profile/APPEND_SYSTEM.mdNo file yet; saving creates it.",
-  ]);
+  );
 
-  await type(page, 1, 'Sign off with a pun.');
-  await expect(saveButton(page, 'APPEND_SYSTEM.md')).toBeEnabled();
-  await type(page, 0, 'Prefer short replies. ');
+  await type(page, 'Prefer short replies. ');
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 
+  // Another file opens without a question, and the first keeps its text.
+  await row(page, 'Reviewer').click();
+  await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+  await expect(row(page, 'AGENTS.md')).toContainText('Unsaved');
+  await expect(
+    page.locator('.page-tabs [aria-current="page"] .instructions-unsaved'),
+  ).toBeAttached();
+
   await leaveHeld(page);
   await keepEditing(page);
 
+  await row(page, 'AGENTS.md').click();
+  await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
   await saveButton(page, 'AGENTS.md').click();
   await expect(saveButton(page, 'AGENTS.md')).toBeDisabled();
-  expect(saves).toEqual([{ name: 'AGENTS.md', text: 'Prefer short replies. Use Bun.' }]);
+  expect(sent.at(-1)?.body).toEqual({ name: 'AGENTS.md', text: 'Prefer short replies. Use Bun.' });
+  await expect(row(page, 'AGENTS.md')).not.toContainText('Unsaved');
+  await expect(page.locator('.instructions-unsaved')).toHaveCount(0);
 
-  // APPEND_SYSTEM.md's edit still holds the page.
-  await leaveHeld(page);
-  await keepEditing(page);
-
-  await saveButton(page, 'APPEND_SYSTEM.md').click();
-  await expect(saveButton(page, 'APPEND_SYSTEM.md')).toBeDisabled();
-  expect(saves.at(-1)).toEqual({ name: 'APPEND_SYSTEM.md', text: 'Sign off with a pun.' });
-
-  // Both saved, the page lets go.
+  // Saved, the page lets go.
   await goToModels(page);
   await expect.poll(() => page.evaluate('router.state.location.pathname')).toBe('/settings/models');
 });
 
-test('a failed refetch keeps the editors and their unsaved text', async ({ page, openFixture }) => {
-  const { backend } = await open(page, openFixture, [LINKED, APPEND]);
+test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {
+  const { backend } = await open(page, openFixture, { instructions: [LINKED] });
 
-  await type(page, 0, 'Prefer short replies. ');
+  await type(page, 'Prefer short replies. ');
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 
   backend.down = true;
   await page.evaluate(`queryClient.refetchQueries({ queryKey: ['instructions'] })`);
   await expect(page.locator('.notice-error').first()).toBeAttached();
-  await expect(editor(page, 0)).toHaveText('Prefer short replies. Use Bun.');
+  await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
 
   // The unsaved edit still holds the page.
   await leaveHeld(page);
 });
 
+test("a definition with a mistake can't be saved until Visor can read it", async ({
+  page,
+  openFixture,
+}) => {
+  const { sent } = await open(
+    page,
+    openFixture,
+    { instructions: [LINKED], subagents: [REVIEWER, BROKEN] },
+    `?project=${encodeURIComponent(PROJECT)}&file=visor/Scout`,
+  );
+
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await expect(page.locator('.notice-error')).toHaveText(
+    "Agent Scout requires YAML frontmatter. No subagent from this folder loads until it's fixed.",
+  );
+  await expect(row(page, 'Scout')).toContainText('Has a mistake');
+
+  await type(page, 'Still wrong. ');
+  await expect(page.locator('.notice-error')).toBeAttached();
+  await expect(saveButton(page, 'Scout.md')).toBeDisabled();
+
+  // The front matter goes first, above what was typed.
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.insertText('---\ndescription: Finds things\n---\n');
+  await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
+  await saveButton(page, 'Scout.md').click();
+  await expect(saveButton(page, 'Scout.md')).toBeDisabled();
+  expect(sent.at(-1)).toEqual({
+    path: '/api/subagent-files',
+    body: {
+      project: PROJECT,
+      folder: 'visor',
+      name: 'Scout',
+      text: '---\ndescription: Finds things\n---\nStill wrong. Find things.',
+    },
+  });
+  await expect(row(page, 'Scout')).not.toContainText('Has a mistake');
+});
+
+test('a new definition is named, opens, renames and is deleted with what stays said', async ({
+  page,
+  openFixture,
+}) => {
+  const { sent } = await open(page, openFixture, {
+    instructions: [LINKED],
+    subagents: [REVIEWER],
+  });
+
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Its file goes in /profile/agents.');
+  await page.getByRole('textbox', { name: 'Name' }).fill('Has spaces');
+  await expect(page.getByRole('button', { name: 'Add subagent' })).toBeDisabled();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Scout');
+  await page.getByRole('button', { name: 'Add subagent' }).click();
+
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
+  await expect.poll(() => page.evaluate('router.state.location.search.file')).toBe('visor/Scout');
+  expect(sent.at(-1)).toMatchObject({
+    path: '/api/subagent-files/create',
+    body: { folder: 'visor', name: 'Scout' },
+  });
+
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Pathfinder');
+  await page.getByRole('button', { name: 'Rename', exact: true }).last().click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('Pathfinder');
+
+  // A linked definition's delete says the link goes and its file stays.
+  await row(page, 'Reviewer').click();
+  await expect(page.locator('.instructions-subagent')).toContainText(
+    'Subagent for all projects on openai/gpt',
+  );
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('alertdialog')).toContainText(
+    'The link at /home/.pi/agent/agents/Reviewer.md is removed. The file it points to, /dotfiles/agents/Reviewer.md, stays.',
+  );
+  await page.getByRole('button', { name: 'Delete subagent' }).click();
+  await expect(row(page, 'Reviewer')).toHaveCount(0);
+  await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+});
+
 for (const width of [1440, 390])
-  test(`each file loads into its own bones, the editor at its size, without a shift at ${width}px`, async ({
+  test(`the page loads into its own bones, the editor at its size, without a shift at ${width}px`, async ({
     page,
     openFixture,
   }) => {
-    // One file there and one not yet, as they were last time.
-    const files = [{ ...LINKED, target: undefined }, APPEND];
-
-    await rememberCounts(page, {
-      'instructions:AGENTS.md:missing': 0,
-      'instructions:APPEND_SYSTEM.md:missing': 1,
+    // The file and a definition, as they were last time.
+    const files = fakeFiles({
+      instructions: [{ ...LINKED, target: undefined }],
+      subagents: [REVIEWER],
     });
 
-    const release = await openHeldSection(
-      page,
-      openFixture,
-      'instructions',
-      (request) =>
-        new URL(request.url).pathname === '/api/instructions' ? Response.json(files) : undefined,
-      { width },
-    );
+    await rememberCounts(page, {
+      'instructions:files': 1,
+      'instructions:subagents': 1,
+      'instructions:AGENTS.md:missing': 0,
+    });
 
-    await expect(page.locator('fieldset[aria-busy="true"] .markdown-editor')).toHaveCount(2);
-    await expectSectionStill(page, release, [
-      '.markdown-editor',
-      '.settings-actions',
-      '.settings-section-description',
-    ]);
+    const release = await openHeldSection(page, openFixture, 'instructions', files.handleRequest, {
+      width,
+    });
+
+    await expect(page.locator('[aria-busy="true"] .markdown-editor')).toHaveCount(1);
+    await expectSectionStill(page, release, ['.markdown-editor', '.instructions-actions']);
+    await settingsScreenshot(page, `instructions-${width}`);
   });
+
+test('Vim reaches the list, the open file and its actions, and steps through the rows', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
+  // An edit, so the file's actions are there to land on.
+  await type(page, 'Prefer short replies. ');
+  await page.evaluate('setVimMode(true)');
+  await page.locator('.settings-nav a.active').focus();
+
+  const focused = page.locator(':focus');
+
+  await page.keyboard.press('Control+l');
+  await expect(focused).toHaveText(/^AGENTS\.md/u);
+  await page.keyboard.press('j');
+  await expect(focused).toHaveText('New');
+  await page.keyboard.press('j');
+  await expect(focused).toHaveText(/^Reviewer/u);
+
+  await page.keyboard.press('Control+l');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press('Control+j');
+  await expect(focused).toHaveText('Discard');
+  await page.keyboard.press('l');
+  await expect(focused).toHaveText('Save AGENTS.md');
+  await page.keyboard.press('Control+k');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press('Control+h');
+  await expect(focused).toHaveText(/^Reviewer/u);
+});

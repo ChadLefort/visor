@@ -16,6 +16,8 @@ import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
 import { imageFiles, readImage } from '@/web/shared/attachments/images';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
+import { editorHeightProps, useEditorHeight } from './editor-height';
+import { EditorResize } from './EditorResize';
 import { focusWhenMounted } from './focus-markdown-editor';
 import { type Format, FORMATS } from './formats';
 import { applyEdit, type Edit, editOf, insertText } from './markdown-editing';
@@ -44,6 +46,11 @@ type MarkdownEditorProps = {
    * React makes through a focused contenteditable on every commit, which stops the page updating.
    */
   compact?: boolean;
+  /**
+   * Where the editor is, for the height the owner drags it to. Editors that share a place share
+   * the height, like each file opened in one page. Its label by default.
+   */
+  resizeKey?: string;
 };
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,30})$/u;
@@ -465,6 +472,8 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   attachments: ReactNode;
   /** Back from Preview to the text. */
   onWrite: () => void;
+  /** How tall the owner dragged the editors here, when they have. */
+  height: number | undefined;
 };
 
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
@@ -474,10 +483,27 @@ const CompactEditorLayout: FC<
     previewing: boolean;
     setPreviewing: (value: boolean) => void;
     vimAttributes: { [VIM.editor]?: string; [VIM.pending]?: boolean; [VIM.pane]: string };
+    /** The dragged height, where there is one. */
+    sized: ReturnType<typeof editorHeightProps>;
   }
-> = ({ bar, previewing, setPreviewing, onWrite, value, vimAttributes, write, attachments }) => {
+> = ({
+  bar,
+  previewing,
+  setPreviewing,
+  onWrite,
+  value,
+  vimAttributes,
+  sized,
+  write,
+  attachments,
+}) => {
   return (
-    <div className="markdown-editor" {...vimAttributes} {...{ [VIM.markdownEditor]: true }}>
+    <div
+      className="markdown-editor"
+      {...vimAttributes}
+      {...sized}
+      {...{ [VIM.markdownEditor]: true }}
+    >
       <EditorBar {...bar}>
         <PlainTabs
           previewing={previewing}
@@ -509,6 +535,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   write,
   attachments,
   onWrite,
+  height,
   ...bar
 }) => {
   // The field's toolbar and tabs are part of it, not panes of their own.
@@ -519,11 +546,13 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   };
 
   const [previewing, setPreviewing] = useState(false);
+  const sized = editorHeightProps(height);
 
   if (compact)
     return (
       <CompactEditorLayout
-        {...{ bar, previewing, setPreviewing, onWrite, value, vimAttributes, write, attachments }}
+        {...{ bar, previewing, setPreviewing, onWrite, value, vimAttributes, sized, write }}
+        attachments={attachments}
       />
     );
 
@@ -531,6 +560,7 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     <Tabs
       className="markdown-editor"
       {...vimAttributes}
+      {...sized}
       onSelectionChange={(key) => {
         if (key === 'write') onWrite();
       }}
@@ -554,11 +584,13 @@ const EditorLayout: FC<EditorLayoutProps> = ({
 };
 
 type EditorWriteProps = EditorTextFieldProps & {
+  /** Where the editor is, which its dragged height is kept under. */
+  place: string;
   canAttach: boolean;
   onAttach: (files: File[]) => void;
 };
 
-const EditorWrite: FC<EditorWriteProps> = ({ canAttach, onAttach, ...field }) => (
+const EditorWrite: FC<EditorWriteProps> = ({ canAttach, onAttach, place, ...field }) => (
   <>
     <FormattingToolbar
       isDisabled={field.isDisabled}
@@ -568,6 +600,7 @@ const EditorWrite: FC<EditorWriteProps> = ({ canAttach, onAttach, ...field }) =>
     />
     <EditorTextField {...field} />
     {field.list.choices.length > 0 && <MentionList list={field.list} />}
+    <EditorResize place={place} />
   </>
 );
 
@@ -613,7 +646,10 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   placeholder,
   autoFocus = false,
   compact = false,
+  resizeKey,
 }) => {
+  const place = resizeKey ?? label;
+  const [height] = useEditorHeight(place);
   const vim = useMarkdownVim(value, onChange);
   const editor = useEditorText(maxLength);
   const list = useMentions(mentions, editor);
@@ -628,6 +664,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
       maxLength={maxLength}
       placeholder={placeholder}
       focusOnMount={autoFocus}
+      place={place}
       canAttach={Boolean(onImagesChange)}
       vim={vim}
       editor={editor}
@@ -656,6 +693,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
       value={value}
       write={write}
       attachments={attachments}
+      height={height}
       // A box that takes focus when it appears takes it back from Preview once the text shows again.
       onWrite={() => {
         if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);

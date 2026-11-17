@@ -9,7 +9,11 @@ import type { SettingsGroupProps } from './draft';
 export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
   /** A theme being edited lives outside the draft, so it counts as unsaved too. */
-  onEditingChange: (editing: boolean) => void;
+  /**
+   * `keptInPage` says the page keeps the edit through a move within it, like opening another of its
+   * files, so only leaving the page asks.
+   */
+  onEditingChange: (editing: boolean, keptInPage?: boolean) => void;
   snapshot: SettingsSnapshot;
   session: Session;
   unsaved: boolean;
@@ -160,12 +164,12 @@ const SECTION_LIST = [
   {
     id: 'instructions',
     group: 'AI',
-    title: 'Instructions',
+    title: 'Instructions and subagents',
     settings: [
-      { id: 'instructions.agents', label: 'AGENTS.md' },
-      { id: 'instructions.append', label: 'APPEND_SYSTEM.md' },
+      { id: 'instructions.files', label: 'AGENTS.md' },
+      { id: 'instructions.subagents', label: 'Subagents' },
     ],
-    terms: ['global instructions', 'system prompt', 'rules', 'prompt'],
+    terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
     ownForms: true,
   },
   {

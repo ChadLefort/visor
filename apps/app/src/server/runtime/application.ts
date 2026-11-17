@@ -66,6 +66,7 @@ import { createHomepageService } from '@/server/homepage/service';
 import { openImmich } from '@/server/immich/service';
 import { createInstanceStatus } from '@/server/instances/status';
 import { createInstructions } from '@/server/instructions/instructions';
+import { createSubagentFiles } from '@/server/instructions/subagent-files';
 import { createIntegrations, createPanels, type Integrations } from '@/server/integrations/runtime';
 import { createTicketCiReaders } from '@/server/integrations/ticket-ci';
 import { createJiraWatcher, moveJiraWatch } from '@/server/jira/jira';
@@ -118,6 +119,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
+import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
@@ -279,6 +281,7 @@ const createStartedChats = (
       late,
       scripts: local.scripts,
       readSettings,
+      profileAgents: profilePaths(options.config.database).agents,
       modelState,
       agent,
       owner: options.owner,
@@ -332,14 +335,13 @@ const createMemory = (
 
 const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const { options, late, readSettings, modelState, local } = dependencies;
-  const { config } = options;
 
   const modelAvailability = createModelAvailability(late);
   const agent = createUnattendedAgent(modelState, modelAvailability);
 
   // A ticket Jira hands over starts on the default model; when that can't run, the owner hears why.
   const jiraWatcher = createJiraWatcher(
-    config.jiraIntervalMs,
+    options.config.jiraIntervalMs,
     async (input) => {
       await agent({ source: 'workflow', label: 'Jira tickets', view: 'models' }, undefined, false);
 
@@ -375,7 +377,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
 
   const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
 
-  const instructions = createInstructions(profilePaths(config.database).root);
+  const instructions = createInstructions(profilePaths(options.config.database).root);
 
   const heartbeatTask = createHeartbeat(
     {
@@ -583,6 +585,7 @@ const openConnectors = (
   const discord = openDiscord({
     ...late,
     readSettings,
+    profileAgents: profilePaths(options.config.database).agents,
     owner: options.owner,
     rules: services.sandbox.rules,
     gateway: options.discordGateway,
@@ -856,6 +859,14 @@ const closeApplication = async (
   await harness.close(context);
 };
 
+// The definitions Settings edits: the owner's global folders and their projects' own.
+const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+  createSubagentFiles({
+    settings: core.readSettings,
+    profileAgents: profilePaths(core.config.database).agents,
+    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+  });
+
 const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
   const { harness, root } = core;
   const { usage } = parts;
@@ -922,6 +933,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
       review: core.memoryReview,
     }),
     instructions: core.instructions,
+    subagentFiles: subagentFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
@@ -956,6 +968,8 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         });
       }),
       capabilities: createCapabilitiesReader(core),
+      setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
+        setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
     },
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
@@ -971,6 +985,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         ownerFolder: (path) => checkOwnerFolder(path, folderRules()),
         engine: core.late.engine,
         settings: readSettings,
+        profileAgents: profilePaths(options.config.database).agents,
         projects: projectFolders,
         owner: options.owner,
         readFile: core.tools.codeFinders.read,

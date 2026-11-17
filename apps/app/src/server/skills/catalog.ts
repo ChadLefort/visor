@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 
 import {
   formatSkillsForPrompt,
@@ -8,6 +9,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import type { SkillInfo } from '@visor/shared/capabilities';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
@@ -57,6 +59,58 @@ export const skillInfo = (skill: Skill, bundled = false): SkillInfo => ({
   bundled,
   tokens: listedTokens(skill),
 });
+
+const SLASH_ONLY = 'disable-model-invocation';
+const SLASH_ONLY_LINE = /^disable-model-invocation\s*:/u;
+
+// The file's front matter with the skills spec's own field set or taken out, and nothing else
+// touched, so the file reads the same to every tool that loads it.
+const withSlashOnly = (text: string, slashOnly: boolean) => {
+  const header = /^---(\r?\n)([\s\S]*?)\r?\n---/u.exec(text);
+
+  if (!header) return undefined;
+
+  const [whole, newline = '\n', fields = ''] = header;
+
+  const kept = fields.split(/\r?\n/u).filter((line) => !SLASH_ONLY_LINE.test(line));
+
+  const lines = slashOnly ? [...kept, `${SLASH_ONLY}: true`] : kept;
+
+  return `---${newline}${lines.join(newline)}${newline}---${text.slice(whole.length)}`;
+};
+
+/**
+ * Sets whether a skill runs on its slash command only, in its own SKILL.md, where every tool that
+ * reads the skills folder finds it. A save through a link writes its target.
+ */
+export const setSkillSlashOnly = async (root: string, name: string, slashOnly: boolean) => {
+  const skill = readSkills(root).find((item) => item.name === name);
+
+  if (!skill) throw new RequestError('not-found', `No skill is named ${name}.`);
+
+  const before = await readFile(skill.filePath, 'utf8');
+  const next = withSlashOnly(before, slashOnly);
+
+  if (next === undefined)
+    throw new RequestError('invalid-request', `${skill.filePath} has no front matter to change.`);
+
+  await writeFile(skill.filePath, next).catch((error: unknown) => {
+    throw new RequestError('invalid-request', `Visor can't write ${skill.filePath}.`, {
+      cause: error,
+    });
+  });
+
+  // Read back the way agents' lists are. A file the change didn't take in goes back as it was.
+  if (readSkills(root).find((item) => item.name === name)?.disableModelInvocation === slashOnly)
+    return;
+
+  await writeFile(skill.filePath, before);
+
+  throw new RequestError(
+    'invalid-request',
+    `${skill.filePath} sets ${SLASH_ONLY} in a way Visor can't change. Edit the file instead.`,
+  );
+};
 
 // Rendered each turn, so turning a skill on or off in Settings applies to the next reply.
 export const createSkillsExtension = (settings: () => Promise<SettingsValues>) =>

@@ -58,6 +58,7 @@ it("opens a chat with a skill's text when its first message is /skill:name, titl
       skillsRoot: root,
       agentsRoot: root,
     }),
+    profileAgents: join(root, 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -90,6 +91,7 @@ it('opens a chat with only an image, and still needs one or a message', async ()
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -120,6 +122,7 @@ it("keeps a chat's background out of its first message and title, for Visor to r
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -154,6 +157,7 @@ it('starts a folder chat in a worktree on the board, but not in any other folder
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
     worktrees: async () => [worktree],
@@ -540,6 +544,7 @@ it("never lets an agent's or a cron's starter work in a folder outside the owner
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });

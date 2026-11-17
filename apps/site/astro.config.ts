@@ -110,6 +110,7 @@ export default defineConfig({
             'docs/using/bot',
             'docs/using/memory',
             'docs/using/agent-tools',
+            'docs/using/subagents',
             'docs/using/browser-extension',
             'docs/using/devices',
             'docs/using/voice',
