@@ -293,14 +293,31 @@ type Move = {
   anywhere?: boolean;
 };
 
+/**
+ * The pane a move into origin came from, when this one goes back the other way, unless a pane now
+ * sits between them, like a sidebar shown again after a move across the space it left.
+ */
+const paneBack = (origin: Pane, ahead: readonly Pane[], direction: PaneDirection) => {
+  if (lastMove?.to !== origin.key || lastMove.direction !== OPPOSITE[direction]) return undefined;
+
+  const { from } = lastMove;
+  const back = ahead.find((pane) => pane.key === from);
+
+  if (!back) return undefined;
+
+  // A frame around origin, like the aside around the rail, isn't between, nor is a pane in origin.
+  const between = (pane: Pane) =>
+    pane !== back &&
+    !holds(pane, origin) &&
+    !holds(origin, pane) &&
+    paneDistance(pane.box, back.box, direction, { nested: false, level: true }) !== undefined;
+
+  return ahead.some(between) ? undefined : back;
+};
+
 // The panes a move from origin can land on, best first.
 const moveCandidates = ({ panes, frames, origin, bounds, point, direction, anywhere }: Move) => {
-  const back =
-    lastMove?.to === origin.key && lastMove.direction === OPPOSITE[direction]
-      ? lastMove.from
-      : undefined;
-
-  const candidates = panes.flatMap((pane) => {
+  const ahead = panes.flatMap((pane) => {
     if (pane === origin) return [];
 
     const distance = paneDistance(bounds, pane.box, direction, {
@@ -308,12 +325,20 @@ const moveCandidates = ({ panes, frames, origin, bounds, point, direction, anywh
       level: !anywhere,
     });
 
-    if (distance === undefined) return [];
-
-    const rank = pane.key === back ? -1 : Math.floor(distance / 16);
-
-    return [{ pane, rank, offset: across(pane.box, point ?? bounds, direction) }];
+    return distance === undefined ? [] : [{ pane, distance }];
   });
+
+  const back = paneBack(
+    origin,
+    ahead.map(({ pane }) => pane),
+    direction,
+  );
+
+  const candidates = ahead.map(({ pane, distance }) => ({
+    pane,
+    rank: pane === back ? -1 : Math.floor(distance / 16),
+    offset: across(pane.box, point ?? bounds, direction),
+  }));
 
   // A page's or dialog's frame comes last, and another frame after a pane it holds as near, like a
   // section after its header; a feed beside an aside is still an area of its own.
@@ -427,9 +452,9 @@ const arrive = (pane: Pane, destination: HTMLElement) => {
 
 /**
  * Move between visible panes by layout, as Neovim's windows. Of panes as near as each other, the
- * one level with focus wins, and the pane just left comes first going back. A pane holding others,
- * like main-content around a page's header, is their frame: moves from it start where focus is,
- * and it comes after a pane it holds as near.
+ * one level with focus wins, and the pane just left comes first going back while nothing has come
+ * between them. A pane holding others, like main-content around a page's header, is their frame:
+ * moves from it start where focus is, and it comes after a pane it holds as near.
  */
 export const focusPane = (target: Element, direction: PaneDirection) => {
   if (target.closest(POPOVER_LIST)) return false;
