@@ -24,7 +24,7 @@ import { stageLabel } from './stage-tags';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
 import { StageForm } from './StageForm';
 import { StageList } from './StageList';
-import { useFrameWidth } from './useFrameWidth';
+import { useBoxSize } from './useBoxSize';
 import { firstPicked, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
 import {
   readWorkflowFile,
@@ -170,7 +170,7 @@ type StageFrameProps = ComponentProps<typeof StageList> & {
 // the rail is the same one whether React Flow has loaded or not, so a stage pressed while it loads
 // isn't swapped out from under the pointer.
 const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
-  const [width, frame] = useFrameWidth();
+  const [{ width }, frame] = useBoxSize();
 
   return (
     <div ref={frame} className="stage-canvas-frame">
