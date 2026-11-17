@@ -56,7 +56,10 @@ export const filterByWhat = <T extends Filterable>(
 export const isFiltered = ({ state, show, q, projects }: TodoFilters) =>
   Boolean(state || show || q?.trim() || projects.length);
 
-/** How many open todos are in each state; one whose answer hasn't come counts in none. */
+/**
+ * How many open todos are in each state; one whose answer hasn't come, or whose instance doesn't
+ * answer, counts in none.
+ */
 export const stateCounts = (todos: readonly Filterable[], states: States) => {
   const counts: Record<WorkState, number> = {
     'not-started': 0,
@@ -68,7 +71,7 @@ export const stateCounts = (todos: readonly Filterable[], states: States) => {
   for (const todo of todos) {
     const state = states.get(todo.id)?.work?.state;
 
-    if (state) counts[state] += 1;
+    if (state && state !== 'unknown') counts[state] += 1;
   }
 
   return counts;
