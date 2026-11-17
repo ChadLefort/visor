@@ -23,7 +23,8 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
     item.key,
   );
 
-  const waiting = waitingOn(item);
+  // A linked row marks its chat waiting elsewhere or its question, never an orchestrator's reason.
+  const waiting = waitingOn({ remoteWaiting: item.remoteWaiting, question: item.question });
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
 
   return (
