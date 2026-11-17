@@ -4,9 +4,17 @@ import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '@/server/processes/git';
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
-import { noteRuns, runCopy, runKey, SplitDoc, type StoredRun } from './documents';
+import {
+  changeMove,
+  isMoving,
+  noteRuns,
+  runCopy,
+  runKey,
+  type StoredRun,
+  withRun,
+} from './documents';
 import { lineIds } from './lines';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
@@ -15,6 +23,7 @@ import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs'
 import {
   admitHere,
   modelOf,
+  orchestratorOf,
   type RunWatchInput,
   type SplitDependencies,
   watchInput,
@@ -31,15 +40,15 @@ export type MoveDependencies = SplitDependencies & {
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
 const orchestrator = async (dependencies: MoveDependencies, key: string) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-  const harness = dependencies.harness();
-  const item = (await harness.snapshot(ItemDoc, conversation.id, dependencies.context))?.item;
-  const split = await harness.snapshot(SplitDoc, conversation.id, dependencies.context);
+  const { conversation, item, split, runs } = await orchestratorOf(dependencies, key);
 
   if (!item) throw refuse('That conversation is gone.');
 
-  return { conversation, item, runs: split?.runs ?? [], used: split?.used ?? [] };
+  return { conversation, item, runs, used: split?.used ?? [] };
 };
+
+const conversationOf = (dependencies: MoveDependencies, key: string) =>
+  dependencies.engine().conversationFor(key);
 
 // Where a run is going: another linked instance, or this one by its own address.
 const targetOf = (dependencies: MoveDependencies, instance: string) => {
@@ -80,7 +89,7 @@ const checkTarget = async (
 
 // One move at a time: a second would overwrite the first while it finishes.
 const refuseMoving = (run: StoredRun) => {
-  if (run.move && !run.move.done)
+  if (isMoving(run))
     throw refuse(
       `"${run.title}" is already moving to ${run.move.name}. Wait for that to finish, or stop the run to call the move off.`,
     );
@@ -126,10 +135,7 @@ export const moveRun = async (
   // Names the wrap-up message, so no other message can finish the move or hold it up.
   const token = randomUUID();
 
-  await conversation.commit(async (tx) => {
-    const split = await tx.doc(SplitDoc, conversation.id);
-    const stored = split.runs.find((each) => each.key === run.key);
-
+  await withRun(dependencies, conversation, run.key, (stored, { split }) => {
     if (!stored) return;
 
     // Checked again here, so two moves asked at once can't both begin.
@@ -143,19 +149,16 @@ export const moveRun = async (
       ...(note ? { note } : {}),
     };
     split.used.push(line);
-  }, dependencies.context);
+  });
 
   // A run whose instance doesn't take the message isn't moving: nothing changes.
   await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name, token)).catch(
     async (error: unknown) => {
-      await conversation.commit(async (tx) => {
-        const split = await tx.doc(SplitDoc, conversation.id);
-        const stored = split.runs.find((each) => each.key === run.key);
-
+      await withRun(dependencies, conversation, run.key, (stored, { split }) => {
         if (stored?.move?.line === line) delete stored.move;
 
         split.used = split.used.filter((each) => each !== line);
-      }, dependencies.context);
+      });
 
       throw error;
     },
@@ -224,9 +227,7 @@ const keep = async (
   run: StoredRun,
   reason: string,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
-
-  await dropMove(dependencies, conversation, key, run.key, (stored) => {
+  await dropMove(dependencies, await conversationOf(dependencies, key), key, run.key, (stored) => {
     stored.note = reason;
   });
 
@@ -241,7 +242,6 @@ const reasonOf = (error: unknown) =>
 // another instance, since every move goes through this one.
 const carriedBranch = async (
   dependencies: MoveDependencies,
-  input: RunWatchInput,
   item: StoredItem,
   run: StoredRun,
   look: RunLook,
@@ -252,7 +252,6 @@ const carriedBranch = async (
   if (!look.branch || !repository || !isRemote(run) || look.landed) return { branch: look.branch };
 
   const landed = await fetchAndLand(dependencies.landing, {
-    input,
     item,
     run,
     repository,
@@ -289,17 +288,11 @@ const completeMove = async (
   run: StoredRun,
   next: StoredRun,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
-  let recorded = false;
+  const conversation = await conversationOf(dependencies, key);
 
-  await conversation.commit(async (tx) => {
-    const current = await requireItem(tx, conversation.id);
-    const split = await tx.doc(SplitDoc, conversation.id);
-    const stored = split.runs.find((each) => each.key === run.key);
+  const recorded = await changeMove(dependencies, conversation, run.key, async (stored, at) => {
+    const { tx, item: current, split } = at;
 
-    if (!stored?.move || stored.move.done) return;
-
-    recorded = true;
     stored.state = 'moved';
     stored.movedTo = { url: stored.move.url, name: stored.move.name };
     stored.move.done = true;
@@ -312,7 +305,9 @@ const completeMove = async (
 
     split.runs.push(watcher ? { ...started, watcher } : started);
     noteRuns(current, split.runs);
-  }, dependencies.context);
+
+    return true;
+  });
 
   // Called off while it started: it stops again, now that it is there to stop.
   if (!recorded) {
@@ -352,24 +347,17 @@ const noteMove = async (
   run: StoredRun,
   change: { branch?: string; next: StoredRun },
 ) => {
-  const { conversation } = await orchestrator(dependencies, key);
-  let noted = false;
+  const conversation = await conversationOf(dependencies, key);
 
-  await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
-      (each) => each.key === run.key,
-    );
-
-    if (!stored?.move || stored.move.done) return;
-
-    noted = true;
-
+  const noted = await changeMove(dependencies, conversation, run.key, (stored) => {
     if (change.branch) stored.move.branch = change.branch;
 
     stored.move.next = runCopy(change.next);
-  }, dependencies.context);
 
-  return noted;
+    return true;
+  });
+
+  return Boolean(noted);
 };
 
 const WAIT_MS = 10 * 60_000;
@@ -384,30 +372,22 @@ const waitForNext = async (
   next: StoredRun & { instance: NonNullable<StoredRun['instance']> },
   silent: boolean,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
+  const conversation = await conversationOf(dependencies, key);
   const now = Date.now();
   const waiting = `Waiting for ${next.instance.name} to take it. Stop the run to call the move off.`;
-  let state = 'gone' as 'waiting' | 'gone' | 'silent';
 
-  await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
-      (each) => each.key === run.key,
-    );
-
-    if (!stored?.move || stored.move.done) return;
-
+  const state = await changeMove(dependencies, conversation, run.key, (stored) => {
     const since = silent ? (stored.move.silentSince ?? now) : undefined;
-
-    state =
-      since !== undefined && now - since >= (dependencies.moveWaitMs ?? WAIT_MS)
-        ? 'silent'
-        : 'waiting';
 
     if (since === undefined) delete stored.move.silentSince;
     else stored.move.silentSince = since;
 
     stored.note = waiting;
-  }, dependencies.context);
+
+    return since !== undefined && now - since >= (dependencies.moveWaitMs ?? WAIT_MS)
+      ? 'silent'
+      : 'waiting';
+  });
 
   if (state === 'waiting') return 'waiting';
 
@@ -506,7 +486,7 @@ const moveOn = async (
       "Its worktree has changes it didn't commit, so it wasn't moved. Ask it to commit them, then move it again.",
     );
 
-  const carried = await carriedBranch(dependencies, input, item, run, look);
+  const carried = await carriedBranch(dependencies, item, run, look);
 
   if ('refused' in carried)
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);

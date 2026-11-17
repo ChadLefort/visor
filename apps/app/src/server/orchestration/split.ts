@@ -18,24 +18,17 @@ import {
 import { projectWorkflowOf } from '@/server/chats/projects';
 import { inheritedBy, type StartChat } from '@/server/chats/start-chat-tool';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { ItemDoc, requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
+import { requireItem, type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions, workflowContext } from '@/server/workflow/transitions';
 
-import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, publicSplit, readStored, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
 import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
 
-/** What a run's watcher is started with. */
-export type RunWatchInput = {
-  orchestrator: string;
-  run: string;
-  title: string;
-  chat?: true;
-  /** The linked instance it runs on, by its address, when it isn't this one. */
-  instance?: string;
-};
+/** What a run's watcher is started with: the conversation that split, by its key, and the run's. */
+export type RunWatchInput = { orchestrator: string; run: string };
 
 export type SplitDependencies = FeatureContext & {
   /** The other linked instances, which runs may work on. */
@@ -56,25 +49,27 @@ const logger = getLogger(['visor', 'orchestration']);
 
 const stale = (message: string) => new WorkflowControlError('stale', message);
 
-const orchestratorOf = async (dependencies: SplitDependencies, key: string) => {
+/** The conversation that split, by its key, with its item and split as last committed. */
+export const orchestratorOf = async (
+  dependencies: Pick<SplitDependencies, 'engine' | 'harness' | 'context'>,
+  key: string,
+) => {
   const conversation = await dependencies.engine().conversationFor(key);
 
-  const item = (
-    await dependencies.harness().snapshot(ItemDoc, conversation.id, dependencies.context)
-  )?.item;
+  return { conversation, ...(await readStored(dependencies, conversation.id)) };
+};
 
-  if (!item) throw new RequestError('not-found', 'Ticket not found.');
+const ticketOf = async (dependencies: SplitDependencies, key: string) => {
+  const found = await orchestratorOf(dependencies, key);
 
-  return { conversation, item };
+  if (!found.item) throw new RequestError('not-found', 'Ticket not found.');
+
+  return { ...found, item: found.item };
 };
 
 /** The split as the owner sees it, or nothing for a conversation that hasn't split. */
 export const readSplit = async (dependencies: SplitDependencies, key: string) => {
-  const { conversation } = await orchestratorOf(dependencies, key);
-
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
+  const { split } = await ticketOf(dependencies, key);
 
   return split ? publicSplit(split) : undefined;
 };
@@ -100,13 +95,9 @@ const checkSplitLines = async (
 
 /** Replaces the lines waiting for Start, checked as the agent's are. */
 export const editSplit = async (dependencies: SplitDependencies, key: string, input: EditSplit) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
+  const { conversation, item, split } = await ticketOf(dependencies, key);
 
-  const stored = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
-  await checkSplitLines(dependencies, item, input.lines, stored?.used ?? []);
+  await checkSplitLines(dependencies, item, input.lines, split?.used ?? []);
 
   await conversation.commit(async (tx) => {
     const split = await tx.doc(SplitDoc, conversation.id);
@@ -187,10 +178,7 @@ const recordRuns = async (
   item: StoredItem,
   sent?: readonly SplitLine[],
 ) => {
-  const stored = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
+  const { split: stored } = await readStored(dependencies, conversation.id);
   const proposal = stored?.proposal;
 
   if (!proposal) return;
@@ -382,9 +370,6 @@ const admitRuns = async (
 export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => ({
   orchestrator: item.key,
   run: run.key,
-  title: run.title,
-  ...(run.chat ? { chat: true as const } : {}),
-  ...(run.instance ? { instance: run.instance.url } : {}),
 });
 
 // The stage that waits for Start is done once runs start: the work moves on to the next one in its
@@ -497,14 +482,11 @@ export const startSplit = async (
   key: string,
   lines?: readonly SplitLine[],
 ) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
+  const { conversation, item } = await ticketOf(dependencies, key);
 
   await recordRuns(dependencies, conversation, item, lines);
 
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
+  const { split } = await readStored(dependencies, conversation.id);
   const batch = (split?.runs ?? []).filter((run) => !run.started && run.state !== 'failed');
 
   if (!batch.length) return readSplit(dependencies, key);

@@ -13,7 +13,6 @@ import type { StoredItem } from '@/server/workflow/documents';
 
 import type { StoredRun } from './documents';
 import type { RunLook } from './run-report';
-import type { RunWatchInput } from './split';
 
 /** The other linked instances, as a split reaches them. */
 export type Peers = {
@@ -135,20 +134,14 @@ export const askRemote = (
  */
 export const lookRemote = async (
   peers: Peers,
-  input: RunWatchInput,
+  origin: string,
+  run: StoredRun,
 ): Promise<RunLook | undefined> => {
-  if (!input.instance) return undefined;
+  if (!isRemote(run)) return undefined;
 
-  const run: RemoteRun = {
-    key: input.run,
-    line: 'run',
-    title: input.title,
-    state: 'working',
-    instance: { url: input.instance, name: peers.other(input.instance)?.name ?? input.instance },
-    ...(input.chat ? { chat: true as const } : {}),
-  };
-
-  const answer = await askRemote(peers, input.orchestrator, run, { action: 'look' });
+  // A look never names the try: any try's run answers how it stands.
+  const { attempt: _attempt, ...looked } = run;
+  const answer = await askRemote(peers, origin, looked, { action: 'look' });
 
   if (answer.kind === 'away') return undefined;
 

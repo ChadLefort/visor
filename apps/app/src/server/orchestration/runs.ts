@@ -9,9 +9,9 @@ import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documen
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions } from '@/server/workflow/transitions';
 
-import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
+import { isMoving, noteRuns, runCopy, type StoredRun, withRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
-import { type SplitDependencies, watchInput } from './split';
+import { orchestratorOf, type SplitDependencies, watchInput } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
   new WorkflowControlError(
@@ -32,32 +32,18 @@ export const findRun = (runs: readonly StoredRun[], name: string) => {
   );
 };
 
-const orchestrator = async (dependencies: SplitDependencies, key: string) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
-  return { conversation, runs: split?.runs ?? [] };
-};
-
 const changeRun = (
   dependencies: SplitDependencies,
   conversation: Conversation,
   key: string,
   change: (run: StoredRun, tx: Tx, item: StoredItem) => Promise<void> | void,
 ) =>
-  conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-    const split = await tx.doc(SplitDoc, conversation.id);
-    const run = split.runs.find((each) => each.key === key);
-
+  withRun(dependencies, conversation, key, async (run, { tx, item, split }) => {
     if (!run) throw notARun(key, split.runs);
 
     await change(run, tx, item);
     noteRuns(item, split.runs);
-  }, dependencies.context);
+  });
 
 // A staged run that handed back goes back to its first stage that changes files, to fix its part
 // and hand back again; it's told that stage's instructions with the message.
@@ -169,7 +155,7 @@ export const messageRun = async (
   name: string,
   message: string,
 ) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
+  const { conversation, runs } = await orchestratorOf(dependencies, key);
   const run = findRun(runs, name);
 
   if (!run) throw notARun(name, runs);
@@ -223,12 +209,12 @@ export const dropMove = async (
   let next: StoredRun | undefined;
 
   await changeRun(dependencies, conversation, run, (stored) => {
-    const held = stored.move && !stored.move.done ? stored.move.next : undefined;
+    const moving = isMoving(stored) ? stored.move : undefined;
 
     // A plain copy: the stored one can't be read once the commit is done.
-    next = held && runCopy(held);
+    next = moving?.next && runCopy(moving.next);
 
-    if (stored.move && !stored.move.done) delete stored.move;
+    if (moving) delete stored.move;
 
     change(stored);
   });
@@ -309,7 +295,7 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
  * even when the instance it runs on didn't answer, so the stage that started it isn't held.
  */
 export const stopRun = async (dependencies: SplitDependencies, key: string, name: string) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
+  const { conversation, runs } = await orchestratorOf(dependencies, key);
   const run = findRun(runs, name);
 
   if (!run) throw notARun(name, runs);

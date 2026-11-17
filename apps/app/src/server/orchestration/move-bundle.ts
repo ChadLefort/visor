@@ -2,9 +2,9 @@ import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 
 import { json } from '@/lib/http/response.server';
 import { repositoryIdentity } from '@/server/chats/repository-identity';
-import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
+import { BoardDoc, ticketId } from '@/server/workflow/documents';
 
-import { SplitDoc } from './documents';
+import { readStored } from './documents';
 import type { PeerRunDependencies } from './peer-runs';
 import type { Peer } from './peer-starts';
 import { bundleReply } from './run-bundle';
@@ -18,14 +18,15 @@ export const movingBundle = async (
   caller: Peer,
   request: LinkedRunBundleRequest,
 ) => {
-  const harness = dependencies.harness();
-  const board = await harness.snapshot(BoardDoc, dependencies.root().id, dependencies.context);
+  const board = await dependencies
+    .harness()
+    .snapshot(BoardDoc, dependencies.root().id, dependencies.context);
+
   const id = ticketId(board, request.origin);
-  const item = id && (await harness.snapshot(ItemDoc, id, dependencies.context))?.item;
-  const split = id && (await harness.snapshot(SplitDoc, id, dependencies.context));
-  const run = split && split.runs.find((each) => each.key === request.run);
+  const { item, runs } = id ? await readStored(dependencies, id) : { item: undefined, runs: [] };
+  const run = runs.find((each) => each.key === request.run);
   const move = run?.move;
-  const repository = run?.project ?? (item ? item.sourceRepo : undefined);
+  const repository = run?.project ?? item?.sourceRepo;
 
   if (!move?.branch || move.url !== caller.url || !repository)
     return json(404, { error: `That isn't a run moving to ${caller.name}.` });

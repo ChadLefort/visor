@@ -18,11 +18,11 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ensureTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '@/server/settings/repository';
-import { ItemDoc, requireItem } from '@/server/workflow/documents';
+import { requireItem } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { CloneRepository } from './clone';
-import { SplitDoc, type StoredRun } from './documents';
+import { readStored, type StoredRun } from './documents';
 import { finishMove, type MoveDependencies, moveRun } from './move';
 import { createPeerRuns } from './peer-runs';
 import { type LandingDependencies, landRemote } from './remote-landing';
@@ -125,15 +125,13 @@ const createWatcher = (
 
   return createRunReportTask({
     readRun: runReader(late),
-    lookRemote: (input) => lookRemote(peers, input),
+    lookRemote: (orchestrator, run) => lookRemote(peers, orchestrator, run),
     landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
     noteRunState: runStateNoter(late),
     stored: async (orchestrator, key) => {
-      const harness = late.harness();
-      const item = (await harness.snapshot(ItemDoc, orchestrator.id, context))?.item;
-      const split = await harness.snapshot(SplitDoc, orchestrator.id, context);
-      const run = split?.runs.find((each) => each.key === key);
+      const { item, runs } = await readStored({ ...late, context }, orchestrator.id);
+      const run = runs.find((each) => each.key === key);
 
       return { ...(item ? { item } : {}), ...(run ? { run } : {}) };
     },
