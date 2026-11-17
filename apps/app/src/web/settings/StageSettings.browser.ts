@@ -303,6 +303,18 @@ test('the prompt takes the rest of its column, so both columns end together, and
 
   expect(Math.abs((longText ?? 0) - (longSide ?? 0))).toBeLessThanOrEqual(1);
   expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  // Previewed, it fills the same room and scrolls the same way.
+  const preview = stageForm(page).locator('.markdown-editor-preview');
+
+  await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
+  await expect(preview).toContainText('line');
+  expect(await preview.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
+
+  const [previewText, previewSide] = await columnEnds(page);
+
+  expect(Math.abs((previewText ?? 0) - (previewSide ?? 0))).toBeLessThanOrEqual(1);
 });
 
 test('an edit brings Save into view at the bottom, as on the other sections', async ({

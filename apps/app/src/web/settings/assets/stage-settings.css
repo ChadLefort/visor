@@ -355,6 +355,12 @@
   .stage-form-instructions .markdown-editor-stand-in {
     max-height: none;
   }
+
+  /* Previewed, the same: the room the column leaves, scrolling inside past it. */
+  .stage-form-instructions .markdown-editor-preview {
+    flex-basis: 0px;
+    min-height: 10rem;
+  }
 }
 
 .stage-form-side {
