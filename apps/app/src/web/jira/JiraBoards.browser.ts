@@ -208,7 +208,8 @@ test.describe('the board picker with Vim on', () => {
 
   // The mode's ring is drawn on Find a board, across the popover's top, so the field takes the
   // popover's curve inside its border or the ring's square corners stick out of the round ones.
-  test('Find a board rings in the popover’s top corners and squares off at the boards', async ({
+  // Where it meets the boards it takes the small corners every ring has.
+  test('Find a board rings in the popover’s top corners, with small ones at the boards', async ({
     page,
     openFixture,
   }) => {
@@ -246,7 +247,7 @@ test.describe('the board picker with Vim on', () => {
       inner: corners.inner,
       touches: true,
       ring: 'solid',
-      field: [corners.inner, corners.inner, '0px', '0px'],
+      field: [corners.inner, corners.inner, '8px', '8px'],
     });
   });
 });
