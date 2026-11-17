@@ -996,7 +996,7 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
   },
   other: (url) => core.late.link().other(url),
   caller: (headers) => core.late.link().caller(headers),
-  ask: (url, request) => core.late.link().askTodo(url, request),
+  ask: (url, request, ms) => core.late.link().askTodo(url, request, ms),
   identity: repositoryIdentity,
 });
 

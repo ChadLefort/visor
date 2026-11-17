@@ -8,14 +8,15 @@ import { AttemptSchema, TODO_ID } from './todo-list';
 
 const TodoIdSchema = z.string().check(z.regex(TODO_ID));
 
-/** As many to-dos as one look asks about: every open one. */
-const LOOK_MAX = 1000;
+/** As many to-dos as one look asks about; a longer list goes in several. */
+export const LOOK_MAX = 1000;
 
 /**
  * `start` names the version of the to-do the owner pressed Start on, by when it was last changed,
  * since revisions are each instance's own. `attempt` is that press, the same on every retry of it,
  * and `repository` the project's repository by its origin remote, to find the checkout there.
- * `look` asks after several to-dos at once.
+ * `look` asks after several to-dos at once; `alone` asks for this instance's own runs only, as one
+ * instance asks for another, so no look ever asks onward.
  */
 export const LinkedTodoRequestSchema = z.discriminatedUnion('action', [
   z.object({
@@ -28,14 +29,18 @@ export const LinkedTodoRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('look'),
     todos: z.array(TodoIdSchema).check(z.minLength(1), z.maxLength(LOOK_MAX)),
+    alone: z.optional(z.literal(true)),
   }),
 ]);
 
 export type LinkedTodoRequest = z.infer<typeof LinkedTodoRequestSchema>;
 
+// How a to-do's work stands there, or unknown on an instance it asked to start it that doesn't
+// answer it.
 const TodoProgressSchema = z.union([
   z.object({ state: z.literal('not-started') }),
   z.object({ state: z.enum(['in-progress', 'needs-you']), key: KeySchema }),
+  z.object({ state: z.literal('unknown'), on: z.url({ protocol: /^https$/ }) }),
 ]);
 
 /**
@@ -49,3 +54,5 @@ export const LinkedTodoReplySchema = z.union([
 ]);
 
 export type LinkedTodoReply = z.infer<typeof LinkedTodoReplySchema>;
+
+export type LinkedTodoProgress = z.infer<typeof TodoProgressSchema>;

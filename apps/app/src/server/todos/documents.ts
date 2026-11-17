@@ -20,8 +20,36 @@ import { changedAt } from '@/server/planning/tombstones';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
+/** What Start did here for a to-do, which this instance keeps for itself. */
+type OwnStarts = Pick<Todo, 'started' | 'asked'>;
+
+type TodoList = {
+  todos: Record<string, StoredTodo>;
+  order: string[];
+  /** What Start did here for to-dos since deleted, by id, while a copy may bring one back. */
+  gone?: Record<string, OwnStarts>;
+};
+
+// As many deleted to-dos as keep what Start did for them; the earliest deleted go first.
+const MAX_GONE = 200;
+
+/**
+ * Keeps what Start did here for a to-do being deleted, so its runs still answer for it: to another
+ * instance's look, and when a newer copy brings it back.
+ */
+export const keepStarts = (doc: TodoList, { id, started, asked }: StoredTodo) => {
+  if (!started && !asked) return;
+
+  const gone = {
+    ...doc.gone,
+    [id]: { ...(started ? { started } : {}), ...(asked ? { asked } : {}) },
+  };
+
+  doc.gone = Object.fromEntries(Object.entries(gone).slice(-MAX_GONE));
+};
+
 // `durable.todos` is taken by a conversation's own todo list.
-export const TodoListDoc = defineDoc<{ todos: Record<string, StoredTodo>; order: string[] }>({
+export const TodoListDoc = defineDoc<TodoList>({
   kind: 'durable.todo-list',
   version: 1,
   ...LATEST_DOC_OPTIONS,
