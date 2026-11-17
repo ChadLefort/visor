@@ -246,17 +246,20 @@
   gap: var(--space-2);
   outline: none;
 }
-/* Each todo is a card: its check, then its title on one line with its chips beside it, or under it once they
-   don't fit, then Start and the drag handle. The check and title share the first line's middle. */
+/* Each todo is a card: its drag handle, its check, then its title on one line with its chips beside
+   it, or under it once they don't fit, then Start. The handle's column is held in every row, one
+   that can't be dragged too, so the checks line up. The handle, check and title share the first
+   line's middle. */
 .todo-row {
   --row-line: 36px;
+  --drag-size: 24px;
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: var(--drag-size) auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0 var(--space-3);
   min-height: 48px;
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--panel);
@@ -287,7 +290,14 @@
 .todo-row[data-done][data-hovered] {
   background: var(--surface-hover);
 }
+.todo-row .react-aria-CheckboxField,
+.todo-row > .todo-check {
+  grid-row: 1;
+  grid-column: 2;
+}
 .todo-row-main {
+  grid-row: 1;
+  grid-column: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -411,22 +421,26 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+/* The grip Settings' lists drag by, dim at rest and brighter with the row under the pointer or
+   keyboard. */
 .todo-drag {
   grid-row: 1;
-  grid-column: 4;
+  grid-column: 1;
   display: grid;
   place-items: center;
-  width: 28px;
+  width: var(--drag-size);
   height: var(--row-line);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--dim);
   cursor: grab;
-  opacity: 0;
 }
 .todo-row:is([data-hovered], [data-focus-visible], :focus-within) .todo-drag {
-  opacity: 1;
+  color: var(--muted);
+}
+.todo-drag[data-hovered] {
+  color: var(--text);
 }
 .todo-drag[data-focus-visible] {
   outline: var(--focus-ring);
@@ -441,15 +455,10 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
 }
-@media (hover: none) {
-  .todo-drag {
-    opacity: 0.6;
-  }
-}
 /* A row's Start, or where its work stands, at its end; under its title on a phone. */
 .todo-row-end {
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 4;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -479,24 +488,6 @@
 }
 .todo-row-start:empty {
   display: none;
-}
-/* On a desktop with a pointer, a row drags by itself, and its handle shows over the card's left
-   edge on hover or focus, so a resting card ends at Start with no room held for it. */
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .todo-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  }
-  /* The row itself drags under a pointer; the handle is for the keyboard, and shows where. */
-  .todo-drag {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: var(--space-2);
-    height: auto;
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
-  }
 }
 .todo-start {
   white-space: nowrap;
@@ -577,11 +568,11 @@
 }
 @media (max-width: 760px) {
   .todo-row-main {
-    grid-column: 2 / 4;
+    grid-column: 3 / -1;
   }
   .todo-row-end {
     grid-row: 2;
-    grid-column: 2 / -1;
+    grid-column: 3 / -1;
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: var(--space-1) var(--space-3);
@@ -596,16 +587,14 @@
     padding: var(--space-4);
   }
   .todo-row {
-    padding-inline: var(--space-1);
-  }
-  .todo-drag {
-    width: 44px;
+    padding-right: var(--space-1);
   }
 }
 /* Touch keeps 44px targets, so a card's first line is as tall. */
 @media (pointer: coarse) {
   .todo-row {
     --row-line: 44px;
+    --drag-size: 44px;
   }
   .todo-row .todo-start {
     min-height: 44px;
@@ -674,8 +663,9 @@
 /* The todo dialog: as wide as the Todos page and as tall as an expanded diff's window, or the
    window less its margin. The notes take what the rest leaves, growing and shrinking with the dialog
    down to about four lines, after which the body scrolls; long notes scroll inside. Focus fills the
-   window, as an expanded diff does, with the header, fields and actions on one centred column of
-   the same width, so lines stay readable. A phone's dialog is the whole screen, as before. */
+   window, as an expanded diff does, its header, fields and actions running edge to edge inside one
+   modest padding. A phone's dialog is the
+   whole screen, as before. */
 .item-modal.todo-modal {
   --todo-column: 960px;
   --form-modal-width: var(--todo-column);
@@ -718,7 +708,7 @@
     padding: 0;
   }
   .item-modal.todo-modal-focus {
-    --todo-gutter: max(var(--space-6), (100% - var(--todo-column)) / 2 + var(--space-6));
+    --todo-gutter: clamp(var(--space-4), 2.5vw, var(--space-10));
     width: 100%;
     height: 100dvh;
     max-height: 100dvh;
@@ -730,7 +720,11 @@
     padding-inline: var(--todo-gutter);
   }
   .item-modal.todo-modal-focus .form-modal-header {
-    padding-inline: var(--todo-gutter) calc(var(--todo-gutter) - var(--space-2));
+    padding: var(--todo-gutter) calc(var(--todo-gutter) - var(--space-2)) var(--space-4)
+      var(--todo-gutter);
+  }
+  .item-modal.todo-modal-focus .form-modal-footer {
+    padding-block: var(--space-5) var(--todo-gutter);
   }
 }
 /* A phone's dialog is already the whole screen. */

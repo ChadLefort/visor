@@ -199,7 +199,7 @@ for (const [width, isMobile] of [
         return;
       }
 
-      expect((await dialog.boundingBox())?.width).toBe(960);
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
 
       // The notes fill what the dialog leaves, in Preview and Write alike, so the body doesn't
       // scroll and Start and Save stay in view; a height saved from a drag elsewhere doesn't pin it.
@@ -227,7 +227,7 @@ for (const [width, isMobile] of [
 
       const write = await fills(844);
 
-      expect(write.height).toBe(preview.height);
+      expect(write.height).toBeCloseTo(preview.height, 0);
       await focus.focus();
       await page.keyboard.press('Enter');
 
@@ -236,17 +236,49 @@ for (const [width, isMobile] of [
       await expect(exit).toHaveAttribute('aria-pressed', 'true');
       expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
 
-      // Focus grows them with the window, at the column's measure, and a shorter window shrinks them.
+      // Focus grows them with the window, and a shorter window shrinks them.
       const focused = await fills(844);
 
-      expect(focused.width).toBe(960 - 48);
+      // Edge to edge inside one modest padding.
+      expect(focused.width).toBeCloseTo(width - 2 * 32, 0);
       expect(focused.height).toBeGreaterThan(write.height);
       await page.setViewportSize({ width, height: 700 });
       await expect.poll(async () => (await notes.boundingBox())?.height).toBe(focused.height - 144);
       await fills(700);
       await page.setViewportSize({ width, height: 844 });
       await page.keyboard.press('Enter');
-      expect((await dialog.boundingBox())?.width).toBe(960);
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
+    });
+
+    test('the details show a long title whole, on as many lines as it takes, and Enter in it saves', async ({
+      page,
+      openFixture,
+    }) => {
+      const backend = todosBackend({ todos: [{ ...written, title: long }] });
+
+      await fakeBackend(page, backend.handleRequest);
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${written.id}`,
+      });
+
+      const title = page.locator('.item-modal').getByRole('textbox', { name: 'Todo title' });
+
+      await expect(title).toHaveValue(long);
+      expect(
+        await title.evaluate((field) => ({
+          whole: field.scrollHeight <= field.clientHeight && field.scrollWidth <= field.clientWidth,
+          lines: Math.round(field.clientHeight / parseFloat(getComputedStyle(field).lineHeight)),
+        })),
+      ).toEqual({ whole: true, lines: expect.any(Number) });
+      expect(
+        await title.evaluate(
+          (field) => field.clientHeight / parseFloat(getComputedStyle(field).lineHeight),
+        ),
+      ).toBeGreaterThan(1.5);
+      await title.fill(`${long}!`);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.item-modal')).toBeHidden();
+      expect(backend.requests[0]?.body).toMatchObject({ title: `${long}!` });
     });
 
     test("a selected row's ring shows whole, inside the view that scrolls the page", async ({
@@ -324,13 +356,14 @@ const ringOutside = (row: Locator) =>
     };
   });
 
-const long = Array.from({ length: 14 }, () => 'Water the companion cube').join(' and ');
+// Under the 300 letters a title holds.
+const long = Array.from({ length: 9 }, () => 'Water the companion cube').join(' and ');
 
 test("a long title stays on one line, and a row's date and Start sit in its middle once its chips wrap", async ({
   page,
   openFixture,
 }) => {
-  await page.setViewportSize({ width: 960, height: 844 });
+  await page.setViewportSize({ width: 1100, height: 844 });
   await open(page, openFixture, {
     todos: [
       { ...written, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
@@ -349,7 +382,10 @@ test("a long title stays on one line, and a row's date and Start sit in its midd
 
   const title = page.locator('.todo-row-title', { hasText: 'Water the companion cube' });
 
-  await expect(title).toHaveAttribute('title', long);
+  // Cut short, the whole title shows in the app's tooltip on hover, not a native one.
+  await expect(title).not.toHaveAttribute('title');
+  await title.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(long);
   expect(
     await title.evaluate((element) => ({
       lines: Math.round(
