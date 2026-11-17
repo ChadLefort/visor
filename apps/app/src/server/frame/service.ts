@@ -550,7 +550,7 @@ const ownerActions = (
     rename: (id: string, name: string) => pairings.rename(id, name),
     revoke: (id: string) => pairings.revoke(id),
     entities: async (signal?: AbortSignal): Promise<FrameEntityCatalog> =>
-      (await home?.catalog(signal)) ?? NO_HOME,
+      (await home?.catalog(signal)) ?? { connected: false, areas: [], entities: [] },
     albums: async (signal?: AbortSignal) => (await dependencies.photos?.albums(signal)) ?? [],
     uploadApp: async (
       body: ReadableStream<Uint8Array> | null,
