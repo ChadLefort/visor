@@ -22,6 +22,7 @@ import { DashboardSearchSchema } from '@/web/router/search';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { priorityItems, sidebarItems } from '@/web/tickets/filters';
+import { todo as todoFixture } from '@/web/todos/todo.fixture';
 
 import { Sidebar } from './Sidebar';
 import { useSidebarLayout } from './useSidebarLayout';
@@ -72,6 +73,40 @@ it('uses the shared sidebar density from the dashboard', async () => {
 
   expect(compact).toContain('data-cards="compact"');
   expect(comfortable).not.toContain('data-cards="compact"');
+});
+
+it("counts the to-dos due today on the rail's To-dos button, and leaves the Board off the rail", async () => {
+  const day = 86_400_000;
+
+  const todo = (id: number, dueAt?: number) => ({
+    ...todoFixture,
+    id: `todo-${id}2345678-1234-4234-8234-123456789abc`,
+    ...(dueAt === undefined ? {} : { dueAt: new Date(dueAt).toISOString() }),
+  });
+
+  const html = await renderSidebar('/', {
+    ...dashboard,
+    todos: [todo(1, Date.now() - day), todo(2, Date.now()), todo(3), todo(4, Date.now() + 3 * day)],
+  });
+
+  expect(html).toContain('aria-label="To-dos, 2 due today"');
+  expect(html).toContain('aria-hidden="true">2</b>');
+  expect(html).toContain('aria-label="Development"');
+  expect(html).not.toContain('aria-label="Board"');
+
+  const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
+
+  expect(none).toContain('aria-label="To-dos"');
+  expect(none).not.toContain('workspace-nav-count');
+
+  const many = await renderSidebar('/', {
+    ...dashboard,
+    todos: Array.from({ length: 120 }, (_, index) => todo(index + 10, Date.now() - day)),
+  });
+
+  // Three digits would cover the icon, so the badge stops at 99; the label keeps the number.
+  expect(many).toContain('aria-label="To-dos, 120 due today"');
+  expect(many).toContain('aria-hidden="true">99+</b>');
 });
 
 it('offers explicit refresh with automatic intake off and makes no network request on render', async () => {

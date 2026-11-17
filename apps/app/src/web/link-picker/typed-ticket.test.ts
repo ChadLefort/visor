@@ -1,0 +1,33 @@
+import { expect, it } from 'bun:test';
+
+import { typedTicketKey } from './typed-ticket';
+
+const PROJECTS = ['AP', 'OPS2'];
+
+it('finds the first key in a known project standing on its own in a title', () => {
+  expect(typedTicketKey('Fix TEST-5394 redirect loop', PROJECTS)).toBe('TEST-5394');
+  expect(typedTicketKey('AP-12: then AP-13', PROJECTS)).toBe('AP-12');
+  expect(typedTicketKey('https://example.atlassian.net/browse/OPS2-7', PROJECTS)).toBe('OPS2-7');
+  expect(typedTicketKey("Review TEST-5394's copy", PROJECTS)).toBe('TEST-5394');
+  expect(typedTicketKey('Encode as UTF-8 for AP-77', PROJECTS)).toBe('AP-77');
+});
+
+it('takes no word that only looks like a key, nor one from a project it doesn’t know', () => {
+  for (const text of ['UTF-8', 'COVID-19', 'ISO-8601', 'NOV-17', 'Buy milk', 'BUG-12'])
+    expect(typedTicketKey(text, PROJECTS)).toBeUndefined();
+});
+
+it('reads the key a branch name starts with', () => {
+  expect(typedTicketKey('Push TEST-1234-fix', PROJECTS)).toBe('TEST-1234');
+});
+
+it('leaves out what is only part of a key or a number', () => {
+  expect(typedTicketKey('Version AP-12-3', PROJECTS)).toBeUndefined();
+  expect(typedTicketKey('lowercase ap-12', PROJECTS)).toBeUndefined();
+  expect(typedTicketKey('XAP-12 and 2AP-4', PROJECTS)).toBeUndefined();
+  expect(typedTicketKey('AP-', PROJECTS)).toBeUndefined();
+});
+
+it('finds nothing without the project keys', () => {
+  expect(typedTicketKey('Fix TEST-5394', [])).toBeUndefined();
+});
