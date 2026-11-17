@@ -12,10 +12,10 @@
 /* The title and how many are open, with the grouping at its end, over quick capture. */
 .todos-heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'title count group'
-    'capture capture capture';
+    'title count filters group'
+    'capture capture capture capture';
   align-items: center;
   gap: var(--space-4) var(--space-4);
 }
@@ -45,75 +45,29 @@
 .todos-empty-bone {
   margin-inline: auto;
 }
-/* A compact search, the states, a divider, then the project picks and General: one line that wraps
-   when narrow. On a phone, search across, then the states scrolling sideways in one row so the
-   list keeps its place as counts arrive, then the project picks. */
+/* The sidebar's search and filter buttons at the right of the title, the field opening leftward
+   from them. */
 .todo-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+  grid-area: filters;
+  justify-self: end;
+  width: 100%;
+  max-width: 320px;
   min-width: 0;
 }
-.todo-filters > .search-field.todo-search {
-  flex: 1 1 160px;
-  width: auto;
-  max-width: 240px;
+.todos-heading > .todo-group-by {
+  grid-area: group;
 }
-.todo-filters-divider {
-  align-self: center;
-  width: 1px;
-  height: 20px;
-  margin-inline: var(--space-1);
-  background: var(--border);
-}
-.todo-where {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.todo-states {
-  min-width: 0;
-}
-/* The projects menu's trigger is a pill like the chips beside it, tinted once projects are
-   picked as a picked chip is. */
-.filter-chip.todo-projects {
-  gap: var(--space-1);
-  max-width: 260px;
-}
-.filter-chip.todo-projects > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.filter-chip.todo-projects[data-active] {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
+/* On a phone the grouping takes a row of its own, so the field has room to open. */
 @media (max-width: 760px) {
-  .todo-filters {
-    flex-direction: column;
-    align-items: stretch;
+  .todos-heading {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'title count filters'
+      'group group group'
+      'capture capture capture';
   }
-  .todo-filters > .search-field.todo-search {
-    flex: none;
-    width: auto;
-    max-width: none;
-  }
-  .todo-filters-divider {
-    display: none;
-  }
-  .todo-states {
-    flex-wrap: nowrap;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .todo-states .filter-chip {
-    flex: none;
-    white-space: nowrap;
+  .todos-heading > .todo-group-by {
+    justify-self: start;
   }
 }
 .todos-filtered-empty {
