@@ -205,9 +205,12 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
     return { ...node, ...touch, position, ...(size ? { measured: size } : {}) };
   });
 
-  const edges = canvasEdges(stages, picked, editable).map((edge) =>
-    edge.id === chosenLine ? { ...edge, selected: true } : edge,
-  );
+  const edges = canvasEdges(
+    stages,
+    picked,
+    editable,
+    new Map(nodes.map((node) => [node.id, node.position])),
+  ).map((edge) => (edge.id === chosenLine ? { ...edge, selected: true } : edge));
 
   // Fitted on load, when the stages or the width change, and after Tidy up; never after a drag.
   useEffect(() => {

@@ -13,7 +13,14 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import { ADD_NODE, canvasHeight, LANE_DROP, LANE_GUTTER, stagePlaces } from './stage-places';
+import {
+  ADD_NODE,
+  canvasHeight,
+  LANE_DROP,
+  LANE_GUTTER,
+  LANE_GUTTER_MIN,
+  stagePlaces,
+} from './stage-places';
 import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
 
 const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
@@ -279,6 +286,59 @@ it('forks the rail after the first stage, the split lane under the stages it sta
   expect(narrow.get('validate')).toEqual({ x: step, y: 320 + LANE_DROP });
 });
 
+it('narrows the gutters to keep the rail on one row, and never leaves Add stage alone on one', () => {
+  // A 1440px window's canvas: the whole gutter would push Add stage onto a row of its own, so both
+  // gutters give way, though no further than the widest tags need.
+  const fitted = stagePlaces(forked(), 1040);
+
+  expect(
+    ['research', 'branch', 'implement', 'validate', 'babysit', ADD_NODE].map((id) =>
+      fitted.get(id),
+    ),
+  ).toEqual([
+    { x: 0, y: 0 },
+    { x: 104 + 32, y: 0 },
+    { x: 104 + 32 + 208, y: 0 },
+    { x: 2 * (104 + 32) + 208, y: 0 },
+    { x: 2 * (104 + 32) + 520, y: 0 },
+    { x: 2 * (104 + 32) + 624, y: 0 },
+  ]);
+  expect(LANE_GUTTER_MIN).toBeLessThan(32);
+
+  // Narrower than that, the rail wraps, and Babysit goes along with Add stage.
+  const wrapped = stagePlaces(forked(), 1031);
+
+  expect([wrapped.get('publish')?.y, wrapped.get('babysit'), wrapped.get(ADD_NODE)]).toEqual([
+    0,
+    { x: 0, y: 320 + LANE_DROP },
+    { x: 104, y: 320 + LANE_DROP },
+  ]);
+});
+
+it('hangs a lane left where Visor puts it under the stages it stands in for, wherever they were put', () => {
+  let column = 0;
+
+  // Placed by hand with Orchestrator off, a step apart, so the lane wasn't there to make room for.
+  const stages = forked().map((stage) =>
+    stage.lane ? stage : { ...stage, position: { x: 104 * column++, y: 0 } },
+  );
+
+  const places = stagePlaces(stages, 1440);
+
+  expect([places.get('split'), places.get('run'), places.get('combine')]).toEqual([
+    { x: 104, y: LANE_DROP },
+    { x: 208, y: LANE_DROP },
+    { x: 312, y: LANE_DROP },
+  ]);
+
+  // The line back rises in what room there is, midway between Implement and Combine and Validate.
+  const rejoin = canvasEdges(stages, undefined, true, places).find(
+    (edge) => edge.id === 'next:combine:validate',
+  );
+
+  expect(rejoin?.data?.rise).toBe((312 + 96 + 416) / 2);
+});
+
 // The fork with only the `here` stages named, so its lane is longer or shorter than they are.
 const forkedWith = (here: readonly string[]) =>
   forked().filter(
@@ -314,12 +374,15 @@ it('hangs a shorter split lane under the first stages it stands in for, and rejo
   expect(places.get('split')).toEqual({ x: 104 + LANE_GUTTER, y: LANE_DROP });
   expect(places.get('validate')).toEqual({ x: 208 + 2 * (104 + LANE_GUTTER), y: 0 });
 
-  // Its line back from the lane is the one that rises in the gutter before Validate.
-  const lines = canvasEdges(stages, undefined, true).filter(
-    (edge) => edge.data?.route === 'rejoin',
+  // The lines down into the lane and back up from it rise midway between the stages either side.
+  const rising = canvasEdges(stages, undefined, true, places).filter(
+    (edge) => edge.data?.rise !== undefined,
   );
 
-  expect(lines.map((edge) => edge.id)).toEqual(['next:run:validate']);
+  expect(rising.map((edge) => [edge.id, edge.data?.rise])).toEqual([
+    ['next:research:split', (96 + 104 + LANE_GUTTER) / 2],
+    ['next:run:validate', (208 + 104 + LANE_GUTTER + 96 + 208 + 2 * (104 + LANE_GUTTER)) / 2],
+  ]);
 });
 
 it('draws the fork: the first stage into both lanes, each in order, both into Validate', () => {

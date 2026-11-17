@@ -11,7 +11,7 @@ import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings, settingsScreenshot } from './settings-layout.fixture';
-import { LANE_GUTTER } from './stage-places';
+import { LANE_GUTTER, LANE_GUTTER_MIN } from './stage-places';
 
 // The canvas needs a real page: layout, pointer drags, focus and wheel scrolling.
 
@@ -825,8 +825,7 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   page,
   openFixture,
 }) => {
-  // Wide enough for the whole rail on one row, gutters and all, as on the owner's window.
-  const backend = await openStages(page, openFixture, { width: 1600, orchestrator: true });
+  const backend = await openStages(page, openFixture, { orchestrator: true });
 
   await expect(canvas(page).locator('.stage-line-next')).toHaveCount(11);
 
@@ -866,10 +865,12 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   );
 
   const steps = top.slice(1).map((each, at) => Math.round(each.x - (top[at]?.x ?? 0)));
-  const gutter = 104 + LANE_GUTTER;
+  const [gutter = 0] = steps;
 
-  // One step between stages, with a gutter before the lanes and again before Validate.
+  // One row at a 1440px window, with one step between stages and a gutter, the same both times,
+  // before the lanes and again before Validate, wide enough for the widest tags either side.
   expect(steps).toEqual([gutter, 104, 104, gutter, 104, 104, 104, 104]);
+  expect(gutter).toBeGreaterThanOrEqual(104 + LANE_GUTTER_MIN);
   expect(new Set(top.map((each) => Math.round(each.y)))).toEqual(new Set([Math.round(research.y)]));
   // The lane's line rises into Validate clear of every name, as does the line down into it.
   expect(await crossings(page, 'next:combine:validate')).toBe(0);
@@ -1008,3 +1009,30 @@ for (const [lane, here, dropped] of [
 
     for (const id of [...ids, ':add']) expect(await insideCanvas(page, id)).toBe(true);
   });
+
+test('with Orchestrator on, a lane under stages placed by hand lines up under them and rejoins straight', async ({
+  page,
+  openFixture,
+}) => {
+  let column = 0;
+
+  // Placed with Orchestrator off, a step apart: the lane wasn't there to make room for.
+  const workflow: WorkflowConfig = {
+    ...DEFAULT_WORKFLOW,
+    stages: withSplitLane(DEFAULT_WORKFLOW.stages).map((stage) =>
+      stage.lane ? stage : { ...stage, position: { x: 104 * column++, y: 0 } },
+    ),
+  };
+
+  await openStages(page, openFixture, { workflow, orchestrator: true });
+
+  const [branch, split, implement, combine] = await Promise.all(
+    ['branch', 'split', 'implement', 'combine'].map((id) => center(circle(page, id))),
+  );
+
+  expect(Math.round(split.x)).toBe(Math.round(branch.x));
+  expect(Math.round(combine.x)).toBe(Math.round(implement.x));
+
+  for (const id of ['next:research:split', 'next:combine:validate'])
+    expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
+});

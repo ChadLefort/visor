@@ -155,12 +155,10 @@ export const StageLine: FC<EdgeProps<CanvasEdge>> = ({
 }) => {
   const kind = data?.kind ?? 'next';
 
-  const { path, head } = linePath(
-    kind,
-    { sourceX, sourceY, targetX, targetY },
-    data?.lift ?? 0,
-    data?.route,
-  );
+  const { path, head } = linePath(kind, { sourceX, sourceY, targetX, targetY }, data?.lift ?? 0, {
+    forked: data?.forked,
+    rise: data?.rise,
+  });
 
   return (
     <>
