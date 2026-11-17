@@ -20,13 +20,16 @@ const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed
   <div className="markdown-editor" inert>
     <div className="markdown-editor-bar">
       <span className="markdown-editor-label">{name}</span>
-      <div className="markdown-editor-tabs">
-        <span className="markdown-editor-tab" data-selected={!previewed || undefined}>
-          Write
-        </span>
-        <span className="markdown-editor-tab" data-selected={previewed || undefined}>
-          Preview
-        </span>
+      <div className="markdown-editor-controls">
+        <div className="markdown-editor-tabs">
+          <span className="markdown-editor-tab" data-selected={!previewed || undefined}>
+            Write
+          </span>
+          <span className="markdown-editor-tab" data-selected={previewed || undefined}>
+            Preview
+          </span>
+        </div>
+        <span className="icon-button markdown-editor-focus" />
       </div>
     </div>
     {previewed ? (

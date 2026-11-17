@@ -15,11 +15,25 @@ type PersonaEditorProps = {
   saved: MemorySettings;
   save: ReturnType<typeof useSaveMemory>;
   defaultPreview: boolean;
+  /** After its own save, with the text saved. */
+  onSaved: (soul: string) => void;
 };
 
-const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) => {
+const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, onSaved }) => {
   const [soul, setSoul] = useState(saved.soul);
   const dirty = soul !== saved.soul;
+  const canSave = dirty && !save.isPending;
+  const status = save.isSuccess && !dirty ? 'Saved' : undefined;
+  const saveLabel = save.isPending ? 'Saving...' : 'Save persona';
+
+  const run = () =>
+    save.mutate(
+      { soul },
+      {
+        onSuccess: () => onSaved(soul),
+        onError: (error) => toast.error("Couldn't save the persona", { error }),
+      },
+    );
 
   return (
     <div className="bot-card">
@@ -31,13 +45,14 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
         maxLength={saved.limits.soul}
         placeholder="How Visor talks, what it cares about, and how it treats you."
         defaultPreview={defaultPreview}
+        save={{ run, label: saveLabel, canSave, status }}
       />
       <footer className="bot-card-footer">
         <span className="bot-count">
           {soul.length.toLocaleString()} of {saved.limits.soul.toLocaleString()} characters
         </span>
         <span className="bot-saved" role="status">
-          {save.isSuccess && !dirty && 'Saved'}
+          {status}
         </span>
         <Button
           className="button button-quiet"
@@ -46,17 +61,8 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
         >
           Discard
         </Button>
-        <Button
-          className="button button-primary"
-          isDisabled={!dirty || save.isPending}
-          onPress={() =>
-            save.mutate(
-              { soul },
-              { onError: (error) => toast.error("Couldn't save the persona", { error }) },
-            )
-          }
-        >
-          {save.isPending ? 'Saving...' : 'Save persona'}
+        <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
+          {saveLabel}
         </Button>
       </footer>
     </div>
@@ -69,8 +75,14 @@ export const PersonaPanel: FC = () => {
   // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
   // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<string>();
+  // The editor's own save keeps it as it is, focus mode included; a change from anywhere else
+  // starts it over.
+  const [kept, setKept] = useState<{ from: string; to: string }>();
 
   if (memory.data && opened === undefined) setOpened(memory.data.soul);
+
+  const soul = memory.data?.soul;
+  const key = kept && soul === kept.to ? kept.from : soul;
 
   return (
     <section className="bot-panel" aria-labelledby="persona-title">
@@ -105,9 +117,10 @@ export const PersonaPanel: FC = () => {
       {memory.data && (
         // Visor can rewrite the files, so a change on disk starts the editor over.
         <PersonaEditor
-          key={memory.data.soul}
+          key={key}
           saved={memory.data}
           save={save}
+          onSaved={(to) => setKept({ from: key ?? to, to })}
           defaultPreview={save.isIdle && memory.data.soul === opened && Boolean(opened.trim())}
         />
       )}

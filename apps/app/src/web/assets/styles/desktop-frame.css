@@ -33,7 +33,8 @@
     .diff-overlay-expanded .diff-heading,
     .todo-modal-focus .form-modal-header,
     .artifact-toolbar,
-    .se-bar
+    .se-bar,
+    .markdown-focus .markdown-editor-bar
   ) {
   --electrobun-app-region: drag;
 }
@@ -51,7 +52,8 @@
     .diff-overlay-expanded .diff-heading,
     .todo-modal-focus .form-modal-header,
     .artifact-toolbar,
-    .se-bar
+    .se-bar,
+    .markdown-focus .markdown-editor-bar
   )
   :is(a, button, input, select, textarea, label, [role='button'], [role='combobox'], [tabindex]) {
   --electrobun-app-region: no-drag;
@@ -107,6 +109,12 @@
 /* The frame's screen editor covers the window: its bar starts after the buttons. */
 :root[data-desktop-frame] .se-bar {
   padding-left: var(--frame-buttons);
+}
+
+/* A Markdown editor in focus mode covers the window: its label starts after the buttons, and the
+   controls, on a row of their own in a narrow window, start under them. */
+:root[data-desktop-frame] .markdown-focus .markdown-editor-label {
+  margin-left: calc(var(--frame-buttons) - var(--space-4));
 }
 
 /* The artifact viewer covers the window: its list starts below the buttons, and without the list,

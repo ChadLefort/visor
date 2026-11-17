@@ -9,7 +9,16 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
 import { ImagePlus } from 'lucide-react';
-import { type FC, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react';
+import {
+  type FC,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { FileTrigger, Label, Tab, TabList, TabPanel, Tabs, Toolbar } from 'react-aria-components';
 
 import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
@@ -17,7 +26,10 @@ import { imageFiles, readImage } from '@/web/shared/attachments/images';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
 import { editorHeightProps, useEditorHeight } from './editor-height';
+import type { EditorSave } from './editor-save';
+import { type EditorFocus, EditorShell, FocusToggle } from './EditorFocus';
 import { EditorResize } from './EditorResize';
+import { FocusSave, FocusSaveError } from './EditorSave';
 import { focusWhenMounted } from './focus-markdown-editor';
 import { type Format, FORMATS } from './formats';
 import { applyEdit, type Edit, editOf, insertText } from './markdown-editing';
@@ -57,6 +69,10 @@ type MarkdownEditorProps = {
    * the height, like each file opened in one page. Its label by default.
    */
   resizeKey?: string;
+  /** The host's save, which the save key runs and focus mode shows; without it the key does nothing. */
+  save?: EditorSave;
+  /** False leaves out Focus, which fills the window with the editor, where that makes no sense. */
+  focusMode?: boolean;
 };
 
 const MENTION_QUERY = /(^|\s)@([\p{L}\p{N}._-]{0,30})$/u;
@@ -269,6 +285,8 @@ const mentionKeyDown = (event: KeyboardEvent, list: Mentions) => {
   }
 
   if (event.key === 'Escape') {
+    // Used, so it closes just the list and not focus mode around it.
+    event.preventDefault();
     list.close();
 
     return true;
@@ -369,17 +387,28 @@ type EditorBarProps = {
   label: string;
   labelId: string;
   mode: VimModeName | undefined;
+  /** Focus mode, unless the host left it out. */
+  focus: EditorFocus | undefined;
+  save: EditorSave | undefined;
   children?: ReactNode;
 };
 
-const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, children }) => (
-  <div className="markdown-editor-bar">
-    <Label className="markdown-editor-label" id={labelId}>
-      {label}
-    </Label>
-    <VimMode mode={mode} />
-    {children}
-  </div>
+// The label, then Write and Preview with Focus beside them; in focus mode the host's Save too.
+const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, focus, save, children }) => (
+  <>
+    <div className="markdown-editor-bar">
+      <Label className="markdown-editor-label" id={labelId}>
+        {label}
+      </Label>
+      <VimMode mode={mode} />
+      <div className="markdown-editor-controls">
+        {focus?.open && save && <FocusSave save={save} />}
+        {children}
+        {focus && <FocusToggle focus={focus} />}
+      </div>
+    </div>
+    {focus?.open && <FocusSaveError save={save} />}
+  </>
 );
 
 // While the text is hidden, a pane key lands on Preview rather than the text, where `i` writes.
@@ -444,6 +473,15 @@ const PlainPreview: FC<MarkdownPreviewProps> = ({ value }) => (
     )}
   </div>
 );
+
+// Esc that Vim or the people list uses: out of insert or visual mode, dropping a half-typed command
+// or closing the list or Vim's prompt. Only Esc with none of those leaves focus mode.
+const editorKeepsEscape = (event: ReactKeyboardEvent, vim: MarkdownVim, list: Mentions) =>
+  event.key === 'Escape' &&
+  (Boolean(vim.pending) ||
+    (vim.mode !== undefined && vim.mode !== 'normal') ||
+    list.choices.length > 0 ||
+    (event.target instanceof Element && Boolean(event.target.closest('.cm-panels'))));
 
 type MentionListProps = {
   list: Mentions;
@@ -599,7 +637,8 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     [VIM.pane]: 'off',
   };
 
-  const sized = editorHeightProps(height);
+  // Focus mode fills the window, whatever height the editor was dragged to in its place.
+  const sized = editorHeightProps(bar.focus?.open ? undefined : height);
 
   const { previewing, preview, keys } = usePreviewing({
     defaultPreview,
@@ -693,6 +732,19 @@ const EditorAttachments: FC<EditorAttachmentsProps> = ({
   </>
 );
 
+// Where the text takes focus on leaving Preview: a box that takes focus when it appears takes it back
+// once the text shows again, and Enter or Vim's i types there.
+const writing = (editor: EditorText, vim: MarkdownVim, autoFocus: boolean) => ({
+  onWrite: () => {
+    if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
+  },
+  onStartWriting: () => {
+    vim.insert();
+
+    if (editor.view.current) focusWhenMounted(editor.view.current);
+  },
+});
+
 // A Markdown box with a formatting toolbar, list continuation, pasted images and a preview.
 export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   label,
@@ -708,6 +760,8 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   defaultPreview = false,
   compact = false,
   resizeKey,
+  save,
+  focusMode = true,
 }) => {
   const place = resizeKey ?? label;
   const [height] = useEditorHeight(place);
@@ -745,26 +799,29 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   );
 
   return (
-    <EditorLayout
-      compact={compact}
+    <EditorShell
       label={label}
-      labelId={labelId}
-      mode={vim.mode}
-      pending={Boolean(vim.pending)}
-      value={value}
-      write={write}
-      attachments={attachments}
-      height={height}
-      defaultPreview={defaultPreview}
-      // A box that takes focus when it appears takes it back from Preview once the text shows again.
-      onWrite={() => {
-        if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
-      }}
-      onStartWriting={() => {
-        vim.insert();
-
-        if (editor.view.current) focusWhenMounted(editor.view.current);
-      }}
-    />
+      save={save}
+      focusMode={focusMode}
+      keepsEscape={(event) => editorKeepsEscape(event, vim, list)}
+    >
+      {(focus) => (
+        <EditorLayout
+          compact={compact}
+          label={label}
+          labelId={labelId}
+          focus={focus}
+          save={save}
+          mode={vim.mode}
+          pending={Boolean(vim.pending)}
+          value={value}
+          write={write}
+          attachments={attachments}
+          height={height}
+          defaultPreview={defaultPreview}
+          {...writing(editor, vim, autoFocus)}
+        />
+      )}
+    </EditorShell>
   );
 };

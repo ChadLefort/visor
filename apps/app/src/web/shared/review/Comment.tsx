@@ -66,6 +66,9 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         maxLength={4000}
         placeholder="What should change here?"
         autoFocus
+        // Among a file's lines the box lives inside CodeMirror, which owns that part of the page, so it
+        // stays put there rather than move out to fill the window.
+        focusMode={!compact}
       />
       <div className="review-comment-actions">
         {send?.target && <div className="review-comment-target">{send.target}</div>}

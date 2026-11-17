@@ -59,6 +59,7 @@ const EditorStandIn = ({
   isDisabled,
   resizeKey,
   defaultPreview,
+  focusMode = true,
 }: MarkdownEditorProps) => {
   // As tall as the owner dragged the editor here, so it doesn't jump when the editor loads.
   const [height] = useEditorHeight(resizeKey ?? label);
@@ -69,13 +70,16 @@ const EditorStandIn = ({
         <span className="markdown-editor-label" data-setting-label>
           {label}
         </span>
-        <div className="markdown-editor-tabs">
-          <span className="markdown-editor-tab" data-selected={!defaultPreview || undefined}>
-            Write
-          </span>
-          <span className="markdown-editor-tab" data-selected={defaultPreview || undefined}>
-            Preview
-          </span>
+        <div className="markdown-editor-controls">
+          <div className="markdown-editor-tabs">
+            <span className="markdown-editor-tab" data-selected={!defaultPreview || undefined}>
+              Write
+            </span>
+            <span className="markdown-editor-tab" data-selected={defaultPreview || undefined}>
+              Preview
+            </span>
+          </div>
+          {focusMode && <span className="icon-button markdown-editor-focus" />}
         </div>
       </div>
       <StandInPanel

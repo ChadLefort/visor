@@ -611,8 +611,9 @@ const fill = (page: Page) =>
     const main = document.querySelector('.settings-main');
     const card = document.querySelector('.instructions-panes');
 
+    // The editor sits in its place, a wrapper with no box, so focus mode can take it.
     const next = document.querySelector(
-      '.instructions-editor > .markdown-editor',
+      '.instructions-editor > .markdown-editor-place',
     )?.nextElementSibling;
 
     const panel = [

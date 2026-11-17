@@ -49,6 +49,10 @@ Beside the list, the editor fills the card down to Discard and Save, so it has n
 
 A file with saved text opens on Preview, and a new or empty one, or one with unsaved text, on Write. Press Enter on its tabs, or `i` with Vim on, to start writing.
 
+Markdown editors have a **Focus** button beside Write and Preview. It fills the window with the same editor, so the text, the cursor and undo come along, and the page's Save sits at the top. Press it again, or Esc, to go back. With Vim on, the first Esc leaves insert mode and the second leaves focus mode. Going in or out never saves or discards anything. A comment box among a file's lines in Code has no Focus button.
+
+Ctrl+S, or ⌘S on a Mac, saves from any Markdown editor whose page has a Save, in focus mode or not. That covers instructions files and definitions, the persona, the heartbeat, a cron's prompt, a description and the workflow. Code saves a file with the same key, so changing **Save the file or form you're editing** in Settings, Keyboard changes both. In a comment box, which sends with its own button, and in a todo's notes, which save with the dialog's Save, the key does nothing.
+
 ### Global instructions
 
 **All projects** has your own `AGENTS.md`. It lives in the profile folder, `~/.config/visor` by default. Visor reads it each turn into every conversation on the instance: chats with and without a project, tasks, crons and subagents. A missing or empty file adds nothing.

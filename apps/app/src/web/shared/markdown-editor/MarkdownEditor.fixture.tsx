@@ -5,7 +5,8 @@ import '@visor/ui/assets/form-modal.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '@/web/keys/vim-preference';
@@ -34,10 +35,60 @@ const heard = (event: KeyboardEvent) => {
   document.body.dataset.heard = JSON.stringify([...list, key]);
 };
 
+// A host's save: each saved text is kept in the page, and it can be told to fail.
+const useHostSave = (value: string) => {
+  const [saved, setSaved] = useState('Some notes');
+  const [fails, setFails] = useState(false);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    Object.assign(window, { setMarkdownSaveFails: setFails });
+  }, []);
+
+  const run = () => {
+    const list = JSON.parse(document.body.dataset.saved ?? '[]') as string[];
+
+    document.body.dataset.saved = JSON.stringify([...list, value]);
+
+    if (fails) {
+      setError('The notes could not be saved.');
+
+      return;
+    }
+
+    setError(undefined);
+    setSaved(value);
+  };
+
+  const dirty = value !== saved;
+
+  return {
+    run,
+    label: 'Save notes',
+    canSave: dirty,
+    status: !dirty && !error ? 'Saved' : undefined,
+    error,
+  };
+};
+
+// In a dialog of the app's own, like the todo dialog, which focus mode must cover and come back to.
+const HostDialog = ({ children }: { children: ReactNode }) => (
+  <ModalOverlay className="form-modal-overlay" isOpen>
+    <Modal className="form-modal">
+      <Dialog className="form-modal-dialog" aria-label="Host">
+        {children}
+      </Dialog>
+    </Modal>
+  </ModalOverlay>
+);
+
 const Fixture = () => {
   const [value, setValue] = useState('Some notes');
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [compact, setCompact] = useState(false);
+  const [inDialog, setInDialog] = useState(false);
+  const [focusMode, setFocusMode] = useState(true);
+  const save = useHostSave(value);
   // Opens the editor again on Preview, as a page does for text that's already saved.
   const [opened, setOpened] = useState({ times: 0, preview: false });
 
@@ -49,6 +100,8 @@ const Fixture = () => {
     Object.assign(window, {
       setMarkdownValue: setValue,
       setMarkdownCompact: setCompact,
+      setMarkdownInDialog: setInDialog,
+      setMarkdownFocusMode: setFocusMode,
       openMarkdownPreviewed: () => setOpened((last) => ({ times: last.times + 1, preview: true })),
       // The same editor told to preview, as a page's choice changing under it would.
       setMarkdownDefaultPreview: (preview: boolean) =>
@@ -59,23 +112,31 @@ const Fixture = () => {
     return () => window.removeEventListener('keydown', heard);
   }, []);
 
+  const editor = (
+    <MarkdownEditor
+      key={opened.times}
+      label="Notes"
+      value={value}
+      onChange={setValue}
+      images={images}
+      onImagesChange={setImages}
+      mentions={mentions}
+      maxLength={1000}
+      compact={compact}
+      defaultPreview={opened.preview}
+      save={save}
+      focusMode={focusMode}
+    />
+  );
+
   return (
     <QueryClientProvider client={client}>
-      {/* In a form dialog, like the cron and task editors, whose focus rings it mustn't take. */}
-      <div className="form-modal-dialog">
-        <MarkdownEditor
-          key={opened.times}
-          label="Notes"
-          value={value}
-          onChange={setValue}
-          images={images}
-          onImagesChange={setImages}
-          mentions={mentions}
-          maxLength={1000}
-          compact={compact}
-          defaultPreview={opened.preview}
-        />
-      </div>
+      {inDialog ? (
+        <HostDialog>{editor}</HostDialog>
+      ) : (
+        // In a form dialog, like the cron and task editors, whose focus rings it mustn't take.
+        <div className="form-modal-dialog">{editor}</div>
+      )}
     </QueryClientProvider>
   );
 };

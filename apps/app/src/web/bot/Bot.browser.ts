@@ -359,3 +359,36 @@ for (const width of [1280, 390])
       release();
     }
   });
+
+for (const [tab, route] of [
+  ['Persona', '/bot/persona'],
+  ['Heartbeat', '/bot/heartbeat'],
+] as const)
+  test(`${tab} saves from focus mode with the save key, and stays there to keep writing`, async ({
+    page,
+    openFixture,
+  }) => {
+    const release = await open(page, openFixture, { route, width: 1280 });
+
+    release();
+    await settled(page);
+    await page.getByRole('button', { name: 'Focus', exact: true }).click();
+
+    const layer = page.locator('.markdown-focus');
+    const text = layer.locator('.cm-content');
+
+    await layer.getByRole('tab', { name: 'Write' }).click();
+    await text.click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type(' More.');
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(layer.getByRole('status')).toHaveText('Saved');
+
+    // Still the same box, still focused: typing goes on, and Esc goes back to the page.
+    await expect(text).toBeFocused();
+    await page.keyboard.type(' Again.');
+    await expect(text).toContainText('More. Again.');
+    await page.keyboard.press('Escape');
+    await expect(layer).toHaveCount(0);
+    await expect(page.locator('.markdown-editor .cm-content')).toContainText('More. Again.');
+  });

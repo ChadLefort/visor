@@ -119,6 +119,9 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
   });
 
+  const canSave = draft !== undefined && !save.isPending && !problem;
+  const saveLabel = save.isPending ? 'Saving...' : `Save ${file.name}`;
+
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
       <h2 id={title}>{file.name}</h2>
@@ -147,6 +150,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         placeholder={about.placeholder}
         resizeKey={EDITOR_PLACE}
         defaultPreview={preview}
+        save={{ run: () => save.mutate(), label: saveLabel, canSave }}
       />
       <div
         className="settings-actions instructions-actions"
@@ -161,10 +165,10 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         </Button>
         <Button
           className="button button-primary"
-          isDisabled={draft === undefined || save.isPending || Boolean(problem)}
+          isDisabled={!canSave}
           onPress={() => save.mutate()}
         >
-          {save.isPending ? 'Saving...' : `Save ${file.name}`}
+          {saveLabel}
         </Button>
       </div>
     </section>

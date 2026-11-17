@@ -2,7 +2,7 @@ import { insertNewline } from '@codemirror/commands';
 import { insertNewlineContinueMarkup, markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import type { Extension } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
-import { type FC, type RefObject, useLayoutEffect } from 'react';
+import { type FC, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useTextEditor } from '@/web/shared/useTextEditor';
 
@@ -56,6 +56,8 @@ const attributesFor = (labelId: string, menu: MarkdownFieldProps['menu']) => ({
 /** The Markdown box's text: plain Markdown in CodeMirror, so it has the composer's Vim. */
 export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
   const { value, labelId, placeholder, isDisabled, menu, vim, focusOnMount, viewRef } = props;
+  // Turned off while its host saves, the text loses focus, and takes it back once it's on again.
+  const blurredOff = useRef(false);
 
   const host = useTextEditor({
     value,
@@ -71,7 +73,10 @@ export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
     onKeyDown: props.onKeyDown,
     onPaste: (event) => props.onFiles(event.clipboardData, event),
     onDrop: (event) => props.onFiles(event.dataTransfer, event),
-    onBlur: props.onUpdate,
+    onBlur: (view) => {
+      blurredOff.current = view.contentDOM.contentEditable === 'false';
+      props.onUpdate(view);
+    },
     onUpdate: props.onUpdate,
   });
 
@@ -79,6 +84,19 @@ export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
   useLayoutEffect(() => {
     if (focusOnMount && viewRef.current) return focusWhenMounted(viewRef.current);
   }, [focusOnMount, viewRef]);
+
+  // Unless focus has gone somewhere else meanwhile.
+  useEffect(() => {
+    const view = viewRef.current;
+
+    if (isDisabled || !blurredOff.current || !view) return;
+
+    blurredOff.current = false;
+
+    const active = view.dom.ownerDocument.activeElement;
+
+    if (!active || active === view.dom.ownerDocument.body) view.focus();
+  }, [isDisabled, viewRef]);
 
   return <div ref={host} className="markdown-editor-field" />;
 };
