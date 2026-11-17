@@ -4,6 +4,8 @@ import type { SettingsValues } from '@visor/shared/settings';
 import type { ModelChoice } from '@visor/shared/types';
 import { enabledStages, workflowChoices, workflowLookup } from '@visor/shared/workflow-config';
 
+import { repositoryIdentity } from '@/server/chats/repository-identity';
+
 import type { Peers } from './remote-runs';
 
 /** What checking a split's lines needs: the workflows, the owner's projects and the models here. */
@@ -12,7 +14,7 @@ export type LineChecks = {
   projects: readonly string[];
   /** Refuses, in plain words, a model this instance can't run. */
   checkModel: (model: ModelChoice) => Promise<unknown>;
-  peers: Pick<Peers, 'other' | 'identity'>;
+  peers: Pick<Peers, 'other'>;
   /** The repository of the conversation that splits, which a line without a project works in. */
   repository?: string;
 };
@@ -29,7 +31,7 @@ const remoteProblem = async (line: SplitLine, { peers, repository }: LineChecks)
 
   const project = line.project ?? repository;
 
-  return project && !(await peers.identity(project))
+  return project && !(await repositoryIdentity(project))
     ? `${project} has no origin remote, so another instance can't find its own checkout of it.`
     : undefined;
 };

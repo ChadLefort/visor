@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-runs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { captureGit } from '@/server/processes/git';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
 
@@ -17,7 +18,7 @@ import {
 } from './documents';
 import { lineIds } from './lines';
 import { fetchAndLand, type LandingDependencies } from './remote-landing';
-import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
+import { askRemote, isRemote, type Peer, placedOn, startRemote } from './remote-runs';
 import { moveLine, type MoveOutcome, type RunLook } from './run-report';
 import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
 import {
@@ -33,7 +34,7 @@ export type MoveDependencies = SplitDependencies & {
   /** How long a move waits on an instance that doesn't answer at all; tests shorten it. */
   moveWaitMs?: number;
   /** This instance, as the linked group names it, when it is linked. */
-  self: () => { url: string; name: string } | undefined;
+  self: () => Peer | undefined;
   landing: LandingDependencies;
 };
 
@@ -127,7 +128,7 @@ export const moveRun = async (
   if (target.url === current) throw refuse(`"${run.title}" already runs on ${target.name}.`);
 
   const project = run.project ?? item.sourceRepo;
-  const repository = project && (await dependencies.peers.identity(project));
+  const repository = project && (await repositoryIdentity(project));
 
   if (!target.here) await checkTarget(dependencies, target.url, target.name, repository ?? '');
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import { RequestError } from '@visor/shared/responses';
 
-import type { Peer } from './peer-starts';
+import type { Peer } from './remote-runs';
 import { landBundle } from './run-bundle';
 
 const FALLBACK = 'something went wrong on this instance.';

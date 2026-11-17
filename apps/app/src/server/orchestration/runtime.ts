@@ -215,7 +215,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
         return readSplit(dependencies, key);
       },
-      runInstances: createRunInstances(late.link, dependencies.projectFolders),
+      runInstances: createRunInstances(late.link, dependencies.peers, dependencies.projectFolders),
     },
   };
 };
