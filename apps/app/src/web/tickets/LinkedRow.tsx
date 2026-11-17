@@ -10,6 +10,7 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
 import { useLinkedRunFold } from '@/web/orchestration/useRunFold';
+import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
 import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';
@@ -24,6 +25,7 @@ type LinkedRowProps = {
 export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
   const { opening, unanswered, open } = useOpenOnInstance();
   const fold = useLinkedRunFold(linkedRowKey(item), item);
+  const linked = useIsLinked();
 
   // A working pet already says whose model it is, so the provider's mark steps aside for it.
   const pet = useWorkingPet(
@@ -43,7 +45,7 @@ export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
         {...{ [VIM.item]: true }}
         data-trailing={fold.count ? true : undefined}
         isDisabled={opening}
-        onAction={() => void open(remoteInstanceName(item), () => openRemote(item))}
+        onAction={() => void open(remoteInstanceName(item, linked), () => openRemote(item, linked))}
       >
         <ConversationRowContent
           header={

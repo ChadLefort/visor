@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { remoteInstanceName } from './attention';
 import { remoteItems } from './linked-items';
 
 const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
@@ -17,20 +18,22 @@ const waitingOn = (url: string) => ({
   },
 });
 
-test('a chat waiting on an instance that is not linked here opens on its own instance', () => {
+test('a linked chat waiting elsewhere stays waiting, but opens only on an instance linked here', () => {
   const linked = (url: string) => url === CAKE.url || url === 'https://studio.example.test';
 
-  const [kept, dropped] = remoteItems(
-    [
-      {
-        instance: CAKE,
-        items: [waitingOn('https://studio.example.test'), waitingOn('https://elsewhere.test')],
-      },
-    ],
-    linked,
-  );
+  const [studio, elsewhere] = remoteItems([
+    {
+      instance: CAKE,
+      items: [waitingOn('https://studio.example.test'), waitingOn('https://elsewhere.test')],
+    },
+  ]);
 
-  expect(kept?.remoteWaiting?.instance.url).toBe('https://studio.example.test');
-  expect(dropped?.remoteWaiting).toBeUndefined();
-  expect(dropped?.instance).toEqual(CAKE);
+  if (!studio || !elsewhere) throw new Error('Both items should be listed.');
+
+  // Both still wait on the owner and say where; only where opening goes differs.
+  expect(elsewhere.remoteWaiting?.instance.url).toBe('https://elsewhere.test');
+  expect(remoteInstanceName(studio, linked)).toBe('Somewhere');
+  expect(remoteInstanceName(elsewhere, linked)).toBe('Cake');
+  // Not knowing the link yet is the same as not linked.
+  expect(remoteInstanceName(studio, () => false)).toBe('Cake');
 });

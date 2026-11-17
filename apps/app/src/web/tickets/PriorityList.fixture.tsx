@@ -130,12 +130,11 @@ const runHere: Ticket = {
 };
 
 const MEMBERS = [HERE, CAKE, GLADOS];
-const isLinked = (url: string) => MEMBERS.some((member) => member.url === url);
 const withRuns = search.has('runs');
 
 const remote = priorityItems({
   tickets: withRuns
-    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }], isLinked)]
+    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }])]
     : linked,
 });
 
