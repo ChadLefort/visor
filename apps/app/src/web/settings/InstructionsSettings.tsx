@@ -5,11 +5,12 @@ import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useEffect, useEffectEvent, useState } from 'react';
+import { type FC, useState } from 'react';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { PageTabs } from '@/web/panels/PageTabs';
 
+import { usePageHold } from './draft-context';
 import {
   draftKey,
   draftProject,
@@ -23,23 +24,20 @@ import { NewSubagent } from './instructions/SubagentDialogs';
 import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
-import type { SectionProps } from './sections';
 import './assets/instructions.css';
 
 // Unsaved text by file, kept while the page is open, so a look at another file or project loses
 // nothing and any of them holds the page.
-const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
+const useDrafts = () => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
-  const pageGone = useEffectEvent(() => onEditingChange(false));
-
-  useEffect(() => () => pageGone(), []);
+  const hold = usePageHold(true);
 
   const set = (key: string, text: string | undefined) => {
     const rest = Object.entries(drafts).filter(([kept]) => kept !== key);
     const next = Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
 
     setDrafts(next);
-    onEditingChange(Object.keys(next).length > 0, true);
+    hold(Object.keys(next).length > 0);
   };
 
   return { drafts, set };
@@ -183,9 +181,9 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
  * The owner's instructions files and subagent definitions, for every project or for one: what's
  * there on the left, and the open file in the Markdown editor on the right.
  */
-export const InstructionsSettings: FC<SectionProps> = ({ onEditingChange }) => {
+export const InstructionsSettings: FC = () => {
   const { projects, project, instructions, subagents } = useScope();
-  const { drafts, set } = useDrafts(onEditingChange);
+  const { drafts, set } = useDrafts();
   const error = instructions.error ?? subagents.error;
 
   useRememberCounts(

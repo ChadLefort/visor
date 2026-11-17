@@ -3,14 +3,14 @@ import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot } from '@visor/shared/settings';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, type ReactNode, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 
 import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
 
 import { draftOver, editedSettings } from './draft';
-import { SettingsDraftContext } from './draft-context';
+import { PageHoldContext, SettingsDraftContext, usePageHolds } from './draft-context';
 import { type SectionProps, SECTIONS } from './sections';
 import { applySettingChange, usePendingSettings } from './setting-changes';
 import { useSettingsEditor } from './useSettingsEditor';
@@ -23,8 +23,8 @@ type SettingsDraftProps = {
   children: ReactNode;
 };
 
-// Moving between sections keeps the draft, so only leaving Settings asks first. A theme being edited
-// lives on its own page, so leaving that page asks too.
+// Moving between sections keeps the draft, so only leaving Settings asks first. An edit outside the
+// draft, like a theme being edited, lives on its own page, so leaving that page asks too.
 export const SettingsDraft: FC<SettingsDraftProps> = ({
   snapshot,
   session,
@@ -35,17 +35,13 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const editor = useSettingsEditor(snapshot);
   const { value, dirty, changedElsewhere, saving, saved, error, change, cancel, submit } = editor;
   const pending = usePendingSettings();
-  const [editingTheme, setEditingTheme] = useState(false);
-  // A page that keeps its edit through moves within it, like opening another of its files.
-  const [keptInPage, setKeptInPage] = useState(false);
-  // Leaving drops a theme being edited along with its page.
-  const stopTheme = () => setEditingTheme(false);
-  const unsaved = dirty || editingTheme;
+  const holds = usePageHolds();
+  const unsaved = dirty || holds.held;
 
   const navigation = useBlocker({
     shouldBlockFn: ({ current, next }) =>
       saving ||
-      (editingTheme && !(keptInPage && next.pathname === current.pathname)) ||
+      (holds.held && !(holds.keptInPage && next.pathname === current.pathname)) ||
       (dirty && !next.pathname.startsWith('/settings')),
     enableBeforeUnload: unsaved || saving,
     withResolver: true,
@@ -58,40 +54,43 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
     onChange: change,
     disabled: saving,
     local: editor.local,
-    onEditingChange: (editing, kept = false) => {
-      setEditingTheme(editing);
-      setKeptInPage(kept);
-    },
     snapshot,
     session,
-    unsaved,
+    dirty,
   };
 
   return (
     <SettingsDraftContext value={{ props, submit }}>
-      <LeaveDialog navigation={navigation} saving={saving} dirty={unsaved} onLeave={stopTheme} />
-      <SettingsNotices
-        restartRequired={snapshot.restartRequired}
-        changedElsewhere={changedElsewhere}
-        reloadDisabled={saving || refreshing}
-        refreshing={refreshing}
-        onReload={onReload}
-      />
-      {children}
-      {(dirty || saving || saved || Boolean(error)) && (
-        <SaveBar
+      <PageHoldContext value={holds.hold}>
+        <LeaveDialog
+          navigation={navigation}
           saving={saving}
-          switching={editor.switching}
-          dirty={dirty}
-          unsaved={unsavedNames(editedSettings(value, editor.baseline), editor.local.dirty)}
-          saved={saved}
-          error={error}
-          changedElsewhere={changedElsewhere}
-          restartRequired={snapshot.restartRequired}
-          onCancel={cancel}
-          onSave={() => void submit()}
+          dirty={unsaved}
+          onLeave={holds.clear}
         />
-      )}
+        <SettingsNotices
+          restartRequired={snapshot.restartRequired}
+          changedElsewhere={changedElsewhere}
+          reloadDisabled={saving || refreshing}
+          refreshing={refreshing}
+          onReload={onReload}
+        />
+        {children}
+        {(dirty || saving || saved || Boolean(error)) && (
+          <SaveBar
+            saving={saving}
+            switching={editor.switching}
+            dirty={dirty}
+            unsaved={unsavedNames(editedSettings(value, editor.baseline), editor.local.dirty)}
+            saved={saved}
+            error={error}
+            changedElsewhere={changedElsewhere}
+            restartRequired={snapshot.restartRequired}
+            onCancel={cancel}
+            onSave={() => void submit()}
+          />
+        )}
+      </PageHoldContext>
     </SettingsDraftContext>
   );
 };

@@ -7,7 +7,7 @@ import type { AgentSettings } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
-import { type FC, useEffect, useEffectEvent } from 'react';
+import type { FC } from 'react';
 import { DateInput, DateSegment, Form, Label, Switch, TimeField } from 'react-aria-components';
 
 import { VoiceModel } from '@/web/bot/VoiceModel';
@@ -15,6 +15,7 @@ import { DayPicker } from '@/web/shared/DayPicker';
 import { browserTimeZone } from '@/web/shared/time-zone';
 import { useNow } from '@/web/shared/useNow';
 
+import { usePageHold } from '../draft-context';
 import { useRunReview, useSaveReview } from './memory-api';
 import { REVIEW_ABOUT, REVIEW_TITLE } from './memory-parts';
 import { reviewStatus } from './memory-words';
@@ -42,40 +43,37 @@ const inputOf = ({ days, ...draft }: ReviewDraft): MemoryReviewInput => ({
   timeZone: browserTimeZone(),
 });
 
-const useReviewForm = (saved: MemoryReviewSettings, onEditingChange: (on: boolean) => void) => {
+const useReviewForm = (saved: MemoryReviewSettings) => {
   const save = useSaveReview();
+  const hold = usePageHold();
 
   const form = useForm({
     ...draftForm(draftOf(saved), (draft) =>
       draft.days.length ? undefined : 'Choose at least one day.',
     ),
     // An edit counts as unsaved, holding the page, until it's saved or discarded.
-    listeners: { onChange: ({ formApi }) => onEditingChange(!formApi.state.isDefaultValue) },
+    listeners: { onChange: ({ formApi }) => hold(!formApi.state.isDefaultValue) },
     onSubmit: async ({ value }) => {
       await save.mutateAsync(inputOf(value), {
         // The draft stays in the form, so Save is there for another go.
         onError: (error) => toast.error("Couldn't save the review", { error }),
       });
-      onEditingChange(false);
+      hold(false);
     },
   });
-
-  const editingGone = useEffectEvent(() => onEditingChange(false));
-
-  useEffect(() => () => editingGone(), []);
 
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const saving = useSelector(form.store, (state) => state.isSubmitting);
 
-  return { form, dirty, canSave: dirty && canSubmit, saving };
+  return { form, dirty, canSave: dirty && canSubmit, saving, hold };
 };
 
-type ReviewFormProps = { saved: MemoryReviewSettings; onEditingChange: (on: boolean) => void };
+type ReviewFormProps = { saved: MemoryReviewSettings };
 
 // A switch inside the set saves with it, as Save does the rest.
-const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
-  const { form, dirty, canSave, saving } = useReviewForm(saved, onEditingChange);
+const ReviewForm: FC<ReviewFormProps> = ({ saved }) => {
+  const { form, dirty, canSave, saving, hold } = useReviewForm(saved);
 
   return (
     <Form className="memory-review-form" onSubmit={onDraftSubmit(form)}>
@@ -142,7 +140,7 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
           isDisabled={!dirty || saving}
           onPress={() => {
             resetDraft(form);
-            onEditingChange(false);
+            hold(false);
           }}
         >
           Discard
@@ -200,12 +198,7 @@ const ReviewFooter: FC<ReviewFooterProps> = ({ overview }) => {
   );
 };
 
-type ReviewCardProps = {
-  overview: MemoryOverview;
-  onEditingChange: (on: boolean) => void;
-};
-
-export const ReviewCard: FC<ReviewCardProps> = ({ overview, onEditingChange }) => (
+export const ReviewCard: FC<{ overview: MemoryOverview }> = ({ overview }) => (
   <section
     className="settings-section memory-card"
     data-setting-id="memory.review"
@@ -213,11 +206,7 @@ export const ReviewCard: FC<ReviewCardProps> = ({ overview, onEditingChange }) =
     aria-label={REVIEW_TITLE}
   >
     {/* A save, or a change elsewhere, starts the form over from what's saved. */}
-    <ReviewForm
-      key={JSON.stringify(overview.review.settings)}
-      saved={overview.review.settings}
-      onEditingChange={onEditingChange}
-    />
+    <ReviewForm key={JSON.stringify(overview.review.settings)} saved={overview.review.settings} />
     <ReviewFooter overview={overview} />
   </section>
 );

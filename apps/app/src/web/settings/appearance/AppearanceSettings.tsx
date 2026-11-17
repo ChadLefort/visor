@@ -26,6 +26,7 @@ import {
   useThemeSync,
 } from '@/web/themes/apply';
 
+import { usePageHold } from '../draft-context';
 import { ThemeEditor } from './ThemeEditor';
 
 const ThemeSwatch: FC<{ theme: Theme }> = ({ theme: { palette } }) => (
@@ -75,11 +76,6 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
     ))}
   </RadioGroup>
 );
-
-type AppearanceSettingsProps = {
-  /** Whether a theme is being edited, so leaving Settings asks first. */
-  onEditingChange: (editing: boolean) => void;
-};
 
 /** Working conversations' animated pets, which only this device turns off. */
 const PetsSwitch: FC = () => {
@@ -181,20 +177,15 @@ const CardSize: FC = () => {
 };
 
 // Leaving mid-edit drops the draft, so its preview goes back to the saved theme.
-const useEditEndsWithPage = (
-  onEditingChange: (editing: boolean) => void,
-  saved: Theme | undefined,
-) => {
+const useEditEndsWithPage = (saved: Theme | undefined) => {
   const editorGone = useEffectEvent(() => {
-    onEditingChange(false);
-
     if (saved) drawTheme(saved);
   });
 
   useEffect(() => () => editorGone(), []);
 };
 
-const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
+const useThemeSettings = () => {
   useThemeSync();
 
   const loaded = useAppearance();
@@ -202,15 +193,17 @@ const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
   const save = useSaveAppearance();
   const [draft, setDraft] = useState<Theme>();
   const [deleting, setDeleting] = useState(false);
+  // A theme being edited lives outside the draft, so leaving its page asks first.
+  const hold = usePageHold();
 
   const edit = (next?: Theme) => {
     setDraft(next);
-    onEditingChange(Boolean(next));
+    hold(Boolean(next));
   };
 
   const current = resolveTheme(appearance);
 
-  useEditEndsWithPage(onEditingChange, draft && current);
+  useEditEndsWithPage(draft && current);
 
   const stopEditing = () => {
     edit();
@@ -298,8 +291,8 @@ const ThemeActions: FC<ThemeActionsProps> = ({
   </div>
 );
 
-export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
-  const settings = useThemeSettings(props);
+export const AppearanceSettings: FC = () => {
+  const settings = useThemeSettings();
 
   const {
     loaded,
