@@ -46,7 +46,7 @@ import {
   useBoardShape,
 } from './board-shape';
 import { BoardPicker } from './BoardPicker';
-import { usePendingIssueChanges } from './issue-changes';
+import { rereadIssue, usePendingIssueChanges } from './issue-changes';
 import {
   BacklogCountBone,
   BoardFilterBones,
@@ -56,13 +56,7 @@ import {
 import { type JiraBoardColumn, JiraStack } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
-import {
-  BOARD_ISSUES_KEY,
-  issueOptions,
-  issues,
-  searchOptions,
-  transitionsOptions,
-} from './queries';
+import { issues, searchOptions, transitionsOptions } from './queries';
 import { reachableStatuses } from './reachable';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
@@ -146,8 +140,7 @@ const useMoveIssue = () => {
     onError: (error, { issue, status }) =>
       toast.error(`Couldn't move ${issue.key} to ${status}`, { error }),
     onSettled: (_result, _error, { issue }) => {
-      void client.invalidateQueries({ queryKey: BOARD_ISSUES_KEY });
-      void client.invalidateQueries({ queryKey: issueOptions(issue.key).queryKey });
+      void rereadIssue(client, issue.key);
     },
   });
 };
