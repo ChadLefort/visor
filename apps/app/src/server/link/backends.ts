@@ -7,23 +7,15 @@ import {
 } from '@visor/shared/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
+import { restartUnavailable } from '@/server/local-backend/restart';
+
 import { call, callerOf, type LinkState } from './trade';
 
 const unavailable: BackendStatus = { bootId: '', available: false, restarting: false };
 const own = (state: LinkState) => state.options.backendRestart?.status() ?? unavailable;
 
 const request = (state: LinkState, bootId: string | undefined) => {
-  if (!state.options.backendRestart || !own(state).available)
-    throw new WorkflowControlError(
-      'unavailable',
-      'Restart is unavailable on this instance. Update Visor or restart it locally.',
-    );
-
-  if (own(state).bootId !== bootId)
-    throw new WorkflowControlError(
-      'invalid-request',
-      'This backend has changed. Refresh before restarting it.',
-    );
+  if (!state.options.backendRestart) throw restartUnavailable();
 
   return state.options.backendRestart.request(bootId);
 };
