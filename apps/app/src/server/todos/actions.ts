@@ -16,7 +16,6 @@ import {
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { addLocalTask } from '@/server/local-tasks/actions';
 import { bury, changedAt } from '@/server/planning/tombstones';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 
@@ -313,53 +312,20 @@ const moveTodo = async (
   }, context);
 };
 
-const requireStartable = (todo: StoredTodo) => {
-  if (todo.completedAt)
-    throw new WorkflowControlError('stale', 'Reopen this to-do before starting a workflow.');
-
-  if (todo.workflow)
-    throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
-};
-
-// Hands the to-do to the Board as a local task: the explicit way to run the staged workflow.
-const startTodoWorkflow = async (
-  options: TodoActionOptions,
-  id: string,
-  input: TodoRevision,
-  owner: OwnerPrincipal | undefined,
-  context: Context,
-) => {
-  const principal = ownerOf(options, OWNER_REQUIRED, owner);
-  const { revision } = input;
-
-  // The card and the to-do's record of it land together, so a second press can't add another.
-  return change(options, id, revision, principal, context, async (todo, _doc, tx) => {
-    requireStartable(todo);
-
-    const task = await addLocalTask(
-      tx,
-      options.root().id,
-      { title: todo.title, body: todo.notes, planning: 'backlog' },
-      principal,
-    );
-
-    todo.workflow = task.id;
-    bumpRevision(todo, timestamp(options));
-
-    return { todo: publicTodo(todo), task };
-  });
-};
-
-/** Links a chat to a to-do inside a commit that may change other documents too. */
+/**
+ * Links a chat to a to-do inside a commit that may change other documents too. With `revision`, it
+ * refuses a to-do that changed since, so a second press of Start makes nothing.
+ */
 export const linkTodoConversation = async (
   tx: Tx,
   root: ConversationId,
   id: string,
   owner: OwnerPrincipal,
   key: string,
+  revision?: number,
 ) => {
   const { todos } = await tx.doc(TodoListDoc, root);
-  const todo = requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner);
+  const todo = requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision);
   const keys = todo.conversationKeys ?? [];
 
   if (keys.includes(key)) return;
@@ -406,12 +372,6 @@ export const createTodoActions = (options: TodoActionOptions) => ({
   ) => setCompleted(options, id, input, false, owner, context),
   moveTodo: (id: string, input: TodoMove, owner?: OwnerPrincipal, context = options.context) =>
     moveTodo(options, id, input, owner, context),
-  startTodoWorkflow: (
-    id: string,
-    input: TodoRevision,
-    owner?: OwnerPrincipal,
-    context = options.context,
-  ) => startTodoWorkflow(options, id, input, owner, context),
 });
 
 export type TodoActions = ReturnType<typeof createTodoActions>;

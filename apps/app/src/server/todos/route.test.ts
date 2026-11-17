@@ -1,16 +1,29 @@
 import { afterEach, expect, it } from 'bun:test';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Todo } from '@visor/shared/todo-list';
+import type { CreateTicket } from '@visor/shared/types';
 
 import { createApiHandler } from '@/server/api';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels } from '@/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  seedProjects,
+  settleChat,
+} from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { linkTodoConversation } from '@/server/todos/actions';
 import { occurrenceId } from '@/server/todos/completion';
+import { TodoListDoc } from '@/server/todos/documents';
+import { BoardDoc } from '@/server/workflow/documents';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -20,10 +33,11 @@ afterEach(async () => {
 
 const draft = { title: 'Water the plants', notes: 'The **big** fern first.' };
 
-const fixture = async () => {
+// `assigned` is what Jira says is assigned to the owner; its tickets start in `workspace`.
+const fixture = async ({ assigned = [] as CreateTicket[], workspace = tmpdir() } = {}) => {
   const origin = loadConfig().origin;
   const owner = await createAuthFixture(origin);
-  const config = loadConfig({});
+  const config = loadConfig({ JIRA_WORKSPACE: workspace });
   const models = createFixtureModels();
 
   const app = await openApplication({
@@ -32,7 +46,10 @@ const fixture = async () => {
     secrets: createMemorySecretRows(),
     storage: new MemoryStorage(),
     modelOptions: models.options,
+    jiraReader: async () => assigned,
   });
+
+  await seedProjects(app, config.jiraProjects?.PROJ ?? []);
 
   const api = createApiHandler(app, config, owner.auth);
 
@@ -293,45 +310,267 @@ it('reorders and deletes to-dos in the owner list', async () => {
   expect(await titles()).toEqual(['Third', 'First']);
 });
 
-it('Start as workflow hands an open to-do to the Board once, without running it', async () => {
-  const { app, models, request, cookie, create } = await fixture();
+type Started = { todo: Todo; key: string };
+
+type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+const press = ({ request, cookie }: Fixture, todo: Pick<Todo, 'id' | 'revision'>) =>
+  request(`/api/todos/${todo.id}/start`, cookie, { revision: todo.revision });
+
+// Every request the model is sent, each as one string.
+const modelRequests = ({ models }: Fixture) => {
+  const seen: string[] = [];
+
+  models.faux.setResponses(
+    Array.from({ length: 20 }, () => (context: unknown) => {
+      seen.push(JSON.stringify(context));
+
+      return fauxAssistantMessage('Fixture response. No external action was taken.');
+    }),
+  );
+
+  return seen;
+};
+
+const changeStored = (app: Fixture['app'], id: string, change: (todo: Todo) => void) =>
+  app.root.commit(async (tx) => {
+    const stored = (await tx.doc(TodoListDoc, app.root.id)).todos[id];
+
+    if (stored) change(stored);
+  }, BACKGROUND_CONTEXT);
+
+const TASK = 'task-12345678-1234-4234-8234-123456789abc';
+
+it('Start chat sends the title and notes once, as the first message of a chat linked to it', async () => {
+  const started = await fixture();
+  const { app, create, owner } = started;
+  const seen = modelRequests(started);
   const todo = await create();
-  const path = `/api/todos/${todo.id}/start`;
+  const response = await press(started, todo);
 
-  expect((await request(path, cookie, { revision: 1 })).status).toBe(409);
+  expect(response.status).toBe(200);
 
-  const started = await request(path, cookie, { revision: 0 });
+  const { todo: after, key }: Started = await response.json();
 
-  expect(started.status).toBe(200);
+  expect(key).toStartWith('chat-');
+  expect(after).toMatchObject({ conversationKeys: [key], revision: 1 });
+  await settleChat(app, key);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toContain(draft.title);
+  expect(seen[0]?.split(draft.notes)).toHaveLength(2);
+  // The planning context still names the to-do, for the agent to read again when it asks.
+  expect(await app.planning.readPlanning(key, owner)).toMatchObject({ todos: [{ id: todo.id }] });
 
-  const result: { todo: Todo; task: { id: string } } = await started.json();
-  const [task] = (await app.dashboard()).localTasks ?? [];
+  // A second press from the same revision makes nothing; one from the new revision answers the chat.
+  expect((await press(started, todo)).status).toBe(409);
 
-  expect(task).toMatchObject({ title: todo.title, body: todo.notes, planning: 'backlog' });
-  expect(result.todo).toMatchObject({ workflow: task?.id, revision: 1 });
-  expect(result.task.id).toBe(task?.id ?? '');
-  expect((await request(path, cookie, { revision: 1 })).status).toBe(409);
+  const again = await press(started, after);
+
+  expect(again.status).toBe(200);
+  expect(((await again.json()) as Started).key).toBe(key);
+  expect((await app.dashboard()).chats).toHaveLength(1);
+});
+
+it('two presses of Start at once make one chat', async () => {
+  const started = await fixture();
+  const todo = await started.create();
+
+  const statuses = await Promise.all([0, 1].map(async () => (await press(started, todo)).status));
+
+  expect(statuses.toSorted()).toEqual([200, 409]);
+  expect((await started.app.dashboard()).chats).toHaveLength(1);
+});
+
+it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen", async () => {
+  const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: 'From Jira.' }];
+  const started = await fixture({ assigned });
+  const { app, create, owner } = started;
+  const seen = modelRequests(started);
+  const model = { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' as const };
+  const unassigned = await create({ ...draft, ticket: 'PROJ-8' });
+  const refused = await press(started, unassigned);
+
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toEqual({
+    code: 'invalid-request',
+    error: 'This ticket is no longer assigned to you in In Progress. Refresh assigned tickets.',
+  });
+
+  const todo = await create({ ...draft, ticket: 'PROJ-7', start: { model } });
+  const response = await press(started, todo);
+
+  expect(response.status).toBe(200);
+
+  const { todo: after, key }: Started = await response.json();
+
+  expect(key).toBe('PROJ-7');
+  expect(after).toMatchObject({ conversationKeys: ['PROJ-7'], ticket: 'PROJ-7', revision: 1 });
+
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
+  const agent = id && (await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT));
+
+  expect(agent).toMatchObject({ thinkingLevel: 'high' });
+  await settleChat(app, key);
+  // The run starts from Jira's text; the to-do's notes are in its planning context to read.
+  expect(seen.join('\n')).toContain('From Jira.');
+  expect(seen.join('\n')).not.toContain(draft.notes);
+  expect(await app.planning.readPlanning(key, owner)).toMatchObject({ todos: [{ id: todo.id }] });
+
+  const again = await press(started, after);
+
+  expect(((await again.json()) as Started).key).toBe('PROJ-7');
+  expect((await app.dashboard()).tickets.map((ticket) => ticket.key)).toEqual(['PROJ-7']);
+});
+
+it('Start in a project makes its Board task once and runs it there', async () => {
+  const project = await realpath(await mkdtemp(join(tmpdir(), 'todo-start-')));
+
+  cleanups.push(() => rm(project, { recursive: true, force: true }));
+
+  const started = await fixture({ workspace: project });
+  const { app, create } = started;
+  const elsewhere = await create({ ...draft, project: '/nowhere/at/all' });
+  const refused = await press(started, elsewhere);
+
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toEqual({
+    code: 'invalid-request',
+    error: "This to-do's project isn't a project here. Choose another project.",
+  });
+
+  const todo = await create({ ...draft, project });
+  const response = await press(started, todo);
+
+  expect(response.status).toBe(200);
+
+  const { todo: after, key }: Started = await response.json();
+
+  expect(after).toMatchObject({ workflow: key, revision: 1 });
+  expect((await app.dashboard()).localTasks).toEqual([
+    expect.objectContaining({
+      id: key,
+      title: draft.title,
+      body: draft.notes,
+      repository: project,
+      planning: 'ready',
+      ticketKey: key,
+    }),
+  ]);
+  expect((await press(started, todo)).status).toBe(409);
+  expect(((await (await press(started, after)).json()) as Started).key).toBe(key);
   expect((await app.dashboard()).localTasks).toHaveLength(1);
-  expect((await app.dashboard()).tickets).toEqual([]);
-  expect(models.faux.state.callCount).toBe(0);
+  await settleChat(app, key);
+});
 
+it('a to-do that made a Board task before starts that task rather than another', async () => {
+  const started = await fixture();
+  const { app, create, owner } = started;
+  const todo = await create();
+
+  const task = await app.localTasks.createLocalTask(
+    { title: todo.title, body: todo.notes, planning: 'backlog' },
+    owner,
+  );
+
+  await changeStored(app, todo.id, (stored) => {
+    stored.workflow = task.id;
+  });
+
+  const response = await press(started, todo);
+
+  expect(response.status).toBe(200);
+  expect(((await response.json()) as Started).key).toBe(task.id);
+  expect((await app.dashboard()).localTasks).toEqual([
+    expect.objectContaining({ id: task.id, ticketKey: task.id }),
+  ]);
+  expect((await app.dashboard()).chats).toEqual([]);
+  await settleChat(app, task.id);
+});
+
+it('Start refuses with a reason, and a refusal starts nothing', async () => {
+  const started = await fixture();
+  const { app, models, request, cookie, create } = started;
   const done = await create();
 
   await request(`/api/todos/${done.id}/complete`, cookie, { revision: 0 });
-  expect((await request(`/api/todos/${done.id}/start`, cookie, { revision: 1 })).status).toBe(409);
+
+  const completed = await press(started, { ...done, revision: 1 });
+
+  expect(completed.status).toBe(400);
+  expect(await completed.json()).toEqual({
+    code: 'invalid-request',
+    error: 'Reopen this to-do before starting it.',
+  });
+
+  const long = await create({ ...draft, notes: 'a'.repeat(20_000) });
+  const tooLong = await press(started, long);
+
+  expect(tooLong.status).toBe(400);
+  expect((await tooLong.json()).error).toContain('20000 characters');
+  expect((await press(started, { ...long, revision: 5 })).status).toBe(409);
+
+  const remote = await create();
+
+  await changeStored(app, remote.id, (stored) => {
+    stored.workflow = TASK;
+    stored.workflowOn = 'https://cake.example';
+  });
+  expect((await press(started, remote)).status).toBe(400);
+
+  const dashboard = await app.dashboard();
+
+  expect([dashboard.tickets, dashboard.chats, dashboard.localTasks]).toEqual([[], [], []]);
+  expect(models.faux.state.callCount).toBe(0);
 });
 
-it('two presses of Start as workflow at once make one Board card', async () => {
-  const { app, request, cookie, create } = await fixture();
-  const todo = await create();
-  const path = `/api/todos/${todo.id}/start`;
+it('making, editing, linking, moving, dating and completing a to-do start nothing and keep its Start', async () => {
+  const { app, models, request, cookie, create, owner } = await fixture();
+  const model = { provider: 'fixture', modelId: 'fixture' };
+  const fields = { ticket: 'PROJ-7', project: '/work/app', start: { workflow: 'build', model } };
+  const repeat = { kind: 'weekly' as const, days: [1], times: ['09:00'] };
+  const dated = { dueAt: '2099-01-05T09:00:00.000Z', timeZone: 'UTC', repeat };
+  const todo = await create({ ...draft, ...fields, ...dated });
+  const path = `/api/todos/${todo.id}`;
 
-  const statuses = await Promise.all(
-    [0, 1].map(async () => (await request(path, cookie, { revision: 0 })).status),
+  expect(todo).toMatchObject(fields);
+
+  const edited = await request(`${path}/edit`, cookie, {
+    ...draft,
+    ...fields,
+    ...dated,
+    title: 'Water the ferns',
+    conversationKeys: ['PROJ-9'],
+    revision: 0,
+  });
+
+  expect(await edited.json()).toMatchObject({ ...fields, conversationKeys: ['PROJ-9'] });
+  await app.root.commit(
+    (tx) => linkTodoConversation(tx, app.root.id, todo.id, owner, 'PROJ-10'),
+    BACKGROUND_CONTEXT,
   );
+  expect((await request(`${path}/move`, cookie, { beforeId: null })).status).toBe(200);
+  expect((await request(`${path}/complete`, cookie, { revision: 2 })).status).toBe(200);
+  expect((await request(`${path}/reopen`, cookie, { revision: 3 })).status).toBe(200);
 
-  expect(statuses.toSorted()).toEqual([200, 409]);
-  expect((await app.dashboard()).localTasks).toHaveLength(1);
+  const todos = (await app.dashboard()).todos ?? [];
+  const next = todos.find((item) => item.id === occurrenceId(todo.id, '2099-01-12T09:00:00.000Z'));
+
+  expect(todos.find((item) => item.id === todo.id)).toMatchObject({
+    ...fields,
+    conversationKeys: ['PROJ-9', 'PROJ-10'],
+    revision: 4,
+  });
+  expect(next).toMatchObject({ ...fields, series: todo.id });
+
+  const dashboard = await app.dashboard();
+
+  expect([dashboard.tickets, dashboard.chats, dashboard.localTasks]).toEqual([[], [], []]);
+  expect(models.faux.state.callCount).toBe(0);
+
+  // A start with nothing chosen is none.
+  const cleared = await request(`${path}/edit`, cookie, { ...draft, start: {}, revision: 4 });
+
+  expect(await cleared.json()).not.toHaveProperty('start');
 });
 
 it('a run linked to a completed or deleted to-do skips with its reason', async () => {

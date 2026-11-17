@@ -20,6 +20,7 @@ import { json } from '@/lib/http/response.server';
 
 import type { TodoActions } from './actions';
 import { parseTodo, parseTodoEdit, parseTodoMove, parseTodoRevision } from './documents';
+import type { TodoStartActions } from './start';
 
 const notFound = () => json(404, { error: 'To-do endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
@@ -29,9 +30,9 @@ const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
 /**
  * The owner's to-dos: the open ones listed, completed ones a page at a time, any by id, and each
- * made, edited, completed, reordered and handed to the Board.
+ * made, edited, completed, reordered and started. Only Start starts agent work.
  */
-export const createTodoRoutes = (app: TodoActions) =>
+export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
   new Hono<ApiEnv>()
     .basePath('/todos')
     // The two reads that take a query come before the rule that every other takes none.
@@ -101,14 +102,10 @@ export const createTodoRoutes = (app: TodoActions) =>
         ),
       ),
     )
+    // Answers the to-do and the conversation its work is in, new or already going.
     .post('/:id/start', todo, revision, signedIn, async (c) =>
       c.json(
-        await app.startTodoWorkflow(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
+        await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),
     )
     .all('*', notFound);

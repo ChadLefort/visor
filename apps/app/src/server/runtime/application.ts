@@ -89,7 +89,7 @@ import { createFastMode } from '@/server/models/fast-mode';
 import { createModelAvailability } from '@/server/models/model-availability';
 import { createModelReads, createUsageReader } from '@/server/models/runtime';
 import { createPromptCache } from '@/server/models/settings/prompt-cache';
-import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
+import { chosenAgentSettings, requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
@@ -125,6 +125,7 @@ import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
+import { createTodoStart } from '@/server/todos/start';
 import { createUploads } from '@/server/uploads/uploads';
 import { createVault } from '@/server/vault/bitwarden';
 import { createVaultConfigStore } from '@/server/vault/config';
@@ -960,13 +961,46 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
+// What the owner's own chat starters share, bar how a chat links to a to-do or event.
+const ownerChatOptions = (
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  folderRules: ReturnType<typeof ownerFolderRules>,
+) => {
+  const { readSettings, options } = core;
+  const projectFolders = readProjectFolders(core.late);
+
+  return {
+    ownerFolder: (path: string) => checkOwnerFolder(path, folderRules()),
+    engine: core.late.engine,
+    settings: readSettings,
+    profileAgents: profilePaths(options.config.database).agents,
+    projects: projectFolders,
+    owner: options.owner,
+    readFile: core.tools.codeFinders.read,
+    handOffs: core.handOffs,
+    mentionInstances: () => mentionInstances(parts.link.view()),
+    worktrees: async () => [
+      ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
+        item.workspace ? [item.workspace] : [],
+      ),
+      ...(await projectWorktrees(await projectFolders())),
+    ],
+    linkPullTicket: createPullTicketLinker({
+      engine: core.late.engine,
+      readPull: core.integrations.github.readPull,
+      findTicket: core.integrations.findTicket,
+      context,
+    }),
+  };
+};
+
 const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts) => {
   const { readSettings, options } = core;
   const { browser, projects, lifecycle } = parts;
   const localTasks = localTaskActions(core);
-  const projectFolders = readProjectFolders(core.late);
-
   const folderRules = ownerFolderRules(options);
+  const chatOptions = ownerChatOptions(core, parts, folderRules);
 
   return {
     conversations: {
@@ -989,7 +1023,23 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
     calendar: createCalendarFeature(core),
-    todos: createTodoActions({ ...core.late, owner: options.owner, now: options.now }),
+    todos: {
+      ...createTodoActions({ ...core.late, owner: options.owner, now: options.now }),
+      ...createTodoStart({
+        ...core.late,
+        owner: options.owner,
+        now: options.now,
+        // The owner's chat starter, linking each chat a to-do starts to that to-do as it's made.
+        startChat: (link) => createChatStarter({ ...chatOptions, linkAdmittedChat: () => link }),
+        jira: {
+          createTicket: core.createTicket,
+          readAssignedJiraTickets: core.integrations.jiraReader,
+          readJiraBoard: () => core.integrations.jiraBoard(),
+        },
+        startLocalTask: localTasks.startLocalTask,
+        agentFor: (model) => chosenAgentSettings(core.modelState, model),
+      }),
+    },
     planning: { ...core.planningActions, readPlanning: core.planning.read },
     projects: createProjectActionsView(projects),
     folders: { rules: folderRules },
@@ -998,28 +1048,8 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
       removableRuns: createRemovableRuns(core.late),
       // The owner's own new chats, the only ones that may work in any folder they choose.
       createChat: createChatStarter({
-        ownerFolder: (path) => checkOwnerFolder(path, folderRules()),
-        engine: core.late.engine,
-        settings: readSettings,
-        profileAgents: profilePaths(options.config.database).agents,
-        projects: projectFolders,
-        owner: options.owner,
-        readFile: core.tools.codeFinders.read,
-        handOffs: core.handOffs,
-        mentionInstances: () => mentionInstances(parts.link.view()),
+        ...chatOptions,
         linkAdmittedChat: core.planningActions.linkAdmittedChat,
-        worktrees: async () => [
-          ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
-            item.workspace ? [item.workspace] : [],
-          ),
-          ...(await projectWorktrees(await projectFolders())),
-        ],
-        linkPullTicket: createPullTicketLinker({
-          engine: core.late.engine,
-          readPull: core.integrations.github.readPull,
-          findTicket: core.integrations.findTicket,
-          context,
-        }),
       }),
     },
     crons: core.crons,
