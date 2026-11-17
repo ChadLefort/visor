@@ -36,7 +36,8 @@ const timely = (need: NeedsYouItem) => need.kind === 'event' || need.kind === 't
 
 const fromNeed = (need: NeedsYouItem): Need => ({ kind: 'need', id: need.id, need });
 
-const fromItem = (item: AttentionItem): Need => ({
+/** An agent's row as a need, for a list that mixes them. */
+export const fromItem = (item: AttentionItem): Need => ({
   kind: 'item',
   id: isRemote(item) ? linkedRowKey(item) : item.key,
   item,

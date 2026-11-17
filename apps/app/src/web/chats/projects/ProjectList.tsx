@@ -1,14 +1,13 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { type ContextMenuItem, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
+import { SectionsMenu } from '@/web/conversation-actions/SectionsMenu';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '@/web/pins/hooks';
@@ -108,31 +107,21 @@ type ProjectActionsProps = ProjectMenuProps & { onOpenChange: (open: boolean) =>
 
 const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => {
   const { project } = props;
-  const items = useProjectMenu(props).flat();
 
   return (
-    <MenuTrigger onOpenChange={onOpenChange}>
+    <SectionsMenu
+      label={`${project.name} actions`}
+      sections={useProjectMenu(props)}
+      popoverClassName="run-actions-popover"
+      onOpenChange={onOpenChange}
+    >
       <Button
         className="sidebar-toggle project-new"
         aria-label={`More actions for ${project.name}`}
       >
         <Ellipsis size={16} />
       </Button>
-      <ResponsivePopover
-        title={`${project.name} actions`}
-        className="run-actions-popover"
-        placement="bottom end"
-      >
-        <Menu className="run-actions-menu" aria-label={`${project.name} actions`}>
-          {items.map(({ id, label, icon: Icon, onAction }) => (
-            <MenuItem key={id} id={id} textValue={label} onAction={onAction}>
-              {Icon && <Icon size={16} aria-hidden="true" />}
-              <Text slot="label">{label}</Text>
-            </MenuItem>
-          ))}
-        </Menu>
-      </ResponsivePopover>
-    </MenuTrigger>
+    </SectionsMenu>
   );
 };
 
