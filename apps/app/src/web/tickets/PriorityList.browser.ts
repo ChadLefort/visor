@@ -106,3 +106,26 @@ for (const width of [320, 220])
 
     expect(sizes.title).toBeGreaterThan(40);
   });
+
+test('an orchestrator on another instance folds its runs under its row, and the one here opens here', async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, () => undefined);
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), { search: '?runs' });
+
+  const orchestrator = row(page, 'Split this into two conversations');
+  const pill = orchestrator.getByRole('button', { name: '2 runs' });
+
+  // A run waits on the owner, so the runs show; the one here has no row of its own besides.
+  await expect(pill).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.run-row')).toHaveText([/Note from this Mac/, /Note from Cake/]);
+  await expect(row(page, 'Note from this Mac')).toHaveCount(1);
+  await expect(row(page, 'Note from Cake').getByText('Cake')).toBeVisible();
+
+  await row(page, 'Note from this Mac').click();
+  await expect(page.getByRole('status', { name: 'Opened' })).toHaveText('chat-on-mac');
+
+  await pill.click();
+  await expect(page.locator('.run-row')).toHaveCount(0);
+});

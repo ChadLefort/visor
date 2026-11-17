@@ -710,7 +710,16 @@ const createInstanceServices = (
     settings: core.settings,
     profile: core.options.linkedProfile,
     backendRestart: core.options.backendRestart,
-    nowItems: async () => linkedItems(await dashboard()),
+    // Its runs here open on this instance, which the asking one knows by its address and name.
+    nowItems: async () => {
+      const view = link.view();
+
+      const self = view.linked
+        ? view.members.find((member) => member.url === view.self)
+        : undefined;
+
+      return linkedItems(await dashboard(), self);
+    },
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(

@@ -10,6 +10,7 @@ import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { withoutLinkedRuns } from '@/web/orchestration/fold';
 import { type LayoutFold } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SectionToggle } from '@/web/shared/SectionToggle';
@@ -156,7 +157,7 @@ const Group: FC<GroupProps> = ({
           />
         ))}
         {linked.map((item) => (
-          <LinkedRow key={linkedRowKey(item)} item={item} />
+          <LinkedRow key={linkedRowKey(item)} item={item} onSelect={onSelect} />
         ))}
         {others.map((item) => (
           <NeedsYouRow key={item.id} item={item} onNavigate={onNavigate} onDismiss={onDismiss} />
@@ -274,7 +275,7 @@ export const PriorityList: FC<PriorityListProps> = ({
     {waiting && (
       <Group
         title="Needs you"
-        items={items.waiting}
+        items={withoutLinkedRuns(items.waiting, remote.waiting)}
         remote={remote.waiting}
         handoffs={handoffs}
         dismissed={dismissed}
@@ -290,7 +291,7 @@ export const PriorityList: FC<PriorityListProps> = ({
     {working && (
       <Group
         title="Working"
-        items={items.working}
+        items={withoutLinkedRuns(items.working, remote.working)}
         remote={remote.working}
         fold="workingCollapsed"
         showProjects

@@ -76,8 +76,53 @@ const linked: RemoteItem[] = [
   },
 ];
 
-const remote = priorityItems({ tickets: linked });
 const search = new URLSearchParams(location.search);
+const HERE = { url: 'https://here.example.test', name: 'MacBook' };
+const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
+
+/** With `runs`: Cake's orchestrator, with one run on Cake and one here, which waits on the owner. */
+const orchestrator: RemoteItem = {
+  key: 'chat-split',
+  kind: 'chat',
+  summary: 'Split this into two conversations',
+  status: 'waiting',
+  question: 'Which note goes first?',
+  updatedAt: generalTicket.updatedAt,
+  instance: CAKE,
+  runs: [
+    {
+      key: 'chat-split-cake',
+      title: 'Note from Cake',
+      state: 'working',
+      instance: { ...CAKE, key: 'chat-on-cake', path: '/chat/chat-on-cake' },
+    },
+    {
+      key: 'chat-split-mac',
+      title: 'Note from this Mac',
+      state: 'waiting',
+      waiting: 'question',
+      instance: { ...HERE, key: 'chat-on-mac', path: '/chat/chat-on-mac' },
+    },
+  ],
+};
+
+const runHere: Ticket = {
+  ...chat,
+  key: 'chat-on-mac',
+  summary: 'Note from this Mac',
+  status: 'waiting',
+  question: 'Which note?',
+  runOf: {
+    key: 'chat-split',
+    summary: 'Split this into two conversations',
+    instance: { ...CAKE, path: '/chat/chat-split' },
+    state: 'waiting',
+  },
+};
+
+const withRuns = search.has('runs');
+const remote = priorityItems({ tickets: withRuns ? [...linked, orchestrator] : linked });
+const local = withRuns ? [...waiting, runHere] : waiting;
 
 // The sidebar's list beside its rail, at the width and density the address asks for, and which row
 // opened here.
@@ -94,7 +139,7 @@ const Fixture = () => {
         <div style={{ width: 60, flexShrink: 0 }} />
         <div className="sidebar-content">
           <PriorityList
-            items={{ waiting, working: [] }}
+            items={{ waiting: local, working: [] }}
             remote={remote}
             selected={selected}
             onSelect={setSelected}
@@ -111,7 +156,7 @@ const root = document.getElementById('root');
 if (root) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-  client.setQueryData(DASHBOARD_KEY, dashboard);
+  client.setQueryData(DASHBOARD_KEY, withRuns ? { ...dashboard, chats: [runHere] } : dashboard);
 
   const router = createRouter({
     routeTree: createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }),

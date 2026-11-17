@@ -3,7 +3,11 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
-type Listed = { key?: string; archivedAt?: string; runOf?: { key: string } };
+type Listed = {
+  key?: string;
+  archivedAt?: string;
+  runOf?: { key: string; instance?: { url: string } };
+};
 
 /**
  * The runs that fold under an orchestrator's row where `shown` has one, and so have no row of
@@ -37,6 +41,21 @@ export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, show
       .map((item) => item.key),
   );
 };
+
+type LinkedRow = { key: string; instance: { url: string }; runs?: readonly unknown[] };
+
+/**
+ * `items` without the runs whose orchestrator on another instance has a row in the same list,
+ * `linked`, which folds them under it.
+ */
+export const withoutLinkedRuns = <T extends Listed>(items: T[], linked: readonly LinkedRow[]) =>
+  items.filter(
+    ({ runOf }) =>
+      !linked.some(
+        (row) =>
+          row.key === runOf?.key && row.instance.url === runOf.instance?.url && row.runs?.length,
+      ),
+  );
 
 /** The dashboard's chats that show rows of their own, for a page that lists them all. */
 export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {

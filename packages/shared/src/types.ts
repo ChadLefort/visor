@@ -165,7 +165,7 @@ export const RunPeerSchema = z.object({
 });
 
 /** A run as lists show it, by the instance it works on. */
-const RunRowSchema = z.object({
+export const RunRowSchema = z.object({
   key: z.string(),
   title: z.string(),
   state: z.enum(RUN_STATES),
