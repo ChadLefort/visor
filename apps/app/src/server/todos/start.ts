@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import { WorkflowControlError } from '@visor/shared/responses';
+import type { Tx } from '@earendil-works/pi-durable';
+import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
   todoConversationKeys,
@@ -11,6 +12,7 @@ import {
 } from '@visor/shared/todo-list';
 import type { TodoStartInput } from '@visor/shared/todo-requests';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
+import { workflowChoices } from '@visor/shared/workflow-config';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -21,6 +23,7 @@ import { startJiraTicket } from '@/server/jira/runtime';
 import { addLocalTask, type LocalTaskActions, type TaskStart } from '@/server/local-tasks/actions';
 import { LocalTasksDoc } from '@/server/local-tasks/documents';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { ReadSettings } from '@/server/settings/repository';
 import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
 import type { AdmissionLink } from '@/server/workflow/engine';
 
@@ -30,24 +33,40 @@ import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents'
 type TodoStartOptions = FeatureContext & {
   owner?: OwnerPrincipal;
   now?: () => number;
-  /** The owner's own chat starter, which links each new chat with `link` as it's made. */
-  startChat: (link: AdmissionLink) => ChatStarter;
+  readSettings: ReadSettings;
+  /**
+   * The owner's chat starter, linking each new chat with `link` as it's made. `literal` sends text
+   * the owner didn't write word for word.
+   */
+  startChat: (link: AdmissionLink, literal: boolean) => ChatStarter;
   jira: Parameters<typeof startJiraTicket>[0];
   startLocalTask: LocalTaskActions['startLocalTask'];
   /** The agent settings for a chosen model, refused when it can't run here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
 };
 
-type Press = {
-  todo: Todo;
+/** One press of Start as this instance runs it: who pressed, from which revision, and how. */
+type Run = {
   owner: OwnerPrincipal;
   revision: number;
   context: Context;
   authorized: () => Promise<boolean>;
-  start: TaskStart;
+  attempt?: string;
 };
 
+type Press = Run & { todo: Todo; start: TaskStart };
+
 const OWNER_REQUIRED = 'Sign in to manage to-dos.';
+
+const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+
+const stamp = (options: TodoStartOptions) => new Date(options.now?.() ?? Date.now()).toISOString();
+
+const storedTodo = async (options: TodoStartOptions, tx: Tx, id: string, owner: OwnerPrincipal) => {
+  const { todos } = await tx.doc(TodoListDoc, options.root().id);
+
+  return requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner);
+};
 
 const readTodo = async (
   options: TodoStartOptions,
@@ -82,17 +101,38 @@ const conversationsOf = async (
   return items.flatMap((item) => (item ? [item] : []));
 };
 
+/** How the work Start made here stands, from this instance's own conversations. */
+const progressHere = async (options: TodoStartOptions, todo: Todo, context: Context) =>
+  todoProgress(todo, await conversationsOf(options, todoConversationKeys(todo), context));
+
+// What Start made records itself on the to-do, so a press again answers it while it goes.
+const recordStart = async (tx: Tx, options: TodoStartOptions, press: Press, key: string) => {
+  const todo = await storedTodo(options, tx, press.todo.id, press.owner);
+
+  todo.started = { key, ...(press.attempt ? { attempt: press.attempt } : {}) };
+  bumpRevision(todo, stamp(options));
+};
+
 // The new conversation records the to-do in the commit that makes it, and only from the revision
 // pressed, so a second press makes nothing.
 const linkFrom =
   (options: TodoStartOptions, press: Press): AdmissionLink =>
-  (tx, key) =>
-    linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key, press.revision);
+  async (tx, key) => {
+    await linkTodoConversation(
+      tx,
+      options.root().id,
+      press.todo.id,
+      press.owner,
+      key,
+      press.revision,
+    );
+    await recordStart(tx, options, press, key);
+  };
 
 const startChat = async (options: TodoStartOptions, press: Press) => {
   const { todo, start } = press;
 
-  const chat = await options.startChat(linkFrom(options, press))(
+  const chat = await options.startChat(linkFrom(options, press), !todo.ownerWrote)(
     {
       content: todoMessage(todo),
       mode: 'folder',
@@ -110,12 +150,10 @@ const startChat = async (options: TodoStartOptions, press: Press) => {
 const startTicket = async (options: TodoStartOptions, key: string, press: Press) => {
   // A ticket already on the board answers its conversation, linked to the to-do from now on.
   if ((await conversationsOf(options, [key], press.context)).length) {
-    await options
-      .root()
-      .commit(
-        (tx) => linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key),
-        press.context,
-      );
+    await options.root().commit(async (tx) => {
+      await linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key);
+      await recordStart(tx, options, press, key);
+    }, press.context);
 
     return key;
   }
@@ -141,17 +179,18 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
 };
 
 // The Board task lands with the to-do's record of it, so a second press can't add another, and a
-// press after a failed start starts the task already made.
+// press after a failed start starts the task already made. The older "Start as workflow" makes one
+// for the backlog, which runs only from the Board.
 const boardTask = (
   options: TodoStartOptions,
-  { todo, owner, revision, context }: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
+  press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context' | 'attempt'>,
   planning: 'backlog' | 'ready',
 ) =>
   options.root().commit(async (tx) => {
-    const { todos } = await tx.doc(TodoListDoc, options.root().id);
-    const stored = requireTodo(Object.hasOwn(todos, todo.id) ? todos[todo.id] : undefined, owner);
+    const { todo, owner } = press;
+    const stored = await storedTodo(options, tx, todo.id, owner);
 
-    if (stored.revision !== revision || stored.workflow)
+    if (stored.revision !== press.revision || stored.workflow)
       throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
 
     const task = await addLocalTask(
@@ -167,21 +206,21 @@ const boardTask = (
     );
 
     stored.workflow = task.id;
-    bumpRevision(stored, new Date(options.now?.() ?? Date.now()).toISOString());
+
+    if (planning === 'ready')
+      stored.started = { key: task.id, ...(press.attempt ? { attempt: press.attempt } : {}) };
+
+    bumpRevision(stored, stamp(options));
 
     return task.id;
-  }, context);
+  }, press.context);
 
 const startProject = async (options: TodoStartOptions, press: Press) => {
   const id = press.todo.workflow ?? (await boardTask(options, press, 'ready'));
   const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, press.context);
   const task = local?.tasks[id];
 
-  if (!task)
-    throw new WorkflowControlError(
-      'invalid-request',
-      "This to-do's Board task was deleted, so there's nothing to start.",
-    );
+  if (!task) throw invalid("This to-do's Board task was deleted. Press Start again.");
 
   const run = await options.startLocalTask(
     id,
@@ -191,17 +230,10 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
     press.start,
   );
 
+  if (press.todo.workflow && press.todo.started?.key !== run.key)
+    await options.root().commit((tx) => recordStart(tx, options, press, run.key), press.context);
+
   return run.key;
-};
-
-// Only the work this kind runs counts as going: its ticket's run, its Board task's, or for a chat,
-// the conversations it links, since one Start made can't be told from one linked by hand.
-const ownWork = (todo: Todo, kind: TodoStartKind) => {
-  if (kind === 'ticket') return { ticket: todo.ticket };
-
-  return kind === 'project'
-    ? { workflow: todo.workflow }
-    : { conversationKeys: todo.conversationKeys };
 };
 
 const startAs = (options: TodoStartOptions, kind: TodoStartKind, press: Press) => {
@@ -210,16 +242,61 @@ const startAs = (options: TodoStartOptions, kind: TodoStartKind, press: Press) =
   return kind === 'project' ? startProject(options, press) : startChat(options, press);
 };
 
-// The older "Start as workflow": a Board task made from the to-do, which runs only once it's started
-// on the Board.
-const toBoard = async (
-  options: TodoStartOptions,
-  id: string,
-  revision: number,
-  owner: OwnerPrincipal,
-  context: Context,
-) => {
-  const todo = await readTodo(options, id, owner, context, revision);
+// The model and workflow chosen for it, each refused when this instance can't run it.
+const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskStart> => {
+  const { model, workflow } = todo.start ?? {};
+  const choices = workflowChoices(await options.readSettings());
+
+  if (workflow && todoStartKind(todo) !== 'chat' && !choices.some(({ id }) => id === workflow))
+    throw invalid("This to-do's workflow isn't on this instance. Choose another workflow.");
+
+  return {
+    ...(model ? { agent: await options.agentFor(model) } : {}),
+    ...(workflow ? { workflow } : {}),
+  };
+};
+
+// A Board task deleted since Start made it leaves the to-do to start again by its links.
+const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Run) => {
+  if (!todo.workflow || todo.workflowOn) return { todo, run };
+
+  const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, run.context);
+
+  if (local?.tasks[todo.workflow]) return { todo, run };
+
+  await options.root().commit(async (tx) => {
+    const stored = await storedTodo(options, tx, todo.id, run.owner);
+
+    if (stored.revision !== run.revision)
+      throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
+
+    if (stored.started?.key === stored.workflow) delete stored.started;
+
+    delete stored.workflow;
+    bumpRevision(stored, stamp(options));
+  }, run.context);
+
+  const fresh = await readTodo(options, todo.id, run.owner, run.context);
+
+  return { todo: fresh, run: { ...run, revision: fresh.revision } };
+};
+
+/** Starts the to-do on this instance, by its own rules: its projects, Jira, models and workflows. */
+const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
+  const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
+  const folders = await projectFolders(options.harness(), options.root(), run.context);
+  const refusal = todoStartRefusal(todo, folders);
+
+  if (refusal) throw invalid(refusal);
+
+  const press = { ...run, todo, start: await chosenStart(options, todo) };
+  const key = await startAs(options, todoStartKind(todo), press);
+
+  return { todo: await readTodo(options, todo.id, run.owner, run.context), key };
+};
+
+const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
+  const todo = await readTodo(options, id, run.owner, run.context, run.revision);
 
   if (todo.completedAt)
     throw new WorkflowControlError('stale', 'Reopen this to-do before starting a workflow.');
@@ -227,9 +304,9 @@ const toBoard = async (
   if (todo.workflow)
     throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
 
-  const key = await boardTask(options, { todo, owner, revision, context }, 'backlog');
+  const key = await boardTask(options, { ...run, todo }, 'backlog');
 
-  return { todo: await readTodo(options, id, owner, context), key };
+  return { todo: await readTodo(options, id, run.owner, run.context), key };
 };
 
 /**
@@ -240,47 +317,28 @@ const startTodo = async (
   options: TodoStartOptions,
   id: string,
   { revision, board }: TodoStartInput,
-  owner: OwnerPrincipal | undefined,
-  context: Context,
-  authorized: () => Promise<boolean>,
+  run: Omit<Run, 'revision'>,
 ) => {
-  const principal = ownerOf(options, OWNER_REQUIRED, owner);
+  if (board) return toBoard(options, id, { ...run, revision });
 
-  if (board) return toBoard(options, id, revision, principal, context);
-
-  const todo = await readTodo(options, id, principal, context, revision);
-  const kind = todoStartKind(todo);
-  const own = ownWork(todo, kind);
-
-  const going = todoProgress(
-    own,
-    await conversationsOf(options, todoConversationKeys(own), context),
-  );
+  const todo = await readTodo(options, id, run.owner, run.context, revision);
+  const going = await progressHere(options, todo, run.context);
 
   if (going.state !== 'not-started') return { todo, key: going.key };
 
-  const refusal = todoStartRefusal(
-    todo,
-    await projectFolders(options.harness(), options.root(), context),
-  );
+  return startHere(options, todo, { ...run, revision });
+};
 
-  if (refusal) throw new WorkflowControlError('invalid-request', refusal);
+// A session that ends partway answers as signed out, whatever else went wrong, as Jira's Start does.
+const signedOutWins = async <T>(authorized: () => Promise<boolean>, start: () => Promise<T>) => {
+  try {
+    return await start();
+  } catch (error) {
+    if (!(await authorized().catch(() => false)))
+      throw new RequestError('authentication-required', OWNER_REQUIRED);
 
-  const { model, workflow } = todo.start ?? {};
-
-  const key = await startAs(options, kind, {
-    todo,
-    owner: principal,
-    revision,
-    context,
-    authorized,
-    start: {
-      ...(model ? { agent: await options.agentFor(model) } : {}),
-      ...(workflow ? { workflow } : {}),
-    },
-  });
-
-  return { todo: await readTodo(options, id, principal, context), key };
+    throw error;
+  }
 };
 
 /** Who pressed Start: the session's owner, and its check again once Jira has been read. */
@@ -292,7 +350,14 @@ export const createTodoStart = (options: TodoStartOptions) => ({
     input: TodoStartInput,
     { session, authorized }: Presser = { session: {}, authorized: async () => true },
     context = options.context,
-  ) => startTodo(options, id, input, session.owner, context, authorized),
+  ) =>
+    signedOutWins(authorized, () =>
+      startTodo(options, id, input, {
+        owner: ownerOf(options, OWNER_REQUIRED, session.owner),
+        context,
+        authorized,
+      }),
+    ),
 });
 
 export type TodoStartActions = ReturnType<typeof createTodoStart>;

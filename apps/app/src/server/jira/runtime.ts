@@ -4,7 +4,6 @@ import { getLogger } from '@logtape/logtape';
 import { type JiraBoard, ticketProjectKey } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
-import { storedWorkflowId } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { projectFolders } from '@/server/chats/projects';
@@ -59,8 +58,6 @@ export const createTicketAdmission =
 
     if (!first) throw new NoTicketProject(ticketProjectKey(input.key));
 
-    const chosen = storedWorkflowId(settings, start.workflow);
-
     const ticket = await engine.admit(
       {
         ...input,
@@ -69,9 +66,14 @@ export const createTicketAdmission =
         kind: 'coding',
         sourceRepo: first,
         ...(choices.length > 1 ? { projectChoices: choices } : {}),
-        // Its Jira key's workflow, whatever the project it starts in follows, unless one was chosen.
-        ...workflowStart(settings, { jiraProjectKey: ticketProjectKey(input.key) }),
-        ...(chosen ? { workflow: chosen } : {}),
+        // Its Jira key's workflow, whatever the project it starts in follows, unless one was chosen;
+        // the default's id, which no workflow stores, is the default itself.
+        ...workflowStart(
+          settings,
+          start.workflow === undefined
+            ? { jiraProjectKey: ticketProjectKey(input.key) }
+            : { projectWorkflow: start.workflow },
+        ),
         ...(start.agent ? { agent: start.agent } : {}),
       },
       owner,

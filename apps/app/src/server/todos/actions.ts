@@ -155,6 +155,7 @@ const createTodo = async (
   input: TodoInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
+  ownerWrote: boolean,
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
 
@@ -164,6 +165,7 @@ const createTodo = async (
 
     const todo = {
       ...input,
+      ...(ownerWrote ? { ownerWrote: true as const } : {}),
       id: `todo-${randomUUID()}`,
       revision: 0,
       owner: { ...principal },
@@ -218,8 +220,13 @@ const editTodo = (
   const { revision, ...fields } = input;
 
   return change(options, id, revision, owner, context, (todo, doc) => {
+    // Text the owner wrote, or kept as it was once they had, stays theirs; an agent's stays its own
+    // until the owner rewrites it.
+    const kept = fields.title === todo.title && fields.notes === todo.notes;
+
     const edited: StoredTodo = {
       ...fields,
+      ...(kept && !todo.ownerWrote ? {} : { ownerWrote: true as const }),
       id: todo.id,
       owner: { ...todo.owner },
       revision: todo.revision,
@@ -227,6 +234,7 @@ const editTodo = (
       ...(todo.workflow ? { workflow: todo.workflow } : {}),
       ...(todo.workflowOn ? { workflowOn: todo.workflowOn } : {}),
       ...(todo.series ? { series: todo.series } : {}),
+      ...(todo.started ? { started: { ...todo.started } } : {}),
       createdAt: todo.createdAt,
       updatedAt: todo.updatedAt,
     };
@@ -346,8 +354,13 @@ export const createTodoActions = (options: TodoActionOptions) => ({
     listDoneTodos(options, query, owner, context),
   findTodos: (ids: readonly string[], owner?: OwnerPrincipal, context = options.context) =>
     findTodos(options, ids, owner, context),
-  createTodo: (input: TodoInput, owner?: OwnerPrincipal, context = options.context) =>
-    createTodo(options, input, owner, context),
+  /** `ownerWrote` when the owner wrote it in the app, rather than an agent through a tool. */
+  createTodo: (
+    input: TodoInput,
+    owner?: OwnerPrincipal,
+    context = options.context,
+    ownerWrote = false,
+  ) => createTodo(options, input, owner, context, ownerWrote),
   editTodo: (id: string, input: TodoEdit, owner?: OwnerPrincipal, context = options.context) =>
     editTodo(options, id, input, owner, context),
   deleteTodo: (

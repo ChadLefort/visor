@@ -10,7 +10,6 @@ import type {
   StartLocalTaskInput,
 } from '@visor/shared/tasks/local-tasks';
 import type { AgentSettings } from '@visor/shared/types';
-import { storedWorkflowId } from '@visor/shared/workflow-config';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -156,8 +155,9 @@ const taskWorkflow = async (
   const settings = await options.readSettings();
 
   return workflowStart(settings, {
+    // The default's id, which no workflow stores, is the default itself.
     projectWorkflow:
-      storedWorkflowId(settings, chosen) ??
+      chosen ??
       (repository
         ? await projectWorkflowOf(options.harness(), options.root(), options.context, repository)
         : undefined),

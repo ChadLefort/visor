@@ -32,13 +32,26 @@ const shared = ({
   revision: number;
 }) => value;
 
-// A to-do started as a workflow says which instance its Board task runs on, this one unless it came
-// from another. Here, one that runs on this instance doesn't name it.
+// A to-do's Board task and the work Start made say which instance they run on, this one unless
+// they came from another. Here, what runs on this instance doesn't name it.
 const todoRecord = (todo: StoredTodo, self: string): SyncRecord => ({
   id: todo.id,
   at: Date.parse(todo.updatedAt),
-  value: { ...shared(todo), ...(todo.workflow ? { workflowOn: todo.workflowOn ?? self } : {}) },
+  value: {
+    ...shared(todo),
+    ...(todo.workflow ? { workflowOn: todo.workflowOn ?? self } : {}),
+    ...(todo.started ? { started: { ...todo.started, on: todo.started.on ?? self } } : {}),
+  },
 });
+
+// What a synced to-do runs here stops naming this instance.
+const here = (started: StoredTodo['started'], self: string) => {
+  if (!started || started.on !== self) return started ? { started } : {};
+
+  const { on: _on, ...local } = started;
+
+  return { started: local };
+};
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({
   id: event.id,
@@ -152,12 +165,13 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
 
       if (!owner || !todo) return false;
 
-      const { workflowOn, ...rest } = todo;
+      const { workflowOn, started, ...rest } = todo;
       const list = await doc(tx);
 
       list.todos[todo.id] = {
         ...rest,
         ...(workflowOn && workflowOn !== self ? { workflowOn } : {}),
+        ...here(started, self),
         owner: { ...owner },
       };
 

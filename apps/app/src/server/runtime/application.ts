@@ -1029,8 +1029,16 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         ...core.late,
         owner: options.owner,
         now: options.now,
-        // The owner's chat starter, linking each chat a to-do starts to that to-do as it's made.
-        startChat: (link) => createChatStarter({ ...chatOptions, linkAdmittedChat: () => link }),
+        readSettings,
+        // The owner's chat starter, linking each chat a to-do starts to that to-do as it's made. It
+        // works only in a project, never a folder that isn't one.
+        startChat: (link, literal) =>
+          createChatStarter({
+            ...chatOptions,
+            ownerFolder: undefined,
+            linkAdmittedChat: () => link,
+            ...(literal ? { literal } : {}),
+          }),
         jira: {
           createTicket: core.createTicket,
           readAssignedJiraTickets: core.integrations.jiraReader,

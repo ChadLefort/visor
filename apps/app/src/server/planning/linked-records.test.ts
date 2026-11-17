@@ -190,6 +190,37 @@ test("a to-do's ticket, project and start sync, and a plain one's record is as i
   expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
 });
 
+test('the work Start made names the instance it runs on to the others, and the copies agree', async () => {
+  const { macbook, imac } = await pair();
+
+  const made = await macbook.todos.createTodo(
+    { title: 'Fix the login', notes: '' },
+    undefined,
+    context,
+    true,
+  );
+
+  await macbook.root.commit(async (tx) => {
+    const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
+
+    if (todo) todo.started = { key: 'chat-12345678-1234-4234-8234-123456789abc', attempt: 'a1' };
+  }, context);
+
+  const [started] = await macbook.todos.listTodos();
+
+  await copy(macbook, imac);
+  expect((await imac.todos.listTodos())[0]).toMatchObject({
+    ownerWrote: true,
+    started: { key: started?.started?.key, on: macbookUrl, attempt: 'a1' },
+  });
+
+  await copy(imac, macbook);
+  expect((await macbook.todos.listTodos())[0]).toEqual(started);
+  expect(await imac.records.todos.read(imacUrl)).toEqual(
+    await macbook.records.todos.read(macbookUrl),
+  );
+});
+
 // The deploy risk: a copy without the fields, edited later, is the newest edit and wins whole.
 test('an edit made later on a copy without the new fields drops them everywhere', async () => {
   const { macbook, imac } = await pair();

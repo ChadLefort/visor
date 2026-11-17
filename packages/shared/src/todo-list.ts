@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { CronScheduleSchema, TimeZoneSchema } from './crons';
 import { JIRA_KEY } from './jira-panel';
+import { KeySchema } from './link';
 import { ConversationKeysSchema, WebUrlsSchema } from './links';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import { LOCAL_TASK_ID } from './tasks/local-tasks';
@@ -11,9 +12,14 @@ import { WorkflowIdSchema } from './workflow-config';
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export const RevisionSchema = z.int().check(z.gte(0));
+/** One press of Start, the same on every retry of it. */
+export const AttemptSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 /** A to-do repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
+
+/** A linked instance by its address, which is always HTTPS. */
+const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
 
 /** How Start runs the to-do, chosen ahead of time; unset picks what its links say. */
 const TodoStartSchema = z.strictObject({
@@ -59,7 +65,23 @@ export const TodoSchema = z
     /** The Board task Start made from this to-do, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     /** The linked instance that task runs on, when it isn't this one. */
-    workflowOn: z.optional(z.url({ protocol: /^https$/ }).check(z.maxLength(300))),
+    workflowOn: z.optional(InstanceUrlSchema),
+    /**
+     * The conversation Start last made, the linked instance it runs on when it isn't this one, and
+     * the press it answered there. A repeating to-do's next occurrence starts without it.
+     */
+    started: z.optional(
+      z.strictObject({
+        key: KeySchema,
+        on: z.optional(InstanceUrlSchema),
+        attempt: z.optional(AttemptSchema),
+      }),
+    ),
+    /**
+     * The owner wrote its title and notes in the app, so Start sends them as the owner's message,
+     * reading skills, workflows and mentions in them. Text anyone else wrote goes word for word.
+     */
+    ownerWrote: z.optional(z.literal(true)),
     /** A repeating to-do's first occurrence, which every later one is derived from. */
     series: z.optional(z.string().check(z.regex(TODO_ID))),
     createdAt: z.string(),
@@ -74,7 +96,8 @@ export type TodoStartKind = 'ticket' | 'project' | 'chat';
 
 /**
  * What Start runs for a to-do. A Board task it already made is started rather than made again;
- * otherwise a chat when one was chosen, then its ticket, then its project, and else a chat.
+ * otherwise a chat when one was chosen, then its ticket, then staged work in its project or on the
+ * workflow chosen, and else a chat.
  */
 export const todoStartKind = (
   todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
@@ -85,7 +108,7 @@ export const todoStartKind = (
 
   if (todo.ticket) return 'ticket';
 
-  return todo.project ? 'project' : 'chat';
+  return todo.project || todo.start?.workflow ? 'project' : 'chat';
 };
 
 /** The first message of the chat Start makes from a to-do: its title, then its notes. */
@@ -93,23 +116,19 @@ export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
   [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
 
 /**
- * Why Start would be refused, from the to-do and this instance's project folders, or undefined.
- * Jira's own rule for a ticket needs Jira, so only the server applies it.
+ * Why Start would be refused, from the to-do and the project folders of the instance it runs on,
+ * or undefined. Without them, as for another instance's, the project waits for that instance to
+ * say. Jira's rule, the model and the workflow need the instance itself, so only it applies them.
  */
 export const todoStartRefusal = (
-  todo: Pick<
-    Todo,
-    'title' | 'notes' | 'completedAt' | 'workflow' | 'workflowOn' | 'ticket' | 'project' | 'start'
-  >,
-  projects: readonly string[],
+  todo: Pick<Todo, 'title' | 'notes' | 'completedAt' | 'workflow' | 'ticket' | 'project' | 'start'>,
+  projects?: readonly string[],
 ) => {
   if (todo.completedAt) return 'Reopen this to-do before starting it.';
 
-  if (todo.workflowOn) return "This to-do's task is on another linked instance. Start it there.";
-
   const kind = todoStartKind(todo);
 
-  if (kind !== 'ticket' && todo.project && !projects.includes(todo.project))
+  if (projects && kind !== 'ticket' && todo.project && !projects.includes(todo.project))
     return "This to-do's project isn't a project here. Choose another project.";
 
   if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)
@@ -127,24 +146,21 @@ export type TodoConversation = Pick<Ticket, 'key'> &
 export type TodoProgress =
   { state: 'not-started' } | { state: 'in-progress' | 'needs-you'; key: string };
 
-/** The conversations a to-do's work may be in: those it links, its Board task's run and its ticket's. */
-export const todoConversationKeys = (
-  todo: Pick<Todo, 'conversationKeys' | 'workflow' | 'ticket'>,
-) => [
+/** The conversations a to-do's work is in: the one Start last made and its Board task's run. */
+export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) => [
   ...new Set([
-    ...(todo.conversationKeys ?? []),
+    ...(todo.started ? [todo.started.key] : []),
     ...(todo.workflow ? [todo.workflow] : []),
-    ...(todo.ticket ? [todo.ticket] : []),
   ]),
 ];
 
 /**
- * Where a to-do's agent work stands: it needs you while one of its conversations waits on the
- * owner, is in progress while one still works, and is otherwise not started. Archived
- * conversations don't count.
+ * Where a to-do's agent work stands, from the conversations of the instance it's on: it needs you
+ * while one Start made waits on the owner, is in progress while one still works, and is otherwise
+ * not started. Archived conversations and ones only linked by hand don't count.
  */
 export const todoProgress = (
-  todo: Pick<Todo, 'conversationKeys' | 'workflow' | 'ticket'>,
+  todo: Pick<Todo, 'started' | 'workflow'>,
   conversations: readonly TodoConversation[],
 ): TodoProgress => {
   const keys = new Set(todoConversationKeys(todo));

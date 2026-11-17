@@ -69,7 +69,8 @@ it.each([
   { project: 'relative/path' },
   { start: { chat: false } },
   { start: { model: { provider: 'fixture' } } },
-  { start: { instance: 'https://other.example' } },
+  { started: { key: 'chat-1' } },
+  { ownerWrote: true },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
 });
@@ -96,12 +97,11 @@ it("says why Start would be refused from the to-do and this instance's projects"
   expect(todoStartRefusal({ ...todo, completedAt: '2099-01-01T14:00:00Z' }, projects)).toBe(
     'Reopen this to-do before starting it.',
   );
-  expect(
-    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
-  ).toContain('another linked instance');
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' }, projects)).toContain(
     "isn't a project",
   );
+  // Another instance's projects are its own to check.
+  expect(todoStartRefusal({ ...todo, project: '/elsewhere' })).toBeUndefined();
   // A ticket starts in the projects its Jira key links, whatever the to-do names.
   expect(
     todoStartRefusal({ ...todo, ticket: 'PROJ-1', project: '/elsewhere' }, projects),
@@ -115,7 +115,7 @@ it("says why Start would be refused from the to-do and this instance's projects"
   expect(todoMessage({ title: 'Call Sam', notes: '  ' })).toBe('Call Sam');
 });
 
-it('counts a to-do as started while a conversation of its works or waits on the owner', () => {
+it('counts a to-do as started while the work Start made works or waits on the owner', () => {
   const row = (key: string, status: TodoConversation['status'], more = {}): TodoConversation => ({
     key,
     status,
@@ -123,23 +123,33 @@ it('counts a to-do as started while a conversation of its works or waits on the 
     ...more,
   });
 
-  const linked = { ...todo, conversationKeys: ['chat-1'], workflow: TASK, ticket: 'PROJ-1' };
+  const chat = {
+    ...todo,
+    conversationKeys: ['chat-2'],
+    ticket: 'PROJ-1',
+    started: { key: 'chat-1' },
+  };
 
-  expect(todoProgress(todo, [row('PROJ-1', 'running')])).toEqual({ state: 'not-started' });
-  expect(todoProgress(linked, [row('PROJ-1', 'completed'), row(TASK, 'stopped')])).toEqual({
+  const task = { ...todo, workflow: TASK, started: { key: TASK } };
+
+  // Only what Start made counts, not a chat or ticket linked by hand.
+  expect(todoProgress(chat, [row('PROJ-1', 'running'), row('chat-2', 'running')])).toEqual({
     state: 'not-started',
   });
-  expect(todoProgress(linked, [row('PROJ-1', 'running', { archivedAt: '2099-01-01' })])).toEqual({
+  expect(todoProgress(task, [row(TASK, 'stopped')])).toEqual({ state: 'not-started' });
+  expect(todoProgress(task, [row(TASK, 'running', { archivedAt: '2099-01-01' })])).toEqual({
     state: 'not-started',
   });
-  expect(todoProgress(linked, [row(TASK, 'running')])).toEqual({ state: 'in-progress', key: TASK });
-  // An idle chat is still going; one that waits on the owner wins over one that works.
-  expect(todoProgress(linked, [row('chat-1', 'waiting', { kind: 'chat' })])).toEqual({
+  expect(todoProgress(task, [row(TASK, 'running')])).toEqual({ state: 'in-progress', key: TASK });
+  // An idle chat is still going; one that waits on the owner says so.
+  expect(todoProgress(chat, [row('chat-1', 'waiting', { kind: 'chat' })])).toEqual({
     state: 'in-progress',
     key: 'chat-1',
   });
-  expect(todoProgress(linked, [row(TASK, 'running'), row('PROJ-1', 'approval')])).toEqual({
-    state: 'needs-you',
-    key: 'PROJ-1',
-  });
+  expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
+});
+
+it('runs staged work for a workflow chosen without a ticket or project', () => {
+  expect(todoStartKind({ start: { workflow: 'build' } })).toBe('project');
+  expect(todoStartKind({ start: { workflow: 'build', chat: true } })).toBe('chat');
 });

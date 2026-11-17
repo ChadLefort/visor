@@ -50,6 +50,8 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
     workflow: _workflow,
     workflowOn: _workflowOn,
     series: _series,
+    started: _started,
+    ownerWrote: _ownerWrote,
     createdAt: _createdAt,
     updatedAt: _updatedAt,
     ...fields

@@ -18,6 +18,8 @@ it("links a chat by writing back every field the owner set, its Start too, and n
     start: { chat: true as const, model: { provider: 'fixture', modelId: 'fixture' } },
     workflow: 'task-12345678-1234-4234-8234-123456789abc',
     series: 'todo-12345678-1234-4234-8234-123456789abd',
+    started: { key: 'PROJ-7', on: 'https://cake.example' },
+    ownerWrote: true as const,
   };
 
   const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(started));

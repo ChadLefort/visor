@@ -61,6 +61,11 @@ type ChatActionOptions = {
    * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
    */
   ownerFolder?: (path: string) => Promise<string>;
+  /**
+   * The first message is text the owner didn't write, like an agent's to-do: it goes word for word,
+   * with no skill, workflow or mention read in it. Only a starter made for that text sets it.
+   */
+  literal?: true;
 };
 
 // A chat started from a to-do or event links to it as it's admitted, and reads it as context.
@@ -151,14 +156,16 @@ const firstMessage = async (
   const settings = await options.settings();
   const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
 
-  const definitions = mentionAgentDefinitions(
-    await loadAgentCatalog(
-      { workspace: input.folder },
-      { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
-    ),
-  );
+  const definitions = options.literal
+    ? []
+    : mentionAgentDefinitions(
+        await loadAgentCatalog(
+          { workspace: input.folder },
+          { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
+        ),
+      );
 
-  const text = expandSkillCommand(content, settings.skillsRoot);
+  const text = options.literal ? content : expandSkillCommand(content, settings.skillsRoot);
 
   return {
     text: await withFolderFileContext(options.readFile, input.folder, text, input.fileMentions),
@@ -173,7 +180,7 @@ const firstMessage = async (
           ...(asides.length ? { asides } : {}),
         },
         {
-          instances: options.mentionInstances?.() ?? [],
+          instances: options.literal ? [] : (options.mentionInstances?.() ?? []),
           files: input.fileMentions?.map(({ path }) => path),
         },
       ),
@@ -218,7 +225,9 @@ export const createChatStarter =
     const place = await placeOf(options, input);
 
     const withFiles = await firstMessage(options, content, { ...input, folder: place.sourceRepo });
-    const workflow = origin ? undefined : await namedWorkflow(options, content, place);
+
+    const workflow =
+      origin || options.literal ? undefined : await namedWorkflow(options, content, place);
 
     const { handOff } = input;
     const { handOffs } = options;

@@ -34,6 +34,16 @@ const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFo
 const signedIn = stillSignedIn('Sign in to manage to-dos.');
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
+/** Start, the one action that starts agent work. */
+const createTodoStartRoutes = (app: TodoStartActions) =>
+  new Hono<ApiEnv>()
+    // Answers the to-do and the conversation its work is in, new or already going.
+    .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
+      c.json(
+        await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
+      ),
+    );
+
 /**
  * The owner's to-dos: the open ones listed, completed ones a page at a time, any by id, and each
  * made, edited, completed, reordered and started. Only Start starts agent work.
@@ -54,7 +64,7 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
     )
     .post('/', parsedBody(parseTodo), signedIn, async (c) =>
       c.json(
-        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c)),
+        await app.createTodo(c.req.valid('json'), c.var.session.owner, requestContext(c), true),
         201,
       ),
     )
@@ -108,12 +118,7 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
         ),
       ),
     )
-    // Answers the to-do and the conversation its work is in, new or already going.
-    .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
-      c.json(
-        await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
-      ),
-    )
+    .route('/', createTodoStartRoutes(app))
     .all('*', notFound);
 
 export type TodosApp = ReturnType<typeof createTodoRoutes>;
