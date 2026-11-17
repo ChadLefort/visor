@@ -354,22 +354,6 @@ export const SITE_SHOTS: Shot[] = [
     path: () => '/chat',
     prepare: markUpPick,
   },
-  {
-    name: 'site-machines',
-    demo: 'site',
-    file: media('machines'),
-    path: () => '/chat',
-    // Handed to GLaDOS, the demo's stand-in second Visor, with an @ mention; its report comes back.
-    prepare: async (page) => {
-      await page.locator('.cm-content').last().click();
-      await page.keyboard.type('@glad');
-      await page.getByRole('option', { name: /GLaDOS/ }).click();
-      await page.keyboard.type(' run the migration audit on staging');
-      await page.keyboard.press('Enter');
-      await visible(page, 'Want me to open a ticket');
-      await hideDetails(page);
-    },
-  },
   // After the others, as each leaves the demo in its theme, and One Dark puts it back.
   ...THEMES.map((theme): Shot => ({
     name: `site-theme-${theme}`,

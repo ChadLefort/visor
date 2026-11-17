@@ -8,13 +8,12 @@ import frame from '../media/frame.webp';
 import guided from '../media/guided.webp';
 import iphone from '../media/iphone.webp';
 import pullRequest from '../media/linked-pr.webp';
-import machines from '../media/machines.webp';
 import terminal from '../media/terminal.webp';
 import todos from '../media/todos.webp';
 import { useInView } from '../motion/useInView';
 
-// Each card's width in a six-column bento: a wide and a narrow, the reverse, a row of thirds, then
-// a wide and a narrow and the reverse again.
+// Each card's width in a six-column bento: a wide and a narrow, the reverse, a row of thirds, a wide
+// and a narrow again, then one across the whole row.
 const FEATURES = [
   {
     span: 4,
@@ -68,18 +67,12 @@ const FEATURES = [
   },
   {
     span: 2,
-    src: machines,
-    title: 'It reports back',
-    text: 'Work started on another machine lands its answer in your conversation.',
-  },
-  {
-    span: 2,
     src: terminal,
     title: 'Or stay in the terminal',
     text: 'The visor CLI opens a TUI: what needs you, your running worktrees and AI usage, in your theme.',
   },
   {
-    span: 4,
+    span: 6,
     src: frame,
     title: 'And at a glance',
     text: 'An Android tablet app shows your photos, then your day, home and servers at a tap.',

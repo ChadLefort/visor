@@ -1196,6 +1196,10 @@ a.button-quiet:hover {
   grid-column: span 4;
 }
 
+.span-6 {
+  grid-column: span 6;
+}
+
 .feature img {
   height: 300px;
   object-fit: cover;

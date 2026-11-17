@@ -281,7 +281,7 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
       // No Chrome for the demo's browser tools, as in the end-to-end run.
       '--no-chrome',
       ...(kind === 'fresh' ? ['--fresh'] : []),
-      // The site's machines shot hands a chat to the demo's stand-in second Visor.
+      // Linked to the demo's stand-in second Visor, as the site's shots have always been taken.
       ...(kind === 'site' ? ['--linked'] : []),
     ],
     {
