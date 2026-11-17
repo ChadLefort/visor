@@ -2,7 +2,9 @@ import { isArchived } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { isSnoozed } from '@visor/shared/notices';
 import { needsOwner, type Ticket, TICKET_KINDS } from '@visor/shared/types';
+import type { ViewId } from '@visor/shared/views';
 
+import { runsUnder, sidebarRows } from '@/web/orchestration/fold';
 import type { FilterDef } from '@/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
@@ -64,15 +66,36 @@ export const priorityItems = <
   };
 };
 
-export const sidebarItems = (dashboard: Dashboard) => {
-  const priority = priorityItems(dashboard);
+const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<string>) =>
+  items.filter((item) => !folded.has(item.key));
+
+/**
+ * What a view's sidebar lists, and what its own list leaves out. A run folds under its
+ * orchestrator's row wherever this view shows one, and has no row of its own there.
+ */
+export const sidebarItems = (dashboard: Dashboard, view?: ViewId) => {
+  const all = priorityItems(dashboard);
   const conversations = conversationsOf(dashboard);
   const listed = new Set(conversations.map((item) => item.key));
+  const prioritised = [...all.waiting, ...all.working, ...all.snoozed].map((item) => item.key);
+  const pinned = (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : []));
+
+  const folded = runsUnder(
+    conversations,
+    sidebarRows(dashboard, view, [...prioritised, ...pinned]),
+  );
+
+  const priority = {
+    waiting: withoutRuns(all.waiting, folded),
+    working: withoutRuns(all.working, folded),
+    snoozed: withoutRuns(all.snoozed, folded),
+  };
 
   // An archived conversation the dashboard still has, while it runs, stays out of every list.
   const claimed = new Set([
-    ...[...priority.waiting, ...priority.working, ...priority.snoozed].map((item) => item.key),
+    ...prioritised,
     ...conversations.filter(isArchived).map((item) => item.key),
+    ...folded,
   ]);
 
   // A pinned conversation that's archived lives in Archived, as the dashboard doesn't list it.

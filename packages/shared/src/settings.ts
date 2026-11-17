@@ -15,7 +15,12 @@ import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
 import { ThinkingLevelSchema } from './types';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from './views';
 import { webUrl } from './wire';
-import { DEFAULT_WORKFLOW, WorkflowConfigSchema } from './workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  WorkflowConfigSchema,
+  WorkflowIdSchema,
+  WorkflowsSchema,
+} from './workflow-config';
 
 export const WEB_SEARCH_PROVIDERS = ['brave', 'firecrawl'] as const;
 
@@ -83,6 +88,13 @@ export const SETTINGS = {
   workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
   /** The stages, what agents are told in each, validation, Jira moves and pull request rules. */
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
+  /** The workflows beside the default; unset keeps the ones Visor ships. */
+  workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
+  /**
+   * Lets a conversation split its work into runs and bring it back together. Off, every workflow
+   * runs without its split lane, and Settings doesn't show it.
+   */
+  orchestrator: { schema: z.optional(z.boolean()), restart: 'live' },
   host: {
     schema: TextSchema.check(
       z.maxLength(253),
@@ -111,7 +123,20 @@ export const SETTINGS = {
     ),
     restart: 'live',
   },
+  /**
+   * The workflow each Jira project key's tickets follow, whatever their project's own says. A key
+   * with none follows the default.
+   */
+  jiraWorkflows: {
+    schema: z.optional(z.record(JiraProjectKeySchema, WorkflowIdSchema)),
+    restart: 'live',
+  },
   skillsRoot: { schema: PathSchema, restart: 'required' },
+  /**
+   * Where this instance may clone a repository it hasn't got, for a run another linked instance
+   * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
+   */
+  cloneFolder: { schema: z.optional(PathSchema), restart: 'live' },
   agentsRoot: { schema: PathSchema, restart: 'live' },
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
   model: { schema: z.optional(identifier(200)), restart: 'live' },

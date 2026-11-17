@@ -13,7 +13,12 @@ const messages: Message[] = [
   {
     role: 'system',
     content: 'You are Pi. '.repeat(40),
-    sections: { persona: '<persona>Friendly.</persona>', memory: '<memory>Likes tea.</memory>' },
+    sections: {
+      persona: '<persona>Friendly.</persona>',
+      memory: '<memory>Likes tea.</memory>',
+      global_instructions: '<global_instructions>Be brief, always.</global_instructions>',
+      'connected-tabs': '<connected-tabs>Tabs.</connected-tabs>',
+    },
     toolsAdded: [
       {
         name: 'read',
@@ -65,7 +70,13 @@ it('splits the context into instructions, tools and the conversation, largest fi
   expect(burden.parts.map((part) => part.label)).toEqual(['Instructions', 'Tools', 'Conversation']);
 
   // A section a later message took away is gone, and a tool loaded later is there.
-  expect(instructions?.items.map((item) => item.label)).toEqual(['Base prompt', 'persona']);
+  // Sections read as the owner knows them, or as their own name in plain words.
+  expect(instructions?.items.map((item) => item.label)).toEqual([
+    'Base prompt',
+    'Global AGENTS.md',
+    'Connected tabs',
+    'Persona',
+  ]);
   expect(tools?.items.map((item) => item.label)).toEqual(['bash', 'read', 'screen_open']);
   expect(conversation?.items.map((item) => item.label)).toEqual([
     'Tool results',

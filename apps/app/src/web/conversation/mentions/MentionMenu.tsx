@@ -26,6 +26,8 @@ const mentionOf = (item: MentionItem): Mention => {
 
   if (item.kind === 'agent') return { kind: 'agent', agent: item.agent };
 
+  if (item.kind === 'workflow') return { kind: 'workflow', workflow: item.workflow };
+
   return item.thinkingLevel
     ? { kind: 'model', model: item.model, thinkingLevel: item.thinkingLevel }
     : { kind: 'model', model: item.model };
@@ -70,6 +72,7 @@ const GROUPS = [
   { kind: 'agent', label: 'Subagents' },
   { kind: 'definition', label: 'Start a subagent' },
   { kind: 'new-agent', label: 'General helper' },
+  { kind: 'workflow', label: 'Workflows' },
   { kind: 'model', label: 'Models' },
   { kind: 'file', label: 'Files' },
 ] as const;

@@ -8,6 +8,9 @@ import {
   LINK_NOW_PATH,
   LINK_RECORDS_PATH,
   LINK_REPORT_PATH,
+  LINK_REPOSITORY_PATH,
+  LINK_RUN_BUNDLE_PATH,
+  LINK_RUN_PATH,
   LINK_SYNC_PATH,
 } from '@visor/shared/link';
 import { Hono } from 'hono';
@@ -19,7 +22,9 @@ import { RECORDS_BODY_BYTES } from '@/server/link/records';
 import { LINK_BODY_BYTES } from '@/server/link/trade';
 import type { Application } from '@/server/runtime/application.ts';
 
-export const createLinkedServerRoutes = (app: Pick<Application, 'link' | 'linkedChats'>) =>
+export const createLinkedServerRoutes = (
+  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns'>,
+) =>
   new Hono<PublicEnv>()
     .post(LINK_ACCEPT_PATH, async (c) => {
       const group = await app.link.accept(await readBody(c.req.raw));
@@ -84,4 +89,21 @@ export const createLinkedServerRoutes = (app: Pick<Application, 'link' | 'linked
       );
 
       return reported ? c.json(reported) : c.json(UNKNOWN_INSTANCE, 401);
+    })
+    // Another linked instance runs a part of its split here, looks at it, tells it something,
+    // stops it, and takes its branch home.
+    .post(LINK_RUN_PATH, linked(app.link), async (c) => {
+      const answer = await app.peerRuns.runFor(c.req.raw.headers, await readBody(c.req.raw));
+
+      return answer ? c.json(answer) : c.json(UNKNOWN_INSTANCE, 401);
+    })
+    .post(LINK_RUN_BUNDLE_PATH, linked(app.link), async (c) => {
+      const bundle = await app.peerRuns.bundleFor(c.req.raw.headers, await readBody(c.req.raw));
+
+      return bundle ?? c.json(UNKNOWN_INSTANCE, 401);
+    })
+    .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) => {
+      const answer = await app.peerRuns.repositoryFor(c.req.raw.headers, await readBody(c.req.raw));
+
+      return answer ? c.json(answer) : c.json(UNKNOWN_INSTANCE, 401);
     });

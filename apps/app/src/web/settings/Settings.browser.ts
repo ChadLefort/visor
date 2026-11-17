@@ -635,16 +635,23 @@ test.describe('ports on a phone', () => {
   });
 });
 
-// Each key's center and left edge, and its project chips' row beside it.
+// Each key's center and left edge, its project chips' row beside it, and its workflow's picker.
 const keyRows = (page: Page) =>
   page.locator('.jira-key-projects > li').evaluateAll((rows) =>
     rows.map((row) => {
       const key = row.querySelector('.jira-key')?.getBoundingClientRect();
       const chips = row.querySelector('[role="group"]')?.getBoundingClientRect();
+      const workflow = row.querySelector('.jira-key-workflow button')?.getBoundingClientRect();
 
       return {
         key: key && { left: key.left, center: key.top + key.height / 2 },
         chips: chips && { left: chips.left, center: chips.top + chips.height / 2 },
+        workflow: workflow && {
+          left: workflow.left,
+          right: workflow.right,
+          top: workflow.top,
+          height: workflow.height,
+        },
       };
     }),
   );
@@ -669,11 +676,18 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
 
   expect(rows).toHaveLength(3);
 
-  for (const { key, chips } of rows) {
+  for (const { key, chips, workflow } of rows) {
     expect(key?.left).toBe(first?.key?.left);
     expect(chips?.left).toBe(first?.chips?.left);
     expect(Math.abs((key?.center ?? 0) - (chips?.center ?? 0))).toBeLessThanOrEqual(0.5);
+    // Each key's workflow sits in a column of its own after the chips.
+    expect(workflow?.left).toBe(first?.workflow?.left);
+    expect(workflow?.left).toBeGreaterThan(chips?.left ?? Infinity);
   }
+
+  await expect(page.getByRole('button', { name: /Workflow for TEST tickets/ })).toContainText(
+    'Default',
+  );
 
   const gel = page.getByRole('group', { name: 'GEL projects' });
 
@@ -685,9 +699,16 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
   // On a phone each key heads its own chips, which start where it does.
   await page.setViewportSize({ width: 390, height: 900 });
 
-  for (const { key, chips } of await keyRows(page)) {
+  const width = await page.evaluate(() => innerWidth);
+
+  for (const { key, chips, workflow } of await keyRows(page)) {
     expect(chips?.left).toBe(key?.left);
     expect(chips?.center).toBeGreaterThan(key?.center ?? Infinity);
+    // Its workflow comes under its chips, inside the page, with room for a finger.
+    expect(workflow?.left).toBeGreaterThanOrEqual(key?.left ?? Infinity);
+    expect(workflow?.top).toBeGreaterThan(chips?.center ?? Infinity);
+    expect(workflow?.right).toBeLessThanOrEqual(width);
+    expect(workflow?.height).toBeGreaterThanOrEqual(44);
   }
 });
 

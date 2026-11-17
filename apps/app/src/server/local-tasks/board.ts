@@ -10,18 +10,18 @@ import {
   type MoveBoardCardInput,
   MoveBoardCardInputSchema,
 } from '@visor/shared/tasks/task-board';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { readTickets } from '@/server/conversations/tickets';
 import { JiraDoc } from '@/server/jira/jira';
 import { BoardDoc } from '@/server/workflow/documents';
+import type { ReadWorkflows } from '@/server/workflow/transitions';
 
 import { LocalTasksDoc, publicLocalTask } from './documents';
 
 type BoardPlanningOptions = {
   root: () => Conversation;
   context: Context;
-  workflow: () => Promise<WorkflowConfig>;
+  workflows: ReadWorkflows;
 };
 
 const planningSnapshot = (planning: BoardPlanning): BoardPlanning => ({
@@ -116,7 +116,7 @@ const moveBoardCard = async (
   context: Context,
 ) => {
   const root = options.root();
-  const workflow = await options.workflow();
+  const workflowOf = await options.workflows();
 
   return root.commit(async (tx) => {
     const board = await tx.doc(BoardDoc, root.id);
@@ -140,7 +140,7 @@ const moveBoardCard = async (
     );
 
     const cards = boardCards({
-      tickets: await readTickets(tx, board.tickets, workflow),
+      tickets: await readTickets(tx, board.tickets, workflowOf),
       localTasks: Object.values(local.tasks).map(publicLocalTask),
       boardPlanning: planning,
       jira: { candidates },

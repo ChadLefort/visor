@@ -6,6 +6,7 @@ import {
   enabledStages,
   fallbackStageName,
   findStage,
+  type StageLane,
   type WorkflowConfig,
   type WorkflowStage,
   worktreeStages,
@@ -59,15 +60,16 @@ export const jiraHandoff = (
 type StageAction = 'mutate' | 'prepareWorkspace' | 'startChat';
 
 // Where the work can change files first, like "Reproduce or Implement".
-const worktreeNames = (workflow: WorkflowConfig) =>
-  orList(worktreeStages(workflow).map((stage) => stage.name));
+const worktreeNames = (workflow: WorkflowConfig, lane: StageLane) =>
+  orList(worktreeStages(workflow, lane).map((stage) => stage.name));
 
 /**
  * Why a stage refuses the action. A stage that is read-only refuses changes, and so does one the
- * workflow no longer has, which the work only reports complete to move on.
+ * workflow no longer has, which the work only reports complete to move on. Where the work can
+ * change files is named the way its lane goes through the workflow.
  */
 export const stageRefusal = (
-  item: { stage: Stage; status: string },
+  item: { stage: Stage; status: string; lane?: StageLane },
   action: StageAction,
   workflow: WorkflowConfig,
 ) => {
@@ -75,17 +77,18 @@ export const stageRefusal = (
 
   if (stage && !stage.readOnly) return undefined;
 
+  const lane = item.lane ?? 'here';
   const name = stage?.name ?? fallbackStageName(item.stage);
-  const writable = worktreeStages(workflow).length > 0;
+  const writable = worktreeStages(workflow, lane).length > 0;
 
   if (action === 'prepareWorkspace')
     return writable
-      ? `The worktree is created when ${worktreeNames(workflow)} begins.`
+      ? `The worktree is created when ${worktreeNames(workflow, lane)} begins.`
       : 'No stage in this workflow can change files, so it has no worktree.';
 
   if (action === 'startChat')
     return writable
-      ? `${name} is read-only; start chats once the work reaches ${worktreeNames(workflow)}.`
+      ? `${name} is read-only; start chats once the work reaches ${worktreeNames(workflow, lane)}.`
       : `${name} is read-only, and no stage in this workflow can change files.`;
 
   if (item.status === 'completed') return undefined;

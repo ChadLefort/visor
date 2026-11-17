@@ -16,6 +16,7 @@ import { useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
 import { PickCards } from '@/web/browser/PickCards';
+import { RunReport } from '@/web/orchestration/RunReport';
 import { useOwnerName } from '@/web/profile/api';
 import { Avatar } from '@/web/profile/Avatar';
 import { linkOptions } from '@/web/settings/instances/link-hooks';
@@ -28,7 +29,7 @@ import { MentionText } from '../mentions/MentionText';
 import { sentMessage } from '../mentions/sent-mentions';
 import { stageContext } from '../presentation';
 import { MessageComment } from './MessageComment';
-import { HandOffCards, SwitchNote } from './SendNotes';
+import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';
 import { skillInvocation } from './skill-presentation';
 import { StartedChatCard } from './StartedChatCard';
@@ -90,6 +91,7 @@ const MessageText = ({ message }: { message: Message }) => {
   return (
     <>
       {sent.switched && <SwitchNote model={sent.switched} />}
+      {sent.workflow && <WorkflowNote workflow={sent.workflow} />}
       <Markdown
         text={sent.text}
         highlightCode
@@ -273,7 +275,12 @@ export const MessageItem = ({ message, liveTool, voice, ticketKey, stages }: Mes
   if (message.role === 'tool')
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
 
-  if (message.source === 'agent') return <AgentReport message={message} />;
+  if (message.source === 'agent')
+    return message.run ? (
+      <RunReport message={message} run={message.run} />
+    ) : (
+      <AgentReport message={message} />
+    );
 
   if (message.role === 'system')
     return (

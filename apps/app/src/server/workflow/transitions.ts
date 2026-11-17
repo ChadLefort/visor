@@ -8,12 +8,17 @@ import {
   type WorkflowContext,
 } from '@visor/shared/types';
 import {
+  DEFAULT_WORKFLOW_ID,
+  DEFAULT_WORKFLOW_NAME,
   enabledStages,
   fallbackStageName,
   findStage,
   firstStage,
+  splitStage,
   stageOutline,
+  type WorkflowChoice,
   type WorkflowConfig,
+  type WorkflowOf,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
 import {
@@ -30,8 +35,8 @@ import { pullRequestsOf } from './pulls';
 export const ARTIFACT_GUIDANCE =
   'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`. The owner sees it in the conversation and can open it full screen. Pages have no size limit and can load libraries and data from the web. For a big page, write it to a file and pass its `path`; pictures it names on disk, like screenshots, are embedded. Keep quick answers in chat. Update an artifact by calling `create_artifact` again with its id.';
 
-/** Reads the owner's workflow configuration, saved in Settings. */
-export type ReadWorkflow = () => Promise<WorkflowConfig>;
+/** Reads the owner's workflows from Settings, to look up the one each item follows. */
+export type ReadWorkflows = () => Promise<WorkflowOf>;
 
 const COMMANDS = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -161,6 +166,43 @@ const projectChoiceNote = (choices: readonly string[] = []) => {
   return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in, and if it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
 };
 
+// With other workflows to follow, the agent hears them, and moves the work only on the owner's word.
+const workflowChoiceNote = (
+  current = DEFAULT_WORKFLOW_ID,
+  choices: readonly WorkflowChoice[] = [],
+) => {
+  if (choices.length < 2) return undefined;
+
+  const name = choices.find((choice) => choice.id === current)?.name ?? DEFAULT_WORKFLOW_NAME;
+
+  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before your first \`stage_report\`. Once the first stage is reported the workflow can't change.`;
+};
+
+type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandboxed'>;
+
+/**
+ * Whether the work may take its workflow's split lane at its first report: only with Orchestrator
+ * on, which gives the workflow one, and only for work that isn't a run already or sandboxed, which
+ * can't prepare the worktrees runs need. Work with no repository splits only when no stage of the
+ * lane changes files.
+ */
+export const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
+  const split = splitStage(workflow);
+
+  if (!split || item.lane || item.runOf || item.sandboxed) return false;
+
+  return (
+    item.kind === 'coding' ||
+    stageOutline(workflow, split.id, 'split').every((id) => findStage(workflow, id)?.readOnly)
+  );
+};
+
+const TOOLS_GUIDANCE =
+  'Keep a short checklist with the `checklist` tool; the owner sees it above the conversation. Mark each item completed as soon as it is done, not at the end, and keep the one you are on in_progress. Hand self-contained side work, like a broad code search or an independent review, to a subagent with `delegate`. Pass `background: true` when you have other work meanwhile: it returns at once and the report arrives later as a message. A stage cannot finish until its background subagents report. Check `list_agents` for global and project agents; project definitions override global ones of the same name. The owner can open a subagent and steer it. When finished items and subagents pile up, like between parts of a stack, clear them with `tidy_up`, loaded with tool_search.';
+
+const SPLIT_NOTE =
+  'When the owner asks for the work to be split into parts that run at the same time, report this stage with `split: true`. The work then goes on through its split stages: you propose the parts, and each runs in a conversation of its own once the owner starts them. When the work clearly comes apart on its own, like a Jira ticket with sub-tasks, ask first: end your turn with `suggest_replies` and a question like "Split this into 3 conversations?", and report `split: true` only once the owner says yes. Otherwise leave `split` out.';
+
 export const kickoffPrompt = (
   item: {
     key: string;
@@ -169,6 +211,9 @@ export const kickoffPrompt = (
     summary: string;
     description: string;
     projectChoices?: readonly string[];
+    workflow?: string;
+    workflowChoices?: readonly WorkflowChoice[];
+    sandboxed?: true;
   },
   workflow: WorkflowConfig,
 ) =>
@@ -181,14 +226,72 @@ export const kickoffPrompt = (
     described(item),
     STAGE_OVERVIEW[item.kind](workflow),
     projectChoiceNote(item.projectChoices),
+    workflowChoiceNote(item.workflow, item.workflowChoices),
     workflowRestrictions(workflow),
     "When the owner's skills pre-authorize a step, such as requesting reviewers or the Jira handoff, do it without asking again.",
     ARTIFACT_GUIDANCE,
-    'Keep a short checklist with the `checklist` tool; the owner sees it above the conversation. Mark each item completed as soon as it is done, not at the end, and keep the one you are on in_progress. Hand self-contained side work, like a broad code search or an independent review, to a subagent with `delegate`. Pass `background: true` when you have other work meanwhile: it returns at once and the report arrives later as a message. A stage cannot finish until its background subagents report. Check `list_agents` for global and project agents; project definitions override global ones of the same name. The owner can open a subagent and steer it. When finished items and subagents pile up, like between parts of a stack, clear them with `tidy_up`, loaded with tool_search.',
+    TOOLS_GUIDANCE,
     stageInstructions(firstStage(workflow).id, workflow, [], hasPlanningStep(item)),
+    canSplit(item, workflow) ? SPLIT_NOTE : undefined,
   ]
     .filter(Boolean)
     .join('\n\n');
+
+/**
+ * What a run is told as it starts: its part of the conversation that split the work, the stages it
+ * does for it, and a branch no other run picks.
+ */
+export const runKickoffPrompt = (
+  item: {
+    summary: string;
+    description: string;
+    kind: 'coding' | 'general';
+    runOf: { key: string; summary: string };
+    /** The branch a run that moved carries on from. */
+    carry?: string;
+  },
+  workflow: WorkflowConfig,
+  plan: readonly string[],
+) => {
+  const [first = ''] = plan;
+  const stages = plan.map((id) => findStage(workflow, id)).filter((stage) => stage !== undefined);
+
+  return [
+    `You are working on "${item.summary}", one part of ${item.runOf.key}: ${item.runOf.summary}. That conversation split its work into parts that run at the same time, each in a conversation of its own like this one, and brings them together once they hand back.`,
+    `### Your part\n\n${item.description.trim()}`,
+    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.`,
+    item.carry
+      ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
+      : item.kind === 'coding'
+        ? `Name your branch \`${item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
+        : undefined,
+    workflowRestrictions(workflow),
+    ARTIFACT_GUIDANCE,
+    TOOLS_GUIDANCE,
+    stageInstructions(first, workflow),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+/** What the agent hears when the work moves to another workflow before its first report. */
+export const switchedWorkflowPrompt = (
+  item: StoredItem,
+  name: string,
+  workflow: WorkflowConfig,
+) => {
+  const first = firstStage(workflow).id;
+  const planning = hasPlanningStep(item);
+
+  return [
+    `This work now follows the ${name} workflow, from its ${first} stage. Carry on under these instructions instead of the ones you started with.`,
+    STAGE_OVERVIEW[planning ? 'coding' : 'general'](workflow),
+    stageInstructions(first, workflow, pullRequestsOf(item), planning),
+    canSplit(item, workflow) ? SPLIT_NOTE : undefined,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
 
 export type StageReport = {
   stage: string;
@@ -198,10 +301,13 @@ export type StageReport = {
   /** For the stage that plans the work: stages it leaves out, which have to be skippable. */
   skipStages?: string[];
   noChangeNeeded?: boolean;
+  /** For the stage that plans the work: hand it to runs through the workflow's split lane. */
+  split?: boolean;
 };
 
 // The first report of a coding item's work plans it; other kinds never go past their first stage.
-const plansNow = (item: StoredItem) => !hasPlanningStep(item) || !item.stagePlan;
+// Work on the split lane was planned when it took the lane.
+const plansNow = (item: StoredItem) => !item.lane && (!hasPlanningStep(item) || !item.stagePlan);
 
 // The item's plan, or before it has one, the stages the workflow runs.
 const planOf = (item: StoredItem, workflow: WorkflowConfig) =>
@@ -213,6 +319,17 @@ const planOf = (item: StoredItem, workflow: WorkflowConfig) =>
  * shows the ones it left out as skipped.
  */
 const planStages = (item: StoredItem, report: StageReport, workflow: WorkflowConfig) => {
+  // Split work goes the split lane's way; the stages runs do for it aren't its own to leave out.
+  if (report.split && !report.noChangeNeeded && canSplit(item, workflow)) {
+    const outline = stageOutline(workflow, item.stage, 'split');
+
+    item.lane = 'split';
+    item.stageOutline = outline;
+    item.stagePlan = outline;
+
+    return;
+  }
+
   if (!hasPlanningStep(item)) {
     item.stagePlan = [];
 

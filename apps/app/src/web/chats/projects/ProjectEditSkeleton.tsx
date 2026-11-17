@@ -44,7 +44,12 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           Where this project's worktrees go. Leave it empty to keep them beside the project.
         </span>
       </Field>
-      <div className="field" style={wave(2)}>
+      <Field label="Workflow" index={2}>
+        <span className="field-description">
+          For Board tasks and chats in this project. Jira tickets follow their key's workflow.
+        </span>
+      </Field>
+      <div className="field" style={wave(3)}>
         <span className="react-aria-Label">Bar color</span>
         <div className="segmented project-color-choices">
           {PROJECT_COLORS.map((color) => (
@@ -59,7 +64,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <div className="field" style={wave(3)}>
+      <div className="field" style={wave(4)}>
         <span className="react-aria-Label">Icon</span>
         <div className="segmented project-icon-choices">
           {PROJECT_ICONS.map((icon, index) => (
@@ -70,7 +75,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <section className="project-preview" style={wave(4)}>
+      <section className="project-preview" style={wave(5)}>
         <h2>Sidebar preview</h2>
         <div className="card project-preview-surface">
           <div className="project-row">
@@ -88,5 +93,9 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
         </span>
       </footer>
     </form>
+    <p className="project-edit-files">
+      <span>Instructions and subagents</span>
+      This project's AGENTS.md and its own subagents, in Settings.
+    </p>
   </section>
 );

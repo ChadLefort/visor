@@ -12,13 +12,14 @@ import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage'
 import { readSendMessage } from '@visor/shared/send-notes';
 import type { ShellCommand } from '@visor/shared/shell-command';
 import { type LiveTool, type Message, type PendingMessage, type Ticket } from '@visor/shared/types';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import type { WorkflowOf } from '@visor/shared/workflow-config';
 
 import { HandOffsDoc, visibleHandOffs } from '@/server/chats/hand-offs';
 import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/documents';
 import { readTicket } from '@/server/conversations/tickets';
 import { readAgentStatus } from '@/server/models/agent';
 import type { ProviderUsageSelection } from '@/server/models/usage/provider-usage';
+import { publicSplit, SplitDoc } from '@/server/orchestration/documents';
 import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '@/server/workflow/documents';
 import { AgentsDoc, agentStatus } from '@/server/workflow/subagents/documents';
 
@@ -135,14 +136,14 @@ export const readSnapshot = async (
   id: ConversationId,
   {
     models,
-    workflow,
+    workflowOf,
     contextTokens,
     providerUsage,
     archived,
   }: {
     models: Models;
-    /** Names the ticket's stages. */
-    workflow: WorkflowConfig;
+    /** Names the ticket's stages from the workflow it follows. */
+    workflowOf: WorkflowOf;
     contextTokens: number;
     providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
     /** Marks the ticket archived while it is, as the dashboard no longer lists it then. */
@@ -150,10 +151,11 @@ export const readSnapshot = async (
   },
 ): Promise<ConversationSnapshot> => {
   // oxlint-disable-next-line react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap.
-  const ticket = await archived(tx, await readTicket(tx, id, workflow));
+  const ticket = await archived(tx, await readTicket(tx, id, workflowOf));
   const live = await tx.doc(LiveDoc, id);
   const inbox = await tx.doc(InboxDoc, id);
   const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
+  const split = publicSplit(await tx.doc(SplitDoc, id));
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
@@ -169,6 +171,7 @@ export const readSnapshot = async (
       versions: [...item.versions],
     })),
     handOffs: visibleHandOffs((await tx.doc(HandOffsDoc, id)).items),
+    ...(split ? { split } : {}),
     agent: await readAgentStatus(tx, id, models, contextTokens, providerUsage),
     ticket,
     ...(await readTranscript(tx, id)),

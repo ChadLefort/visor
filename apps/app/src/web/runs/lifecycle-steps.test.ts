@@ -122,4 +122,25 @@ describe('lifecycle steps for a pipeline of the owner’s own', () => {
       ['Code review', 'running'],
     ]);
   });
+
+  test('says how many runs wait on the owner where the stage that started them is', () => {
+    const waiting = (count: number): Ticket => ({
+      ...coding,
+      stage: 'implement',
+      status: 'running',
+      lane: 'split',
+      runsWaiting: Array.from({ length: count }, (_, index) => ({
+        key: `chat-${index}`,
+        summary: `Part ${index}`,
+        kind: 'question' as const,
+      })),
+    });
+
+    const label = (ticket: Ticket) =>
+      lifecycleSteps(ticket).find((step) => step.current)?.statusLabel;
+
+    expect(label(waiting(1))).toBe('1 run needs you');
+    expect(label(waiting(2))).toBe('2 runs need you');
+    expect(label(waiting(0))).toBeUndefined();
+  });
 });

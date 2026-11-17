@@ -167,6 +167,32 @@ it("keeps a project's own worktree folder until it's cleared", async () => {
   }
 });
 
+it("keeps a project's own workflow until it's cleared", async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-project-workflow-'));
+
+  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'profile', 'state.sqlite'),
+  };
+
+  const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
+  const look = { path: root, name: 'Site', color: 'default', icon: 'auto' } as const;
+
+  try {
+    await app.projects.editProject({ ...look, workflow: 'research-only' });
+    expect((await app.dashboard()).projects?.[0]).toMatchObject({ workflow: 'research-only' });
+
+    await app.projects.editProject(look);
+    expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('workflow');
+  } finally {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 // A home of the test's own: a repository in it, a hidden dotfiles repository, and a work
 // repository that holds Visor's profile, as a dotfiles repository at ~/.config would.
 const refusingHome = async () => {

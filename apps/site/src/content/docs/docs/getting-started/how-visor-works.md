@@ -7,7 +7,7 @@ Visor keeps each piece of work in one conversation. A ticket or Board task moves
 
 ## The stages
 
-These are the stages Visor ships with. You can change them in Settings, Workflow stages.
+These are the stages of Default, the workflow Visor ships for coding work. Visor also ships Research only, with one read-only Research stage. Change them, or add workflows of your own, in Settings, Workflow stages.
 
 | Stage     | The agent                                                                                             |
 | --------- | ----------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ These are the stages Visor ships with. You can change them in Settings, Workflow
 
 Stages are progress markers and approval points inside one agent session, not separate agents. The agent reports each stage as completed or blocked. Research can skip Reproduce, or finish the item when no change is needed. From Implement onward, the agent can go back to an earlier stage, for example when it missed an acceptance criterion or a ticket ships as stacked pull requests.
 
-You set your workflow in Settings, Workflow stages. It covers the stages, their order and names, what the agent is told in each, the commands that check the work, and the rules Visor enforces in each, like read-only or where Jira tickets move. See [workflow stages](/docs/settings/settings/#workflow-stages).
+You set your workflows in Settings, Workflow stages. Each covers the stages, their order and names, what the agent is told in each, the commands that check the work, and the rules Visor enforces in each, like read-only or where Jira tickets move. A Jira ticket follows its project key's workflow, and a Board task follows its project's. See [workflow stages](/docs/settings/settings/#workflow-stages).
 
 ## Manual and Auto
 
@@ -39,7 +39,9 @@ A blocked stage waits for you. Your reply continues the same stage in the same s
 
 ## Several at once
 
-Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another. The agent can start subagents that share its worktree, using your global agent definitions and the project's `.pi/agents` folder. A stage can't end until its background subagents report.
+Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another. The agent can start subagents that share its worktree, using your global agent definitions and the project's `.visor/agents` and `.pi/agents` folders. A stage can't end until its background subagents report.
+
+With Orchestrator on, one item can also split into runs, separate conversations that work at the same time and hand their work back to it. See [splitting work](/docs/using/orchestration/).
 
 ## Chats and projects
 

@@ -274,6 +274,7 @@ test('a leading model switches the conversation first; one in passing is only na
           },
         },
         conversations: {
+          workflowMention: async () => ({}),
           message: async (
             key: string,
             content: string,

@@ -30,6 +30,7 @@ import { withFileContext } from '@/server/code/message-context';
 import { TICKET } from '@/server/conversations/paths';
 import { parseAgentSettings } from '@/server/models/agent';
 import { parseFavoriteInput } from '@/server/models/settings/model-preferences';
+import { createSplitRoutes } from '@/server/orchestration/route';
 import type { Application } from '@/server/runtime/application.ts';
 import { parseCommentChange } from '@/server/workflow/code-comments';
 
@@ -39,7 +40,7 @@ import { parseCommentChange } from '@/server/workflow/code-comments';
  */
 type Conversations = Pick<
   Application,
-  'conversations' | 'models' | 'handOffs' | 'remoteChats' | 'code' | 'link'
+  'conversations' | 'models' | 'handOffs' | 'remoteChats' | 'code' | 'link' | 'split'
 >;
 
 type TicketEvents = (request: Request, key: string, conversationId: ConversationId) => Response;
@@ -162,7 +163,14 @@ const sendMessage = async (
     },
   );
 
-  await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], note);
+  // A workflow it names acts as it's sent, and the agent reads what that did beside the message.
+  const workflow = await app.conversations.workflowMention(key, sent.content);
+
+  await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], {
+    ...note,
+    ...(workflow.workflow ? { workflow: workflow.workflow } : {}),
+    ...(workflow.asides ? { asides: [...(note.asides ?? []), ...workflow.asides] } : {}),
+  });
 };
 
 const createMessageRoutes = (app: Conversations) =>
@@ -310,4 +318,5 @@ export const createTicketRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
     .route('/', createReadRoutes(app, events))
     .route('/', createMessageRoutes(app))
-    .route('/', createWorkflowRoutes(app));
+    .route('/', createWorkflowRoutes(app))
+    .route('/', createSplitRoutes(app));

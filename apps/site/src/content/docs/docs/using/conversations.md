@@ -59,7 +59,7 @@ A new chat's composer starts with a row of chips above the text. The first, **Wh
 - In a project: **In the folder** (your checkout), **New worktree** (from main, made when Visor first edits) or one of the project's existing worktrees. Each worktree shows its branch, when it was last used, the Jira ticket its branch names with its status, and its open pull request with its state. A chat in an existing worktree stays the project's chat in the sidebar.
 - Outside projects: **No folder**, a recent folder, or **Choose folder…**. In the desktop app that opens your system's folder dialog. In a browser you type a path, like `~/homelab`, with folders in your home suggested as you type. The chat then works in that folder without it becoming a project, and the folder joins the recent ones on this device.
 
-Visor checks a folder you choose before the chat starts. It must be an existing folder Visor can read. It can't be your home folder itself, a folder that holds your home or Visor's data, a system folder like `/usr`, `/etc` or `/System`, `~/Library`, or a hidden folder in your home like `~/.ssh` or `~/.config`. Visor follows links first, so a link can't lead into one of those. Only you choose a chat's folder. Agents, links and other instances never do. A folder that isn't a Git repository works too. The chat edits it directly and has no worktree options.
+Visor checks a folder you choose before the chat starts. It must be an existing folder Visor can read. It can't be your home folder itself, a folder that holds your home or Visor's data, a system folder like `/usr`, `/etc` or `/System`, `~/Library`, or a hidden folder in your home like `~/.ssh` or `~/.config`. Visor follows links first, so a link can't lead into one of those. Only you choose a chat's folder. Agents, links and other instances never do. Another of your instances can only make Visor clone a repository into the [clone folder](/docs/using/orchestration/#the-clone-folder) you set, for a run it sends here. A folder that isn't a Git repository works too. The chat edits it directly and has no worktree options.
 
 ### Link a chat to tickets, pull requests, to-dos and events
 
@@ -123,14 +123,14 @@ One-line fields, such as **What needs doing?**, filters, search and Settings, us
 
 ### Mention instances, models, subagents and files
 
-Type `@` in the composer, including a chat's first message, to mention a linked instance, a model, a new or existing subagent, or a file. Each mention shows as a chip in the text: an instance with the badge the instance switcher shows, a model with its provider's mark, name and any thinking level, a subagent with its glyph, name and status, and a file with its type icon. Sent messages show the same chips.
+Type `@` in the composer, including a chat's first message, to mention a linked instance, a model, a new or existing subagent, a workflow or a file. Each mention shows as a chip in the text: an instance with the badge the instance switcher shows, a model with its provider's mark, name and any thinking level, a subagent with its glyph, name and status, a workflow with its name, and a file with its type icon. Sent messages show the same chips.
 
 - The arrow keys choose; Enter or Tab picks.
 - Shift+Enter adds a line; Shift+Tab moves focus.
 - Escape or the configured picker-close key dismisses suggestions.
 - With the caret on a chip, it shows as typed, like Markdown's markers, so you can edit or delete it.
 
-The message keeps each mention as text Visor reads: `@studio` for an instance, `@studio:2` for a chat this conversation started there, `@anthropic/claude-opus-5-5` for a model, with a thinking level after a colon, like `@anthropic/claude-opus-5-5:high`, `@agent:7` for a subagent and `@src/app.ts` for a file. After the message, Visor adds a note saying what it did when the message was sent and what the other mentions name. The conversation's agent reads the note, and the transcript shows it as notes and cards.
+The message keeps each mention as text Visor reads: `@studio` for an instance, `@studio:2` for a chat this conversation started there, `@anthropic/claude-opus-5-5` for a model, with a thinking level after a colon, like `@anthropic/claude-opus-5-5:high`, `@agent:7` for a subagent, `@workflow:research-only` for a workflow and `@src/app.ts` for a file. After the message, Visor adds a note saying what it did when the message was sent and what the other mentions name. The conversation's agent reads the note, and the transcript shows it as notes and cards.
 
 Mentions are the exact way to ask for these. Agents can also act on plain words, like "ask the studio Mac to run the audit with Opus", with [`start_chat` and `delegate`](/docs/using/agent-tools/#chats-on-other-instances).
 
@@ -160,11 +160,22 @@ The chat there shows where it came from, like "from MacBook · Fix the login bug
 
 #### Subagents
 
-The menu offers **New subagent** and named agent definitions alongside running and finished subagents. Definitions show their description and whether they come from the global Agents directory or the project's `.pi/agents`. Project definitions override global definitions of the same name. Plain chats without a project offer only global definitions. A plus icon marks a new subagent; existing ones keep their glyph and status.
+The menu offers **New subagent** and named agent definitions alongside running and finished subagents. Definitions show their description and whether they come from a global folder or the project's `.visor/agents` and `.pi/agents`. Project definitions override global definitions of the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from). Plain chats without a project offer only global definitions. A plus icon marks a new subagent; existing ones keep their glyph and status.
 
 Start a message with a definition, like `@Reviewer review the auth changes`, or use `@subagent inspect the tests` for a general helper. Visor adds a structured instruction asking the conversation's agent to call `delegate` with the rest of the message as its assignment and `background: true`. That goes through the usual delegation tools and the conversation's permissions. The new subagent appears in Agents and its report arrives as a message. A model in the same message, like `@Reviewer use @anthropic/claude-opus-5-5:high to review the changes`, overrides the definition's front-matter model. The conversation keeps its own model. A definition mentioned anywhere else is a reference only.
 
 A message that starts with an existing subagent (`@agent:7`) goes to it instead of the conversation's agent, the same as sending from its sheet. Its answer shows in its panel. A subagent that has finished can't take messages, and the composer says so. Visor names an existing subagent anywhere else to the agent, which already has what it reported.
+
+#### Workflows
+
+The menu lists your [workflows](/docs/settings/settings/#workflows) under **Workflows**, Default first. Typing `@workflow:` lists only workflows. A workflow mention takes effect as the message is sent, and a note above the message says what it did:
+
+- Staged work whose first stage hasn't reported moves to the workflow and starts again at its first stage. The note says "Now follows" and the workflow.
+- Staged work past its first stage keeps its workflow. The note says "Its workflow can no longer change".
+- A chat in a project takes on the workflow's stages from its first stage, as it would when started on the Board. That includes a new chat's first message.
+- A chat with no project takes on a workflow whose stages are all read-only, like Research only. A workflow that changes files leaves it a chat, and the note says the workflow "needs a project here".
+
+When a message names several workflows, the first one counts. Plain words work too, like "use the Research only workflow". The agent then switches with [`choose_workflow`](/docs/using/agent-tools/#workflows-and-splits), on staged work before its first stage reports.
 
 #### Files
 

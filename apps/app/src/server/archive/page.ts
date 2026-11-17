@@ -2,7 +2,6 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { type ArchivedPage, type ArchivedQuery, matchesConversation } from '@visor/shared/archive';
 import { withCompletionView } from '@visor/shared/completion-views';
 import { isChatKind, type Project } from '@visor/shared/types';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { readArchiveMarks } from '@/server/archive/archive';
 import { readSurfaceReplies, withSurfaceReply } from '@/server/chats/surface-replies';
@@ -12,9 +11,10 @@ import { readCompletionViews } from '@/server/notices/cleared';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '@/server/workflow/documents';
 import { pullRequestsOf } from '@/server/workflow/pulls';
+import type { ReadWorkflows } from '@/server/workflow/transitions';
 
 export type ArchivedSources = FeatureContext & {
-  workflow: () => Promise<WorkflowConfig>;
+  workflows: ReadWorkflows;
   projects: () => Promise<readonly Pick<Project, 'path' | 'name'>[]>;
 };
 
@@ -113,8 +113,8 @@ export const readArchivedPage = async (
 ): Promise<ArchivedPage> => {
   const conversation = sources.root();
 
-  const [workflow, projects, views, replies] = await Promise.all([
-    sources.workflow(),
+  const [workflowOf, projects, views, replies] = await Promise.all([
+    sources.workflows(),
     sources.projects(),
     readCompletionViews(sources),
     readSurfaceReplies(sources.harness(), conversation, sources.context),
@@ -140,7 +140,7 @@ export const readArchivedPage = async (
     const tickets = await readTickets(
       tx,
       Object.fromEntries(page.map((row) => [row.key, row.id])),
-      workflow,
+      workflowOf,
     );
 
     // Each row reads as the dashboard's would, its answer seen or unread and where it was heard.

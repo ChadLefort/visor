@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
 import type { SettingsValues } from '@visor/shared/settings';
+import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -17,13 +18,14 @@ const renderKeys = async (
   jiraProjects: SettingsValues['jiraProjects'],
   projects = [site, api],
   keys = ['AP', 'OPS'],
+  more: Partial<SettingsValues> = {},
 ) => {
   const changes: Partial<SettingsValues>[] = [];
 
   const page = await renderWebComponent(
     <JiraKeyProjects
       keys={keys}
-      value={{ ...settingsFixture.settings, jiraProjects }}
+      value={{ ...settingsFixture.settings, jiraProjects, ...more }}
       onChange={(change) => changes.push(change)}
       disabled={false}
     />,
@@ -91,4 +93,36 @@ it('asks for a project first when there are none to link', async () => {
   expect(
     within(ap).getByRole('button', { name: 'Link a project to AP' }).hasAttribute('disabled'),
   ).toBe(true);
+});
+
+const hotfix = { id: 'hotfix', name: 'Hotfix', stages: DEFAULT_WORKFLOW.stages.slice(1) };
+
+// A key's workflow picker, by the name a screen reader gives it.
+const picker = (key: string) =>
+  screen.findByRole('button', { name: new RegExp(`Workflow for ${key} tickets`) });
+
+it("picks a key's workflow, and picking Default takes the key off", async () => {
+  const { page, changes } = await renderKeys({ AP: [site.path] }, [site, api], ['AP', 'OPS'], {
+    workflows: [RESEARCH_ONLY_WORKFLOW, hotfix],
+    jiraWorkflows: { OPS: 'research-only' },
+  });
+
+  expect((await picker('AP')).textContent).toContain('Default');
+  expect((await picker('OPS')).textContent).toContain('Research only');
+
+  await page.user.click(await picker('AP'));
+  await page.user.click(await screen.findByRole('option', { name: 'Hotfix' }));
+
+  expect(changes.at(-1)).toEqual({ jiraWorkflows: { OPS: 'research-only', AP: 'hotfix' } });
+
+  await page.user.click(await picker('OPS'));
+  await page.user.click(await screen.findByRole('option', { name: 'Default' }));
+
+  expect(changes.at(-1)).toEqual({ jiraWorkflows: {} });
+});
+
+it('shows a key whose workflow is gone as following Default', async () => {
+  await renderKeys({ AP: [site.path] }, [site], ['AP'], { jiraWorkflows: { AP: 'removed' } });
+
+  expect((await picker('AP')).textContent).toContain('Default');
 });

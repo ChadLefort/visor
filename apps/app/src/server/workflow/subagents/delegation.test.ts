@@ -182,6 +182,11 @@ const waitingPrimary =
 const removedTools = (tools: Awaited<ReturnType<typeof scope>>['tools']) =>
   Array.isArray(tools) ? [] : (tools?.remove ?? []);
 
+// Proposing a split isn't installed with Orchestrator off, so there's nothing to take away.
+const ORCHESTRATOR_ONLY = new Set(['propose_split']);
+
+const primaryOnly = Object.keys(PRIMARY_ONLY).filter((name) => !ORCHESTRATOR_ONLY.has(name));
+
 // A subagent gets its parent's scope, less the tools only a primary uses.
 const expectInheritedScope = async (
   app: Application,
@@ -192,7 +197,7 @@ const expectInheritedScope = async (
 
   expect(own.extensions).toEqual(inherited.extensions);
   expect(removedTools(own.tools).toSorted()).toEqual(
-    [...new Set([...removedTools(inherited.tools), ...Object.keys(PRIMARY_ONLY)])].toSorted(),
+    [...new Set([...removedTools(inherited.tools), ...primaryOnly])].toSorted(),
   );
 };
 

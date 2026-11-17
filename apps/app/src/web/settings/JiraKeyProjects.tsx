@@ -1,9 +1,23 @@
 import type { Project } from '@visor/shared/types';
+import {
+  DEFAULT_WORKFLOW_ID,
+  type WorkflowChoice,
+  workflowChoices,
+} from '@visor/shared/workflow-config';
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { FolderGit2, Plus } from 'lucide-react';
+import { ChevronDown, FolderGit2, Plus } from 'lucide-react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import {
+  ListBox,
+  ListBoxItem,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Select,
+  SelectValue,
+} from 'react-aria-components';
 
 import { useDashboardPart } from '@/web/data/dashboard';
 import { LinkChips } from '@/web/planning/LinkChips';
@@ -20,6 +34,57 @@ const relinked = (links: Links, key: string, paths: string[]): Links => {
 
   return paths.length ? { ...rest, [key]: paths } : rest;
 };
+
+type Workflows = NonNullable<SettingsGroupProps['value']['jiraWorkflows']>;
+
+// A key on the default goes from the setting rather than naming it.
+const rekeyed = (workflows: Workflows, key: string, id: string): Workflows => {
+  const { [key]: _replaced, ...rest } = workflows;
+
+  return id === DEFAULT_WORKFLOW_ID ? rest : { ...rest, [key]: id };
+};
+
+type KeyWorkflowProps = {
+  projectKey: string;
+  choices: WorkflowChoice[];
+  picked: string | undefined;
+  disabled: boolean;
+  onChange: (id: string) => void;
+};
+
+// The workflow a key's tickets follow. The Jira page's own Workflow card maps statuses, so the
+// picker's name says it's this key's tickets'; a workflow since removed shows as the default, which
+// its tickets follow.
+const KeyWorkflow: FC<KeyWorkflowProps> = ({ projectKey, choices, picked, disabled, onChange }) => (
+  <Select
+    className="jira-key-workflow"
+    aria-label={`Workflow for ${projectKey} tickets`}
+    selectedKey={choices.some((choice) => choice.id === picked) ? picked : DEFAULT_WORKFLOW_ID}
+    onSelectionChange={(key) => {
+      if (key !== null) onChange(String(key));
+    }}
+    isDisabled={disabled}
+    data-setting-id="jiraWorkflows"
+    data-setting-field
+  >
+    <span className="jira-key-workflow-label" aria-hidden="true">
+      Workflow
+    </span>
+    <Button className="select-trigger">
+      <SelectValue />
+      <ChevronDown size={16} aria-hidden="true" />
+    </Button>
+    <Popover className="popover">
+      <ListBox items={choices}>
+        {(choice) => (
+          <ListBoxItem id={choice.id} textValue={choice.name}>
+            {choice.name}
+          </ListBoxItem>
+        )}
+      </ListBox>
+    </Popover>
+  </Select>
+);
 
 type KeyProjectsProps = {
   projectKey: string;
@@ -104,13 +169,16 @@ const keyNote = (linked: string[], projects: Project[] | undefined) => {
 type JiraKeyProjectsProps = SettingsGroupProps & { keys: string[] };
 
 /**
- * The project keys Visor links, each with the projects its tickets work in. A ticket starts in
- * its key's first project, and its agent moves it to another when the work belongs there.
+ * The project keys Visor links, each with the projects its tickets work in and the workflow they
+ * follow. A ticket starts in its key's first project, and its agent moves it to another when the
+ * work belongs there.
  */
 export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChange, disabled }) => {
   // None while the dashboard loads, when no key says it's missing a project.
   const projects = useDashboardPart((dashboard) => dashboard.projects).data;
   const links = value.jiraProjects ?? {};
+  const workflows = value.jiraWorkflows ?? {};
+  const choices = workflowChoices(value);
 
   return (
     <div className="field" data-setting-id="jiraProjects">
@@ -131,6 +199,13 @@ export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChang
                 projects={projects ?? []}
                 disabled={disabled}
                 onChange={(paths) => onChange({ jiraProjects: relinked(links, key, paths) })}
+              />
+              <KeyWorkflow
+                projectKey={key}
+                choices={choices}
+                picked={workflows[key]}
+                disabled={disabled}
+                onChange={(id) => onChange({ jiraWorkflows: rekeyed(workflows, key, id) })}
               />
               {note && <span className="jira-settings-note jira-key-note">{note}</span>}
             </li>

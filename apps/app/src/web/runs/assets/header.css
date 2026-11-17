@@ -84,3 +84,9 @@
   font-size: var(--meta-size);
   font-weight: 400;
 }
+.orchestrator-badge {
+  flex: none;
+}
+.run-title-meta > .orchestrator-badge {
+  margin-inline-end: var(--space-1);
+}

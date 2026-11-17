@@ -7,6 +7,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { expandSkillCommand } from '@/server/skills/catalog';
 import type { Engine } from '@/server/workflow/engine';
 import { createSubagents } from '@/server/workflow/subagents/subagents';
+import { applyWorkflowMention } from '@/server/workflow/workflow-mention';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -23,6 +24,9 @@ export const createConversationActions = (core: ConversationActionDependencies) 
   return {
     message: async (...[key, content, ...rest]: Parameters<typeof engine.reply>) =>
       engine.reply(key, expandSkillCommand(content, (await readSettings()).skillsRoot), ...rest),
+    /** Acts on a workflow the owner's message names, and gives what its note says about it. */
+    workflowMention: (key: string, text: string) =>
+      applyWorkflowMention({ engine, harness: core.harness, readSettings, context }, key, text),
     ...createShellActions({
       harness: core.harness,
       conversationFor: engine.conversationFor,

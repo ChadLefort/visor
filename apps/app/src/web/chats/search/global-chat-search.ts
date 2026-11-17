@@ -3,6 +3,7 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { isChat, type Project, type Ticket } from '@visor/shared/types';
 
 import { useArchivedMatches } from '@/web/archive/archive';
+import { withOrchestrators } from '@/web/orchestration/fold';
 import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
 import { applyFilter, countFilters, type FilterDef } from '@/web/shared/filters/filters';
 import { TICKET_FILTERS } from '@/web/tickets/filters';
@@ -43,6 +44,16 @@ export const searchConversations = (
 };
 
 /**
+ * What the search lists of what it found: filtered as found, then each run under its
+ * orchestrator, which comes in for it even when the filter alone would leave it out.
+ */
+export const visibleConversations = (
+  found: readonly Ticket[],
+  filter: readonly string[],
+  open: readonly Ticket[],
+) => withOrchestrators(applyFilter(GLOBAL_CONVERSATION_FILTERS, found, filter), open);
+
+/**
  * One sidebar-owned state, retained across workspace views on this instance. Open conversations
  * are searched here; with text typed, archived ones are asked of the backend.
  */
@@ -50,9 +61,11 @@ export const useGlobalChatSearch = (dashboard: Dashboard | undefined) => {
   const { query, setQuery, filter, setFilter } = useSidebarSearchState('conversations');
 
   const items = conversationsOf(dashboard).filter((item) => !isArchived(item));
+
   const typed = searchConversations(items, dashboard?.projects ?? [], query);
   const matches = useArchivedMatches({ q: query }).data ?? [];
-  const visible = applyFilter(GLOBAL_CONVERSATION_FILTERS, typed, filter);
+
+  const visible = visibleConversations(typed, filter, items);
 
   return {
     query,

@@ -1,4 +1,5 @@
 import { archivedBackend } from '@/web/archive/archived-backend.fixture';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
 import {
   sidebarArchived,
@@ -102,6 +103,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
       return (linkedHeld ?? Promise.resolve()).then(() =>
         Response.json(params.has('empty') ? [] : linkedOnTheWire),
       );
+
+    // A project's edit page reads the workflows it can pick from.
+    if (request.method === 'GET' && path === '/api/settings') return Response.json(settingsFixture);
 
     if (path.startsWith('/api/'))
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });

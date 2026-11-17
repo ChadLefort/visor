@@ -1,5 +1,6 @@
 import type { XYPosition } from '@xyflow/react';
 
+import { stageFork, stageSteps } from './stage-lanes';
 import type { StageDraft } from './workflow-draft';
 
 // Where the canvas puts its stages and how tall it is, apart from React Flow's code, so the
@@ -41,18 +42,110 @@ const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition =>
     : { x: previous.x + SLOT, y: previous.y };
 };
 
+/** How far below its own the split lane's row sits, clear of the stages' names and tags above. */
+export const LANE_DROP = 168;
+
+type Slot = { id: string; column: number; low: boolean };
+
+// Each stage's column on a forked rail, and whether it's in the split lane, which runs a little
+// below the rest. The stages after the lanes leave a column empty before them, so the line where
+// the lanes rejoin rises clear of the stages' names and tags.
+const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
+  const steps = stageSteps(stages);
+  const rejoin = stageFork(stages)?.rejoin ?? stages.length;
+  const column = (index: number) => (steps[index] ?? 1) - (index < rejoin ? 1 : 0);
+
+  return [
+    ...stages.map((stage, index) => ({
+      id: stage.id,
+      column: column(index),
+      low: Boolean(stage.lane),
+    })),
+    { id: ADD_NODE, column: column(stages.length - 1) + 1, low: false },
+  ];
+};
+
+// Where each row starts: a row with a split lane stage in it is taller by the lane's drop.
+const rowTops = (slots: readonly Slot[], columns: number) => {
+  const rows = Math.floor(Math.max(...slots.map((slot) => slot.column)) / columns) + 1;
+
+  const dropped = (row: number) =>
+    slots.some((slot) => slot.low && Math.floor(slot.column / columns) === row);
+
+  return Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: row }, (_, above) => ROW + (dropped(above) ? LANE_DROP : 0)).reduce(
+      (sum, height) => sum + height,
+      0,
+    ),
+  );
+};
+
+// Each stage's place on a forked rail, wrapping by columns.
+const forkPlaces = (stages: readonly StageDraft[], columns: number) => {
+  const slots = forkSlots(stages);
+  const tops = rowTops(slots, columns);
+
+  return new Map(
+    slots.map(({ id, column, low }) => [
+      id,
+      {
+        x: (column % columns) * SLOT,
+        y: (tops[Math.floor(column / columns)] ?? 0) + (low ? LANE_DROP : 0),
+      },
+    ]),
+  );
+};
+
+// The place, or rows further down until it's clear of the places taken, within as many tries as
+// there are stages.
+const clear = (place: XYPosition, taken: ReadonlyMap<string, XYPosition>, tries: number) => {
+  let free = place;
+
+  const crowded = (at: XYPosition) => [...taken.values()].some((each) => overlaps(each, at));
+
+  for (let tried = 0; tried <= tries && crowded(free); tried++)
+    free = { x: free.x, y: free.y + ROW };
+
+  return free;
+};
+
+// The places the owner gave stages, which they keep.
+const placed = (stages: readonly StageDraft[]) =>
+  new Map(
+    stages.flatMap((stage): [string, XYPosition][] =>
+      stage.position ? [[stage.id, { ...stage.position }]] : [],
+    ),
+  );
+
+// A workflow with a split lane: the fork's own places, and a stage the owner placed keeps its
+// place, the rest stepping down a row rather than land on it.
+const placesWithFork = (stages: readonly StageDraft[], columns: number) => {
+  const places = placed(stages);
+
+  for (const [id, slot] of forkPlaces(stages, columns)) {
+    if (places.has(id)) continue;
+
+    places.set(id, clear(slot, places, stages.length));
+  }
+
+  return places;
+};
+
 /**
  * Where each stage and the Add stage circle sit, by id. A stage the owner placed keeps its place.
  * The rest follow the stage before them in order, left to right on one rail that wraps to further
  * rows when it's wider than `width`, and step down a row rather than land on a placed stage. With
- * nothing placed, that's the plain rail.
+ * nothing placed, that's the plain rail. A workflow with a split lane forks after its first stage:
+ * the lane runs below the stages it stands in for, and both rejoin at the stage after it.
  */
 export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
-  const places = new Map<string, XYPosition>();
   const columns = Math.max(1, Math.floor((width - 2 * MARGIN) / SLOT));
   const last = (columns - 1) * SLOT;
 
-  for (const stage of stages) if (stage.position) places.set(stage.id, { ...stage.position });
+  // With a split lane, the rail forks after the first stage; see `forkPlaces`.
+  if (stageFork(stages)) return placesWithFork(stages, columns);
+
+  const places = placed(stages);
 
   let previous: XYPosition | undefined;
 
@@ -64,15 +157,7 @@ export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
       continue;
     }
 
-    let place = nextSlot(previous, last);
-    const taken = [...places.values()];
-
-    for (
-      let tries = 0;
-      tries <= stages.length && taken.some((each) => overlaps(each, place));
-      tries++
-    )
-      place = { x: place.x, y: place.y + ROW };
+    const place = clear(nextSlot(previous, last), places, stages.length);
 
     places.set(id, place);
     previous = place;

@@ -9,7 +9,11 @@ import type { SettingsGroupProps } from './draft';
 export type SectionProps = SettingsGroupProps & {
   local: ReturnType<typeof useEditorPreferences>;
   /** A theme being edited lives outside the draft, so it counts as unsaved too. */
-  onEditingChange: (editing: boolean) => void;
+  /**
+   * `keptInPage` says the page keeps the edit through a move within it, like opening another of its
+   * files, so only leaving the page asks.
+   */
+  onEditingChange: (editing: boolean, keptInPage?: boolean) => void;
   snapshot: SettingsSnapshot;
   session: Session;
   unsaved: boolean;
@@ -160,12 +164,12 @@ const SECTION_LIST = [
   {
     id: 'instructions',
     group: 'AI',
-    title: 'Instructions',
+    title: 'Instructions and subagents',
     settings: [
-      { id: 'instructions.agents', label: 'AGENTS.md' },
-      { id: 'instructions.append', label: 'APPEND_SYSTEM.md' },
+      { id: 'instructions.files', label: 'AGENTS.md' },
+      { id: 'instructions.subagents', label: 'Subagents' },
     ],
-    terms: ['global instructions', 'system prompt', 'rules', 'prompt'],
+    terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
     ownForms: true,
   },
   {
@@ -226,12 +230,15 @@ const SECTION_LIST = [
     group: 'Work',
     title: 'Workflow stages',
     settings: [
+      { id: 'stages.workflows', label: 'Workflows' },
       { id: 'stages.file', label: 'Import or export a workflow file' },
       { id: 'stages.list', label: 'Stages' },
       { id: 'stages.stage', label: 'What the agent is told' },
       { id: 'stages.commands', label: 'Commands that check the work' },
       { id: 'stages.rules', label: 'What Visor enforces here' },
       { id: 'stages.returns', label: 'Can go back to' },
+      { id: 'stages.kind', label: 'What this stage does' },
+      { id: 'stages.handsBackAfter', label: 'A run hands back after' },
       { id: 'stages.draft', label: 'Open pull requests as drafts' },
       { id: 'stages.jira', label: 'Jira ticket moves' },
     ],
@@ -266,8 +273,9 @@ const SECTION_LIST = [
     settings: [
       { id: 'projects.list', label: 'Projects' },
       { id: 'projects.cli', label: 'Visor CLI' },
+      { id: 'cloneFolder', label: 'Clone folder' },
     ],
-    terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH'],
+    terms: ['worktrees', 'repositories', 'folders', 'visor', 'cli', 'VISOR_CLI_PATH', 'clone'],
   },
   {
     id: 'github',
@@ -284,6 +292,7 @@ const SECTION_LIST = [
       { id: 'jira.connection', label: 'Connection' },
       { id: 'jira.defaultBoard', label: 'Default board' },
       { id: 'jiraProjects', label: 'Project keys Visor links' },
+      { id: 'jiraWorkflows', label: "Each project key's workflow" },
       { id: 'jira.refresh', label: 'Refresh boards' },
       { id: 'jiraBoard', label: 'Workflow' },
       { id: 'jira.mappedBoard', label: 'Board to map' },
@@ -406,8 +415,9 @@ const SECTION_LIST = [
       { id: 'origin', label: 'Browser address' },
       { id: 'managedPortRange.min', label: 'First port' },
       { id: 'managedPortRange.max', label: 'Last port' },
+      { id: 'orchestrator', label: 'Orchestrator' },
     ],
-    terms: ['network', 'host', 'ports'],
+    terms: ['network', 'host', 'ports', 'split', 'runs'],
     heading: true,
   },
 ] as const satisfies readonly SectionDefinition[];

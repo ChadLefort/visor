@@ -64,6 +64,10 @@ export const openFixtureApplication = async ({
     // A CLI from before the probe, so no test asks this checkout's visor.
     cliCapabilities: async () => ({ status: 'missing' }),
     cliInUse: async () => ({ source: 'checkout' }),
+    // No test clones from a real host or runs gh; one that clones passes its own.
+    cloneRepository: async () => {
+      throw new Error('Tests clone only with a cloner of their own.');
+    },
     // A CLI that can't say, so no test asks this checkout's visor about a repository.
     repositoryProvider: async () => undefined,
     ...input,

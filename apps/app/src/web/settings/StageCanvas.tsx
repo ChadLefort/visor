@@ -13,7 +13,6 @@ import {
 import {
   type FC,
   type KeyboardEvent,
-  type ReactNode,
   useEffect,
   useId,
   useState,
@@ -30,10 +29,9 @@ import {
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import { ADD_NODE, CANVAS_MIN_WIDTH, canvasHeight, stagePlaces } from './stage-places';
+import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import { CanvasBar, CanvasLegend } from './StageCanvasFrame';
 import { AddNode, StageLine, StageNode } from './StageNode';
-import { useFrameWidth } from './useFrameWidth';
 import { placeStages, type StageDraft, tidyStages } from './workflow-draft';
 import '@xyflow/react/dist/base.css';
 
@@ -312,28 +310,17 @@ const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
 type StageCanvasProps = PipelineProps & {
   /** Why the stages as a whole can't save, like none of them running. */
   error?: string;
-  /** What shows where the canvas can't be drawn: too narrow for a row, or a page with no layout. */
-  fallback: ReactNode;
+  /** The frame's width, which the stages are laid out in; it's wide enough for six to a row. */
+  width: number;
 };
 
 /**
- * The stages as connected circles in the order they run, where there's room for six to a row, and
- * the list where there isn't, following the width as the window or the Settings sidebar changes.
- * Picking, connecting by drag and moving a stage all edit the form's stages, so Save, Discard and
- * the form's own errors work as they do for the list.
+ * The stages as connected circles in the order they run, following the width as the window or the
+ * Settings sidebar changes. Picking, connecting by drag and moving a stage all edit the form's
+ * stages, so Save, Discard and the form's own errors work as they do for the list.
  */
-export const StageCanvas: FC<StageCanvasProps> = ({ fallback, ...props }) => {
-  const [width, frame] = useFrameWidth();
-
-  return (
-    <div ref={frame} className="stage-canvas-frame">
-      {width >= CANVAS_MIN_WIDTH ? (
-        <ReactFlowProvider>
-          <CanvasSection {...props} width={width} />
-        </ReactFlowProvider>
-      ) : (
-        fallback
-      )}
-    </div>
-  );
-};
+export const StageCanvas: FC<StageCanvasProps> = (props) => (
+  <ReactFlowProvider>
+    <CanvasSection {...props} />
+  </ReactFlowProvider>
+);

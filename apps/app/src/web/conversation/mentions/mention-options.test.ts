@@ -148,3 +148,21 @@ test('under each instance come the chats this one started there, and `@tower:` l
     '@anthropic/claude-sonnet-5:high ',
   ]);
 });
+
+test('workflows show beside models, and @workflow: narrows to them', () => {
+  const withWorkflows: MentionSources = {
+    ...sources,
+    workflows: [
+      { id: 'default', name: 'Default' },
+      { id: 'research-only', name: 'Research only' },
+    ],
+  };
+
+  const inserts = (query: string) =>
+    mentionOptions(query, withWorkflows).options.map(({ insert }) => insert);
+
+  expect(inserts('research')).toEqual(['@workflow:research-only ']);
+  expect(inserts('workflow:')).toEqual(['@workflow:default ', '@workflow:research-only ']);
+  expect(inserts('workflow:res')).toEqual(['@workflow:research-only ']);
+  expect(inserts('opus')).toEqual(['@anthropic/claude-opus-5-5']);
+});

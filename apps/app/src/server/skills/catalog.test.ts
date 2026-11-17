@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +8,13 @@ import type { PromptInput } from '@earendil-works/pi-durable';
 
 import { defaultSettings } from '@/server/settings/settings';
 
-import { createSkillsExtension, expandSkillCommand, readSkills, skillInfo } from './catalog';
+import {
+  createSkillsExtension,
+  expandSkillCommand,
+  readSkills,
+  setSkillSlashOnly,
+  skillInfo,
+} from './catalog';
 
 const roots: string[] = [];
 
@@ -90,4 +96,52 @@ it("expands /skill:name into the skill's text and the request, as Visor does", a
   expect(expandSkillCommand('/skill:docs-cli', root)).toEndWith('# docs-cli\n</skill>');
   expect(expandSkillCommand('/skill:missing help', root)).toBe('/skill:missing help');
   expect(expandSkillCommand('use /skill:docs-cli', root)).toBe('use /skill:docs-cli');
+});
+
+it("sets and clears a skill's slash-only field in its own file, and leaves the rest as written", async () => {
+  const root = await skillsFolder();
+  const file = join(root, 'docs-cli/SKILL.md');
+  const before = await readFile(file, 'utf8');
+
+  await setSkillSlashOnly(root, 'docs-cli', true);
+  expect(await readFile(file, 'utf8')).toBe(
+    before.replace('---\n\n# docs-cli', 'disable-model-invocation: true\n---\n\n# docs-cli'),
+  );
+  expect(readSkills(root).find((skill) => skill.name === 'docs-cli')?.disableModelInvocation).toBe(
+    true,
+  );
+  // Setting it again doesn't write the field twice.
+  await setSkillSlashOnly(root, 'docs-cli', true);
+  expect((await readFile(file, 'utf8')).match(/disable-model-invocation/gu)).toHaveLength(1);
+
+  await setSkillSlashOnly(root, 'docs-cli', false);
+  expect(await readFile(file, 'utf8')).toBe(before);
+
+  // bug-hunter's file sets the field itself; clearing it offers the skill to agents.
+  await setSkillSlashOnly(root, 'bug-hunter', false);
+  expect(await render(root, [], ['read'])).toContain('<name>bug-hunter</name>');
+
+  await expect(setSkillSlashOnly(root, 'missing', true)).rejects.toThrow(
+    'No skill is named missing.',
+  );
+});
+
+it("clears the field however its line is spaced, and puts back a file it can't change", async () => {
+  const root = await skillsFolder();
+  const file = join(root, 'docs-cli/SKILL.md');
+  const head = '---\nname: docs-cli\ndescription: Use it.\n';
+  const rest = '---\n\n# docs-cli\n';
+
+  await writeFile(file, `${head}disable-model-invocation : true\n${rest}`);
+  await setSkillSlashOnly(root, 'docs-cli', false);
+  expect(await readFile(file, 'utf8')).toBe(`${head}${rest}`);
+
+  // Quoted as a key, the field isn't a line this edits, so the file is left exactly as it was.
+  const quoted = `${head}"disable-model-invocation": true\n${rest}`;
+
+  await writeFile(file, quoted);
+  await expect(setSkillSlashOnly(root, 'docs-cli', false)).rejects.toThrow(
+    "in a way Visor can't change",
+  );
+  expect(await readFile(file, 'utf8')).toBe(quoted);
 });

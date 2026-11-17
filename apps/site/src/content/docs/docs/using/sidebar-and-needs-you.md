@@ -90,6 +90,14 @@ Work handed to another instance stays quiet. The conversation that asked for it 
 - **Waiting on you:** when it asks a question, needs an approval, is blocked or fails, the conversation that asked gets one row, marked with who's waiting, like "GLaDOS asks a question". Opening it goes to the chat on that instance, where the question is. The row goes once the chat's next report says it isn't waiting.
 - **On its own instance,** it stays in the sidebar marked with where it came from, like "from MacBook · Fix the login bug", and sends no notifications. Linked instances see it only while it's working.
 
+### Runs
+
+A [split](/docs/using/orchestration/)'s runs fold under the orchestrator's row wherever that row shows, and have no rows of their own there. A pill at the end of the orchestrator's row counts its runs, here and on other instances, leaving out archived ones. Select it to fold or unfold them. Until you do, the runs unfold while one waits on you or is the conversation you have open.
+
+Runs here follow the orchestrator's row in the order they started, each with its status. A run in another project shows that project's icon. The arrow keys and Vim's `j` and `k` move through them like any row. Runs on other instances come last, with the instance's badge, and opening one opens it on that instance. Selecting several rows leaves them out. A run keeps its own row in a list where its orchestrator has none, or when the orchestrator is archived. Search shows the orchestrator in place of a run.
+
+Needs you never shows a run, on any instance, and a run sends no notifications. The orchestrator shows for it. While a run waits, the orchestrator's row names it, like "Update the loader tests asks a question and 1 more", with the instance for a run elsewhere, like "API part on Studio asks a question". Its stage bar says "1 run needs you". Each new wait notifies once. A split waiting for Start shows as "Proposed a split into 3 parts, waiting for you to start it."
+
 ### Pin, remove or snooze
 
 Right-click a chat or ticket, or use a project's menu, to pin it. Pins appear above the view's own list. Conversations that need you, are running or are snoozed stay in those sections and keep their pins. Pinned projects come first under Projects, and cleanup never removes pinned chats.

@@ -1658,6 +1658,13 @@ body:has(.settings-page),
   overflow-wrap: anywhere;
 }
 
+/* What a switch among the facts does, under it. */
+.capability-fact-note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 /* A phone shows names and switches, each a full touch target, and opens a row's detail under it. */
 @media (max-width: 760px) {
   .capability-group-line {

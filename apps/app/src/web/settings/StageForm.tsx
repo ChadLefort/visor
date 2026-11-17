@@ -16,20 +16,29 @@ import {
 import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { stageSteps } from './stage-lanes';
+import { StageKindFields } from './StageKindFields';
 import {
+  canMove,
   duplicateStage,
+  makesWorktree,
   moveStage,
   removeStage,
   returnChoices,
   setStageRule,
   type StageDraft,
   stageLabel,
+  stagesBase,
+  stagesOf,
+  type WorkflowSlot,
 } from './workflow-draft';
-import { useFieldError, type WorkflowForm, type WorkflowFormState } from './workflow-form';
+import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
 
 type StageFormProps = {
   form: WorkflowForm;
-  setStages: WorkflowFormState['setStages'];
+  setStages: SetStages;
+  /** The workflow the stage is in: the default, or the one at this place beside it. */
+  at: WorkflowSlot;
   /** The stage's place in the workflow. */
   index: number;
   disabled: boolean;
@@ -41,7 +50,8 @@ type StageFormProps = {
 
 type StagePartProps = Omit<StageFormProps, 'onPick' | 'inSheet'>;
 
-const useStages = (form: WorkflowForm) => useSelector(form.store, ({ values }) => values.stages);
+const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
+  useSelector(form.store, ({ values }) => stagesOf(values, at));
 
 type Rule = 'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'movesJira';
 
@@ -77,28 +87,29 @@ const RULES: { rule: Rule; label: string; hint: string }[] = [
 type ActionsProps = StagePartProps & { stage: StageDraft; onPick: (id: string) => void };
 
 // Move, Duplicate and Remove, which change the stages as a whole.
-const StageActions: FC<ActionsProps> = ({ form, setStages, index, stage, disabled, onPick }) => {
-  const stages = useStages(form);
+const StageActions: FC<ActionsProps> = (props) => {
+  const { form, setStages, at, index, stage, disabled, onPick } = props;
+  const stages = useStages(form, at);
 
   return (
     <div className="stage-form-actions" role="group" aria-label="Stage actions">
       <IconButton
         label="Move earlier"
-        isDisabled={disabled || index === 0}
+        isDisabled={disabled || !canMove(stages, stage.id, -1)}
         onPress={() => setStages(moveStage(stages, stage.id, -1))}
       >
         <ArrowUp size={16} aria-hidden="true" />
       </IconButton>
       <IconButton
         label="Move later"
-        isDisabled={disabled || index === stages.length - 1}
+        isDisabled={disabled || !canMove(stages, stage.id, 1)}
         onPress={() => setStages(moveStage(stages, stage.id, 1))}
       >
         <ArrowDown size={16} aria-hidden="true" />
       </IconButton>
       <Button
         className="button button-quiet"
-        isDisabled={disabled}
+        isDisabled={disabled || Boolean(stage.lane)}
         onPress={() => {
           const copied = duplicateStage(stages, stage.id);
 
@@ -111,7 +122,7 @@ const StageActions: FC<ActionsProps> = ({ form, setStages, index, stage, disable
       </Button>
       <Button
         className="button button-danger"
-        isDisabled={disabled || stages.length === 1}
+        isDisabled={disabled || stages.length === 1 || Boolean(stage.lane)}
         onPress={() => {
           const rest = removeStage(stages, stage.id);
           const next = rest[Math.min(index, rest.length - 1)];
@@ -132,7 +143,6 @@ const StageActions: FC<ActionsProps> = ({ form, setStages, index, stage, disable
 const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stages, index }) => {
   const stage = stages[index];
   const first = stages.find((each) => each.enabled);
-  const worktree = stages.find((each) => each.enabled && !each.readOnly);
 
   return (
     <>
@@ -142,7 +152,7 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
           allow it.
         </p>
       )}
-      {stage && worktree?.id === stage.id && (
+      {stage && makesWorktree(stages, index) && (
         <p className="stage-form-note">
           The worktree is created when this stage begins, because it is the first one that can
           change files.
@@ -152,8 +162,8 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
   );
 };
 
-const StageName: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].name` as const;
+const StageName: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].name` as const;
   const error = useFieldError(form, name);
 
   return (
@@ -182,8 +192,8 @@ const SHELL = { id: 'bash', label: 'Shell' };
 const COMMANDS_LENGTH_BOUND = 2 * 20 * 501;
 
 // Each line one command, colored as shell, with its error under it as the other fields show theirs.
-const StageCommands: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].commands` as const;
+const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].commands` as const;
   const error = useFieldError(form, name);
   const hintId = useId();
   const errorId = useId();
@@ -221,8 +231,8 @@ const StageCommands: FC<StagePartProps> = ({ form, index, disabled }) => {
 
 // What the agent is told, in the Markdown editor the other prompts use, so the skill and command
 // names it backticks read as code while it's written.
-const StageInstructions: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const name = `stages[${index}].instructions` as const;
+const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);
 
   return (
@@ -245,12 +255,13 @@ const StageInstructions: FC<StagePartProps> = ({ form, index, disabled }) => {
   );
 };
 
-const StageRules: FC<StagePartProps> = ({ form, setStages, index, disabled }) => {
-  const stages = useStages(form);
+const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }) => {
+  const stages = useStages(form, at);
   const stage = stages[index];
-  const skippable = useFieldError(form, `stages[${index}].skippable`);
-  const pullRequest = useFieldError(form, `stages[${index}].requiresPullRequest`);
-  const jira = useFieldError(form, `stages[${index}].movesJira`);
+  const base = stagesBase(at);
+  const skippable = useFieldError(form, `${base}[${index}].skippable`);
+  const pullRequest = useFieldError(form, `${base}[${index}].requiresPullRequest`);
+  const jira = useFieldError(form, `${base}[${index}].movesJira`);
   const headingId = useId();
 
   if (!stage) return null;
@@ -291,10 +302,11 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, index, disabled }) =>
   );
 };
 
-const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
-  const stages = useStages(form);
+const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
+  const stages = useStages(form, at);
   const choices = returnChoices(stages, index);
-  const error = useFieldError(form, `stages[${index}].returnsTo`);
+  const returnsTo = `${stagesBase(at)}[${index}].returnsTo` as const;
+  const error = useFieldError(form, returnsTo);
   const headingId = useId();
 
   return (
@@ -313,7 +325,7 @@ const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
           No earlier stage can change files, so there is nothing to go back to.
         </p>
       ) : (
-        <form.Field name={`stages[${index}].returnsTo`}>
+        <form.Field name={returnsTo}>
           {(field) => (
             <ToggleButtonGroup
               className="filter-chips"
@@ -354,10 +366,12 @@ const StageReturns: FC<StagePartProps> = ({ form, index, disabled }) => {
  * what Visor enforces there and where it can go back to, with Move, Duplicate and Remove.
  */
 export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...props }) => {
-  const { form, index } = props;
-  const stages = useStages(form);
+  const { form, at, index } = props;
+  const stages = useStages(form, at);
   const stage = stages[index];
-  const idError = useFieldError(form, `stages[${index}].id`);
+  const idError = useFieldError(form, `${stagesBase(at)}[${index}].id`);
+  const laneError = useFieldError(form, `${stagesBase(at)}[${index}].lane`);
+  const steps = stageSteps(stages);
   const headingId = useId();
 
   if (!stage) return null;
@@ -375,7 +389,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
           <div className="stage-form-title">
             <h2 id={headingId}>{stageLabel(stage)}</h2>
             <span>
-              Stage {index + 1} of {stages.length}
+              Stage {steps[index]} of {Math.max(...steps)}
             </span>
           </div>
         )}
@@ -383,6 +397,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
       </header>
       <StageNotes stages={stages} index={index} />
       {idError && <ErrorNotice>{idError}</ErrorNotice>}
+      {laneError && <ErrorNotice>{laneError}</ErrorNotice>}
       <div className="stage-form-columns">
         <div className="stage-form-text">
           <StageName {...props} />
@@ -392,6 +407,7 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
           <StageCommands key={`${stage.id}-commands`} {...props} />
         </div>
         <div className="stage-form-side">
+          <StageKindFields {...props} />
           <StageRules {...props} />
           <StageReturns {...props} />
         </div>

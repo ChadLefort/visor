@@ -1,6 +1,8 @@
 import { type Stage, type Ticket, type TicketStatus } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
+import { runsNeedYou } from '@/web/orchestration/runs';
+
 type LifecycleStep = {
   id: string;
   label: string;
@@ -38,6 +40,11 @@ const stageState = (ticket: Ticket, stage: Stage, current: boolean): LifecycleSt
   return 'pending';
 };
 
+// Runs that wait on the owner hold the stage that started them, so it says so.
+const currentLabel = (ticket: Ticket) =>
+  runsNeedYou(ticket) ??
+  (ticket.status === 'running' ? undefined : TICKET_STATUS[ticket.status].label);
+
 export const lifecycleSteps = (ticket: Ticket): LifecycleStep[] => {
   return ticket.stages.map(({ id, name }) => {
     const current = id === ticket.stage && ticket.status !== 'completed';
@@ -47,8 +54,7 @@ export const lifecycleSteps = (ticket: Ticket): LifecycleStep[] => {
       label: name,
       state: stageState(ticket, id, current),
       current,
-      statusLabel:
-        current && ticket.status !== 'running' ? TICKET_STATUS[ticket.status].label : undefined,
+      statusLabel: current ? currentLabel(ticket) : undefined,
     };
   });
 };

@@ -12,7 +12,11 @@ import { parseRequest } from '@visor/shared/responses';
 import { withSendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  type NamedWorkflow,
+  RESEARCH_ONLY_WORKFLOW,
+} from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { normalizedLinks } from '@/server/chats/links';
@@ -349,6 +353,142 @@ describe('stage workflow', () => {
       url: 'https://github.com/example/site/pull/7',
     });
     expect(stages(ticket)).toEqual(EVERY_STAGE_COMPLETED);
+  });
+});
+
+describe('several workflows', () => {
+  const [research, , , implement] = DEFAULT_WORKFLOW.stages;
+
+  if (!research || !implement) throw new Error('No default stages.');
+
+  const spike: NamedWorkflow = {
+    id: 'spike',
+    name: 'Spike',
+    stages: [
+      { ...research, id: 'explore', name: 'Explore', instructions: 'Explore the idea first.' },
+      { ...implement, id: 'try', name: 'Try it', instructions: 'Try the idea out.' },
+    ],
+  };
+
+  const texts = async (app: Application, key: string) =>
+    (await app.conversations.snapshot(key)).messages.map((message) => message.text).join('\n');
+
+  const followProject = (app: Application, path: string, workflow: string) =>
+    app.projects.editProject({ path, name: 'Site', color: 'default', icon: 'auto', workflow });
+
+  test("a Jira ticket follows its key's workflow, whatever its project's, through that workflow's stages", async () => {
+    const { app, root } = await openScriptedApp(
+      {},
+      { workflowDefaultMode: 'auto', workflows: [spike], jiraWorkflows: { PROJ: 'spike' } },
+    );
+
+    await followProject(app, root, 'research-only');
+    await start(app, 'PROJ-1');
+
+    const ticket = await settle(app, 'PROJ-1');
+
+    expect(ticket).toMatchObject({ workflow: 'spike', status: 'completed' });
+    expect(stages(ticket)).toEqual(['explore:completed', 'try:completed']);
+    expect(ticket.stages).toEqual([
+      { id: 'explore', name: 'Explore' },
+      { id: 'try', name: 'Try it' },
+    ]);
+
+    const said = await texts(app, 'PROJ-1');
+
+    expect(said).toContain('Explore the idea first.');
+    expect(said).toContain('Try the idea out.');
+  });
+
+  test("a Board task follows its project's workflow, and one stored without a workflow the default", async () => {
+    const { app, root } = await openScriptedApp({}, { workflows: [spike] });
+
+    await followProject(app, root, 'spike');
+
+    const task = await app.localTasks.createLocalTask({
+      title: 'Try the idea',
+      body: 'See whether it works.',
+      planning: 'backlog',
+      repository: root,
+    });
+
+    expect(await app.localTasks.startLocalTask(task.id, { revision: 0 })).toMatchObject({
+      workflow: 'spike',
+      stage: 'explore',
+    });
+    expect(await settle(app, task.id)).toMatchObject({ status: 'approval', stage: 'try' });
+
+    await start(app, 'PROJ-2');
+
+    const plain = await settle(app, 'PROJ-2');
+
+    expect(plain).not.toHaveProperty('workflow');
+    expect(plain).toMatchObject({ status: 'approval', stage: 'branch' });
+  });
+
+  test("a chat's Board card runs its stages under the workflow of the chat's project", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'visor-chat-workflow-'));
+    const { options, faux } = createFixtureModels();
+
+    await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+    faux.setResponses(Array.from({ length: 4 }, () => fauxAssistantMessage('Noted.')));
+
+    const app = await openFixtureApplication({
+      config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+      storage: new MemoryStorage(),
+      modelOptions: options,
+    });
+
+    const owner = { id: 'owner', username: 'owner', name: 'Owner' };
+
+    cleanup.push(async () => {
+      await app.close();
+      await rm(root, { recursive: true, force: true });
+    });
+
+    await seedProjects(app, [root]);
+    await followProject(app, root, 'research-only');
+
+    const chat = await app.chats.createChat(
+      { content: 'Look into the footer.', folder: root, mode: 'folder' },
+      owner,
+    );
+
+    await settle(app, chat.key);
+
+    const card = await app.conversations.addChatToBoard(chat.key, owner);
+
+    expect(await app.localTasks.startLocalTask(card.id, { revision: 0 }, owner)).toMatchObject({
+      key: chat.key,
+      workflow: 'research-only',
+      stage: 'research',
+      stages: [{ id: 'research', name: 'Research' }],
+    });
+    await settle(app, chat.key);
+    expect(await texts(app, chat.key)).toContain(RESEARCH_ONLY_WORKFLOW.stages[0]?.instructions);
+  });
+
+  test('an item whose workflow was removed carries on under the default', async () => {
+    const { app } = await openScriptedApp(
+      {},
+      { workflows: [spike], jiraWorkflows: { PROJ: 'spike' } },
+    );
+
+    await start(app, 'PROJ-1');
+    expect(await settle(app, 'PROJ-1')).toMatchObject({ status: 'approval', stage: 'try' });
+
+    const { revision, settings } = await app.settings.snapshot();
+
+    await app.settings.update({ revision, settings: { ...settings, workflows: [] } });
+
+    // The default has no such stage, so the agent is told to report it, and its plan ends there.
+    await app.conversations.approve('PROJ-1');
+
+    const ticket = await settle(app, 'PROJ-1');
+
+    expect(ticket).toMatchObject({ workflow: 'spike', status: 'completed' });
+    expect(ticket.stages.map((stage) => stage.id)).toEqual(['explore', 'try']);
+    expect(await texts(app, 'PROJ-1')).toContain('This stage was removed from the workflow');
   });
 });
 

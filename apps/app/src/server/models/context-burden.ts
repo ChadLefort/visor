@@ -17,13 +17,33 @@ const part = (label: string, items: BurdenItem[]): BurdenPart => {
   return { label, tokens: shown.reduce((sum, item) => sum + item.tokens, 0), items: shown };
 };
 
+// Prompt sections as the owner knows them. Any other reads as its own name in plain words.
+const SECTION_LABELS: Record<string, string> = {
+  global_instructions: 'Global AGENTS.md',
+  project_instructions: 'Project AGENTS.md',
+  folder_instructions: 'Folder AGENTS.md',
+  instructions: 'Conversation instructions',
+  codemode: 'Code mode tools',
+  codemode_use: 'Code mode guidance',
+  targets: 'Models and instances',
+  suggest_replies: 'Suggested replies',
+  'owner-planning': 'To-dos and calendar',
+  home: 'Home Assistant',
+};
+
+const sectionLabel = (name: string) => {
+  const words = name.replaceAll(/[_-]+/gu, ' ');
+
+  return SECTION_LABELS[name] ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+};
+
 const instructions = (view: ContextView) => {
   const system = getCurrentSystemMessage(view.messages);
 
   if (!system) return part('Instructions', []);
 
   const sections = Object.entries(system.sections ?? {}).flatMap(([name, text]) =>
-    text ? [{ label: name, tokens: tokens(text.length) }] : [],
+    text ? [{ label: sectionLabel(name), tokens: tokens(text.length) }] : [],
   );
 
   return part('Instructions', [

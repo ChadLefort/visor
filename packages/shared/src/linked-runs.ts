@@ -1,0 +1,119 @@
+// What linked instances ask each other about the runs of a split: starting one, how it stands, its
+// branch, and whether an instance has a repository. Only the server speaks it, so it stays out of
+// the modules the web imports.
+import * as z from 'zod/mini';
+
+import { isSafeNext, KeySchema } from './link';
+import { SPLIT_BRIEF_LIMIT } from './orchestration';
+import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from './types';
+
+const RunRefSchema = z.object({
+  /** The conversation on the calling instance that started the run. */
+  origin: KeySchema,
+  /** The run's key there, which names it here too. */
+  run: KeySchema,
+  chat: z.optional(z.literal(true)),
+  /**
+   * Which try at starting the run this is: the same on every re-send, new when the owner starts it
+   * afresh, so an earlier try's failure or stop never answers for a later one.
+   */
+  attempt: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))),
+});
+
+/**
+ * What one instance asks another about a run of its split: to `start` it there, `look` at how it
+ * stands, pass it a `message`, or `stop` it. The instance it runs on keys it by the caller, the
+ * origin and the run, so a repeated start finds the run it started.
+ */
+export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
+  z.extend(RunRefSchema, {
+    action: z.literal('start'),
+    summary: z.string().check(z.maxLength(300)),
+    /** The conversation's page on the calling instance, for the run to link back to. */
+    path: z.string().check(z.refine(isSafeNext)),
+    title: z.string().check(z.minLength(1), z.maxLength(120)),
+    brief: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
+    model: z.optional(ModelChoiceSchema),
+    /** The repository it works in, by its origin remote, to find the checkout here. */
+    repository: z.optional(z.string().check(z.maxLength(300))),
+    /** A workflow id the calling instance named, which this one uses when it has one by that id. */
+    workflow: z.optional(z.string().check(z.maxLength(40))),
+    guarded: z.optional(z.literal(true)),
+    sandboxed: z.optional(z.literal(true)),
+    /** An automatic run, like a cron's, is behind it: it counts toward that instance's spend cap. */
+    unattended: z.optional(z.literal(true)),
+    /**
+     * A branch to carry on from, which this instance fetches from the caller first: the work of a
+     * run that moved here. `from` names that run, which the caller moves.
+     */
+    carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
+  }),
+  z.extend(RunRefSchema, { action: z.literal('look') }),
+  /** The conversation that started the run is gone: it stops if it still works, and stands alone. */
+  z.extend(RunRefSchema, { action: z.literal('release') }),
+  z.extend(RunRefSchema, {
+    action: z.literal('message'),
+    message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
+  }),
+  z.extend(RunRefSchema, { action: z.literal('stop') }),
+]);
+
+export type LinkedRunRequest = z.infer<typeof LinkedRunRequestSchema>;
+
+/**
+ * A run as the instance it runs on sees it: where it stands, what it waits on and asks, its last
+ * answer, its stage by that instance's name, and its branch with the commit at its tip. `mark`
+ * changes each time it has something new to say.
+ */
+export const LinkedRunLookSchema = z.object({
+  state: z.enum(RUN_STATES),
+  waiting: z.optional(LinkedWaitingSchema),
+  question: z.optional(z.string().check(z.maxLength(2000))),
+  answer: z.optional(z.string().check(z.maxLength(20_000))),
+  stage: z.optional(z.string().check(z.maxLength(200))),
+  branch: z.optional(z.string().check(z.maxLength(250))),
+  head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
+  /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
+  heard: z.optional(z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5))),
+  /** Its worktree has changes not committed, which a move would leave behind. */
+  dirty: z.optional(z.literal(true)),
+  note: z.optional(z.string().check(z.maxLength(2000))),
+  mark: z.string().check(z.maxLength(500)),
+});
+
+export type LinkedRunLook = z.infer<typeof LinkedRunLookSchema>;
+
+/**
+ * The answer to a run request: the run's key and how it stands there, or why the instance it runs
+ * on refused, in plain words. A refusal is an answer, not an error, so an error can only mean the
+ * instance is away or too old to know runs.
+ */
+export const LinkedRunReplySchema = z.union([
+  z.object({ refused: z.string().check(z.maxLength(2000)) }),
+  z.object({
+    key: KeySchema,
+    /** The run's page on the instance it runs on. */
+    path: z.optional(z.string().check(z.refine(isSafeNext))),
+    look: z.optional(LinkedRunLookSchema),
+  }),
+]);
+
+/** The start of the mark a run gives while it still gets ready to start, cloning or carrying. */
+export const PENDING_MARK = 'pending:';
+
+export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;
+
+/** What one instance asks for a run's branch: the run, the repository, and whether in full. */
+export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
+  repository: z.string().check(z.maxLength(300)),
+  full: z.optional(z.literal(true)),
+});
+
+export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;
+
+/** What one instance asks another about a repository: whether it has it, or could clone it. */
+export const LinkedRepositoryRequestSchema = z.object({
+  repository: z.string().check(z.minLength(1), z.maxLength(300)),
+});
+
+export const LinkedRepositoryReplySchema = z.object({ has: z.boolean(), canClone: z.boolean() });

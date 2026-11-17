@@ -1,16 +1,30 @@
 import { expect, test } from 'bun:test';
 
-import { settingsDefaults } from './settings';
+import { settingsDefaults, SettingsValuesSchema } from './settings';
 import {
   DEFAULT_WORKFLOW,
+  effectiveStages,
   enabledStages,
   fallbackStageName,
   firstStage,
+  type NamedWorkflow,
+  namedWorkflows,
+  NamedWorkflowSchema,
+  RESEARCH_ONLY_WORKFLOW,
+  runsStage,
+  runStages,
+  splitStage,
   STAGE_LIMIT,
   stageOutline,
+  startingWorkflow,
+  withSplitLane,
+  WORKFLOW_LIMIT,
   WORKFLOW_SIZE_LIMIT,
+  workflowChoices,
   type WorkflowConfig,
   WorkflowConfigSchema,
+  workflowLookup,
+  WorkflowsSchema,
   type WorkflowStage,
   worktreeStages,
 } from './workflow-config';
@@ -298,4 +312,312 @@ test('the worktree comes with the first stage that can change files, or the one 
 test('a stage no workflow lists any more is named from its id', () => {
   expect(fallbackStageName('research')).toBe('Research');
   expect(fallbackStageName('code-review')).toBe('Code review');
+});
+
+// A workflow of the owner's own, with the default's stages after Research.
+const hotfix: NamedWorkflow = {
+  id: 'hotfix',
+  name: 'Hotfix',
+  stages: DEFAULT_WORKFLOW.stages.filter((stage) => stage.id !== 'research'),
+};
+
+const ownWorkflows = { workflow: DEFAULT_WORKFLOW, workflows: [hotfix] };
+
+test('the shipped workflows sit beside the default until the owner changes them', () => {
+  const untouched = { workflow: DEFAULT_WORKFLOW };
+
+  expect(namedWorkflows(untouched)).toEqual([RESEARCH_ONLY_WORKFLOW]);
+  expect(workflowChoices(untouched)).toEqual([
+    { id: 'default', name: 'Default' },
+    { id: 'research-only', name: 'Research only' },
+  ]);
+  expect(workflowChoices(ownWorkflows)).toEqual([
+    { id: 'default', name: 'Default' },
+    { id: 'hotfix', name: 'Hotfix' },
+  ]);
+  // Removing every one of them is a change too.
+  expect(workflowChoices({ workflow: DEFAULT_WORKFLOW, workflows: [] })).toEqual([
+    { id: 'default', name: 'Default' },
+  ]);
+});
+
+test('settings that name no workflows beside the default are valid, and have the shipped ones', () => {
+  const { workflow } = settingsDefaults() as { workflow: WorkflowConfig };
+
+  expect(SettingsValuesSchema.shape.workflows.safeParse(undefined).success).toBe(true);
+  expect(SettingsValuesSchema.shape.jiraWorkflows.safeParse(undefined).success).toBe(true);
+  expect(settingsDefaults()).not.toHaveProperty('workflows');
+  expect(ids(namedWorkflows({ workflow }))).toEqual(['research-only']);
+});
+
+test('work follows its own workflow under the default rules, and the default when its own is gone', () => {
+  const rules = { ...DEFAULT_WORKFLOW, pullRequests: { draft: true } };
+  const workflowOf = workflowLookup({ workflow: rules, workflows: [hotfix] });
+
+  expect(ids(workflowOf('hotfix').stages)[0]).toBe('branch');
+  expect(workflowOf('hotfix').pullRequests.draft).toBe(true);
+  expect(workflowOf()).toBe(rules);
+  expect(workflowOf('default')).toBe(rules);
+  expect(workflowOf('removed-since')).toBe(rules);
+  expect(firstStage(workflowLookup({ workflow: rules })('research-only')).readOnly).toBe(true);
+});
+
+test('a Jira ticket follows its key’s workflow whatever its project says, and other work its project’s', () => {
+  const settings = { ...ownWorkflows, jiraWorkflows: { TEST: 'hotfix' } };
+
+  expect(startingWorkflow(settings, { jiraProjectKey: 'TEST', projectWorkflow: 'other' })).toBe(
+    'hotfix',
+  );
+  // A key that picks none follows the default, even in a project with its own.
+  expect(
+    startingWorkflow(settings, { jiraProjectKey: 'GEL', projectWorkflow: 'hotfix' }),
+  ).toBeUndefined();
+  expect(startingWorkflow(settings, { projectWorkflow: 'hotfix' })).toBe('hotfix');
+  expect(startingWorkflow(settings, {})).toBeUndefined();
+  // A workflow removed since it was picked gives way to the default.
+  expect(startingWorkflow(settings, { projectWorkflow: 'removed-since' })).toBeUndefined();
+});
+
+test('workflows beside the default need their own ids and names, and valid stages', () => {
+  const first = (workflows: unknown) => {
+    const issue = WorkflowsSchema.safeParse(workflows).error?.issues[0];
+
+    return issue && { path: issue.path, message: issue.message };
+  };
+
+  expect(first([hotfix])).toBeUndefined();
+  expect(first([hotfix, { ...hotfix, name: 'Another' }])).toEqual({
+    path: [1, 'id'],
+    message: 'Give each workflow its own id.',
+  });
+  expect(first([{ ...hotfix, id: 'default' }])?.path).toEqual([0, 'id']);
+  expect(first([hotfix, { ...hotfix, id: 'second', name: 'hotfix' }])).toEqual({
+    path: [1, 'name'],
+    message: 'Another workflow has this name.',
+  });
+  expect(first([{ ...hotfix, name: 'default' }])?.path).toEqual([0, 'name']);
+  expect(first([{ ...hotfix, stages: [{ ...stageAt('research'), skippable: true }] }])).toEqual({
+    path: [0, 'stages', 0, 'skippable'],
+    message: 'The first stage that runs plans the work, so it can’t be left out.',
+  });
+  expect(
+    first(
+      Array.from({ length: WORKFLOW_LIMIT + 1 }, (_, index) => ({
+        ...RESEARCH_ONLY_WORKFLOW,
+        id: `w${index}`,
+        name: `W${index}`,
+      })),
+    )?.message,
+  ).toBe(`Keep up to ${WORKFLOW_LIMIT} workflows beside the default.`);
+});
+
+test('the longest workflows still save together with the other settings, in one request and the file', () => {
+  const longest = WorkflowConfigSchema.parse(filled(2850));
+
+  const beside = [
+    { ...hotfix, stages: filled(1520).stages.slice(1) },
+    { ...hotfix, id: 'second', name: 'Second', stages: filled(1520).stages.slice(1) },
+  ];
+
+  const settings = { ...settingsDefaults(), workflow: longest, workflows: beside };
+
+  expect(WorkflowsSchema.safeParse(beside).success).toBe(true);
+  expect(bytes(beside)).toBeGreaterThan(WORKFLOW_SIZE_LIMIT - 1024);
+  expect(bytes({ revision: 1, settings })).toBeLessThan(64 * 1024);
+  expect(bytes({ version: 1, settings }, 2)).toBeLessThan(128 * 1024);
+  expect(
+    WorkflowsSchema.safeParse([...beside, { ...hotfix, id: 'third', name: 'Third' }]).error
+      ?.issues[0]?.message,
+  ).toStartWith('The workflows are too long to save together.');
+});
+
+const DEFAULT_IDS = ids(DEFAULT_WORKFLOW.stages);
+
+// The default workflow as work follows it with Orchestrator on.
+const split = workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator: true })();
+
+test('with Orchestrator on, a workflow gets a split lane before the stages that check the change', () => {
+  expect(ids(split.stages)).toEqual([
+    'research',
+    'branch',
+    'reproduce',
+    'implement',
+    'split',
+    'run',
+    'combine',
+    'validate',
+    'review',
+    'publish',
+    'babysit',
+  ]);
+  expect(parse(split).success).toBe(true);
+  expect(splitStage(split)?.id).toBe('split');
+  expect(runsStage(split)?.id).toBe('run');
+  // Stages that could go back can now send a part back to its run, or go back to Combine.
+  expect(split.stages.find((stage) => stage.id === 'review')?.returnsTo).toEqual([
+    'implement',
+    'validate',
+    'run',
+    'combine',
+  ]);
+  expect(split.stages.find((stage) => stage.id === 'research')?.returnsTo).toEqual([]);
+});
+
+test('work goes one way through the fork: itself, or split, with the same stages before and after', () => {
+  expect(ids(enabledStages(split))).toEqual(DEFAULT_IDS);
+  expect(firstStage(split).id).toBe('research');
+  expect(ids(enabledStages(split, 'split'))).toEqual([
+    'research',
+    'split',
+    'run',
+    'combine',
+    'validate',
+    'review',
+    'publish',
+    'babysit',
+  ]);
+  expect(stageOutline(split, 'run', 'split')).toEqual([
+    'run',
+    'combine',
+    'validate',
+    'review',
+    'publish',
+    'babysit',
+  ]);
+  // The worktree comes with Combine when the work is split, since the runs make their own.
+  expect(ids(worktreeStages(split, 'split'))).toEqual(['combine']);
+  expect(ids(worktreeStages(split))).toEqual(['reproduce', 'implement']);
+});
+
+test('a run does the stages the split lane stands in for, through the one it hands back after', () => {
+  expect(ids(runStages(split))).toEqual(['branch', 'reproduce', 'implement', 'validate']);
+
+  const implementOnly = {
+    ...split,
+    stages: split.stages.map((stage) =>
+      stage.kind === 'runs' ? { ...stage, handsBackAfter: 'implement' } : stage,
+    ),
+  };
+
+  expect(ids(runStages(implementOnly))).toEqual(['branch', 'reproduce', 'implement']);
+});
+
+test('a workflow that changes no files splits into runs that each do its first stage, then one report', () => {
+  const research = workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator: true })(
+    'research-only',
+  );
+
+  expect(ids(research.stages)).toEqual(['research', 'split', 'run', 'report']);
+  expect(
+    NamedWorkflowSchema.safeParse({ ...RESEARCH_ONLY_WORKFLOW, stages: research.stages }).success,
+  ).toBe(true);
+  expect(ids(enabledStages(research))).toEqual(['research']);
+  expect(ids(runStages(research))).toEqual(['research']);
+  expect(research.stages.every((stage) => stage.readOnly)).toBe(true);
+});
+
+test('with Orchestrator off there is no split lane, even in a workflow that has its own', () => {
+  const own = withSplitLane(DEFAULT_WORKFLOW.stages);
+
+  expect(workflowLookup({ workflow: DEFAULT_WORKFLOW })()).toBe(DEFAULT_WORKFLOW);
+  expect(ids(effectiveStages(own, {}))).toEqual(DEFAULT_IDS);
+  expect(splitStage({ ...DEFAULT_WORKFLOW, stages: effectiveStages(own, {}) })).toBeUndefined();
+  // A workflow keeps the split lane it has, changed or not, when Orchestrator is on.
+  expect(withSplitLane(own)).toBe(own);
+});
+
+test('a workflow with a stage called Run keeps it beside the split lane’s own', () => {
+  const stages = withSplitLane(
+    DEFAULT_WORKFLOW.stages
+      .map((stage) => (stage.id === 'implement' ? { ...stage, id: 'run', name: 'Run' } : stage))
+      .map((stage) => ({
+        ...stage,
+        returnsTo: stage.returnsTo.map((id) => (id === 'implement' ? 'run' : id)),
+      })),
+  );
+
+  expect(ids(stages).slice(3, 7)).toEqual(['run', 'split', 'run-2', 'combine']);
+  expect(stages[5]?.name).toBe('Run 2');
+  expect(parse({ ...DEFAULT_WORKFLOW, stages }).success).toBe(true);
+});
+
+test('the split lane keeps together, after the first stage, with a Start stage before its runs', () => {
+  const at = (id: string) => split.stages.findIndex((stage) => stage.id === id);
+
+  const lane = (changes: Record<string, Partial<WorkflowStage>>) =>
+    problem({
+      ...split,
+      stages: split.stages.map((stage) => ({ ...stage, ...changes[stage.id] })),
+    });
+
+  expect(
+    problem({
+      ...split,
+      stages: split.stages.toSpliced(at('combine'), 0, {
+        ...stageAt('implement'),
+        id: 'extra',
+        name: 'Extra',
+      }),
+    }),
+  ).toEqual({
+    path: ['stages', at('combine'), 'lane'],
+    message: 'Keep the split lane together: this stage sits inside it.',
+  });
+  expect(lane({ implement: { kind: 'runs' } })).toEqual({
+    path: ['stages', at('implement'), 'kind'],
+    message: 'A stage that waits for Start or starts runs belongs in the split lane.',
+  });
+  expect(lane({ split: { kind: undefined } })).toEqual({
+    path: ['stages', at('run'), 'kind'],
+    message: 'Starting runs needs a stage before it that waits for Start.',
+  });
+  expect(lane({ combine: { kind: 'split' } })?.message).toBe('Another stage already does this.');
+  expect(lane({ run: { kind: undefined, handsBackAfter: undefined } })).toEqual({
+    path: ['stages', at('split'), 'lane'],
+    message: 'The split lane needs a stage that waits for Start and one that starts runs.',
+  });
+  expect(lane({ run: { handsBackAfter: 'combine' } })).toEqual({
+    path: ['stages', at('run'), 'handsBackAfter'],
+    message: 'A run hands back after a stage outside the split lane.',
+  });
+  expect(lane({ review: { handsBackAfter: 'validate' } })?.message).toBe(
+    'Only a stage that starts runs says where a run hands back.',
+  );
+  expect(
+    problem({
+      ...split,
+      stages: split.stages
+        .filter((stage) => stage.lane)
+        .concat(split.stages.filter((stage) => !stage.lane)),
+    })?.message,
+  ).toBe('The first stage that runs picks the lane, so it can’t sit in one.');
+});
+
+test('a run never publishes: it hands back before any stage that opens a pull request', () => {
+  // Research, Implement, then Publish, which can go back to Implement.
+  const short = DEFAULT_WORKFLOW.stages
+    .filter((stage) => ['research', 'implement', 'publish'].includes(stage.id))
+    .map((stage) => (stage.id === 'publish' ? { ...stage, returnsTo: ['implement'] } : stage));
+
+  const workflow = { ...DEFAULT_WORKFLOW, stages: withSplitLane(short) };
+
+  expect(ids(workflow.stages)).toEqual([
+    'research',
+    'implement',
+    'split',
+    'run',
+    'combine',
+    'publish',
+  ]);
+  expect(parse(workflow).success).toBe(true);
+  expect(runsStage(workflow)?.handsBackAfter).toBeUndefined();
+  expect(ids(runStages(workflow))).toEqual(['implement']);
+  expect(
+    problem({
+      ...split,
+      stages: split.stages.map((stage) =>
+        stage.kind === 'runs' ? { ...stage, handsBackAfter: 'publish' } : stage,
+      ),
+    })?.message,
+  ).toBe('A run hands back before any stage that opens a pull request or moves a ticket.');
 });

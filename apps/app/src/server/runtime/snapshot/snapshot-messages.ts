@@ -2,10 +2,18 @@ import type { EntryRecord } from '@earendil-works/pi-durable';
 import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
 import { readSendMessage } from '@visor/shared/send-notes';
 import type { ShellCommand } from '@visor/shared/shell-command';
-import { type Message, WorkflowContextSchema } from '@visor/shared/types';
+import {
+  LinkedWaitingSchema,
+  type Message,
+  RUN_STATES,
+  RunPeerSchema,
+  WorkflowContextSchema,
+} from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
+import { RUN_REPORT_ENTRY } from '@/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
@@ -80,7 +88,16 @@ const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
   return { toolEdit: { patch, ...(typeof line === 'number' ? { line } : {}) } };
 };
 
-type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance'>;
+type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run'>;
+
+// What a run's report entry keeps about the run, as the watcher writes it.
+const RunReportDataSchema = z.object({
+  run: z.string(),
+  title: z.string(),
+  state: z.enum(RUN_STATES),
+  waiting: z.optional(LinkedWaitingSchema),
+  instance: z.optional(RunPeerSchema),
+});
 
 // A report from a chat on a linked instance names that chat by its address there, which starts
 // with the instance's own; a subagent's names it by its id.
@@ -100,6 +117,17 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
     const parsed = WorkflowContextSchema.safeParse(entry.data);
 
     return { source: 'workflow', ...(parsed.success ? { workflow: parsed.data } : {}) };
+  }
+
+  // A run's report shows under its title, like a subagent's under its name, and says which run.
+  if (entry.kind === RUN_REPORT_ENTRY) {
+    const data = RunReportDataSchema.safeParse(entry.data);
+
+    if (!data.success) return { source: 'agent', agent: 'Run' };
+
+    const { run: key, ...run } = data.data;
+
+    return { source: 'agent', agent: run.title, run: { key, ...run } };
   }
 
   if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;

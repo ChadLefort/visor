@@ -1,7 +1,7 @@
 import type { Mention } from '@visor/shared/mentions';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { File, MessagesSquare } from 'lucide-react';
+import { File, MessagesSquare, Workflow } from 'lucide-react';
 import { type FC, lazy, Suspense } from 'react';
 
 import {
@@ -39,6 +39,8 @@ const mentionTitle = (mention: Mention) => {
   if (mention.kind === 'agent')
     return `${agentLabel(mention.agent)}, ${AGENT_STATUS_LABELS[mention.agent.status].toLowerCase()}`;
 
+  if (mention.kind === 'workflow') return `${mention.workflow.name}, a workflow`;
+
   return [mention.model.name, mention.thinkingLevel && `${mention.thinkingLevel} thinking`]
     .filter(Boolean)
     .join(', ');
@@ -63,6 +65,8 @@ const MentionMark: FC<InlineMentionProps> = ({ mention, inMenu }) => {
   if (mention.kind === 'definition') return <AgentGlyph agent={mention.definition} />;
 
   if (mention.kind === 'new-agent') return <AgentGlyph agent={{}} />;
+
+  if (mention.kind === 'workflow') return <Workflow size={14} aria-hidden="true" />;
 
   return (
     <Suspense fallback={<File size={14} aria-hidden="true" />}>
@@ -100,6 +104,7 @@ export const InlineMention: FC<InlineMentionProps> = ({ mention, inMenu }) => (
       {mention.kind === 'agent' && agentLabel(mention.agent)}
       {mention.kind === 'definition' && mention.definition.name}
       {mention.kind === 'new-agent' && 'New subagent'}
+      {mention.kind === 'workflow' && mention.workflow.name}
       {mention.kind === 'file' && (
         <>
           <span className="inline-mention-folder">{folderOf(mention.path)}</span>

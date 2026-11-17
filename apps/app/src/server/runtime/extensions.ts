@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import {
@@ -10,6 +12,7 @@ import {
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import {
   type ConnectedTabControl,
@@ -34,6 +37,7 @@ import { type ChatSearch } from '@/server/conversations/search';
 import { type CronActions } from '@/server/crons/actions';
 import { type CronTask } from '@/server/crons/task';
 import { createCronToolsExtension } from '@/server/crons/tools';
+import { profilePaths } from '@/server/database/profile-paths';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { createDiscordExtension } from '@/server/discord/extension';
 import { type DiscordReplyTask } from '@/server/discord/reply-task';
@@ -46,11 +50,11 @@ import { createHomeAssistantExtension } from '@/server/home-assistant/tools';
 import { generatedImagesFolder } from '@/server/images/folder';
 import { imageLabelsExtension } from '@/server/images/labels';
 import { createImageExtension } from '@/server/images/tool';
+import { createInstructionsExtension, type Instructions } from '@/server/instructions/instructions';
 import {
-  createAppendSystemExtension,
-  createInstructionsExtension,
-  type Instructions,
-} from '@/server/instructions/instructions';
+  createFolderInstructionsNote,
+  createProjectInstructionsExtension,
+} from '@/server/instructions/project-instructions';
 import { type JiraWatcher } from '@/server/jira/runtime';
 import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
 import { createMemoryExtension } from '@/server/memory/extension';
@@ -61,11 +65,13 @@ import {
   createAvailabilityWatch,
   type ModelAvailabilityStore,
 } from '@/server/models/model-availability';
+import { type Orchestration } from '@/server/orchestration/runtime';
 import { type PlanningContext } from '@/server/planning/context';
 import { createOwnerPlanningExtension, type OwnerPlanning } from '@/server/planning/owner-tools';
 import { createPlanningExtension } from '@/server/planning/tools';
 import { codemodeGuidanceExtension } from '@/server/runtime/codemode-guidance';
 import type { Config } from '@/server/runtime/config';
+import { homeDirectory } from '@/server/runtime/home';
 import { toolSearchExtension } from '@/server/runtime/tool-search';
 import { installExtensions } from '@/server/runtime/tool-settings';
 import { type SandboxRule } from '@/server/sandbox/rules';
@@ -81,6 +87,7 @@ import { type Vault } from '@/server/vault/bitwarden';
 import { createWebTools } from '@/server/web/tools';
 import { createArtifactTool } from '@/server/workflow/artifacts';
 import { checklistTool } from '@/server/workflow/checklist';
+import { createChooseWorkflowTool } from '@/server/workflow/choose-workflow';
 import { createCommentTool } from '@/server/workflow/comment-tools';
 import { createGuardExtension } from '@/server/workflow/guard';
 import { repeatedBlocksHook } from '@/server/workflow/repeated-blocks';
@@ -139,6 +146,8 @@ type ExtensionDependencies = {
   /** The linked instances and models agents can name. */
   targets: Targets;
   linkedReportTask: LinkedReportTask;
+  /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
+  orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -157,7 +166,13 @@ type ExtensionDependencies = {
   codeFinders: ReturnType<typeof createCodeFinders>;
 };
 
-const workflowOf = (readSettings: ReadSettings) => async () => (await readSettings()).workflow;
+const readWorkflows = (readSettings: ReadSettings) => async () =>
+  workflowLookup(await readSettings());
+
+const agentSources = ({ readSettings, config }: ExtensionDependencies) => ({
+  settings: readSettings,
+  profileAgents: profilePaths(config.database).agents,
+});
 
 type StartChatTools = ReturnType<typeof createStartChatTools>;
 
@@ -165,8 +180,9 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(workflowOf(dependencies.readSettings)),
-      createReturnToStageTool(workflowOf(dependencies.readSettings)),
+      createStageReportTool(readWorkflows(dependencies.readSettings)),
+      createReturnToStageTool(readWorkflows(dependencies.readSettings)),
+      createChooseWorkflowTool(dependencies.readSettings),
       askQuestionTool,
       checklistTool,
       suggestRepliesTool,
@@ -174,38 +190,53 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,
-      createListAgentsTool(dependencies.readSettings),
-      createDelegateTool(dependencies.readSettings),
+      createListAgentsTool(agentSources(dependencies)),
+      createDelegateTool(agentSources(dependencies)),
       startChat.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
         dependencies.readSettings,
         dependencies.projectFolders,
-        workflowOf(dependencies.readSettings),
+        readWorkflows(dependencies.readSettings),
         dependencies.workspaceExecutable,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
+      ...dependencies.orchestration.tools,
     ],
-    tasks: [dependencies.jiraWatcher, ...subagentTasks, dependencies.linkedReportTask],
+    tasks: [
+      dependencies.jiraWatcher,
+      ...subagentTasks,
+      dependencies.linkedReportTask,
+      dependencies.orchestration.runReportTask,
+      dependencies.orchestration.cloneTask,
+    ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
     hooks: [suggestRepliesHook, repeatedBlocksHook],
   });
 
 const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
   const { config, readSettings, desktopBrowsers, mcp, codeFinders, rules } = dependencies;
+  const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   return [
     // First, so everything more specific comes after it.
     createInstructionsExtension(dependencies.instructions),
+    // The project's own, after the owner's, so the more specific ones read last.
+    createProjectInstructionsExtension({
+      ...places,
+      globalFile: join(places.profile, 'AGENTS.md'),
+      rules,
+    }),
     // Every conversation's shell and file tools leave the app's own secrets alone.
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
       prepareWorkspace: prepareWorkspaceExecution(dependencies.workspaceExecutable),
+      onFileUse: createFolderInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
     dependencies.sendNow.extension,
-    createGuardExtension(workflowOf(readSettings)),
+    createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
@@ -256,12 +287,24 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       namespaces: mcp.namespaces(),
     }),
     codemodeGuidanceExtension,
-    // Last, the way Pi in the terminal appends its APPEND_SYSTEM.md.
-    createAppendSystemExtension(dependencies.instructions),
   ];
 };
 
 // The extensions with one tool swapped for another of the same name.
+// Without Orchestrator nothing offers to split work. Keeping track of runs stays, so a split
+// under way when the switch goes off can still message and stop the runs it has.
+const ORCHESTRATION_TOOLS = new Set<string>([TOOL_NAMES.propose_split]);
+
+const withoutOrchestration = (extensions: readonly Extension[]) =>
+  extensions.map((extension) =>
+    extension.tools?.some((tool) => ORCHESTRATION_TOOLS.has(tool.name))
+      ? {
+          ...extension,
+          tools: extension.tools.filter((tool) => !ORCHESTRATION_TOOLS.has(tool.name)),
+        }
+      : extension,
+  );
+
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
     extension.tools?.some((item) => item.name === tool.name)
@@ -298,25 +341,29 @@ export const createToolRegistry = async (
   const startChat = createStartChatTools(
     dependencies.startChat,
     dependencies.startChatOn,
-    workflowOf(readSettings),
+    readWorkflows(readSettings),
   );
 
   const extensions = createExtensions({ ...dependencies, ...services }, startChat);
 
   // MCP tools live in their own extension, installed again as servers connect or Settings change.
   let disabledTools = (await readSettings()).disabledTools;
+  let orchestrator = (await readSettings()).orchestrator === true;
   // Whether this instance is linked to another, so start_chat can hand chats to it.
   let linked = false;
 
-  const install = () =>
+  const install = () => {
+    const offered = linked ? withTool(extensions, startChat.linked) : extensions;
+
     installExtensions(
       registry,
       [
-        ...(linked ? withTool(extensions, startChat.linked) : extensions),
+        ...(orchestrator ? offered : withoutOrchestration(offered)),
         mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode)),
       ],
       disabledTools,
     );
+  };
 
   install();
   void mcp.sync((await readSettings()).disabledMcpServers);
@@ -325,8 +372,11 @@ export const createToolRegistry = async (
     ...services,
     registry,
     extensions,
-    applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
+    applySettings: (
+      settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers' | 'orchestrator'>,
+    ) => {
       disabledTools = settings.disabledTools;
+      orchestrator = settings.orchestrator === true;
       install();
       void mcp.sync(settings.disabledMcpServers);
     },

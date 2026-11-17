@@ -39,6 +39,16 @@ The page also has a **Worktree folder**, where this project's worktrees go inste
 
 Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A new display name never renames the repository folder or changes its Git identity, chats or pins.
 
+### A project's workflow
+
+**Workflow** on the Edit project page picks the [workflow](/docs/settings/settings/#workflows) work in the project follows. It's **Default** until you pick another. The project's workflow applies when:
+
+- A Board task in the project starts, including a chat you put on the Board.
+- A chat in the project [splits its work](/docs/using/orchestration/).
+- A run of a split works in the project, unless its line names a workflow.
+
+Jira tickets follow their key's workflow instead, set in [Settings, Jira](/docs/connect/jira/#intake). A chat follows no workflow until it takes on stages. Work keeps the workflow it started with when you change the project's. If the project's workflow is removed, its work follows Default.
+
 ## Work in the folder or a worktree
 
 A new chat in a project asks "What are we working on in my-app?", with the project's icon and path below. The **Where** chip at the top of the composer chooses where it works:

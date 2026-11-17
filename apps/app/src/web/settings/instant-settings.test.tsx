@@ -98,6 +98,13 @@ const CONTROLS: Control[] = [
     failure: "Couldn't start new tasks in auto mode",
   },
   {
+    page: 'advanced',
+    role: 'switch',
+    name: /^Orchestrator/,
+    on: false,
+    failure: "Couldn't turn on Orchestrator",
+  },
+  {
     page: 'github',
     role: 'radio',
     name: /^Only mine/,

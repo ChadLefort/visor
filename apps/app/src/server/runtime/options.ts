@@ -21,6 +21,7 @@ import { type JiraRest } from '@/server/jira/panel';
 import { type LinkedProfile } from '@/server/link/application-link';
 import type { BackendRestart } from '@/server/local-backend/restart';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
+import type { CloneRepository } from '@/server/orchestration/clone';
 import { type RepositoryProvider } from '@/server/repositories/repositories';
 import type { Config } from '@/server/runtime/config';
 import { type SettingsRepository } from '@/server/settings/repository';
@@ -46,6 +47,12 @@ export type ApplicationOptions = {
   signal?: AbortSignal;
   /** A stand-in for Visor's own CLI in tests. */
   workspaceExecutable?: string;
+  /** How long a split's run watchers wait between looks; tests shorten it. */
+  runPollMs?: number;
+  /** Clones a repository for a run another instance starts here; tests clone locally instead. */
+  cloneRepository?: CloneRepository;
+  /** Where a run's branch is written while it travels between instances; tests use their own. */
+  transferFolder?: string;
   /** What Visor's CLI offers; tests and the demo pass a fixture instead of asking it. */
   cliCapabilities?: CliCapabilitiesReader;
   /** Which visor Visor runs; tests and the demo pass a fixture instead of looking. */

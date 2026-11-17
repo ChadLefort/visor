@@ -1,0 +1,76 @@
+.progress-heading > .progress-action {
+  min-height: 28px;
+  margin-inline-start: auto;
+  padding-inline: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.progress-heading > .progress-action + .progress-close {
+  margin-inline-start: 0;
+}
+
+.run-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 3px 0;
+}
+
+.run-panel-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.run-panel-title {
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.run-panel-title[data-hovered] {
+  text-decoration: underline;
+}
+
+.run-panel-title[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.run-panel-detail {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-panel-more {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .run-panel-more,
+  .progress-heading > .progress-action {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.run-panel-note {
+  overflow: hidden;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A run that moved carries on elsewhere; its row stays, faded, to say where. */
+.run-panel-row[data-state='moved'] {
+  opacity: 0.6;
+}

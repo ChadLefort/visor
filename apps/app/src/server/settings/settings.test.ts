@@ -3,7 +3,12 @@ import { resolve } from 'node:path';
 
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  RESEARCH_ONLY_WORKFLOW,
+  workflowChoices,
+  workflowLookup,
+} from '@visor/shared/workflow-config';
 
 import {
   defaultSettings,
@@ -200,6 +205,15 @@ it('gives a workflow saved while its stages were fixed back to the default, and 
 
   expect(readStoredSettings({ workflow: custom }).workflow).toEqual(custom);
   expect(() => parseSettings({ workflow: fixed })).toThrow();
+});
+
+it('reads a profile saved before there were several workflows as the default and the shipped ones', () => {
+  const read = readStoredSettings({ workflow: DEFAULT_WORKFLOW, port: 5000 });
+
+  expect(read.workflows).toBeUndefined();
+  expect(read.jiraWorkflows).toBeUndefined();
+  expect(workflowChoices(read).map((choice) => choice.id)).toEqual(['default', 'research-only']);
+  expect(workflowLookup(read)('research-only').stages).toEqual(RESEARCH_ONLY_WORKFLOW.stages);
 });
 
 it('keeps a tool switched off under the name it has now', () => {

@@ -1,0 +1,29 @@
+.run-report-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.run-report-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.run-report-open[data-hovered] {
+  text-decoration: underline;
+}
+
+.run-report-open[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 760px) {
+  .run-report-open {
+    min-height: 44px;
+  }
+}

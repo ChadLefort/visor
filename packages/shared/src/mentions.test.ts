@@ -9,6 +9,7 @@ import {
   messageIntent,
   modelToken,
   parseModelToken,
+  workflowToken,
 } from './mentions';
 import type { ModelOption } from './types';
 
@@ -47,6 +48,7 @@ const named = (text: string) =>
       definition: () => (mention.kind === 'definition' ? mention.definition.name : ''),
       'new-agent': () => 'New subagent',
       file: () => (mention.kind === 'file' ? mention.path : ''),
+      workflow: () => (mention.kind === 'workflow' ? mention.workflow.name : ''),
     }[mention.kind](),
     ...(mention.kind === 'model' && mention.thinkingLevel ? { level: mention.thinkingLevel } : {}),
   }));
@@ -291,4 +293,28 @@ test('a model left out of the pickers still switches when a mention names it exa
     modelId: 'claude-opus-5-5',
     thinkingLevel: 'high',
   });
+});
+
+test('a workflow goes by its id, and one that is not a workflow stays plain text', () => {
+  const workflows = [
+    { id: 'default', name: 'Default' },
+    { id: 'research-only', name: 'Research only' },
+  ];
+
+  const text = `Look into it ${workflowToken({ id: 'research-only' })}. Not @workflow:gone.`;
+
+  expect(workflowToken({ id: 'research-only' })).toBe('@workflow:research-only');
+  expect(
+    findMentions(text, { ...sources, workflows }).map(({ from, to, mention }) => [
+      text.slice(from, to),
+      mention.kind,
+    ]),
+  ).toEqual([['@workflow:research-only', 'workflow']]);
+  expect(messageIntent(text, { ...sources, workflows }).workflow).toEqual({
+    id: 'research-only',
+    name: 'Research only',
+  });
+  expect(
+    messageIntent('Look into it @workflow:gone', { ...sources, workflows }),
+  ).not.toHaveProperty('workflow');
 });

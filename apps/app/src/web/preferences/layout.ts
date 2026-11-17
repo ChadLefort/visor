@@ -27,6 +27,8 @@ export type Layout = Record<LayoutFold, boolean> & {
   foldedProjects: Record<string, true>;
   /** The projects whose chats are open under their card on the Projects page, which starts closed. */
   openProjects: Record<string, true>;
+  /** Whether each orchestrator's runs show under its row, once the owner has said. */
+  openRuns: Record<string, boolean>;
   /** Each sidebar's width, or null while it's at its default. */
   sidebarWidths: Record<SidebarSide, number | null>;
   terminalHeight: number;
@@ -46,6 +48,7 @@ const isLayout = (value: unknown): value is Layout =>
     ...Object.fromEntries(FOLDS.map((fold) => [fold, isBoolean])),
     foldedProjects: (field) => isRecordOf(field, (entry): entry is true => entry === true),
     openProjects: (field) => isRecordOf(field, (entry): entry is true => entry === true),
+    openRuns: (field) => isRecordOf(field, isBoolean),
     sidebarWidths: (field) => isRecordOf(field, (entry): entry is number | null => isWidth(entry)),
     terminalHeight: isHeight,
     symbolMapWidth: isMapWidth,
@@ -74,6 +77,7 @@ export const layout = persistedStore<Layout>({
     calendarDayHidden: false,
     foldedProjects: {},
     openProjects: {},
+    openRuns: {},
     sidebarWidths: { navigation: null, details: null },
     terminalHeight: 320,
     symbolMapWidth: 280,
@@ -96,6 +100,10 @@ export const setProjectFolded = (path: string, folded: boolean) =>
   layout.setState(({ foldedProjects }) => ({
     foldedProjects: withFold(foldedProjects, path, folded),
   }));
+
+/** Shows an orchestrator's runs under its row, or folds them away. */
+export const setRunsOpen = (key: string, open: boolean) =>
+  layout.setState(({ openRuns }) => ({ openRuns: { ...openRuns, [key]: open } }));
 
 export const setSymbolMapWidth = (symbolMapWidth: number) => layout.setState({ symbolMapWidth });
 

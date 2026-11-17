@@ -89,6 +89,11 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   commentIds?: string[];
   /** Pull requests linked besides the current one, like a part in another repository. */
   linkedPulls?: PullRequest[];
+  /**
+   * The owner has written to it since its stages started, which choices only they make, like its
+   * workflow, wait for. Other senders, like the heartbeat or a report, don't count.
+   */
+  ownerReplied?: true;
 };
 
 // The stages every item ran through before the owner could edit them. Items stored then were all

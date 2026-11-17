@@ -18,6 +18,8 @@ import {
   type ModelChoice,
   type SendOutcome,
   SendOutcomeSchema,
+  type WORKFLOW_OUTCOMES,
+  WorkflowNoteSchema,
 } from './types';
 
 /**
@@ -58,6 +60,20 @@ const modelLine = (model: MentionedModel) => {
 
 const AGENT_STATUS = { running: 'working', reported: 'result ready', blocked: 'stopped' } as const;
 
+const WORKFLOW_WORDS: Record<(typeof WORKFLOW_OUTCOMES)[number], (name: string) => string> = {
+  switched: (name) =>
+    `This work now follows the ${name} workflow from its first stage, as the owner asked; its instructions are above.`,
+  started: (name) =>
+    `This chat took on the ${name} workflow's stages, as the owner asked; its first stage's instructions come as their own message.`,
+  kept: (name) =>
+    `The owner named the ${name} workflow, but this work's first stage is already reported, so its workflow can no longer change.`,
+  'needs-project': (name) =>
+    `The owner named the ${name} workflow, which changes files, so this chat needs a project before it can take it on; it stays a chat. Say so.`,
+};
+
+const workflowLine = ({ name, outcome }: z.infer<typeof WorkflowNoteSchema>) =>
+  `- [workflow] ${WORKFLOW_WORDS[outcome](name)}`;
+
 const agentLine = ({ id, name, role, status }: MentionedAgent) =>
   `- [agent] @agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`;
 
@@ -68,6 +84,8 @@ export const SendNoteSchema = z.object({
   agents: z.optional(MessageMentionsSchema.shape.agents),
   definitions: z.optional(MentionAgentDefinitionsSchema),
   delegate: z.optional(z.object({ agent: z.optional(z.string()), assignment: z.string() })),
+  /** The workflow the message named, and what that did. */
+  workflow: z.optional(WorkflowNoteSchema),
   /** What the chat was started with as background, like a side chat's parent conversation. */
   context: z.optional(z.string()),
   /**
@@ -111,12 +129,14 @@ export const withSendNote = (
     agents = [],
     definitions = [],
     delegate,
+    workflow,
     context,
     asides = [],
   }: SendNote,
 ) => {
   const lines = [
     ...(switched ? [switchLine(switched)] : []),
+    ...(workflow ? [workflowLine(workflow)] : []),
     ...handOffs.map(handOffLine),
     ...models.map(modelLine),
     ...agents.map(agentLine),
@@ -178,7 +198,9 @@ export const messageSendNote = (
 
   const ids = lines
     .flatMap((line) => LINE.exec(line)?.[1] ?? [])
-    .filter((id) => !['switch', 'model', 'agent', 'definition', 'delegate'].includes(id));
+    .filter(
+      (id) => !['switch', 'model', 'agent', 'definition', 'delegate', 'workflow'].includes(id),
+    );
 
   return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
 };
@@ -211,16 +233,19 @@ export const readSendMessage = (text: string, entry?: { kind: string; data?: unk
     sendOutcome: sendOutcome ?? {
       ids: note?.handOffs?.map(({ id }) => id) ?? [],
       ...(note?.switched ? { switched: note.switched } : {}),
+      ...(note?.workflow ? { workflow: note.workflow } : {}),
     },
   }));
 
   const switched = messages.map(({ sendOutcome }) => sendOutcome.switched).findLast(Boolean);
+  const workflow = messages.map(({ sendOutcome }) => sendOutcome.workflow).findLast(Boolean);
 
   return {
     text: messages.map(({ text }) => text).join('\n\n'),
     sendOutcome: {
       ids: messages.flatMap(({ sendOutcome }) => sendOutcome.ids),
       ...(switched ? { switched } : {}),
+      ...(workflow ? { workflow } : {}),
     } satisfies SendOutcome,
   };
 };

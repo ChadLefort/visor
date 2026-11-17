@@ -12,6 +12,9 @@ import {
   LINK_INSTANCE_HEADER,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
+  LINK_REPOSITORY_PATH,
+  LINK_RUN_BUNDLE_PATH,
+  LINK_RUN_PATH,
   LinkClaimSchema,
   LinkedItemsSchema,
   type LinkedNow,
@@ -19,6 +22,7 @@ import {
   type LinkSync,
   type LinkView,
 } from '@visor/shared/link';
+import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import { instanceHandle } from '@visor/shared/mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -45,6 +49,7 @@ import { createRecordSync, linkSync } from './records';
 import {
   adopt,
   call,
+  callToFile,
   exchangeBody,
   type LinkOptions,
   type LinkState,
@@ -408,8 +413,37 @@ const cachedNow = (state: LinkState) => {
   };
 };
 
+/** The most a run's branch may weigh as a bundle, and how long it may take to arrive. */
+const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;
+const RUN_BUNDLE_MS = 10 * 60_000;
+
 /** Where linked instances hand each other chats and say how they're going. */
 type PeerChatPath = typeof LINK_CHAT_PATH | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
+
+/** Calls to other linked instances about the chats and runs this one hands them. */
+const peerCalls = (state: LinkState) => ({
+  /**
+   * Asks another linked instance to start or carry on a chat, or how the ones it started are
+   * getting on, or tells it how one it asked for went.
+   */
+  ask: (url: string, path: PeerChatPath, body: unknown) =>
+    call(state, member(state, url).url, path, body),
+  /** Asks another linked instance to start, look at, message or stop a run of a split there. */
+  askRun: (url: string, body: LinkedRunRequest) =>
+    call(state, member(state, url).url, LINK_RUN_PATH, body),
+  /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
+  askRepository: (url: string, body: { repository: string }) =>
+    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),
+  /**
+   * Saves a run's branch from another linked instance to `dest` as a Git bundle; false when it
+   * had no commits to send.
+   */
+  fetchRunBundle: (url: string, body: LinkedRunBundleRequest, dest: string) =>
+    callToFile(state, member(state, url).url, LINK_RUN_BUNDLE_PATH, body, dest, {
+      limit: RUN_BUNDLE_BYTES,
+      timeoutMs: RUN_BUNDLE_MS,
+    }),
+});
 
 /**
  * Linked instances: one leads, and every one keeps a copy of what they share, so each works on its
@@ -504,12 +538,7 @@ export const createLinkService = (options: LinkOptions) => {
           )
         : undefined;
     },
-    /**
-     * Asks another linked instance to start or carry on a chat, or how the ones it started are
-     * getting on, or tells it how one it asked for went.
-     */
-    ask: (url: string, path: PeerChatPath, body: unknown) =>
-      call(state, member(state, url).url, path, body),
+    ...peerCalls(state),
   };
 };
 

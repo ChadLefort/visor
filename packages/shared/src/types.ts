@@ -136,6 +136,43 @@ export const LinkedWaitingSchema = z.enum(['question', 'approval', 'blocked', 'f
 
 export type LinkedWaiting = z.infer<typeof LinkedWaitingSchema>;
 
+/**
+ * Where a run stands: `working`, `waiting` on the owner, `handed-back` once its work is back with
+ * the conversation that started it, `stopped` by the owner, `failed`, or `moved` to another
+ * instance, where a new run carries its work on.
+ */
+export const RUN_STATES = [
+  'working',
+  'waiting',
+  'handed-back',
+  'stopped',
+  'failed',
+  'moved',
+] as const;
+
+export type RunState = (typeof RUN_STATES)[number];
+
+/**
+ * The linked instance a run works on, when it isn't this one, and its key there once it started,
+ * which opens it on that instance.
+ */
+export const RunPeerSchema = z.object({
+  url: z.string(),
+  name: z.string(),
+  key: z.optional(z.string()),
+  /** The run's page on that instance, which differs for a chat and a ticket. */
+  path: z.optional(z.string()),
+});
+
+/** A run as lists show it, by the instance it works on. */
+const RunRowSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  state: z.enum(RUN_STATES),
+  waiting: z.optional(LinkedWaitingSchema),
+  instance: z.optional(RunPeerSchema),
+});
+
 export const RemoteWaitingSchema = z.object({
   instance: LinkedPeerSchema,
   chat: z.object({ key: z.string(), summary: z.string() }),
@@ -166,6 +203,8 @@ export const TicketSchema = z.object({
   mode: WorkflowModeSchema,
   status: TicketStatusSchema,
   stage: StageSchema,
+  /** The workflow its stages come from, by id; unset is the default. */
+  workflow: z.optional(z.string()),
   /**
    * The stages its work runs through, in order, with their names: the plan once its first stage
    * made one, before that the workflow's. None for a chat.
@@ -233,6 +272,38 @@ export const TicketSchema = z.object({
   linkedFrom: z.optional(LinkedFromSchema),
   /** A chat this one started on another linked instance that's waiting on the owner there. */
   remoteWaiting: z.optional(RemoteWaitingSchema),
+  /** Its plan goes through its workflow's split lane: it started runs, or is about to. */
+  lane: z.optional(z.literal('split')),
+  /** The conversation that started it as one of the runs of its split. */
+  runOf: z.optional(
+    z.object({
+      key: z.string(),
+      summary: z.string(),
+      /**
+       * The linked instance the conversation that started it is on, when it isn't this one, with
+       * that conversation's page there.
+       */
+      instance: z.optional(z.extend(LinkedPeerSchema, { path: z.optional(z.string()) })),
+      /** Where it stands as a run, kept in step with the conversation that started it. */
+      state: z.optional(z.enum(RUN_STATES)),
+    }),
+  ),
+  /** Its runs on other linked instances, which no list here has as tickets of their own. */
+  runs: z.optional(z.array(RunRowSchema)),
+  /** Its runs that wait on the owner, which it stands in for wherever work that needs them shows. */
+  runsWaiting: z.optional(
+    z.array(
+      z.object({
+        key: z.string(),
+        summary: z.string(),
+        kind: LinkedWaitingSchema,
+        /** When it started this wait, so each new one notifies once. */
+        since: z.optional(z.string()),
+        /** The linked instance it works on, when it isn't this one. */
+        instance: z.optional(RunPeerSchema),
+      }),
+    ),
+  ),
   /**
    * Its latest answer replies to something the owner said on the surface the chat talks to, like
    * Discord, and went out there or is on its way. Left out once a reply can't be delivered.
@@ -324,6 +395,8 @@ type OwnerWait = Status &
       | 'question'
       | 'linkedFrom'
       | 'remoteWaiting'
+      | 'runOf'
+      | 'runsWaiting'
       | 'origin'
       | 'repliedThere'
     >
@@ -335,6 +408,7 @@ type OwnerWait = Status &
  */
 export const waitsOnOwner = (item: OwnerWait) =>
   Boolean(item.remoteWaiting) ||
+  Boolean(item.runsWaiting?.length) ||
   item.unseenCompletion === true ||
   Boolean(item.question) ||
   needsOwnerDecision(item) ||
@@ -342,12 +416,14 @@ export const waitsOnOwner = (item: OwnerWait) =>
 
 /**
  * Whether it shows in Needs you. A chat another instance asked for answers to the chat that
- * asked, which is the one that needs the owner, with who's waiting. A reply that reached the
- * owner where they asked stays in the chat list instead, unless a chat it started elsewhere waits.
+ * asked, which is the one that needs the owner, with who's waiting, and a run answers to the
+ * conversation that started it the same way. A reply that reached the owner where they asked stays
+ * in the chat list instead, unless a chat or run it started waits.
  */
 export const needsOwner = (item: OwnerWait) =>
   !item.linkedFrom &&
-  (Boolean(item.remoteWaiting) || !repliedWhereAsked(item)) &&
+  !item.runOf &&
+  (Boolean(item.remoteWaiting) || Boolean(item.runsWaiting?.length) || !repliedWhereAsked(item)) &&
   waitsOnOwner(item);
 
 export const isIdleChat = (item: Kind & Status) => isChat(item) && item.status === 'waiting';
@@ -428,9 +504,24 @@ export const ModelChoiceSchema = z.object({
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
 /** What the page shows from the outcomes recorded as a message was sent. */
+/**
+ * What a workflow the message names did: `switched` moved staged work to it from its first stage,
+ * `started` gave a chat its stages, `kept` found the work past its first stage, and `needs-project`
+ * found a chat with no project, which can't take stages that change files.
+ */
+export const WORKFLOW_OUTCOMES = ['switched', 'started', 'kept', 'needs-project'] as const;
+
+export const WorkflowNoteSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  outcome: z.enum(WORKFLOW_OUTCOMES),
+});
+
 export const SendOutcomeSchema = z.object({
   ids: z.array(z.string()),
   switched: z.optional(ModelChoiceSchema),
+  /** The workflow the message named, and what that did. */
+  workflow: z.optional(WorkflowNoteSchema),
 });
 
 export type SendOutcome = z.infer<typeof SendOutcomeSchema>;
@@ -453,6 +544,8 @@ export const MessageSchema = z.object({
   agent: z.optional(z.string()),
   /** The linked instance's address, for a report from a chat there rather than a subagent. */
   instance: z.optional(z.string()),
+  /** The run of this conversation's split a report came from, and where it stood then. */
+  run: z.optional(RunRowSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });
@@ -517,6 +610,8 @@ export const ProjectSchema = z.object({
   color: z.optional(ProjectColorSchema),
   icon: z.optional(ProjectIconSchema),
   worktreeFolder: z.optional(z.string()),
+  /** The workflow its chats and Board tasks follow, by id; unset is the default. */
+  workflow: z.optional(z.string()),
   /** Why its own worktree folder isn't used, when the folder rules refuse it. */
   worktreeFolderRefused: z.optional(z.string()),
 });

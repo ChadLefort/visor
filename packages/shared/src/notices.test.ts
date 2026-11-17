@@ -123,3 +123,30 @@ test('a local task or chat is named by its summary, never its generated id', () 
     taskNotices(dashboard({ ...chat, status: 'waiting', question: 'Which plan?' }))[0],
   ).toMatchObject({ title: 'Morning briefing', detail: 'Waiting for you: Which plan?' });
 });
+
+describe('split notices', () => {
+  const waiting = (since: string): Ticket => ({
+    ...coding,
+    status: 'running',
+    runsWaiting: [{ key: 'task-1', summary: 'API part', kind: 'question', since }],
+  });
+
+  test('a conversation whose run waits notifies for it, once for each new wait', () => {
+    const [first] = taskNotices(dashboard(waiting('2026-01-01T00:00:00.000Z')));
+    const [again] = taskNotices(dashboard(waiting('2026-01-01T00:00:00.000Z')));
+    const [next] = taskNotices(dashboard(waiting('2026-01-02T00:00:00.000Z')));
+
+    expect(first).toMatchObject({
+      title: 'PROJ-1 · Waiting for you',
+      detail: 'API part asks a question',
+    });
+    expect(again?.id).toBe(first?.id);
+    expect(next?.id).not.toBe(first?.id);
+  });
+
+  test('a run notifies nothing itself', () => {
+    expect(
+      taskNotices(dashboard({ ...coding, runOf: { key: 'PROJ-9', summary: 'Split' } })),
+    ).toEqual([]);
+  });
+});

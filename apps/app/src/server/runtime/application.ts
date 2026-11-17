@@ -1,9 +1,12 @@
+import { tmpdir } from 'node:os';
+
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { mentionInstances } from '@visor/shared/mentions';
 import { type CreateTicket, type Message } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
@@ -63,6 +66,7 @@ import { createHomepageService } from '@/server/homepage/service';
 import { openImmich } from '@/server/immich/service';
 import { createInstanceStatus } from '@/server/instances/status';
 import { createInstructions } from '@/server/instructions/instructions';
+import { createSubagentFiles } from '@/server/instructions/subagent-files';
 import { createIntegrations, createPanels, type Integrations } from '@/server/integrations/runtime';
 import { createTicketCiReaders } from '@/server/integrations/ticket-ci';
 import { createJiraWatcher, moveJiraWatch } from '@/server/jira/jira';
@@ -89,6 +93,9 @@ import { requireAgentSettings } from '@/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '@/server/models/unattended-model';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
+import { cloneRepository } from '@/server/orchestration/clone';
+import { peersOf, releaseRemote } from '@/server/orchestration/remote-runs';
+import { createOrchestration } from '@/server/orchestration/runtime';
 import { createPiFork } from '@/server/pi-handoff/runtime';
 import { createPinContext } from '@/server/pins/context';
 import { createLinkedRecords } from '@/server/planning/linked-records';
@@ -112,6 +119,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import { createSettingsFeature, openSettings } from '@/server/settings/runtime';
 import { createCapabilitiesReader } from '@/server/setup/capabilities';
 import { createSetup } from '@/server/setup/setup';
+import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
@@ -260,6 +268,46 @@ type BackgroundDependencies = {
   calendarSources: CalendarSourcesReader;
 };
 
+// The chats Visor starts beyond the owner's: on a schedule, for and on other linked instances, and
+// as the runs of a split.
+const createStartedChats = (
+  { options, late, readSettings, modelState, local }: BackgroundDependencies,
+  agent: ReturnType<typeof createUnattendedAgent>,
+  readChatTurn: ReturnType<typeof createChatTurnReader>,
+  gate: ReturnType<typeof createAutomaticRunGate>,
+) => {
+  const scheduled = createScheduledChats(
+    {
+      late,
+      scripts: local.scripts,
+      readSettings,
+      profileAgents: profilePaths(options.config.database).agents,
+      modelState,
+      agent,
+      owner: options.owner,
+      now: options.now,
+    },
+    readChatTurn,
+    gate,
+  );
+
+  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
+
+  const orchestration = createOrchestration({
+    late,
+    modelState,
+    readSettings,
+    startChat: scheduled.startChat,
+    pollMs: options.runPollMs,
+    ...(options.owner ? { owner: options.owner } : {}),
+    folderRules: ownerFolderRules(options),
+    clone: options.cloneRepository ?? cloneRepository,
+    temp: options.transferFolder ?? tmpdir(),
+  });
+
+  return { scheduled, linked, orchestration };
+};
+
 type ReviewParts = Parameters<typeof createMemoryReview>;
 
 // The persona and memory files live beside the database, in the profile's own folder, and the
@@ -287,14 +335,13 @@ const createMemory = (
 
 const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const { options, late, readSettings, modelState, local } = dependencies;
-  const { config } = options;
 
   const modelAvailability = createModelAvailability(late);
   const agent = createUnattendedAgent(modelState, modelAvailability);
 
   // A ticket Jira hands over starts on the default model; when that can't run, the owner hears why.
   const jiraWatcher = createJiraWatcher(
-    config.jiraIntervalMs,
+    options.config.jiraIntervalMs,
     async (input) => {
       await agent({ source: 'workflow', label: 'Jira tickets', view: 'models' }, undefined, false);
 
@@ -313,16 +360,9 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     now: options.now ?? Date.now,
   });
 
-  const scheduled = createScheduledChats(
-    {
-      late,
-      scripts: local.scripts,
-      readSettings,
-      modelState,
-      agent,
-      owner: options.owner,
-      now: options.now,
-    },
+  const { scheduled, linked, orchestration } = createStartedChats(
+    dependencies,
+    agent,
     readChatTurn,
     gate,
   );
@@ -335,11 +375,9 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     store: late,
   });
 
-  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
-
   const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
 
-  const instructions = createInstructions(profilePaths(config.database).root);
+  const instructions = createInstructions(profilePaths(options.config.database).root);
 
   const heartbeatTask = createHeartbeat(
     {
@@ -373,6 +411,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     readChatTurn,
     discordReplyTask,
     ...linked,
+    orchestration,
     memory,
     instructions,
   };
@@ -520,6 +559,7 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
+    releaseRemote: (origin, runs) => releaseRemote(peersOf(late.link), origin, runs),
   });
 
   const createTicket = createTicketAdmission({
@@ -545,6 +585,7 @@ const openConnectors = (
   const discord = openDiscord({
     ...late,
     readSettings,
+    profileAgents: profilePaths(options.config.database).agents,
     owner: options.owner,
     rules: services.sandbox.rules,
     gateway: options.discordGateway,
@@ -818,6 +859,14 @@ const closeApplication = async (
   await harness.close(context);
 };
 
+// The definitions Settings edits: the owner's global folders and their projects' own.
+const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+  createSubagentFiles({
+    settings: core.readSettings,
+    profileAgents: profilePaths(core.config.database).agents,
+    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+  });
+
 const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
   const { harness, root } = core;
   const { usage } = parts;
@@ -850,7 +899,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
       readArchivedPage(
         {
           ...core.late,
-          workflow: async () => (await core.readSettings()).workflow,
+          workflows: async () => workflowLookup(await core.readSettings()),
           projects: parts.projects.readProjects,
         },
         query,
@@ -870,6 +919,10 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,
     handOffs: core.handOffs,
+    /** The splits conversations propose, which the owner edits and starts, and their runs. */
+    split: core.orchestration.actions,
+    /** Runs other linked instances start here as parts of their splits. */
+    peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
     homepage: parts.homepage,
     speech: createSpeechActions(core.speech),
@@ -880,6 +933,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
       review: core.memoryReview,
     }),
     instructions: core.instructions,
+    subagentFiles: subagentFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
@@ -914,6 +968,8 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         });
       }),
       capabilities: createCapabilitiesReader(core),
+      setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
+        setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
     },
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
@@ -929,6 +985,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         ownerFolder: (path) => checkOwnerFolder(path, folderRules()),
         engine: core.late.engine,
         settings: readSettings,
+        profileAgents: profilePaths(options.config.database).agents,
         projects: projectFolders,
         owner: options.owner,
         readFile: core.tools.codeFinders.read,

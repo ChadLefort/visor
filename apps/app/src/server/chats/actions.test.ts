@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { GhCommand } from '@/server/github/commands';
@@ -52,7 +53,12 @@ it("opens a chat with a skill's text when its first message is /skill:name, titl
 
   const createChat = createChatStarter({
     engine: () => engine,
-    settings: async () => ({ skillsRoot: root, agentsRoot: root }),
+    settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
+      skillsRoot: root,
+      agentsRoot: root,
+    }),
+    profileAgents: join(root, 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -81,9 +87,11 @@ it('opens a chat with only an image, and still needs one or a message', async ()
   const createChat = createChatStarter({
     engine: () => engine,
     settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -110,9 +118,11 @@ it("keeps a chat's background out of its first message and title, for Visor to r
   const createChat = createChatStarter({
     engine: () => engine,
     settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });
@@ -143,9 +153,11 @@ it('starts a folder chat in a worktree on the board, but not in any other folder
   const createChat = createChatStarter({
     engine: () => engine,
     settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
     worktrees: async () => [worktree],
@@ -528,9 +540,11 @@ it("never lets an agent's or a cron's starter work in a folder outside the owner
         },
       }) as unknown as Engine,
     settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
       skillsRoot: tmpdir(),
       agentsRoot: join(tmpdir(), 'no-fixture-agents'),
     }),
+    profileAgents: join(tmpdir(), 'no-fixture-agents'),
     projects: async () => [],
     owner: { id: 'owner', username: 'owner', name: 'Owner' },
   });

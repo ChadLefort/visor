@@ -29,6 +29,58 @@ const useLanding = (id: string) =>
 
 const useConnecting = () => useConnection((connection) => connection.inProgress);
 
+type StageHandlesProps = { isConnectable: boolean; canGoBack: boolean };
+
+// The circle's handles: the ones only lines anchor to, and next and back, which the picked stage
+// draws its connections from.
+const StageHandles: FC<StageHandlesProps> = ({ isConnectable, canGoBack }) => (
+  <>
+    <Handle
+      type="target"
+      id={HANDLE.in}
+      position={Position.Left}
+      className="stage-node-anchor"
+      isConnectable={false}
+      aria-hidden="true"
+    />
+    <Handle
+      type="target"
+      id={HANDLE.topIn}
+      position={Position.Top}
+      className="stage-node-anchor"
+      isConnectable={false}
+      aria-hidden="true"
+    />
+    <Handle
+      type="source"
+      id={HANDLE.top}
+      position={Position.Top}
+      className="stage-node-anchor"
+      isConnectable={false}
+      aria-hidden="true"
+    />
+    <Handle
+      type="source"
+      id={HANDLE.next}
+      position={Position.Right}
+      className="stage-node-handle stage-node-next"
+      isConnectable={isConnectable}
+      title="Drag to the stage that comes next"
+      aria-hidden="true"
+    />
+    <Handle
+      type="source"
+      id={HANDLE.back}
+      position={Position.Top}
+      className="stage-node-handle stage-node-back"
+      isConnectable={isConnectable && canGoBack}
+      data-off={canGoBack ? undefined : ''}
+      title="Drag to an earlier stage this one can go back to"
+      aria-hidden="true"
+    />
+  </>
+);
+
 /**
  * A stage on the canvas, as the site's factory rail draws one: its place in the order in a circle,
  * its name beneath, then its tags. The picked stage shows the handles that draw its connections.
@@ -44,51 +96,15 @@ export const StageNode: FC<NodeProps<StageNodeType>> = ({ id, data, selected, is
       data-landing={landing}
       data-connecting={connecting ? '' : undefined}
     >
+      {/* The way through the fork this stage starts; its accessible name says so already. */}
+      {data.lane && (
+        <span className="stage-node-lane" aria-hidden="true">
+          {data.lane}
+        </span>
+      )}
       <span className="stage-node-circle" data-picked={selected ? '' : undefined}>
         {data.number}
-        <Handle
-          type="target"
-          id={HANDLE.in}
-          position={Position.Left}
-          className="stage-node-anchor"
-          isConnectable={false}
-          aria-hidden="true"
-        />
-        <Handle
-          type="target"
-          id={HANDLE.topIn}
-          position={Position.Top}
-          className="stage-node-anchor"
-          isConnectable={false}
-          aria-hidden="true"
-        />
-        <Handle
-          type="source"
-          id={HANDLE.top}
-          position={Position.Top}
-          className="stage-node-anchor"
-          isConnectable={false}
-          aria-hidden="true"
-        />
-        <Handle
-          type="source"
-          id={HANDLE.next}
-          position={Position.Right}
-          className="stage-node-handle stage-node-next"
-          isConnectable={isConnectable}
-          title="Drag to the stage that comes next"
-          aria-hidden="true"
-        />
-        <Handle
-          type="source"
-          id={HANDLE.back}
-          position={Position.Top}
-          className="stage-node-handle stage-node-back"
-          isConnectable={isConnectable && data.canGoBack}
-          data-off={data.canGoBack ? undefined : ''}
-          title="Drag to an earlier stage this one can go back to"
-          aria-hidden="true"
-        />
+        <StageHandles isConnectable={isConnectable} canGoBack={data.canGoBack} />
       </span>
       <span className="stage-node-name">{data.label}</span>
       {data.tags.length > 0 && (

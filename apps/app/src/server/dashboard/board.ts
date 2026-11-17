@@ -6,7 +6,7 @@ import {
   type Tx,
 } from '@earendil-works/pi-durable';
 import { isChat, type Ticket, type TicketState } from '@visor/shared/types';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import type { WorkflowOf } from '@visor/shared/workflow-config';
 
 import { readArchivedTickets, readArchiveMarks } from '@/server/archive/archive';
 import { readTickets, readTicketStates } from '@/server/conversations/tickets';
@@ -41,12 +41,12 @@ export const existingKeys = async (harness: Harness, root: Conversation, keys: s
 export const readBoardKeys = async (harness: Harness, root: Conversation) =>
   new Set(Object.keys((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {}));
 
-/** Every ticket and chat on the board, archived ones too, its stages named by the workflow. */
-export const readBoard = async (harness: Harness, root: Conversation, workflow: WorkflowConfig) => {
+/** Every ticket and chat on the board, archived ones too, its stages named by its workflow. */
+export const readBoard = async (harness: Harness, root: Conversation, workflowOf: WorkflowOf) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);
 
   const items = await harness.commit(async (tx) => {
-    return ownerView(tx, root.id, await readTickets(tx, board?.tickets ?? {}, workflow));
+    return ownerView(tx, root.id, await readTickets(tx, board?.tickets ?? {}, workflowOf));
   }, context);
 
   return { board, items };
@@ -77,7 +77,7 @@ const tally = (counts: { chats: number; tickets: number }, chat: boolean) => {
 export const readDashboardBoard = async (
   harness: Harness,
   root: Conversation,
-  workflow: WorkflowConfig,
+  workflowOf: WorkflowOf,
   { reuse, browsing }: { reuse: DashboardReuse; browsing: (id: string) => boolean },
 ) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);
@@ -104,7 +104,11 @@ export const readDashboardBoard = async (
       if (browsing(String(id))) shown.push(checked);
     }
 
-    const tickets = await ownerView(tx, root.id, await readTickets(tx, read, workflow, reuse.open));
+    const tickets = await ownerView(
+      tx,
+      root.id,
+      await readTickets(tx, read, workflowOf, reuse.open),
+    );
 
     for (const ticket of tickets) {
       if (!ticket.archivedAt) continue;

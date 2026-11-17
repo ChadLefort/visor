@@ -5,6 +5,8 @@ import type { CSSProperties, FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { currentRow, useRowPress } from '@/web/conversation-list/row';
+import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
+import { useRunFold } from '@/web/orchestration/useRunFold';
 
 import { ConversationRowDialogs } from './ConversationRowDialogs';
 import { useConversationRowActions } from './useConversationRowActions';
@@ -28,7 +30,10 @@ type ConversationRowProps = {
   children: ReactNode;
 };
 
-/** A ticket or chat in a sidebar list, with the press, menu and dialogs every such row shares. */
+/**
+ * A ticket or chat in a sidebar list, with the press, menu and dialogs every such row shares. One
+ * that split its work has its runs' rows after its own, which its pill folds away.
+ */
 export const ConversationRow: FC<ConversationRowProps> = ({
   ticket,
   selected,
@@ -46,30 +51,35 @@ export const ConversationRow: FC<ConversationRowProps> = ({
   const actions = useConversationRowActions(ticket, selected);
   const openMenu = useContextMenu();
   const press = useRowPress(ticket.key, onSelect);
+  const fold = useRunFold(ticket);
+  const end = fold.count ? <RunsPill fold={fold}>{trailing}</RunsPill> : trailing;
 
   return (
-    <GridListItem
-      id={ticket.key}
-      textValue={textValue}
-      ref={currentRow(selected)}
-      className={['ticket-item', className, selected && 'selected'].filter(Boolean).join(' ')}
-      style={style}
-      data-details={details || undefined}
-      {...{ [VIM.item]: true }}
-      data-context-menu
-      data-trailing={trailing ? true : undefined}
-      {...actions.prefetch}
-      onPress={press}
-      onContextMenu={(event) => {
-        // A dialog the row renders sits in a portal, and its right-clicks still bubble here.
-        if (event.currentTarget.contains(event.target as Node)) openMenu?.(event, menu(actions));
-      }}
-    >
-      {lead}
-      {children}
-      {trailing}
-      {notice}
-      <ConversationRowDialogs ticket={ticket} actions={actions} />
-    </GridListItem>
+    <>
+      <GridListItem
+        id={ticket.key}
+        textValue={textValue}
+        ref={currentRow(selected)}
+        className={['ticket-item', className, selected && 'selected'].filter(Boolean).join(' ')}
+        style={style}
+        data-details={details || undefined}
+        {...{ [VIM.item]: true }}
+        data-context-menu
+        data-trailing={end ? true : undefined}
+        {...actions.prefetch}
+        onPress={press}
+        onContextMenu={(event) => {
+          // A dialog the row renders sits in a portal, and its right-clicks still bubble here.
+          if (event.currentTarget.contains(event.target as Node)) openMenu?.(event, menu(actions));
+        }}
+      >
+        {lead}
+        {children}
+        {end}
+        {notice}
+        <ConversationRowDialogs ticket={ticket} actions={actions} />
+      </GridListItem>
+      <RunRows orchestrator={ticket} fold={fold} onSelect={onSelect} />
+    </>
   );
 };

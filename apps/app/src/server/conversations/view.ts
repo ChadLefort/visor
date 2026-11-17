@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { type DiffScope, isChat } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { withArchiveMark } from '@/server/archive/archive';
 import { readTicketState } from '@/server/conversations/tickets';
@@ -68,7 +69,7 @@ export const createConversationViews = (
     snapshot: async (key: string): Promise<ConversationSnapshot> => {
       const conversation = await engine.conversationFor(key);
       const contextTokens = await estimate(conversation);
-      const { workflow } = await readSettings();
+      const workflowOf = workflowLookup(await readSettings());
 
       await modelState.whenLoaded();
 
@@ -76,7 +77,7 @@ export const createConversationViews = (
         (tx) =>
           readSnapshot(tx, conversation.id, {
             models: modelState.models,
-            workflow,
+            workflowOf,
             contextTokens,
             providerUsage: usage.read,
             archived: (read, ticket) => withArchiveMark(read, root.id, ticket),

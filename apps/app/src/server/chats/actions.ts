@@ -22,6 +22,7 @@ import {
   loadAgentCatalog,
   mentionAgentDefinitions,
 } from '@/server/workflow/subagents/agent-catalog';
+import { newChatWorkflow, startWorkflowStages } from '@/server/workflow/workflow-mention';
 
 import type { ChatLimits } from './start-chat-tool';
 import { firstLine } from './text';
@@ -38,7 +39,11 @@ const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
 
 type ChatActionOptions = {
   engine: () => Engine;
-  settings: () => Promise<Pick<SettingsValues, 'skillsRoot' | 'agentsRoot'>>;
+  settings: () => Promise<
+    Pick<SettingsValues, 'skillsRoot' | 'agentsRoot' | 'workflow' | 'workflows' | 'orchestrator'>
+  >;
+  /** The `agents` folder in Visor's profile, read beside the Agents directory setting's. */
+  profileAgents: string;
   /** The owner's project folders, which any chat may start in. */
   projects: () => Promise<string[]>;
   owner?: OwnerPrincipal;
@@ -147,7 +152,10 @@ const firstMessage = async (
   const asides = [...(input.asides ?? []), ...linkedContext(normalizedLinks(input.links ?? {}))];
 
   const definitions = mentionAgentDefinitions(
-    await loadAgentCatalog({ workspace: input.folder }, settings.agentsRoot),
+    await loadAgentCatalog(
+      { workspace: input.folder },
+      { agentsRoot: settings.agentsRoot, profileAgents: options.profileAgents },
+    ),
   );
 
   const text = expandSkillCommand(content, settings.skillsRoot);
@@ -172,6 +180,24 @@ const firstMessage = async (
   };
 };
 
+// A workflow the owner's first message names gives the chat its stages once it exists; a chat
+// with no repository takes only one that changes no files.
+const namedWorkflow = async (
+  options: ChatActionOptions,
+  content: string,
+  place: { sourceRepo?: string; plainFolder?: true },
+) => {
+  const settings = await options.settings();
+
+  const named = newChatWorkflow(
+    content,
+    settings,
+    place.plainFolder ? undefined : place.sourceRepo,
+  );
+
+  return named && { ...named, settings };
+};
+
 /** Starts a chat for the owner, an agent, Discord or a cron. */
 export const createChatStarter =
   (options: ChatActionOptions) =>
@@ -192,6 +218,7 @@ export const createChatStarter =
     const place = await placeOf(options, input);
 
     const withFiles = await firstMessage(options, content, { ...input, folder: place.sourceRepo });
+    const workflow = origin ? undefined : await namedWorkflow(options, content, place);
 
     const { handOff } = input;
     const { handOffs } = options;
@@ -204,7 +231,9 @@ export const createChatStarter =
         summary,
         // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
         description: withFiles.text,
-        sendNote: withFiles.note(),
+        sendNote: workflow
+          ? { ...withFiles.note(), workflow: workflow.workflow }
+          : withFiles.note(),
         ...place,
         images: input.images ?? [],
         workspaceMode: input.mode,
@@ -222,6 +251,16 @@ export const createChatStarter =
         : undefined,
     );
 
+    const staged =
+      workflow?.workflow.outcome === 'started'
+        ? await startWorkflowStages(
+            options.engine(),
+            workflow.settings,
+            { ...started, sourceRepo: place.sourceRepo },
+            workflow.choice,
+          )
+        : started;
+
     // A chat from a pull request links its ticket too, as the agent would, without waiting on
     // GitHub; one it can't read just stays without.
     if (pullRequest && !linkedTicket)
@@ -229,7 +268,7 @@ export const createChatStarter =
         logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
       });
 
-    return started;
+    return staged;
   };
 
 export type ChatStarter = ReturnType<typeof createChatStarter>;

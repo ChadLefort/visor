@@ -1,0 +1,43 @@
+.instance-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.instance-option[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.instance-option-text {
+  display: grid;
+  min-width: 0;
+}
+
+.instance-option-status {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.move-run-targets {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-3);
+}
+
+.move-run-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 760px) {
+  .move-run-targets .radio-row {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  .instance-options [role='option'] {
+    min-height: 44px;
+  }
+}

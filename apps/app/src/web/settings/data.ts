@@ -48,6 +48,10 @@ export const putSettings = (update: SettingsUpdate) => {
   });
 };
 
+/** Writes whether a skill runs on its slash command only into its own file, and reads them all again. */
+export const setSkillSlashOnly = (name: string, slashOnly: boolean) =>
+  call(capabilities['skill-slash-only'].$post({ json: { name, slashOnly } }));
+
 export const capabilitiesOptions = queryOptions({
   queryKey: ['capabilities'],
   meta: { settings: ['skillsRoot', 'disabledSkills', 'disabledTools', 'disabledMcpServers'] },

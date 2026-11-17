@@ -28,6 +28,12 @@ export const SkillInfoSchema = z.object({
 
 export type SkillInfo = z.infer<typeof SkillInfoSchema>;
 
+/** Whether a skill runs on its slash command only, as its own SKILL.md is to say. */
+export const SkillSlashOnlySchema = z.strictObject({
+  name: z.string().check(z.minLength(1), z.maxLength(200)),
+  slashOnly: z.boolean(),
+});
+
 export const McpServerInfoSchema = z.object({
   name: z.string(),
   description: z.string(),

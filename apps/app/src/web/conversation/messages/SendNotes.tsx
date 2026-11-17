@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { HandOff } from '@visor/shared/hand-offs';
-import type { ModelChoice } from '@visor/shared/types';
+import type { ModelChoice, SendOutcome } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
@@ -43,6 +43,20 @@ export const SwitchNote: FC<SwitchNoteProps> = ({
       />
     </p>
   );
+};
+
+type WorkflowNoteProps = { workflow: NonNullable<SendOutcome['workflow']> };
+
+/** What a workflow the message named did: the work follows it now, or why it couldn't. */
+export const WorkflowNote: FC<WorkflowNoteProps> = ({ workflow: { id, name, outcome } }) => {
+  const chip = <InlineMention mention={{ kind: 'workflow', workflow: { id, name } }} />;
+
+  if (outcome === 'kept') return <p className="switch-note">Its workflow can no longer change</p>;
+
+  if (outcome === 'needs-project')
+    return <p className="switch-note">{chip} needs a project here</p>;
+
+  return <p className="switch-note">Now follows {chip}</p>;
 };
 
 const useRetryHandOff = (key: string) => {

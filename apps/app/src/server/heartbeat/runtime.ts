@@ -29,7 +29,7 @@ export const createHeartbeat = (
 
   // The board with its stages named, since the heartbeat's report says them.
   const items = async () =>
-    (await readBoard(late.harness(), late.root(), await late.engine().workflow())).items;
+    (await readBoard(late.harness(), late.root(), await late.engine().workflows())).items;
 
   return createHeartbeatTask({
     collect: createCollector({

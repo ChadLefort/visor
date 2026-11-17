@@ -10,10 +10,12 @@ import {
 } from '@visor/shared/mentions';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { ModelOption } from '@visor/shared/types';
+import { type WorkflowChoice, workflowChoices } from '@visor/shared/workflow-config';
 import { request } from '@visor/ui/api';
 
 import { useAvailableModelCatalog } from '@/web/runs/model/queries';
 import { linkOptions } from '@/web/settings/instances/link-hooks';
+import { useSettings } from '@/web/settings/useSettings';
 
 import { agentDefinitionsOptions } from './agent-definitions';
 import { useConversationMentions } from './conversation-mentions';
@@ -23,6 +25,7 @@ const NO_MODELS: readonly ModelOption[] = [];
 const NO_DEFINITIONS: readonly MentionAgentDefinition[] = [];
 const NO_AGENTS: readonly StageAgentProgress[] = [];
 const NO_CONVERSATIONS: readonly MentionConversation[] = [];
+const NO_WORKFLOWS: readonly WorkflowChoice[] = [];
 
 /**
  * The chats a conversation started on other linked instances, and how each is getting on there,
@@ -61,8 +64,9 @@ const mentionConversations = (
   });
 
 /**
- * What `@` can mention besides files: the other linked instances, the models with a login and, in
- * a conversation, its subagents and the chats it started on other instances.
+ * What `@` can mention besides files: the other linked instances, the models with a login, the
+ * owner's workflows and, in a conversation, its subagents and the chats it started on other
+ * instances.
  */
 export const useMentionSources = (project?: string): MentionSources => {
   const instances = useQuery({ ...linkOptions, select: mentionInstances, staleTime: 60_000 }).data;
@@ -71,6 +75,7 @@ export const useMentionSources = (project?: string): MentionSources => {
   const conversation = useConversationMentions();
   const definitions = useQuery(agentDefinitionsOptions(conversation?.ticketKey, project)).data;
   const agents = conversation?.agents;
+  const settings = useSettings().data?.settings;
 
   const chats = useQuery(
     remoteChatsOptions(
@@ -89,6 +94,7 @@ export const useMentionSources = (project?: string): MentionSources => {
     hidden: catalog?.hidden ?? NO_MODELS,
     agents: agents ?? NO_AGENTS,
     definitions: definitions ?? NO_DEFINITIONS,
+    workflows: settings ? workflowChoices(settings) : NO_WORKFLOWS,
   };
 };
 

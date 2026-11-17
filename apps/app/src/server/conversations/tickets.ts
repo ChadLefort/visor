@@ -21,13 +21,16 @@ import {
   findStage,
   stageOutline,
   type WorkflowConfig,
+  type WorkflowOf,
 } from '@visor/shared/workflow-config';
 
 import { ownerQuestion } from '@/server/chats/turn';
 import { readableProviderError } from '@/server/models/provider-error';
+import { SplitDoc } from '@/server/orchestration/documents';
 import type { ConversationReuse } from '@/server/runtime/commits';
 import { snapshotMessages, TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
 import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { pullRequestsOf } from '@/server/workflow/pulls';
 import { backgroundAgentsWorking } from '@/server/workflow/subagents/documents';
 
@@ -44,9 +47,12 @@ const namedStages = (ids: readonly string[], workflow: WorkflowConfig): TicketSt
 export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
   const kind = TICKET_KINDS[item.kind].stages;
 
+  // Work on the split lane runs through every stage of it, whatever its kind.
   const ids =
-    kind === 'all'
-      ? (item.stageOutline ?? item.stagePlan ?? stageOutline(workflow, item.stage))
+    kind === 'all' || item.lane
+      ? (item.stageOutline ??
+        item.stagePlan ??
+        stageOutline(workflow, item.stage, item.lane ?? 'here'))
       : kind === 'first'
         ? [item.stage]
         : [];
@@ -103,15 +109,37 @@ const readQuestion = async (tx: Tx, id: ConversationId) => {
   return ownerQuestion(snapshotMessages(items));
 };
 
+// Work that split keeps working while a run does, and waits on the owner while its proposal does.
+const splitState = async (
+  tx: Tx,
+  id: ConversationId,
+  item: StoredItem,
+): Promise<{ runsWork: boolean; proposal?: string }> => {
+  if (!item.lane) return { runsWork: false };
+
+  const split = await tx.doc(SplitDoc, id);
+
+  return {
+    runsWork: split.runs.some((run) => run.state === 'working'),
+    ...(split.proposal
+      ? {
+          proposal: `Proposed a split into ${split.proposal.lines.length} part${split.proposal.lines.length === 1 ? '' : 's'}, waiting for you to start it.`,
+        }
+      : {}),
+  };
+};
+
 const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   const ticket = publicTicket(item, id);
 
   if (!ticket) return undefined;
 
   const idle = await isIdle(tx, id, hasStages(ticket));
+  const split = await splitState(tx, id, item);
 
-  // A running item whose agent went quiet without reporting is waiting on the owner.
-  if (ticket.status === 'running' && idle) ticket.status = 'waiting';
+  // A running item whose agent went quiet without reporting is waiting on the owner, unless runs
+  // it started are still at work.
+  if (ticket.status === 'running' && idle && !split.runsWork) ticket.status = 'waiting';
 
   const {
     items: [run],
@@ -130,7 +158,7 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
 
   if (!idle || outcome.status !== 'completed') return ticket;
 
-  const question = await readQuestion(tx, id);
+  const question = (await readQuestion(tx, id)) ?? split.proposal;
   const asked = question ? { ...ticket, question } : ticket;
 
   return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;
@@ -159,15 +187,15 @@ const requireTicket = async (tx: Tx, id: ConversationId) => {
 export const readTicketState = async (tx: Tx, id: ConversationId): Promise<TicketState> =>
   (await requireTicket(tx, id)).ticket;
 
-/** The ticket as a client sees it, its stages named by the owner's workflow. */
+/** The ticket as a client sees it, its stages named by the workflow it follows. */
 export const readTicket = async (
   tx: Tx,
   id: ConversationId,
-  workflow: WorkflowConfig,
+  workflowOf: WorkflowOf,
 ): Promise<Ticket> => {
   const { item, ticket } = await requireTicket(tx, id);
 
-  return { ...ticket, stages: itemStages(item, workflow) };
+  return { ...ticket, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 };
 
 /** Several tickets' states. Board entries from before the current item format are skipped. */
@@ -186,11 +214,11 @@ export const readTicketStates = async (tx: Tx, entries: Record<string, Conversat
 
 // Board entries from before the current item format have no item document and are skipped.
 // `reuse` holds tickets whose conversations haven't changed since they were read; their stages
-// take the workflow's names again, which may have changed meanwhile.
+// take their workflow's names again, which may have changed meanwhile.
 export const readTickets = async (
   tx: Tx,
   entries: Record<string, ConversationId>,
-  workflow: WorkflowConfig,
+  workflowOf: WorkflowOf,
   reuse?: ConversationReuse<Ticket>,
 ) => {
   const tickets: Ticket[] = [];
@@ -203,7 +231,7 @@ export const readTickets = async (
         ...kept,
         stages: namedStages(
           kept.stages.map((stage) => stage.id),
-          workflow,
+          itemWorkflow(workflowOf, kept),
         ),
       });
       continue;
@@ -217,7 +245,7 @@ export const readTickets = async (
 
     if (!state) continue;
 
-    const ticket = { ...state, stages: itemStages(item, workflow) };
+    const ticket = { ...state, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 
     reuse?.set(id, ticket);
     tickets.push(ticket);

@@ -77,6 +77,8 @@ export const SettingsResults: FC<SettingsResultsProps> = ({ sections, query, onO
                   search={(previous) => ({
                     ...previous,
                     setting,
+                    project: undefined,
+                    file: undefined,
                     memory: undefined,
                     entries: undefined,
                   })}
@@ -123,6 +125,8 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
                     search={(previous) => ({
                       ...previous,
                       setting: undefined,
+                      project: undefined,
+                      file: undefined,
                       memory: undefined,
                       entries: undefined,
                     })}

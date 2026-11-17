@@ -33,6 +33,7 @@ import {
 const context = BACKGROUND_CONTEXT;
 
 type ModelReadDependencies = {
+  config: Config;
   harness: Harness;
   root: Conversation;
   engine: Engine;
@@ -80,7 +81,7 @@ const readChatAgent = async (
 };
 
 const readAgentDefinitions = async (
-  { harness, root, engine, readSettings }: ModelReadDependencies,
+  { config, harness, root, engine, readSettings }: ModelReadDependencies,
   key?: string,
   project?: string,
 ) => {
@@ -99,7 +100,12 @@ const readAgentDefinitions = async (
           : undefined,
       };
 
-  return mentionAgentDefinitions(await loadAgentCatalog(scope, settings.agentsRoot));
+  return mentionAgentDefinitions(
+    await loadAgentCatalog(scope, {
+      agentsRoot: settings.agentsRoot,
+      profileAgents: profilePaths(config.database).agents,
+    }),
+  );
 };
 
 // A chat's next message goes to its model only while that model can run.

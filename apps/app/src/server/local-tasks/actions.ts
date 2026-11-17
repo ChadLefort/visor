@@ -12,16 +12,19 @@ import type {
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { projectFolders } from '@/server/chats/projects';
+import { projectFolders, projectWorkflowOf } from '@/server/chats/projects';
 import { requireProject } from '@/server/repositories/repositories';
 import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { ReadSettings } from '@/server/settings/repository';
 import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
+import { workflowStart } from '@/server/workflow/starting';
 
 import { LocalTasksDoc, publicLocalTask, requireLocalRevision } from './documents';
 
 type LocalTaskActionOptions = FeatureContext & {
   engine: () => Engine;
+  readSettings: ReadSettings;
   owner?: OwnerPrincipal;
 };
 
@@ -141,6 +144,14 @@ const editLocalTask = async (
   );
 };
 
+// A task follows its project's workflow; one without a project follows the default.
+const taskWorkflow = async (options: LocalTaskActionOptions, repository: string | undefined) =>
+  workflowStart(await options.readSettings(), {
+    projectWorkflow: repository
+      ? await projectWorkflowOf(options.harness(), options.root(), options.context, repository)
+      : undefined,
+  });
+
 const startLocalTask = async (
   options: LocalTaskActionOptions,
   id: string,
@@ -153,6 +164,7 @@ const startLocalTask = async (
   if (task.repository) await requireTaskProject(options, task.repository);
 
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
+  const workflow = await taskWorkflow(options, task.repository);
 
   // The conversation carries on: a card from a chat runs its stages in that chat. A card whose
   // chat is gone starts a conversation of its own, and starting again gives the run already going.
@@ -164,6 +176,7 @@ const startLocalTask = async (
           description: task.body,
           repository: task.repository,
           images: task.images,
+          ...workflow,
         })
       : await options.engine().admit(
           {
@@ -175,6 +188,7 @@ const startLocalTask = async (
             description: task.body,
             sourceRepo: task.repository,
             images: task.images,
+            ...workflow,
           },
           principal,
         );

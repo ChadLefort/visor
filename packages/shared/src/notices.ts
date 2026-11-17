@@ -1,6 +1,7 @@
 import type { Dashboard } from './dashboard';
+import { runWaitingWords } from './orchestration';
 import { isTicketKey } from './tasks/local-tasks';
-import { stageNameOf, type Ticket, type TicketState } from './types';
+import { needsOwnerDecision, stageNameOf, type Ticket, type TicketState } from './types';
 
 export type NotificationTarget = { ticket: string };
 
@@ -31,6 +32,15 @@ const wording = (ticket: TicketState, state: string, detail = ticket.summary) =>
 const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
   const base = { target: { ticket: ticket.key }, status: ticket.status };
   const step = `${ticket.stage}:${ticket.results.length}`;
+  const [run] = ticket.runsWaiting ?? [];
+
+  // Its runs wait on the owner through it; each new wait notifies once.
+  if (run && !needsOwnerDecision(ticket))
+    return {
+      ...base,
+      id: `${ticket.key}:runs:${(ticket.runsWaiting ?? []).map((each) => `${each.key}:${each.kind}:${each.since ?? ''}`).join(',')}`,
+      ...wording(ticket, 'Waiting for you', `${run.summary} ${runWaitingWords(run.kind)}`),
+    };
 
   switch (ticket.status) {
     case 'approval':
@@ -75,8 +85,11 @@ const pending = <Item extends TicketState>(
   now: number,
 ) =>
   tickets.flatMap((ticket) => {
+    // A run reports to the conversation that started it, which stands in for it.
     const item =
-      isSnoozed(ticket, now) || ticket.archivedAt ? undefined : notice(ticket, stageName(ticket));
+      isSnoozed(ticket, now) || ticket.archivedAt || ticket.runOf
+        ? undefined
+        : notice(ticket, stageName(ticket));
 
     return item ? [item] : [];
   });

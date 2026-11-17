@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
 import {
   canvasEdges,
@@ -9,19 +9,14 @@ import {
   HANDLE,
   linePath,
   readNodeChanges,
+  stageLinks,
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
-import {
-  addStage,
-  placeStages,
-  type StageDraft,
-  tidyStages,
-  workflowDraft,
-} from './workflow-draft';
+import { ADD_NODE, canvasHeight, LANE_DROP, stagePlaces } from './stage-places';
+import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
 
-const stages = () => workflowDraft(DEFAULT_WORKFLOW).stages;
+const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
 const ids = (list: readonly StageDraft[] | undefined) => list?.map((stage) => stage.id);
 
 const back = (list: readonly StageDraft[] | undefined, id: string) =>
@@ -253,4 +248,75 @@ it("Tab reaches the picked stage's ways back straight after it, not before every
       back: false,
     }),
   ).toBe(ADD_NODE);
+});
+
+// The default's stages with Visor's split lane, as Orchestrator on shows them.
+const forked = () => stagesDraft(withSplitLane(DEFAULT_WORKFLOW.stages));
+
+it('forks the rail after the first stage, the split lane under the stages it stands in for', () => {
+  const places = stagePlaces(forked(), 1440);
+  const at = (id: string) => places.get(id);
+
+  // Both lanes start a step after Research, and rejoin at Validate past an empty column, where
+  // the lines come together clear of the names.
+  expect(at('branch')).toEqual({ x: 104, y: 0 });
+  expect(at('split')).toEqual({ x: 104, y: LANE_DROP });
+  expect(at('combine')).toEqual({ x: 312, y: LANE_DROP });
+  expect(at('validate')).toEqual({ x: 520, y: 0 });
+  expect(at(ADD_NODE)).toEqual({ x: 936, y: 0 });
+  expect(canvasHeight(places)).toBe(310 + LANE_DROP);
+
+  // Narrower, it wraps by steps, and the row the lane is in is taller by its drop.
+  const narrow = stagePlaces(forked(), 480);
+
+  expect(narrow.get('combine')).toEqual({ x: 312, y: LANE_DROP });
+  expect(narrow.get('validate')).toEqual({ x: 104, y: 320 + LANE_DROP });
+});
+
+it('draws the fork: the first stage into both lanes, each in order, both into Validate', () => {
+  const next = canvasEdges(forked(), undefined, true)
+    .filter((edge) => edge.data?.kind === 'next')
+    .map((edge) => `${edge.source}>${edge.target}`);
+
+  expect(next).toEqual([
+    'research>branch',
+    'branch>reproduce',
+    'reproduce>implement',
+    'implement>validate',
+    'research>split',
+    'split>run',
+    'run>combine',
+    'combine>validate',
+    'validate>review',
+    'review>publish',
+    'publish>babysit',
+  ]);
+  expect(stageLinks(stagesDraft(DEFAULT_WORKFLOW.stages))).toHaveLength(7);
+});
+
+it('numbers both lanes on from the fork, and names each lane on its first stage', () => {
+  const nodes = canvasNodes(forked(), undefined, {
+    places: stagePlaces(forked(), 1440),
+    editable: true,
+    onAdd: () => {},
+  });
+
+  const node = (id: string) => nodes.find((each) => each.id === id);
+
+  expect(node('branch')?.data).toMatchObject({ number: 2, lane: 'Do it here' });
+  expect(node('split')?.data).toMatchObject({ number: 2, lane: 'Split it' });
+  expect(node('run')?.data).not.toHaveProperty('lane');
+  expect(node('validate')?.data).toMatchObject({ number: 5 });
+  expect(node('run')?.ariaLabel).toStartWith('3. Run, Split it, Starts runs');
+});
+
+it('refuses a next line that would take a stage into the split lane or out of it', () => {
+  const lane = forked();
+
+  const next = (source: string, target: string) =>
+    connectedStages(lane, { source, sourceHandle: HANDLE.next, target });
+
+  expect(next('split', 'review')).toBeUndefined();
+  expect(next('implement', 'combine')).toBeUndefined();
+  expect(ids(next('combine', 'review'))?.slice(6, 8)).toEqual(['combine', 'review']);
 });

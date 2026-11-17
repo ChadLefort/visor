@@ -79,6 +79,19 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
+.project-edit-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.project-edit-files > :first-child {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 500;
+}
 .project-edit .segmented {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

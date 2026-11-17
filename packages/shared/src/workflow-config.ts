@@ -50,6 +50,23 @@ const CommandSchema = z.string().check(
 
 const CanvasSchema = z.int().check(z.gte(-100_000), z.lte(100_000));
 
+/**
+ * What a stage does when it isn't the work itself: `split` waits for the owner to start a split,
+ * and `runs` starts a conversation for each part and waits for all of them to hand back.
+ */
+export const STAGE_KINDS = ['split', 'runs'] as const;
+
+export type StageKind = (typeof STAGE_KINDS)[number];
+
+/**
+ * The two ways through a workflow's fork. `split` hands the work to runs, and its stages are
+ * marked. `here` does the work in the conversation itself: the stages between the first one and
+ * the split lane. Every other stage runs both ways.
+ */
+export const STAGE_LANES = ['here', 'split'] as const;
+
+export type StageLane = (typeof STAGE_LANES)[number];
+
 export const WorkflowStageSchema = z.strictObject({
   id: StageIdSchema,
   /** What the owner sees. */
@@ -72,6 +89,12 @@ export const WorkflowStageSchema = z.strictObject({
   returnsTo: z.array(StageIdSchema),
   /** Where the stage sits on the canvas editor; absent means laid out automatically. */
   position: z.optional(z.strictObject({ x: CanvasSchema, y: CanvasSchema })),
+  /** What it does when it isn't the work itself; unset does the work. */
+  kind: z.optional(z.enum(STAGE_KINDS)),
+  /** Set on the stages of the split lane, which run only when the work is split. */
+  lane: z.optional(z.literal('split')),
+  /** For a stage that starts runs: the stage a run hands its work back after. */
+  handsBackAfter: z.optional(StageIdSchema),
 });
 
 export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
@@ -119,7 +142,10 @@ const stageProblem = (
 
   if (!uniqueOf(stage.returnsTo)) return { field: 'returnsTo', message: 'List each stage once.' };
 
-  if (!stage.returnsTo.every((id) => earlier.some((other) => other.id === id && !other.readOnly)))
+  // Going back to the stage that starts runs sends a part back to its run, which changes files.
+  const reachable = (other: WorkflowStage) => !other.readOnly || other.kind === 'runs';
+
+  if (!stage.returnsTo.every((id) => earlier.some((other) => other.id === id && reachable(other))))
     return {
       field: 'returnsTo',
       message: 'A stage can only go back to an earlier stage that can change files.',
@@ -128,9 +154,88 @@ const stageProblem = (
   return undefined;
 };
 
+const publishes = (stage: WorkflowStage) => stage.requiresPullRequest || stage.movesJira;
+
+// What a stage's kind gets wrong: where it sits, what comes before it and where its runs hand back.
+const kindProblem = (
+  stage: WorkflowStage,
+  index: number,
+  stages: readonly WorkflowStage[],
+): Omit<StageIssue, 'index'> | undefined => {
+  const earlier = stages.slice(0, index);
+
+  if (stage.handsBackAfter !== undefined) {
+    const after = stages.find((other) => other.id === stage.handsBackAfter);
+
+    if (stage.kind !== 'runs')
+      return {
+        field: 'handsBackAfter',
+        message: 'Only a stage that starts runs says where a run hands back.',
+      };
+
+    if (!after || after.lane)
+      return {
+        field: 'handsBackAfter',
+        message: 'A run hands back after a stage outside the split lane.',
+      };
+
+    // A run's part goes back to the conversation that split the work, which publishes it once.
+    if (stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other)))
+      return {
+        field: 'handsBackAfter',
+        message: 'A run hands back before any stage that opens a pull request or moves a ticket.',
+      };
+  }
+
+  if (!stage.kind) return undefined;
+
+  if (!stage.lane)
+    return {
+      field: 'kind',
+      message: 'A stage that waits for Start or starts runs belongs in the split lane.',
+    };
+
+  if (earlier.some((other) => other.kind === stage.kind))
+    return { field: 'kind', message: 'Another stage already does this.' };
+
+  if (stage.kind === 'runs' && !earlier.some((other) => other.kind === 'split'))
+    return {
+      field: 'kind',
+      message: 'Starting runs needs a stage before it that waits for Start.',
+    };
+
+  return undefined;
+};
+
+// What a stage's lane gets wrong: the split lane sits together, and it has both the stage that
+// waits for Start and the one that starts runs.
+const laneProblem = (
+  stage: WorkflowStage,
+  index: number,
+  stages: readonly WorkflowStage[],
+): Omit<StageIssue, 'index'> | undefined => {
+  const first = stages.findIndex((other) => other.lane === 'split');
+  const last = stages.findLastIndex((other) => other.lane === 'split');
+
+  if (!stage.lane)
+    return index > first && index < last
+      ? { field: 'lane', message: 'Keep the split lane together: this stage sits inside it.' }
+      : undefined;
+
+  return index === first && !stages.some((other) => other.kind === 'runs')
+    ? {
+        field: 'lane',
+        message: 'The split lane needs a stage that waits for Start and one that starts runs.',
+      }
+    : undefined;
+};
+
 const stageIssues = (stages: readonly WorkflowStage[]): StageIssue[] => {
   const issues = stages.flatMap((stage, index) => {
-    const problem = stageProblem(stage, index, stages);
+    const problem =
+      stageProblem(stage, index, stages) ??
+      kindProblem(stage, index, stages) ??
+      laneProblem(stage, index, stages);
 
     return problem ? [{ index, ...problem }] : [];
   });
@@ -144,18 +249,47 @@ const stageIssues = (stages: readonly WorkflowStage[]): StageIssue[] => {
       message: 'The first stage that runs plans the work, so it can’t be left out.',
     });
 
+  if (stages[first]?.lane)
+    issues.push({
+      index: first,
+      field: 'lane',
+      message: 'The first stage that runs picks the lane, so it can’t sit in one.',
+    });
+
   return issues;
 };
+
+const StagesSchema = z
+  .array(WorkflowStageSchema)
+  .check(
+    z.minLength(1, 'Add a stage.'),
+    z.maxLength(STAGE_LIMIT, `Use up to ${STAGE_LIMIT} stages.`),
+  );
+
+// What a workflow's stages get wrong together, as issues on the fields the Settings form shows.
+const stagesIssues = (stages: readonly WorkflowStage[]) => [
+  ...(stages.some((stage) => stage.enabled)
+    ? []
+    : [
+        {
+          code: 'custom' as const,
+          message: 'Turn on at least one stage.',
+          path: ['stages'],
+          input: stages,
+        },
+      ]),
+  ...stageIssues(stages).map(({ index, field, message }) => ({
+    code: 'custom' as const,
+    message,
+    path: ['stages', index, field],
+    input: stages[index]?.[field],
+  })),
+];
 
 export const WorkflowConfigSchema = z
   .strictObject({
     /** The stages coding work runs through, in order. */
-    stages: z
-      .array(WorkflowStageSchema)
-      .check(
-        z.minLength(1, 'Add a stage.'),
-        z.maxLength(STAGE_LIMIT, `Use up to ${STAGE_LIMIT} stages.`),
-      ),
+    stages: StagesSchema,
     jira: z.strictObject({
       /** The statuses the agent may move a ticket to; none allows any. */
       moveTo: z
@@ -172,21 +306,7 @@ export const WorkflowConfigSchema = z
   })
   .check(
     z.superRefine(({ stages }, context) => {
-      if (!stages.some((stage) => stage.enabled))
-        context.issues.push({
-          code: 'custom',
-          message: 'Turn on at least one stage.',
-          path: ['stages'],
-          input: stages,
-        });
-
-      for (const { index, field, message } of stageIssues(stages))
-        context.issues.push({
-          code: 'custom',
-          message,
-          path: ['stages', index, field],
-          input: stages[index]?.[field],
-        });
+      context.issues.push(...stagesIssues(stages));
     }),
     z.refine(
       fitsSettings,
@@ -195,6 +315,82 @@ export const WorkflowConfigSchema = z
   );
 
 export type WorkflowConfig = z.infer<typeof WorkflowConfigSchema>;
+
+/** The id of the workflow work follows unless a Jira key, a project or the owner picks another. */
+export const DEFAULT_WORKFLOW_ID = 'default';
+
+/** What the default workflow is called wherever workflows are listed. */
+export const DEFAULT_WORKFLOW_NAME = 'Default';
+
+/** A workflow's stable id, which work, Jira keys and projects name it by; its name can change. */
+export const WorkflowIdSchema = StageIdSchema;
+
+const WorkflowNameSchema = z.string().check(
+  z.trim(),
+  z.minLength(1, 'Name the workflow.'),
+  z.maxLength(40, 'Write up to 40 characters.'),
+  z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
+);
+
+/**
+ * A workflow beside the default: its own stages, under the default's Jira and pull request rules.
+ */
+export const NamedWorkflowSchema = z
+  .strictObject({ id: WorkflowIdSchema, name: WorkflowNameSchema, stages: StagesSchema })
+  .check(
+    z.superRefine(({ stages }, context) => {
+      context.issues.push(...stagesIssues(stages));
+    }),
+  );
+
+export type NamedWorkflow = z.infer<typeof NamedWorkflowSchema>;
+
+/** The most workflows there are beside the default. */
+export const WORKFLOW_LIMIT = 10;
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+// The first workflow that takes an id or a name another one has, the default's included.
+const takenIndex = (workflows: readonly NamedWorkflow[], taken: 'id' | 'name') =>
+  workflows.findIndex((workflow, index) =>
+    taken === 'id'
+      ? workflow.id === DEFAULT_WORKFLOW_ID ||
+        workflows.slice(0, index).some((other) => other.id === workflow.id)
+      : sameName(workflow.name, DEFAULT_WORKFLOW_NAME) ||
+        workflows.slice(0, index).some((other) => sameName(other.name, workflow.name)),
+  );
+
+/**
+ * The workflows beside the default. Together they keep to what one workflow may take, so every
+ * workflow still saves with the other settings in one request and the file.
+ */
+export const WorkflowsSchema = z.array(NamedWorkflowSchema).check(
+  z.maxLength(WORKFLOW_LIMIT, `Keep up to ${WORKFLOW_LIMIT} workflows beside the default.`),
+  z.superRefine((workflows, context) => {
+    const id = takenIndex(workflows, 'id');
+    const name = takenIndex(workflows, 'name');
+
+    if (id !== -1)
+      context.issues.push({
+        code: 'custom',
+        message: 'Give each workflow its own id.',
+        path: [id, 'id'],
+        input: workflows[id]?.id,
+      });
+
+    if (name !== -1)
+      context.issues.push({
+        code: 'custom',
+        message: 'Another workflow has this name.',
+        path: [name, 'name'],
+        input: workflows[name]?.name,
+      });
+  }),
+  z.refine(
+    fitsSettings,
+    'The workflows are too long to save together. Shorten their instructions or remove one: all of them fit in about 24,000 characters.',
+  ),
+);
 
 const stage = (
   id: string,
@@ -213,6 +409,44 @@ const stage = (
   returnsTo: [],
   ...rules,
 });
+
+const SPLIT_INSTRUCTIONS =
+  'Work out how this comes apart into parts that can be done at the same time without touching the same files. Call `propose_split` with one line for each part: a short title and a brief that stands on its own, saying the goal, what this part is and where it fits beside the others. Nothing starts until the owner presses Start, and they may change the lines first.';
+
+const RUN_INSTRUCTIONS =
+  'The runs are working, each in its own conversation. Keep track of them. When a run asks something, bring it to the owner here and pass the answer back. Stop a run or add one when the owner says so. Report this stage only when every run has handed back.';
+
+const laneStart = (handsBackAfter?: string): WorkflowStage[] => [
+  stage('split', SPLIT_INSTRUCTIONS, { kind: 'split', lane: 'split', readOnly: true }),
+  stage('run', RUN_INSTRUCTIONS, {
+    kind: 'runs',
+    lane: 'split',
+    readOnly: true,
+    ...(handsBackAfter ? { handsBackAfter } : {}),
+  }),
+];
+
+// The split lane Visor adds to a workflow that changes files: Combine brings the runs' branches
+// together before the stages that check the finished change.
+const changeLane = (handsBackAfter?: string): WorkflowStage[] => [
+  ...laneStart(handsBackAfter),
+  stage(
+    'combine',
+    "Call `prepare_workspace` for a branch of your own, then bring the runs' branches together on it as one stack with the `gh-stack` skill, one part on top of the last, in an order that keeps each part reviewable. Settle any conflict between parts here, and say what you changed to do it.",
+    { lane: 'split' },
+  ),
+];
+
+// The split lane Visor adds to a workflow that changes no files: the runs' findings become one
+// report.
+const reportLane = (handsBackAfter?: string): WorkflowStage[] => [
+  ...laneStart(handsBackAfter),
+  stage(
+    'report',
+    'Bring what the runs found together into one answer: what was asked, what each part found, where they disagree and what you recommend. Change no files.',
+    { lane: 'split', readOnly: true },
+  ),
+];
 
 /** The workflow Visor ships: plain stages that suit any repository, with no team's skills. */
 export const DEFAULT_WORKFLOW: WorkflowConfig = {
@@ -268,6 +502,107 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
   pullRequests: { draft: false },
 };
 
+/** Research with no change at the end: the report is the result. */
+export const RESEARCH_ONLY_WORKFLOW: NamedWorkflow = {
+  id: 'research-only',
+  name: 'Research only',
+  stages: [
+    stage(
+      'research',
+      'Read what was asked and the repository (AGENTS.md, relevant code, recent history). Answer it: what you found, where it is, what it means and what you recommend. Change no files. Your report is the result, so write it for someone who has not read the code.',
+      { readOnly: true },
+    ),
+  ],
+};
+
+/** The workflows beside the default until the owner changes them. */
+export const SHIPPED_WORKFLOWS: readonly NamedWorkflow[] = [RESEARCH_ONLY_WORKFLOW];
+
+/** The settings that hold the workflows: the default, and the ones beside it once changed. */
+export type WorkflowSettings = {
+  workflow: WorkflowConfig;
+  workflows?: readonly NamedWorkflow[];
+  orchestrator?: boolean;
+};
+
+/**
+ * A workflow's stages as work follows them and Settings shows them. With Orchestrator on, a
+ * workflow with no split lane of its own has Visor's. Off, the split lane isn't there at all.
+ */
+export const effectiveStages = (
+  stages: WorkflowStage[],
+  { orchestrator }: Pick<WorkflowSettings, 'orchestrator'>,
+): WorkflowStage[] => {
+  if (orchestrator) return withSplitLane(stages);
+
+  const hidden = new Set(stages.flatMap((stage) => (stage.lane ? [stage.id] : [])));
+
+  if (!hidden.size) return stages;
+
+  // A way back to a stage of the lane goes with the lane.
+  return stages
+    .filter((stage) => !stage.lane)
+    .map((stage) =>
+      stage.returnsTo.some((id) => hidden.has(id))
+        ? { ...stage, returnsTo: stage.returnsTo.filter((id) => !hidden.has(id)) }
+        : stage,
+    );
+};
+
+/** The workflows beside the default: the owner's, or the shipped ones until they change them. */
+export const namedWorkflows = ({ workflows }: WorkflowSettings): readonly NamedWorkflow[] =>
+  workflows ?? SHIPPED_WORKFLOWS;
+
+/** A workflow as lists and pickers show it. */
+export type WorkflowChoice = { id: string; name: string };
+
+/** Every workflow work can follow, the default first. */
+export const workflowChoices = (settings: WorkflowSettings): WorkflowChoice[] => [
+  { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
+  ...namedWorkflows(settings).map(({ id, name }) => ({ id, name })),
+];
+
+/** Looks up the workflow work follows by its id. */
+export type WorkflowOf = (id?: string) => WorkflowConfig;
+
+/**
+ * The workflow with each id as work follows it: its own stages under the default's Jira and pull
+ * request rules. Work that names none, or one since removed, follows the default.
+ */
+export const workflowLookup = (settings: WorkflowSettings): WorkflowOf => {
+  const named = namedWorkflows(settings);
+
+  return (id) => {
+    const found = id === undefined ? undefined : named.find((workflow) => workflow.id === id);
+
+    const stages = effectiveStages(found?.stages ?? settings.workflow.stages, settings);
+
+    return stages === settings.workflow.stages
+      ? settings.workflow
+      : { ...settings.workflow, stages };
+  };
+};
+
+/** The id as work stores it: nothing for the default, or for a workflow that isn't there. */
+export const storedWorkflowId = (settings: WorkflowSettings, id: string | undefined) =>
+  namedWorkflows(settings).some((workflow) => workflow.id === id) ? id : undefined;
+
+/**
+ * Which workflow new work follows, as work stores it. A Jira ticket follows its project key's,
+ * whatever its project says. Anything else follows its project's. Without one, each follows the
+ * default.
+ */
+export const startingWorkflow = (
+  settings: WorkflowSettings & { jiraWorkflows?: Record<string, string> },
+  work: { jiraProjectKey?: string; projectWorkflow?: string },
+) =>
+  storedWorkflowId(
+    settings,
+    work.jiraProjectKey === undefined
+      ? work.projectWorkflow
+      : settings.jiraWorkflows?.[work.jiraProjectKey],
+  );
+
 /** A stage's name when no workflow lists it any more, like an old result's: its id, readable. */
 export const fallbackStageName = (id: string) =>
   `${id.charAt(0).toUpperCase()}${id.slice(1).replaceAll('-', ' ')}`;
@@ -276,9 +611,32 @@ export const fallbackStageName = (id: string) =>
 export const findStage = (workflow: WorkflowConfig, id: string) =>
   workflow.stages.find((stage) => stage.id === id);
 
-/** The stages that run, in order. */
-export const enabledStages = (workflow: WorkflowConfig) =>
-  workflow.stages.filter((stage) => stage.enabled);
+/**
+ * The lane each stage runs in: the split lane's own stages are marked, the stages between the
+ * first one and the split lane are the ones it stands in for, and the rest run both ways.
+ */
+export const stageLanes = (
+  stages: readonly { enabled: boolean; lane?: 'split' }[],
+): (StageLane | undefined)[] => {
+  const first = stages.findIndex((stage) => stage.enabled);
+  const split = stages.findIndex((stage) => stage.lane === 'split');
+
+  return stages.map((stage, index) => {
+    if (stage.lane) return 'split';
+
+    return split !== -1 && index > first && index < split ? 'here' : undefined;
+  });
+};
+
+/**
+ * The stages that run, in order, one way through the fork: the conversation doing the work
+ * itself, unless `lane` says it is split.
+ */
+export const enabledStages = (workflow: WorkflowConfig, lane: StageLane = 'here') => {
+  const lanes = stageLanes(workflow.stages);
+
+  return workflow.stages.filter((stage, index) => stage.enabled && (lanes[index] ?? lane) === lane);
+};
 
 /** Where new work starts, and the stage that plans it. The schema makes sure one runs. */
 export const firstStage = (workflow: WorkflowConfig): WorkflowStage => {
@@ -290,21 +648,105 @@ export const firstStage = (workflow: WorkflowConfig): WorkflowStage => {
 };
 
 /**
- * The stages work in `current` runs through, in order: the enabled ones from `current` on. Work in
- * a stage the workflow no longer runs, like one removed while the work was in it, goes on into
- * every enabled stage.
+ * The stages work in `current` runs through, in order: the enabled ones from `current` on, the
+ * way `lane` goes through the fork. Work in a stage the workflow no longer runs, like one removed
+ * while the work was in it, goes on into every enabled stage.
  */
-export const stageOutline = (workflow: WorkflowConfig, current: string): string[] => {
-  const ids = enabledStages(workflow).map((stage) => stage.id);
+export const stageOutline = (
+  workflow: WorkflowConfig,
+  current: string,
+  lane: StageLane = 'here',
+): string[] => {
+  const ids = enabledStages(workflow, lane).map((stage) => stage.id);
   const from = ids.indexOf(current);
 
   return from === -1 ? [current, ...ids] : ids.slice(from);
 };
 
 /** The first stages that can change files: the first one, and on past those work can leave out. */
-export const worktreeStages = (workflow: WorkflowConfig) => {
-  const writable = enabledStages(workflow).filter((stage) => !stage.readOnly);
+export const worktreeStages = (workflow: WorkflowConfig, lane: StageLane = 'here') => {
+  const writable = enabledStages(workflow, lane).filter((stage) => !stage.readOnly);
   const end = writable.findIndex((stage) => !stage.skippable);
 
   return end === -1 ? writable : writable.slice(0, end + 1);
+};
+
+/** The split lane's stage that waits for the owner's Start, when the workflow can be split. */
+export const splitStage = (workflow: WorkflowConfig) => {
+  const lane = enabledStages(workflow, 'split');
+
+  return lane.some((stage) => stage.kind === 'runs')
+    ? lane.find((stage) => stage.kind === 'split')
+    : undefined;
+};
+
+/** The split lane's stage that starts the runs, when the workflow can be split. */
+export const runsStage = (workflow: WorkflowConfig) =>
+  splitStage(workflow) && enabledStages(workflow, 'split').find((stage) => stage.kind === 'runs');
+
+/**
+ * The stages a run does for its part: the ones the split lane stands in for, on through the stage
+ * it hands back after. A workflow whose runs hand back after its first stage has them do that one.
+ */
+export const runStages = (workflow: WorkflowConfig): WorkflowStage[] => {
+  const [first, ...rest] = enabledStages(workflow);
+  const after = runsStage(workflow)?.handsBackAfter;
+
+  if (!first || after === first.id) return first ? [first] : [];
+
+  const end = rest.findIndex((stage) => stage.id === after);
+  const here = stageLanes(workflow.stages);
+
+  return end === -1
+    ? rest.filter((stage) => here[workflow.stages.indexOf(stage)] === 'here')
+    : rest.slice(0, end + 1);
+};
+
+// A lane's stages under ids and names no stage of the workflow has, so a workflow with a Run
+// stage of its own keeps it.
+const fitted = (lane: readonly WorkflowStage[], stages: readonly WorkflowStage[]) =>
+  lane.map((stage) => {
+    let { id, name } = stage;
+
+    for (
+      let count = 2;
+      stages.some((other) => other.id === id || other.name.toLowerCase() === name.toLowerCase());
+      count++
+    ) {
+      id = `${stage.id}-${count}`;
+      name = `${stage.name} ${count}`;
+    }
+
+    return { ...stage, id, name };
+  });
+
+/**
+ * The stages with Visor's split lane put in, for a workflow that has none. One that changes files
+ * gets it before the first stage that goes back to an earlier one, which is where checking the
+ * finished change starts: runs hand back after that stage, and the stages from there on can go
+ * back to the runs and to Combine. One that changes no files gets it at the end, and its runs do
+ * the first stage.
+ */
+export const withSplitLane = (stages: WorkflowStage[]): WorkflowStage[] => {
+  if (stages.some((stage) => stage.lane)) return stages;
+
+  if (stages.every((stage) => stage.readOnly))
+    return [...stages, ...fitted(reportLane(stages.find((stage) => stage.enabled)?.id), stages)];
+
+  const checks = stages.findIndex((stage, index) => index > 0 && stage.returnsTo.length > 0);
+  const at = checks === -1 ? stages.length : checks;
+  const next = stages[at];
+  // A run never publishes: when the stage after the lane does, runs hand back before it.
+  const lane = fitted(changeLane(next && !publishes(next) ? next.id : undefined), stages);
+  const back = lane.filter((stage) => stage.kind !== 'split').map((stage) => stage.id);
+
+  return [
+    ...stages.slice(0, at),
+    ...lane,
+    ...stages
+      .slice(at)
+      .map((stage) =>
+        stage.returnsTo.length ? { ...stage, returnsTo: [...stage.returnsTo, ...back] } : stage,
+      ),
+  ];
 };

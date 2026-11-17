@@ -70,7 +70,10 @@ const test = base.extend<{ openMentions: () => Promise<void> }>({
           if (new URL(request.url).pathname.endsWith('/agent-definitions'))
             return Response.json(
               mentionAgentDefinitions(
-                await loadAgentCatalog({ workspace: join(root, 'project') }, globalDirectory),
+                await loadAgentCatalog(
+                  { workspace: join(root, 'project') },
+                  { agentsRoot: globalDirectory, profileAgents: join(root, 'profile') },
+                ),
               ),
             );
         });

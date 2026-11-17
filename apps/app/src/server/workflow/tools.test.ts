@@ -7,7 +7,11 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  type NamedWorkflow,
+  workflowLookup,
+} from '@visor/shared/workflow-config';
 
 import {
   createFixtureModels,
@@ -19,7 +23,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 import type { Workspaces } from '@/server/workspaces/managed';
 import type { ManagedCli } from '@/server/workspaces/managed-cli';
 
-import { requireItem } from './documents';
+import { ItemDoc, requireItem } from './documents';
 import { createWorkspaceTools } from './tools';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -100,7 +104,7 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
         () => workspaces,
         async () => loadConfig({}),
         async () => [],
-        async () => DEFAULT_WORKFLOW,
+        async () => () => DEFAULT_WORKFLOW,
       )[0],
       {},
     ],
@@ -109,7 +113,7 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
         () => workspaces,
         async () => loadConfig({}),
         async () => [],
-        async () => DEFAULT_WORKFLOW,
+        async () => () => DEFAULT_WORKFLOW,
       )[1],
       { branch: 'fix', services: [] },
     ],
@@ -119,6 +123,47 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
     );
 
   expect(asked).toEqual([]);
+});
+
+test("prepare_workspace waits for a stage that can change files in the item's own workflow", async () => {
+  // A workflow whose first stage can change files, where the default's is read-only.
+  const writableResearch: NamedWorkflow = {
+    id: 'hands-on',
+    name: 'Hands on',
+    stages: DEFAULT_WORKFLOW.stages.map((stage) => ({ ...stage, readOnly: false })),
+  };
+
+  const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [writableResearch] });
+
+  const workspaces = {
+    prepare: async () => {
+      throw new Error('Prepared.');
+    },
+  } as unknown as Workspaces;
+
+  const prepare = (workflow?: string) => {
+    const item = { kind: 'coding', sourceRepo: '/repo', stage: 'research', status: 'running' };
+
+    const api = {
+      conversationId: 'ticket',
+      snapshot: async (doc: unknown) =>
+        doc === ItemDoc ? { item: { ...item, ...(workflow ? { workflow } : {}) } } : undefined,
+    } as unknown as ToolExecutionApi;
+
+    const [, tool] = createWorkspaceTools(
+      () => workspaces,
+      async () => loadConfig({}),
+      async () => [],
+      async () => workflowOf,
+    );
+
+    if (!tool) throw new Error('No prepare_workspace tool.');
+
+    return tool.execute({ branch: 'fix', services: [] } as never, api, BACKGROUND_CONTEXT);
+  };
+
+  await expect(prepare('hands-on')).rejects.toThrow('Prepared.');
+  await expect(prepare()).rejects.toThrow('The worktree is created when');
 });
 
 // Loads choose_project, moves the ticket to `to`, then asks for a folder its key doesn't link.
@@ -401,7 +446,8 @@ test.each([
       prepare(runtime === 'host' ? 'container' : 'host'),
       fauxAssistantMessage('Done.'),
     ].map((response) => (transcript: TranscriptContext) => {
-      const last = transcript.messages.at(-1);
+      // Past any section the move to the worktree brought, like the project's instructions.
+      const last = transcript.messages.findLast((message) => message.role !== 'system');
 
       if (last?.role === 'toolResult')
         results.push(

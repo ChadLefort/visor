@@ -17,7 +17,7 @@ const SECTIONS = [
   ['calendars', 'Calendars'],
   ['sidebar', 'Sidebar'],
   ['models', 'Models'],
-  ['instructions', 'Instructions'],
+  ['instructions', 'Instructions and subagents'],
   ['memory', 'Memory'],
   ['image-generation', 'Image generation'],
   ['tools', 'Tools, skills and MCP'],

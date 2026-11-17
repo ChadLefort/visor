@@ -16,6 +16,7 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
 import { ticketProjects } from '@/server/jira/ticket-projects';
+import { splitWait, withSplitNote } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';
 import { textOutput } from '@/server/tools/text-output';
 import type { Workspaces } from '@/server/workspaces/managed';
@@ -30,21 +31,22 @@ import {
   TodosDoc,
   WorkspaceDoc,
 } from './documents';
+import { itemWorkflow } from './item-workflow';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import { type ReadWorkflow, recordStageReport } from './transitions';
+import { type ReadWorkflows, recordStageReport } from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 /** A stage by its id, as long as the workflow lets one be. */
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
-export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
+export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
   defineTool({
     ...toolRegistration('stage_report'),
     description:
-      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need, or set noChangeNeeded when the ticket needs no code change.',
+      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need, or set noChangeNeeded when the ticket needs no code change. Set split only when its instructions offer it.',
     parameters: obj({
       stage: stageId,
       outcome: StringEnum(['completed', 'blocked'] as const),
@@ -52,15 +54,21 @@ export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
       blockers: opt(arr(text(2000), { maxItems: 20 })),
       skipStages: opt(arr(stageId, { maxItems: STAGE_LIMIT })),
       noChangeNeeded: opt(bool()),
+      split: opt(bool()),
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'stage_report', context);
 
-      const workflow = await readWorkflow();
+      const workflowOf = await readWorkflows();
 
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
+        const workflow = itemWorkflow(workflowOf, item);
+        const waits = await splitWait(tx, api.conversationId, item, workflow);
+
+        if (waits) return { reply: waits, ends: false };
+
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 
         if (working.length)
@@ -76,7 +84,13 @@ export const createStageReportTool = (readWorkflow: ReadWorkflow) =>
 
         if (reminder) return { reply: reminder, ends: false };
 
-        return recordStageReport(item, args, workflow);
+        return withSplitNote(
+          tx,
+          api.conversationId,
+          item,
+          workflow,
+          recordStageReport(item, args, workflow),
+        );
       }, context);
 
       return {
@@ -322,7 +336,7 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
 
 const prepareWorkspaceTool = (
   workspaces: () => Workspaces,
-  readWorkflow: ReadWorkflow,
+  readWorkflows: ReadWorkflows,
   executable?: string,
 ) =>
   defineTool({
@@ -347,7 +361,7 @@ const prepareWorkspaceTool = (
         throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
 
       const refusal = hasStages(item)
-        ? stageRefusal(item, 'prepareWorkspace', await readWorkflow())
+        ? stageRefusal(item, 'prepareWorkspace', itemWorkflow(await readWorkflows(), item))
         : undefined;
 
       if (refusal) throw new Error(refusal);
@@ -438,11 +452,11 @@ export const createWorkspaceTools = (
   workspaces: () => Workspaces,
   readSettings: ReadSettings,
   projectFolders: () => Promise<string[]>,
-  readWorkflow: ReadWorkflow,
+  readWorkflows: ReadWorkflows,
   executable?: string,
 ) => [
   listServicesTool(workspaces),
-  prepareWorkspaceTool(workspaces, readWorkflow, executable),
+  prepareWorkspaceTool(workspaces, readWorkflows, executable),
   chooseProjectTool(readSettings, projectFolders),
 ];
 

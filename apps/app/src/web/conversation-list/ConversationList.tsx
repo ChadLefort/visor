@@ -2,7 +2,7 @@ import { type FC, type MouseEvent, type ReactNode, use, useId } from 'react';
 import { GridList, type Key } from 'react-aria-components';
 
 import { BulkMenu } from './bulk';
-import { ListContext } from './row';
+import { ListContext, OpenRowContext } from './row';
 import { clearSelection, selectIn, useListSelection } from './store';
 import './assets/conversation-list.css';
 
@@ -68,25 +68,27 @@ export const ConversationList: FC<ConversationListProps> = ({
 
   return (
     <ListContext value={list}>
-      <GridList
-        {...props}
-        className={`conversation-list ${props.className ?? ''}`}
-        data-opened={opened || undefined}
-        selectionMode="multiple"
-        selectionBehavior="replace"
-        selectedKeys={keys}
-        onSelectionChange={(next) => selectIn(list, next)}
-        disabledKeys={unselectable}
-        disabledBehavior="selection"
-        // Esc goes on to close a sheet unless there are picked rows to let go of.
-        escapeKeyBehavior={opened ? 'none' : 'clearSelection'}
-        // Letters are keys elsewhere, Vim's motions among them, rather than a jump to a title.
-        disallowTypeAhead
-        renderEmptyState={renderEmptyState}
-        onContextMenuCapture={onContextMenuCapture}
-      >
-        {children}
-      </GridList>
+      <OpenRowContext value={selected}>
+        <GridList
+          {...props}
+          className={`conversation-list ${props.className ?? ''}`}
+          data-opened={opened || undefined}
+          selectionMode="multiple"
+          selectionBehavior="replace"
+          selectedKeys={keys}
+          onSelectionChange={(next) => selectIn(list, next)}
+          disabledKeys={unselectable}
+          disabledBehavior="selection"
+          // Esc goes on to close a sheet unless there are picked rows to let go of.
+          escapeKeyBehavior={opened ? 'none' : 'clearSelection'}
+          // Letters are keys elsewhere, Vim's motions among them, rather than a jump to a title.
+          disallowTypeAhead
+          renderEmptyState={renderEmptyState}
+          onContextMenuCapture={onContextMenuCapture}
+        >
+          {children}
+        </GridList>
+      </OpenRowContext>
     </ListContext>
   );
 };

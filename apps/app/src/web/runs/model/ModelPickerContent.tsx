@@ -100,6 +100,8 @@ type ModelPickerContentProps = {
   context?: 'conversation' | 'defaults';
   /** What a default is for, when it isn't new tasks. */
   purpose?: string;
+  /** Its heading, when it picks neither the conversation's model nor a default. */
+  title?: string;
   onFavoriteChange: (model: ModelOption, favorite: boolean) => void;
   onSelect: (model: ModelOption) => void;
   onClear?: () => void;
@@ -157,7 +159,12 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
 
   return (
     <>
-      <ModelPickerHeading context={context} showHeading={showHeading} purpose={props.purpose} />
+      <ModelPickerHeading
+        context={context}
+        showHeading={showHeading}
+        purpose={props.purpose}
+        title={props.title}
+      />
       {selected && props.unavailable ? (
         <ModelPickerAlert
           ids={props.alertIds}
@@ -197,16 +204,20 @@ type ModelPickerHeadingProps = {
   context: ModelContext;
   showHeading: boolean;
   purpose?: string;
+  title?: string;
 };
 
 const ModelPickerHeading: React.FC<ModelPickerHeadingProps> = ({
   context,
   showHeading,
   purpose,
+  title,
 }) =>
   showHeading ? (
     <div className="model-picker-heading">
-      <Heading slot="title">{context === 'defaults' ? 'Default model' : 'Model'}</Heading>
+      <Heading slot="title">
+        {title ?? (context === 'defaults' ? 'Default model' : 'Model')}
+      </Heading>
       <span className="model-picker-hint">
         {context === 'defaults' ? (purpose ?? 'For new tasks') : 'Applies to the next request'}
       </span>

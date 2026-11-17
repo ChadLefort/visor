@@ -178,6 +178,9 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
         The board Visor follows unless a device picks its own, the project keys it links, and the
         projects each key's tickets work in.
       </p>
+      <p className="settings-section-description">
+        A ticket follows its key's workflow, even when its project has its own.
+      </p>
       <DefaultBoard {...props} />
       <JiraKeyProjects
         keys={keys}

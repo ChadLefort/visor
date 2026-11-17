@@ -5,6 +5,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import { manyArchivedChats } from '@/web/archive/archived-backend.fixture';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { orchestratorChats } from '@/web/orchestration/runs-data.fixture';
 
 export const sidebarRouteDashboard: Dashboard = {
   ...dashboard,
@@ -346,6 +347,7 @@ export const sidebarRoutesData = (params: URLSearchParams) => {
           ...(sidebarRouteDashboard.chats ?? []),
           ...working,
           ...(crowded ? sidebarCrowded.chats : []),
+          ...(params.has('runs') ? orchestratorChats : []),
         ],
     archivedCount: empty ? 0 : sidebarArchived(params).length,
     ...(params.has('working') ? { projects: sidebarWorkingProjects.projects } : {}),

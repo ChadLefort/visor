@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PlanningSource } from '@visor/shared/planning';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { calendarDraft } from '@/server/calendar/calendar.fixture';
@@ -48,7 +49,12 @@ const fixture = async () => {
 
   const options = {
     engine: () => ({ admit }) as unknown as Engine,
-    settings: async () => ({ skillsRoot: folder, agentsRoot: folder }),
+    settings: async () => ({
+      workflow: DEFAULT_WORKFLOW,
+      skillsRoot: folder,
+      agentsRoot: folder,
+    }),
+    profileAgents: join(folder, 'no-fixture-agents'),
     projects: async () => [join(folder, 'project')],
     owner: planningOwner,
     linkAdmittedChat: f.planning.linkAdmittedChat,

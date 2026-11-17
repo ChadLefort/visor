@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls';
 import { hc } from 'hono/client';
 import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
+import { FieldError, Label, Text, TextField } from 'react-aria-components';
 
 import type { RepositoriesApp } from '@/server/repositories/route';
 import { useEditProject } from '@/web/chats/hooks';
@@ -13,7 +14,7 @@ import { RemoveProject } from '@/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { useRememberHeights } from '@/web/shared/remembered-heights';
 
-import type { SettingsGroupProps } from './draft';
+import { optionalText, type SettingsGroupProps } from './draft';
 import { ProjectRowBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
@@ -26,7 +27,31 @@ type ProjectSettingsProps = SettingsGroupProps & {
   editable?: boolean;
 };
 
-export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true }) => {
+const CloneFolder: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
+  <TextField
+    className="field field-mono"
+    name="cloneFolder"
+    data-setting-id="cloneFolder"
+    value={value.cloneFolder ?? ''}
+    onChange={(cloneFolder) => onChange({ cloneFolder: optionalText(cloneFolder) })}
+    isDisabled={disabled}
+    maxLength={4096}
+    validate={(folder) =>
+      !folder.trim() || folder.trim().startsWith('/') ? null : 'Give the folder as a full path.'
+    }
+    data-setting-field
+  >
+    <Label>Clone folder</Label>
+    <Input />
+    <Text slot="description">
+      When another of your instances sends work for a repository this one doesn't have, Visor clones
+      it here and adds it as a project. Leave it empty to refuse.
+    </Text>
+    <FieldError />
+  </TextField>
+);
+
+export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...settings }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
   // None while the dashboard loads, when the list is bones.
   const shown = projects.isPending ? undefined : (projects.data ?? []);
@@ -41,6 +66,8 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true }) =
       <ProjectList projects={shown} editable={editable} />
       <VisorInUse />
       <RefusedProjects />
+      {/* Setup has no linked instances yet to send it work. */}
+      {editable && <CloneFolder {...settings} />}
     </fieldset>
   );
 };

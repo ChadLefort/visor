@@ -19,6 +19,9 @@ const stageNode = (page: Page, id: string) => page.locator(`.react-flow__node[da
 
 const stageForm = (page: Page) => page.locator('[data-setting-id="stages.stage"]');
 
+const workflowTab = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'Workflows' }).getByRole('tab', { name, exact: true });
+
 // What the agent is told: the Markdown editor's text, once it has loaded, not its stand-in.
 const told = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-content[contenteditable]');
@@ -48,7 +51,8 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await page.evaluate('setVimMode(true)');
 
   // Ctrl+J lands in the picked stage's Markdown editor, in normal mode, as Settings, Instructions
-  // lands in its own; Ctrl+K climbs to the stages, then the file actions, and Ctrl+J comes back.
+  // lands in its own; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
+  // comes back.
   await page.locator('.settings-page-back').focus();
   await page.keyboard.press('Control+j');
   await expect(told(page)).toBeFocused();
@@ -61,14 +65,25 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(focused(page)).toHaveText('Import workflow file');
   await page.keyboard.press('l');
   await expect(focused(page)).toHaveText('Export workflow file');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('.stage-workflows :focus')).toHaveCount(1);
+  // Back where it was in the file actions.
+  await page.keyboard.press('Control+j');
+  await expect(focused(page)).toHaveText('Export workflow file');
   await page.keyboard.press('Control+j');
   await expect(stageNode(page, 'branch')).toBeFocused();
   await page.keyboard.press('Control+j');
   await expect(told(page)).toBeFocused();
 
-  // The page is a form, so Tab steps through it, as on the other Settings pages. Tidy up waits
-  // for a stage to be moved.
-  await page.getByRole('button', { name: 'Import workflow file' }).focus();
+  // The page is a form, so Tab steps through it, as on the other Settings pages: the workflows'
+  // tabs are one stop, then what changes them. Tidy up waits for a stage to be moved.
+  await workflowTab(page, 'Default').focus();
+  await page.keyboard.press('Tab');
+  await expect(focused(page)).toHaveText('New workflow');
+  await page.keyboard.press('Tab');
+  await expect(focused(page)).toHaveText('Duplicate');
+  await page.keyboard.press('Tab');
+  await expect(focused(page)).toHaveText('Import workflow file');
   await page.keyboard.press('Tab');
   await expect(focused(page)).toHaveText('Export workflow file');
   await page.keyboard.press('Tab');
@@ -135,13 +150,96 @@ for (const [width, viewHeight, view] of [
   });
 }
 
+test('with Vim on, H and L pick a workflow, and its stages show below', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1440, 900);
+  await expect(stageNode(page, 'research')).toBeVisible();
+  await page.evaluate('setVimMode(true)');
+
+  await workflowTab(page, 'Default').focus();
+  await page.keyboard.press('Shift+L');
+  await expect(workflowTab(page, 'Research only')).toHaveAttribute('aria-selected', 'true');
+  await expect(workflowTab(page, 'Research only')).toBeFocused();
+  await expect(stageNode(page, 'branch')).toHaveCount(0);
+  await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Research');
+  await expect(page.getByRole('button', { name: 'Use the shipped Research only' })).toBeVisible();
+
+  // The arrow keys pick them too, and H wraps from the first to the last.
+  await page.keyboard.press('ArrowLeft');
+  await expect(workflowTab(page, 'Default')).toHaveAttribute('aria-selected', 'true');
+  await expect(stageNode(page, 'branch')).toBeVisible();
+  await page.keyboard.press('Shift+H');
+  await expect(workflowTab(page, 'Research only')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('on a phone, the workflows wrap within the page, with room for a finger', async ({
+  page,
+  openFixture,
+}) => {
+  const named = Array.from({ length: 6 }, (_, index) => ({
+    id: `workflow-${index + 1}`,
+    name: `A longer workflow name ${index + 1}`,
+    stages: DEFAULT_WORKFLOW.stages.slice(0, 3),
+  }));
+
+  await openSettingsLayout(page, openFixture, 'stages', 390, 844, { workflows: named });
+  await settingsScreenshot(page, 'stage-workflows-phone');
+
+  const row = page.locator('.stage-workflows');
+
+  for (const control of await row.locator('[role="tab"], button').all())
+    expect(await height(control)).toBeGreaterThanOrEqual(44);
+
+  expect(
+    await row.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+
+      return box.left >= 0 && box.right <= innerWidth && node.scrollWidth <= node.clientWidth;
+    }),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // A workflow picked on a phone shows its stages as the list, and a stage opens in its sheet.
+  await workflowTab(page, 'A longer workflow name 2').click();
+  await expect(page.locator('.stage-list-item')).toHaveCount(3);
+  await stageItem(page, 'Reproduce').click();
+  await sheetSettled(page);
+  await expect(page.getByRole('dialog', { name: 'Reproduce' })).toBeVisible();
+});
+
+test('on a phone, Rename opens in a sheet and refuses a name another workflow has', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 390, 844);
+  await workflowTab(page, 'Research only').click();
+  await page.getByRole('button', { name: 'Rename Research only' }).click();
+  await sheetSettled(page);
+
+  const sheet = page.getByRole('dialog', { name: 'Rename Research only' });
+  const field = sheet.getByRole('textbox', { name: 'Workflow name' });
+
+  await field.fill('Default');
+  await sheet.getByRole('button', { name: 'Rename', exact: true }).click();
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(sheet).toContainText('Another workflow has this name.');
+  await settingsScreenshot(page, 'stage-workflow-rename-phone');
+
+  await field.fill('Look only');
+  await page.keyboard.press('Enter');
+  await expect(sheet).toHaveCount(0);
+  await expect(workflowTab(page, 'Look only')).toBeVisible();
+});
+
 test('between phone and wide widths, the first card names the page as Workflow stages', async ({
   page,
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 1024, 768);
 
-  const legend = page.locator('[data-setting-id="stages.file"] > legend');
+  const legend = page.locator('[data-setting-id="stages.workflows"] > legend');
 
   await expect(legend).toBeVisible();
   await expect(legend).toHaveText('Workflow stages');
@@ -384,3 +482,97 @@ for (const [width, viewHeight] of [
     await expect(statuses(page).getByRole('button')).toHaveText(['In Review', 'Shipped']);
     await settingsScreenshot(page, `statuses-no-board-${width}`);
   });
+
+test('with Orchestrator on, the rail forks into two labelled lanes, and a lane stage says what it does', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1024, 768, { orchestrator: true });
+
+  const here = page.getByRole('list', { name: 'Do it here' });
+  const split = page.getByRole('list', { name: 'Split it' });
+
+  await expect(here.locator('.stage-list-name')).toHaveText(['Branch', 'Reproduce', 'Implement']);
+  await expect(split.locator('.stage-list-name')).toHaveText(['Split', 'Run', 'Combine']);
+  await expect(split.locator('.stage-list-number')).toHaveText(['2', '3', '4']);
+  await expect(
+    page.getByRole('list', { name: 'Then' }).locator('.stage-list-number').first(),
+  ).toHaveText('5');
+
+  // The split lane sits set in under the first stage, beside nothing.
+  const [first, lane] = await Promise.all([
+    stageItem(page, 'Research').boundingBox(),
+    stageItem(page, 'Split').boundingBox(),
+  ]);
+
+  expect((lane?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThan(8);
+  await settingsScreenshot(page, 'stages-fork-1024');
+
+  await stageItem(page, 'Run').click();
+  await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Run');
+  await expect(stageForm(page).getByRole('radio', { name: 'Starts runs' })).toBeChecked();
+  await expect(
+    stageForm(page).getByRole('button', { name: /A run hands back after/ }),
+  ).toContainText('Validate');
+  await expect(stageForm(page).getByRole('button', { name: 'Remove' })).toBeDisabled();
+});
+
+test('on a phone, the lanes and a lane stage’s choices fit, with room for a finger', async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 390, 844, { orchestrator: true });
+  await expect(page.getByRole('list', { name: 'Split it' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  for (const item of await page.locator('.stage-list-fork .stage-list-item').all())
+    expect(await height(item)).toBeGreaterThanOrEqual(44);
+
+  await settingsScreenshot(page, 'stages-fork-phone');
+  await stageItem(page, 'Run').click();
+  await sheetSettled(page);
+
+  const sheet = page.getByRole('dialog', { name: 'Run' });
+
+  await expect(sheet.getByRole('radio', { name: 'Waits for Start' })).toBeAttached();
+
+  const choices = sheet.locator('.stage-form-kind :is(.segment, .select-trigger)');
+
+  for (const control of await choices.all())
+    expect(await height(control)).toBeGreaterThanOrEqual(44);
+
+  expect(
+    await sheet
+      .locator('.stage-form-kind')
+      .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+  ).toBe(true);
+  await settingsScreenshot(page, 'stage-kind-phone');
+});
+
+test("a stage's instructions drag taller than the form caps them, and keep the height", async ({
+  page,
+  openFixture,
+}) => {
+  await openSettingsLayout(page, openFixture, 'stages', 1280, 900);
+  await expect(stageNode(page, 'research')).toBeVisible();
+
+  const panel = stageForm(page).locator('.markdown-editor-panel').first();
+  const handle = stageForm(page).getByRole('separator', { name: 'Resize editor' }).first();
+  const tall = async () => Math.round((await panel.boundingBox())?.height ?? 0);
+  const capped = await tall();
+
+  await handle.focus();
+
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowDown');
+
+  // Past the form's own cap on the text, which gives way once the owner drags it.
+  await expect.poll(tall).toBe(capped + 288);
+  await expect
+    .poll(async () =>
+      Math.round((await stageForm(page).locator('.cm-editor').first().boundingBox())?.height ?? 0),
+    )
+    .toBeGreaterThan(capped);
+
+  await handle.dblclick();
+  await expect.poll(tall).toBe(capped);
+});

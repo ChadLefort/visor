@@ -182,3 +182,17 @@ test('reads a note in the wording Visor writes now, and in the older Pi wording'
     expect(note.ids).toEqual(['PROJ-2']);
   }
 });
+
+test('a workflow the message named reads as a line of the note, and the page keeps only the text', () => {
+  const note = {
+    workflow: { id: 'research-only', name: 'Research only', outcome: 'kept' },
+  } as const;
+
+  const sent = withSendNote('Use @workflow:research-only', note);
+
+  expect(sent).toContain('- [workflow] The owner named the Research only workflow');
+  expect(readSendMessage(sent, sendEntry('Use @workflow:research-only', note))).toMatchObject({
+    text: 'Use @workflow:research-only',
+    sendOutcome: { workflow: { id: 'research-only', outcome: 'kept' } },
+  });
+});

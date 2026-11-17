@@ -38,3 +38,13 @@ it('finds the workflow’s pull request and command settings as results of their
     { label: 'Commands that check the work', setting: 'stages.commands' },
   ]);
 });
+
+it('finds the workflows and each Jira key’s workflow as results of their own', () => {
+  const [stages] = searchSettings(SECTIONS, 'workflows');
+  const [jira] = searchSettings(SECTIONS, "key's workflow");
+
+  expect(stages?.results).toContainEqual({ label: 'Workflows', setting: 'stages.workflows' });
+  expect(jira?.results).toEqual([
+    { label: "Each project key's workflow", setting: 'jiraWorkflows' },
+  ]);
+});
