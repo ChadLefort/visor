@@ -9,6 +9,8 @@ import type {
   LocalTaskInput,
   StartLocalTaskInput,
 } from '@visor/shared/tasks/local-tasks';
+import type { AgentSettings } from '@visor/shared/types';
+import { storedWorkflowId } from '@visor/shared/workflow-config';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -144,13 +146,26 @@ const editLocalTask = async (
   );
 };
 
-// A task follows its project's workflow; one without a project follows the default.
-const taskWorkflow = async (options: LocalTaskActionOptions, repository: string | undefined) =>
-  workflowStart(await options.readSettings(), {
-    projectWorkflow: repository
-      ? await projectWorkflowOf(options.harness(), options.root(), options.context, repository)
-      : undefined,
+// A task follows the workflow chosen for it, else its project's; one without a project follows the
+// default.
+const taskWorkflow = async (
+  options: LocalTaskActionOptions,
+  repository: string | undefined,
+  chosen?: string,
+) => {
+  const settings = await options.readSettings();
+
+  return workflowStart(settings, {
+    projectWorkflow:
+      storedWorkflowId(settings, chosen) ??
+      (repository
+        ? await projectWorkflowOf(options.harness(), options.root(), options.context, repository)
+        : undefined),
   });
+};
+
+/** What a task starts with beyond its card: the model and workflow chosen for it. */
+export type TaskStart = { agent?: AgentSettings; workflow?: string };
 
 const startLocalTask = async (
   options: LocalTaskActionOptions,
@@ -158,13 +173,14 @@ const startLocalTask = async (
   { revision, workspaceRuntime = 'host' }: StartLocalTaskInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
+  start: TaskStart = {},
 ) => {
   const task = await update(options, id, revision, (task) => ({ ...task }), context);
 
   if (task.repository) await requireTaskProject(options, task.repository);
 
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
-  const workflow = await taskWorkflow(options, task.repository);
+  const workflow = await taskWorkflow(options, task.repository, start.workflow);
 
   // The conversation carries on: a card from a chat runs its stages in that chat. A card whose
   // chat is gone starts a conversation of its own, and starting again gives the run already going.
@@ -189,6 +205,7 @@ const startLocalTask = async (
             sourceRepo: task.repository,
             images: task.images,
             ...workflow,
+            ...(start.agent ? { agent: start.agent } : {}),
           },
           principal,
         );
@@ -249,7 +266,8 @@ export const createLocalTaskActions = (options: LocalTaskActionOptions) => ({
     input: StartLocalTaskInput,
     owner?: OwnerPrincipal,
     context = options.context,
-  ) => startLocalTask(options, id, input, owner, context),
+    start?: TaskStart,
+  ) => startLocalTask(options, id, input, owner, context, start),
   deleteLocalTask: (id: string, input: DeleteLocalTaskInput, context = options.context) =>
     deleteLocalTask(options, id, input, context),
 });
