@@ -52,6 +52,7 @@ const lines = (full: boolean, on: string | null) =>
  * split gets with `full`, and its last part on the linked instance `on`.
  */
 const split = (more: boolean, full: boolean, on: string | null): Split => ({
+  mode: 'orchestrator',
   proposal: { lines: lines(full, on) },
   runs: more
     ? [

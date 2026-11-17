@@ -7,6 +7,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
+import { CouncilDoc } from '@/server/council/documents';
+import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import { AgentsDoc } from '@/server/workflow/subagents/documents';
+
 import type { SandboxRule } from './rules';
 import { createSandboxedCodingTools } from './tools';
 
@@ -150,6 +154,57 @@ test('a memory review reads files and writes none', async () => {
   await expect(run('write', { path: 'notes.md', content: 'x' })).rejects.toThrow(refused);
   await expect(run('edit', { path: 'notes.md', edits })).rejects.toThrow(refused);
   expect(await Bun.file(join(root, 'notes.md')).text()).toBe('open note');
+});
+
+test("a council's worker writes only in its own worktree, not in the conversation's", async () => {
+  const { root } = await setup();
+  const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
+  // Both outside the temporary folder, which is writable anyway; neither exists, so nothing lands.
+  const primary = '/visor-council-primary';
+  const worktree = '/visor-council-worker';
+
+  const docs = (member: string) =>
+    new Map<unknown, unknown>([
+      [ParentDoc, { owner: 'primary' }],
+      [ItemDoc, { item: { kind: 'chat', guarded: true, workspace: primary } }],
+      [AgentsDoc, { agents: { 7: { conversationId: member, council: 'run' } } }],
+      [
+        CouncilDoc,
+        {
+          runs: [
+            { id: 'run', mode: 'changes', members: [{ agent: '7', role: 'worker', worktree }] },
+          ],
+        },
+      ],
+    ]);
+
+  const write = (member: string, path: string) =>
+    tools
+      .find((tool) => tool.name === 'write')
+      ?.execute(
+        { path, content: 'x' } as never,
+        {
+          env: new NodeExecutionEnv({ cwd: root }),
+          conversationId: 'worker',
+          snapshot: async (doc: unknown) => docs(member).get(doc),
+        } as unknown as ToolExecutionApi,
+        BACKGROUND_CONTEXT,
+      )
+      .then(
+        () => 'written',
+        (error: Error) => error.message,
+      );
+
+  const ownOnly = `Edits stay in the worktree, ${worktree}.`;
+  const primaryOnly = `Edits stay in the worktree, ${primary}.`;
+
+  expect(await write('worker', join(root, 'notes.md'))).toBe('written');
+  expect(await write('worker', join(worktree, 'a.txt'))).not.toBe(ownOnly);
+  expect(await write('worker', join(primary, 'a.txt'))).toBe(ownOnly);
+  expect(await write('worker', '/visor-elsewhere/a.txt')).toBe(ownOnly);
+  // Another conversation, like a reviewer, keeps to the conversation's worktree.
+  expect(await write('someone-else', join(worktree, 'a.txt'))).toBe(primaryOnly);
+  expect(await write('someone-else', join(primary, 'a.txt'))).not.toBe(primaryOnly);
 });
 
 test('other failures keep their own text', async () => {

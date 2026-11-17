@@ -33,6 +33,13 @@ test('Needs you says which run waits and how many more do', () => {
     'Split into 3 conversations?',
   );
   expect(orchestratorReason({ question: 'Which light?' })).toBeUndefined();
+  // A chat's runs waiting for Start read the same, though a chat takes no split lane.
+  expect(
+    orchestratorReason({
+      splitProposed: true,
+      question: 'Proposed a split into 2 parts, waiting for you to start it.',
+    }),
+  ).toBe('Proposed a split into 2 parts, waiting for you to start it.');
 });
 
 test('the Start button counts the conversations, or the ones a split under way adds', () => {

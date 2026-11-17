@@ -24,7 +24,7 @@ type ChoiceChipProps = {
   onChange: (id: string) => void;
 };
 
-const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, onChange }) => (
+export const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, onChange }) => (
   <Select
     aria-label={label}
     className="split-choice"
@@ -163,7 +163,8 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
         models={models}
         hidden={catalog?.hidden}
         selected={model}
-        placeholder={placeholder}
+        // A model this instance can't use still shows by name, beside the problem that says so.
+        placeholder={chosen && !model ? `${chosen.provider}/${chosen.modelId}` : placeholder}
         preferences={catalog?.preferences}
         isDisabled={!catalog}
         onClear={() => onChange({ model: undefined })}

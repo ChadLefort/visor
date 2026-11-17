@@ -8,6 +8,15 @@ import * as z from 'zod';
 import { type ApiEnv, parsedBody, queryOf } from '@/lib/http/middleware.server';
 import { requireProject } from '@/server/repositories/repositories';
 
+import {
+  checkCouncil,
+  type CouncilFileActions,
+  parseCouncilCheck,
+  parseCouncilCreate,
+  parseCouncilRemove,
+  parseCouncilRename,
+  parseCouncilSave,
+} from './council-files';
 import { createInstructions, type Instructions, parseInstructionsChange } from './instructions';
 import { PROJECT_INSTRUCTION_NAMES } from './project-instructions';
 import {
@@ -69,13 +78,13 @@ export const createProjectInstructionsRoutes = (projects: () => Promise<string[]
 
 export type ProjectInstructionsApp = ReturnType<typeof createProjectInstructionsRoutes>;
 
+const ProjectScopeQuery = z.object({ project: z.string().min(1).max(4096).optional() });
+
 /** The subagent definitions Settings lists and edits, for every project or one of the owner's. */
 export const createSubagentFileRoutes = (subagents: SubagentFileActions) =>
   new Hono<ApiEnv>()
-    .get(
-      '/subagent-files',
-      queryOf(z.object({ project: z.string().min(1).max(4096).optional() })),
-      async (c) => c.json(await subagents.list(c.req.valid('query').project)),
+    .get('/subagent-files', queryOf(ProjectScopeQuery), async (c) =>
+      c.json(await subagents.list(c.req.valid('query').project)),
     )
     .post('/subagent-files', parsedBody(parseSubagentSave, BODY_LIMIT), async (c) =>
       c.json(await subagents.save(c.req.valid('json'))),
@@ -98,3 +107,31 @@ export const createSubagentFileRoutes = (subagents: SubagentFileActions) =>
     });
 
 export type SubagentFilesApp = ReturnType<typeof createSubagentFileRoutes>;
+
+/** The council files Settings lists and edits, for every project or one of the owner's. */
+export const createCouncilFileRoutes = (councils: CouncilFileActions) =>
+  new Hono<ApiEnv>()
+    .get('/council-files', queryOf(ProjectScopeQuery), async (c) =>
+      c.json(await councils.list(c.req.valid('query').project)),
+    )
+    .post('/council-files', parsedBody(parseCouncilSave, BODY_LIMIT), async (c) =>
+      c.json(await councils.save(c.req.valid('json'))),
+    )
+    .post('/council-files/create', parsedBody(parseCouncilCreate), async (c) =>
+      c.json(await councils.create(c.req.valid('json'))),
+    )
+    .post('/council-files/rename', parsedBody(parseCouncilRename), async (c) =>
+      c.json(await councils.rename(c.req.valid('json'))),
+    )
+    .post('/council-files/remove', parsedBody(parseCouncilRemove), async (c) => {
+      await councils.remove(c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post('/council-files/check', parsedBody(parseCouncilCheck, BODY_LIMIT), (c) => {
+      const { name, text } = c.req.valid('json');
+
+      return c.json(checkCouncil(name, text));
+    });
+
+export type CouncilFilesApp = ReturnType<typeof createCouncilFileRoutes>;

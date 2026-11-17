@@ -44,12 +44,43 @@ const stateWords = (run: Run) => {
     : STATE_WORDS[run.state];
 };
 
+/** A chat's run's workflow and the stage it stops after, by name. */
+export type RunStops = { workflow: string; after: string };
+
 /**
- * A run's one line under its title: its stage, its project when it isn't the orchestrator's, the
- * instance it's on when it isn't this one, and what it waits for or how it ended.
+ * A run's one line under its title: a chat's run's workflow, its stage, its project when it isn't
+ * the orchestrator's, the instance it's on when it isn't this one, where a chat's run stops, and
+ * what it waits for or how it ended. One that stopped where its line says only says so.
  */
-export const runDetail = (run: Run, project: string | undefined) =>
-  [run.stage, project, run.instance?.name, stateWords(run)].filter(Boolean).join(' · ');
+export const runDetail = (run: Run, project: string | undefined, stops?: RunStops) => {
+  const stopped = Boolean(stops && run.state === 'handed-back' && run.stoppedAt);
+
+  return [
+    stops?.workflow,
+    stopped ? undefined : run.stage,
+    project,
+    run.instance?.name,
+    stops && `${stopped ? 'stopped' : 'stops'} after ${stops.after}`,
+    stopped ? undefined : stateWords(run),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+/** Whether a chat's run handed back here, so it can carry on further. */
+export const canCarryOn = (run: Pick<Run, 'state' | 'stopsAfter' | 'instance'>) =>
+  run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
+
+/** A chat's runs that handed back branches, in the first project with two or more of them. */
+export const combinableRuns = (runs: readonly Run[]) => {
+  const ready = runs.filter((run) => canCarryOn(run) && run.branch);
+
+  const first = ready.find(
+    (run) => ready.filter((other) => other.project === run.project).length > 1,
+  );
+
+  return first ? ready.filter((run) => run.project === first.project) : [];
+};
 
 /**
  * A run's status from its own conversation, for a row under its orchestrator: a chat that went
@@ -95,11 +126,14 @@ const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
 };
 
 /**
- * Why an orchestrator is in Needs you, in its row: a run that waits, or the split it proposed, as
- * the server asks it, like "Split into 3 conversations?".
+ * Why an orchestrator is in Needs you, in its row: a run that waits, or the split it proposed, a
+ * chat's runs too, as the server asks it, like "Split into 3 conversations?".
  */
-export const orchestratorReason = (item: Pick<Ticket, 'runsWaiting' | 'lane' | 'question'>) =>
-  runsWaitingReason(item) ?? (item.lane === 'split' ? item.question : undefined);
+export const orchestratorReason = (
+  item: Pick<Ticket, 'runsWaiting' | 'lane' | 'splitProposed' | 'question'>,
+) =>
+  runsWaitingReason(item) ??
+  (item.lane === 'split' || item.splitProposed ? item.question : undefined);
 
 /** A run's title with where it is when that isn't this instance, like "Port the fixtures on Studio". */
 export const runTitle = (run: { title: string; instance?: { name: string } }) =>
@@ -115,7 +149,9 @@ export const runsNeedYou = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
 };
 
 /** The split card's button: every line for a new split, or the ones a split under way adds. */
-export const startLabel = (count: number, more: boolean) => {
+export const startLabel = (count: number, more: boolean, chat = false) => {
+  if (chat) return count === 1 ? 'Start 1 run' : `Start ${count} runs`;
+
   if (more) return `Start ${count} more`;
 
   return count === 1 ? 'Start 1 conversation' : `Start ${count} conversations`;

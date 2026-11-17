@@ -10,6 +10,7 @@ import { RequestError } from '@visor/shared/responses';
 import {
   hasFinishedResponse,
   hasStages,
+  isChat,
   type Ticket,
   TICKET_KINDS,
   TicketSchema,
@@ -109,18 +110,19 @@ const readQuestion = async (tx: Tx, id: ConversationId) => {
   return ownerQuestion(snapshotMessages(items));
 };
 
-// Work that split keeps working while a run does, and waits on the owner while its proposal does.
+// Work that split keeps working while a run does, and waits on the owner while its proposal does,
+// as a chat does while the runs it proposed wait for Start.
 const splitState = async (
   tx: Tx,
   id: ConversationId,
   item: StoredItem,
 ): Promise<{ runsWork: boolean; proposal?: string }> => {
-  if (!item.lane) return { runsWork: false };
+  if (!item.lane && !isChat(item)) return { runsWork: false };
 
   const split = await tx.doc(SplitDoc, id);
 
   return {
-    runsWork: split.runs.some((run) => run.state === 'working'),
+    runsWork: Boolean(item.lane) && split.runs.some((run) => run.state === 'working'),
     ...(split.proposal
       ? {
           proposal: `Proposed a split into ${split.proposal.lines.length} part${split.proposal.lines.length === 1 ? '' : 's'}, waiting for you to start it.`,
@@ -159,7 +161,8 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   if (!idle || outcome.status !== 'completed') return ticket;
 
   const question = (await readQuestion(tx, id)) ?? split.proposal;
-  const asked = question ? { ...ticket, question } : ticket;
+  const proposed = split.proposal ? { splitProposed: true as const } : {};
+  const asked = question ? { ...ticket, question, ...proposed } : ticket;
 
   return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;
 };

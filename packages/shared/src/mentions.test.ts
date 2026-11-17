@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import {
   conversationToken,
+  councilToken,
   findMentions,
   instanceHandle,
   type MentionConversation,
@@ -49,6 +50,7 @@ const named = (text: string) =>
       'new-agent': () => 'New subagent',
       file: () => (mention.kind === 'file' ? mention.path : ''),
       workflow: () => (mention.kind === 'workflow' ? mention.workflow.name : ''),
+      council: () => (mention.kind === 'council' ? mention.council.name : ''),
     }[mention.kind](),
     ...(mention.kind === 'model' && mention.thinkingLevel ? { level: mention.thinkingLevel } : {}),
   }));
@@ -201,6 +203,7 @@ test('definition mentions start a fresh subagent only at the beginning, with mod
   expect(intent.delegate).toEqual({
     agent: 'Reviewer',
     assignment: 'review with @anthropic/claude-opus-5-5:high',
+    model: 'anthropic/claude-opus-5-5:high',
   });
   expect(intent.switchTo).toBeUndefined();
   expect(intent.models).toMatchObject([{ modelId: opus.id, thinkingLevel: 'high' }]);
@@ -317,4 +320,121 @@ test('a workflow goes by its id, and one that is not a workflow stays plain text
   expect(
     messageIntent('Look into it @workflow:gone', { ...sources, workflows }),
   ).not.toHaveProperty('workflow');
+});
+
+test('a council goes by its name, and its request is the message without the mention', () => {
+  const councils = [
+    { name: 'co-review' },
+    { name: 'broken', problem: 'Its lineup is unreadable.' },
+  ];
+
+  const withCouncils = { ...sources, councils };
+
+  expect(councilToken({ name: 'co-review' })).toBe('@council:co-review');
+  expect(messageIntent('Run @council:co-review on the staged diff.', withCouncils)).toMatchObject({
+    council: { name: 'co-review', request: 'Run on the staged diff.' },
+  });
+  expect(messageIntent('@council:Co-Review  uncommitted ', withCouncils).council).toEqual({
+    name: 'co-review',
+    request: 'uncommitted',
+  });
+  expect(messageIntent('@council:broken all', withCouncils).council?.name).toBe('broken');
+  expect(messageIntent('@council:co-review', withCouncils).council?.request).toBe('');
+  expect(messageIntent('@council:gone all', withCouncils)).not.toHaveProperty('council');
+  expect(messageIntent('@tower ask @council:co-review', withCouncils).handOff?.prompt).toBe(
+    'ask the co-review council',
+  );
+});
+
+test('a model just before a new subagent runs that subagent on it, without switching', () => {
+  const definition = { name: 'Reviewer', description: 'Review changes', source: 'global' as const };
+  const catalog = { ...sources, definitions: [definition] };
+
+  const intent = messageIntent(
+    '@anthropic/claude-opus-5-5:high  @Reviewer check the auth',
+    catalog,
+  );
+
+  expect(intent.delegate).toEqual({
+    agent: 'Reviewer',
+    assignment: 'check the auth',
+    model: 'anthropic/claude-opus-5-5:high',
+  });
+  expect(intent.switchTo).toBeUndefined();
+  expect(messageIntent('@anthropic/claude-opus-5-5 @subagent look', catalog).delegate).toEqual({
+    assignment: 'look',
+    model: 'anthropic/claude-opus-5-5',
+  });
+
+  // Words between them, or no assignment, keep the model leading the conversation.
+  const apart = messageIntent('@anthropic/claude-opus-5-5 ask @Reviewer to look', catalog);
+
+  expect(apart.delegate).toBeUndefined();
+  expect(apart.switchTo).toMatchObject({ modelId: opus.id });
+  expect(messageIntent('@anthropic/claude-opus-5-5 @Reviewer', catalog).switchTo).toMatchObject({
+    modelId: opus.id,
+  });
+});
+
+test('a model right beside a subagent is the one it runs on, before or after it, anywhere', () => {
+  const reviewer = { name: 'Reviewer', description: 'Review changes', source: 'global' as const };
+  const tester = { name: 'Tester', description: 'Test it', source: 'global' as const };
+  const catalog = { ...sources, definitions: [reviewer, tester] };
+
+  // As the `@` menu writes it: the subagent, then its model, which leaves the assignment.
+  expect(
+    messageIntent('@Reviewer @anthropic/claude-opus-5-5:high check the auth', catalog),
+  ).toMatchObject({
+    delegate: {
+      agent: 'Reviewer',
+      assignment: 'check the auth',
+      model: 'anthropic/claude-opus-5-5:high',
+    },
+    models: [{ modelId: opus.id, thinkingLevel: 'high' }],
+  });
+  expect(messageIntent('@Reviewer @anthropic/claude-opus-5-5 look', catalog)).not.toHaveProperty(
+    'pairs',
+  );
+
+  // Mid-message, it's named for the agent, on whichever side it is.
+  const mid = messageIntent(
+    'Fix it, then ask @Reviewer @anthropic/claude-opus-5-5:high and @openrouter/deepseek/deepseek-v4.1-flash[1m] @Tester to check',
+    catalog,
+  );
+
+  expect(mid.delegate).toBeUndefined();
+  expect(mid.switchTo).toBeUndefined();
+  expect(mid.pairs).toEqual([
+    { agent: 'Reviewer', model: 'anthropic/claude-opus-5-5:high' },
+    { agent: 'Tester', model: 'openrouter/deepseek/deepseek-v4.1-flash[1m]' },
+  ]);
+  expect(mid.models).toHaveLength(2);
+  expect(
+    messageIntent('Then @subagent @anthropic/claude-opus-5-5 checks it', catalog).pairs,
+  ).toEqual([{ model: 'anthropic/claude-opus-5-5' }]);
+
+  // A model takes one subagent: the one before it wins, and words between part them.
+  expect(messageIntent('Ask @Reviewer @anthropic/claude-opus-5-5 @Tester', catalog).pairs).toEqual([
+    { agent: 'Reviewer', model: 'anthropic/claude-opus-5-5' },
+  ]);
+
+  // The leading subagent takes the one model no other subagent took, even at the same path.
+  expect(
+    messageIntent(
+      '@Reviewer check auth with @anthropic/claude-opus-5-5, then ask @Tester @anthropic/claude-opus-5-5',
+      catalog,
+    ).delegate?.model,
+  ).toBe('anthropic/claude-opus-5-5');
+  expect(
+    messageIntent('@Reviewer check auth, then ask @Tester @anthropic/claude-opus-5-5', catalog)
+      .delegate,
+  ).not.toHaveProperty('model');
+
+  const apart = messageIntent('Ask @Reviewer with @anthropic/claude-opus-5-5', catalog);
+
+  expect(apart).not.toHaveProperty('pairs');
+  expect(apart.models).toMatchObject([{ modelId: opus.id }]);
+  expect(
+    messageIntent('@anthropic/claude-opus-5-5 and ask @Reviewer', catalog).switchTo,
+  ).toMatchObject({ modelId: opus.id });
 });

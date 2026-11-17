@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import type { MentionSources } from '@visor/shared/mentions';
 import type { ModelOption } from '@visor/shared/types';
 
-import { mentionOptions, rankFiles } from './mention-options';
+import { agentBefore, mentionOptions, rankFiles } from './mention-options';
+import { mentionQuery, replaceMentionQuery } from './mention-query';
 
 const model = (provider: string, id: string, name: string, levels: string[]): ModelOption => ({
   provider,
@@ -117,6 +118,75 @@ test('offers agent definitions by name or description beside a general new subag
   expect(inserts('subagent')).toEqual(['@subagent ']);
 });
 
+test('right after a subagent come its own model, then the models it can run on, then their levels', () => {
+  const reviewer = {
+    name: 'Reviewer',
+    description: 'Review changes',
+    source: 'global' as const,
+    model: 'anthropic/claude-sonnet-5:high',
+  };
+
+  const coder = { name: 'Coder', description: 'Implement changes', source: 'global' as const };
+  const catalog = { ...sources, definitions: [reviewer, coder] };
+  // Picking Reviewer puts in just its chip; the menu then stays on its models, right after it.
+  const text = `${mentionOptions('rev', catalog).options[0]?.insert}`;
+
+  expect(text).toBe('@reviewer ');
+
+  const agent = agentBefore(text, text.length, catalog);
+  const offered = mentionOptions('', catalog, agent);
+
+  expect(offered.modelsFor).toBe('Reviewer');
+  expect(offered.options[0]).toEqual({
+    kind: 'own-model',
+    model: 'Claude Sonnet 5 · high',
+    insert: '',
+  });
+  expect(offered.options.slice(1).map(({ insert }) => insert)).toEqual([
+    '@anthropic/claude-opus-5-5',
+    '@anthropic/claude-sonnet-5',
+    '@openrouter/deepseek/deepseek-v4.1-flash ',
+  ]);
+
+  // Its own model, which Esc picks too, leaves just the subagent, and an `@` typed by hand goes.
+  const step = { from: text.length, to: text.length, query: '' };
+  const typed = mentionQuery(`${text}@`, text.length + 1);
+
+  expect(replaceMentionQuery(text, step, '').content).toBe('@reviewer ');
+  expect(typed && agentBefore(`${text}@`, typed.from, catalog)).toEqual(agent);
+  expect(typed && replaceMentionQuery(`${text}@`, typed, '').content).toBe('@reviewer ');
+
+  // A model goes in right after the chip.
+  expect(replaceMentionQuery(text, step, '@anthropic/claude-opus-5-5').content).toBe(
+    '@reviewer @anthropic/claude-opus-5-5',
+  );
+
+  // A model goes on to its levels, as anywhere else, and ends as a second chip.
+  const levels = mentionOptions('anthropic/claude-opus-5-5', catalog, agent);
+
+  expect(levels.levelsOf?.name).toBe('Claude Opus 5.5');
+  expect(levels.options.at(-1)?.insert).toBe('@anthropic/claude-opus-5-5:high ');
+
+  // Typing past the `@` finds anything, as the menu does, its models still going on to levels.
+  expect(mentionOptions('opus', catalog, agent).options).toMatchObject([
+    { kind: 'model', insert: '@anthropic/claude-opus-5-5', levelsNext: true },
+  ]);
+  expect(mentionOptions('tower', catalog, agent).options.map(({ insert }) => insert)).toEqual([
+    '@tower ',
+  ]);
+
+  const own = (text: string) =>
+    mentionOptions('', catalog, agentBefore(text, text.length - 1, catalog)).options[0];
+
+  expect(own('@coder @')).toMatchObject({ model: "This conversation's model" });
+  expect(own('@subagent @')).toMatchObject({ model: "This conversation's model" });
+  expect(mentionOptions('', catalog, agentBefore('@subagent @', 10, catalog)).modelsFor).toBe(
+    'New subagent',
+  );
+  expect(agentBefore('@reviewer then @', 15, catalog)).toBeUndefined();
+  expect(agentBefore('@tower @', 7, catalog)).toBeUndefined();
+});
+
 test('under each instance come the chats this one started there, and `@tower:` lists only those', () => {
   const tower = { name: 'Tower', url: 'https://tower.example.test' };
   const mac = { name: 'iMac', url: 'https://mac.example.test' };
@@ -165,4 +235,21 @@ test('workflows show beside models, and @workflow: narrows to them', () => {
   expect(inserts('workflow:')).toEqual(['@workflow:default ', '@workflow:research-only ']);
   expect(inserts('workflow:res')).toEqual(['@workflow:research-only ']);
   expect(inserts('opus')).toEqual(['@anthropic/claude-opus-5-5']);
+});
+
+test('councils show by name or description, and @council: narrows to them', () => {
+  const withCouncils: MentionSources = {
+    ...sources,
+    councils: [
+      { name: 'co-review', description: 'Best-of-N code review' },
+      { name: 'co-plan', problem: 'Run up to 8 workers.' },
+    ],
+  };
+
+  const inserts = (query: string) =>
+    mentionOptions(query, withCouncils).options.map(({ insert }) => insert);
+
+  expect(inserts('review')).toEqual(['@council:co-review ']);
+  expect(inserts('council:')).toEqual(['@council:co-review ', '@council:co-plan ']);
+  expect(inserts('council:pl')).toEqual(['@council:co-plan ']);
 });

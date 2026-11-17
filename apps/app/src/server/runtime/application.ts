@@ -44,6 +44,7 @@ import { createConversationActions } from '@/server/conversations/actions';
 import { readBoardItems } from '@/server/conversations/board-items';
 import { createChatSearch } from '@/server/conversations/search';
 import { createConversationViews } from '@/server/conversations/view';
+import { createCouncils } from '@/server/council/runtime';
 import { createScheduledChats } from '@/server/crons/runtime';
 import { readBoardKeys } from '@/server/dashboard/board';
 import { createDashboardReader } from '@/server/dashboard/view';
@@ -67,6 +68,7 @@ import { abandonVoiceWaits } from '@/server/home-assistant/voice';
 import { createHomepageService } from '@/server/homepage/service';
 import { openImmich } from '@/server/immich/service';
 import { createInstanceStatus } from '@/server/instances/status';
+import { createCouncilFiles } from '@/server/instructions/council-files';
 import { createInstructions } from '@/server/instructions/instructions';
 import { createSubagentFiles } from '@/server/instructions/subagent-files';
 import { createIntegrations, createPanels, type Integrations } from '@/server/integrations/runtime';
@@ -419,6 +421,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     discordReplyTask,
     ...linked,
     orchestration,
+    council: createCouncils({ late, readSettings, modelState, database: options.config.database }),
     memory,
     instructions,
   };
@@ -566,6 +569,7 @@ const openRuntime = async (
     managedCli: options.managedCli,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
+    stageCouncil: services.council.stageCouncil,
     releaseRemote: (origin, runs, remove) =>
       releaseRemote(peersOf(late.link), origin, runs, remove),
   });
@@ -886,6 +890,13 @@ const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
+// The councils Settings edits: Pi's prompts and Visor's own, global and their projects'.
+const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+  createCouncilFiles({
+    folders: core.council.folders,
+    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+  });
+
 const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
   const { harness, root } = core;
   const { usage } = parts;
@@ -940,6 +951,8 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     handOffs: core.handOffs,
     /** The splits conversations propose, which the owner edits and starts, and their runs. */
     split: core.orchestration.actions,
+    /** The councils a conversation runs: the card the owner starts, and its runs. */
+    council: core.council.actions,
     /** Runs other linked instances start here as parts of their splits. */
     peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
@@ -953,6 +966,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     }),
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts),
+    councilFiles: councilFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
@@ -1035,6 +1049,7 @@ const ownerChatOptions = (
     readFile: core.tools.codeFinders.read,
     handOffs: core.handOffs,
     mentionInstances: () => mentionInstances(parts.link.view()),
+    councilMention: core.council.actions.newChat,
     worktrees: async () => [
       ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
         item.workspace ? [item.workspace] : [],

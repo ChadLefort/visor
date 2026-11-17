@@ -34,6 +34,7 @@ import { type CodeFinderOptions, createCodeFinders } from '@/server/code/search/
 import { createCodeTools } from '@/server/code/tools';
 import { type ShellTask } from '@/server/conversation-shell/task';
 import { type ChatSearch } from '@/server/conversations/search';
+import { type Councils } from '@/server/council/runtime';
 import { type CronActions } from '@/server/crons/actions';
 import { type CronTask } from '@/server/crons/task';
 import { createCronToolsExtension } from '@/server/crons/tools';
@@ -148,6 +149,8 @@ type ExtensionDependencies = {
   linkedReportTask: LinkedReportTask;
   /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
   orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
+  /** Councils: the tool that proposes one, the tasks that run it, and a stage's own council. */
+  council: Pick<Councils, 'tools' | 'tasks' | 'stageCouncil'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -180,9 +183,15 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(readWorkflows(dependencies.readSettings)),
-      createReturnToStageTool(readWorkflows(dependencies.readSettings)),
-      createChooseWorkflowTool(dependencies.readSettings),
+      createStageReportTool(
+        readWorkflows(dependencies.readSettings),
+        dependencies.council.stageCouncil,
+      ),
+      createReturnToStageTool(
+        readWorkflows(dependencies.readSettings),
+        dependencies.council.stageCouncil,
+      ),
+      createChooseWorkflowTool(dependencies.readSettings, dependencies.council.stageCouncil),
       askQuestionTool,
       checklistTool,
       suggestRepliesTool,
@@ -202,6 +211,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
       ...dependencies.orchestration.tools,
+      ...dependencies.council.tools,
     ],
     tasks: [
       dependencies.jiraWatcher,
@@ -209,6 +219,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       dependencies.linkedReportTask,
       dependencies.orchestration.runReportTask,
       dependencies.orchestration.cloneTask,
+      ...dependencies.council.tasks,
     ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
     hooks: [suggestRepliesHook, repeatedBlocksHook],
@@ -291,20 +302,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
 };
 
 // The extensions with one tool swapped for another of the same name.
-// Without Orchestrator nothing offers to split work. Keeping track of runs stays, so a split
-// under way when the switch goes off can still message and stop the runs it has.
-const ORCHESTRATION_TOOLS = new Set<string>([TOOL_NAMES.propose_split]);
-
-const withoutOrchestration = (extensions: readonly Extension[]) =>
-  extensions.map((extension) =>
-    extension.tools?.some((tool) => ORCHESTRATION_TOOLS.has(tool.name))
-      ? {
-          ...extension,
-          tools: extension.tools.filter((tool) => !ORCHESTRATION_TOOLS.has(tool.name)),
-        }
-      : extension,
-  );
-
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
     extension.tools?.some((item) => item.name === tool.name)
@@ -348,7 +345,6 @@ export const createToolRegistry = async (
 
   // MCP tools live in their own extension, installed again as servers connect or Settings change.
   let disabledTools = (await readSettings()).disabledTools;
-  let orchestrator = (await readSettings()).orchestrator === true;
   // Whether this instance is linked to another, so start_chat can hand chats to it.
   let linked = false;
 
@@ -357,10 +353,7 @@ export const createToolRegistry = async (
 
     installExtensions(
       registry,
-      [
-        ...(orchestrator ? offered : withoutOrchestration(offered)),
-        mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode)),
-      ],
+      [...offered, mcp.extension(!disabledTools?.includes(TOOL_NAMES.codemode))],
       disabledTools,
     );
   };
@@ -372,11 +365,8 @@ export const createToolRegistry = async (
     ...services,
     registry,
     extensions,
-    applySettings: (
-      settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers' | 'orchestrator'>,
-    ) => {
+    applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
       disabledTools = settings.disabledTools;
-      orchestrator = settings.orchestrator === true;
       install();
       void mcp.sync(settings.disabledMcpServers);
     },

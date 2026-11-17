@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { mcpToolParts, TOOL_CATALOG, toolDisplayInfo, toolKind } from './tool-catalog';
+import { mcpToolParts, TOOL_CATALOG, toolDisplayInfo, toolInfo, toolKind } from './tool-catalog';
 
 it.each(['grafana', '_private', '-', '_', '9docs', 'my-server_2', 'a'.repeat(40)])(
   'parses MCP tools from the configured server %s',
@@ -45,3 +45,11 @@ it('leaves unknown and inherited names out of the display aliases', () => {
   expect(toolDisplayInfo('constructor')).toBeUndefined();
   expect(toolDisplayInfo('mcp__docs__read_file')).toBeUndefined();
 });
+
+// A chat with no project starts runs too, and its general scope leaves out development tools.
+it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run'])(
+  'keeps %s in every chat, one with no project too',
+  (name) => {
+    expect(toolInfo(name)?.scope).toBeUndefined();
+  },
+);

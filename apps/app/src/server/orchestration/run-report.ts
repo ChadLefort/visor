@@ -33,11 +33,14 @@ type RunReportDependencies = {
   lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
   /** Brings a run's branch from another instance home before it counts as handed back. */
   landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
-  /** The orchestrator and its record of the run as last committed, read without a commit. */
+  /**
+   * The orchestrator and its record of the run as last committed, read without a commit, and
+   * whether a chat started its runs.
+   */
   stored: (
     orchestrator: Conversation,
     key: string,
-  ) => Promise<{ item?: StoredItem; run?: StoredRun }>;
+  ) => Promise<{ item?: StoredItem; run?: StoredRun; chat?: boolean }>;
   /** Finishes a run's move once it settled after being asked to wrap up. */
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   /** Keeps a run here told where it stands as a run. */
@@ -147,8 +150,17 @@ const STATE_WORDS: Record<RunState, string> = {
   moved: 'moved to another instance',
 };
 
+const STAGE_SETTLED =
+  'No run is still working. Look over what they handed back, send a run more work with `message_run` if its part falls short, and report this stage once every part is in.';
+
+const CHAT_SETTLED =
+  'No run is still working. Look over what they handed back and tell the owner where each part stands: send a run more work with `message_run` if its part falls short, or take one further with `carry_on_run` when the owner asks.';
+
+/** What a report wakes the agent for, and whether it reports to a chat, which has no stage. */
+type Wake = { waits: boolean; last: boolean; chat?: boolean };
+
 // The first paragraph is for the model; the transcript shows the rest under the run's title.
-const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; last: boolean }) => {
+const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
   const words =
     look.state === 'waiting' && look.waiting
       ? runWaitingWords(look.waiting)
@@ -159,9 +171,7 @@ const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
     wake.waits
       ? 'Bring what it needs to the owner here, then pass their answer back with `message_run`.'
       : undefined,
-    wake.last && !wake.waits
-      ? 'No run is still working. Look over what they handed back, send a run more work with `message_run` if its part falls short, and report this stage once every part is in.'
-      : undefined,
+    wake.last && !wake.waits ? (wake.chat ? CHAT_SETTLED : STAGE_SETTLED) : undefined,
   ]
     .filter(Boolean)
     .join(' ');
@@ -179,10 +189,10 @@ const reportContent = (run: StoredRun, look: RunLook, wake: { waits: boolean; la
   return `${lead}\n\n${clip(body || `It ${words}.`, MAX_MESSAGE_LENGTH)}`;
 };
 
-// A run is watched while it can still say something its orchestrator is waiting to hear.
-const watching = (item: StoredItem, run: StoredRun) =>
-  item.status !== 'completed' &&
-  Boolean(item.lane) &&
+// A run is watched while it can still say something its orchestrator is waiting to hear: staged
+// work while it's on its split lane, or a chat that started runs, whatever the chat goes on to be.
+const watching = (item: StoredItem, run: StoredRun, chat: boolean) =>
+  (chat || (item.status !== 'completed' && Boolean(item.lane))) &&
   run.state !== 'stopped' &&
   run.state !== 'failed' &&
   run.state !== 'moved';
@@ -194,7 +204,9 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
   const split = await tx.doc(SplitDoc, orchestrator.id);
   const run = split.runs.find((each) => each.key === key);
 
-  if (!run || !watching(item, run)) return { run: undefined };
+  const chat = split.mode === 'chat';
+
+  if (!run || !watching(item, run, chat)) return { run: undefined };
 
   const working = look.state === 'working';
   const fresh = !working && run.reported !== look.mark;
@@ -218,6 +230,12 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
+  // A chat's run here stops where its line says, until it carries on; one on another instance
+  // follows that instance's plan.
+  if (look.state === 'handed-back' && run.stopsAfter && !run.instance)
+    run.stoppedAt = run.stopsAfter;
+  else delete run.stoppedAt;
+
   noteRuns(item, split.runs);
 
   // The run that settles last, however it got there, wakes the agent to look over what came back.
@@ -228,11 +246,11 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   return {
     run: fresh ? runCopy(run) : undefined,
-    wake: { waits: look.state === 'waiting', last },
+    wake: { waits: look.state === 'waiting', last, ...(chat ? { chat } : {}) },
   };
 };
 
-const reportMessage = (run: StoredRun, look: RunLook, wake: { waits: boolean; last: boolean }) => ({
+const reportMessage = (run: StoredRun, look: RunLook, wake: Wake) => ({
   content: reportContent(run, look, wake),
   requestId: `run-report:${run.key}:${look.mark}`,
   entry: {
@@ -253,7 +271,7 @@ const deliver = async (
   orchestrator: Conversation,
   run: StoredRun,
   look: RunLook,
-  wake: { waits: boolean; last: boolean },
+  wake: Wake,
   context: Context,
 ) => {
   const { content, requestId, entry } = reportMessage(run, look, wake);
@@ -404,7 +422,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         const stored = await dependencies.stored(orchestrator, run);
 
-        if (!stored.item || !stored.run || !watching(stored.item, stored.run))
+        if (!stored.item || !stored.run || !watching(stored.item, stored.run, Boolean(stored.chat)))
           return finish('done');
 
         if (!look) return sleep(now + idlePoll);

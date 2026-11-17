@@ -206,6 +206,7 @@ const STAGE_FIELDS: Record<string, string> = {
   kind: '"What this stage does"',
   lane: 'place in the split lane',
   handsBackAfter: '"A run hands back after"',
+  council: '"Council"',
 };
 
 // The workflow's own settings as the form labels them, by their path.
@@ -569,6 +570,20 @@ export const setHandsBackAfter = (
     return after ? { ...rest, handsBackAfter: after } : rest;
   });
 
+/** The council Visor proposes when work reaches the stage, or none. */
+export const setStageCouncil = (
+  stages: readonly StageDraft[],
+  id: string,
+  council: string | undefined,
+) =>
+  stages.map((stage) => {
+    if (stage.id !== id) return stage;
+
+    const { council: _council, ...rest } = stage;
+
+    return council ? { ...rest, council } : rest;
+  });
+
 /** The stage's rules: a read-only one stops being somewhere others can go back to. */
 export const setStageRule = (
   stages: readonly StageDraft[],
@@ -669,6 +684,7 @@ export const stageTags = (stages: readonly StageDraft[], index: number): StageTa
     stage.kind && KIND_TAGS[stage.kind],
     !stage.enabled && 'Off',
     ...RULE_TAGS.map(([rule, label]) => stage[rule] && label),
+    stage.council && 'Council',
     checks > 0 && (checks === 1 ? '1 check' : `${checks} checks`),
   ];
 

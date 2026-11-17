@@ -10,6 +10,8 @@ import type { FC } from 'react';
 
 import { snapshotKey } from '@/web/data/query-keys';
 import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { linkedView, repositoryAnswer } from './instances-data.fixture';
@@ -24,7 +26,11 @@ const line = (id: string, title: string): SplitLine => ({
   brief: `${title}, and only that.`,
 });
 
-const split = (...lines: SplitLine[]): Split => ({ proposal: { lines }, runs: [] });
+const split = (...lines: SplitLine[]): Split => ({
+  mode: 'orchestrator',
+  proposal: { lines },
+  runs: [],
+});
 
 const proposal = split(
   line('modules', 'Split the loader into modules'),
@@ -64,7 +70,9 @@ const backend = ({ refuse, stale, initial = proposal }: Options = {}) => {
       return Response.json({ error, code: 'stale' }, { status: 409 });
     }
 
-    store.split = path.endsWith('/start') ? { runs: [] } : { ...store.split, proposal: { lines } };
+    store.split = path.endsWith('/start')
+      ? { mode: 'orchestrator', runs: [] }
+      : { ...store.split, proposal: { lines } };
 
     return Response.json({ split: store.split });
   };
@@ -217,6 +225,45 @@ it('offers the new runs of a split under way as more', async () => {
   );
 
   expect(screen.getByRole('button', { name: 'Start 2 more' })).toBeTruthy();
+});
+
+it('in a chat, starts runs that each stop where their line says', async () => {
+  const lines = [
+    { ...line('modules', 'Split the loader into modules'), project: '/fixture/chambers' },
+    { ...line('notes', 'Write the notes'), chat: true as const },
+  ];
+
+  const fake = backend({ initial: { ...split(...lines), mode: 'chat' } });
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(KEY, { split: fake.store.split });
+  queryClient.setQueryData(SETTINGS_KEY, settingsFixture);
+
+  const { user } = await renderWebComponent(<Card fake={fake} />, {
+    queryClient,
+    handleRequest: fake.handleRequest,
+  });
+
+  expect(screen.getByRole('heading', { name: 'Start runs from this chat' })).toBeTruthy();
+  expect(
+    screen.getByText(
+      'This chat stays a chat. Each run stops where its line says and reports back here.',
+    ),
+  ).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start 2 runs' })).toBeTruthy();
+
+  // Its workflow's default, short of a pull request; a plain chat has none.
+  const stops = screen.getByRole('button', { name: /Stops after, for Split the loader/ });
+
+  expect(stops.textContent).toContain('Stops after Validate');
+  expect(screen.queryByRole('button', { name: /Stops after, for Write the notes/ })).toBeNull();
+  expect(screen.queryByText('Opens a pull request')).toBeNull();
+
+  await user.click(stops);
+  await user.click(await screen.findByRole('option', { name: 'Stops after Publish' }));
+
+  expect(screen.getByText('Opens a pull request')).toBeTruthy();
+  await waitFor(() => expect(fake.sent[0]?.lines?.[0]?.stopsAfter).toBe('publish'));
 });
 
 const TOWER = 'https://tower.example.test';

@@ -274,6 +274,8 @@ export const TicketSchema = z.object({
   remoteWaiting: z.optional(RemoteWaitingSchema),
   /** Its plan goes through its workflow's split lane: it started runs, or is about to. */
   lane: z.optional(z.literal('split')),
+  /** Runs it proposed wait for the owner's Start, which its `question` says. */
+  splitProposed: z.optional(z.literal(true)),
   /** The conversation that started it as one of the runs of its split. */
   runOf: z.optional(
     z.object({
@@ -548,6 +550,8 @@ export const MessageSchema = z.object({
   instance: z.optional(z.string()),
   /** The run of this conversation's split a report came from, and where it stood then. */
   run: z.optional(RunRowSchema),
+  /** The council run a report came from, by its id, and the council's name. */
+  council: z.optional(z.object({ run: z.string(), name: z.string() })),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });

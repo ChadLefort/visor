@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { CouncilFiles } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
 import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
@@ -127,6 +128,9 @@ const fakeFiles = (initial: Backend) => {
 
     if (pathname === '/api/settings')
       return Response.json({ ...settingsFixture, restartRequired: false });
+
+    if (pathname === '/api/council-files')
+      return Response.json({ folders: [], files: [], limits: [] } satisfies CouncilFiles);
 
     if (!/^\/api\/(instructions|project-instructions|subagent-files)/u.test(pathname))
       return undefined;
@@ -365,7 +369,10 @@ test('a new definition is named, opens, renames and is deleted with what stays s
     subagents: [REVIEWER],
   });
 
-  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page
+    .locator('[data-setting-id="instructions.subagents"]')
+    .getByRole('button', { name: 'New', exact: true })
+    .click();
   await expect(page.getByRole('dialog')).toContainText('Its file goes in /profile/agents.');
   await page.getByRole('textbox', { name: 'Name' }).fill('Has spaces');
   await expect(page.getByRole('button', { name: 'Add subagent' })).toBeDisabled();

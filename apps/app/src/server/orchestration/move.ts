@@ -209,6 +209,7 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
     state: 'working',
     ...(run.project ? { project: run.project } : {}),
     ...(run.workflow ? { workflow: run.workflow } : {}),
+    ...(run.stopsAfter ? { stopsAfter: run.stopsAfter } : {}),
     ...(run.model ? { model: { ...run.model } } : {}),
     ...(run.chat ? { chat: true as const } : {}),
     ...(run.stem ? { stem: run.stem } : {}),
@@ -511,6 +512,8 @@ const moveOn = async (
   if ('refused' in carried)
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
 
+  // Where a chat's run stops stays on its record, for when it comes back here: another instance
+  // follows its own plan meanwhile.
   const fresh = movedRun(item, run, look, carried.branch);
 
   const next =

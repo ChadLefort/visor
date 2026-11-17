@@ -34,6 +34,8 @@ export const StageAgentProgressSchema = z.object({
   summary: z.optional(z.string()),
   /** Works on its own; its report arrives in the conversation as a message. */
   background: z.optional(z.boolean()),
+  /** A member of this council run: the Council panel shows it, not Agents. */
+  council: z.optional(z.string()),
 });
 
 export type StageAgentProgress = z.infer<typeof StageAgentProgressSchema>;

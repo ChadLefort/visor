@@ -66,10 +66,40 @@ const RowBones: FC<{ index: number }> = ({ index }) => (
   </li>
 );
 
+// A group of definitions as it was last time: its heading, then as many rows, or none yet.
+const GroupBones: FC<{ title: string; count: number; first: number; folder?: ReactNode }> = ({
+  title,
+  count,
+  first,
+  folder,
+}) => (
+  <>
+    <div className="instructions-list-head">
+      <h3>{title}</h3>
+      <Button className="button button-quiet instructions-new" isDisabled>
+        New
+      </Button>
+    </div>
+    {folder}
+    {count ? (
+      <ul>
+        {range(count).map((index) => (
+          <RowBones key={index} index={first + index} />
+        ))}
+      </ul>
+    ) : (
+      <p className="instructions-list-empty">
+        <Bone width="9ch" className="settings-inline-bone" />
+      </p>
+    )}
+  </>
+);
+
 // The list as it was last time: as many instructions files and definitions, or none yet.
 const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
   const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
   const subagents = useRememberedCount('instructions:subagents', 0);
+  const councils = useRememberedCount('instructions:councils', 0);
 
   return (
     <div className="instructions-list">
@@ -79,24 +109,8 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, f
           <RowBones key={index} index={index} />
         ))}
       </ul>
-      <div className="instructions-list-head">
-        <h3>Subagents</h3>
-        <Button className="button button-quiet instructions-new" isDisabled>
-          New
-        </Button>
-      </div>
-      {folder}
-      {subagents ? (
-        <ul>
-          {range(subagents).map((index) => (
-            <RowBones key={index} index={files + index} />
-          ))}
-        </ul>
-      ) : (
-        <p className="instructions-list-empty">
-          <Bone width="9ch" className="settings-inline-bone" />
-        </p>
-      )}
+      <GroupBones title="Subagents" count={subagents} first={files} folder={folder} />
+      <GroupBones title="Councils" count={councils} first={files + subagents} />
     </div>
   );
 };

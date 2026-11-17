@@ -7,6 +7,7 @@ import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { hasStages, isChat, type WorkspaceRuntime } from '@visor/shared/types';
 import {
+  findStage,
   MANAGED_RESTART_GUIDANCE,
   STAGE_ID,
   STAGE_ID_LIMIT,
@@ -15,6 +16,7 @@ import {
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
+import { councilWait } from '@/server/council/documents';
 import { ticketProjects } from '@/server/jira/ticket-projects';
 import { splitWait, withSplitNote } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';
@@ -35,14 +37,20 @@ import { itemWorkflow } from './item-workflow';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import { type ReadWorkflows, recordStageReport } from './transitions';
+import {
+  type ReadWorkflows,
+  recordStageReport,
+  type StageCouncil,
+  type StageMove,
+  withCouncilLine,
+} from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 /** A stage by its id, as long as the workflow lets one be. */
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
-export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
+export const createStageReportTool = (readWorkflows: ReadWorkflows, stageCouncil: StageCouncil) =>
   defineTool({
     ...toolRegistration('stage_report'),
     description:
@@ -62,10 +70,13 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
 
       const workflowOf = await readWorkflows();
 
-      const { reply, ends } = await api.commit(async (tx) => {
+      const { reply, ends, began } = await api.commit(async (tx): Promise<StageMove> => {
         const item = await requireItem(tx, api.conversationId);
         const workflow = itemWorkflow(workflowOf, item);
-        const waits = await splitWait(tx, api.conversationId, item, workflow);
+
+        const waits =
+          (await splitWait(tx, api.conversationId, item, workflow)) ??
+          (await councilWait(tx, api.conversationId));
 
         if (waits) return { reply: waits, ends: false };
 
@@ -84,17 +95,19 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
 
         if (reminder) return { reply: reminder, ends: false };
 
-        return withSplitNote(
-          tx,
-          api.conversationId,
-          item,
-          workflow,
-          recordStageReport(item, args, workflow),
-        );
+        const moved = recordStageReport(item, args, workflow);
+
+        return {
+          ...(await withSplitNote(tx, api.conversationId, item, workflow, moved)),
+          // In Auto the next stage begins at once.
+          began: moved.ends ? undefined : findStage(workflow, item.stage),
+        };
       }, context);
 
+      const line = began ? await stageCouncil(api.conversationId, began) : undefined;
+
       return {
-        output: [{ type: 'text' as const, text: reply }],
+        output: [{ type: 'text' as const, text: withCouncilLine(reply, line) }],
         ...(ends ? { control: { terminate: true as const } } : {}),
       };
     },

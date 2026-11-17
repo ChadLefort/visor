@@ -16,6 +16,7 @@ import { useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
 import { PickCards } from '@/web/browser/PickCards';
+import { CouncilReport } from '@/web/council/CouncilReport';
 import { RunReport } from '@/web/orchestration/RunReport';
 import { useOwnerName } from '@/web/profile/api';
 import { Avatar } from '@/web/profile/Avatar';
@@ -212,6 +213,18 @@ const AgentReport = ({ message }: { message: Message }) => (
   </div>
 );
 
+// What a subagent, a run or a council sent back to the conversation.
+const AgentMessage = ({ message, ticketKey }: { message: Message; ticketKey?: string }) => {
+  if (message.council)
+    return <CouncilReport ticketKey={ticketKey} message={message} council={message.council} />;
+
+  return message.run ? (
+    <RunReport message={message} run={message.run} ticketKey={ticketKey} />
+  ) : (
+    <AgentReport message={message} />
+  );
+};
+
 type MessageItemProps = {
   ticketKey?: string;
   /** The ticket's stages, which name the stage a workflow card is for. */
@@ -275,12 +288,7 @@ export const MessageItem = ({ message, liveTool, voice, ticketKey, stages }: Mes
   if (message.role === 'tool')
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
 
-  if (message.source === 'agent')
-    return message.run ? (
-      <RunReport message={message} run={message.run} />
-    ) : (
-      <AgentReport message={message} />
-    );
+  if (message.source === 'agent') return <AgentMessage message={message} ticketKey={ticketKey} />;
 
   if (message.role === 'system')
     return (

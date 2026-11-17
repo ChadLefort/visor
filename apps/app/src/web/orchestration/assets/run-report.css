@@ -4,6 +4,12 @@
   justify-content: center;
 }
 
+.run-report-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
 .run-report-open {
   display: inline-flex;
   align-items: center;

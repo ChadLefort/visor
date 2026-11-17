@@ -196,3 +196,127 @@ test('a workflow the message named reads as a line of the note, and the page kee
     sendOutcome: { workflow: { id: 'research-only', outcome: 'kept' } },
   });
 });
+
+test('a model leading a subagent reaches delegate on the server, which knows only what was sent', () => {
+  const definitions = [{ name: 'Reviewer', description: 'Review', source: 'global' as const }];
+
+  const models = [
+    {
+      provider: 'anthropic',
+      modelId: 'claude-opus-5-5',
+      thinkingLevel: 'high' as const,
+      name: 'Opus',
+    },
+  ];
+
+  const note = agentMentionNote(
+    '@anthropic/claude-opus-5-5:high @Reviewer inspect this',
+    definitions,
+    {
+      models,
+    },
+  );
+
+  expect(note.delegate).toEqual({
+    agent: 'Reviewer',
+    assignment: 'inspect this',
+    model: 'anthropic/claude-opus-5-5:high',
+  });
+  // As the `@` menu writes it: the subagent, then its model.
+  expect(
+    agentMentionNote('@Reviewer @anthropic/claude-opus-5-5:high inspect this', definitions, {
+      models,
+    }).delegate,
+  ).toEqual(note.delegate);
+  expect(
+    withSendNote('x', { ...note, models: [...models, { ...models[0]!, thinkingLevel: 'low' }] }),
+  ).toContain(
+    'Call delegate with {"agent":"Reviewer","assignment":"inspect this","background":true,"model":"anthropic/claude-opus-5-5:high"}',
+  );
+});
+
+test('a subagent named beside a model mid-message tells the agent to delegate to it on that model', () => {
+  const definitions = [
+    { name: 'Reviewer', description: 'Review', source: 'global' as const },
+    { name: 'Tester', description: 'Test', source: 'global' as const },
+  ];
+
+  const opus = { provider: 'anthropic', modelId: 'claude-opus-5-5', name: 'Opus' };
+
+  // The page sends each model it found; the same model at two levels still pairs at each.
+  const models = [
+    { ...opus, thinkingLevel: 'high' as const },
+    { ...opus, thinkingLevel: 'low' as const },
+  ];
+
+  const text =
+    '@Coder fix it, then @Reviewer @anthropic/claude-opus-5-5:high and @Tester @anthropic/claude-opus-5-5:low check';
+
+  const note = agentMentionNote(
+    text,
+    [...definitions, { name: 'Coder', description: 'Code', source: 'global' }],
+    { models },
+  );
+
+  expect(note.pairs).toEqual([
+    { agent: 'Reviewer', model: 'anthropic/claude-opus-5-5:high' },
+    { agent: 'Tester', model: 'anthropic/claude-opus-5-5:low' },
+  ]);
+
+  const sent = withSendNote(text, note);
+
+  expect(sent).toContain(
+    '- [agent] @Reviewer is named with @anthropic/claude-opus-5-5:high: when you delegate to Reviewer, pass model "anthropic/claude-opus-5-5:high".',
+  );
+  expect(sent).toContain('when you delegate to Tester, pass model "anthropic/claude-opus-5-5:low"');
+  expect(messageSendNote(sent).ids).toEqual([]);
+  expect(withSendNote('x', { pairs: [{ model: 'anthropic/claude-opus-5-5' }] })).toContain(
+    '- [agent] A new subagent is named with @anthropic/claude-opus-5-5: when you start that subagent, pass model "anthropic/claude-opus-5-5".',
+  );
+});
+
+test("a model paired with another subagent isn't the leading subagent's", () => {
+  const definitions = [
+    { name: 'Reviewer', description: 'Review', source: 'global' as const },
+    { name: 'Explorer', description: 'Explore', source: 'global' as const },
+  ];
+
+  const models = [{ provider: 'anthropic', modelId: 'claude-sonnet-5', name: 'Sonnet' }];
+  const text = '@Reviewer check auth, then ask @Explorer @anthropic/claude-sonnet-5';
+  const sent = withSendNote(text, agentMentionNote(text, definitions, { models }));
+
+  expect(sent).toContain(
+    'Call delegate with {"agent":"Reviewer","assignment":"check auth, then ask @Explorer @anthropic/claude-sonnet-5","background":true},',
+  );
+
+  // The same model, once loose and once paired, still reaches the leading subagent.
+  const both =
+    '@Reviewer check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5';
+
+  expect(withSendNote(both, agentMentionNote(both, definitions, { models }))).toContain(
+    '"assignment":"check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5","background":true,"model":"anthropic/claude-sonnet-5"}',
+  );
+
+  // A model beside no subagent is still the leading subagent's.
+  const alone = '@Reviewer check auth with @anthropic/claude-sonnet-5';
+
+  expect(withSendNote(alone, agentMentionNote(alone, definitions, { models }))).toContain(
+    '"background":true,"model":"anthropic/claude-sonnet-5"}',
+  );
+});
+
+test('a council the owner named says what Visor did, and the page reads the message back alone', () => {
+  const text = withSendNote('@council:co-review all', {
+    council: { name: 'co-review', outcome: 'proposed' },
+  });
+
+  expect(text).toContain(
+    "- [council] Visor showed the owner the lineup card for the co-review council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.",
+  );
+  expect(messageSendNote(text)).toEqual({ text: '@council:co-review all', ids: [] });
+
+  for (const outcome of ['missing', 'busy', 'empty'] as const)
+    expect(withSendNote('x', { council: { name: 'co-review', outcome } })).toContain(
+      'the co-review council',
+    );
+});

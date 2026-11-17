@@ -10,6 +10,7 @@ import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Split } from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
 import { needsOwner } from '@visor/shared/types';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
@@ -250,7 +251,7 @@ const item = async (app: Application, key: string) => {
   return id ? (await app.harness.snapshot(ItemDoc, id, context))?.item : undefined;
 };
 
-test('with Orchestrator off, split is ignored and nothing offers to propose one', async () => {
+test("with Orchestrator off, a ticket's split is ignored, and a chat still proposes runs", async () => {
   const { app } = await openSplitApp({ orchestrator: false });
 
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Two parts', description: '' });
@@ -261,7 +262,7 @@ test('with Orchestrator off, split is ignored and nothing offers to propose one'
   expect(ticket.stages.map((stage) => stage.id)).not.toContain('split');
   expect(ticket.stage).not.toBe('split');
 
-  // A chat asked to split finds no tool for it, and stays a chat.
+  // A chat asked to split proposes its runs, and stays a chat.
   const chat = await app.chats.createChat(
     { content: 'Split this.', mode: 'folder' },
     FIXTURE_OWNER,
@@ -269,14 +270,10 @@ test('with Orchestrator off, split is ignored and nothing offers to propose one'
 
   const after = await settle(app, chat.key);
 
-  expect(after.ticket.kind).toBe('chat');
-  expect(after.split).toBeUndefined();
-  expect(
-    after.messages.some(
-      (message) =>
-        message.toolName === 'propose_split' && message.toolPhase === 'result' && message.error,
-    ),
-  ).toBe(true);
+  expect(after.ticket).toMatchObject({ kind: 'chat' });
+  expect(after.ticket.lane).toBeUndefined();
+  expect(after.split).toMatchObject({ mode: 'chat', runs: [] });
+  expect(after.split?.proposal?.lines).toHaveLength(2);
 });
 
 test('a ticket splits, waits for Start, starts one run per line once, and its runs report back', async () => {
@@ -502,8 +499,8 @@ test('Start makes a chat of a chat line, and runs a line on its own workflow and
   expect(stopped?.runs.find((run) => run.key === chat.key)?.state).toBe('stopped');
 });
 
-test('a project chat and a chat with no project take on the split lane when they propose', async () => {
-  const { app, root } = await openSplitApp({ orchestrator: true });
+test('a project chat and a chat with no project start runs and stay chats, with no switch', async () => {
+  const { app, root } = await openSplitApp({ orchestrator: false });
 
   await seedProjects(app, [root]);
 
@@ -517,25 +514,18 @@ test('a project chat and a chat with no project take on the split lane when they
     FIXTURE_OWNER,
   );
 
-  const inProject = (await settle(app, project.key)).ticket;
-  const plain = (await settle(app, general.key)).ticket;
+  for (const chat of [project, general]) {
+    const { ticket, split } = await settle(app, chat.key);
 
-  expect(inProject).toMatchObject({ kind: 'coding', lane: 'split', stage: 'split' });
-  expect(inProject.stages.map((stage) => stage.id)).toEqual([
-    'split',
-    'run',
-    'combine',
-    'validate',
-    'review',
-    'publish',
-    'babysit',
-  ]);
-  expect(plain).toMatchObject({ kind: 'general', lane: 'split', workflow: 'research-only' });
-  expect(plain.stages.map((stage) => stage.id)).toEqual(['split', 'run', 'report']);
+    expect(ticket.kind).toBe('chat');
+    expect(ticket.lane).toBeUndefined();
+    expect(split?.mode).toBe('chat');
+  }
 
-  // Its parts have no project either, so they follow its own workflow, which changes no files.
+  // Its parts have no project either, so they follow Research only, which changes no files.
   const [part] = (await app.split.startSplit(general.key))?.runs ?? [];
 
+  expect(part).toMatchObject({ workflow: 'research-only', stopsAfter: 'research' });
   expect(await item(app, part?.key ?? '')).toMatchObject({
     kind: 'general',
     workflow: 'research-only',
@@ -547,6 +537,7 @@ test('a project chat and a chat with no project take on the split lane when they
   const stem = `split-this-${project.key.slice(5, 9)}`;
 
   expect((await item(app, run?.key ?? ''))?.runOf?.stem).toBe(stem);
+  expect((await app.conversations.snapshot(project.key)).ticket.kind).toBe('chat');
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[project.key];
 
@@ -615,7 +606,7 @@ test('a run the owner answers in its own conversation stops waiting and wakes th
   expect((await app.conversations.snapshot('PROJ-1')).ticket.runsWaiting).toBeUndefined();
 }, 60_000);
 
-test('a chat hears it can split only with Orchestrator on', async () => {
+test('a chat hears it can start runs whether Orchestrator is on or not', async () => {
   const heard = async (orchestrator: boolean) => {
     const root = await mkdtemp(join(tmpdir(), 'visor-split-chat-'));
     const { options, faux } = createFixtureModels();
@@ -651,7 +642,7 @@ test('a chat hears it can split only with Orchestrator on', async () => {
   };
 
   expect(await heard(true)).toBe(true);
-  expect(await heard(false)).toBe(false);
+  expect(await heard(false)).toBe(true);
 });
 
 test('the orchestrator hears what its runs handed back, sends a part back from Review, and combines again', async () => {
@@ -803,3 +794,298 @@ test("a run's watch ends once it hands back", async () => {
     return statuses.length === 2 && statuses.every((status) => status === 'terminal');
   });
 }, 30_000);
+
+// A chat in the project, with Orchestrator off, that proposes `lines` as runs when asked.
+const chatWithRuns = async (lines: readonly JsonObject[]) => {
+  const { app, root } = await openSplitApp({ orchestrator: false }, undefined, lines);
+
+  await seedProjects(app, [root]);
+
+  const chat = await app.chats.createChat(
+    { content: 'Split this.', folder: root, mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  await settle(app, chat.key);
+
+  return { app, key: chat.key };
+};
+
+const handedBack = (app: Application, key: string) =>
+  eventually(async () => {
+    const split = await app.split.readSplit(key);
+
+    return split?.runs.every((run) => run.state === 'handed-back') ? split : undefined;
+  });
+
+const DEFAULT_THROUGH = ['research', 'branch', 'reproduce', 'implement'];
+
+test("a chat's runs stop where their lines say, and Carry on takes one further", async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+    { title: 'Web part', brief: 'Change the page.' },
+  ]);
+
+  // Runs waiting for Start put the chat in Needs you, as a ticket's split does.
+  const proposed = (await app.conversations.snapshot(key)).ticket;
+
+  expect(proposed).toMatchObject({
+    splitProposed: true,
+    question: 'Proposed a split into 2 parts, waiting for you to start it.',
+  });
+  expect(needsOwner(proposed)).toBe(true);
+
+  const [api, web] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api || !web) throw new Error('No runs.');
+
+  expect((await app.conversations.snapshot(key)).ticket.splitProposed).toBeUndefined();
+
+  // Web part stops where Default's runs hand back.
+  expect([api.stopsAfter, web.stopsAfter]).toEqual(['implement', 'validate']);
+  expect(await item(app, api.key)).toMatchObject({ mode: 'auto', stagePlan: DEFAULT_THROUGH });
+  expect((await settle(app, web.key)).messages[0]?.text).toContain("Don't publish it");
+
+  const split = await handedBack(app, key);
+
+  expect(split?.runs.map((run) => run.stoppedAt)).toEqual(['implement', 'validate']);
+  expect((await app.conversations.snapshot(key)).ticket).toMatchObject({ kind: 'chat' });
+  await eventually(async () =>
+    (await app.conversations.snapshot(key)).messages.some(
+      (message) => message.run?.key === api.key && message.run.state === 'handed-back',
+    ),
+  );
+
+  await expect(app.split.carryOnRun(key, api.key, 'implement')).rejects.toThrow(
+    'carries on to one of validate, review, publish, babysit',
+  );
+
+  await app.split.carryOnRun(key, 'API part', 'validate');
+
+  await eventually(async () => (await app.split.readSplit(key))?.runs[0]?.stoppedAt === 'validate');
+  expect(await item(app, api.key)).toMatchObject({
+    status: 'completed',
+    stage: 'validate',
+    stagePlan: [...DEFAULT_THROUGH, 'validate'],
+  });
+  expect(
+    (await app.conversations.snapshot(api.key)).messages.some((message) =>
+      message.text.includes('carry on through Validate, from the Validate stage'),
+    ),
+  ).toBe(true);
+}, 60_000);
+
+test("a chat's run past Publish may open its own pull request, and only a handed-back staged run carries on", async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'publish' },
+    { title: 'Ask around', brief: 'Find out who uses it.', chat: true },
+  ]);
+
+  const [api, chat] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api || !chat) throw new Error('No runs.');
+
+  const kickoff = (await settle(app, api.key)).messages[0]?.text ?? '';
+
+  expect(kickoff).toContain('open your own for your part');
+  expect(kickoff).not.toContain("Don't publish it");
+  expect(chat.stopsAfter).toBeUndefined();
+
+  // Held at Publish with no pull request, it is still working.
+  await expect(app.split.carryOnRun(key, api.key, 'babysit')).rejects.toThrow("hasn't handed back");
+  await expect(app.split.carryOnRun(key, chat.key, 'babysit')).rejects.toThrow(
+    'no stage to stop after',
+  );
+}, 60_000);
+
+test("Combine stacks a chat's runs that handed back in one more run, in the order picked", async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+    { title: 'Web part', brief: 'Change the page.', stopsAfter: 'implement' },
+  ]);
+
+  const [api, web] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api || !web) throw new Error('No runs.');
+
+  await handedBack(app, key);
+
+  // The scripted runs make no branches; these stand in for theirs.
+  const id = await app.conversations.conversationId(key);
+
+  const seed = (project?: string) =>
+    app.harness.commit(async (tx) => {
+      const split = await tx.doc(SplitDoc, id);
+
+      split.runs.forEach((run, index) => {
+        run.branch = `split-this-part-${index}`;
+      });
+
+      if (project && split.runs[1]) split.runs[1].project = project;
+    }, context);
+
+  const routes = mountRoutes('/api', createSplitRoutes(app));
+
+  const combine = (body: unknown) =>
+    routes.request(`/api/tickets/${key}/split/combine`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  await seed('/elsewhere');
+  expect((await combine({ runs: [api.key] })).status).toBe(400);
+  await expect(app.split.combineRuns(key, { runs: [api.key, web.key] })).rejects.toThrow(
+    'same project',
+  );
+
+  await seed(api.project);
+
+  const response = await combine({ runs: [web.key, api.key] });
+
+  expect(response.status).toBe(200);
+
+  const combined = ((await response.json()) as { split?: Split }).split?.runs.at(-1);
+
+  expect(combined).toMatchObject({
+    title: 'Combine: Web part, API part',
+    stopsAfter: 'validate',
+    project: api.project,
+  });
+
+  // A retry, as after a lost answer, records and starts nothing more.
+  expect((await app.split.combineRuns(key, { runs: [web.key, api.key] }))?.runs).toHaveLength(3);
+
+  const stored = await item(app, combined?.key ?? '');
+
+  expect(stored).toMatchObject({ runOf: { key }, stagePlan: [...DEFAULT_THROUGH, 'validate'] });
+  expect(stored?.description).toContain('gh-stack');
+  expect(stored?.description.indexOf('`split-this-part-1`')).toBeLessThan(
+    stored?.description.indexOf('`split-this-part-0`') ?? 0,
+  );
+}, 60_000);
+
+const NO_COUNCIL =
+  "The nobody council named for this stage can't run: it isn’t one of the owner’s councils. Do the stage yourself.";
+
+// Whether the run's conversation got a message that says `text` and what the stage's council adds.
+const toldWithCouncil = async (app: Application, key: string, text: string) =>
+  (await app.conversations.snapshot(key)).messages.some(
+    (message) => message.text.includes(text) && message.text.includes(NO_COUNCIL),
+  );
+
+test("a run's stage that begins again, by Carry on or more work, puts up its council like any stage", async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+  ]);
+
+  const [api] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api) throw new Error('No runs.');
+
+  await handedBack(app, key);
+
+  const { revision, settings } = await app.settings.snapshot();
+
+  const stages = DEFAULT_WORKFLOW.stages.map((stage) =>
+    stage.id === 'reproduce' || stage.id === 'validate' ? { ...stage, council: 'nobody' } : stage,
+  );
+
+  await app.settings.update({
+    revision,
+    settings: { ...settings, workflow: { ...DEFAULT_WORKFLOW, stages } },
+  });
+
+  await app.split.carryOnRun(key, 'API part', 'validate');
+  await eventually(() => toldWithCouncil(app, api.key, 'carry on through Validate'));
+  await handedBack(app, key);
+
+  // More work sends it back to its first stage that changes files, which names a council too.
+  await app.conversations.message(key, 'Tell API part: Go on.', 'followUp', 'owner-1', []);
+  await eventually(() => toldWithCouncil(app, api.key, 'Go on.'));
+}, 60_000);
+
+test('runs a chat started keep reporting after the chat takes on stages', async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+  ]);
+
+  await app.split.startSplit(key);
+
+  // As an @workflow mention would leave it: staged work, with no split lane.
+  const id = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, id)).item;
+
+    if (stored) Object.assign(stored, { kind: 'coding', stage: 'research', status: 'waiting' });
+  }, context);
+
+  expect((await handedBack(app, key))?.runs[0]?.stoppedAt).toBe('implement');
+}, 60_000);
+
+test('a Carry on that stopped partway finishes on a retry, and the message goes in once', async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+  ]);
+
+  const [api] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api) throw new Error('No runs.');
+
+  await handedBack(app, key);
+
+  // As a try that died once it had sent the run on, before telling it anything.
+  const plan = [...DEFAULT_THROUGH, 'validate'];
+  const runId = await app.conversations.conversationId(api.key);
+  const chatId = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, runId)).item;
+    const run = (await tx.doc(SplitDoc, chatId)).runs[0];
+
+    if (stored) Object.assign(stored, { stage: 'validate', status: 'running', stagePlan: plan });
+
+    if (run) run.carrying = { stage: 'validate', next: 'validate' };
+  }, context);
+
+  await app.split.carryOnRun(key, 'API part', 'validate');
+  await eventually(async () => (await app.split.readSplit(key))?.runs[0]?.stoppedAt === 'validate');
+
+  const told = (await app.conversations.snapshot(api.key)).messages.filter((message) =>
+    message.text.includes('carry on through Validate'),
+  );
+
+  expect(told).toHaveLength(1);
+  await expect(app.split.carryOnRun(key, 'API part', 'validate')).rejects.toThrow(
+    'carries on to one of review',
+  );
+}, 60_000);
+
+test('a run that comes to a chat from another instance does the stages runs do, with Orchestrator off', async () => {
+  const { app, key } = await chatWithRuns([{ title: 'API part', brief: 'Change the API.' }]);
+  const id = await app.conversations.conversationId(key);
+  const project = (await app.conversations.snapshot(key)).ticket.repository;
+
+  // As a run moved back here from another instance records it, with no stage of its own to stop after.
+  await app.harness.commit(async (tx) => {
+    const split = await tx.doc(SplitDoc, id);
+
+    split.mode = 'chat';
+    split.runs.push({
+      key: runKey(key, 'api-moved', false),
+      line: 'api-moved',
+      title: 'API part',
+      brief: 'Change the API.',
+      state: 'working',
+      ...(project ? { project } : {}),
+    });
+    split.used.push('api-moved');
+  }, context);
+
+  await app.split.startSplit(key);
+
+  expect(await item(app, runKey(key, 'api-moved', false))).toMatchObject({
+    stagePlan: ['branch', 'reproduce', 'implement', 'validate'],
+  });
+}, 60_000);

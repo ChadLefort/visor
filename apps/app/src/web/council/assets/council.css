@@ -1,0 +1,206 @@
+/* The council card borrows the split card's frame, rows and chips; these only lay out its head and
+   its two roles. */
+.council-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.council-card-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.council-role {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.council-role-heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.council-slot-name {
+  align-self: center;
+  min-width: 5.5em;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.council-slot .split-line-brief h5 {
+  margin: 0;
+}
+
+/* The Council panel: a phase per role, its members as rows like an orchestrator's runs. */
+.council-phase-heading {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.council-phase-heading span {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.council-member {
+  width: 100%;
+  text-align: start;
+}
+
+.council-member-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.council-member .run-panel-detail[data-error] {
+  color: var(--danger);
+}
+
+.council-member-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--dim);
+}
+
+.council-member-icon[data-state='running'] {
+  color: var(--teal);
+}
+
+.council-member-icon[data-state='done'] {
+  color: var(--green);
+}
+
+.council-member-icon[data-state='failed'] {
+  color: var(--danger);
+}
+
+.council-error {
+  margin: var(--space-2) 0 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* A council's report: its findings as a tick list, the rest as the reviewer wrote it. */
+.council-review {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.council-findings {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.council-finding .settings-checkbox {
+  align-items: flex-start;
+}
+
+.council-finding .settings-check-indicator {
+  margin-top: 2px;
+}
+
+.council-finding-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.council-finding-path {
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.council-finding-source {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+.council-fix {
+  justify-self: start;
+}
+
+/* A worker's changes in its worktree, in the diff colors. */
+.council-diff {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.council-diff-added {
+  color: var(--git-added);
+}
+
+.council-diff-removed {
+  color: var(--git-deleted);
+}
+
+/* The comparison on a report of a council that made changes: a column per worker, then the
+   reviewers, then the owner's pick. */
+.council-compare {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.council-compare-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.council-compare-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.council-compare-table th,
+.council-compare-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.council-compare-table th[scope='row'] {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.council-compare-table td[data-error] {
+  color: var(--danger);
+}
+
+.council-pick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.council-pick-note,
+.council-landed {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}

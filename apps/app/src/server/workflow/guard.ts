@@ -17,6 +17,7 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
+import { councilMemberRule, type MemberRule } from '@/server/council/documents';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from '@/server/workspaces/git-policy';
 
 import {
@@ -315,6 +316,10 @@ export const forbiddenCommand = (
     : jiraMoveRestriction(workflow);
 };
 
+// Where a call's commands run: a council worker's own worktree, else the conversation's.
+const workingFolder = (council: MemberRule, workspace: string | undefined) =>
+  council && 'worktree' in council ? council.worktree : workspace;
+
 const lookedUpBlock = async (command: string, cwd?: string) =>
   (await rerunBlock(command, undefined, cwd)) ?? (await pushBlock(command, undefined, cwd));
 
@@ -378,6 +383,14 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (connectedTab && item?.sandboxed) return { block: SANDBOXED_TABS };
 
+          // A council's members keep to what their council lets them change, whatever the stage.
+          const council =
+            subagent && mutating
+              ? await councilMemberRule(api, owner, api.conversationId, context)
+              : undefined;
+
+          if (council && 'block' in council) return { block: explained(council.block, refused) };
+
           // Feedback the heartbeat handed over holds pushes until the owner replies, chats included.
           const heldPush = pushHoldRefusal(item, 'push');
 
@@ -399,7 +412,7 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
               chat ? Boolean(item.linkedTicket) : jiraHandoff(item, workflow),
               workflow,
             ) ||
-              (await lookedUpBlock(command, item.workspace)));
+              (await lookedUpBlock(command, workingFolder(council, item.workspace))));
 
           if (chat) {
             const block = forbidden || (mutating && outside(item.workspace)) || undefined;
@@ -409,7 +422,9 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (forbidden) return { block: forbidden };
 
-          if (!mutating) return undefined;
+          // A council's worker keeps the rules above, while its own worktree, which its council was
+          // let start for, isn't held by the stage.
+          if (!mutating || council) return undefined;
 
           // A pause holds even for a script that carries on after its stage_report.
           if (needsOwnerDecision(item))

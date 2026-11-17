@@ -168,8 +168,7 @@ const projectReplies = (chat: string) => {
     : fauxAssistantMessage('Hello.');
 };
 
-// With Orchestrator on, the project's chats hear they can split, and the review, which only reads,
-// never does.
+// The project's chats hear they can start runs, and the review, which only reads, never does.
 const expectReviewNeverSplits = (prompts: readonly { chat: string; system: string }[]) => {
   const reviewing = prompts.filter((prompt) => prompt.chat.includes('Memory review of'));
 

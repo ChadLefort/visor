@@ -29,6 +29,8 @@ export const MentionAgentDefinitionSchema = z.object({
   /** From the agent's frontmatter, as its subagents show them. */
   color: z.optional(z.enum(AGENT_COLORS)),
   icon: z.optional(z.string().check(z.maxLength(8))),
+  /** Its frontmatter's model, as `provider/model` or `provider/model:level`. */
+  model: z.optional(z.string().check(z.maxLength(300))),
 });
 
 export type MentionAgentDefinition = z.infer<typeof MentionAgentDefinitionSchema>;
@@ -64,7 +66,12 @@ export type MentionSources = {
   files?: readonly string[];
   /** The owner's workflows, by id and name. */
   workflows?: readonly WorkflowChoice[];
+  /** The councils this conversation can start, by name. */
+  councils?: readonly CouncilChoice[];
 };
+
+/** A council the `@` menu offers: one with a `problem` shows, but can't start. */
+export type CouncilChoice = { name: string; description?: string; problem?: string };
 
 export type Mention =
   | { kind: 'instance'; instance: MentionInstance }
@@ -74,6 +81,7 @@ export type Mention =
   | { kind: 'file'; path: string }
   | { kind: 'definition'; definition: MentionAgentDefinition }
   | { kind: 'workflow'; workflow: WorkflowChoice }
+  | { kind: 'council'; council: CouncilChoice }
   | { kind: 'new-agent' };
 
 /** An instance as the owner mentions it: its name in lower case, with spaces as dashes. */
@@ -127,6 +135,10 @@ const WORKFLOW = 'workflow:';
 
 export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) => `@${WORKFLOW}${workflow.id}`;
 
+const COUNCIL = 'council:';
+
+export const councilToken = (council: Pick<CouncilChoice, 'name'>) => `@${COUNCIL}${council.name}`;
+
 const resolveToken = (
   token: string,
   {
@@ -137,9 +149,18 @@ const resolveToken = (
     definitions = [],
     conversations = [],
     workflows = [],
+    councils = [],
   }: MentionSources,
 ) => {
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
+
+  // A council by its name; one that isn't a council stays plain text.
+  if (token.startsWith(COUNCIL)) {
+    const name = token.slice(COUNCIL.length).toLowerCase();
+    const council = councils.find((item) => item.name.toLowerCase() === name);
+
+    return council ? ({ kind: 'council', council } as const) : undefined;
+  }
 
   // A workflow by its id; one that isn't a workflow stays plain text.
   if (token.startsWith(WORKFLOW)) {
@@ -292,12 +313,18 @@ export type MentionedModel = z.infer<typeof MentionedModelSchema>;
 
 export type MentionedAgent = z.infer<typeof MentionedAgentSchema>;
 
+/** A subagent named right beside a model, by its definition's name, or a new one without. */
+export type AgentModel = { agent?: string; model: string };
+
 /** What a message's mentions ask for as it's sent. */
 export type MessageIntent = {
   /** A model the message leads with switches the conversation, as the model picker does. */
   switchTo?: AgentSettings;
   definitions?: MentionAgentDefinition[];
-  delegate?: { agent?: string; assignment: string };
+  /** A new subagent it leads with, on the model it names just before that, if it does. */
+  delegate?: { agent?: string; assignment: string; model?: string };
+  /** The subagents it names beside a model elsewhere, which run on that model if delegated to. */
+  pairs?: AgentModel[];
   /** The instances it mentions take it, on the model it mentions, or each one's own default. */
   handOff?: HandOffInput;
   /** A subagent it leads with gets it instead of the conversation's agent. */
@@ -307,6 +334,8 @@ export type MessageIntent = {
   agents: MentionedAgent[];
   /** The workflow it names, the first if it names several, for the work to follow. */
   workflow?: WorkflowChoice;
+  /** The council it names, the first if it names several, and what it asks without the mention. */
+  council?: { name: string; request: string };
 };
 
 type ModelMention = { model: ModelOption; thinkingLevel?: ThinkingLevel };
@@ -362,6 +391,8 @@ const plainMention = (mention: Mention) => {
 
   if (mention.kind === 'workflow') return `the ${mention.workflow.name} workflow`;
 
+  if (mention.kind === 'council') return `the ${mention.council.name} council`;
+
   return `${mention.model.name}${mention.thinkingLevel ? ` (${mention.thinkingLevel} thinking)` : ''}`;
 };
 
@@ -401,6 +432,114 @@ const agentOf = ({ id, role, status, agentName }: StageAgentProgress): Mentioned
   status,
   name: agentName ?? role,
 });
+
+const startsAgent = (mention: Mention) =>
+  mention.kind === 'definition' || mention.kind === 'new-agent';
+
+type FoundModel = FoundMention & { mention: Extract<Mention, { kind: 'model' }> };
+
+const besides = (text: string, first: FoundMention, second: FoundMention) =>
+  !text.slice(first.to, second.from).trim();
+
+const isModel = (found?: FoundMention): found is FoundModel => found?.mention.kind === 'model';
+
+const pathOf = ({ mention }: FoundModel) =>
+  modelToken(mention.model, mention.thinkingLevel).slice(1);
+
+/**
+ * Each new subagent mentioned right beside a model, with only spaces between, and the model that
+ * runs it: the one after it, as the `@` menu writes them, or else the one before. A model goes
+ * with one subagent at most.
+ */
+const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
+  const pairs = new Map<FoundMention, FoundModel>();
+  const taken = new Set<FoundMention>();
+
+  const free = (found?: FoundMention): found is FoundModel => isModel(found) && !taken.has(found);
+
+  mentions.forEach((found, index) => {
+    const [before, after] = [mentions[index - 1], mentions[index + 1]];
+
+    if (!startsAgent(found.mention)) return;
+
+    const model =
+      free(after) && besides(text, found, after)
+        ? after
+        : free(before) && besides(text, before, found)
+          ? before
+          : undefined;
+
+    if (!model) return;
+
+    pairs.set(found, model);
+    taken.add(model);
+  });
+
+  return pairs;
+};
+
+type Pairs = ReturnType<typeof pairsOf>;
+
+// The one model the message names that no subagent beside it took, when it names just one.
+const looseModel = (mentions: readonly FoundMention[], pairs: Pairs) => {
+  const taken = new Set<FoundMention>(pairs.values());
+
+  const paths = new Set(
+    mentions.flatMap((found) => (isModel(found) && !taken.has(found) ? [pathOf(found)] : [])),
+  );
+
+  return paths.size === 1 ? [...paths][0] : undefined;
+};
+
+/**
+ * The new subagent a message leads with and what it's asked, on the model beside it, as
+ * `@Reviewer @anthropic/claude-opus-5-5:high check it` or `@anthropic/claude-opus-5-5:high
+ * @Reviewer check it`.
+ */
+const delegationOf = (text: string, mentions: readonly FoundMention[], pairs: Pairs) => {
+  const [first, second] = mentions;
+
+  if (!first || first.from !== text.search(/\S/)) return undefined;
+
+  const agent = startsAgent(first.mention)
+    ? first
+    : second && pairs.get(second) === first
+      ? second
+      : undefined;
+
+  const model = agent && pairs.get(agent);
+  const assignment = agent ? text.slice(Math.max(agent.to, model?.to ?? 0)).trim() : '';
+
+  if (!agent || !assignment) return undefined;
+
+  const path = model ? pathOf(model) : looseModel(mentions, pairs);
+
+  return {
+    ...(agent.mention.kind === 'definition' ? { agent: agent.mention.definition.name } : {}),
+    assignment,
+    ...(path ? { model: path } : {}),
+  };
+};
+
+/** The subagents named beside a model past the message's lead, for the agent to run each on it. */
+const namedPairs = (pairs: Pairs, lead?: FoundMention): AgentModel[] =>
+  [...pairs]
+    .filter(([agent, model]) => agent !== lead && model !== lead)
+    .map(([{ mention }, model]) => ({
+      ...(mention.kind === 'definition' ? { agent: mention.definition.name } : {}),
+      model: pathOf(model),
+    }));
+
+// The council a message names, and what it asks of it: the message without the mention.
+const councilOf = (text: string, mentions: readonly FoundMention[]) => {
+  const found = mentions.find(({ mention }) => mention.kind === 'council');
+
+  if (found?.mention.kind !== 'council') return undefined;
+
+  const request = `${text.slice(0, found.from).trimEnd()} ${text.slice(found.to).trimStart()}`;
+
+  return { name: found.mention.council.name, request: request.trim() };
+};
 
 /**
  * What a message's mentions ask for. Mentioning an instance hands the message there, and a chat
@@ -443,28 +582,25 @@ export const messageIntent = (
     };
   }
 
-  const switching = lead?.kind === 'model' ? lead : undefined;
+  const pairs = pairsOf(text, mentions);
+  const delegate = delegationOf(text, mentions, pairs);
+  const paired = namedPairs(pairs, lead && first);
+  // A model that leads a new subagent is that subagent's, not the conversation's.
+  const switching = lead?.kind === 'model' && !delegate ? lead : undefined;
   const steer = lead?.kind === 'agent' ? lead.agent : undefined;
   const switchTo = switching && switchOf(switching, thinking);
+  const council = councilOf(text, mentions);
 
   const definitions = found.flatMap((mention) =>
     mention.kind === 'definition' ? [mention.definition] : [],
   );
 
-  const starting = lead?.kind === 'definition' || lead?.kind === 'new-agent';
-  const assignment = starting && first ? text.slice(first.to).trim() : '';
-
   return {
     ...(workflow ? { workflow } : {}),
+    ...(council ? { council } : {}),
     ...(definitions.length ? { definitions: [...new Set(definitions)] } : {}),
-    ...(starting && assignment
-      ? {
-          delegate: {
-            ...(lead.kind === 'definition' ? { agent: lead.definition.name } : {}),
-            assignment,
-          },
-        }
-      : {}),
+    ...(delegate ? { delegate } : {}),
+    ...(paired.length ? { pairs: paired } : {}),
     ...(switchTo ? { switchTo } : {}),
     ...(steer ? { steer } : {}),
     models: distinctModels(models.filter((mention) => mention !== switching)).map((mention) => ({

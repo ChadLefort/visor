@@ -21,6 +21,7 @@ import { type ReactNode, type RefObject, useEffect, useId, useState } from 'reac
 import { ConnectedTab } from '@/web/browser/extension/ConnectedTab';
 import { useFolderComments } from '@/web/code/comment-threads';
 import { useEarlierMessages } from '@/web/conversation/useEarlierMessages';
+import { CouncilCard } from '@/web/council/CouncilCard';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { SplitCard } from '@/web/orchestration/SplitCard';
 import { useAddRun } from '@/web/orchestration/useAddRun';
@@ -562,7 +563,7 @@ const ConversationBottom = ({
   const folder = conversationFolder(ticket);
   const review = reviewFiles(ticket.key, useFolderComments(folder));
   const addRun = useAddRun(draft.content, draft.changeContent);
-  const split = snapshot.split;
+  const { split, council } = snapshot;
 
   return (
     <div className="conversation-bottom">
@@ -590,8 +591,10 @@ const ConversationBottom = ({
         agents={snapshot.agents ?? []}
         review={folder ? { folder, files: review } : undefined}
         runs={split && { orchestrator: ticket, runs: split.runs, onAddRun: addRun }}
+        council={council?.runs.at(-1)}
       />
       {split && <SplitCard orchestrator={ticket} split={split} />}
+      {council?.proposal && <CouncilCard ticketKey={ticket.key} proposal={council.proposal} />}
       <SuggestedReplies
         activity={activity}
         status={ticket.status}

@@ -12,6 +12,7 @@ import { type LineReadiness, useLineReadiness } from './line-readiness';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
 import { startLabel } from './runs';
 import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';
+import { StopsAfterChoice } from './StopsAfterChoice';
 import { useSplitDraft } from './useSplitDraft';
 import './assets/split-card.css';
 
@@ -19,16 +20,37 @@ type LineRowProps = {
   line: SplitLine;
   number: number;
   orchestrator: Ticket;
+  /** A chat's line, which stops after a stage its card shows. */
+  chat: boolean;
   removable: boolean;
   readiness?: LineReadiness;
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
   onRemove: () => void;
 };
 
+type LineChoicesProps = Pick<LineRowProps, 'line' | 'orchestrator' | 'chat' | 'onChange'>;
+
+// Where the line works. In a chat, another project, workflow or instance stops where it does.
+const LineChoiceChips: FC<LineChoicesProps> = ({ line, orchestrator, chat, onChange }) => {
+  const where = (change: Partial<Omit<SplitLine, 'id'>>) =>
+    onChange(chat ? { ...change, stopsAfter: undefined } : change);
+
+  return (
+    <div className="split-line-choices" role="group" aria-label={`Where ${line.title} works`}>
+      <ProjectChoice line={line} orchestrator={orchestrator} onChange={where} />
+      <WorkflowChoice line={line} onChange={where} />
+      {chat && <StopsAfterChoice line={line} home={orchestrator.repository} onChange={onChange} />}
+      <ModelChoiceChips line={line} onChange={onChange} />
+      <InstancePicker line={line} orchestrator={orchestrator} onChange={where} />
+    </div>
+  );
+};
+
 const LineRow: FC<LineRowProps> = ({
   line,
   number,
   orchestrator,
+  chat,
   removable,
   readiness,
   onChange,
@@ -66,12 +88,7 @@ const LineRow: FC<LineRowProps> = ({
         </TextField>
       </DisclosurePanel>
     </Disclosure>
-    <div className="split-line-choices" role="group" aria-label={`Where ${line.title} works`}>
-      <ProjectChoice line={line} orchestrator={orchestrator} onChange={onChange} />
-      <WorkflowChoice line={line} onChange={onChange} />
-      <ModelChoiceChips line={line} onChange={onChange} />
-      <InstancePicker line={line} orchestrator={orchestrator} onChange={onChange} />
-    </div>
+    <LineChoiceChips line={line} orchestrator={orchestrator} chat={chat} onChange={onChange} />
     {readiness && (
       <p className="split-line-readiness" data-state={readiness.state}>
         {readiness.text}
@@ -181,6 +198,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const more = split.runs.length > 0;
   const used = split.runs.map((run) => run.line);
   const readiness = useLineReadiness(lines, orchestrator.repository);
+  const chat = split.mode === 'chat';
 
   if (!proposed.length) return null;
 
@@ -188,8 +206,17 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
     <section className="split-card" aria-labelledby={heading} {...{ [VIM.pane]: true }}>
       <h3 id={heading} className="split-card-heading">
         <GitFork size={16} aria-hidden="true" />
-        {more ? 'More runs for this split' : 'Split into separate conversations'}
+        {chat
+          ? 'Start runs from this chat'
+          : more
+            ? 'More runs for this split'
+            : 'Split into separate conversations'}
       </h3>
+      {chat && (
+        <p className="split-card-note">
+          This chat stays a chat. Each run stops where its line says and reports back here.
+        </p>
+      )}
       <ol className="split-lines">
         {lines.map((line, index) => (
           <LineRow
@@ -197,6 +224,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
             line={line}
             number={index + 1}
             orchestrator={orchestrator}
+            chat={chat}
             removable={canRemoveLine(lines)}
             readiness={readiness.get(line.id)}
             onChange={(change) => draft.change(changeLine(lines, line.id, change))}
@@ -212,7 +240,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
           isDisabled={draft.starting || draft.invalid || holdsStart(readiness)}
           onPress={() => void draft.begin()}
         >
-          {startLabel(lines.length, more)}
+          {startLabel(lines.length, more, chat)}
         </Button>
         <HeldStart lines={lines} readiness={readiness} />
         <p className="split-card-hint">Or reply to change the split</p>

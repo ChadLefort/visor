@@ -4,7 +4,11 @@ import { expect, it, mock } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { Run } from '@visor/shared/orchestration';
 import type { Message } from '@visor/shared/types';
+import { testQueryClient } from '@visor/testing/render.fixture';
 
+import { snapshotKey } from '@/web/data/query-keys';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { RunReport } from './RunReport';
@@ -109,4 +113,154 @@ it("draws a run's report under its title with the way to open it", async () => {
   ).toBeTruthy();
   await user.click(screen.getByRole('link', { name: 'Open this run' }));
   await waitFor(() => expect(router.state.location.pathname).toEndWith('/chat-tests'));
+});
+
+// A chat's runs: one still implementing, and two that stopped after Validate with branches.
+const chatRuns: Run[] = [
+  {
+    key: 'chat-api',
+    line: 'api',
+    title: 'Change the API',
+    state: 'working',
+    stage: 'Implement',
+    stopsAfter: 'validate',
+    project: '/fixture/chambers',
+  },
+  ...['web', 'docs'].map((part): Run => ({
+    key: `chat-${part}`,
+    line: part,
+    title: `Change the ${part}`,
+    state: 'handed-back',
+    stage: 'Validate',
+    stopsAfter: 'validate',
+    stoppedAt: 'validate',
+    branch: `loader-${part}`,
+    project: '/fixture/chambers',
+  })),
+];
+
+const renderChatRuns = async () => {
+  const sent: { path: string; body: unknown }[] = [];
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(SETTINGS_KEY, settingsFixture);
+
+  const view = await renderWebComponent(
+    <RunsPanel orchestrator={orchestrator} runs={chatRuns} onAddRun={() => {}} />,
+    {
+      queryClient,
+      handleRequest: async (request) => {
+        const path = new URL(request.url).pathname;
+
+        if (!path.endsWith('/carry-on') && !path.endsWith('/combine')) return undefined;
+
+        sent.push({ path, body: await request.json() });
+
+        return Response.json({ split: { mode: 'chat', runs: chatRuns } });
+      },
+    },
+  );
+
+  return { ...view, sent };
+};
+
+it("lists a chat's runs with their workflow and where they stop, and carries one on", async () => {
+  const { user, aria, sent } = await renderChatRuns();
+
+  expect(
+    screen.getByRole('link', {
+      name: 'Change the API, Default · Implement · stops after Validate',
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole('link', { name: 'Change the web, Default · stopped after Validate' }),
+  ).toBeTruthy();
+
+  // A run still working can't carry on yet.
+  const working = aria.createTester('Menu', {
+    root: screen.getByRole('button', { name: 'More for Change the API' }),
+  });
+
+  await working.open();
+  expect(working.getOptions().map((option) => option.textContent)).not.toContain('Carry on');
+  await working.close();
+
+  const stopped = aria.createTester('Menu', {
+    root: screen.getByRole('button', { name: 'More for Change the web' }),
+  });
+
+  await stopped.open();
+
+  const carry = stopped.getOptions().find((option) => option.textContent === 'Carry on');
+
+  if (!carry) throw new Error('Carry on is missing.');
+
+  await user.click(carry);
+
+  const dialog = await screen.findByRole('alertdialog', { name: 'Carry on Change the web' });
+
+  // Its last stage, unless the owner picks an earlier one.
+  expect(within(dialog).getByRole('button', { name: /Carry on to/ }).textContent).toContain(
+    'Babysit',
+  );
+  await user.click(within(dialog).getByRole('button', { name: 'Carry on' }));
+  await waitFor(() =>
+    expect(sent).toEqual([
+      { path: '/api/tickets/chat-loader/runs/chat-web/carry-on', body: { stage: 'babysit' } },
+    ]),
+  );
+});
+
+it("combines a chat's runs that handed back branches in one project", async () => {
+  const { user, sent } = await renderChatRuns();
+
+  await user.click(screen.getByRole('button', { name: 'Combine into one stack' }));
+
+  const dialog = await screen.findByRole('alertdialog', { name: 'Combine into one stack' });
+  const boxes = within(dialog).getAllByRole('checkbox');
+
+  expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
+  expect(within(dialog).getByRole('button', { name: /Stops after/ }).textContent).toContain(
+    'Validate',
+  );
+
+  await user.click(within(dialog).getByRole('button', { name: 'Combine' }));
+  await waitFor(() =>
+    expect(sent).toEqual([
+      {
+        path: '/api/tickets/chat-loader/split/combine',
+        body: { runs: ['chat-web', 'chat-docs'] },
+      },
+    ]),
+  );
+});
+
+it("offers Carry on from a chat's report while its run stays handed back", async () => {
+  const [, web] = chatRuns;
+
+  if (!web) throw new Error('No run.');
+
+  const queryClient = testQueryClient();
+
+  const message: Message = {
+    id: 'report-2',
+    role: 'user',
+    source: 'agent',
+    agent: web.title,
+    text: 'Stopped after Validate.',
+    run: { key: web.key, title: web.title, state: 'handed-back' },
+  };
+
+  queryClient.setQueryData(SETTINGS_KEY, settingsFixture);
+  queryClient.setQueryData(snapshotKey(orchestrator.key), {
+    split: { mode: 'chat', runs: chatRuns },
+  });
+
+  const { user } = await renderWebComponent(
+    <RunReport message={message} run={message.run!} ticketKey={orchestrator.key} />,
+    { queryClient },
+  );
+
+  await user.click(screen.getByRole('link', { name: 'Carry on' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Carry on Change the web' })).toBeTruthy();
 });

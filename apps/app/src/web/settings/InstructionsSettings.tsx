@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import type { CouncilFile, CouncilFiles } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
 import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
@@ -13,16 +14,19 @@ import { PageTabs } from '@/web/panels/PageTabs';
 
 import { SettingsDraftContext } from './draft-context';
 import { AgentsRootField } from './FolderSettings';
+import { CouncilEditor } from './instructions/CouncilEditor';
 import {
+  councilFileId,
+  councilFilesOptions,
   draftKey,
   draftProject,
   instructionsOptions,
   subagentFileId,
   subagentFilesOptions,
 } from './instructions/data';
+import { NewCouncil, NewSubagent } from './instructions/DefinitionDialogs';
 import { FileEditor } from './instructions/FileEditor';
 import { FileList } from './instructions/FileList';
-import { NewSubagent } from './instructions/SubagentDialogs';
 import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
@@ -101,44 +105,108 @@ const useScope = () => {
   const known = !path || !projects.isPending;
   const instructions = useQuery({ ...instructionsOptions(project?.path), enabled: known });
   const subagents = useQuery({ ...subagentFilesOptions(project?.path), enabled: known });
+  const councils = useQuery({ ...councilFilesOptions(project?.path), enabled: known });
 
-  return { projects: projects.data ?? [], project, instructions, subagents };
+  return { projects: projects.data ?? [], project, instructions, subagents, councils };
 };
 
 type FilesProps = {
   project?: Project;
   instructions: InstructionsFile[];
   subagents: SubagentFiles;
+  councils: CouncilFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
   /** Where the subagents every project gets are read from, set under their heading. */
   folder: ReactNode;
 };
 
-// The list beside the file the page's `file` names, or the first instructions file without one.
-const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft, folder }) => {
-  const fileId = useSearch({ strict: false, select: (search) => search.file });
-  const navigate = useNavigate();
-  const [adding, setAdding] = useState(false);
-  // The definition New subagent just made, which opens on Write rather than Preview until it's saved.
-  const [created, setCreated] = useState<string>();
-  const scope = project ? 'project' : 'global';
+type Opened = {
+  subagent?: SubagentFile;
+  council?: CouncilFile;
+  file?: InstructionsFile;
+  id: string;
+};
 
-  const subagent = subagents.files.find(
-    (it) => it.scope === scope && subagentFileId(it) === fileId,
+// The file the page's `file` names in this scope, or the first instructions file without one.
+const useOpened = (
+  project: Project | undefined,
+  {
+    instructions,
+    subagents,
+    councils,
+  }: Pick<FilesProps, 'instructions' | 'subagents' | 'councils'>,
+): Opened => {
+  const fileId = useSearch({ strict: false, select: (search) => search.file });
+  const scope = project ? 'project' : 'global';
+  const own = <F extends { scope: string }>(file: F) => file.scope === scope;
+  const subagent = subagents.files.find((it) => own(it) && subagentFileId(it) === fileId);
+  const council = councils.files.find((it) => own(it) && councilFileId(it) === fileId);
+  const file = instructions.find((it) => it.name === fileId) ?? instructions[0];
+
+  if (subagent) return { subagent, id: subagentFileId(subagent) };
+
+  if (council) return { council, id: councilFileId(council) };
+
+  return { file, id: file?.name ?? '' };
+};
+
+// Visor's folder for this scope, where a new subagent or council goes.
+const visorFolder = (folders: SubagentFiles['folders'], project: Project | undefined) =>
+  folders.find((it) => it.scope === (project ? 'project' : 'global') && it.folder === 'visor')
+    ?.path ?? '';
+
+type NewFileProps = Pick<FilesProps, 'project' | 'subagents' | 'councils'> & {
+  kind: 'subagent' | 'council';
+  onClose: () => void;
+  /** With its `file` search param. */
+  onCreated: (id: string) => void;
+};
+
+// The dialog that names a new subagent or council, in Visor's folder for this scope.
+const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose, onCreated }) =>
+  kind === 'subagent' ? (
+    <NewSubagent
+      project={project?.path}
+      folder={visorFolder(subagents.folders, project)}
+      onClose={onClose}
+      onCreated={(next) => onCreated(subagentFileId(next))}
+    />
+  ) : (
+    <NewCouncil
+      project={project?.path}
+      folder={visorFolder(councils.folders, project)}
+      onClose={onClose}
+      onCreated={(next) => onCreated(councilFileId(next))}
+    />
   );
 
-  const file = instructions.find((it) => it.name === fileId) ?? instructions[0];
-  const current = subagent ? subagentFileId(subagent) : (file?.name ?? '');
-  const key = draftKey(project?.path, current);
+// The list beside the open file, and the dialog that names a new subagent or council.
+const Files: FC<FilesProps> = ({
+  project,
+  instructions,
+  subagents,
+  councils,
+  drafts,
+  onDraft,
+  folder,
+}) => {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState<'subagent' | 'council'>();
+  // The definition New just made, which opens on Write rather than Preview until it's saved.
+  const [created, setCreated] = useState<string>();
+  const opened = useOpened(project, { instructions, subagents, councils });
+  const key = draftKey(project?.path, opened.id);
 
-  const open = (next?: SubagentFile) =>
+  const open = (id?: string) =>
     void navigate({
       to: '/settings/$section',
       params: { section: 'instructions' },
-      search: { project: project?.path, file: next && subagentFileId(next) },
+      search: { project: project?.path, file: id },
       replace: true,
     });
+
+  const edits = { project, draft: drafts[key], onDraft: (text?: string) => onDraft(key, text) };
 
   return (
     <div className="instructions-panes" data-setting-id="instructions.files">
@@ -146,43 +214,46 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
         project={project}
         instructions={instructions}
         subagents={subagents.files}
-        current={current}
+        councils={councils}
+        current={opened.id}
         unsaved={new Set(Object.keys(drafts))}
-        onNew={() => setAdding(true)}
+        onNew={setAdding}
         folder={folder}
       />
-      {subagent && (
+      {opened.subagent && (
         <SubagentEditor
           key={key}
-          file={subagent}
-          project={project}
-          draft={drafts[key]}
-          onDraft={(text) => onDraft(key, text)}
-          onMoved={open}
-          isNew={created === subagentFileId(subagent)}
+          {...edits}
+          file={opened.subagent}
+          isNew={created === opened.id}
           onSaved={() => setCreated(undefined)}
+          onMoved={(next) => open(next && subagentFileId(next))}
         />
       )}
-      {!subagent && file && (
-        <FileEditor
+      {opened.council && (
+        <CouncilEditor
           key={key}
-          file={file}
-          project={project}
-          draft={drafts[key]}
-          onDraft={(text) => onDraft(key, text)}
+          {...edits}
+          file={opened.council}
+          isNew={created === opened.id}
+          onSaved={() => setCreated(undefined)}
+          onMoved={(next) => open(next && councilFileId(next))}
         />
+      )}
+      {!opened.subagent && !opened.council && opened.file && (
+        <FileEditor key={key} {...edits} file={opened.file} />
       )}
       {adding && (
-        <NewSubagent
-          project={project?.path}
-          folder={
-            subagents.folders.find((it) => it.scope === scope && it.folder === 'visor')?.path ?? ''
-          }
-          onClose={() => setAdding(false)}
-          onCreated={(created) => {
-            setAdding(false);
-            setCreated(subagentFileId(created));
-            open(created);
+        <NewFile
+          kind={adding}
+          project={project}
+          subagents={subagents}
+          councils={councils}
+          onClose={() => setAdding(undefined)}
+          onCreated={(id) => {
+            setAdding(undefined);
+            setCreated(id);
+            open(id);
           }}
         />
       )}
@@ -200,16 +271,18 @@ export const InstructionsSettings: FC<SectionProps> = ({
   disabled,
   onEditingChange,
 }) => {
-  const { projects, project, instructions, subagents } = useScope();
+  const { projects, project, instructions, subagents, councils } = useScope();
   const draft = use(SettingsDraftContext);
   const { drafts, set } = useDrafts(onEditingChange);
-  const error = instructions.error ?? subagents.error;
+  const error = instructions.error ?? subagents.error ?? councils.error;
 
   useRememberCounts(
     instructions.data &&
-      subagents.data && {
+      subagents.data &&
+      councils.data && {
         'instructions:files': instructions.data.length,
         'instructions:subagents': subagents.data.files.length,
+        'instructions:councils': councils.data.files.length,
         // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
           instructions.data.flatMap((file) => [
@@ -225,6 +298,7 @@ export const InstructionsSettings: FC<SectionProps> = ({
       retry={() => {
         void instructions.refetch();
         void subagents.refetch();
+        void councils.refetch();
       }}
     >
       {errorText(error)}
@@ -250,11 +324,12 @@ export const InstructionsSettings: FC<SectionProps> = ({
         unsaved={new Set(Object.keys(drafts).map(draftProject))}
       />
       {/* A failed background refetch keeps the editor and its unsaved text. */}
-      {instructions.data && subagents.data ? (
+      {instructions.data && subagents.data && councils.data ? (
         <Files
           project={project}
           instructions={instructions.data}
           subagents={subagents.data}
+          councils={councils.data}
           drafts={drafts}
           onDraft={set}
           folder={folder(false)}

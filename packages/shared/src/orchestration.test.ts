@@ -1,0 +1,76 @@
+import { expect, test } from 'bun:test';
+
+import {
+  chatRunWorkflows,
+  defaultStopsAfter,
+  laterStages,
+  opensPullRequest,
+  stopStages,
+} from './orchestration';
+import { DEFAULT_WORKFLOW, type NamedWorkflow, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
+
+const stage = (id: string, rules: Partial<NamedWorkflow['stages'][number]> = {}) => ({
+  id,
+  name: id.charAt(0).toUpperCase() + id.slice(1),
+  instructions: `Do ${id}.`,
+  commands: [],
+  enabled: true,
+  readOnly: false,
+  skippable: false,
+  requiresPullRequest: false,
+  movesJira: false,
+  returnsTo: [],
+  ...rules,
+});
+
+const owned: NamedWorkflow = {
+  id: 'ship-it',
+  name: 'Ship it',
+  stages: [
+    stage('plan', { readOnly: true }),
+    stage('build'),
+    stage('ship', { requiresPullRequest: true }),
+  ],
+};
+
+const quiet: NamedWorkflow = {
+  id: 'quiet',
+  name: 'Quiet',
+  stages: [stage('look', { readOnly: true }), stage('change'), stage('tidy')],
+};
+
+const workflowOf = (orchestrator: boolean) =>
+  chatRunWorkflows({
+    workflow: DEFAULT_WORKFLOW,
+    workflows: [RESEARCH_ONLY_WORKFLOW, owned, quiet],
+    orchestrator,
+  });
+
+test("a chat's run stops by default where the workflow's runs hand back, short of a pull request", () => {
+  for (const orchestrator of [true, false]) {
+    const of = workflowOf(orchestrator);
+
+    expect(defaultStopsAfter(of())).toBe('validate');
+    expect(defaultStopsAfter(of('research-only'))).toBe('research');
+    expect(defaultStopsAfter(of('ship-it'))).toBe('build');
+    expect(defaultStopsAfter(of('quiet'))).toBe('tidy');
+  }
+});
+
+test("a chat's run can stop after its workflow's own stages, never the split lane's", () => {
+  const workflow = workflowOf(true)();
+
+  expect(stopStages(workflow).map((each) => each.id)).toEqual(
+    DEFAULT_WORKFLOW.stages.map((each) => each.id),
+  );
+  expect(laterStages(workflow, 'review').map((each) => each.id)).toEqual(['publish', 'babysit']);
+});
+
+test('a run opens a pull request once it stops at or past the first stage that needs one', () => {
+  const workflow = workflowOf(false)();
+
+  expect(opensPullRequest(workflow, 'review')).toBe(false);
+  expect(opensPullRequest(workflow, 'publish')).toBe(true);
+  expect(opensPullRequest(workflow, 'babysit')).toBe(true);
+  expect(opensPullRequest(workflowOf(false)('quiet'), 'tidy')).toBe(false);
+});
