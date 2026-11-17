@@ -8,7 +8,7 @@ import { HelpTip } from '@/web/shared/HelpTip';
 
 import type { SettingsGroupProps } from './draft';
 
-export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
+export const NetworkSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <fieldset className="settings-section">
     <legend>Network</legend>
     <div className="settings-control-help">
