@@ -34,7 +34,7 @@ import {
   commentOnFile,
   commentOnSelection,
 } from '../comments/file-comments';
-import { gitItems } from '../git/commands';
+import { gitMenuCommands } from '../git/commands';
 import {
   codeActionsHere,
   findReferencesHere,
@@ -60,6 +60,8 @@ import {
 import {
   CALL_HIERARCHY,
   CODE_ACTIONS,
+  COMMENT_FILE,
+  COMMENT_LINES,
   EXPLAIN_THIS,
   FILE_SYMBOLS,
   FIND_REFERENCES,
@@ -80,8 +82,41 @@ import {
   SHOW_SIGNATURE,
   TOGGLE_INLAY_HINTS,
 } from '../tab-commands';
+import { vimKeyOf } from '../vim/bindings';
 import { leaveVisual, selectingLines } from '../vim/file-editor-vim';
 import type { FileSession } from './session';
+
+export const commentCommands = (session: FileSession): Command[] => [
+  {
+    id: COMMENT_LINES,
+    leader: 'leader.comment' as const,
+    label: 'Comment on these lines',
+    icon: MessageSquarePlus,
+    run: () => commentOnSelection(session),
+  },
+  {
+    id: COMMENT_FILE,
+    leader: 'leader.comment-file' as const,
+    label: 'Comment on this file',
+    icon: MessageSquarePlus,
+    run: () => commentOnFile(session),
+  },
+
+  {
+    id: EXPLAIN_THIS,
+    leader: 'leader.explain' as const,
+    label: 'Explain this',
+    icon: MessageCircleQuestion,
+    run: () => askAboutHere(session, 'explain'),
+  },
+  {
+    id: FIX_THIS,
+    leader: 'leader.fix' as const,
+    label: 'Fix this',
+    icon: Wrench,
+    run: () => askAboutHere(session, 'fix'),
+  },
+];
 
 // What can be done with the name under the cursor, which is also what a right click offers.
 const symbolCommands = (session: FileSession): Command[] => [
@@ -164,8 +199,7 @@ const inspectCommands = (session: FileSession): Command[] => [
   },
 ];
 
-export const hasLanguageServer = ({ path, large }: FileSession) =>
-  Boolean(lspLanguage(path)) && !large;
+export const mayHaveServer = ({ path, large }: FileSession) => Boolean(lspLanguage(path)) && !large;
 
 // What changes a file, which isn't on offer with editing off. The rest is for finding your way.
 const CHANGES_THE_FILE = new Set<string>([RENAME_SYMBOL, CODE_ACTIONS, ORGANIZE_IMPORTS]);
@@ -259,76 +293,40 @@ const moveToClick = (view: EditorView, { clientX: x, clientY: y }: MenuEvent) =>
   view.dispatch({ selection: { anchor: at }, userEvent: 'select.pointer' });
 };
 
-// `shortcut` is only Vim's when it's on, since neither `gd` nor Space mean anything without it.
-const languageItems = (session: FileSession, vim: boolean): ContextMenuItem[] => {
-  const keys: Record<string, string | undefined> = {
-    [GO_TO_DEFINITION]: 'gd',
-    [GO_TO_TYPE]: 'gy',
-    [GO_TO_IMPLEMENTATION]: 'gI',
-    [FIND_REFERENCES]: 'gr',
-    [RENAME_SYMBOL]: keyLabel('leader.rename'),
-    [CODE_ACTIONS]: keyLabel('leader.code-action'),
-  };
-
-  return onOffer(session, symbolCommands(session)).map(({ id, label, icon, run }) => ({
+// The key is only Vim's when it's on, since neither `gd` nor Space mean anything without it.
+const menuItem =
+  (vim: boolean) =>
+  ({ id, label, icon, run, leader }: Command): ContextMenuItem => ({
     id,
     label,
     icon,
-    shortcut: vim ? keys[id] : undefined,
+    shortcut: vim ? (vimKeyOf(id) ?? (leader && keyLabel(leader))) : undefined,
     onAction: run,
-  }));
-};
-
-const linesLabel = ({ first, last }: ReturnType<typeof selectedLines>) =>
-  first === last ? 'this line' : `lines ${first}-${last}`;
-
-const sendErrorItem = (session: FileSession, vim: boolean): ContextMenuItem => ({
-  id: SEND_ERROR,
-  label: 'Add this error to next message',
-  icon: Send,
-  shortcut: vim ? 'gA' : undefined,
-  onAction: () => void sendErrorHere(session),
-});
+  });
 
 const agentItems = (session: FileSession, view: EditorView, vim: boolean): ContextMenuItem[] => {
-  const lines = selectedLines(view);
+  const item = menuItem(vim);
+  const [lines, file, explain, fix] = commentCommands(session);
+  const { first, last } = selectedLines(view);
 
   return [
     {
-      id: 'comment-lines',
-      label: `Comment on ${linesLabel(lines)}`,
-      icon: MessageSquarePlus,
-      shortcut: vim ? keyLabel('leader.comment') : undefined,
-      onAction: () => commentOnSelection(session),
+      ...item(lines),
+      label: `Comment on ${first === last ? 'this line' : `lines ${first}-${last}`}`,
     },
     {
       id: 'add-to-message',
       label: 'Add to next message',
       icon: Send,
-      shortcut: vim ? 'gs' : undefined,
+      shortcut: vim ? vimKeyOf('pickForAgent') : undefined,
       onAction: () => addSelectionToMessage(session),
     },
-    ...(hasErrorHere(session) ? [sendErrorItem(session, vim)] : []),
-    {
-      id: 'comment-file',
-      label: 'Comment on this file',
-      icon: MessageSquarePlus,
-      onAction: () => commentOnFile(session),
-    },
-    {
-      id: EXPLAIN_THIS,
-      label: 'Explain this',
-      icon: MessageCircleQuestion,
-      shortcut: vim ? keyLabel('leader.explain') : undefined,
-      onAction: () => askAboutHere(session, 'explain'),
-    },
-    {
-      id: FIX_THIS,
-      label: 'Fix this',
-      icon: Wrench,
-      shortcut: vim ? keyLabel('leader.fix') : undefined,
-      onAction: () => askAboutHere(session, 'fix'),
-    },
+    ...inspectCommands(session)
+      .filter(({ id }) => id === SEND_ERROR && hasErrorHere(session))
+      .map(item),
+    { ...item(file), shortcut: undefined },
+    item(explain),
+    item(fix),
   ];
 };
 
@@ -452,12 +450,12 @@ export const fileEditorMenu = (
   moveToClick(view, event);
 
   const onLineNumber = Boolean(event.target.closest('.cm-gutters'));
-  const language = !onLineNumber && hasLanguageServer(session);
+  const language = !onLineNumber && mayHaveServer(session);
 
   return [
     agentItems(session, view, vim),
-    language ? languageItems(session, vim) : [],
-    gitItems(session, view, vim),
+    (language ? onOffer(session, symbolCommands(session)) : []).map(menuItem(vim)),
+    gitMenuCommands(session, view).map(menuItem(vim)),
     onLineNumber ? [] : clipboardItems(session, view),
     [copyPathItem(session, view)],
   ].map((section) => focusingFirst(view, section));

@@ -56,7 +56,6 @@ import {
 } from './drafts';
 import type { OtherFiles } from './file-edits';
 import type { EditorNavigation } from './file-opener';
-import { fileSyntax } from './file-syntax';
 import { indentCompartment, SAMPLE_LINES } from './indent';
 import {
   enteredFile,
@@ -69,28 +68,24 @@ import {
   setWalking,
 } from './jumps';
 import { noteLanguageSeen, subscribeLanguageSettings } from './language-settings';
-import { hasMixedEndings, usesCrlf } from './line-endings';
+import { fileText, hasMixedEndings, usesCrlf } from './line-endings';
 import { formatsIn, indentFor } from './per-language';
 import { writeNewFile } from './save-as';
 import {
-  copilotCompartment,
-  editingHistory,
-  editingKeys,
+  applyReadOnly,
+  copilotFeatures,
+  editingMode,
   fileEditorState,
   followViewOptions,
   fromDisk,
-  historyCompartment,
   type JumpDirection,
-  languageOf,
   loadLanguage,
-  lspCompartment,
-  readOnlyCompartment,
-  readOnlyMode,
-  syntaxCompartment,
+  lspFeatures,
+  resetHistory,
+  showSyntax,
   viewHandlers,
-  vimCompartment,
 } from './setup';
-import { indentText, languageName, selectionText } from './status';
+import { cursorPlace, indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
 import { bothPanes, isFromTwin, joinTwin, leaveTwin, passToTwin, stateFromTwin } from './twin';
 
@@ -299,20 +294,14 @@ export const watchSession = (session: FileSession, listener: () => void) => {
   return () => session.listeners.delete(listener);
 };
 
-const position = ({ state }: EditorView, { saved, status }: FileSession) => {
-  const { head } = state.selection.main;
-  const line = state.doc.lineAt(head);
-
-  return {
-    line: line.number,
-    column: head - line.from + 1,
-    total: state.doc.lines,
-    selected: selectionText(state),
-    indent: indentText(state),
-    // With nothing on disk any more, all of it is unsaved.
-    dirty: Boolean(status.gone) || !state.doc.eq(saved),
-  };
-};
+const position = ({ state }: EditorView, { saved, status }: FileSession) => ({
+  ...cursorPlace(state),
+  total: state.doc.lines,
+  selected: selectionText(state),
+  indent: indentText(state),
+  // With nothing on disk any more, all of it is unsaved.
+  dirty: Boolean(status.gone) || !state.doc.eq(saved),
+});
 
 export const goToLine = (view: EditorView, line: number, column = 1) => {
   const { doc } = view.state;
@@ -326,18 +315,15 @@ export const goToLine = (view: EditorView, line: number, column = 1) => {
 };
 
 const goToCursorOf = (view: EditorView, other: EditorView) => {
-  const { head } = other.state.selection.main;
-  const line = other.state.doc.lineAt(head);
+  const { line, column } = cursorPlace(other.state);
 
-  goToLine(view, line.number, head - line.from + 1);
+  goToLine(view, line, column);
 };
 
-export const cursorJump = (session: FileSession, view: EditorView): Jump => {
-  const { head } = view.state.selection.main;
-  const line = view.state.doc.lineAt(head);
-
-  return { path: session.path, line: line.number, column: head - line.from + 1 };
-};
+export const cursorJump = (session: FileSession, view: EditorView): Jump => ({
+  path: session.path,
+  ...cursorPlace(view.state),
+});
 
 export const moveToLine = (session: FileSession, line?: number) => {
   if (line === session.line) return;
@@ -429,8 +415,7 @@ export const saveFile = async (
     const saved = await saveCodeFile({
       folder: session.folder,
       path: session.path,
-      // CodeMirror holds lines without their endings, so a CRLF file gets them back here.
-      text: doc.sliceString(0, doc.length, session.crlf ? '\r\n' : '\n'),
+      text: fileText(doc, session.crlf),
       ...(overwrite ? {} : { revision }),
       format,
     });
@@ -488,7 +473,7 @@ export const saveKeptFile = async (folder: string, path: string) => {
   const saved = await saveCodeFile({
     folder,
     path,
-    text: doc.sliceString(0, doc.length, draft.crlf ? '\r\n' : '\n'),
+    text: fileText(doc, draft.crlf),
     revision: draft.revision,
     format: formatsIn(path),
   });
@@ -515,14 +500,13 @@ const saveAndClose = async (session: FileSession, overwrite: boolean) => {
 
 export const overwriteFile = (session: FileSession) => saveFile(session, true);
 
-// CodeMirror holds lines without their endings, so a CRLF file gets them back here.
 const writeCopy = async (session: FileSession, view: EditorView, path: string) => {
   const { doc } = view.state;
 
   const saved = await writeNewFile({
     folder: session.folder,
     path,
-    text: doc.sliceString(0, doc.length, session.crlf ? '\r\n' : '\n'),
+    text: fileText(doc, session.crlf),
   });
 
   session.files.saved(saved);
@@ -577,8 +561,6 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
   }
 };
 
-export const reportFileError = (session: FileSession, error: string) => session.publish({ error });
-
 // Only with nothing to go on: a file that already ends its lines one way keeps doing it, since a
 // save can't mix them.
 const newLinesAreCrlf = (text: string, config: CodeEditorConfig | undefined) =>
@@ -609,7 +591,8 @@ const nextReview = (
   });
 };
 
-const replaceDocument = (session: FileSession, file: TextFile, running?: string) => {
+/** Takes what's on disk, dropping any edits. */
+export const reloadFile = (session: FileSession, file: TextFile, running?: string) => {
   const saved = documentOf(file.text);
   const panes = bothPanes(session);
 
@@ -646,8 +629,9 @@ const replaceDocument = (session: FileSession, file: TextFile, running?: string)
         ...(reviews.get(pane) ?? []),
       ],
     });
-    view?.dispatch({ effects: historyCompartment.reconfigure([]) });
-    view?.dispatch({ effects: historyCompartment.reconfigure(editingHistory(pane.vim)) });
+
+    if (view) resetHistory(view, pane.vim);
+
     pane.replacing = false;
     placeComments(pane);
     refreshHead(view);
@@ -655,9 +639,6 @@ const replaceDocument = (session: FileSession, file: TextFile, running?: string)
     pane.publish({ changedOnDisk: false, dirty: false });
   }
 };
-
-/** Takes what's on disk, dropping any edits. */
-export const reloadFile = replaceDocument;
 
 // Back from being deleted. Whatever's there now goes through the usual checks from here.
 const fileIsBack = (session: FileSession, view: EditorView) => {
@@ -681,7 +662,7 @@ export const followDisk = (session: FileSession, file: TextFile) => {
   if (file.revision === session.revision) return;
 
   if (view.state.doc.eq(session.saved))
-    replaceDocument(session, file, arriving ? session.agent.running() : undefined);
+    reloadFile(session, file, arriving ? session.agent.running() : undefined);
   else {
     refreshHead(view);
     session.publish({ changedOnDisk: true });
@@ -703,11 +684,7 @@ export const setSessionTheme = (session: FileSession, theme: SyntaxTheme) => {
 
   if (session.large) return;
 
-  session.view?.dispatch({
-    effects: syntaxCompartment.reconfigure(
-      fileSyntax({ language: languageOf(session.path), theme }),
-    ),
-  });
+  session.view?.dispatch({ effects: showSyntax(session.path, theme) });
 };
 
 /** Ctrl-O and Ctrl-I. A step that can't be taken, like a file since deleted, is passed over. */
@@ -741,27 +718,27 @@ export const walkJumps = (session: FileSession, direction: JumpDirection) => {
 const connectModes = (session: FileSession, view: EditorView) =>
   connectVim(view, {
     navigation: session.navigation,
-    save: (_target, overwrite) => void saveFile(session, overwrite),
+    save: (overwrite) => void saveFile(session, overwrite),
     saveAs: (path, options) => void saveFileAs(session, path, options),
-    saveAndClose: (_target, overwrite) => void saveAndClose(session, overwrite),
+    saveAndClose: (overwrite) => void saveAndClose(session, overwrite),
     say: (text) => session.announce(text),
     jumped: (line, column) => recordJump(session.folder, { path: session.path, line, column }),
     walk: (direction) => walkJumps(session, direction),
-    mode: (_target, mode) => session.publish({ mode }),
+    mode: (mode) => session.publish({ mode }),
     prompt: (prompt) => session.publish({ prompt }),
-    yank: (_target, text) => {
+    yank: (text) => {
       addSelection(session, view, text);
       session.announce('Copied, and added to your next message');
     },
-    pick: (_target, text) => {
+    pick: (text) => {
       addSelection(session, view, text);
       session.announce('Added to your next message');
     },
-    ask: (_target, question, first, last) => askOrOpenBox(session, question, first, last),
+    ask: (question, first, last) => askOrOpenBox(session, question, first, last),
     askTarget: () => session.agent.target(),
-    comment: (_target, first, last) => startComment(session, first, last),
+    comment: (first, last) => startComment(session, first, last),
     pending: (pendingKeys) => session.publish({ pendingKeys }),
-    note: (_target, note, first, last) => {
+    note: (note, first, last) => {
       addLines(session, { first, last, note });
       session.announce('Added to your next message');
     },
@@ -771,12 +748,7 @@ export const setSessionVim = (session: FileSession, vim: boolean) => {
   if (!session.view || vim === session.vim) return () => {};
 
   session.vim = vim;
-  session.view.dispatch({
-    effects: [
-      vimCompartment.reconfigure(editingKeys(vim)),
-      historyCompartment.reconfigure(editingHistory(vim)),
-    ],
-  });
+  session.view.dispatch({ effects: editingMode(vim) });
   session.publish({ mode: 'normal' });
 
   return connectModes(session, session.view);
@@ -894,7 +866,7 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
       const stop = () => {
         release = undefined;
 
-        if (!gone) lsp.removeLanguageFeatures(view, lspCompartment);
+        if (!gone) lsp.removeLanguageFeatures(view, lspFeatures([]));
       };
 
       const held = holdLspClient(session.folder, stop, server);
@@ -911,7 +883,7 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
           path,
         });
 
-        view.dispatch({ effects: lspCompartment.reconfigure([features, outline.lspOutline]) });
+        view.dispatch({ effects: lspFeatures([features, outline.lspOutline]) });
       } else if (!gone) stop();
     })().finally(() => {
       starting = undefined;
@@ -968,7 +940,7 @@ const keepForLater = (session: FileSession, view: EditorView) => {
   keepDraft(session.key, {
     // A later visit connects again, to a server that may not be this one.
     state: view.state.update({
-      effects: [lspCompartment.reconfigure([]), copilotCompartment.reconfigure([])],
+      effects: [lspFeatures([]), copilotFeatures([])],
     }).state,
     saved: session.saved,
     revision: session.revision,
@@ -1065,7 +1037,6 @@ const handToTwin = (session: FileSession, twin: FileSession) => {
   }
 };
 
-// What an open file keeps up with, until it's left.
 const watchWhileOpen = (session: FileSession, view: EditorView) => {
   const disconnect = connectModes(session, view);
   const stopKeys = watchKeys(session, view);
@@ -1110,16 +1081,10 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   viewHandlers.set(view, handlersOf(session, view, events));
 
   // Its state was kept with the keys from then, and the preference may have changed since.
-  if (draft && draft.vim !== session.vim)
-    view.dispatch({
-      effects: [
-        vimCompartment.reconfigure(editingKeys(session.vim)),
-        historyCompartment.reconfigure(editingHistory(session.vim)),
-      ],
-    });
+  if (draft && draft.vim !== session.vim) view.dispatch({ effects: editingMode(session.vim) });
 
   // Kept state may be from before the setting changed.
-  view.dispatch({ effects: readOnlyCompartment.reconfigure(readOnlyMode(session.readOnly)) });
+  view.dispatch({ effects: applyReadOnly(session.readOnly) });
 
   return view;
 };

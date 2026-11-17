@@ -1,4 +1,5 @@
 import type { FrameEntity } from '@visor/shared/frame';
+import { bulbColor } from '@visor/shared/frame-lights';
 import { useState } from 'react';
 
 import { useHeld } from './useHeld';
@@ -36,6 +37,7 @@ export const useBrightness = (entity: FrameEntity) => {
   return {
     on,
     level,
+    color: bulbColor(entity),
     send,
     brightness,
     power: toggle,

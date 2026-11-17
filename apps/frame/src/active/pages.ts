@@ -22,7 +22,6 @@ export const shownPages = (
   return packCards(inArea).map(({ cards }) => cards);
 };
 
-/** A place in the tabs: a tab and its page, and how many pages each tab shows. */
 type Place = { tab: number; page: number };
 
 /**

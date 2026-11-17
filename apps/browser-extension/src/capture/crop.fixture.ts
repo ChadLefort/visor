@@ -19,7 +19,6 @@ export const mockCropGraphics = () => {
   const state = {
     decoded: 0,
     closed: 0,
-    /** Each canvas made, at its size. */
     canvases: [] as { width: number; height: number }[],
     /** What each drawImage took from the bitmap, as `[x, y, width, height]`, and where it put it. */
     draws: [] as number[][],

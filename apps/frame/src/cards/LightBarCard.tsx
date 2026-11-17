@@ -1,7 +1,6 @@
 import type { FrameEntity } from '@visor/shared/frame';
 import { type CardSize, stepButtons } from '@visor/shared/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import { bulbColor } from '@visor/shared/frame-lights';
 
 import type { View } from '../active/view';
 import { tint, unavailable } from '../home/entity';
@@ -25,13 +24,11 @@ export const LightBarCard = ({
   entity: FrameEntity;
   icon?: FrameIconName;
   size: CardSize;
-  /** The card's quick brightness steps. */
   steps: readonly number[];
   tab: string;
   onView: (view: View) => void;
 }) => {
-  const { on, level, brightness, power, onMove, onRelease } = useBrightness(entity);
-  const color = bulbColor(entity);
+  const { on, level, color, brightness, power, onMove, onRelease } = useBrightness(entity);
 
   return (
     <div className={on ? 'tile light-card is-on' : 'tile light-card'}>

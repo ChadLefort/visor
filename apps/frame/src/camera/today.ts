@@ -28,7 +28,6 @@ export const quietUntil = (info: FrameCameraInfo | undefined, now: number) => {
 /** What the camera saw, as a row of today's list says it. */
 export const EVENT_NAMES = { ring: 'Someone rang', motion: 'Motion' } as const;
 
-/** A camera card's camera's rings and motion today. */
 export const fetchCameraToday = (camera: string, signal: AbortSignal): Promise<FrameCameraToday> =>
   read(framePath('cameraToday', { entity: camera }), FrameCameraTodaySchema, signal);
 

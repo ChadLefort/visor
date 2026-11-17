@@ -3,13 +3,12 @@ import type { EditorView } from '@codemirror/view';
 import { definition } from '@visor/shared/keybindings';
 import { errorText } from '@visor/ui/api';
 import type { Command } from '@visor/ui/commands/registry';
-import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
-import { keyLabel } from '@visor/ui/keys/keymap';
 import { ArrowDown, ArrowUp, Eye, FileDiff, History, Undo2 } from 'lucide-react';
 
 import { recordJump } from '../file-editor/jumps';
 import { cursorJump, goToLine } from '../file-editor/session';
 import type { FileSession } from '../file-editor/session';
+import { cursorPlace } from '../file-editor/status';
 import { readCodeBlame } from '../queries';
 import {
   BLAME_LINE,
@@ -30,9 +29,6 @@ import {
 import { changesIn, hasHead, settledChanges } from './markers';
 import { showBlame, showOldLines } from './popup';
 
-export const cursorLine = ({ state }: EditorView) =>
-  state.doc.lineAt(state.selection.main.head).number;
-
 /** Moves to the next or previous of `changes`, going round the file; false when there are none. */
 export const walkChanges = (
   session: FileSession,
@@ -40,7 +36,7 @@ export const walkChanges = (
   changes: readonly GitChange[],
   direction: 'next' | 'previous',
 ) => {
-  const target = changeFrom(changes, cursorLine(view), direction);
+  const target = changeFrom(changes, cursorPlace(view.state).line, direction);
 
   if (!target) return false;
 
@@ -60,7 +56,7 @@ const goToChange = async (session: FileSession, direction: 'next' | 'previous') 
 
 // What the cursor's on, once HEAD's known, or undefined having said there's nothing there.
 const changeHere = async (session: FileSession, view: EditorView) => {
-  const change = changeAt(await settledChanges(view), cursorLine(view));
+  const change = changeAt(await settledChanges(view), cursorPlace(view.state).line);
 
   if (!change) session.announce('No change on this line');
 
@@ -109,7 +105,7 @@ const blameAtCursor = async (session: FileSession) => {
   if (!view) return;
 
   const changes = await settledChanges(view);
-  const line = headLineOf(changes, cursorLine(view));
+  const line = headLineOf(changes, cursorPlace(view.state).line);
 
   if (!hasHead(view.state) || line === undefined) {
     session.announce('Not committed yet');
@@ -192,13 +188,9 @@ const lineCommands = (session: FileSession): Command[] => [
 ];
 
 /** What a right click offers about the line, leaving out what can't do anything there. */
-export const gitItems = (
-  session: FileSession,
-  view: EditorView,
-  vim: boolean,
-): ContextMenuItem[] => {
+export const gitMenuCommands = (session: FileSession, view: EditorView) => {
   const changes = changesIn(view.state);
-  const change = changeAt(changes, cursorLine(view));
+  const change = changeAt(changes, cursorPlace(view.state).line);
 
   const offers: Record<string, boolean | undefined> = {
     [SHOW_CHANGE]: change && change.kind !== 'added',
@@ -207,13 +199,5 @@ export const gitItems = (
     [OPEN_FILE_DIFF]: changes.length > 0 && Boolean(session.agent.diffKey()),
   };
 
-  return lineCommands(session)
-    .filter(({ id }) => offers[id])
-    .map(({ id, label, icon, run, leader }) => ({
-      id,
-      label,
-      icon,
-      shortcut: vim && leader ? keyLabel(leader) : undefined,
-      onAction: run,
-    }));
+  return lineCommands(session).filter(({ id }) => offers[id]);
 };

@@ -4,6 +4,7 @@ import { Hash, X } from 'lucide-react';
 import { type FC, type KeyboardEvent, useState, useSyncExternalStore } from 'react';
 import { Button, TextField } from 'react-aria-components';
 
+import { cursorPlace } from '../status';
 import { lineTarget, showGotoLine } from './goto-line';
 import { type EditorStateSource, focusOnOpen } from './react-bar';
 
@@ -17,8 +18,8 @@ const close = (view: EditorView) => {
 /** Go to line, as the find bar is drawn, in place of CodeMirror's dialog. */
 export const GotoLineBar: FC<GotoLineBarProps> = ({ view, source }) => {
   const state = useSyncExternalStore(source.subscribe, source.current);
-  const { doc, selection } = state;
-  const current = doc.lineAt(selection.main.head).number;
+  const { doc } = state;
+  const current = cursorPlace(state).line;
   const [text, setText] = useState(String(current));
   const target = lineTarget(text, doc, current);
 

@@ -16,8 +16,6 @@ import { Sentinel } from './ui/Sentinel';
 import { useModule } from './useModule';
 import { VoiceGate } from './voice/VoiceGate';
 
-/** Back to the photos after this long without a touch. */
-
 // Where the owner signs in: the app shows its sign-in on any page and stays there, so the frame
 // asks it to come back here once signed in.
 const SIGN_IN = `/?return=${encodeURIComponent(FRAME_PAGE_PATH)}`;

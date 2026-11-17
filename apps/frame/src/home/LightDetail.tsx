@@ -7,6 +7,7 @@ import { dragLevel, tapLevel } from './brightness';
 import { DetailHeader } from './DetailHeader';
 import { stateText, tint } from './entity';
 import { StepButtons, StepMarks } from './LevelSteps';
+import { useAreaName } from './useAreaName';
 import { useBrightness } from './useBrightness';
 import { useHomeCall } from './useHomeCall';
 
@@ -183,9 +184,8 @@ export const LightDetail = ({
   onBack: () => void;
 }) => {
   const home = useFrame('home');
-  const { on, level, send, brightness, power, onMove, onRelease } = useBrightness(entity);
-  const color = bulbColor(entity);
-  const area = home?.areas.find(({ id }) => id === entity.area);
+  const { on, level, color, send, brightness, power, onMove, onRelease } = useBrightness(entity);
+  const area = useAreaName(entity.area);
 
   const neighbours = (home?.entities ?? []).filter(
     (other) =>
@@ -197,7 +197,7 @@ export const LightDetail = ({
 
   return (
     <div className="detail">
-      <DetailHeader title={entity.name} subtitle={area?.name} onBack={onBack}>
+      <DetailHeader title={entity.name} subtitle={area} onBack={onBack}>
         <span className="detail-switch-label">{on ? 'On' : 'Off'}</span>
         <Switch on={on} label={`${entity.name} power`} onToggle={power} />
       </DetailHeader>
@@ -217,7 +217,7 @@ export const LightDetail = ({
           <Presets level={on ? level : 0} steps={steps} onPick={brightness} />
           {neighbours.length > 0 && (
             <section aria-labelledby="light-also" className="detail-section">
-              <h2 id="light-also">Also in {area?.name ?? 'this room'}</h2>
+              <h2 id="light-also">Also in {area ?? 'this room'}</h2>
               {neighbours.map((other) => (
                 <Neighbour key={other.id} entity={other} />
               ))}

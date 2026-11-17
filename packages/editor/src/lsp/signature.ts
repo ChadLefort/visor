@@ -1,7 +1,8 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import { StateEffect, StateField } from '@codemirror/state';
-import { type EditorView, showTooltip, type Tooltip, ViewPlugin } from '@codemirror/view';
+import { EditorView, showTooltip, type Tooltip, ViewPlugin } from '@codemirror/view';
 
+import { docsBox } from './docs-box';
 import { requestResult } from './session-client';
 
 type Parameter = { label: string | [number, number] };
@@ -51,9 +52,8 @@ const signatureDom = (plugin: LSPPlugin, help: NonNullable<SignatureHelp>) => {
   } else code.textContent = signature.label;
 
   if (signature.documentation) {
-    const docs = dom.appendChild(document.createElement('div'));
+    const docs = dom.appendChild(docsBox());
 
-    docs.className = 'cm-lsp-documentation';
     docs.innerHTML = plugin.docToHTML(signature.documentation, 'markdown');
   }
 
@@ -137,4 +137,18 @@ const watchTyping = ViewPlugin.define((view) => ({
   },
 }));
 
-export const lspSignature = [signatureTip, watchTyping];
+const signatureTheme = EditorView.theme({
+  '.cm-tooltip .cm-lsp-signature': {
+    maxWidth: 'min(640px, 80cqw)',
+    padding: 'var(--space-1) var(--space-3)',
+    color: 'var(--muted)',
+    fontFamily: 'var(--mono)',
+    fontSize: 'var(--text-sm)',
+  },
+  '.cm-tooltip .cm-lsp-signature + .cm-lsp-documentation': {
+    paddingTop: '0',
+  },
+  '.cm-tooltip .cm-lsp-active-parameter': { color: 'var(--accent)', fontWeight: '600' },
+});
+
+export const lspSignature = [signatureTip, watchTyping, signatureTheme];

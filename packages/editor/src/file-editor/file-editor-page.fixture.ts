@@ -163,7 +163,6 @@ export const test = base.extend<{
 
 export { expect };
 
-/** The status line under the editor. */
 export const status = (page: Page) => page.locator('.code-status');
 
 /** The editor's lines as they show, counting from zero. */
