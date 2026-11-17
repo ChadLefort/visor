@@ -3,12 +3,13 @@ import { useSearch } from '@tanstack/react-router';
 /** The three parts of Tools, skills and MCP, one shown at a time. */
 export type ToolTab = 'tools' | 'skills' | 'mcp';
 
-// The part each setting a search finds sits in; the folders show under every part.
+// The part each setting a search finds sits in.
 const SETTING_TABS = new Map<string, ToolTab>([
   ['webSearchProvider', 'tools'],
   ['webFetchProvider', 'tools'],
   ['disabledTools', 'tools'],
   ['disabledSkills', 'skills'],
+  ['skillsRoot', 'skills'],
   ['disabledMcpServers', 'mcp'],
 ]);
 

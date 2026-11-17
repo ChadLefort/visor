@@ -26,6 +26,7 @@ const renderPart = (tab: ToolTab) => {
     <QueryClientProvider client={client}>
       <CapabilitySettings
         value={{ ...defaultSettings(), disabledTools: ['bash'], webFetchProvider: 'direct' }}
+        onChange={() => undefined}
         disabled={false}
         tab={tab}
       />

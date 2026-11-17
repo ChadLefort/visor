@@ -55,6 +55,11 @@
   padding: 0 var(--space-2);
 }
 
+/* The folder the subagents every project gets are read from, under their heading. */
+.instructions-folder {
+  margin: 0 var(--space-2) var(--space-2);
+}
+
 /* A dot on a project's tab while one of its files holds an unsaved edit. */
 .instructions-unsaved {
   width: 6px;

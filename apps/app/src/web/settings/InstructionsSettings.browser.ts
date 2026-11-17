@@ -12,6 +12,7 @@ import {
   rememberCounts,
   settingsScreenshot,
 } from './settings-layout.fixture';
+import { fakeSettings } from './settings-server.fixture';
 
 const LINKED: InstructionsFile = {
   name: 'AGENTS.md',
@@ -544,4 +545,70 @@ test('on a short window the editor keeps its minimum and the page scrolls', asyn
     pageScrolls: true,
     textScrolls: true,
   });
+});
+
+test('Agents directory sits under Subagents for every project, and saves as a setting beside an unsaved file', async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const settings = fakeSettings(settingsFixture);
+  let listReads = 0;
+
+  await openSettings(page, openFixture, '/settings/instructions', (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/subagent-files' && request.method === 'GET') listReads += 1;
+
+    return files.handleRequest(request);
+  });
+  await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
+
+  // Under the Subagents heading, over the list it fills.
+  const folder = page.getByRole('textbox', { name: 'Agents directory' });
+  const list = page.getByRole('navigation', { name: 'Files' });
+
+  await expect(list.getByRole('textbox', { name: 'Agents directory' })).toHaveValue(
+    settingsFixture.settings.agentsRoot,
+  );
+
+  // A file's edit and the folder's are kept apart: the file has its own Save, the folder the
+  // page's Save bar, which saves the folder alone and reads the list again.
+  await type(page, ' Always.');
+  await folder.fill('/elsewhere/agents');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+
+  const reads = listReads;
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => settings.saves.length).toBe(1);
+  expect(settings.saves[0]?.settings.agentsRoot).toBe('/elsewhere/agents');
+  await expect.poll(() => listReads).toBeGreaterThan(reads);
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+  expect(files.sent).toEqual([]);
+
+  // The unsaved file still holds the page.
+  await leaveHeld(page);
+  await keepEditing(page);
+
+  // A project's tab has its own subagents, not every project's folder.
+  await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+  await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
+  await expect(folder).toHaveCount(0);
+});
+
+test('a settings search for Agents directory opens Instructions and subagents on it', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { instructions: [LINKED] }, '?project=%2Fworkspace%2Fpi');
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Agents directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Agents directory', exact: true })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
 });

@@ -327,14 +327,27 @@ test('each tab shows only its part, with the folders under all three, and the ad
   await expect(tools(page)).toBeVisible();
   expect(await shownLists(page)).toEqual(['Tools']);
   await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toHaveCount(0);
   await settingsScreenshot(page, 'tools-tabs');
 
   await tab(page, 'Skills').click();
   await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
   expect(await shownLists(page)).toEqual(['Skills']);
   expect(await address(page)).toBe('?part=skills');
-  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toBeVisible();
+
+  // Where skills are read from heads the Skills card, over the list it fills; agents' folder is on
+  // Instructions and subagents.
+  const skills = page.locator('[data-setting-id="disabledSkills"]');
+
+  await expect(skills.getByRole('textbox', { name: 'Skills directory' })).toBeVisible();
+  expect(
+    await skills.evaluate(
+      (card) =>
+        (card.querySelector('[data-setting-id="skillsRoot"]')?.getBoundingClientRect().bottom ??
+          0) <= (card.querySelector('[role="treegrid"]')?.getBoundingClientRect().top ?? 0),
+    ),
+  ).toBe(true);
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toHaveCount(0);
   await settingsScreenshot(page, 'tools-tabs-skills');
 
   await tab(page, 'MCP').click();
@@ -369,8 +382,8 @@ test('a setting found by search opens its tab and takes focus there', async ({
   for (const [label, id] of [
     ['MCP servers', 'disabledMcpServers'],
     ['Skills', 'disabledSkills'],
+    ['Skills directory', 'skillsRoot'],
     ['Web search', 'webSearchProvider'],
-    ['Agents directory', 'agentsRoot'],
   ] as const) {
     await page.getByRole('searchbox', { name: 'Search settings' }).fill(label);
     await page
@@ -385,21 +398,21 @@ test('a setting found by search opens its tab and takes focus there', async ({
   await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
 });
 
-test('an unsaved folder keeps its edit across the tabs, and only leaving Settings asks', async ({
+test('an unsaved skills folder keeps its edit across the tabs, and only leaving Settings asks', async ({
   page,
   openFixture,
 }) => {
   await openTools(page, openFixture);
+  await tab(page, 'Skills').click();
 
   const folder = page.getByRole('textbox', { name: 'Skills directory' });
 
   await folder.fill('/elsewhere/skills');
-  await tab(page, 'Skills').click();
-  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
-  await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
-  await expect(folder).toHaveValue('/elsewhere/skills');
   await tab(page, 'Tools').click();
   await expect(tools(page)).toBeVisible();
+  await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await tab(page, 'Skills').click();
   await expect(folder).toHaveValue('/elsewhere/skills');
 
   // Still unsaved, so leaving Settings asks, as it did before the tabs.

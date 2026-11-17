@@ -4,7 +4,6 @@ import { PermissionsSection } from '@/web/settings/permissions/PermissionsSectio
 
 import { CapabilitySettings } from './CapabilitySettings';
 import { EditorSettings } from './editor/EditorSettings';
-import { FolderSettings } from './FolderSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { OrchestratorSettings } from './OrchestratorSettings';
 import { PortSettings } from './PortSettings';
@@ -16,7 +15,7 @@ export const EditorSection: FC<SectionProps> = ({ local, disabled }) => (
   <EditorSettings editor={local} saving={disabled} />
 );
 
-// One of the tools, skills and MCP servers at a time, with the folders they come from under each.
+// One of the tools, skills and MCP servers at a time, under tabs.
 export const ToolSettings: FC<SectionProps> = (props) => {
   const tab = useToolTab();
 
@@ -24,7 +23,6 @@ export const ToolSettings: FC<SectionProps> = (props) => {
     <>
       <ToolTabs current={tab} />
       <CapabilitySettings {...props} tab={tab} />
-      <FolderSettings {...props} />
     </>
   );
 };

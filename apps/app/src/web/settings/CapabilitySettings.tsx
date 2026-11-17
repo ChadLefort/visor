@@ -23,6 +23,7 @@ import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
 import type { SettingsGroupProps } from './draft';
+import { SkillsRootField } from './FolderSettings';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
@@ -239,7 +240,7 @@ const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): Ca
   },
 ];
 
-type CapabilitySectionProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
+type CapabilitySectionProps = SettingsGroupProps & {
   /** None while they load, when the lists and what they add up to are bones. */
   capabilities: Capabilities | undefined;
 };
@@ -315,7 +316,7 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
   );
 };
 
-const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities }) => {
+const SkillsSection: FC<CapabilitySectionProps> = ({ value, onChange, disabled, capabilities }) => {
   const changes = useSettingChanges();
 
   return (
@@ -326,6 +327,7 @@ const SkillsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabiliti
         with a lock runs on its slash command only, in every tool, until its own file says
         otherwise.
       </p>
+      <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}
       {capabilities?.skills.length === 0 && (
         <p className="settings-section-description">No skills found in {value.skillsRoot}.</p>
@@ -381,12 +383,17 @@ const PARTS: Record<ToolTab, FC<CapabilitySectionProps>> = {
   mcp: McpServersSection,
 };
 
-type CapabilitySettingsProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
+type CapabilitySettingsProps = SettingsGroupProps & {
   /** Which of the tools, skills and MCP servers shows. */
   tab: ToolTab;
 };
 
-export const CapabilitySettings: FC<CapabilitySettingsProps> = ({ value, disabled, tab }) => {
+export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
+  value,
+  onChange,
+  disabled,
+  tab,
+}) => {
   const capabilities = useQuery({
     ...capabilitiesOptions,
     refetchInterval: (query) =>
@@ -394,7 +401,7 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({ value, disable
   });
 
   const { data } = capabilities;
-  const group = { value, disabled, capabilities: data };
+  const group = { value, onChange, disabled, capabilities: data };
 
   useRememberCounts(
     data && {

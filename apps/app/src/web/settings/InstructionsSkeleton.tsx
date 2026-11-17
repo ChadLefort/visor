@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router';
 import { INSTRUCTIONS_NAMES, type InstructionsName } from '@visor/shared/instructions';
 import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { FORMATS } from '@/web/shared/markdown-editor/formats';
 import '@/web/shared/markdown-editor/assets/markdown-editor.css';
@@ -58,7 +58,7 @@ const RowBones: FC<{ index: number }> = ({ index }) => (
 );
 
 // The list as it was last time: as many instructions files and definitions, or none yet.
-const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
+const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
   const files = useRememberedCount('instructions:files', inProject ? 1 : INSTRUCTIONS_NAMES.length);
   const subagents = useRememberedCount('instructions:subagents', 0);
 
@@ -76,6 +76,7 @@ const ListBones: FC<{ inProject: boolean }> = ({ inProject }) => {
           New
         </Button>
       </div>
+      {folder}
       {subagents ? (
         <ul>
           {range(subagents).map((index) => (
@@ -124,17 +125,18 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
 };
 
 /**
- * The files while they load, in the shape they last had: the list with as many rows, and the open
- * instructions file with its text as lines and its actions as they'll be until there's an edit.
+ * The files while they load, in the shape they last had: the list with as many rows and the Agents
+ * directory field, and the open instructions file with its text as lines and its actions as they'll
+ * be until there's an edit.
  */
-export const InstructionsSkeleton: FC = () => {
+export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder }) => {
   const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
   const file = useSearch({ strict: false, select: (search) => search.file });
   const name = INSTRUCTIONS_NAMES.find((it) => it === file) ?? 'AGENTS.md';
 
   return (
     <div className="instructions-panes" {...skeleton('Loading instructions and subagents')}>
-      <ListBones inProject={inProject} />
+      <ListBones inProject={inProject} folder={folder} />
       <FileBones name={name} inProject={inProject} />
     </div>
   );
