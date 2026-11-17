@@ -402,17 +402,36 @@ const typeOf = (page: Page, selectors: Record<string, string>) =>
     selectors,
   );
 
-// Five of a project's own subagents and three every project gets, as on the owner's Mac.
-const PROJECT_AGENTS = ['Backend', 'Explore', 'Frontend', 'Reviewer', 'Test-Writer'].map((name) =>
-  subagent({
-    name: `Pi-${name}`,
+// Five of a project's own subagents and three every project gets, each in its own color and
+// glyph, as on the owner's Mac.
+const looked = (
+  name: string,
+  color: NonNullable<SubagentFile['look']>['color'],
+  icon: string,
+  file: Partial<SubagentFile> = {},
+) => subagent({ name, look: { description: name, color, icon, enabled: true }, ...file });
+
+const PROJECT_AGENTS = (
+  [
+    ['Backend', 'red', '\u{f048b}'],
+    ['Explore', 'purple', '\u{f021e}'],
+    ['Frontend', 'blue', '\u{f01c4}'],
+    ['Reviewer', 'yellow', '\u{f0562}'],
+    ['Test-Writer', 'green', '\u{f0668}'],
+  ] as const
+).map(([name, color, icon]) =>
+  looked(`Pi-${name}`, color, icon, {
     scope: 'project',
     folder: 'pi',
     path: `${PROJECT}/.pi/agents/Pi-${name}.md`,
   }),
 );
 
-const GLOBAL_AGENTS = ['Coder', 'Explore', 'Reviewer'].map((name) => subagent({ name }));
+const GLOBAL_AGENTS = [
+  looked('Coder', 'green', '\u{eac4}'),
+  looked('Explore', 'purple', '\u{f021e}'),
+  looked('Reviewer', 'yellow', '\u{f0562}'),
+];
 
 // The list's rhythm: a heading's room above it and its color, each row's height, and the room
 // between two rows' names, in px.
@@ -458,6 +477,12 @@ test('the list reads apart: headings as labels, names at a row size, places one 
   });
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
   await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
+  // The agents' colors come from the app's Tailwind theme, which this page doesn't build.
+  await page.addStyleTag({
+    content: `:root { ${['teal', 'blue', 'purple', 'yellow', 'red']
+      .map((color) => `--color-one-${color}: var(--${color});`)
+      .join(' ')} }`,
+  });
   await page.evaluate(() => document.fonts.ready);
   // Both groups in view on a laptop's window.
   await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();
@@ -489,6 +514,11 @@ test('the list reads apart: headings as labels, names at a row size, places one 
     headingAbove: 20,
     navPitch: 40,
   });
+
+  // At the owner's window, the whole list in view.
+  await page.setViewportSize({ width: 2536, height: 1385 });
+  await page.evaluate(() => document.fonts.ready);
+  await settingsScreenshot(page, 'instructions-list-wide');
 });
 
 // How far the card stops above the page's bottom gutter, how far the open file's editor stops
