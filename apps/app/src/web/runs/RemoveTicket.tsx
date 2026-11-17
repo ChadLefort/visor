@@ -1,67 +1,23 @@
-import { useQueryClient } from '@tanstack/react-query';
-import type { Ticket } from '@visor/shared/types';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { type FC, lazy, Suspense } from 'react';
+import { type FC, lazy, Suspense, useState } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { snapshotKey } from '@/web/data/query-keys';
-import { runsOf } from '@/web/orchestration/fold';
+import type { RemoveTicketProps } from './RemoveDialog';
 
-import { removeTitle } from './remove-name';
-import { RemoveText } from './RemoveText';
-import { useTicketAction } from './ticket-actions';
-
-// Only a conversation that split asks about its runs, so the rest load without that dialog.
-const RemoveWithRuns = lazy(() =>
-  import('./RemoveWithRuns').then((module) => ({ default: module.RemoveWithRuns })),
+// Every row and toolbar has a Remove, so its dialog loads the first time one opens.
+const RemoveDialog = lazy(() =>
+  import('./RemoveDialog').then((module) => ({ default: module.RemoveDialog })),
 );
 
-type RemoveTicketProps = {
-  ticket: Ticket;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-  onRemoved?: (key: string) => void;
-};
-
-const RemoveAlone: FC<RemoveTicketProps> = ({ ticket, isOpen, onOpenChange, onRemoved }) => {
-  const client = useQueryClient();
-  const action = useTicketAction(ticket.key);
-
-  return (
-    <ConfirmDialog
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      title={`Remove ${removeTitle(ticket)}?`}
-      confirmLabel="Remove"
-      pendingLabel="Removing..."
-      pending={action.isPending}
-      error={action.error}
-      onConfirm={() =>
-        action.mutate(
-          { action: 'remove' },
-          {
-            onSuccess: () => {
-              client.removeQueries({ queryKey: snapshotKey(ticket.key) });
-              onOpenChange(false);
-              onRemoved?.(ticket.key);
-            },
-          },
-        )
-      }
-    >
-      <RemoveText ticket={ticket} />
-    </ConfirmDialog>
-  );
-};
-
 export const RemoveTicket: FC<RemoveTicketProps> = (props) => {
-  const here = useDashboardPart((dashboard) => runsOf(dashboard, props.ticket.key).length).data;
+  // Once opened it stays, so it can close as it opened.
+  const [opened, setOpened] = useState(props.isOpen);
 
-  if (!here && !props.ticket.runs?.length) return <RemoveAlone {...props} />;
+  if (props.isOpen && !opened) setOpened(true);
+
+  if (!opened) return null;
 
   return (
     <Suspense fallback={null}>
-      <RemoveWithRuns {...props} />
+      <RemoveDialog {...props} />
     </Suspense>
   );
 };

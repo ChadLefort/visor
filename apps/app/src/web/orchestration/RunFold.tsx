@@ -101,9 +101,14 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
       className="ticket-item run-row run-row-remote"
       {...{ [VIM.item]: true }}
       isDisabled
-      onAction={() => {
-        if (!opener.opening) opener.open(run);
-      }}
+      // A run on an instance that isn't linked here opens nowhere.
+      onAction={
+        opener.canOpen(run)
+          ? () => {
+              if (!opener.opening) opener.open(run);
+            }
+          : undefined
+      }
     >
       <StatusIcon status={status} label={label} />
       <span className="ticket-summary">{run.title}</span>

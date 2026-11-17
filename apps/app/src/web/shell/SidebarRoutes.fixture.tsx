@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { linkedView } from '@/web/orchestration/instances-data.fixture';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
 
 import '@/web/assets/styles/styles.css';
@@ -65,6 +66,10 @@ export const sidebarRoutesClient = (params: URLSearchParams) => {
 
   client.setQueryData(DASHBOARD_KEY, sidebarRoutesData(params));
   client.setQueryData(['instances', 'now'], params.has('empty') ? [] : sidebarLinkedItems);
+
+  // A split's runs on Tower open there, as Tower is linked here.
+  if (params.has('runs')) client.setQueryData(['link'], linkedView);
+
   client.setQueryData(
     [...boardIssuesOptions().queryKey],
     params.has('handoffs')

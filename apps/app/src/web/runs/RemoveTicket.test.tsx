@@ -38,7 +38,8 @@ test('a Remove that leaves dev servers running says so in the dialog, and the ne
     },
   );
 
-  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  // The dialog loads the first time it opens.
+  await user.click(await screen.findByRole('button', { name: 'Remove' }));
 
   expect(await screen.findByText(refusal)).toBeTruthy();
   expect(onOpenChange).not.toHaveBeenCalled();
@@ -99,7 +100,7 @@ const removeOrchestrator = async (ticket: Ticket, here?: Ticket, stayed: string[
 test('a conversation with no runs offers no choice about them', async () => {
   await renderWebComponent(<RemoveTicket ticket={chat} isOpen onOpenChange={() => {}} />);
 
-  expect(screen.getByRole('heading', { name: 'Remove this chat?' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Remove this chat?' })).toBeTruthy();
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 

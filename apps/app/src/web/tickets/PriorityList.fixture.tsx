@@ -98,6 +98,13 @@ const orchestrator: LinkedItem = {
       state: 'working',
       instance: { ...CAKE, key: 'chat-on-cake', path: '/chat/chat-on-cake' },
     },
+    // Named by a buggy instance with an address that isn't linked here.
+    {
+      key: 'chat-split-elsewhere',
+      title: 'Note from nowhere',
+      state: 'working',
+      instance: { url: 'https://elsewhere.example.test', name: 'Elsewhere', key: 'chat-x' },
+    },
     {
       key: 'chat-split-mac',
       title: 'Note from this Mac',
@@ -122,11 +129,13 @@ const runHere: Ticket = {
   },
 };
 
+const MEMBERS = [HERE, CAKE, GLADOS];
+const isLinked = (url: string) => MEMBERS.some((member) => member.url === url);
 const withRuns = search.has('runs');
 
 const remote = priorityItems({
   tickets: withRuns
-    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }])]
+    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }], isLinked)]
     : linked,
 });
 
@@ -165,6 +174,13 @@ if (root) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
   client.setQueryData(DASHBOARD_KEY, withRuns ? { ...dashboard, chats: [runHere] } : dashboard);
+  client.setQueryData(['link'], {
+    linked: true,
+    self: HERE.url,
+    master: HERE.url,
+    members: MEMBERS,
+    sync: { todos: false, calendar: false },
+  });
 
   const router = createRouter({
     routeTree: createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }),
