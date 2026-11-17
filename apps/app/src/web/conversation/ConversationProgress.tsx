@@ -1,3 +1,4 @@
+import type { CouncilRun } from '@visor/shared/council';
 import type { Run } from '@visor/shared/orchestration';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { ConversationTodo } from '@visor/shared/todos';
@@ -8,6 +9,7 @@ import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';
 import type * as React from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
+import { CouncilPanel } from '@/web/council/CouncilPanel';
 import { RunsPanel } from '@/web/orchestration/RunsPanel';
 import { StageAgents } from '@/web/runs/agents/StageAgents';
 
@@ -135,6 +137,8 @@ type ConversationProgressProps = {
   review?: { folder: string; files: ReviewFile[] };
   /** The runs an orchestrator started, which come first. */
   runs?: { orchestrator: Pick<Ticket, 'key' | 'repository'>; runs: Run[]; onAddRun: () => void };
+  /** The newest council it ran, whose members show there rather than among the agents. */
+  council?: CouncilRun;
 };
 
 export const ConversationProgress: React.FC<ConversationProgressProps> = ({
@@ -144,16 +148,21 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
   agents,
   review,
   runs,
+  council,
 }) => {
   const reviewing = review && review.files.length > 0;
+  const helpers = agents.filter((agent) => !agent.council);
 
-  if (!todos.length && !agents.length && !reviewing && !runs?.runs.length) return null;
+  if (!todos.length && !helpers.length && !reviewing && !runs?.runs.length && !council) return null;
 
   return (
     <div className="conversation-progress" aria-label="Conversation progress">
       {runs && <RunsPanel {...runs} />}
+      {council && (
+        <CouncilPanel ticketKey={ticketKey} stages={stages} run={council} agents={agents} />
+      )}
       {todos.length > 0 && <TodoProgress todos={todos} />}
-      <StageAgents ticketKey={ticketKey} stages={stages} agents={agents} />
+      <StageAgents ticketKey={ticketKey} stages={stages} agents={helpers} />
       {reviewing && <ReviewProgress folder={review.folder} files={review.files} />}
     </div>
   );

@@ -284,6 +284,7 @@ test('a leading model switches the conversation first; one in passing is only na
             note: SendNote,
           ) => calls.push(`send ${key}: ${withSendNote(content, note)}`),
         },
+        council: { mention: async () => ({}) },
         link: { view: () => ({ linked: false }) },
       } as unknown as Application,
       () => new Response(),

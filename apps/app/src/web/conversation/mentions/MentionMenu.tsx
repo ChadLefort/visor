@@ -28,6 +28,8 @@ const mentionOf = (item: MentionItem): Mention => {
 
   if (item.kind === 'workflow') return { kind: 'workflow', workflow: item.workflow };
 
+  if (item.kind === 'council') return { kind: 'council', council: item.council };
+
   return item.thinkingLevel
     ? { kind: 'model', model: item.model, thinkingLevel: item.thinkingLevel }
     : { kind: 'model', model: item.model };
@@ -45,6 +47,8 @@ const detail = (item: MentionItem) => {
   if (item.kind === 'file') return item.path.slice(0, item.path.lastIndexOf('/') + 1);
 
   if (item.kind === 'agent') return AGENT_STATUS_LABELS[item.agent.status];
+
+  if (item.kind === 'council') return item.council.problem ?? item.council.description;
 
   return item.insert.trim().slice(1);
 };
@@ -73,6 +77,7 @@ const GROUPS = [
   { kind: 'definition', label: 'Start a subagent' },
   { kind: 'new-agent', label: 'General helper' },
   { kind: 'workflow', label: 'Workflows' },
+  { kind: 'council', label: 'Councils' },
   { kind: 'model', label: 'Models' },
   { kind: 'file', label: 'Files' },
 ] as const;
@@ -106,6 +111,11 @@ const status = (menu: Menu) => {
 
   return 'No instances, subagents, models or indexed files match.';
 };
+
+// A file past the limit, or a council whose file has a mistake, shows but can't be picked.
+const unavailable = (item: MentionItem, limitReached: boolean) =>
+  (item.kind === 'file' && limitReached) ||
+  (item.kind === 'council' && Boolean(item.council.problem));
 
 type MentionMenuProps = { menu: Menu };
 
@@ -149,7 +159,7 @@ export const MentionMenu: FC<MentionMenuProps> = ({ menu }) => {
                     role="option"
                     tabIndex={-1}
                     aria-selected={item === menu.active}
-                    aria-disabled={(item.kind === 'file' && menu.limitReached) || undefined}
+                    aria-disabled={unavailable(item, menu.limitReached) || undefined}
                     className="slash-option"
                     ref={
                       item === menu.active

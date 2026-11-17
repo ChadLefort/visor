@@ -3,6 +3,7 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
+import { councilWait } from '@/server/council/documents';
 import { withSplitNote } from '@/server/orchestration/stages';
 
 import { requireItem, WorkspaceDoc } from './documents';
@@ -35,6 +36,10 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows) =>
         const refused = returnStageRefusal(item, args, workflow);
 
         if (refused) throw new Error(refused);
+
+        const council = await councilWait(tx, api.conversationId);
+
+        if (council) return { reply: council, ends: false };
 
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 

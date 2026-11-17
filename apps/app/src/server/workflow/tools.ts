@@ -15,6 +15,7 @@ import {
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '@/server/cli/executable';
+import { councilWait } from '@/server/council/documents';
 import { ticketProjects } from '@/server/jira/ticket-projects';
 import { splitWait, withSplitNote } from '@/server/orchestration/stages';
 import type { ReadSettings } from '@/server/settings/repository';
@@ -65,7 +66,10 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows) =>
       const { reply, ends } = await api.commit(async (tx) => {
         const item = await requireItem(tx, api.conversationId);
         const workflow = itemWorkflow(workflowOf, item);
-        const waits = await splitWait(tx, api.conversationId, item, workflow);
+
+        const waits =
+          (await splitWait(tx, api.conversationId, item, workflow)) ??
+          (await councilWait(tx, api.conversationId));
 
         if (waits) return { reply: waits, ends: false };
 

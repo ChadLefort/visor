@@ -1,0 +1,223 @@
+/** @jest-environment happy-dom */
+import { expect, it } from 'bun:test';
+
+import { useQuery } from '@tanstack/react-query';
+import { screen, waitFor, within } from '@testing-library/react';
+import {
+  type Council,
+  type CouncilProposal,
+  type EditCouncil,
+  EditCouncilSchema,
+} from '@visor/shared/council';
+import { testQueryClient } from '@visor/testing/render.fixture';
+import type { FC } from 'react';
+import * as z from 'zod/mini';
+
+import { snapshotKey } from '@/web/data/query-keys';
+import { renderWebComponent } from '@/web/testing/render.fixture';
+
+import { CouncilCard } from './CouncilCard';
+
+const TICKET = 'chat-review';
+const KEY = snapshotKey(TICKET);
+
+const proposal: CouncilProposal = {
+  id: 'proposal-1',
+  council: 'co-review',
+  path: '/prompts/co/co-review.md',
+  request: 'uncommitted',
+  lineup: {
+    mode: 'review',
+    workers: [
+      {
+        id: 'w1',
+        agent: 'Reviewer',
+        model: { provider: 'openai-codex', modelId: 'gpt-6-sol', thinkingLevel: 'high' },
+        count: 2,
+        focus: 'Focus on correctness, security, API contracts, accessibility, and regression risk.',
+      },
+    ],
+    reviewers: [{ id: 'r1', agent: 'Reviewer', count: 1 }],
+    digest: true,
+  },
+  problems: [],
+};
+
+type Sent = { path: string; body: EditCouncil | { id: string } };
+
+type Options = { initial?: CouncilProposal; stale?: boolean };
+
+/**
+ * The council routes over a proposal the backend keeps, as the open conversation's snapshot reads
+ * it. `stale` has the proposal change just before Start arrives.
+ */
+const backend = ({ initial = proposal, stale }: Options = {}) => {
+  const sent: Sent[] = [];
+  const store: { council: Council } = { council: { proposal: initial, runs: [] } };
+
+  const handleRequest = async (request: Request) => {
+    const path = new URL(request.url).pathname;
+
+    if (path === `/api/tickets/${TICKET}/agent-definitions`)
+      return Response.json([{ name: 'Reviewer', description: 'Reviews code.', source: 'global' }]);
+
+    if (!path.startsWith(`/api/tickets/${TICKET}/council`)) return undefined;
+
+    const body = (await request.json()) as Sent['body'];
+
+    sent.push({ path, body });
+
+    if (path.endsWith('/start') && stale) {
+      store.council = { proposal: { ...initial, id: 'proposal-2', request: 'staged' }, runs: [] };
+
+      const error = 'The council changed meanwhile.';
+
+      return Response.json({ error, code: 'stale' }, { status: 409 });
+    }
+
+    if (path.endsWith('/start') || path.endsWith('/dismiss')) store.council = { runs: [] };
+    // As the route does, the saved text is trimmed.
+    else if ('lineup' in body)
+      store.council = { proposal: { ...initial, ...z.parse(EditCouncilSchema, body) }, runs: [] };
+
+    return Response.json(store.council);
+  };
+
+  return { sent, store, handleRequest };
+};
+
+type Fake = ReturnType<typeof backend>;
+
+// The card as the conversation shows it: over the snapshot its answers update.
+const Card: FC<{ fake: Fake }> = ({ fake }) => {
+  const shown = useQuery({
+    queryKey: KEY,
+    queryFn: () => ({ council: fake.store.council }),
+    staleTime: Infinity,
+  }).data;
+
+  const current = shown?.council.proposal;
+
+  return current ? <CouncilCard ticketKey={TICKET} proposal={current} /> : null;
+};
+
+const render = async (fake: Fake) => {
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(KEY, { council: fake.store.council });
+
+  return renderWebComponent(<Card fake={fake} />, {
+    queryClient,
+    handleRequest: fake.handleRequest,
+  });
+};
+
+const request = () => screen.getByRole('textbox', { name: 'Request' });
+
+it('shows the lineup, saves an edit, then Start sends what the owner sees', async () => {
+  const fake = backend();
+  const { user } = await render(fake);
+
+  expect(screen.getByRole('heading', { name: 'Council: co-review' })).toBeTruthy();
+  expect(screen.getByText('/prompts/co/co-review.md')).toBeTruthy();
+  expect(screen.getByText('Review only')).toBeTruthy();
+
+  const worker = screen.getByRole('group', { name: 'Worker 1' });
+
+  expect(within(worker).getByRole('button', { name: /Reviewer/ })).toBeTruthy();
+  expect(within(worker).getByRole('textbox', { name: 'Copies of Worker 1' })).toHaveProperty(
+    'value',
+    '2',
+  );
+
+  await user.clear(request());
+  await user.type(request(), 'staged');
+  await user.click(screen.getByRole('button', { name: 'Add a reviewer' }));
+  await user.click(screen.getByRole('button', { name: 'Start 2 workers' }));
+
+  await waitFor(() =>
+    expect(fake.sent.map(({ path }) => path)).toEqual([
+      `/api/tickets/${TICKET}/council`,
+      `/api/tickets/${TICKET}/council/start`,
+    ]),
+  );
+
+  for (const { body } of fake.sent) {
+    expect(body).toMatchObject({ id: 'proposal-1', request: 'staged' });
+    expect('lineup' in body && body.lineup.reviewers.map((slot) => slot.id)).toEqual(['r1', 'r2']);
+  }
+});
+
+it('goes on showing what the owner typed once the trimmed text is saved', async () => {
+  const fake = backend();
+  const { user } = await render(fake);
+
+  await user.clear(request());
+  await user.type(request(), 'staged ');
+
+  await waitFor(() => expect(fake.store.council.proposal?.request).toBe('staged'));
+  await user.type(request(), 'only');
+
+  expect(request()).toHaveProperty('value', 'staged only');
+});
+
+it('keeps Start off while a slot has a problem, and says what it is under that slot', async () => {
+  const problem = "This instance can't use openai-codex/gpt-6-sol.";
+  const fake = backend({ initial: { ...proposal, problems: [{ slot: 'w1', problem }] } });
+
+  await render(fake);
+
+  expect(screen.getByText(problem)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start 2 workers' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+  // The model still reads by name beside the problem.
+  expect(
+    within(screen.getByRole('group', { name: 'Worker 1' })).getByText('openai-codex/gpt-6-sol'),
+  ).toBeTruthy();
+});
+
+it('never removes the last slot of a role, and holds an empty request back', async () => {
+  const fake = backend();
+  const { user } = await render(fake);
+
+  expect(screen.getByRole('button', { name: 'Remove Reviewer 1' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+
+  await user.clear(request());
+
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Say what the council works on.',
+  );
+  expect(screen.getByRole('button', { name: 'Start 2 workers' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+  expect(fake.sent).toEqual([]);
+});
+
+it('says the council changed and shows it afresh when Start finds it changed', async () => {
+  const fake = backend({ stale: true });
+  const { user } = await render(fake);
+
+  await user.click(screen.getByRole('button', { name: 'Start 2 workers' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'The council changed since you last looked at it. Look again, then press Start.',
+  );
+  await waitFor(() => expect(request()).toHaveProperty('value', 'staged'));
+});
+
+it('dismisses the proposal it shows', async () => {
+  const fake = backend();
+  const { user } = await render(fake);
+
+  await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole('heading', { name: 'Council: co-review' })).toBeNull(),
+  );
+  expect(fake.sent).toEqual([
+    { path: `/api/tickets/${TICKET}/council/dismiss`, body: { id: 'proposal-1' } },
+  ]);
+});

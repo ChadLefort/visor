@@ -23,10 +23,10 @@ import { useAgentTranscript, useMessageAgent } from './agent-hooks';
 import { AGENT_STATUS_LABELS, AgentGlyph, agentLabel } from './agent-identity';
 import '../assets/agent-sheet.css';
 
-export const AgentRuntime: FC<{ ticketKey: string; agent: StageAgentProgress }> = ({
-  ticketKey,
-  agent,
-}) => {
+export const AgentRuntime: FC<{
+  ticketKey: string;
+  agent: Pick<StageAgentProgress, 'model' | 'thinking'>;
+}> = ({ ticketKey, agent }) => {
   const catalog = useModelCatalog(ticketKey);
 
   const model = catalog.data?.models.find(

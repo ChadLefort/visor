@@ -4,7 +4,7 @@ import type { HandOff } from '@visor/shared/hand-offs';
 import type { MentionInstance } from '@visor/shared/mentions';
 import { PlanningSourceSchema } from '@visor/shared/planning';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { agentMentionNote } from '@visor/shared/send-notes';
+import { agentMentionNote, type SendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { ChatOrigin } from '@visor/shared/types';
@@ -52,6 +52,13 @@ type ChatActionOptions = {
   handOffs?: Pick<HandOffs, 'handOff'>;
   mentionInstances?: () => readonly MentionInstance[];
   linkAdmittedChat?: PlanningActions['linkAdmittedChat'];
+  /** The council a first message names: its note before the chat exists, its card after. */
+  councilMention?: (
+    text: string,
+    scope: { workspace?: string; sourceProject?: string },
+  ) => Promise<
+    { note: Pick<SendNote, 'council'>; propose: (key: string) => Promise<void> } | undefined
+  >;
   /** The worktrees on the board and of the owner's projects, which a folder chat may start in too. */
   worktrees?: () => Promise<string[]>;
   /** Links the ticket a chat's pull request is named after, once GitHub says which. */
@@ -247,6 +254,19 @@ export const createChatStarter =
     const workflow =
       origin || options.literal ? undefined : await namedWorkflow(options, content, place);
 
+    const council =
+      origin || options.literal
+        ? undefined
+        : await options.councilMention?.(
+            content,
+            place.plainFolder || !place.sourceRepo
+              ? {}
+              : {
+                  sourceProject: place.sourceRepo,
+                  ...(place.workspace ? { workspace: place.workspace } : {}),
+                },
+          );
+
     const { handOff } = input;
     const { handOffs } = options;
 
@@ -258,9 +278,11 @@ export const createChatStarter =
         summary,
         // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
         description: withFiles.text,
-        sendNote: workflow
-          ? { ...withFiles.note(), workflow: workflow.workflow }
-          : withFiles.note(),
+        sendNote: {
+          ...withFiles.note(),
+          ...(workflow ? { workflow: workflow.workflow } : {}),
+          ...council?.note,
+        },
         ...place,
         images: input.images ?? [],
         workspaceMode: input.mode,
@@ -288,6 +310,8 @@ export const createChatStarter =
             workflow.choice,
           )
         : started;
+
+    await council?.propose(key);
 
     // A chat from a pull request links its ticket too, as the agent would, without waiting on
     // GitHub; one it can't read just stays without.

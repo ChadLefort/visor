@@ -17,6 +17,7 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
+import { councilMemberRefusal } from '@/server/council/documents';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from '@/server/workspaces/git-policy';
 
 import {
@@ -377,6 +378,14 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
           };
 
           if (connectedTab && item?.sandboxed) return { block: SANDBOXED_TABS };
+
+          // A council's members keep to what their council lets them change, whatever the stage.
+          const council =
+            subagent && mutating
+              ? await councilMemberRefusal(api, owner, api.conversationId, context)
+              : undefined;
+
+          if (council) return { block: explained(council, refused) };
 
           // Feedback the heartbeat handed over holds pushes until the owner replies, chats included.
           const heldPush = pushHoldRefusal(item, 'push');

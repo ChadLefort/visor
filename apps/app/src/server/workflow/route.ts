@@ -28,6 +28,7 @@ import {
 } from '@/lib/http/middleware.server';
 import { withFileContext } from '@/server/code/message-context';
 import { TICKET } from '@/server/conversations/paths';
+import { createCouncilRoutes } from '@/server/council/route';
 import { parseAgentSettings } from '@/server/models/agent';
 import { parseFavoriteInput } from '@/server/models/settings/model-preferences';
 import { createSplitRoutes } from '@/server/orchestration/route';
@@ -40,7 +41,7 @@ import { parseCommentChange } from '@/server/workflow/code-comments';
  */
 type Conversations = Pick<
   Application,
-  'conversations' | 'models' | 'handOffs' | 'remoteChats' | 'code' | 'link' | 'split'
+  'conversations' | 'models' | 'handOffs' | 'remoteChats' | 'code' | 'link' | 'split' | 'council'
 >;
 
 type TicketEvents = (request: Request, key: string, conversationId: ConversationId) => Response;
@@ -163,11 +164,14 @@ const sendMessage = async (
     },
   );
 
-  // A workflow it names acts as it's sent, and the agent reads what that did beside the message.
+  // A workflow or council it names acts as it's sent, and the agent reads what that did beside the
+  // message.
   const workflow = await app.conversations.workflowMention(key, sent.content);
+  const council = await app.council.mention(key, sent.content);
 
   await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], {
     ...note,
+    ...council,
     ...(workflow.workflow ? { workflow: workflow.workflow } : {}),
     ...(workflow.asides ? { asides: [...(note.asides ?? []), ...workflow.asides] } : {}),
   });
@@ -319,4 +323,5 @@ export const createTicketRoutes = (app: Conversations, events: TicketEvents) =>
     .route('/', createReadRoutes(app, events))
     .route('/', createMessageRoutes(app))
     .route('/', createWorkflowRoutes(app))
-    .route('/', createSplitRoutes(app));
+    .route('/', createSplitRoutes(app))
+    .route('/', createCouncilRoutes(app));

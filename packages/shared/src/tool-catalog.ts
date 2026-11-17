@@ -77,6 +77,13 @@ export const TOOL_CATALOG = {
     deferred: true,
     standalone: true,
   },
+  propose_council: {
+    label: 'Propose a council',
+    icon: 'agent',
+    required: true,
+    deferred: true,
+    standalone: true,
+  },
   message_run: {
     label: 'Message a run',
     icon: 'agent',

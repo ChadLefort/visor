@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { ArtifactSummarySchema } from './artifacts';
 import { saysSomething } from './chats';
 import { FileMentionsSchema } from './code/file-mentions';
+import { CouncilSchema } from './council';
 import { HandOffInputSchema, HandOffSchema } from './hand-offs';
 import { ImageAttachmentSchema, ImageAttachmentsSchema } from './images/attachments';
 import { MessageMentionsSchema } from './mentions';
@@ -120,6 +121,8 @@ export const ConversationSnapshotSchema = z.object({
   handOffs: z.optional(z.array(HandOffSchema)),
   /** Its split: the lines waiting for the owner's Start and the runs it started. */
   split: z.optional(SplitSchema),
+  /** Its councils: the lineup waiting for the owner's Start and the councils it ran. */
+  council: z.optional(CouncilSchema),
   agent: AgentStatusSchema,
   ticket: TicketSchema,
   messages: z.array(MessageSchema),

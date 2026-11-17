@@ -1,0 +1,76 @@
+import { join } from 'node:path';
+
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import type { EditCouncil } from '@visor/shared/council';
+
+import { profilePaths } from '@/server/database/profile-paths';
+import type { ApplicationModelState } from '@/server/models/application-models';
+import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { ReadSettings } from '@/server/settings/repository';
+import type { Engine } from '@/server/workflow/engine';
+
+import type { CouncilScope } from './catalog';
+import { applyCouncilMention, newChatCouncil } from './mention';
+import {
+  dismissCouncil,
+  editCouncil,
+  listCouncils,
+  listProjectCouncils,
+  startCouncil,
+  stopCouncil,
+} from './proposal';
+import type { CouncilDependencies } from './sources';
+import { createCouncilTasks } from './task';
+import { createProposeCouncilTool } from './tool';
+
+type CouncilOptions = {
+  late: FeatureContext & { engine: () => Engine };
+  readSettings: ReadSettings;
+  modelState: ApplicationModelState;
+  /** The profile's database, beside which its `agents` and `councils` folders are. */
+  database: string;
+};
+
+/**
+ * Councils: several workers take the same request on their own, then reviewers weigh what they
+ * returned. The tasks that run them, the tool that proposes one, and the owner's hand on the card.
+ */
+export const createCouncils = ({ late, readSettings, modelState, database }: CouncilOptions) => {
+  const profile = profilePaths(database);
+
+  const dependencies: CouncilDependencies = {
+    ...late,
+    readSettings,
+    // Pi's own prompts, from the folder Pi reads them from.
+    folders: { piPrompts: join(getAgentDir(), 'prompts'), profileCouncils: profile.councils },
+    profileAgents: profile.agents,
+    models: async () => {
+      await modelState.initialize();
+
+      return modelState.models;
+    },
+  };
+
+  const { coordinator, tasks } = createCouncilTasks(dependencies);
+
+  return {
+    tasks,
+    tools: [createProposeCouncilTool(dependencies)],
+    actions: {
+      list: (key: string) => listCouncils(dependencies, key),
+      /** For a chat not started yet: the global councils, and the project's when given. */
+      listFor: (project?: string) => listProjectCouncils(dependencies, project),
+      edit: (key: string, input: EditCouncil) => editCouncil(dependencies, key, input),
+      start: (key: string, input: EditCouncil) =>
+        startCouncil(dependencies, coordinator, key, input),
+      dismiss: (key: string, id: string) => dismissCouncil(dependencies, key, id),
+      stop: (key: string, run: string) => stopCouncil(dependencies, key, run),
+      /** Acts on a council the owner's message names, and gives what its note says about it. */
+      mention: (key: string, text: string) => applyCouncilMention(dependencies, key, text),
+      /** The council a new chat's first message names, before the chat exists. */
+      newChat: (text: string, scope: CouncilScope) => newChatCouncil(dependencies, text, scope),
+    },
+  };
+};
+
+export type Councils = ReturnType<typeof createCouncils>;

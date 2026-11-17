@@ -18,7 +18,7 @@ import type { AgentSettings, Ticket } from '@visor/shared/types';
 import { type UploadedFile, UploadedFileSchema, withFiles } from '@visor/shared/uploads';
 import { call } from '@visor/ui/api';
 import { hasFields, isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
-import { type SetStateAction, useRef, useState } from 'react';
+import { type RefObject, type SetStateAction, useEffect, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -143,6 +143,23 @@ const prepareSubmission = async (message: Message, quoted?: string) => {
   };
 };
 
+// What a report's Fix writes goes in front of the draft, which keeps what the owner had typed.
+const useComposerWrites = (
+  setContent: (next: SetStateAction<string>) => void,
+  requestId: RefObject<string | undefined>,
+) => {
+  const onWrite = useMessageQuote()?.onWrite;
+
+  useEffect(
+    () =>
+      onWrite?.((text) => {
+        setContent((current) => [text, current].filter(Boolean).join('\n\n'));
+        requestId.current = undefined;
+      }),
+    [onWrite, setContent, requestId],
+  );
+};
+
 export const useComposerDraft = (ticket: Ticket) => {
   const ticketKey = ticket.key;
   const folder = conversationFolder(ticket);
@@ -158,6 +175,8 @@ export const useComposerDraft = (ticket: Ticket) => {
   const prepared = useRef<Awaited<ReturnType<typeof prepareSubmission>> | undefined>(undefined);
   const client = useQueryClient();
   const quote = useMessageQuote();
+
+  useComposerWrites(setContent, requestId);
 
   const putBack = (draft: Stash) => {
     setContent((current) => [draft.content, current].filter(Boolean).join('\n\n'));

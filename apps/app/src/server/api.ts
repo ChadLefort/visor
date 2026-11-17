@@ -33,6 +33,7 @@ import { createLspRoutes } from '@/server/code/lsp/route';
 import { languageServer } from '@/server/code/lsp/servers';
 import { createCodeRoutes } from '@/server/code/route';
 import { knownKey, TICKET } from '@/server/conversations/paths';
+import { createCouncilListRoutes } from '@/server/council/route';
 import { createCronRoutes } from '@/server/crons/route';
 import { createEvents, type Events } from '@/server/dashboard/events';
 import { createDashboardRoutes } from '@/server/dashboard/route';
@@ -167,6 +168,7 @@ const conversationRoutes = (app: Application, events: Events) =>
   new Hono<ApiEnv>()
     .route('/', createAssignedRoutes(app.jira))
     .route('/', createAgentDefinitionRoutes(app.models))
+    .route('/', createCouncilListRoutes(app))
     .route('/', createProjectRoutes(app.projects))
     .route('/', createChatRoutes(app.chats))
     .route('/', createTicketAdmissionRoutes(app.jira))

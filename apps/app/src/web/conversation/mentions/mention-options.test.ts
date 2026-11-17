@@ -166,3 +166,20 @@ test('workflows show beside models, and @workflow: narrows to them', () => {
   expect(inserts('workflow:res')).toEqual(['@workflow:research-only ']);
   expect(inserts('opus')).toEqual(['@anthropic/claude-opus-5-5']);
 });
+
+test('councils show by name or description, and @council: narrows to them', () => {
+  const withCouncils: MentionSources = {
+    ...sources,
+    councils: [
+      { name: 'co-review', description: 'Best-of-N code review' },
+      { name: 'co-plan', problem: 'Run up to 8 workers.' },
+    ],
+  };
+
+  const inserts = (query: string) =>
+    mentionOptions(query, withCouncils).options.map(({ insert }) => insert);
+
+  expect(inserts('review')).toEqual(['@council:co-review ']);
+  expect(inserts('council:')).toEqual(['@council:co-review ', '@council:co-plan ']);
+  expect(inserts('council:pl')).toEqual(['@council:co-plan ']);
+});

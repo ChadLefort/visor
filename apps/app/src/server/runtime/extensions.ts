@@ -34,6 +34,7 @@ import { type CodeFinderOptions, createCodeFinders } from '@/server/code/search/
 import { createCodeTools } from '@/server/code/tools';
 import { type ShellTask } from '@/server/conversation-shell/task';
 import { type ChatSearch } from '@/server/conversations/search';
+import { type Councils } from '@/server/council/runtime';
 import { type CronActions } from '@/server/crons/actions';
 import { type CronTask } from '@/server/crons/task';
 import { createCronToolsExtension } from '@/server/crons/tools';
@@ -148,6 +149,8 @@ type ExtensionDependencies = {
   linkedReportTask: LinkedReportTask;
   /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
   orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
+  /** Councils: the tool that proposes one, and the tasks that run it. */
+  council: Pick<Councils, 'tools' | 'tasks'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -202,6 +205,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
       ...dependencies.orchestration.tools,
+      ...dependencies.council.tools,
     ],
     tasks: [
       dependencies.jiraWatcher,
@@ -209,6 +213,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       dependencies.linkedReportTask,
       dependencies.orchestration.runReportTask,
       dependencies.orchestration.cloneTask,
+      ...dependencies.council.tasks,
     ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
     hooks: [suggestRepliesHook, repeatedBlocksHook],

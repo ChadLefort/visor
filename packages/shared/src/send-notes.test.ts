@@ -196,3 +196,51 @@ test('a workflow the message named reads as a line of the note, and the page kee
     sendOutcome: { workflow: { id: 'research-only', outcome: 'kept' } },
   });
 });
+
+test('a model leading a subagent reaches delegate on the server, which knows only what was sent', () => {
+  const definitions = [{ name: 'Reviewer', description: 'Review', source: 'global' as const }];
+
+  const models = [
+    {
+      provider: 'anthropic',
+      modelId: 'claude-opus-5-5',
+      thinkingLevel: 'high' as const,
+      name: 'Opus',
+    },
+  ];
+
+  const note = agentMentionNote(
+    '@anthropic/claude-opus-5-5:high @Reviewer inspect this',
+    definitions,
+    {
+      models,
+    },
+  );
+
+  expect(note.delegate).toEqual({
+    agent: 'Reviewer',
+    assignment: 'inspect this',
+    model: 'anthropic/claude-opus-5-5:high',
+  });
+  expect(
+    withSendNote('x', { ...note, models: [...models, { ...models[0]!, thinkingLevel: 'low' }] }),
+  ).toContain(
+    'Call delegate with {"agent":"Reviewer","assignment":"inspect this","background":true,"model":"anthropic/claude-opus-5-5:high"}',
+  );
+});
+
+test('a council the owner named says what Visor did, and the page reads the message back alone', () => {
+  const text = withSendNote('@council:co-review all', {
+    council: { name: 'co-review', outcome: 'proposed' },
+  });
+
+  expect(text).toContain(
+    "- [council] Visor showed the owner the lineup card for the co-review council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.",
+  );
+  expect(messageSendNote(text)).toEqual({ text: '@council:co-review all', ids: [] });
+
+  for (const outcome of ['missing', 'busy', 'empty'] as const)
+    expect(withSendNote('x', { council: { name: 'co-review', outcome } })).toContain(
+      'the co-review council',
+    );
+});

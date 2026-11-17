@@ -548,6 +548,8 @@ export const MessageSchema = z.object({
   instance: z.optional(z.string()),
   /** The run of this conversation's split a report came from, and where it stood then. */
   run: z.optional(RunRowSchema),
+  /** The council run a report came from, by its id, and the council's name. */
+  council: z.optional(z.object({ run: z.string(), name: z.string() })),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
 });

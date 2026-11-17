@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import {
   conversationToken,
+  councilToken,
   findMentions,
   instanceHandle,
   type MentionConversation,
@@ -49,6 +50,7 @@ const named = (text: string) =>
       'new-agent': () => 'New subagent',
       file: () => (mention.kind === 'file' ? mention.path : ''),
       workflow: () => (mention.kind === 'workflow' ? mention.workflow.name : ''),
+      council: () => (mention.kind === 'council' ? mention.council.name : ''),
     }[mention.kind](),
     ...(mention.kind === 'model' && mention.thinkingLevel ? { level: mention.thinkingLevel } : {}),
   }));
@@ -317,4 +319,58 @@ test('a workflow goes by its id, and one that is not a workflow stays plain text
   expect(
     messageIntent('Look into it @workflow:gone', { ...sources, workflows }),
   ).not.toHaveProperty('workflow');
+});
+
+test('a council goes by its name, and its request is the message without the mention', () => {
+  const councils = [
+    { name: 'co-review' },
+    { name: 'broken', problem: 'Its lineup is unreadable.' },
+  ];
+
+  const withCouncils = { ...sources, councils };
+
+  expect(councilToken({ name: 'co-review' })).toBe('@council:co-review');
+  expect(messageIntent('Run @council:co-review on the staged diff.', withCouncils)).toMatchObject({
+    council: { name: 'co-review', request: 'Run on the staged diff.' },
+  });
+  expect(messageIntent('@council:Co-Review  uncommitted ', withCouncils).council).toEqual({
+    name: 'co-review',
+    request: 'uncommitted',
+  });
+  expect(messageIntent('@council:broken all', withCouncils).council?.name).toBe('broken');
+  expect(messageIntent('@council:co-review', withCouncils).council?.request).toBe('');
+  expect(messageIntent('@council:gone all', withCouncils)).not.toHaveProperty('council');
+  expect(messageIntent('@tower ask @council:co-review', withCouncils).handOff?.prompt).toBe(
+    'ask the co-review council',
+  );
+});
+
+test('a model just before a new subagent runs that subagent on it, without switching', () => {
+  const definition = { name: 'Reviewer', description: 'Review changes', source: 'global' as const };
+  const catalog = { ...sources, definitions: [definition] };
+
+  const intent = messageIntent(
+    '@anthropic/claude-opus-5-5:high  @Reviewer check the auth',
+    catalog,
+  );
+
+  expect(intent.delegate).toEqual({
+    agent: 'Reviewer',
+    assignment: 'check the auth',
+    model: 'anthropic/claude-opus-5-5:high',
+  });
+  expect(intent.switchTo).toBeUndefined();
+  expect(messageIntent('@anthropic/claude-opus-5-5 @subagent look', catalog).delegate).toEqual({
+    assignment: 'look',
+    model: 'anthropic/claude-opus-5-5',
+  });
+
+  // Words between them, or no assignment, keep the model leading the conversation.
+  const apart = messageIntent('@anthropic/claude-opus-5-5 ask @Reviewer to look', catalog);
+
+  expect(apart.delegate).toBeUndefined();
+  expect(apart.switchTo).toMatchObject({ modelId: opus.id });
+  expect(messageIntent('@anthropic/claude-opus-5-5 @Reviewer', catalog).switchTo).toMatchObject({
+    modelId: opus.id,
+  });
 });

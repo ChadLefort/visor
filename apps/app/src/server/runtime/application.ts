@@ -42,6 +42,7 @@ import { createConversationActions } from '@/server/conversations/actions';
 import { readBoardItems } from '@/server/conversations/board-items';
 import { createChatSearch } from '@/server/conversations/search';
 import { createConversationViews } from '@/server/conversations/view';
+import { createCouncils } from '@/server/council/runtime';
 import { createScheduledChats } from '@/server/crons/runtime';
 import { readBoardKeys } from '@/server/dashboard/board';
 import { createDashboardReader } from '@/server/dashboard/view';
@@ -416,6 +417,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     discordReplyTask,
     ...linked,
     orchestration,
+    council: createCouncils({ late, readSettings, modelState, database: options.config.database }),
     memory,
     instructions,
   };
@@ -937,6 +939,8 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     handOffs: core.handOffs,
     /** The splits conversations propose, which the owner edits and starts, and their runs. */
     split: core.orchestration.actions,
+    /** The councils a conversation runs: the card the owner starts, and its runs. */
+    council: core.council.actions,
     /** Runs other linked instances start here as parts of their splits. */
     peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
@@ -994,6 +998,7 @@ const ownerChatOptions = (
     readFile: core.tools.codeFinders.read,
     handOffs: core.handOffs,
     mentionInstances: () => mentionInstances(parts.link.view()),
+    councilMention: core.council.actions.newChat,
     worktrees: async () => [
       ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
         item.workspace ? [item.workspace] : [],

@@ -17,6 +17,8 @@ export const PRIMARY_ONLY = {
     "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
   propose_split:
     'Only the primary splits the work. End your turn and say in your answer how it comes apart.',
+  propose_council:
+    'Only the primary proposes a council. End your turn and say in your answer which council the owner asked for.',
   message_run:
     'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
   move_run:

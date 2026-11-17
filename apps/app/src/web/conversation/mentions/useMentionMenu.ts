@@ -191,6 +191,9 @@ export const useMentionMenu = ({
 
     if (!item) return;
 
+    // A council with a mistake in its file can't start, so the menu only says what's wrong.
+    if (item.kind === 'council' && item.council.problem) return;
+
     if (item.kind !== 'file') {
       insert(item.insert);
 
