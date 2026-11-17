@@ -233,14 +233,11 @@ test("a chat stays while Git can't read its worktree, and goes once the worktree
   expect(await prune(app)).toEqual([unreadable]);
 });
 
-test('a chat a Board card came from stays, and one that fails to go holds back no other', async () => {
+test('a chat that fails to go holds back no other', async () => {
   const app = await openApp();
-  const onBoard = await chat(app, 5);
   const stuck = await chat(app, 5);
   const other = await chat(app, 5);
   const logs = await captureLogs();
-
-  await app.conversations.addChatToBoard(onBoard, OWNER);
 
   const removed = await pruneChats(
     {
@@ -263,9 +260,7 @@ test('a chat a Board card came from stays, and one that fails to go holds back n
   );
 
   expect(removed).toEqual([other]);
-  expect((await app.dashboard()).chats?.map((item) => item.key).sort()).toEqual(
-    [onBoard, stuck].sort(),
-  );
+  expect((await app.dashboard()).chats?.map((item) => item.key)).toEqual([stuck]);
   expect(logs.map((record) => [record.level, record.properties])).toEqual([
     ['warning', { key: stuck }],
   ]);
@@ -334,7 +329,7 @@ test('a snoozed conversation stays on the calendar until it wakes or is unsnooze
   expect(await prune(app)).toEqual([snoozed]);
 });
 
-test('to-do, event and cron references keep old chats until their links are removed', async () => {
+test('todo, event and cron references keep old chats until their links are removed', async () => {
   const app = await openApp();
   const todoChat = await chat(app, 30);
   const eventChat = await chat(app, 30);
@@ -374,7 +369,7 @@ test('to-do, event and cron references keep old chats until their links are remo
   expect((await prune(app)).sort()).toEqual([todoChat, eventChat, cronChat].sort());
 });
 
-test.each(['event', 'snooze', 'todo', 'chat-card'] as const)(
+test.each(['event', 'snooze', 'todo'] as const)(
   'a new %s protection during pruning is rechecked before removal',
   async (kind) => {
     const app = await openApp();
@@ -391,12 +386,6 @@ test.each(['event', 'snooze', 'todo', 'chat-card'] as const)(
           await snoozeConversation(app.context, {
             key,
             until: new Date(Date.now() + DAY).toISOString(),
-          });
-        } else if (kind === 'chat-card') {
-          await app.localTasks.addChatCard(key, {
-            title: 'Keep this source chat',
-            body: '',
-            planning: 'backlog',
           });
         } else if (kind === 'todo') {
           await app.todos.createTodo({

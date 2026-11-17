@@ -34,8 +34,7 @@ Settings, Sidebar arranges the rail and turns features off. It needs no restart.
 
 - Each feature's switch applies at once. Drag a row, or focus it and press Alt+Up or Alt+Down, to move it. Add a divider to start a group and remove one to join two. The order and dividers wait for **Save changes**. Reset to default puts the rail's original groups back for you to save, and turns every feature back on at once.
 - Development and Chats are always on. A feature turned off leaves the rail, the command palette, the Mac app's Go menu and its key, its rows in Needs you, and the list of keys in Settings, Keyboard. Its pages say that it's turned off, with a link back here.
-- The Board is no longer in the rail, the command palette or the Go menu, and Sidebar has no switch for it. Its page still opens at /board.
-- Calendar off stops event reminders and their Needs you rows on every device. To-dos off does the same for to-dos.
+- Calendar off stops event reminders and their Needs you rows on every device. Todos off does the same for todos.
 - Bot off hides the Bot's pages and its cron list, but its crons, heartbeat and connectors keep running.
 
 GitHub needs the `gh` CLI and Jira needs a Jira token. Without them, those views leave the rail, the palette and the Go menu. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
@@ -91,7 +90,7 @@ A project's definitions are files in your checkout, like its `AGENTS.md`. A work
 
 | Setting                                            | Used for                                                                                |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Projects                                           | The repositories chats, tickets and Board tasks work in, from anywhere on this computer |
+| Projects                                           | The repositories chats, tickets and local tasks work in, from anywhere on this computer |
 | Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and `list_agents`                            |
 | Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
@@ -111,12 +110,12 @@ Settings, Workflow holds **Default mode for new tasks**, Manual or Auto. Manual 
 
 Settings, Workflow also controls how long chats are kept. By default, Visor removes chats outside a project two days after their last message and project chats after 30 days. Chats outside a project include cron runs, Discord DMs and the day's voice chats. Set either duration to `0` to keep those chats.
 
-Cleanup never removes tickets or Kanban tasks. It also keeps a chat that is:
+Cleanup never removes tickets or local tasks. It also keeps a chat that is:
 
 - Pinned, running, waiting on your answer or blocked.
 - In a worktree with uncommitted changes.
 - Snoozed, until it wakes.
-- Linked from a to-do, an event or an agent schedule, or made into a Board card.
+- Linked from a todo, an event or an agent schedule.
 
 The cleanup task checks every hour. Setting changes take effect on its next check.
 
@@ -137,7 +136,7 @@ Default can't be renamed or removed. Research only can, like any workflow you ma
 
 One **Save workflow** saves every workflow, and a removed workflow goes when you save. Visor keeps up to 10 workflows beside Default. They share a limit of about 24,000 characters, so long instructions in one leave less room for the others. Past either limit, the row says so and Save stays off. While another section has unsaved changes, the page says "Save or discard your other changes to edit the workflow."
 
-A Jira ticket follows the workflow its project key picks in [Settings, Jira](/docs/connect/jira/#intake). Board tasks and chats in a project follow the workflow the project picks under [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow). Anything else follows Default. A conversation can also [name a workflow](/docs/using/conversations/#workflows) with `@workflow:`.
+A Jira ticket follows the workflow its project key picks in [Settings, Jira](/docs/connect/jira/#intake). Local tasks and chats in a project follow the workflow the project picks under [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow). Anything else follows Default. A conversation can also [name a workflow](/docs/using/conversations/#workflows) with `@workflow:`.
 
 ### Stages
 

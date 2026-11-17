@@ -59,7 +59,7 @@ export const EditProjectSchema = z.strictObject({
   path: z.string(),
   ...ProjectMetadataSchema.shape,
   worktreeFolder: z.optional(WorktreeFolderSchema),
-  /** The workflow its chats and Board tasks follow; unset is the default. */
+  /** The workflow its chats and local tasks follow; unset is the default. */
   workflow: z.optional(WorkflowIdSchema),
 });
 

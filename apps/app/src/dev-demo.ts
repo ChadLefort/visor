@@ -55,7 +55,7 @@ try {
       : undefined;
 
   const PORT = reserved?.port ?? options.port;
-  // The calendar, to-dos and reminders are seeded around it, so end-to-end runs pass a fixed one.
+  // The calendar, todos and reminders are seeded around it, so end-to-end runs pass a fixed one.
   const startedAt = options.now ?? Date.now();
 
   forgetOwnerEnvironment(process.env);

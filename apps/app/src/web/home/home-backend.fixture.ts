@@ -222,8 +222,8 @@ const forecastFixture = (now: number): FrameForecast => ({
 });
 
 /**
- * Home's backend: six tickets, a briefing, a meeting in an hour and two to-dos, with Home Assistant
- * connected if asked. It keeps dismissals and to-dos, records each request, and answers the
+ * Home's backend: six tickets, a briefing, a meeting in an hour and two todos, with Home Assistant
+ * connected if asked. It keeps dismissals and todos, records each request, and answers the
  * dashboard only once `held` settles and the linked instances only once `linkedHeld` does.
  */
 export const homeBackend = ({
@@ -250,7 +250,7 @@ export const homeBackend = ({
   /** Holds the linked instances' answer, which is then GLaDOS's items, or none without `linked`. */
   linkedHeld?: Promise<void>;
   extra?: Todo[];
-  /** No tickets, events or to-dos but `extra`, so nothing else needs the owner. */
+  /** No tickets, events or todos but `extra`, so nothing else needs the owner. */
   quiet?: boolean;
   /** GLaDOS's items waiting on the owner beside this instance's. */
   linked?: boolean;
@@ -364,7 +364,7 @@ export const homeBackend = ({
     if (path.endsWith('/complete')) {
       const found = current.todos?.find((item) => path.includes(item.id));
 
-      if (!found) return Response.json({ error: 'Unknown to-do' }, { status: 404 });
+      if (!found) return Response.json({ error: 'Unknown todo' }, { status: 404 });
 
       const done = {
         ...found,

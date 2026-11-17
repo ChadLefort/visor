@@ -9,7 +9,7 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 import { writeAction } from '@/web/data/write-action';
 import { invalidatePlanning } from '@/web/planning/queries';
 
-/** After a to-do or cron write: the dashboard, then the chats' planning, which it waits on. */
+/** After a todo or cron write: the dashboard, then the chats' planning, which it waits on. */
 export const refreshPlanned = (client: QueryClient) => {
   void refreshDashboard(client, { streamed: true });
 

@@ -2,13 +2,13 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { LinkKind } from './useLinkSearch';
 
-/** An open to-do the picker can offer. */
+/** An open todo the picker can offer. */
 export type TodoResult = { id: string; title: string; dueAt?: string };
 
 /**
  * What a place lets you link. Tickets and pull requests (`work`, with `pulls: false` for tickets
  * alone), events, this instance's projects and a typed web link (`web`) the picker finds itself;
- * to-dos and chats come from the place, which knows which it can take.
+ * todos and chats come from the place, which knows which it can take.
  */
 export type LinkOffer = {
   work?: boolean;
@@ -21,14 +21,14 @@ export type LinkOffer = {
 };
 
 /**
- * What's linked already, by ticket key, pull request URL, to-do or event id, chat key, project path
+ * What's linked already, by ticket key, pull request URL, todo or event id, chat key, project path
  * and web link.
  */
 export type Linked = Partial<Record<LinkKind, readonly string[]>>;
 
 // The kinds in the order the picker lists them, with how its title and search name each.
 const KINDS = [
-  { kind: 'todo', one: 'to-do', many: 'to-dos' },
+  { kind: 'todo', one: 'todo', many: 'todos' },
   { kind: 'event', one: 'event', many: 'events' },
   { kind: 'chat', one: 'chat', many: 'chats' },
   { kind: 'ticket', one: 'ticket', many: 'tickets' },

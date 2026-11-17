@@ -223,7 +223,7 @@ const BottomSkeleton = ({ chat }: { chat?: boolean }) => {
 
 const SECTION_TITLES: Record<DetailsSectionId, { icon: LucideIcon; title: string } | undefined> = {
   details: { icon: ClipboardList, title: 'Details' },
-  planning: { icon: ListTodo, title: 'To-dos and events' },
+  planning: { icon: ListTodo, title: 'Todos and events' },
   results: { icon: FileCheck2, title: 'Stage results' },
   artifacts: { icon: Presentation, title: 'Artifacts' },
   session: { icon: Cpu, title: 'Session' },

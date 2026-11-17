@@ -33,7 +33,7 @@ export type Shot = {
   prepare?: (page: Page, demo: Demo) => Promise<void>;
   /**
    * GitHub and Jira fixtures and connection codes are stamped with the real time, so their pages
-   * keep the real clock; the rest freeze at the demo's instant, where its calendar and to-dos are.
+   * keep the real clock; the rest freeze at the demo's instant, where its calendar and todos are.
    */
   realClock?: boolean;
 };

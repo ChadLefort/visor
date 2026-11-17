@@ -3,7 +3,7 @@ export type DetailKind =
   'light' | 'climate' | 'vacuum' | 'camera' | 'cover' | 'lock' | 'fan' | 'sensor' | 'media';
 
 /**
- * Today's, Weather's and the servers' detail screens: a chat's conversation, an event, a to-do, the
+ * Today's, Weather's and the servers' detail screens: a chat's conversation, an event, a todo, the
  * weather or a server's charts.
  */
 export type TodayDetailKind = 'chat' | 'event' | 'todo' | 'weather' | 'server';

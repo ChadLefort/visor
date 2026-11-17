@@ -172,7 +172,7 @@ it('runs start new chats and archive by default, and the options keep or continu
   expect(editor.saved[1]).toMatchObject({ keepFinishedRuns: true, reuseChat: 'unresolved' });
 });
 
-it('a schedule made from a to-do or event reads as a schedule when it is edited too', async () => {
+it('a schedule made from a todo or event reads as a schedule when it is edited too', async () => {
   await renderWebComponent(
     <CronEditor
       cron={{ ...cronFixture, runs: [], context: { todoIds: ['todo-fixture'] } }}

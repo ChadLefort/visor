@@ -15,7 +15,7 @@ const PROJECTS = [
   { path: '/repos/site', name: 'site', icon: 'globe' as const },
 ];
 
-// A to-do's offer: tickets without pull requests, events, projects, chats and a typed web link.
+// A todo's offer: tickets without pull requests, events, projects, chats and a typed web link.
 const TODO_OFFER: LinkOffer = { work: true, pulls: false, events: true, projects: true, web: true };
 
 const openPicker = async (offer: LinkOffer, linked = {}) => {
@@ -74,7 +74,7 @@ const groups = (menu: HTMLElement) =>
     .queryAllByRole('group')
     .map((group) => group.firstChild?.textContent);
 
-it("offers a to-do's kinds: tickets and projects, but no pull requests or anything from GitHub", async () => {
+it("offers a todo's kinds: tickets and projects, but no pull requests or anything from GitHub", async () => {
   const page = await openPicker(TODO_OFFER);
 
   await page.user.click(
@@ -105,7 +105,7 @@ it("offers a to-do's kinds: tickets and projects, but no pull requests or anythi
   expect(page.asked.some((path) => path.startsWith('/api/github'))).toBe(false);
 });
 
-it('offers a typed or pasted http or https link, and only one the to-do could keep', async () => {
+it('offers a typed or pasted http or https link, and only one the todo could keep', async () => {
   const page = await openPicker({ web: true }, { url: ['https://example.com/linked'] });
 
   await page.user.click(screen.getByRole('button', { name: 'Link a web link' }));

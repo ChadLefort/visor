@@ -50,7 +50,7 @@ it('shows all-day dates without shifting them across time zones', () => {
   }
 });
 
-it('shows due to-dos and snoozes on wake day and omits completed to-dos', () => {
+it('shows due todos and snoozes on wake day and omits completed todos', () => {
   const data = {
     ...dashboard,
     todos: [

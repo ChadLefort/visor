@@ -267,7 +267,8 @@
     display: inline-flex;
     flex-shrink: 0;
   }
-  .app-shell .main-content:not(.main-content-board) {
+  /* The class twice keeps the weight this rule needs over focus mode's and the new chat's. */
+  .app-shell .main-content.main-content {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -277,7 +278,7 @@
     overflow-y: auto;
   }
   /* The top bar names the page, so phones keep its own title for screen readers only. */
-  .app-shell :is(.page-header .page-title, #board-title, #usage-title, #projects-title) {
+  .app-shell :is(.page-header .page-title, #usage-title, #projects-title) {
     position: absolute;
     width: 1px;
     height: 1px;

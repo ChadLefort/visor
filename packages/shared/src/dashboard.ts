@@ -10,7 +10,6 @@ import { NeedDismissalSchema } from './needs-you-dismissals';
 import { PinSchema } from './pins';
 import { VoiceIdSchema } from './speech';
 import { LocalTaskSchema } from './tasks/local-tasks';
-import { BoardPlanningSchema } from './tasks/task-board';
 import { TodoSchema } from './todo-list';
 import { ProjectSchema, RefusedProjectSchema, TicketSchema } from './types';
 
@@ -31,8 +30,6 @@ export const DashboardSchema = z.object({
   chats: z.optional(z.array(TicketSchema)),
   /** Every archived conversation, chats and tickets. */
   archivedCount: z.number(),
-  /** Of those, the tickets, which the Board lists under Archived. */
-  archivedTickets: z.number(),
   projects: z.optional(z.array(ProjectSchema)),
   /** Stored projects nothing may work in, shown in Settings, Projects for the owner to remove. */
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
@@ -49,13 +46,12 @@ export const DashboardSchema = z.object({
   /** The theme the owner picked and the ones they made, read through `parseAppearance`. */
   appearance: z.optional(UncheckedSchema),
   localTasks: z.optional(z.array(LocalTaskSchema)),
-  boardPlanning: z.optional(BoardPlanningSchema),
   /**
-   * The owner's open to-dos in list order, and ones completed in the last week. Older completed
+   * The owner's open todos in list order, and ones completed in the last week. Older completed
    * ones are read a page at a time from `/api/todos/done`.
    */
   todos: z.optional(z.array(TodoSchema)),
-  /** Every completed to-do, the ones carried here and the older ones. */
+  /** Every completed todo, the ones carried here and the older ones. */
   doneTodos: z.number(),
   crons: z.optional(z.array(CronSchema)),
   /** Models that can't run, and what fell back to the default model or stopped because of them. */
@@ -65,9 +61,9 @@ export const DashboardSchema = z.object({
   /** Every calendar's events from yesterday through tomorrow, for what's starting soon. */
   upcoming: z.optional(CalendarSourcesSchema),
   /**
-   * Which reminders notify: events and to-dos as the owner chose in Settings, and Home Assistant's
+   * Which reminders notify: events and todos as the owner chose in Settings, and Home Assistant's
    * and Google's only from the instance that leads, since linked instances can share them. `held`
-   * is what a linked instance leaves to the leader while the group syncs to-dos or the calendar.
+   * is what a linked instance leaves to the leader while the group syncs todos or the calendar.
    */
   reminderNotices: z.optional(
     z.object({

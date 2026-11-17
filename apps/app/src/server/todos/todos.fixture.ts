@@ -1,4 +1,4 @@
-// A to-do app with a signed-in owner, as its routes and Start see one, with fixture models only.
+// A todo app with a signed-in owner, as its routes and Start see one, with fixture models only.
 import { expect } from 'bun:test';
 import { tmpdir } from 'node:os';
 
@@ -22,7 +22,7 @@ import { createTodoStart } from './start';
 
 export const cleanups: (() => Promise<void>)[] = [];
 
-/** Closes what a test opened; each to-do test calls it after each test. */
+/** Closes what a test opened; each todo test calls it after each test. */
 export const closeTodos = async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 };
@@ -128,7 +128,7 @@ const refuse = async (): Promise<never> => {
 
 type Starts = Pick<Parameters<typeof createTodoStart>[0], 'startChat' | 'jira' | 'startLocalTask'>;
 
-// Every way Start makes work failing as it begins: after a project's Board task is made, before a
+// Every way Start makes work failing as it begins: after a project's local task is made, before a
 // chat or a ticket's run exists.
 const before: Starts = {
   startChat: () => refuse,
@@ -136,7 +136,7 @@ const before: Starts = {
   startLocalTask: refuse,
 };
 
-// Every way Start makes work failing once its run exists, before the to-do records it. A chat's run
+// Every way Start makes work failing once its run exists, before the todo records it. A chat's run
 // and its record land in one commit, so it has no such moment and fails before.
 const after = ({ app, readJira }: Fixture): Starts => ({
   startChat: () => refuse,
@@ -156,7 +156,7 @@ const after = ({ app, readJira }: Fixture): Starts => ({
   },
 });
 
-/** Start over the app's own to-dos and Board, with its work failing `when` it says. */
+/** Start over the app's own todos and Board, with its work failing `when` it says. */
 const failingStart = (started: Fixture, when: 'before' | 'after') =>
   createTodoStart({
     harness: () => started.app.harness,

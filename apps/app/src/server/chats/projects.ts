@@ -35,13 +35,13 @@ import { checkoutOf } from './repository-identity';
 type ProjectEntry = {
   addedAt: string;
   worktreeFolder?: string;
-  /** The workflow its chats and Board tasks follow, by id; unset is the default. */
+  /** The workflow its chats and local tasks follow, by id; unset is the default. */
   workflow?: string;
   refused?: string;
   worktreeRefused?: string;
 } & Partial<ProjectMetadata>;
 
-// The repositories the owner added, which chats, tickets and Board tasks work in.
+// The repositories the owner added, which chats, tickets and local tasks work in.
 export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>({
   kind: 'durable.projects',
   version: 1,

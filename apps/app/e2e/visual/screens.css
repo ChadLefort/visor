@@ -19,7 +19,7 @@
 }
 
 /* The same for the other times the server's real clock sets: when a cron runs next, on its card
-   and on a to-do it runs for, and when one last started. */
+   and on a todo it runs for, and when one last started. */
 .cron-card-meta > :nth-child(2),
 span.todo-chip[title] > span,
 .cron-run time {

@@ -23,7 +23,7 @@ Options:
                  or 0 for one the system picks, printed on the line it serves at.
   --desktop      Wait for the desktop app instead of starting the demo Chrome.
   --no-chrome    Start no Chrome for the browser tools.
-  --now TIME     Seed the calendar and to-dos around this ISO time instead of now.
+  --now TIME     Seed the calendar and todos around this ISO time instead of now.
   --linked       Link a stand-in second Visor, GLaDOS, that hand-offs report back from.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
   -h, --help     Show this help.`;

@@ -37,7 +37,7 @@ type LinkPickerProps = {
 
 /**
  * The one way to link anything: a dashed "+ Link" that searches whatever its place can link,
- * whether that's a chat's tickets, pull requests, to-dos and events or an item's chats.
+ * whether that's a chat's tickets, pull requests, todos and events or an item's chats.
  */
 export const LinkPicker: FC<LinkPickerProps> = ({
   offer,

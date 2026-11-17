@@ -17,7 +17,7 @@ import { linkTodoChat } from '@/web/todos/hooks';
 
 import { invalidatePlanning, planningKey, planningOptions } from './queries';
 
-/** A to-do or event linked to a running chat or taken off it. */
+/** A todo or event linked to a running chat or taken off it. */
 const PlanningLinkChangeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('todo'), item: PlanningTodoSchema, set: z.boolean() }),
   z.object({ kind: z.literal('event'), item: PlanningEventSchema, set: z.boolean() }),
@@ -45,14 +45,14 @@ const withTodo = (dashboard: Dashboard, todo: Todo): Dashboard => ({
 });
 
 /**
- * A running chat's to-dos and events, each link shown at once and written to its to-do or event
+ * A running chat's todos and events, each link shown at once and written to its todo or event
  * behind it, and rolled back with a toast if that's refused.
  */
 export const useChatPlanningLinks = (key: string) => {
   const client = useQueryClient();
   const linked = useQuery(planningOptions(key));
 
-  // A to-do goes back whole from the revision the dashboard has, which the last change confirmed.
+  // A todo goes back whole from the revision the dashboard has, which the last change confirmed.
   const send = async (change: PlanningLinkChange): Promise<Todo | undefined> => {
     if (change.kind === 'event') {
       await linkEventChat(change.item.id, key, change.set);
@@ -63,7 +63,7 @@ export const useChatPlanningLinks = (key: string) => {
     // One completed long ago isn't in the dashboard, so it's read by id.
     const todo = await currentTodo(client, change.item.id);
 
-    if (!todo) throw new Error('That to-do is no longer listed.');
+    if (!todo) throw new Error('That todo is no longer listed.');
 
     const linkedTodo = await linkTodoChat(todo, key, change.set);
 

@@ -46,7 +46,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
       </Field>
       <Field label="Workflow" index={2}>
         <span className="field-description">
-          For Board tasks and chats in this project. Jira tickets follow their key's workflow.
+          For local tasks and chats in this project. Jira tickets follow their key's workflow.
         </span>
       </Field>
       <div className="field" style={wave(3)}>

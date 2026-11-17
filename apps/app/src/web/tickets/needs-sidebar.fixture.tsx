@@ -35,17 +35,17 @@ type Options = {
   /** A dismissal of a PR that has since gone. */
   stale?: boolean;
   dismissFails?: boolean;
-  /** A second overdue to-do with the first one's title, so two rows read the same. */
+  /** A second overdue todo with the first one's title, so two rows read the same. */
   twinTodos?: boolean;
   /** Removing a dismissal fails, as Undo does when the server is away. */
   undoFails?: boolean;
   /** Reads of the dashboard never answer, so only a write's own answer can change the page. */
   holdReads?: boolean;
-  /** A muted to-do the dashboard doesn't carry: done long ago, or deleted. */
+  /** A muted todo the dashboard doesn't carry: done long ago, or deleted. */
   mutedTodo?: 'done' | 'deleted';
 };
 
-/** A to-do muted in Needs you a while ago, which the dashboard no longer carries. */
+/** A todo muted in Needs you a while ago, which the dashboard no longer carries. */
 export const mutedTodo = {
   ...todo,
   id: 'todo-99999999-9999-4999-8999-999999999999',
@@ -57,13 +57,13 @@ const todoMute = {
   mode: 'mute' as const,
   subject: `todo:${mutedTodo.id}`,
   kind: 'todo',
-  label: 'To-do',
+  label: 'Todo',
   title: mutedTodo.title,
   action: 'Due',
   at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
 };
 
-// The overdue to-do twice, so two rows read the same.
+// The overdue todo twice, so two rows read the same.
 const calendar = ({ twinTodos }: Options) => {
   const fixture = sidebarCalendar(Date.now());
   const [todo] = fixture.todos ?? [];

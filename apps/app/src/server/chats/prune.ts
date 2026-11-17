@@ -7,7 +7,6 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { readCardChats } from '@/server/local-tasks/read';
 import { readActiveSnoozes } from '@/server/notices/cleared';
 import { readPinnedKeys } from '@/server/pins/pins';
 import { captureGit } from '@/server/processes/git';
@@ -27,7 +26,7 @@ export type ChatPruneDependencies = FeatureContext & {
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
   uncommitted?: (folder: string) => Promise<boolean>;
-  /** Chats a to-do, event or schedule links to, which stay with it. */
+  /** Chats a todo, event or schedule links to, which stay with it. */
   retained?: () => Promise<ReadonlySet<string>>;
 };
 
@@ -49,19 +48,17 @@ const uncommittedChanges = async (folder: string) => {
   return code !== 0 || stdout.trim().length > 0;
 };
 
-// What keeps a chat however old it is, as each owner says: pinned, on a Board card, snoozed, or
-// linked from a to-do, event or cron. None of them touches its timestamp.
+// What keeps a chat however old it is, as each owner says: pinned, snoozed, or linked from a
+// todo, event or cron. None of them touches its timestamp.
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
-  const [pinned, onCards, snoozed, linked] = await Promise.all([
+  const [pinned, snoozed, linked] = await Promise.all([
     readPinnedKeys(dependencies),
-    readCardChats(dependencies),
     readActiveSnoozes(dependencies, now),
     dependencies.retained?.(),
   ]);
 
   return (chat: StoredItem) =>
     pinned.has(chat.key) ||
-    onCards.has(chat.key) ||
     Boolean(linked?.has(chat.key)) ||
     snoozed({ ...chat, conversationId: String(chat.conversationId) });
 };
@@ -121,7 +118,7 @@ const chatChecks = (
  * Removes chats whose last message is older than Settings keeps them: chats without a project, like
  * cron runs and Discord DMs, after a couple of days, and project chats after a month by default.
  * A chat that's pinned, running, blocked, waiting on an answer here or on another instance, or in a
- * worktree with uncommitted changes stays. Tickets and Kanban tasks are never removed here.
+ * worktree with uncommitted changes stays. Tickets and local tasks are never removed here.
  */
 export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date.now()) => {
   const { harness, root, context } = dependencies;

@@ -524,7 +524,7 @@ export const FRAME_ICONS: Readonly<Record<FrameIconName, FrameIcon>> = {
     ],
   },
   'list-checks': {
-    label: 'To-dos, list',
+    label: 'Todos, list',
     node: [
       ['path', { d: 'M13 5h8' }],
       ['path', { d: 'M13 12h8' }],

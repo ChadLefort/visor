@@ -79,7 +79,7 @@ export const FRAME_LIMITS = {
   needs: 12,
   working: 6,
   title: 200,
-  /** An event's or a to-do's notes, as the frame shows them. */
+  /** An event's or a todo's notes, as the frame shows them. */
   notes: 1000,
   /** A chat's latest messages the frame shows, and each one's length. */
   chatMessages: 30,
@@ -153,7 +153,7 @@ export const FrameEventSchema = z.object({
 export type FrameEvent = z.infer<typeof FrameEventSchema>;
 
 /**
- * One of a to-do's links, as the frame shows it: a web page by its site, which the frame can't
+ * One of a todo's links, as the frame shows it: a web page by its site, which the frame can't
  * open; a chat or ticket by its title, with its key when the frame can show its conversation.
  */
 export const FrameTodoLinkSchema = z.object({
@@ -165,12 +165,12 @@ export const FrameTodoLinkSchema = z.object({
 export const FrameTodoSchema = z.object({
   id,
   title: text,
-  /** Local date, `YYYY-MM-DD`; none for an undated to-do. */
+  /** Local date, `YYYY-MM-DD`; none for an undated todo. */
   due: z.optional(z.string()),
   /** Due before today. */
   overdue: z.boolean(),
   done: z.boolean(),
-  /** For the to-do's details: its notes as plain text, and whether it comes back once done. */
+  /** For the todo's details: its notes as plain text, and whether it comes back once done. */
   notes: z.optional(notes),
   repeats: z.optional(z.boolean()),
   links: z.optional(z.array(FrameTodoLinkSchema).check(z.maxLength(6))),
@@ -178,7 +178,7 @@ export const FrameTodoSchema = z.object({
 
 /**
  * What a frame may do to a need. The server maps each id to the real operation: approve the waiting
- * stage, snooze the conversation an hour, dismiss the row, mark a due to-do done, or send the n-th
+ * stage, snooze the conversation an hour, dismiss the row, mark a due todo done, or send the n-th
  * (0-based) answer the agent offered as `reply:<n>`.
  */
 export const FrameNeedActionSchema = z.object({
@@ -892,7 +892,7 @@ export const FrameLayoutSchema = z.object({
 export type FrameLayout = z.infer<typeof FrameLayoutSchema>;
 
 /**
- * Today's screens as grid cards: Today with Needs you, events over Working, and To-dos; an empty
+ * Today's screens as grid cards: Today with Needs you, events over Working, and Todos; an empty
  * Home tab with its area chips, which the owner fills with entity cards; Weather now, hourly and
  * daily; and the clock and next events over the idle photos.
  */

@@ -1,0 +1,48 @@
+/* The model picker's trigger reads as one more chip beside the others, wherever they sit. */
+.model-choice-chip {
+  display: contents;
+}
+
+.model-choice-chip .settings-model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.model-choice-chip .settings-model-trigger[data-hovered] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.model-choice-chip .settings-model-trigger[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.model-choice-chip .settings-model-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-choice-chip .settings-model-trigger svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 760px) {
+  .model-choice-chip .settings-model-trigger {
+    min-height: 44px;
+  }
+}

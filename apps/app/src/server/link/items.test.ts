@@ -27,7 +27,6 @@ test('a chat asking the owner goes to linked instances with its question', () =>
     chats: [chat, { ...chat, key: 'chat-2', question: 'Force push now?' }],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -55,7 +54,6 @@ test("only a chat outside every project and sandbox says another instance's fram
     ],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -83,7 +81,6 @@ test('a chat another instance asked for shows there only while it works, never a
     ],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -103,7 +100,6 @@ test("a chat whose chat on another instance waits on the owner goes out saying w
     chats: [{ ...chat, remoteWaiting }],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -135,7 +131,6 @@ test('a reply that reached the owner where they asked goes to linked instances o
     ],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   });
@@ -217,7 +212,6 @@ test('an orchestrator carries its runs, each with the instance it lives on and i
     chats: [orchestrator, run],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   };

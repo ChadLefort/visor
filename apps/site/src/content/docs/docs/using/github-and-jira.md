@@ -5,9 +5,9 @@ description: Filter pull requests and runs, review and merge, read the Jira boar
 
 ## Addresses and saved filters
 
-Each view has its own address: `/chat`, `/projects`, `/development`, `/board`, `/code`, `/github`, `/jira`, `/bot`, `/usage` and `/settings`. A chat or ticket follows the view, such as `/development/PROJ-123`.
+Each view has its own address: `/chat`, `/projects`, `/development`, `/todos`, `/code`, `/github`, `/jira`, `/bot`, `/usage` and `/settings`. A chat or ticket follows the view, such as `/development/PROJ-123`.
 
-Search parameters preserve layout, including collapsed sidebars and terminals, plus filters on GitHub, Jira, Crons and Board. Links and Back keep these choices. A filter with one choice reads plainly in the link, such as `?show=ready`. Several become a list.
+Search parameters preserve layout, including collapsed sidebars and terminals, plus filters on GitHub, Jira and Crons. Links and Back keep these choices. A filter with one choice reads plainly in the link, such as `?show=ready`. Several become a list.
 
 Filter menus take several choices and stay open while you pick them. Choices in one menu show anything any of them match, and separate menus narrow each other. Where a menu mixes kinds, like a sidebar's statuses and sources, each kind sits in its own section and narrows the others. Working and Jira shows working Jira tickets, while Jira and Crons shows both. A menu button names one or two choices or says how many, and a sidebar's filter icon shows a count.
 
@@ -38,6 +38,8 @@ A Deploy tab joins the lists when Visor's `visor` CLI [offers deploys](/docs/set
 ### Review and merge a PR
 
 A PR page shows its conversation, changed files in the diff viewer and checks with logs. You can comment, attach inline comments to selected lines and submit a commenting, approving or changes-requested review. An inline comment can instead go straight to a linked conversation or a [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs) with Send now. **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr) beside it.
+
+**Resolve** resolves an open review thread on GitHub. The button is on the thread's card in the conversation and under the thread in the diff. Outdated threads appear only in the conversation, because the lines they were left on have moved.
 
 The Merge section offers the methods the repository allows and asks for confirmation. It merges the head commit the page showed. A newer push makes it fail instead of merging unseen code. Agents never merge.
 

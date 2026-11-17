@@ -1,15 +1,15 @@
 ---
 title: Your first chat
-description: Start a chat, pick a model, work in a project and run a ticket or Board task through its stages.
+description: Start a chat, pick a model, work in a project and run a ticket or todo through its stages.
 ---
 
 This walkthrough assumes you've finished the [setup page](/docs/install/first-launch/) and signed in to at least one [model provider](/docs/connect/models/).
 
-![Home, with the greeting, the Needs you, Today and To-dos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
+![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 ## Ask something
 
-1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your to-dos above the composer.
+1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your todos above the composer.
 2. Type your message in the composer, the box with a question like "What are you working on today?", and press Enter. Shift+Enter adds a line.
 3. The status line under the composer shows the model the chat runs on. Select it to pick another model or a thinking level before you send. The choice applies to the next request.
 
@@ -27,9 +27,9 @@ Type `@` in the composer to mention a file, a model, a subagent or a linked inst
 
 ![A ticket's conversation waiting at the Branch stage, with the stage bar, the agent's research, a Start Branch button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 
-## Run a ticket or Board task
+## Run a ticket or todo
 
-Tickets and Board tasks go through [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat.
+Tickets and todos started in a project go through [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat.
 
 1. Open **Todos** and add one with a title and notes, then link a project with **+ Link**. With [Jira connected](/docs/connect/jira/), **Development** (⌘3) lists your tickets too.
 2. Choose **Start** on the item: **Start in** and the project's name on the todo, or **Start** on a ticket, where you can pick **Host** or **Dev container** for its worktree beside it.

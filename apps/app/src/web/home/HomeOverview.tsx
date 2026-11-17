@@ -52,7 +52,7 @@ const Summary: FC<SummaryProps> = ({ needs, next }) => {
 /**
  * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and the cards
  * the owner picked in Customize Home, in their places on Home's grid. The cards stay put with a
- * quiet line when empty, so the layout doesn't jump; Today and To-dos follow their views being
+ * quiet line when empty, so the layout doesn't jump; Today and Todos follow their views being
  * turned off.
  */
 export const HomeOverview: FC = () => {

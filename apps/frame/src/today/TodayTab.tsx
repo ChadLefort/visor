@@ -554,7 +554,7 @@ export const TodosSection = ({ opens, ...label }: CardLabel & { opens: CardOpens
   return (
     <section className="card todos" aria-labelledby={id}>
       <CardTitle id={id} label={label} icon="check">
-        To-dos
+        Todos
       </CardTitle>
       {todos.length ? (
         <div className="card-scroll">

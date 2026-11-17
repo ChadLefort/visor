@@ -4,7 +4,7 @@ import { groupTodos, moveTarget } from './todo-groups';
 
 const NOW = new Date('2030-04-15T15:00:00.000Z');
 
-it('puts overdue and due-today to-dos in Today, later ones by day, and undated ones in Someday', () => {
+it('puts overdue and due-today todos in Today, later ones by day, and undated ones in Someday', () => {
   const todos = [
     { id: 'later-2', dueAt: '2030-04-18T09:00:00.000Z' },
     { id: 'overdue', dueAt: '2030-04-14T09:00:00.000Z' },
@@ -39,7 +39,7 @@ it("uses the owner's day, so a late evening due date stays today", () => {
   expect(groups.today.map((todo) => todo.id)).toEqual(['evening']);
 });
 
-it('moves a dropped to-do before the row it was dropped on, or before the next one in the list', () => {
+it('moves a dropped todo before the row it was dropped on, or before the next one in the list', () => {
   const order = ['a', 'b', 'c', 'd'];
 
   expect(moveTarget(order, 'd', 'b', 'before')).toBe('b');

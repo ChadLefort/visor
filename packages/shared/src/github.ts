@@ -206,12 +206,16 @@ export const GITHUB_REVIEW_STATES: Record<string, NonNullable<GithubComment['rev
 
 /** An inline review thread on the pull request's diff. */
 export const GithubThreadSchema = z.object({
+  /** GitHub's id for the thread, which resolving it names. */
+  id: z.string(),
   path: z.string(),
   side: z.enum(['old', 'new']),
   line: z.number(),
   startLine: z.optional(z.number()),
   resolved: z.boolean(),
   outdated: z.boolean(),
+  /** The viewer may resolve it: it's open and GitHub lets them. */
+  resolvable: z.boolean(),
   comments: z.array(GithubCommentSchema),
 });
 
@@ -373,6 +377,13 @@ export const GithubLabelChangeSchema = z.object({
 });
 
 export type GithubLabelChange = z.infer<typeof GithubLabelChangeSchema>;
+
+/** A review thread to resolve, by GitHub's id for it, which goes into the request as it is. */
+export const GithubThreadResolveSchema = z.object({
+  thread: z
+    .string({ error: 'Pick a thread.' })
+    .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' })),
+});
 
 // GitHub logins and team slugs, which go into the request as they are.
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;

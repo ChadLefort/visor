@@ -1,6 +1,6 @@
 # Mobile audit
 
-An audit of every main view on a phone, made from the phone baselines in `apps/app/e2e/visual/__screenshots__/screens.visual.ts/phone-*.png` (390 x 844, demo data, the pinned Linux container) and from throwaway Chrome captures of the same demo at 360, 390 and 430 wide. Every view was also measured for page-wide sideways scroll: none scrolls sideways at 360, 390 or 430. Rows that scroll sideways on purpose, like the Board's columns, the Jira and GitHub filter chips, the Bot's facts and tabs, the palette's scopes and the markdown toolbar, are left as they are.
+An audit of every main view on a phone, made from the phone baselines in `apps/app/e2e/visual/__screenshots__/screens.visual.ts/phone-*.png` (390 x 844, demo data, the pinned Linux container) and from throwaway Chrome captures of the same demo at 360, 390 and 430 wide. Every view was also measured for page-wide sideways scroll: none scrolls sideways at 360, 390 or 430. Rows that scroll sideways on purpose, like the Jira board's columns, the Jira and GitHub filter chips, the Bot's facts and tabs, the palette's scopes and the markdown toolbar, are left as they are.
 
 To check a fix by hand, run `bun run dev:demo`, open the route in Chrome, open DevTools' device toolbar and pick a 390 x 844 phone with touch. Touch matters: the tap target rules apply to a coarse pointer, as the app's other touch sizes do, so a narrow desktop window without touch keeps desktop sizes.
 
@@ -28,10 +28,10 @@ Fixes marked **Product choice** took the most conservative option that fixes wha
 
 ### Tap targets under 44px across the app
 
-- View: every view; the worst were the sidebar's section toggles (22px), Home's Start Branch (19px) and card links (22px), the palette's scope chips (27px), the markdown editor's Write and Preview tabs (28px), to-do chips (28px), the Code view's breadcrumbs (18px), item page breadcrumbs (22px), Jira's and GitHub's tabs and status pills (30 to 34px), and every 40px button and field.
+- View: every view; the worst were the sidebar's section toggles (22px), Home's Start Branch (19px) and card links (22px), the palette's scope chips (27px), the markdown editor's Write and Preview tabs (28px), todo chips (28px), the Code view's breadcrumbs (18px), item page breadcrumbs (22px), Jira's and GitHub's tabs and status pills (30 to 34px), and every 40px button and field.
 - Viewport: touch screens (`pointer: coarse`), at any width.
 - What was wrong: the design system says phones raise touch targets to 44px (`packages/design-system/README.md`), but each feature did it on its own, and most hadn't.
-- Change: one rule for shared controls and one line per feature control, all keyed on a coarse pointer as the app's existing touch sizes are. `--control-height` is 44px on touch (`packages/ui/src/assets/styles/tokens.css:116`), which raises every button, field, select and radio row. Shared controls with their own sizes, `.icon-button`, `.segment`, `.filter-chip` and the number field's steppers, follow in `packages/ui/src/assets/styles/components.css:580` and `:810`. Feature controls follow in their own CSS: the sidebar's rail, section toggles and New chat (`apps/app/src/web/shell/assets/sidebar.css:193`); Home's rows and Start, with its card links reaching past their text instead of growing (`apps/app/src/web/home/assets/home.css:186`); the palette's scopes (`apps/app/src/web/commands/assets/command-palette.css:187`); the markdown tabs and toolbar (`apps/app/src/web/shared/markdown-editor/assets/markdown-editor.css:200`); to-do chips (`apps/app/src/web/todos/assets/todos.css:221`, replacing the old 28px phone rule); Bot tabs (`apps/app/src/web/bot/assets/bot.css:70`); a cron run's Open chat (`apps/app/src/web/crons/assets/crons.css:187`); a project's chat toggle (`apps/app/src/web/chats/assets/chat.css:178`); Jira's status and assignee (`apps/app/src/web/jira/assets/jira.css:210`); a pull request's status (`apps/app/src/web/github/assets/github.css:19`); item page breadcrumbs, which reach past their text (`apps/app/src/web/panels/assets/panels.css:216`); Settings' back button (`apps/app/src/web/settings/assets/settings.css:93`); Calendar's run times (`apps/app/src/web/calendar/assets/calendar.css:513`); and the Code view's tabs and breadcrumbs (`packages/editor/src/browser/assets/code.css:322`, `packages/editor/src/symbols/assets/symbols.css:209`). The sidebar search and Settings' page back link read `--control-height` instead of a fixed 40px, the same size on desktop. The composer keeps its 38px buttons, as its comment says it should. Rows do get taller: Home's Needs you card shows fewer rows above the composer, and a to-do with several chips takes more room.
+- Change: one rule for shared controls and one line per feature control, all keyed on a coarse pointer as the app's existing touch sizes are. `--control-height` is 44px on touch (`packages/ui/src/assets/styles/tokens.css:116`), which raises every button, field, select and radio row. Shared controls with their own sizes, `.icon-button`, `.segment`, `.filter-chip` and the number field's steppers, follow in `packages/ui/src/assets/styles/components.css:580` and `:810`. Feature controls follow in their own CSS: the sidebar's rail, section toggles and New chat (`apps/app/src/web/shell/assets/sidebar.css:193`); Home's rows and Start, with its card links reaching past their text instead of growing (`apps/app/src/web/home/assets/home.css:186`); the palette's scopes (`apps/app/src/web/commands/assets/command-palette.css:187`); the markdown tabs and toolbar (`apps/app/src/web/shared/markdown-editor/assets/markdown-editor.css:200`); todo chips (`apps/app/src/web/todos/assets/todos.css:221`, replacing the old 28px phone rule); Bot tabs (`apps/app/src/web/bot/assets/bot.css:70`); a cron run's Open chat (`apps/app/src/web/crons/assets/crons.css:187`); a project's chat toggle (`apps/app/src/web/chats/assets/chat.css:178`); Jira's status and assignee (`apps/app/src/web/jira/assets/jira.css:210`); a pull request's status (`apps/app/src/web/github/assets/github.css:19`); item page breadcrumbs, which reach past their text (`apps/app/src/web/panels/assets/panels.css:216`); Settings' back button (`apps/app/src/web/settings/assets/settings.css:93`); Calendar's run times (`apps/app/src/web/calendar/assets/calendar.css:513`); and the Code view's tabs and breadcrumbs (`packages/editor/src/browser/assets/code.css:322`, `packages/editor/src/symbols/assets/symbols.css:209`). The sidebar search and Settings' page back link read `--control-height` instead of a fixed 40px, the same size on desktop. The composer keeps its 38px buttons, as its comment says it should. Rows do get taller: Home's Needs you card shows fewer rows above the composer, and a todo with several chips takes more room.
 - Baselines: every phone baseline but `phone-chat.png`, `phone-development-details.png` and `phone-calendar-agenda.png` changed. No desktop or story baseline changed.
 - By hand: open any view on a phone with touch and measure a control in DevTools: 44px tall. Toggle touch off and the desktop sizes return.
 
@@ -43,16 +43,6 @@ Fixes marked **Product choice** took the most conservative option that fixes wha
 - Change: the picker takes a line of its own below the buttons, at full width (`packages/editor/src/browser/assets/code.css:528`). No control was dropped; the toolbar is one line taller.
 - Baselines: `phone-code-tree.png`, `phone-code-file.png`.
 - By hand: open `/code` on a phone width. The buttons sit on the first line and "test-chambers · Project" reads in full below them.
-
-### Board: an empty lane filled the screen
-
-- View: the Board (`/board`).
-- Viewport: phones, up to 760px wide.
-- What was wrong: every lane was 88% of the screen, so an empty Backlog stood the full width with only a sliver of Ready showing.
-- Change: an empty lane is 60% wide, so the next lane shows beside it (`apps/app/src/web/local-tasks/assets/board.css:427` and `:439`). Lanes stay in order and an empty one is still a drop target.
-- **Product choice.** Alternatives: hide empty lanes on a phone, which loses them as drop targets, or open the Board scrolled to the first lane with cards.
-- Baseline: `phone-board.png`.
-- By hand: open `/board` on a phone width with an empty first lane. Its note fits, and the next lane's cards show to its right.
 
 ### Home: Needs you rows cramped beside Start
 
@@ -94,13 +84,13 @@ Fixes marked **Product choice** took the most conservative option that fixes wha
 
 ### Palette: Collapse sidebar on a phone
 
-- View: the command palette, from a view outside focus mode such as `/board`.
+- View: the command palette, from a view outside focus mode such as `/jira`.
 - Viewport: phones, up to 760px wide.
 - What was wrong: the palette offered Collapse sidebar, which collapsed the desktop sidebar, hidden on a phone, so nothing visible happened.
 - Change: on a phone the command is left out unless it toggles the tickets sheet, which does open there (`apps/app/src/web/shell/useSidebarCommand.ts:13`). Toggle tickets stays.
 - **Product choice.** Alternative: one Open navigation command on every phone view, opening the navigation sheet.
 - Baseline: none; `phone-command-palette.png` opens on Home, where Toggle tickets rightly stays.
-- By hand: open `/board` on a phone width, open the palette and search "sidebar": nothing. On Home, Toggle tickets opens the tickets sheet.
+- By hand: open `/jira` on a phone width, open the palette and search "sidebar": nothing. On Home, Toggle tickets opens the tickets sheet.
 
 ### Usage: the top card's title wrapped at 360
 

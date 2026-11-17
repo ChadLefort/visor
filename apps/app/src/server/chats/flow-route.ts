@@ -19,9 +19,6 @@ export const createFlowRoutes = (app: FlowActions) =>
       jsonBody(MoveToProjectSchema, { message: 'Choose one of your projects.' }),
       async (c) => c.json(await app.moveToProject(c.req.param('key'), c.req.valid('json'))),
     )
-    .post(`${TICKET}/add-to-board`, async (c) =>
-      c.json(await app.addChatToBoard(c.req.param('key'), c.var.session.owner), 201),
-    )
     .post(`${TICKET}/continue-as-chat`, async (c) =>
       c.json(await app.continueAsChat(c.req.param('key'))),
     )

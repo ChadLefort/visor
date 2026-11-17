@@ -1,5 +1,5 @@
 /**
- * A Monday morning, UTC. The demo seeds its calendar, to-dos and reminders around it (`--now`), and
+ * A Monday morning, UTC. The demo seeds its calendar, todos and reminders around it (`--now`), and
  * every page's clock is frozen there, so what's due and what's next read the same on every run. It's
  * years ahead because the server still runs on the real clock and refuses, say, a snooze that has
  * already ended.

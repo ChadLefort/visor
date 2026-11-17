@@ -25,7 +25,7 @@ const SERVERS: ServersOverview = {
   containers: [],
 };
 
-// Needs you and To-dos down the left, the weather and a server beside Needs you.
+// Needs you and Todos down the left, the weather and a server beside Needs you.
 const CARDS: HomeCard[] = [
   { id: 'needs', kind: 'needs', x: 0, y: 0, w: 4, h: 6 },
   { id: 'weather', kind: 'weather', x: 4, y: 0, w: 4, h: 3 },
@@ -91,12 +91,12 @@ test.describe('at 1280', () => {
   }) => {
     const { settings, grid } = await openCustomize(page, openFixture);
 
-    await expect(card(grid, 'To-dos')).toBeVisible();
+    await expect(card(grid, 'Todos')).toBeVisible();
 
     const cell = await cellOf(grid);
-    const todos = (await card(grid, 'To-dos').boundingBox()) ?? { x: 0, y: 0 };
+    const todos = (await card(grid, 'Todos').boundingBox()) ?? { x: 0, y: 0 };
 
-    // To-dos four columns right and five rows up, onto the weather: the weather moves under it.
+    // Todos four columns right and five rows up, onto the weather: the weather moves under it.
     await drag(
       page,
       { x: todos.x + 30, y: todos.y + 30 },
@@ -107,7 +107,7 @@ test.describe('at 1280', () => {
       .poll(() => boxes(settings))
       .toEqual(['needs 0,0 4x6', 'server 8,0 4x4', 'todos 4,1 4x6', 'weather 4,7 4x3']);
     await expect(
-      grid.getByRole('button', { name: 'To-dos, 4 wide and 6 tall at column 5, row 2' }),
+      grid.getByRole('button', { name: 'Todos, 4 wide and 6 tall at column 5, row 2' }),
     ).toBeVisible();
   });
 
@@ -244,13 +244,13 @@ test.describe('at 1280', () => {
   }) => {
     const { settings, grid } = await openCustomize(page, openFixture);
 
-    await card(grid, 'To-dos').focus();
+    await card(grid, 'Todos').focus();
 
     // A key held down repeats its keydown.
     for (let repeat = 0; repeat < 6; repeat++) await page.keyboard.down('ArrowRight');
 
     await page.keyboard.up('ArrowRight');
-    await expect(card(grid, 'To-dos')).toHaveAccessibleName(/at column 7, row 7/);
+    await expect(card(grid, 'Todos')).toHaveAccessibleName(/at column 7, row 7/);
     await expect
       .poll(() => boxes(settings)?.find((box) => box.startsWith('todos')))
       .toBe('todos 6,6 4x6');
@@ -305,8 +305,8 @@ test.describe('at 1280', () => {
         sidebar: { off: ['todos'] },
       }));
     });
-    await expect(card(grid, 'To-dos')).toHaveAccessibleName(/hidden on Home while To-dos is off$/);
-    await expect(card(grid, 'To-dos')).toContainText('Hidden while To-dos is off');
+    await expect(card(grid, 'Todos')).toHaveAccessibleName(/hidden on Home while Todos is off$/);
+    await expect(card(grid, 'Todos')).toContainText('Hidden while Todos is off');
   });
 
   test('Reset goes back to the first cards, and Undo brings these back', async ({
@@ -357,19 +357,19 @@ test.describe('at 390', () => {
   }) => {
     const { settings } = await openCustomize(page, openFixture, { width: 390 });
 
-    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'To-dos']);
+    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'Todos']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
 
     // A pointer drags the row; its handle is how a keyboard or screen reader starts the drag.
     await rows(page)
-      .filter({ hasText: 'To-dos' })
+      .filter({ hasText: 'Todos' })
       .dragTo(rows(page).first(), { targetPosition: { x: 120, y: 4 } });
     await expect
       .poll(() => lastCards(settings)?.map((item) => item.id))
       .toEqual(['todos', 'needs', 'weather', 'server']);
-    await expect(rows(page)).toHaveText(['To-dos', 'Needs you', 'Weather, now', 'Server, Atlas']);
+    await expect(rows(page)).toHaveText(['Todos', 'Needs you', 'Weather, now', 'Server, Atlas']);
 
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => lastCards(settings)).toEqual(CARDS);
@@ -391,7 +391,7 @@ test.describe('at 390', () => {
     await rows(page).filter({ hasText: 'Weather' }).locator('.hb-row-name').click();
     await toggle.click();
     await expect.poll(() => lastCards(settings)).toEqual(CARDS);
-    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'To-dos']);
+    await expect(rows(page)).toHaveText(['Needs you', 'Weather, now', 'Server, Atlas', 'Todos']);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 

@@ -371,12 +371,17 @@ const parseThreads = (node: Raw) =>
     return line !== undefined && text(thread.path)
       ? [
           {
+            id: text(thread.id),
             path: text(thread.path),
             side: thread.diffSide === 'LEFT' ? ('old' as const) : ('new' as const),
             line,
             ...(startLine !== undefined ? { startLine } : {}),
             resolved: thread.isResolved === true,
             outdated: thread.isOutdated === true,
+            resolvable:
+              Boolean(text(thread.id)) &&
+              thread.isResolved !== true &&
+              thread.viewerCanResolve === true,
             comments: list(record(thread.comments).nodes).map((item) => parseComment(item)),
           },
         ]
@@ -501,7 +506,8 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
             position pullRequest { number title state isDraft headRefName }
           } } }
           reviewThreads(first: 100) { nodes {
-            path line startLine originalLine originalStartLine diffSide isResolved isOutdated
+            id path line startLine originalLine originalStartLine diffSide isResolved isOutdated
+            viewerCanResolve
             comments(first: 30) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
           } }
           comments(last: 50) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
@@ -681,6 +687,61 @@ const ready = async (command: GhCommand, repository: string, number: number, dra
     '--repo',
     repository,
     ...(draft ? ['--undo'] : []),
+  ]);
+};
+
+// A thread's id names it anywhere on GitHub, so it's checked to be this pull request's, and still
+// open to the viewer, before it's resolved.
+const resolveThread = async (
+  command: GhCommand,
+  repository: string,
+  number: number,
+  thread: string,
+) => {
+  const data = await graphql(
+    command,
+    `
+      query ($id: ID!) {
+        node(id: $id) {
+          ... on PullRequestReviewThread {
+            isResolved
+            viewerCanResolve
+            pullRequest {
+              number
+              repository {
+                nameWithOwner
+              }
+            }
+          }
+        }
+      }
+    `,
+    { id: thread },
+  );
+
+  const node = record(data.node);
+  const pull = record(node.pullRequest);
+  const owner = text(record(pull.repository).nameWithOwner);
+
+  if (
+    pull.number !== number ||
+    owner.toLowerCase() !== repository.toLowerCase() ||
+    node.isResolved === true ||
+    node.viewerCanResolve !== true
+  ) {
+    throw new WorkflowControlError(
+      'stale',
+      'Only an open thread on this pull request can be resolved. Refresh the pull request.',
+    );
+  }
+
+  await write(command, [
+    'api',
+    'graphql',
+    '-f',
+    'query=mutation ($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }',
+    '-f',
+    `id=${thread}`,
   ]);
 };
 
@@ -1094,6 +1155,8 @@ export const createGithubPanel = (
       shown(repository, () => readLabels(command, repository, signal)),
     changeLabel: (repository: string, number: number, change: GithubLabelChange) =>
       wrote(repository, () => changeLabel(command, repository, number, change)),
+    resolveThread: (repository: string, number: number, thread: string) =>
+      wrote(repository, () => resolveThread(command, repository, number, thread)),
     rerunJob: (repository: string, job: number) =>
       wrote(repository, () => rerunJob(command, repository, job)),
     rerunRun: (repository: string, id: number, input: GithubRerunInput) =>

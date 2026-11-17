@@ -72,13 +72,6 @@ test.describe('on a phone', () => {
     await captureDialog(page, 'phone-development-details.png');
   });
 
-  test('the Board', async ({ page }) => {
-    await visit(page, '/board');
-
-    await expect(page.getByRole('grid', { name: 'Ready tickets' }).getByRole('row')).toBeVisible();
-    await capture(page, 'phone-board.png');
-  });
-
   for (const view of ['month', 'agenda'])
     test(`the Calendar's ${view}`, async ({ page }) => {
       // The demo's hourly cron runs at the minute the demo started, so its runs stay off the
@@ -96,7 +89,7 @@ test.describe('on a phone', () => {
       await capture(page, `phone-calendar-${view}.png`);
     });
 
-  test('To-dos', async ({ page }) => {
+  test('Todos', async ({ page }) => {
     await visit(page, '/todos');
 
     await expect(page.getByRole('grid', { name: 'Today' }).getByRole('row').first()).toBeVisible();

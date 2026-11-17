@@ -119,6 +119,7 @@ const Fixture = () => {
           <PullFiles
             query={query}
             review={review}
+            onResolve={() => undefined}
             threads={[]}
             pull={{
               repository: 'fixture/screenshots',

@@ -17,7 +17,7 @@ export const MEMORY_GROUPS = [
   { id: 'bot', title: 'Bot, read by chats without a project', kinds: ['bot'] },
   {
     id: 'projects',
-    title: 'Projects, read by project chats, tickets and Board tasks',
+    title: 'Projects, read by project chats, tickets and local tasks',
     kinds: ['projects', 'project'],
   },
 ] as const satisfies readonly { id: string; title: string; kinds: MemorySummary['kind'][] }[];

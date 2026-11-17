@@ -130,8 +130,7 @@ export const useWorkspace = () => {
   // A chat is only open when one is chosen; Development falls back to the newest ticket.
   const selected = chatView ? chatKey : (requestedKey ?? dashboard.data?.tickets[0]?.key ?? '');
   const panel = Boolean(viewById(view).panel);
-  const runless = view === 'board' || panel;
-  const zen = focus && !runless;
+  const zen = focus && !panel;
 
   const desktop = desktopBrowserSupport();
 
@@ -144,7 +143,7 @@ export const useWorkspace = () => {
   const codeTerminal = useCodeTerminal(view === 'code');
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [terminal, setTerminal] = useTerminalLayout();
-  const running = selected && !runless ? selected : undefined;
+  const running = selected && !panel ? selected : undefined;
 
   useWorkspaceCommands({ zen, ticketsOpen, setTicketsOpen, terminal, setTerminal });
 

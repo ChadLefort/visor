@@ -17,7 +17,7 @@ Types, validation and rules shared by Visor's server and client, for contributor
 | `code/`                                 | The Code view's types, comment ids, file mentions and Vim mappings |
 | `ci/`                                   | Reading CI runs and logs, and which links out are safe             |
 | `models/`                               | Model preferences, thinking levels and provider usage              |
-| `tasks/`                                | Kanban tasks and the board                                         |
+| `tasks/`                                | Local tasks, the staged work a todo starts                         |
 | `images/`                               | Attachments, and local and GitHub images                           |
 | `integrations/`                         | Discord, Google, Home Assistant, Homepage and the vault            |
 | `appearance/`                           | Themes, window look and sidebar widths                             |

@@ -99,7 +99,7 @@ const chipName = (target: HeaderLinkTarget) => {
     case 'pull':
       return `pull request ${target.label}`;
     case 'todo':
-      return `to-do ${target.item.title}`;
+      return `todo ${target.item.title}`;
     case 'event':
       return `event ${target.item.title}`;
   }
@@ -138,8 +138,8 @@ export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) =>
   );
 };
 
-// A to-do or event chip comes off only where it names this chat itself; one linked through another,
-// like an event's to-do, is listed without an ×.
+// A todo or event chip comes off only where it names this chat itself; one linked through another,
+// like an event's todo, is listed without an ×.
 const PlanningChip: FC<{ target: HeaderLinkTarget; removable: boolean; onRemove: () => void }> = ({
   target,
   removable,
@@ -183,9 +183,9 @@ const EventChip: FC<ChatPlanningProps & { event: PlanningEvent }> = ({ chat, lin
   );
 };
 
-/** A running chat's to-dos and events, as chips beside its ticket and pull requests. */
+/** A running chat's todos and events, as chips beside its ticket and pull requests. */
 export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
-  // A linked to-do the dashboard doesn't carry, as one done long ago, is asked about by id.
+  // A linked todo the dashboard doesn't carry, as one done long ago, is asked about by id.
   const todos = useTodosWith(
     useDashboardPart(({ todos }) => todos ?? []).data,
     links.planning?.todos.map(({ id }) => id) ?? [],
@@ -213,8 +213,8 @@ export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
 
 type AddChatLinkProps = { ticket: Ticket; links: ChatLinkChanges; planning: ChatPlanningLinks };
 
-// Each kind goes where the backend keeps it: a ticket or pull request on the chat, a to-do or event
-// on that to-do or event.
+// Each kind goes where the backend keeps it: a ticket or pull request on the chat, a todo or event
+// on that todo or event.
 const linkChoice = ({ links, planning }: Omit<AddChatLinkProps, 'ticket'>, choice: LinkChoice) => {
   if (choice.kind === 'ticket') links.change({ ...choice, set: true });
   else if (choice.kind === 'pull') links.change({ kind: 'pull', url: choice.url, set: true });

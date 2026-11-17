@@ -4,8 +4,6 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { ReadSettings } from '@/server/settings/repository';
 import { type Engine } from '@/server/workflow/engine';
 
-import { createBoardPlanningActions } from './board';
-
 export const localTaskActions = ({
   late,
   options,
@@ -14,7 +12,4 @@ export const localTaskActions = ({
   late: FeatureContext & { engine: () => Engine };
   options: { owner?: OwnerPrincipal };
   readSettings: ReadSettings;
-}) => ({
-  ...createLocalTaskActions({ ...late, readSettings, owner: options.owner }),
-  ...createBoardPlanningActions({ ...late, workflows: () => late.engine().workflows() }),
-});
+}) => createLocalTaskActions({ ...late, readSettings, owner: options.owner });

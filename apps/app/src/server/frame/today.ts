@@ -134,7 +134,7 @@ const agentNeed = (ticket: Ticket, answers: string[]): TodayNeed => {
   };
 };
 
-/** A reminder, due to-do, model or server problem from Needs you. */
+/** A reminder, due todo, model or server problem from Needs you. */
 const itemNeed = (item: NeedsYouItem): TodayNeed => ({
   need: {
     id: `need:${signature(item.id)}`,
@@ -404,7 +404,7 @@ const tomorrow = (dashboard: Dashboard, { now, timeZone }: Clock) => {
 type Todo = NonNullable<Dashboard['todos']>[number];
 
 /**
- * The chats and tickets open to-dos link that the dashboard leaves out, as it does archived ones,
+ * The chats and tickets open todos link that the dashboard leaves out, as it does archived ones,
  * for their titles to be looked up.
  */
 export const unlistedTodoLinks = (dashboard: Dashboard) => {
@@ -418,7 +418,7 @@ export const unlistedTodoLinks = (dashboard: Dashboard) => {
 };
 
 /**
- * A to-do's links: its chats and tickets by their titles, archived ones too, each with its key when
+ * A todo's links: its chats and tickets by their titles, archived ones too, each with its key when
  * the frame may show its conversation, then its web pages by their sites.
  */
 const todoLinks = (todo: Todo, dashboard: Dashboard, archived: readonly Ticket[], now: number) => {
@@ -472,8 +472,8 @@ const todoDetails = (
 });
 
 /**
- * Every open to-do: overdue, oldest first; then due today and upcoming, soonest first; then the
- * undated ones in the owner's list order. A to-do's day is in its own time zone, else the owner's.
+ * Every open todo: overdue, oldest first; then due today and upcoming, soonest first; then the
+ * undated ones in the owner's list order. A todo's day is in its own time zone, else the owner's.
  */
 const todos = (
   dashboard: Dashboard,
@@ -590,7 +590,7 @@ export const buildToday = (
   needs: TodayNeed[],
   clock: Clock,
   linked: LinkedNow = [],
-  /** The archived chats and tickets to-dos link, which the dashboard leaves out. */
+  /** The archived chats and tickets todos link, which the dashboard leaves out. */
   archived: readonly Ticket[] = [],
 ): FrameToday => {
   const next = tomorrow(dashboard, clock);

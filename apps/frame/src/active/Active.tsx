@@ -306,7 +306,7 @@ const DRAGS = '.light-track, .level, .dial-area';
 
 /**
  * What a view opens: a full screen in place of the tab (Home's, a chat's, the weather or a
- * server), or an event's, a to-do's or a smaller kind's card over it.
+ * server), or an event's, a todo's or a smaller kind's card over it.
  */
 const opened = ({ detail, today, sheet }: View) => {
   if (sheet !== undefined) return { sheet } as const;
@@ -327,7 +327,7 @@ const fullScreen = (view: View) => {
 };
 
 /**
- * An event's, a to-do's or a smaller kind's card over the tab; closing it comes back to the page it
+ * An event's, a todo's or a smaller kind's card over the tab; closing it comes back to the page it
  * opened on.
  */
 const Modal = ({

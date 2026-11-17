@@ -86,7 +86,7 @@ type FormModalProps = {
   /** Server field errors, keyed by each field's `name`. */
   validationErrors?: Record<string, string | string[]>;
   /**
-   * The header's content in place of the title, like a to-do's checkbox and editable title. The
+   * The header's content in place of the title, like a todo's checkbox and editable title. The
    * title still names the dialog.
    */
   heading?: ReactNode;

@@ -44,10 +44,10 @@ const pullChip = (pull: NonNullable<Links['pull']>): LinkChip => {
   };
 };
 
-// A to-do or event shows by its title once the dashboard or calendar has it, and by its kind until.
+// A todo or event shows by its title once the dashboard or calendar has it, and by its kind until.
 const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip => ({
   id: 'source',
-  label: title ?? (source.kind === 'todo' ? 'To-do' : 'Event'),
+  label: title ?? (source.kind === 'todo' ? 'Todo' : 'Event'),
   icon:
     source.kind === 'todo' ? (
       <ListTodo size={15} aria-hidden="true" />
@@ -68,7 +68,7 @@ type NewChatLinksProps = { project?: Project; links: Links; isDisabled: boolean 
 
 /**
  * Where a new chat works and everything it starts linked to, as chips at the top of the composer:
- * what "+ Link" picked, and what came with the page, like the to-do a chat was started from.
+ * what "+ Link" picked, and what came with the page, like the todo a chat was started from.
  */
 export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, isDisabled }) => {
   const todos = useDashboardPart(({ todos }) => todos ?? []).data;

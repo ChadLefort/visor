@@ -25,7 +25,6 @@ const OWN_LISTS: Partial<Record<ViewId, (dashboard: Dashboard) => readonly Ticke
   chat: (dashboard) => (dashboard.chats ?? []).filter((chat) => !chat.repository),
   projects: (dashboard) => (dashboard.chats ?? []).filter((chat) => chat.repository),
   conversation: (dashboard) => dashboard.tickets,
-  board: (dashboard) => dashboard.tickets,
 };
 
 /**

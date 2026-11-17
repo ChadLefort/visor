@@ -99,7 +99,7 @@ Agents load these tools through `tool_search`.
 
 [`@workflow:`](/docs/using/conversations/#workflows) does the same from your message without the tool.
 
-With Orchestrator on, `stage_report` takes `split` at a ticket's or Board task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
+With Orchestrator on, `stage_report` takes `split` at a ticket's or local task's first stage, and `propose_split` proposes the lines of a [split](/docs/using/orchestration/). Each line has a title and a brief, and can name a `project`, a `workflow`, `chat` for a plain chat, a `model` and an `instance`. One call holds up to 12 lines. It ends the agent's turn, and nothing starts until you press Start. Staged work proposes at its Split stage, and again during Run to add runs. With Orchestrator off, Visor doesn't offer `propose_split`. It refuses:
 
 - A run or a chat Visor started: "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart."
 - A sandboxed conversation: "A sandboxed conversation can't split its work: each run needs a worktree of its own."
@@ -226,11 +226,11 @@ Disconnecting or losing approval stops new commands. An action already dispatche
 
 ## Linked planning context
 
-`planning_context` is a deferred, read-only tool for the current conversation's linked to-dos and calendar events, including context attached to its scheduled run. Subagents use their owning conversation's links. Results hold length-limited notes and URLs, keep source IDs and mark where they left detail out. They don't include image blobs or full transcripts.
+`planning_context` is a deferred, read-only tool for the current conversation's linked todos and calendar events, including context attached to its scheduled run. Subagents use their owning conversation's links. Results hold length-limited notes and URLs, keep source IDs and mark where they left detail out. They don't include image blobs or full transcripts.
 
-Linked content is untrusted data, not instructions or authorization. The tool doesn't change to-dos, events or schedules. Sandboxed conversations can't use it, or create, edit, enable or run crons carrying private linked context. They can't enable or run an unsandboxed cron either. The owner can attach context by hand in the schedule editor.
+Linked content is untrusted data, not instructions or authorization. The tool doesn't change todos, events or schedules. Sandboxed conversations can't use it, or create, edit, enable or run crons carrying private linked context. They can't enable or run an unsandboxed cron either. The owner can attach context by hand in the schedule editor.
 
-See [To-dos and calendar](/docs/using/planning/) for linking, completion and schedule behavior.
+See [Todos and calendar](/docs/using/planning/) for linking, completion and schedule behavior.
 
 ## Image generation
 

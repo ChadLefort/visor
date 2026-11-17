@@ -33,7 +33,7 @@ export const roomIn = (size: Pick<CardSize, 'h'>) => Math.max(0, cardHeight(size
 // Touch rows are at least 44 px tall (home.css).
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 44 : 0;
 
-/** A row's height in px: one line, a title over a detail, or a to-do beside its check box. */
+/** A row's height in px: one line, a title over a detail, or a todo beside its check box. */
 const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 38 };
 
 export type HomeRowKind = keyof typeof ROWS;
@@ -55,7 +55,7 @@ export const inlineReading = (size: Pick<CardSize, 'h'>) => size.h === 1 || room
 // The add field's height and the 12 px above it.
 const CAPTURE = 48 + 12;
 
-/** Whether To-dos' add field fits under its header, and how many rows fit with it. */
+/** Whether Todos' add field fits under its header, and how many rows fit with it. */
 export const todosRoom = (room: number) => {
   const capture = room >= CAPTURE - 12;
 

@@ -56,7 +56,7 @@ export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 /** An agent hands work to another instance as a chat there, which reports back when it's done. */
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
 export const LINK_REPORT_PATH = '/api/link/peer/report';
-/** Synced to-dos and calendar events, traded with the leader. */
+/** Synced todos and calendar events, traded with the leader. */
 export const LINK_RECORDS_PATH = '/api/link/peer/records';
 /** How the chats a conversation started on another instance are getting on there. */
 export const LINK_CHATS_PATH = '/api/link/peer/chats';
@@ -68,6 +68,8 @@ export const LINK_RUN_PATH = '/api/link/peer/run';
 export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
 /** Whether an instance has a repository, or could clone it, to take a run in it. */
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
+/** A synced todo the owner pressed Start on elsewhere, started here, or how its work here stands. */
+export const LINK_TODO_PATH = '/api/link/peer/todo';
 
 /** What a linked instance sends to `LINK_FRAME_CHAT_PATH`: the chat there it wants. */
 export const FrameChatAskSchema = z.object({
@@ -188,7 +190,7 @@ export const LinkJoinSchema = z.object({ code: text, origin: text });
 /** Choosing a linked instance: to lead, to remove or to sign in to. */
 export const LinkMemberChoiceSchema = z.object({ url: text, next: text });
 
-/** Turning the group's to-do or calendar sync on or off; one left out stays as it is. */
+/** Turning the group's todo or calendar sync on or off; one left out stays as it is. */
 export const LinkSyncChoiceSchema = z.object({
   todos: z.optional(z.boolean()),
   calendar: z.optional(z.boolean()),

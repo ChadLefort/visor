@@ -40,7 +40,7 @@ test.beforeEach(async ({ page, openFixture }) => {
 test('the Mac app in front shows each reminder natively once, as the owner’s switches allow', async ({
   page,
 }) => {
-  // To-do reminders off: only the meeting shows, while the app is in front.
+  // Todo reminders off: only the meeting shows, while the app is in front.
   await plan(page, { events: true, todos: false, homeAssistant: true });
   await expect.poll(async () => (await shown(page)).length).toBe(1);
 
@@ -52,7 +52,7 @@ test('the Mac app in front shows each reminder natively once, as the owner’s s
     /^\/calendar\?date=\d{4}-\d{2}-\d{2}&home=calendar\.work%7Cstandup%7C1$/,
   );
 
-  // Each fires once; switching to-dos back on brings the due one, and nothing twice.
+  // Each fires once; switching todos back on brings the due one, and nothing twice.
   await plan(page, { events: true, todos: true, homeAssistant: true });
   await expect.poll(async () => (await shown(page)).length).toBe(2);
   await plan(page, { events: true, todos: true, homeAssistant: true });
@@ -66,25 +66,25 @@ test('the Mac app in front shows each reminder natively once, as the owner’s s
 test('a linked instance that doesn’t lead leaves Home Assistant reminders to the one that does', async ({
   page,
 }) => {
-  // Its own to-do shows, which is how the page is known to have planned; the meeting never does.
+  // Its own todo shows, which is how the page is known to have planned; the meeting never does.
   await plan(page, { events: true, todos: true, homeAssistant: false });
   await expect.poll(async () => (await shown(page)).length).toBe(1);
   await frames(page);
   expect((await shown(page)).map(({ title }) => title.slice(0, 10))).toEqual(['Water the ']);
 });
 
-test('a linked instance holds synced to-do reminders for the leader, and shows them late once it leads', async ({
+test('a linked instance holds synced todo reminders for the leader, and shows them late once it leads', async ({
   page,
 }) => {
   const on = { events: true, todos: true, homeAssistant: true };
 
-  // The leader is away, so the due to-do waits here rather than showing.
+  // The leader is away, so the due todo waits here rather than showing.
   await plan(page, { ...on, held: { todos: true, events: false, away: true } });
   await expect.poll(async () => (await shown(page)).length).toBe(1);
   await frames(page);
   expect((await shown(page)).map(({ title }) => title.slice(0, 10))).toEqual(['Standup · ']);
 
-  // Made lead, it shows the to-do that waited.
+  // Made lead, it shows the todo that waited.
   await plan(page, on);
   await expect.poll(async () => (await shown(page)).length).toBe(2);
   expect((await shown(page))[1]?.title).toBe('Water the plants is due');

@@ -79,7 +79,7 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, current, onClos
         worktrees and branches stay on disk
         {shown.some((item) => item.ticket.source === 'jira') ? ', and Jira is not changed' : ''}.
       </p>
-      {shown.some((item) => item.task) && <p>Local tasks leave the Board too.</p>}
+      {shown.some((item) => item.task) && <p>Their local tasks are deleted too.</p>}
     </ConfirmDialog>
   );
 };

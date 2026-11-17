@@ -43,7 +43,7 @@ With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) s
 
 Each day's spoken and typed Assist requests share one Home Assistant chat named for that day. Visor answers in one or two sentences without Markdown and acts on clear requests without asking first, except for locks, garage doors and alarms.
 
-It also keeps your [to-dos and calendar](/docs/using/planning/#add-to-dos-and-events-from-a-chat): "add cat litter to my to-dos", "mark garbage day done", "what's on my calendar tomorrow" or "put the dentist on my calendar Tuesday at 3".
+It also keeps your [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat): "add cat litter to my todos", "mark garbage day done", "what's on my calendar tomorrow" or "put the dentist on my calendar Tuesday at 3".
 
 Voice's Model setting picks the model and thinking level. A faster model answers sooner. Saving a change also moves today's chat to that model. Clear the setting to go back to your default. Voice's Fast mode also answers sooner, on models with a fast tier.
 

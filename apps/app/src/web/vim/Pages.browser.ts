@@ -230,35 +230,6 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await router(page, 'search.tab').toBe('files');
 });
 
-test('the local board’s heading and columns are panes, and cards open', async ({
-  page,
-  openFixture,
-}) => {
-  await openPage(page, openFixture, '/board');
-  await loadedCard(page);
-  await focusOn(page, '#topbar-button');
-  await ctrl(page, 'j');
-  await focusInside(page, '.board-heading');
-  await focusOn(page, '.board-card-row');
-
-  const column = () =>
-    page.evaluate(() =>
-      document.activeElement?.closest('.board-column')?.getAttribute('aria-label'),
-    );
-
-  const start = await column();
-
-  await ctrl(page, 'l');
-  await expect.poll(column).not.toBe(start);
-  await ctrl(page, 'h');
-  await expect.poll(column).toBe(start);
-  await focusOn(page, '.board-card-row');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => page.evaluate('typeof window.opened')).toBe('string');
-  await ctrl(page, 'k');
-  await focusInside(page, '.filter-bar, .board-heading');
-});
-
 test('the crons header and cards are panes, and j steps through the cards’ controls', async ({
   page,
   openFixture,

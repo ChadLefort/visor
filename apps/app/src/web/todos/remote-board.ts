@@ -5,8 +5,8 @@ import { switchInstance } from '@/web/instances/useInstances';
 import { useSettings } from '@/web/settings/useSettings';
 
 /**
- * The linked instance a synced to-do's Board task runs on, by the name the instance list gives it,
- * and a way to open its Board there signed in. Undefined while the task runs here.
+ * The linked instance a synced todo's local task runs on, by the name the instance list gives it,
+ * and a way to open Todos there signed in. Undefined while the task runs here.
  */
 export const useRemoteBoard = (todo: Todo) => {
   const settings = useSettings();
@@ -21,7 +21,7 @@ export const useRemoteBoard = (todo: Todo) => {
 
   const open = async () => {
     setUnanswered(false);
-    setUnanswered(!(await switchInstance(url, '/board', name).catch(() => false)));
+    setUnanswered(!(await switchInstance(url, '/todos', name).catch(() => false)));
   };
 
   return { name, open, unanswered };

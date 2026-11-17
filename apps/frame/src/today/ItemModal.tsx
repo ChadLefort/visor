@@ -15,7 +15,7 @@ import './details.css';
 
 /**
  * The item while Today lists it, else the last one it did, so the card doesn't empty under the
- * owner when an event ends or a to-do they ticked leaves the list.
+ * owner when an event ends or a todo they ticked leaves the list.
  */
 const useLast = <T,>(item: T | undefined) => {
   const [last, setLast] = useState(item);
@@ -203,7 +203,7 @@ const LINK_GLYPHS = {
 };
 
 /**
- * A to-do's links: a chat the frame can show opens its conversation; the rest, web pages by their
+ * A todo's links: a chat the frame can show opens its conversation; the rest, web pages by their
  * sites and chats it can't show, are named only, since the frame has no browser.
  */
 const Links = ({
@@ -260,7 +260,7 @@ const TodoModal = ({
   const minute = useMinute();
   const found = useFrame('today')?.todos.find((item) => item.id === id);
   const todo = useLast(found);
-  // What the owner set here, ahead of Visor; a ticked to-do leaves Today's list, so it stays.
+  // What the owner set here, ahead of Visor; a ticked todo leaves Today's list, so it stays.
   const [marked, setMarked] = useState<boolean>();
   const [busy, setBusy] = useState(false);
 
@@ -313,7 +313,7 @@ const TodoModal = ({
         </>
       }
     >
-      <Fact label="List">To-dos</Fact>
+      <Fact label="List">Todos</Fact>
       {todo.repeats && <Fact label="Repeats">Comes back once it's done</Fact>}
       {todo.links?.length ? <Links links={todo.links} onChat={onChat} /> : null}
       <Notes notes={todo.notes} />
@@ -385,7 +385,7 @@ export const LinkCard = ({
   );
 };
 
-/** An event's or a to-do's card over the tab it was opened from. */
+/** An event's or a todo's card over the tab it was opened from. */
 export const ItemModal = ({
   detail,
   onClose,
@@ -393,7 +393,7 @@ export const ItemModal = ({
 }: {
   detail: { kind: 'event' | 'todo'; id: string };
   onClose: () => void;
-  /** Opens a chat's conversation in place of the card, from a to-do's links. */
+  /** Opens a chat's conversation in place of the card, from a todo's links. */
   onChat: (key: string) => void;
 }) =>
   detail.kind === 'event' ? (

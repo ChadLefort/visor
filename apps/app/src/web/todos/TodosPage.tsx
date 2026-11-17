@@ -2,10 +2,11 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type Todo } from '@visor/shared/todo-list';
 import { todoConversationKeys } from '@visor/shared/todo-start';
+import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
@@ -13,19 +14,34 @@ import { typedTicketKey } from '@/web/link-picker/typed-ticket';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { SectionToggle } from '@/web/shared/SectionToggle';
 
+import { CaptureLinks } from './CaptureLinks';
 import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
+import { watchReflow } from './reflow-hold';
+import { useSettling } from './start-hold';
 import { dayLabel } from './todo-dates';
+import {
+  admit,
+  filterView,
+  groupByProject,
+  membership,
+  membershipKey,
+  type TodoFilters,
+} from './todo-filters';
 import { groupTodos } from './todo-groups';
-import { useTicketProjects, useTodoStates } from './todo-state';
+import { projectName } from './todo-start';
+import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
+import { GroupBy, TodoFilterBar } from './TodoFilterBar';
+import { TodoProjectIcon } from './TodoProject';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
-import { rememberOutline } from './todos-outline';
+import { rememberOutline, useOutline } from './todos-outline';
 import { TodosSkeleton } from './TodosSkeleton';
+import { useTodoFilters } from './useTodoFilters';
 import './assets/todos.css';
 
-// The details load when a to-do first opens, with its editor, links and Start choices, as the
+// The details load when a todo first opens, with its editor, links and Start choices, as the
 // calendar loads them.
 const TodoEditor = lazy(() =>
   import('./TodoEditor').then((module) => ({ default: module.TodoEditor })),
@@ -46,7 +62,7 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
   const showMore = () => {
     void older.fetchNextPage().then((result) => {
       if (result.isFetchNextPageError)
-        toast.error("Couldn't show more completed to-dos", {
+        toast.error("Couldn't show more completed todos", {
           error: result.error,
           retry: showMore,
         });
@@ -63,6 +79,68 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
   };
 };
 
+type States = TodoRowsContext['states'];
+
+// Which open todos show, worked out again only when the filters or the answers they read change.
+const useMembership = (
+  open: readonly Todo[],
+  states: States,
+  filters: TodoFilters,
+  key: string,
+) => {
+  const [members, setMembers] = useState(() => membership(key, open, states, filters));
+
+  const next =
+    members.key === key
+      ? admit(members, open, states, filters)
+      : membership(key, open, states, filters);
+
+  if (next !== members) setMembers(next);
+
+  return next;
+};
+
+// The open todos the filters leave, grouped by when they're due or by project, and the completed
+// ones read that the search and the project or General pick leave.
+const useFilteredList = (
+  todos: readonly Todo[],
+  done: readonly Todo[],
+  states: States,
+  projects: readonly Project[],
+) => {
+  const controls = useTodoFilters();
+  const answers = useStateAnswers();
+  const nameOf = (path: string) => projectName(path, projects);
+  const open = todos.filter((todo) => !todo.completedAt);
+  const { filters } = controls;
+
+  const view = filterView({
+    open,
+    completed: done,
+    states,
+    filters,
+    members: useMembership(
+      open,
+      states,
+      filters,
+      membershipKey(filters, answers, controls.byProject),
+    ),
+    answers,
+    byProject: controls.byProject,
+    nameOf,
+  });
+
+  return {
+    controls,
+    view,
+    retryStates: answers.retry,
+    byProject: controls.byProject,
+    groups: groupTodos(view.shown),
+    projectGroups: groupByProject(view.shown, states, nameOf),
+    projectOf: (path?: string) => projects.find((project) => project.path === path),
+  };
+};
+
 const useTodosPage = () => {
   const dashboard = useDashboard().data;
   const search = useSearch({ from: '/_workspace/todos' });
@@ -71,10 +149,9 @@ const useTodosPage = () => {
   const moves = useMoveTodo();
   const [status, setStatus] = useState('');
   const todos = dashboard?.todos ?? [];
-  const groups = groupTodos(todos);
-  const completed = useCompleted(groups.completed, dashboard?.doneTodos ?? 0);
+  const completed = useCompleted(groupTodos(todos).completed, dashboard?.doneTodos ?? 0);
 
-  // A to-do opened by its address that the dashboard doesn't carry, like one done long ago.
+  // A todo opened by its address that the dashboard doesn't carry, like one done long ago.
   const named = useTodoLookup(dashboard?.todos, search.todo ? [search.todo] : []).items;
 
   // Linked chats the dashboard doesn't list, as archived ones, are read by their keys.
@@ -87,6 +164,7 @@ const useTodosPage = () => {
   ).filter((item, index, all) => all.findIndex((other) => other.key === item.key) === index);
 
   const states = useTodoStates([...todos, ...completed.todos]);
+  const list = useFilteredList(todos, completed.todos, states, dashboard?.projects ?? []);
 
   const show = (todo?: string) => {
     void navigate({ search: (previous) => ({ ...previous, todo }) });
@@ -102,11 +180,12 @@ const useTodosPage = () => {
     onOpen: show,
     onSelect: selectConversation,
     onStatus: setStatus,
+    open: search.todo,
   };
 
   return {
     loaded: dashboard !== undefined,
-    groups,
+    ...list,
     completed,
     empty: todos.length === 0 && completed.total === 0,
     editing: [...todos, ...completed.todos, ...named].find((todo) => todo.id === search.todo),
@@ -119,19 +198,39 @@ const useTodosPage = () => {
 
 type TodoGroupsProps = { page: ReturnType<typeof useTodosPage> };
 
-const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
+type GroupHeadingProps = { id: string; name: string; count: number; icon?: ReactNode };
+
+// A group's name with how many rows it holds; the rows' grid says that to a screen reader.
+const GroupHeading: FC<GroupHeadingProps> = ({ id, name, count, icon }) => (
+  <h2 id={id} className="todo-group-heading">
+    {icon}
+    <span className="todo-group-name">{name}</span>
+    <span className="todo-group-count" aria-hidden="true">
+      {count}
+    </span>
+  </h2>
+);
+
+// Today says when nothing is due, unless filters are what left it empty.
+const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   <>
-    <section className="todo-group" aria-labelledby="todos-today" data-group="today">
-      <h2 id="todos-today">Today</h2>
-      {groups.today.length > 0 ? (
-        <TodoRows label="Today" todos={groups.today} sortable {...rows} />
-      ) : (
-        <p className="todo-group-empty">Nothing due today.</p>
-      )}
-    </section>
+    {(groups.today.length > 0 || !view.filtered) && (
+      <section className="todo-group" aria-labelledby="todos-today" data-group="today">
+        <GroupHeading id="todos-today" name="Today" count={groups.today.length} />
+        {groups.today.length > 0 ? (
+          <TodoRows label="Today" todos={groups.today} sortable {...rows} />
+        ) : (
+          <p className="todo-group-empty">Nothing due today.</p>
+        )}
+      </section>
+    )}
     {groups.upcoming.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-upcoming" data-group="upcoming">
-        <h2 id="todos-upcoming">Upcoming</h2>
+        <GroupHeading
+          id="todos-upcoming"
+          name="Upcoming"
+          count={groups.upcoming.reduce((sum, day) => sum + day.todos.length, 0)}
+        />
         {groups.upcoming.map(({ date, todos }) => (
           <div key={date} className="todo-day">
             <h3>{dayLabel(date)}</h3>
@@ -142,27 +241,106 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows } }) => (
     )}
     {groups.someday.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-someday" data-group="someday">
-        <h2 id="todos-someday">Someday</h2>
+        <GroupHeading id="todos-someday" name="Someday" count={groups.someday.length} />
         <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
       </section>
     )}
   </>
 );
 
-const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows } }) => {
+// A section per project. A drag places the todo just before or after its neighbour in the one
+// order every view reads, so it lands where it's dropped here and keeps its place beside that
+// neighbour in When too.
+const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) =>
+  projectGroups.map(({ project, name, todos }, index) => (
+    <section
+      key={project ?? ''}
+      className="todo-group"
+      aria-labelledby={`todos-project-${index}`}
+      data-group="project"
+    >
+      <GroupHeading
+        id={`todos-project-${index}`}
+        name={name}
+        count={todos.length}
+        icon={<TodoProjectIcon project={projectOf(project)} size={16} />}
+      />
+      <TodoRows label={name} todos={todos} sortable {...rows} />
+    </section>
+  ));
+
+const plural = (count: number) => `${count} open ${count === 1 ? 'todo' : 'todos'}`;
+
+// Nothing is hidden without saying so: a line under the rows, or in place of them.
+const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
+  const clear = (
+    <Button className="button button-quiet" onPress={controls.clear}>
+      Clear
+    </Button>
+  );
+
+  if (!view.shown.length)
+    return (
+      <div className="filtered-empty todos-filtered-empty">
+        <p>No open todos match these filters.</p>
+        {clear}
+      </div>
+    );
+
+  return view.hidden > 0 ? (
+    <div className="filtered-empty todos-hidden">
+      <p>{plural(view.hidden)} hidden by filters.</p>
+      {clear}
+    </div>
+  ) : null;
+};
+
+// Said in place, since without it no Start shows and a state filter can't match.
+const StatesFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => (
+  <div className="filtered-empty todos-states-failed" role="alert">
+    <p>Couldn't read where your todos' work stands.</p>
+    <Button className="button button-quiet" onPress={onRetry}>
+      Try again
+    </Button>
+  </div>
+);
+
+// Until the answers a filter reads come, it shows nothing rather than rows that would then move.
+const OpenList: FC<TodoGroupsProps> = ({ page }) => {
+  const { view } = page;
+
+  if (view.waiting) return null;
+
+  // Without where the work stands, a state filter matches nothing, which is no reason to clear it.
+  const unknown = view.failed && Boolean(page.controls.filters.state);
+
+  // The failure says so under the rows, so its going away when an answer comes moves none of them.
+  return (
+    <>
+      {(view.shown.length > 0 || !view.filtered) &&
+        (page.byProject ? <ProjectGroups page={page} /> : <OpenGroups page={page} />)}
+      {view.filtered && !unknown && <HiddenByFilters page={page} />}
+      {view.failed && <StatesFailed onRetry={page.retryStates} />}
+    </>
+  );
+};
+
+// The search and the project or General pick narrow the completed rows read, and then the count,
+// which counts unread ones too, goes; the state filter leaves them, since only open ones have one.
+const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }) => {
   if (completed.total === 0) return null;
 
   return (
     <section className="todo-group todo-completed" aria-label="Completed">
       <SectionToggle
         label="Completed"
-        count={completed.total}
+        count={view.narrowsCompleted ? undefined : completed.total}
         collapsed={!completed.open}
         controls="todos-completed"
         onToggle={completed.toggle}
       />
       <div id="todos-completed" hidden={!completed.open}>
-        {completed.open && <TodoRows label="Completed" todos={completed.todos} {...rows} />}
+        {completed.open && <TodoRows label="Completed" todos={view.completed} {...rows} />}
         {completed.open && completed.more && (
           <Button
             className="button button-quiet todos-more"
@@ -180,22 +358,45 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows } }) => {
 export const TodosPage: FC = () => {
   const page = useTodosPage();
   const ticketProjects = useTicketProjects();
+  // An empty page has nothing to filter; while it loads, the outline says whether it was.
+  const wasEmpty = useOutline().includes('empty');
+  const settling = useSettling();
 
   return (
-    <section className="todos-page" aria-label="To-dos">
+    <section
+      className="todos-page"
+      aria-label="Todos"
+      ref={watchReflow}
+      data-settling={settling || undefined}
+    >
       <header className="todos-heading">
-        {/* The top bar already says To-dos, so the heading is only for screen readers. */}
-        <h1 className="sr-only">To-dos</h1>
-        <QuickCapture ticketIn={(title) => typedTicketKey(title, ticketProjects)} />
+        <h1>Todos</h1>
+        <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
+        <QuickCapture
+          Links={CaptureLinks}
+          ticketIn={(title) => typedTicketKey(title, ticketProjects)}
+        />
+        <GroupBy controls={page.controls} />
+        {!(page.loaded ? page.empty : wasEmpty) && (
+          <TodoFilterBar
+            controls={page.controls}
+            counts={page.loaded ? page.view.counts : undefined}
+          />
+        )}
       </header>
       {page.loaded ? (
-        <div className="todos-list" ref={rememberOutline} {...{ [VIM.pane]: 'todos' }}>
+        <div
+          className="todos-list"
+          // The skeleton draws the plain view, so only that is remembered.
+          ref={page.view.filtered || page.byProject ? undefined : rememberOutline}
+          {...{ [VIM.pane]: 'todos' }}
+        >
           <CompletionStatus message={page.status} />
           {page.empty ? (
-            <p className="todos-empty">Nothing to do yet. Add a to-do above.</p>
+            <p className="todos-empty">Nothing to do yet. Add a todo above.</p>
           ) : (
             <>
-              <OpenGroups page={page} />
+              <OpenList page={page} />
               <CompletedGroup page={page} />
             </>
           )}

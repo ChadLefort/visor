@@ -23,14 +23,17 @@ import { conversationsIn } from './conversations';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
+/** What Start did here for a todo, which this instance keeps for itself. */
+type OwnStarts = Pick<Todo, 'started' | 'asked'>;
+
 type TodoList = {
   todos: Record<string, StoredTodo>;
   order: string[];
-  /** The runs Start made here for to-dos since deleted, by id, while a copy may bring one back. */
-  gone?: Record<string, Pick<Todo, 'started'>>;
+  /** What Start did here for todos since deleted, by id, while a copy may bring one back. */
+  gone?: Record<string, OwnStarts>;
 };
 
-// As many deleted to-dos as keep what Start did for them before one whose runs have all finished
+// As many deleted todos as keep what Start did for them before one whose runs have all finished
 // makes room. Each delete past it checks only the few oldest, so the work stays small; ones still
 // going move to the back, so the next delete checks others.
 const MAX_GONE = 200;
@@ -53,19 +56,21 @@ const finishedAmong = async (
 };
 
 /**
- * Keeps the runs Start made here for a to-do being deleted, so they still answer for it when a
- * newer copy brings it back, and a press then doesn't start another beside one going. A record
- * whose run may still be going is never dropped, and nothing here fails the delete.
+ * Keeps what Start did here for a todo being deleted, so its runs still answer for it: to another
+ * instance's look, and when a newer copy brings it back, and a press then doesn't start another
+ * beside one going. A record whose run here may still be going is never dropped, and nothing here
+ * fails the delete.
  */
 export const keepStarts = async (
   tx: Tx,
   root: ConversationId,
   doc: TodoList,
-  { id, started }: StoredTodo,
+  { id, started, asked }: StoredTodo,
 ) => {
-  if (!started) return;
+  if (!started && !asked) return;
 
-  const gone = Object.entries({ ...doc.gone, [id]: { started } });
+  const kept = { ...(started ? { started } : {}), ...(asked ? { asked } : {}) };
+  const gone = Object.entries({ ...doc.gone, [id]: kept });
 
   if (gone.length <= MAX_GONE) {
     doc.gone = Object.fromEntries(gone);
@@ -94,7 +99,7 @@ export const TodoListDoc = defineDoc<TodoList>({
 
 type StoredTodos = Record<string, StoredTodo>;
 
-/** The series a schedule or link naming `id` follows: its to-do's, or `id` once that's gone. */
+/** The series a schedule or link naming `id` follows: its todo's, or `id` once that's gone. */
 export const namedSeries = (todos: StoredTodos, id: string) => {
   const named = Object.hasOwn(todos, id) ? todos[id] : undefined;
 
@@ -102,7 +107,7 @@ export const namedSeries = (todos: StoredTodos, id: string) => {
 };
 
 /**
- * What a schedule or link naming a to-do means now: that to-do while it's open, or else the open
+ * What a schedule or link naming a todo means now: that todo while it's open, or else the open
  * occurrence of its series, found even once the occurrence it named is completed or deleted.
  */
 export const todoLinks = (todos: StoredTodos) => {
@@ -127,7 +132,7 @@ const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
 
 // Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
-// chosen is none, so a plain to-do stores and syncs the same as before.
+// chosen is none, so a plain todo stores and syncs the same as before.
 const normalized = (todo: TodoInput): TodoInput => ({
   title: todo.title,
   notes: todo.notes.replace(/\r\n?/g, '\n'),
@@ -151,7 +156,7 @@ export const parseTodoEdit = (input: unknown) => {
 };
 
 export const parseTodoRevision = (input: unknown) =>
-  parseRequest(TodoRevisionSchema, input, 'Provide the current to-do revision.');
+  parseRequest(TodoRevisionSchema, input, 'Provide the current todo revision.');
 
 // An older page sends only the revision, for a press that meant something else then.
 export const parseTodoStart = (input: unknown) =>
@@ -162,7 +167,7 @@ export const parseTodoStart = (input: unknown) =>
   );
 
 export const parseTodoMove = (input: unknown) =>
-  parseRequest(TodoMoveSchema, input, 'Name the to-do to move before, or null for the end.');
+  parseRequest(TodoMoveSchema, input, 'Name the todo to move before, or null for the end.');
 
 export const requireTodo = (
   todo: StoredTodo | undefined,
@@ -170,11 +175,11 @@ export const requireTodo = (
   revision?: number,
 ) => {
   if (!todo || todo.owner.id !== owner.id) {
-    throw new WorkflowControlError('invalid-request', 'To-do not found.');
+    throw new WorkflowControlError('invalid-request', 'Todo not found.');
   }
 
   if (revision !== undefined && todo.revision !== revision) {
-    throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
+    throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
   }
 
   return todo;
@@ -182,7 +187,7 @@ export const requireTodo = (
 
 export const bumpRevision = (todo: StoredTodo, now: string) => {
   if (todo.revision >= Number.MAX_SAFE_INTEGER) {
-    throw new WorkflowControlError('unavailable', 'The to-do revision limit has been reached.');
+    throw new WorkflowControlError('unavailable', 'The todo revision limit has been reached.');
   }
 
   todo.revision++;

@@ -62,9 +62,10 @@ it.each([
   { project: 'relative/path' },
   { start: { chat: false } },
   { start: { model: { provider: 'fixture' } } },
-  { start: { instance: 'https://other.example' } },
+  { start: { instance: 'http://other.example' } },
   { started: [{ key: 'chat-1', at: AT }] },
+  { asked: ['https://cake.example'] },
   { ownerWrote: true },
-])('rejects invalid or unbounded to-do input: %j', (fields) => {
+])('rejects invalid or unbounded todo input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
 });

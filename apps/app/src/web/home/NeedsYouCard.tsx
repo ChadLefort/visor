@@ -116,7 +116,7 @@ type Dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => void;
 
 type HandoffRowProps = { need: NeedsYouItem; onDismiss: Dismiss };
 
-// An event starting soon, a due to-do, a Jira handoff or a pull request, as the sidebar marks it,
+// An event starting soon, a due todo, a Jira handoff or a pull request, as the sidebar marks it,
 // with the sidebar's right-click menu.
 const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
   const open = useOpenTarget();

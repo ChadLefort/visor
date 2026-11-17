@@ -26,11 +26,13 @@ const pull = (number: number, extra: Partial<GithubPull> = {}): GithubPull => ({
 });
 
 const thread = (authors: string[], extra: Partial<GithubThread> = {}): GithubThread => ({
+  id: 'thread',
   path: 'src/a.ts',
   side: 'new',
   line: 4,
   resolved: false,
   outdated: false,
+  resolvable: true,
   // Everyone here has a place in the repository but `stranger`, who only happened by.
   comments: authors.map((author, index) => ({
     author,

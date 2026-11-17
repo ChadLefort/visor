@@ -3,7 +3,7 @@ title: Instances and LAN sharing
 description: Share Visor with your phone over the local network, switch between instances, link them and get notifications on an iPhone.
 ---
 
-An instance is one Visor backend with its own profile. Each keeps its own chats, crons, projects and connectors, even when linked to others. Linked instances can also [start chats for each other](/docs/using/agent-tools/#chats-on-other-instances), run the parts of a [split](/docs/using/orchestration/#runs-on-other-instances) and [share to-dos and the calendar](#sync-to-dos-and-the-calendar).
+An instance is one Visor backend with its own profile. Each keeps its own chats, crons, projects and connectors, even when linked to others. Linked instances can also [start chats for each other](/docs/using/agent-tools/#chats-on-other-instances), run the parts of a [split](/docs/using/orchestration/#runs-on-other-instances) and [share todos and the calendar](#sync-todos-and-the-calendar).
 
 ## Share over LAN
 
@@ -69,21 +69,21 @@ Each instance keeps a copy and works on its own while the leader is away. Change
 
 Switching to a linked instance from the sidebar opens it signed in. Restart the Mac app to pick up a new window appearance or instance list.
 
-## Sync to-dos and the calendar
+## Sync todos and the calendar
 
-Settings, Instances has two switches for a linked group, **Sync to-dos** and **Sync the calendar**. Both start off, so a group can share one and not the other. A switch is the group's, so turning it on or off on one instance changes it on every one.
+Settings, Instances has two switches for a linked group, **Sync todos** and **Sync the calendar**. Both start off, so a group can share one and not the other. A switch is the group's, so turning it on or off on one instance changes it on every one.
 
-With a switch on, every linked instance keeps a full copy of the group's to-dos, or of its Visor calendar events, and trades changes through the leader about every half minute. The newest edit to a to-do or event wins. A deleted one stays deleted, even when an instance that was away still has an older copy. An instance that's offline keeps working on its copy, and its changes settle when it returns. Google Calendar needs nothing, since it's already the same everywhere. Home Assistant calendars aren't synced either.
+With a switch on, every linked instance keeps a full copy of the group's todos, or of its Visor calendar events, and trades changes through the leader about every half minute. The newest edit to a todo or event wins. A deleted one stays deleted, even when an instance that was away still has an older copy. An instance that's offline keeps working on its copy, and its changes settle when it returns. Google Calendar needs nothing, since it's already the same everywhere. Home Assistant calendars aren't synced either.
 
-Turning a switch on combines every instance's list. Nothing is deleted, so a to-do made on two instances shows twice until you remove one. Turning it off leaves each instance with the copy it has.
+Turning a switch on combines every instance's list. Nothing is deleted, so a todo made on two instances shows twice until you remove one. Turning it off leaves each instance with the copy it has.
 
-Only the leader sends reminders for synced to-dos and events, on phones, in the Mac app and in the browser, so you don't hear about one from every instance. A reminder that comes due while the leader isn't answering waits on the other instances. Choose **Make it lead** on one of them, or turn the switch off, and Visor sends what waited, however late. It sends a to-do's reminder as long as the to-do is still open, and an event's until five minutes after the event starts. Once a leader answers again, what waited is that leader's, and the others drop it. A leader that was switched off doesn't catch up on reminders that came due meanwhile, the same as an instance that isn't linked.
+Only the leader sends reminders for synced todos and events, on phones, in the Mac app and in the browser, so you don't hear about one from every instance. A reminder that comes due while the leader isn't answering waits on the other instances. Choose **Make it lead** on one of them, or turn the switch off, and Visor sends what waited, however late. It sends a todo's reminder as long as the todo is still open, and an event's until five minutes after the event starts. Once a leader answers again, what waited is that leader's, and the others drop it. A leader that was switched off doesn't catch up on reminders that came due meanwhile, the same as an instance that isn't linked.
 
-An instance that can't read a synced to-do or event, such as one from a newer version of Visor, refuses it. That version isn't sent to it again, so it never holds up the rest. Records from a newer link version are refused outright. Update every instance to the same version.
+An instance that can't read a synced todo or event, such as one from a newer version of Visor, refuses it. That version isn't sent to it again, so it never holds up the rest. Records from a newer link version are refused outright. Update every instance to the same version.
 
 An event moved on one instance moves the schedules set to run once beside it on every instance, as moving it locally does.
 
-A to-do [started as a workflow](/docs/using/planning/#back-a-to-do-with-agent-work) syncs too, but its Board card stays on the instance that started it. Other instances show a chip naming that instance, which opens its Board there signed in.
+A todo [started as a workflow](/docs/using/planning/#back-a-todo-with-agent-work) syncs too, but its staged work stays on the instance that started it. Other instances show a chip naming that instance, which opens it signed in.
 
 ## Restart backends
 
@@ -117,7 +117,7 @@ On iPhone:
 
 Each subscribed browser or phone gets notifications even while the app is closed. Settings, Notifications shows the device count.
 
-Visor notifies when tickets need you or finish, when chats reply, at a calendar event's reminder and when a to-do comes due. See [where notifications show](/docs/using/planning/#where-notifications-show). It holds back notifications for:
+Visor notifies when tickets need you or finish, when chats reply, at a calendar event's reminder and when a todo comes due. See [where notifications show](/docs/using/planning/#where-notifications-show). It holds back notifications for:
 
 - Replies Home Assistant spoke back to you.
 - While Discord is connected, any chat a Discord DM or thread talks to, since Discord notifies separately: a chat you started there, a cron's post and the heartbeat's message, including later turns Visor adds on its own. A chat whose last reply Discord couldn't post notifies again.

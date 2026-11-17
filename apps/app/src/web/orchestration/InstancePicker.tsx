@@ -4,7 +4,14 @@ import { Button } from '@visor/ui/controls';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
-import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+import {
+  ListBox,
+  ListBoxItem,
+  Popover,
+  type PopoverProps,
+  Select,
+  SelectValue,
+} from 'react-aria-components';
 
 import { type InstanceChoice, useInstanceChoices } from './instances';
 import './assets/instances.css';
@@ -21,6 +28,67 @@ export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
 );
 
 const HERE = 'here';
+
+type InstanceSelectProps = {
+  choices: readonly InstanceChoice[];
+  /** The linked instance chosen, by its address; unset is this one. */
+  value: string | undefined;
+  onChange: (instance: string | undefined) => void;
+  isDisabled?: boolean;
+  /** Where the list opens, below the chip unless it says. */
+  placement?: PopoverProps['placement'];
+};
+
+/** This instance or a linked one, each with what it can do, those that can't take it disabled. */
+export const InstanceSelect: FC<InstanceSelectProps> = ({
+  choices,
+  value,
+  onChange,
+  isDisabled,
+  placement,
+}) => {
+  const chosen = choices.find((choice) => choice.url === value);
+
+  return (
+    <Select
+      aria-label="Instance"
+      className="split-choice"
+      selectedKey={chosen ? chosen.url : HERE}
+      isDisabled={isDisabled}
+      disabledKeys={choices.filter((choice) => !choice.pickable).map((choice) => choice.url)}
+      onSelectionChange={(key) => {
+        if (key !== null) onChange(key === HERE ? undefined : String(key));
+      }}
+    >
+      <Button className="filter-chip split-chip">
+        {chosen ? (
+          <InstanceBadge name={chosen.name} color={chosen.color} icon={chosen.icon} />
+        ) : (
+          <Monitor size={14} aria-hidden="true" />
+        )}
+        <SelectValue>{chosen?.name ?? 'This instance'}</SelectValue>
+        <ChevronDown size={14} aria-hidden="true" />
+      </Button>
+      <Popover className="popover instance-options" placement={placement}>
+        <ListBox aria-label="Instances">
+          <ListBoxItem id={HERE} textValue="This instance">
+            This instance
+          </ListBoxItem>
+          {choices.map((choice) => (
+            <ListBoxItem
+              key={choice.url}
+              id={choice.url}
+              textValue={choice.name}
+              className="instance-option"
+            >
+              <InstanceOption choice={choice} />
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+};
 
 type InstancePickerProps = {
   line: SplitLine;
@@ -40,42 +108,11 @@ export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, on
 
   return (
     <>
-      <Select
-        aria-label="Instance"
-        className="split-choice"
-        selectedKey={chosen ? chosen.url : HERE}
-        disabledKeys={choices.filter((choice) => !choice.pickable).map((choice) => choice.url)}
-        onSelectionChange={(key) => {
-          if (key !== null) onChange({ instance: key === HERE ? undefined : String(key) });
-        }}
-      >
-        <Button className="filter-chip split-chip">
-          {chosen ? (
-            <InstanceBadge name={chosen.name} color={chosen.color} icon={chosen.icon} />
-          ) : (
-            <Monitor size={14} aria-hidden="true" />
-          )}
-          <SelectValue>{chosen?.name ?? 'This instance'}</SelectValue>
-          <ChevronDown size={14} aria-hidden="true" />
-        </Button>
-        <Popover className="popover instance-options">
-          <ListBox aria-label="Instances">
-            <ListBoxItem id={HERE} textValue="This instance">
-              This instance
-            </ListBoxItem>
-            {choices.map((choice) => (
-              <ListBoxItem
-                key={choice.url}
-                id={choice.url}
-                textValue={choice.name}
-                className="instance-option"
-              >
-                <InstanceOption choice={choice} />
-              </ListBoxItem>
-            ))}
-          </ListBox>
-        </Popover>
-      </Select>
+      <InstanceSelect
+        choices={choices}
+        value={line.instance}
+        onChange={(instance) => onChange({ instance })}
+      />
       {chosen && (
         <p className="split-line-hint">{chosen.name} uses its own workflow for this project.</p>
       )}

@@ -7,6 +7,7 @@ import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import { createSettingsRepository } from '@/server/settings/repository';
 import { parseSettings } from '@/server/settings/settings';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
@@ -223,10 +224,9 @@ const admitStopped = async (app: Application, key: string) => {
 };
 
 const expectGeneralTaskDefaults = async (app: Application) => {
-  const general = await app.localTasks.createLocalTask({
+  const general = await storeLocalTask(app, {
     title: 'New general task',
     body: '',
-    planning: 'backlog',
   });
 
   await app.localTasks.startLocalTask(general.id, { revision: 0 });

@@ -376,13 +376,13 @@ const expectOnlyInLinkRow = async (page: Page, title: string) => {
     linkRow(page).getByRole('button', { name: `Remove link to ${title}` }),
   ).toBeVisible();
   await expect(linkChip(page, title)).toHaveCount(1);
-  // The greeting has no link of its own; the To-dos card may list the to-do, never with an ×.
+  // The greeting has no link of its own; the Todos card may list the todo, never with an ×.
   await expect(page.locator('.new-chat-splash').getByRole('button', { name: /link/i })).toHaveCount(
     0,
   );
 };
 
-test('shows the to-do or event a chat starts from in the Link row, sends it, and removes it', async ({
+test('shows the todo or event a chat starts from in the Link row, sends it, and removes it', async ({
   page,
   openFixture,
 }) => {
@@ -392,7 +392,7 @@ test('shows the to-do or event a chat starts from in the Link row, sends it, and
   await fakeNewChatBackend(page, async (request) => {
     const path = new URL(request.url).pathname;
 
-    // To-dos come with the dashboard; an event's title comes from the calendar.
+    // Todos come with the dashboard; an event's title comes from the calendar.
     if (path === `/api/calendar/event-${id}`)
       return Response.json({ ...fixtureEvent, id: `event-${id}`, title: 'Plan the release' });
 
@@ -444,7 +444,7 @@ test('shows the to-do or event a chat starts from in the Link row, sends it, and
 
 // Types a key into + Link's search and picks it, as a key pasted whole links as typed.
 const linkTicket = async (page: Page, key: string, phone: boolean) => {
-  const add = page.getByRole('button', { name: 'Link a to-do, event, ticket or pull request' });
+  const add = page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' });
 
   if (phone) {
     await add.tap();
@@ -472,7 +472,7 @@ test.describe('the Link row', () => {
   // The greeting types itself out, which a screenshot would catch halfway.
   test.use({ reducedMotion: 'reduce' });
 
-  test('a to-do and a ticket share the Link row as one kind of chip', async ({
+  test('a todo and a ticket share the Link row as one kind of chip', async ({
     page,
     openFixture,
   }) => {
@@ -490,7 +490,7 @@ test.describe('the Link row', () => {
   test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-    test('keeps the composer open while a link is set, and wraps a to-do and a ticket', async ({
+    test('keeps the composer open while a link is set, and wraps a todo and a ticket', async ({
       page,
       openFixture,
     }) => {
@@ -500,7 +500,7 @@ test.describe('the Link row', () => {
       await navigate(page, openFixture, '', 390, 844);
       await expect(page.locator('.composer-wrap')).toHaveAttribute('data-resting');
 
-      // A to-do linked from its "Do with an agent" opens it, so the chip shows.
+      // A todo linked from its "Do with an agent" opens it, so the chip shows.
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
       await expect(page.locator('.composer-wrap')).not.toHaveAttribute('data-resting');
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
