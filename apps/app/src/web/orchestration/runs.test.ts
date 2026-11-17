@@ -56,6 +56,13 @@ test("a run's line names its stage, a project apart from the orchestrator's, and
     'Studio · needs your approval',
   );
   expect(runDetail({ ...run, state: 'handed-back' }, undefined)).toBe('Handed back');
+  // The instance it's on is its row's mark, not its words.
+  expect(
+    runDetail(
+      { ...run, stage: 'Implement', instance: { url: 'https://cake.test', name: 'Cake' } },
+      undefined,
+    ),
+  ).toBe('Implement');
 });
 
 test('a run elsewhere is named with its instance where it waits and where it shows', () => {

@@ -20,7 +20,7 @@ import type { WorkflowChoice } from './workflow-config';
  * chat it started on an instance, `@workflow:research-only` for one of the owner's workflows, and
  * `@src/app.ts` for a file attached from the project.
  */
-export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon'>;
+export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon' | 'shortName'>;
 
 export const MentionAgentDefinitionSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(200)),

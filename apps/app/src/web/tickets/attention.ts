@@ -102,9 +102,8 @@ export const attentionState = (item: AttentionItem) => {
   return item.status !== 'completed' && TICKET_STATUS[item.status].label;
 };
 
-/** Where an item is: the linked instance it's on and its key, when it has those. */
-export const attentionPlace = (item: AttentionItem) =>
-  [isRemote(item) && item.instance.name, !isChat(item) && item.key].filter(Boolean).join(' · ');
+/** An item's key, when it has one. The linked instance it's on is its row's mark. */
+export const attentionPlace = (item: AttentionItem) => !isChat(item) && item.key;
 
 /** Where an item is and what it's doing, in words short enough for a row. */
 export const attentionDetail = (item: AttentionItem) =>

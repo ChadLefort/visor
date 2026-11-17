@@ -151,6 +151,7 @@ const LABELS = new Map<string, string>([
   ['instances', 'Other instances'],
   ['instanceColor', 'Badge'],
   ['instanceIcon', 'Badge'],
+  ['instanceShortName', 'Short name'],
 ]);
 
 const unsavedNames = (edited: readonly SettingId[], editor: boolean) => {

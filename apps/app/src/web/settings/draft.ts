@@ -55,6 +55,7 @@ export const prepareSettings = (value: SettingsValues): SettingsValues => {
     ...value,
     instances: instances?.length ? instances : undefined,
     instanceName: value.instanceName?.trim() || undefined,
+    instanceShortName: value.instanceShortName?.trim() || undefined,
   };
 };
 

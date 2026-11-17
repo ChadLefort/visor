@@ -49,8 +49,8 @@ export type RunStops = { workflow: string; after: string };
 
 /**
  * A run's one line under its title: a chat's run's workflow, its stage, its project when it isn't
- * the orchestrator's, the instance it's on when it isn't this one, where a chat's run stops, and
- * what it waits for or how it ended. One that stopped where its line says only says so.
+ * the orchestrator's, where a chat's run stops, and what it waits for or how it ended. The instance
+ * it's on, when it isn't this one, is its row's mark. One that stopped where its line says only says so.
  */
 export const runDetail = (run: Run, project: string | undefined, stops?: RunStops) => {
   const stopped = Boolean(stops && run.state === 'handed-back' && run.stoppedAt);
@@ -59,7 +59,6 @@ export const runDetail = (run: Run, project: string | undefined, stops?: RunStop
     stops?.workflow,
     stopped ? undefined : run.stage,
     project,
-    run.instance?.name,
     stops && `${stopped ? 'stopped' : 'stops'} after ${stops.after}`,
     stopped ? undefined : stateWords(run),
   ]

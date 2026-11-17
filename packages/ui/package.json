@@ -10,6 +10,7 @@
     "./ErrorNotice": "./src/ErrorNotice.tsx",
     "./FormModal": "./src/FormModal.tsx",
     "./InstanceBadge": "./src/InstanceBadge.tsx",
+    "./InstanceMark": "./src/InstanceMark.tsx",
     "./MonthCalendar": "./src/MonthCalendar.tsx",
     "./PropertyChip": "./src/PropertyChip.tsx",
     "./ResponsivePopover": "./src/ResponsivePopover.tsx",

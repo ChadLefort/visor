@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { InstanceColorSchema, InstanceIconSchema } from './instances';
+import { InstanceColorSchema, InstanceIconSchema, InstanceShortNameSchema } from './instances';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import {
   CHAT_ORIGINS,
@@ -21,6 +21,8 @@ export const LinkMemberSchema = z.object({
   name: z.string(),
   color: z.optional(InstanceColorSchema),
   icon: z.optional(InstanceIconSchema),
+  /** Older instances leave it out, and rows show one made from the name. */
+  shortName: z.optional(InstanceShortNameSchema),
 });
 
 export type LinkMember = z.infer<typeof LinkMemberSchema>;

@@ -80,9 +80,58 @@ test("a chat's line about another instance quotes names and titles as they are",
       .locator('.ticket-item-stage')
       .evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''));
 
-  expect(await detail('Draft release notes')).toBe('from GLaDOS · release notes for the week');
+  // GLaDOS is named by its mark, its short name made from its name and its full name its tooltip.
+  const from = row(page, 'Draft release notes').locator('.ticket-item-stage');
+
+  await expect(from.getByRole('img', { name: 'GLaDOS' })).toHaveAttribute('title', 'GLaDOS');
+  expect(await from.locator('.instance-mark .mono').innerText()).toBe('GLaDO');
+  expect(await detail('Draft release notes')).toMatch(/^from\s.*release notes for the week$/s);
   expect(await detail('Audit the staging migrations')).toBe('GLaDOS asks a question');
 });
+
+for (const [cards, width] of [
+  ['compact', 320],
+  ['compact', 390],
+  ['comfortable', 320],
+] as const)
+  test(`a ${cards} row on another instance ends with its mark at ${width}px, its title giving way`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, `?cards=${cards}&width=${width}`);
+
+    const linked = row(page, 'Show saved carts');
+    const mark = linked.getByRole('img', { name: 'On GLaDOS' });
+
+    // The key slot holds keys only: a chat there has none, and the instance isn't one.
+    await expect(linked.locator('.ticket-item-top > .mono')).toHaveCount(0);
+    await expect(mark).toHaveAttribute('title', 'GLaDOS');
+
+    const sizes = await linked.evaluate((item) => {
+      const box = (selector: string) => item.querySelector(selector)?.getBoundingClientRect();
+      const mark = item.querySelector('.instance-mark');
+      const title = box('.ticket-summary');
+      const end = box('.instance-mark');
+
+      return {
+        whole: !!mark && mark.scrollWidth <= mark.clientWidth + 1,
+        oneLine: (end?.height ?? 0) <= 21,
+        afterTitle: !!title && !!end && end.left >= title.right - 1,
+        inside: !!end && end.right <= item.getBoundingClientRect().right + 1,
+        focusable:
+          mark instanceof HTMLElement &&
+          (mark.tabIndex >= 0 || !!mark.querySelector('a, button, [tabindex]')),
+      };
+    });
+
+    expect(sizes).toEqual({
+      whole: true,
+      oneLine: true,
+      afterTitle: true,
+      inside: true,
+      focusable: false,
+    });
+  });
 
 for (const width of [320, 220])
   test(`a compact ticket row keeps its key and a readable title at ${width}px`, async ({
@@ -136,6 +185,11 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
   ).toBeVisible();
 
+  // It's on Cake, so it ends with Cake's mark, before its runs.
+  await expect(
+    orchestrator.locator('.row-trailing > :is(.instance-mark, button)').first(),
+  ).toHaveAttribute('aria-label', 'On Cake');
+
   // A run waits on the owner, so the runs show; the one here has no row of its own besides.
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([
@@ -149,6 +203,9 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   await row(page, 'Note from Cake').click();
   await expect.poll(() => asked).toEqual(['https://cake.example.test']);
   await expect(row(page, 'Note from this Mac')).toHaveCount(1);
+  await expect(
+    row(page, 'Note from Cake').getByRole('img', { name: 'On Cake' }).locator('.mono'),
+  ).toHaveText('Cake');
   await expect(row(page, 'Note from Cake').getByRole('status')).toHaveText("Cake isn't answering.");
 
   await row(page, 'Note from this Mac').click();

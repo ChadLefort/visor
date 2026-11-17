@@ -6,6 +6,7 @@ import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
 import { waitingOn } from '@/web/conversation-list/waiting-on';
+import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
@@ -45,9 +46,18 @@ const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
 
 // Where a chat another instance asked for came from, or who's waiting on a chat or run this one
 // started.
-const linkedDetail = (chat: Ticket) => {
-  if (chat.linkedFrom)
-    return `from ${chat.linkedFrom.instance.name} · ${chat.linkedFrom.chat.summary}`;
+const linkedDetail = (chat: Ticket): ReactNode => {
+  if (chat.linkedFrom) {
+    const { instance, chat: from } = chat.linkedFrom;
+
+    return (
+      <>
+        from
+        <LinkedInstanceMark url={instance.url} name={instance.name} label={instance.name} />
+        {from.summary}
+      </>
+    );
+  }
 
   return chat.remoteWaiting ? remoteWaitingLabel(chat.remoteWaiting) : orchestratorReason(chat);
 };

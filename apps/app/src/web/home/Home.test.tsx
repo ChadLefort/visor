@@ -249,9 +249,11 @@ it('holds Needs you on bones, not all clear, until the linked instances answer, 
     ).toBe(true);
 
     release();
-    await waitFor(() =>
-      expect(within(region('Needs you')).queryByText('GLaDOS · TEST-412')).not.toBeNull(),
-    );
+    // Its key in its words, and the instance it's on as the row's mark.
+    await waitFor(() => expect(within(region('Needs you')).queryByText('TEST-412')).not.toBeNull());
+    expect(
+      within(region('Needs you')).getAllByRole('img', { name: 'On GLaDOS' }).length,
+    ).toBeGreaterThan(0);
     expect(region('Needs you').hasAttribute('aria-busy')).toBe(false);
     expect(screen.queryByText(EMPTY.needs)).toBeNull();
   } finally {
