@@ -61,7 +61,7 @@ import { createFramePresence, type FramePresence } from './presence';
 import { createFrameSettings, type FrameSettingsStore } from './settings';
 import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } from './today';
 
-/** Home Assistant's pinned entities for the frame, kept live (home-assistant/frame/home.ts). */
+/** Home Assistant's pinned entities for the frame, kept live. */
 export type FrameHomeSource = {
   snapshot: () => FrameHome;
   subscribe: (listener: () => void) => () => void;
@@ -79,7 +79,7 @@ export type FrameHomeSource = {
   close?: () => void;
 };
 
-/** What Home Assistant's voice satellites are doing (home-assistant/frame/voice.ts). */
+/** What Home Assistant's voice satellites are doing. */
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
   /** Every satellite's name. */
@@ -88,7 +88,7 @@ export type FrameVoiceSource = {
   close?: () => void;
 };
 
-/** The last day of the cards' numeric sensors and thermostats (home-assistant/frame/history.ts). */
+/** The last day of the cards' numeric sensors and thermostats. */
 export type FrameHistorySource = {
   snapshot: () => FrameHistory;
   subscribe: (listener: () => void) => () => void;
@@ -97,14 +97,14 @@ export type FrameHistorySource = {
   close?: () => void;
 };
 
-/** The home's weather and forecasts, kept live (home-assistant/frame/forecast.ts). */
+/** The home's weather and forecasts, kept live. */
 export type FrameForecastSource = {
   snapshot: () => FrameForecast;
   subscribe: (listener: () => void) => () => void;
   close?: () => void;
 };
 
-/** Beszel's systems, read every minute (beszel/service.ts). */
+/** Beszel's systems, read every minute. */
 export type FrameServersSource = {
   snapshot: () => FrameServers;
   subscribe: (listener: () => void) => () => void;
@@ -112,7 +112,7 @@ export type FrameServersSource = {
 
 type FramePhotoList = { id: string; focus?: [number, number] }[];
 
-/** Immich's albums and newest photos, resized for the frame (immich/). */
+/** Immich's albums and newest photos, resized for the frame. */
 export type FramePhotoLibrary = {
   configured: () => Promise<boolean>;
   albums: (signal?: AbortSignal) => Promise<FrameAlbum[]>;
@@ -149,7 +149,7 @@ export type FrameDependencies = {
   /** The other linked instances, whose badges their reports show in a chat. */
   instances?: () => readonly LinkMember[];
   operations: FrameOperations;
-  /** Starts a voice satellite listening, its next request going to `chat` (home-assistant/frame/runtime.ts). */
+  /** Starts a voice satellite listening, its next request going to `chat`. */
   listen?: (chat: string) => Promise<FrameListening>;
   /** Sends what a satellite hears next back to the day's chat. */
   unlisten?: (chat: string) => void;
@@ -201,6 +201,7 @@ export const settledDashboard = async (
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
 const NO_HOME: FrameHome = { connected: false, areas: [], entities: [] };
+const NO_HOME_ASSISTANT = 'Connect Home Assistant in Connectors first.';
 // A fixed time, so an idle reading doesn't look like a change.
 const IDLE_VOICE: FrameVoice = { phase: 'idle', at: new Date(0).toISOString() };
 const NO_FORECAST: FrameForecast = { hourly: [], daily: [] };
@@ -555,7 +556,7 @@ const ownerActions = (
     rename: (id: string, name: string) => pairings.rename(id, name),
     revoke: (id: string) => pairings.revoke(id),
     entities: async (signal?: AbortSignal): Promise<FrameEntityCatalog> =>
-      (await home?.catalog(signal)) ?? { connected: false, areas: [], entities: [] },
+      (await home?.catalog(signal)) ?? NO_HOME,
     albums: async (signal?: AbortSignal) => (await dependencies.photos?.albums(signal)) ?? [],
     uploadApp: async (
       body: ReadableStream<Uint8Array> | null,
@@ -623,7 +624,7 @@ const photoActions = (
  */
 const homeActions = (home: FrameHomeSource | undefined) => {
   const connected = () => {
-    if (!home) throw unavailable('Connect Home Assistant in Connectors first.');
+    if (!home) throw unavailable(NO_HOME_ASSISTANT);
 
     return home;
   };
@@ -652,7 +653,7 @@ const cameraActions = (
     if (!settings.cameras().includes(entity))
       throw new RequestError('not-found', 'That camera is not on the frame.');
 
-    if (!cameraEvents) throw unavailable('Connect Home Assistant in Connectors first.');
+    if (!cameraEvents) throw unavailable(NO_HOME_ASSISTANT);
 
     return cameraEvents;
   };
@@ -722,7 +723,7 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     listen: async (key: string) => {
       await shownChat(key);
 
-      if (!dependencies.listen) throw unavailable('Connect Home Assistant in Connectors first.');
+      if (!dependencies.listen) throw unavailable(NO_HOME_ASSISTANT);
 
       return dependencies.listen(key);
     },
@@ -790,7 +791,8 @@ export const createFrame = (dependencies: FrameDependencies) => {
   pairings.onRevoke(presence.forget);
   pairings.onRevoke(appUpdates.updates.forget);
 
-  // Pinned entities are read synchronously, so they're loaded before anything asks.
+  // `pinned`, `areaIcons` and `cameras` read the cached settings synchronously, so they're loaded
+  // before anything asks; until they are, no camera is on the frame.
   void settings.read().catch(() => {});
 
   const actions = createFrameActions({
