@@ -719,27 +719,27 @@ export const walkJumps = (session: FileSession, direction: JumpDirection) => {
 const connectModes = (session: FileSession, view: EditorView) =>
   connectVim(view, {
     navigation: session.navigation,
-    save: (_target, overwrite) => void saveFile(session, overwrite),
+    save: (overwrite) => void saveFile(session, overwrite),
     saveAs: (path, options) => void saveFileAs(session, path, options),
-    saveAndClose: (_target, overwrite) => void saveAndClose(session, overwrite),
+    saveAndClose: (overwrite) => void saveAndClose(session, overwrite),
     say: (text) => session.announce(text),
     jumped: (line, column) => recordJump(session.folder, { path: session.path, line, column }),
     walk: (direction) => walkJumps(session, direction),
-    mode: (_target, mode) => session.publish({ mode }),
+    mode: (mode) => session.publish({ mode }),
     prompt: (prompt) => session.publish({ prompt }),
-    yank: (_target, text) => {
+    yank: (text) => {
       addSelection(session, view, text);
       session.announce('Copied, and added to your next message');
     },
-    pick: (_target, text) => {
+    pick: (text) => {
       addSelection(session, view, text);
       session.announce('Added to your next message');
     },
-    ask: (_target, question, first, last) => askOrOpenBox(session, question, first, last),
+    ask: (question, first, last) => askOrOpenBox(session, question, first, last),
     askTarget: () => session.agent.target(),
-    comment: (_target, first, last) => startComment(session, first, last),
+    comment: (first, last) => startComment(session, first, last),
     pending: (pendingKeys) => session.publish({ pendingKeys }),
-    note: (_target, note, first, last) => {
+    note: (note, first, last) => {
       addLines(session, { first, last, note });
       session.announce('Added to your next message');
     },
