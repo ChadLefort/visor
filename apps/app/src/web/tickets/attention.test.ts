@@ -81,6 +81,12 @@ test('on another instance, that chat is still one row saying who is waiting, and
   // A desktop window that knows neither instance opens the page in the browser.
   page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
 
-  expect(await openRemote(item)).toBe(true);
-  expect(opened).toEqual(['https://glados.example.test/chat/chat-remote']);
+  // GLaDOS is linked here, so the question opens there; one named by an address that isn't opens
+  // the chat on its own instance instead.
+  expect(await openRemote(item, (url) => url === remoteWaiting.instance.url)).toBe(true);
+  expect(await openRemote(item, () => false)).toBe(true);
+  expect(opened).toEqual([
+    'https://glados.example.test/chat/chat-remote',
+    'https://macbook.example.test/chat/chat-1',
+  ]);
 });

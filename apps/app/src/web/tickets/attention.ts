@@ -12,6 +12,7 @@ import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { orchestratorReason } from '@/web/orchestration/runs';
 import { useSelectedTicket } from '@/web/router/workspace-state';
+import { useIsLinked } from '@/web/settings/instances/link-hooks';
 
 import { priorityItems } from './filters';
 import { type RemoteItem, useLinkedItems } from './linked-items';
@@ -43,17 +44,26 @@ const remotePath = (item: RemoteItem) =>
 export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
   switchInstance(instance.url, `/chat/${encodeURIComponent(chat.key)}`, instance.name);
 
+// The chat on another instance a linked item waits on, when Visor may go there: that instance
+// named it, so it has to be one linked here, or the item opens on its own instance instead.
+const waitingThere = (item: RemoteItem, linked: (url: string) => boolean) =>
+  item.remoteWaiting && linked(item.remoteWaiting.instance.url) ? item.remoteWaiting : undefined;
+
 /**
- * Opens a linked instance's item there, or, for a chat whose chat on another instance waits on the
- * owner, that one; false when the instance doesn't answer.
+ * Opens a linked instance's item there, or, for a chat whose chat on another linked instance waits
+ * on the owner, that one; false when the instance doesn't answer.
  */
-export const openRemote = (item: RemoteItem) =>
-  item.remoteWaiting
-    ? openRemoteWaiting(item.remoteWaiting)
+export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) => {
+  const waiting = waitingThere(item, linked);
+
+  return waiting
+    ? openRemoteWaiting(waiting)
     : switchInstance(item.instance.url, remotePath(item), item.instance.name);
+};
 
 /** The linked instance a linked item opens on: its own, or the one whose chat waits on the owner. */
-export const remoteInstanceName = (item: RemoteItem) => (item.remoteWaiting ?? item).instance.name;
+export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
+  (waitingThere(item, linked) ?? item).instance.name;
 
 /**
  * Opens an item where the sidebar opens it, switching instance for a linked one, and for a chat
@@ -63,11 +73,13 @@ export const remoteInstanceName = (item: RemoteItem) => (item.remoteWaiting ?? i
 export const useOpenAttention = () => {
   const [, select] = useSelectedTicket();
   const instance = useOpenOnInstance();
+  const linked = useIsLinked();
 
   const open = (item: AttentionItem) => {
     const waiting = item.remoteWaiting;
 
-    if (isRemote(item)) void instance.open(remoteInstanceName(item), () => openRemote(item));
+    if (isRemote(item))
+      void instance.open(remoteInstanceName(item, linked), () => openRemote(item, linked));
     else if (waiting) void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
     else select(item.key);
   };
