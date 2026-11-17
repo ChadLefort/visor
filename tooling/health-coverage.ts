@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import manifest from '../package.json';
+import { checkComplexity } from './health';
 import { toIstanbul } from './lcov-istanbul';
-import { laneOptions, testLanes } from './test-lanes';
+import { testLanes } from './test-lanes';
 
 const REPO = resolve(import.meta.dir, '..');
 const COVERAGE = join(REPO, 'coverage');
@@ -29,13 +29,9 @@ const run = async (command: string[]) => {
   }
 };
 
-// The main lane of `bun run test`, writing lcov beside it. The heavy lane's tests run their code
-// in child processes, which coverage doesn't see, so it's left out.
-const options = laneOptions(manifest.scripts.test.split(' ').slice(2));
-
-if (!options) throw new Error('package.json runs the tests in a way this script does not know.');
-
-const [main] = testLanes(options.parallel, options.flags);
+// The main lane of `bun run test`, with its four workers, writing lcov beside it. The heavy lane's
+// tests run their code in child processes, which coverage doesn't see, so it's left out.
+const [main] = testLanes(4, []);
 const testArgs = main?.args ?? [];
 
 // A run that dies early must not leave the last run's lcov to be scored.
@@ -68,8 +64,5 @@ const read = (path: string) => {
 
 await Bun.write(MAP, JSON.stringify(await toIstanbul(await Bun.file(LCOV).text(), REPO, read)));
 
-// Coverage only changes CRAP findings, which the first of health's two runs reports.
-const healthArgs = manifest.scripts.health.split(' && ')[0]!.split(' ').slice(2);
-const health = await run(['fallow', 'health', ...healthArgs, '--coverage', MAP]);
-
-process.exit(health || tested);
+// Coverage only changes CRAP findings, which health's complexity check reports.
+process.exit(checkComplexity(['--coverage', MAP]) || tested);

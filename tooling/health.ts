@@ -105,33 +105,50 @@ const reportFindings = (stdout: string, exitCode: number) => {
   for (const finding of findings) console.error(`  ${describeFinding(finding, summary)}`);
 };
 
-const complexity = fallow(['health', '--format', 'json', '--quiet', '--explain']);
+/**
+ * Fallow's complexity check, with `args` added, listing each function over its limits when it
+ * fails. Its exit code.
+ */
+export const checkComplexity = (args: string[] = []) => {
+  const complexity = fallow(['health', '--format', 'json', '--quiet', '--explain', ...args]);
 
-if (complexity.exitCode !== 0) reportFindings(complexity.stdout, complexity.exitCode);
+  if (complexity.exitCode !== 0) reportFindings(complexity.stdout, complexity.exitCode);
 
-const scored = fallow([
-  'health',
-  '--score',
-  '--min-score',
-  String(FLOOR),
-  '--format',
-  'json',
-  '--quiet',
-]);
+  return complexity.exitCode;
+};
 
-const score = ScoreSchema.safeParse(parseJson(scored.stdout));
+const checkScore = () => {
+  const scored = fallow([
+    'health',
+    '--score',
+    '--min-score',
+    String(FLOOR),
+    '--format',
+    'json',
+    '--quiet',
+  ]);
 
-if (!score.success) {
-  console.error('Fallow gave no health score.');
-  process.exit(scored.exitCode || 1);
+  const score = ScoreSchema.safeParse(parseJson(scored.stdout));
+
+  if (!score.success) {
+    console.error('Fallow gave no health score.');
+    process.exit(scored.exitCode || 1);
+  }
+
+  const { score: value } = score.data.health_score;
+  const margin = Math.round((value - FLOOR) * 10) / 10;
+
+  // A score that sits just above its floor fails on the next small change, so it says so first.
+  if (margin < 0) console.error(`Health score ${value} is under the floor of ${FLOOR}.`);
+  else if (margin < 1) console.log(`Health score ${value}, ${margin} above the floor of ${FLOOR}.`);
+  else console.log(`Health score ${value}, floor ${FLOOR}.`);
+
+  return scored.exitCode;
+};
+
+if (import.meta.main) {
+  const complexity = checkComplexity();
+  const scored = checkScore();
+
+  process.exit(complexity || scored);
 }
-
-const { score: value } = score.data.health_score;
-const margin = Math.round((value - FLOOR) * 10) / 10;
-
-// A score that sits just above its floor fails on the next small change, so it says so first.
-if (margin < 0) console.error(`Health score ${value} is under the floor of ${FLOOR}.`);
-else if (margin < 1) console.log(`Health score ${value}, ${margin} above the floor of ${FLOOR}.`);
-else console.log(`Health score ${value}, floor ${FLOOR}.`);
-
-process.exit(complexity.exitCode || scored.exitCode);
