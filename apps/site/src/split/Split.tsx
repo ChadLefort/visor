@@ -23,8 +23,8 @@ import {
 import { SplitCard } from './SplitCard';
 
 // Where the wires run, in percent of the fleet: from the MacBook's foot to the top of each machine.
-const FROM = { x: 50, y: 58.7 };
-const TO = { left: { x: 16, y: 72.6 }, right: { x: 84, y: 72.6 } };
+const FROM = { x: 50, y: 54.4 };
+const TO = { left: { x: 16, y: 69.1 }, right: { x: 84, y: 69.1 } };
 
 /**
  * A machine a line went to: idle until its message arrives, then its line's work and report, and
@@ -43,9 +43,7 @@ const Remote = ({ line, t }: { line: Line; t: number }) => {
       state={quiet ? 'idle' : done ? 'done' : working ? 'working' : 'idle'}
       at={`fleet-node fleet-${line.wire ?? 'here'}`}
     >
-      <p className="machine-model">
-        {working || done ? `${line.title} on ${line.model}` : 'No run'}
-      </p>
+      <p className="machine-model">{working || done ? `${line.title} on ${line.model}` : ''}</p>
       <div className="machine-bar">
         <i style={{ transform: `scaleX(${progress})` }} />
       </div>

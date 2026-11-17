@@ -1,6 +1,6 @@
 import { typingTime } from '../motion/typed';
 
-export const REQUEST = 'Split this: the API on mac-mini, the page on devbox, the docs here';
+export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
 export const TYPE_AT = 0.3;
 /** The split card comes up once the request is sent, and stays long enough to read its lines. */
 export const CARD_AT = TYPE_AT + typingTime(REQUEST) + 0.3;
@@ -20,7 +20,7 @@ export interface Line {
 
 export const LINES: readonly Line[] = [
   { title: 'API', model: 'GPT-6.1 Sol', instance: 'mac-mini', wire: 'left', work: 2.2 },
-  { title: 'Page', model: 'Claude Sonnet 5.5', instance: 'devbox', wire: 'right', work: 2.6 },
+  { title: 'Front-end', model: 'Claude Opus 5.5', instance: 'devbox', wire: 'right', work: 2.6 },
   { title: 'Docs', model: 'Claude Opus 5.5', instance: 'This instance', work: 2.4 },
 ];
 
@@ -46,8 +46,8 @@ export interface Member {
 }
 
 export const WORKERS: readonly Member[] = [
-  { name: 'Worker 1', model: 'Claude Opus 5.5', work: 1.8 },
-  { name: 'Worker 2', model: 'GPT-6.1 Sol', work: 2.3 },
+  { name: 'Worker 1', model: 'GPT-6.0 Astra', work: 1.8 },
+  { name: 'Worker 2', model: 'Claude Fable 5.2', work: 2.3 },
 ];
 
 export const REVIEWERS: readonly Member[] = [
