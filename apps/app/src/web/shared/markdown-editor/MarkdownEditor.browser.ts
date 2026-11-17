@@ -354,10 +354,14 @@ const drawnWith = async (page: Page, selector: string) => {
   return fonts.flatMap((each) => each.fonts);
 };
 
-// How many glyphs a Nerd Font drew, the app's subset (JetBrainsMono NFM) or one installed here.
-const nerdGlyphs = (fonts: readonly { familyName: string; glyphCount: number }[]) =>
+// How many glyphs the page's own 'Nerd Glyphs' face drew: the one web font with Nerd Font glyphs
+// (JetBrainsMono NFM inside). A Nerd Font installed on this Mac that Chrome falls back to isn't a
+// web font, so it doesn't count.
+const nerdGlyphs = (
+  fonts: readonly { familyName: string; isCustomFont: boolean; glyphCount: number }[],
+) =>
   fonts
-    .filter((font) => /\bNF|Nerd/.test(font.familyName))
+    .filter((font) => font.isCustomFont && /\bNF|Nerd/.test(font.familyName))
     .reduce((sum, font) => sum + font.glyphCount, 0);
 
 const nerdFace = (page: Page) =>
