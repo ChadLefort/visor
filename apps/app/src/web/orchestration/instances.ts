@@ -1,36 +1,29 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
+import { type RunInstances, RunInstancesSchema } from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
-import * as z from 'zod/mini';
 
 import { linkOptions } from '@/web/settings/instances/link-hooks';
 
-// What the owner's other instances say about a project's repository, as the link route answers.
-const RepositoryInstancesSchema = z.object({
-  instances: z.array(
-    z.object({
-      url: z.string(),
-      name: z.string(),
-      online: z.boolean(),
-      repository: z.enum(['has', 'missing', 'unknown']),
-      canClone: z.boolean(),
-    }),
-  ),
-});
+type RepositoryInstance = RunInstances['instances'][number];
 
-export type RepositoryInstance = z.infer<typeof RepositoryInstancesSchema>['instances'][number];
+/** Every link answer about a project's repository, which a Start the server refused reads again. */
+export const REPOSITORY_INSTANCES_KEY = ['link', 'repository'] as const;
 
-const repositoryInstancesOptions = (project: string | undefined) =>
+export const repositoryInstancesOptions = (project: string | undefined) =>
   queryOptions({
-    queryKey: ['link', 'repository', project],
+    queryKey: [...REPOSITORY_INSTANCES_KEY, project],
     queryFn: ({ signal }) =>
       request(
         `/api/link/repository?project=${encodeURIComponent(project ?? '')}`,
-        RepositoryInstancesSchema,
+        RunInstancesSchema,
         { signal },
       ),
     enabled: Boolean(project),
     staleTime: 30_000,
+    // An instance that answers again, or gets the repository, frees a line it held up. The server
+    // keeps each answer 10 seconds.
+    refetchInterval: 15_000,
     // A folder that isn't one of the owner's projects is refused; every instance reads "Can't tell".
     retry: false,
   });

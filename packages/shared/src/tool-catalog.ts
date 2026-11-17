@@ -75,6 +75,7 @@ export const TOOL_CATALOG = {
     icon: 'agent',
     required: true,
     deferred: true,
+    standalone: true,
   },
   message_run: {
     label: 'Message a run',

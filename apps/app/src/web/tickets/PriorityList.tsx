@@ -156,7 +156,7 @@ const Group: FC<GroupProps> = ({
           />
         ))}
         {linked.map((item) => (
-          <LinkedRow key={linkedRowKey(item)} item={item} />
+          <LinkedRow key={linkedRowKey(item)} item={item} onSelect={onSelect} />
         ))}
         {others.map((item) => (
           <NeedsYouRow key={item.id} item={item} onNavigate={onNavigate} onDismiss={onDismiss} />

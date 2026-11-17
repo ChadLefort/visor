@@ -76,6 +76,41 @@ test('a run whose orchestrator is archived or gone keeps its own row', () => {
     ]);
 });
 
+test("a run here folds under its orchestrator's row from another instance, once that row names it", () => {
+  const cake = { url: 'https://cake.example.test', name: 'Cake' };
+
+  const run = chat('note-here', {
+    status: 'running',
+    runOf: { key: 'chat-split', summary: 'Split it', instance: cake },
+  });
+
+  const row = (named: boolean) => ({
+    key: 'chat-split',
+    instance: cake,
+    runs: named ? [{ instance: { key: 'note-here' } }] : [{ instance: { key: 'note-cake' } }],
+  });
+
+  const quiet = { ...run, key: 'note-quiet', status: 'completed' as const };
+
+  // Working lists the running one; the Chat list, the quiet one unless it's left out.
+  const listed = (linked: Parameters<typeof sidebarItems>[2]) => {
+    const { priority, excluded } = sidebarItems(dashboard([run, quiet]), 'chat', linked);
+
+    return { working: priority.working.map(({ key }) => key), chat: !excluded.has('note-quiet') };
+  };
+
+  const named = {
+    ...row(true),
+    runs: [{ instance: { key: 'note-here' } }, { instance: { key: 'note-quiet' } }],
+  };
+
+  // While the row shows and names them, they're under that row and nowhere else.
+  expect(listed([named])).toEqual({ working: [], chat: false });
+  // Not named yet, or no row, as when that instance isn't answering, they keep their own.
+  expect(listed([row(false)])).toEqual({ working: ['note-here'], chat: true });
+  expect(listed([])).toEqual({ working: ['note-here'], chat: true });
+});
+
 test("a run keeps its own row in a view that doesn't show its orchestrator's", () => {
   // A chat that staged its work: its runs are tickets, which only the Tickets views list.
   const orchestrator = chat('loader', { lane: 'split' });
@@ -113,11 +148,10 @@ test('a search that finds a run lists its orchestrator in its place, once', () =
 
 test('runs show while one waits or is open, until the owner says otherwise', () => {
   const runs = [{ key: 'tests' }, { key: 'fixtures' }];
-  const waiting = { runsWaiting: [{ key: 'tests', summary: 'tests', kind: 'question' as const }] };
 
-  expect(runsUnfolded({ orchestrator: {}, runs, open: '' })).toBe(false);
-  expect(runsUnfolded({ orchestrator: waiting, runs, open: '' })).toBe(true);
-  expect(runsUnfolded({ orchestrator: {}, runs, open: 'fixtures' })).toBe(true);
-  expect(runsUnfolded({ chosen: false, orchestrator: waiting, runs, open: 'tests' })).toBe(false);
-  expect(runsUnfolded({ chosen: true, orchestrator: {}, runs, open: '' })).toBe(true);
+  expect(runsUnfolded({ waiting: false, runs, open: '' })).toBe(false);
+  expect(runsUnfolded({ waiting: true, runs, open: '' })).toBe(true);
+  expect(runsUnfolded({ waiting: false, runs, open: 'fixtures' })).toBe(true);
+  expect(runsUnfolded({ chosen: false, waiting: true, runs, open: 'tests' })).toBe(false);
+  expect(runsUnfolded({ chosen: true, waiting: false, runs, open: '' })).toBe(true);
 });

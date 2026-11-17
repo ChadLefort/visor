@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { cantCloneWords } from '@visor/shared/instance-refusal';
 import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-runs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
@@ -73,9 +74,7 @@ const checkTarget = async (
   if (!answer.success) throw refuse(`${name} needs updating before it can take a run.`);
 
   if (!answer.data.has && !answer.data.canClone)
-    throw refuse(
-      `${name} hasn't got ${repository} and can't clone it, so the run stays where it is.`,
-    );
+    throw refuse(`${cantCloneWords(name, repository)}, so the run stays where it is.`);
 };
 
 // One move at a time: a second would overwrite the first while it finishes.
@@ -212,6 +211,7 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
     ...(run.workflow ? { workflow: run.workflow } : {}),
     ...(run.model ? { model: { ...run.model } } : {}),
     ...(run.chat ? { chat: true as const } : {}),
+    ...(run.stem ? { stem: run.stem } : {}),
     // Each move is a try of its own on the instance it goes to.
     attempt: randomUUID(),
   };

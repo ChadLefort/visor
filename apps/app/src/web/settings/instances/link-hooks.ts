@@ -22,6 +22,17 @@ export const linkOptions = queryOptions({
   queryFn: ({ signal }) => request('/api/link', LinkViewSchema, { signal }),
 });
 
+/**
+ * Whether an address is this instance's or another member of its link. Visor opens nothing else,
+ * whatever another instance names.
+ */
+export const useIsLinked = () => {
+  const view = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+
+  return (url: string) =>
+    Boolean(view?.linked && view.members.some((member) => member.url === url));
+};
+
 export const useLink = () => useQuery({ ...linkOptions, refetchInterval: 30_000 });
 
 const BACKENDS_KEY = ['link', 'backends'] as const;

@@ -3,7 +3,11 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
-type Listed = { key?: string; archivedAt?: string; runOf?: { key: string } };
+type Listed = {
+  key?: string;
+  archivedAt?: string;
+  runOf?: { key: string; instance?: { url: string } };
+};
 
 /**
  * The runs that fold under an orchestrator's row where `shown` has one, and so have no row of
@@ -37,6 +41,36 @@ export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, show
       .map((item) => item.key),
   );
 };
+
+/** An orchestrator's row from another linked instance, with the runs it names. */
+export type LinkedOrchestratorRow = {
+  key: string;
+  instance: { url: string };
+  runs?: readonly { instance?: { key?: string } }[];
+};
+
+/**
+ * The runs here that fold under an orchestrator's row from another instance, which names each one
+ * by its key here, so they have no rows of their own while that row shows. One it doesn't name
+ * yet, or a row from an instance that sends no runs, keeps its own.
+ */
+export const runsUnderLinked = (
+  items: readonly Listed[],
+  linked: readonly LinkedOrchestratorRow[],
+) =>
+  new Set(
+    items.flatMap(({ key, runOf }) =>
+      key &&
+      linked.some(
+        (row) =>
+          row.key === runOf?.key &&
+          row.instance.url === runOf.instance?.url &&
+          row.runs?.some((run) => run.instance?.key === key),
+      )
+        ? [key]
+        : [],
+    ),
+  );
 
 /** The dashboard's chats that show rows of their own, for a page that lists them all. */
 export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
@@ -75,7 +109,8 @@ export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket
 type FoldState = {
   /** What the owner last chose for this orchestrator's runs, if they chose. */
   chosen?: boolean;
-  orchestrator: Pick<Ticket, 'runsWaiting'>;
+  /** Whether a run waits on the owner. */
+  waiting: boolean;
   runs: readonly Pick<Ticket, 'key'>[];
   /** The open conversation, by key. */
   open: string;
@@ -85,5 +120,5 @@ type FoldState = {
  * Whether an orchestrator's runs show under it: as the owner last left them, else unfolded while
  * one needs the owner or is the open conversation.
  */
-export const runsUnfolded = ({ chosen, orchestrator, runs, open }: FoldState) =>
-  chosen ?? (Boolean(orchestrator.runsWaiting?.length) || runs.some((run) => run.key === open));
+export const runsUnfolded = ({ chosen, waiting, runs, open }: FoldState) =>
+  chosen ?? (waiting || runs.some((run) => run.key === open));

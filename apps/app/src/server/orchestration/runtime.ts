@@ -42,7 +42,11 @@ import { createOrchestrationTools } from './tools';
 const context = BACKGROUND_CONTEXT;
 
 type OrchestrationOptions = {
-  late: FeatureContext & { engine: () => Engine; link: () => LinkService };
+  late: FeatureContext & {
+    engine: () => Engine;
+    link: () => LinkService;
+    removeChat: (key: string) => Promise<unknown>;
+  };
   /** Who runs other instances start here work for. */
   owner?: OwnerPrincipal;
   modelState: ApplicationModelState;
@@ -156,6 +160,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
       checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
     readRun: runReader(late),
     fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+    removeConversation: (key) => late.removeChat(key),
     clone,
     folderRules,
     temp,
@@ -177,11 +182,15 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     finishMove(moving, input, run, look),
   );
 
+  const folders = () => projectFolders(late.harness(), late.root(), context);
+  const instances = createRunInstances(late.link, folders);
+
   const dependencies: SplitDependencies = {
     ...late,
     peers: peersOf(late.link),
     readSettings,
-    projectFolders: () => projectFolders(late.harness(), late.root(), context),
+    projectFolders: folders,
+    forgetAnswers: instances.forget,
     checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
@@ -217,7 +226,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
         return readSplit(dependencies, key);
       },
-      runInstances: createRunInstances(late.link, dependencies.projectFolders),
+      runInstances: instances.answer,
     },
   };
 };

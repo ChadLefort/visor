@@ -55,7 +55,11 @@ export const createWorkflow = ({
   ...late
 }: FeatureContext & {
   /** Tells other instances a split's runs there have nobody to hand back to. */
-  releaseRemote?: (origin: string, runs: readonly StoredRun[]) => Promise<void>;
+  releaseRemote?: (
+    origin: string,
+    runs: readonly StoredRun[],
+    remove?: boolean,
+  ) => Promise<string[]>;
   workspaces: () => Workspaces;
   config: Config;
   readSettings: ReadSettings;

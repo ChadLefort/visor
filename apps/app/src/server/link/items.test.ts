@@ -188,3 +188,58 @@ test("reads a linked item without an origin, as older instances send, and one it
     item,
   ]);
 });
+
+test('an orchestrator carries its runs, each with the instance it lives on and its page there', () => {
+  const cake = {
+    key: 'chat-split-cake',
+    title: 'Note from Cake',
+    state: 'working' as const,
+    instance: { url: 'https://cake.example.test', name: 'Cake', key: 'chat-there' },
+  };
+
+  const orchestrator: Ticket = {
+    ...chat,
+    key: 'chat-split',
+    status: 'running',
+    runsWaiting: [{ key: 'chat-here', summary: 'Note from this Mac', kind: 'question' }],
+    runs: [cake],
+  };
+
+  const run: Ticket = {
+    ...chat,
+    key: 'chat-here',
+    summary: 'Note from this Mac',
+    runOf: { key: 'chat-split', summary: 'Split it', state: 'waiting' },
+  };
+
+  const dashboard = {
+    tickets: [],
+    chats: [orchestrator, run],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    archivedTickets: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const self = { url: 'https://mac.example.test', name: 'Mac' };
+  const sent = LinkedItemsSchema.parse({ items: linkedItems(dashboard, self) }).items;
+
+  expect(sent.find((item) => item.key === 'chat-split')?.runs).toEqual([
+    {
+      key: 'chat-here',
+      title: 'Note from this Mac',
+      state: 'waiting',
+      waiting: 'question',
+      instance: { ...self, key: 'chat-here', path: '/chat/chat-here' },
+    },
+    cake,
+  ]);
+  expect(sent.find((item) => item.key === 'chat-here')?.runs).toBeUndefined();
+
+  // A list from a newer instance this one can't read folds nothing, and keeps the row.
+  const newer = { ...sent[0], runs: [{ key: 'x', title: 'X', state: 'paused' }] };
+
+  expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]).toMatchObject({ key: newer.key });
+  expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]?.runs).toBeUndefined();
+});

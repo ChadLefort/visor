@@ -106,3 +106,54 @@ for (const width of [320, 220])
 
     expect(sizes.title).toBeGreaterThan(40);
   });
+
+test('an orchestrator on another instance folds its runs under its row, and the one here opens here', async ({
+  page,
+  openFixture,
+}) => {
+  const asked: string[] = [];
+
+  // Asked right before opening a run there, which isn't answering.
+  await fakeBackend(page, (request) => {
+    const url = new URL(request.url);
+
+    if (url.pathname !== '/api/instances/status') return undefined;
+
+    asked.push(url.searchParams.get('url') ?? '');
+
+    return Response.json({ online: false });
+  });
+  await openFixture(new URL('./PriorityList.fixture.tsx', import.meta.url), { search: '?runs' });
+
+  const orchestrator = row(page, 'Split this into two conversations');
+  const pill = orchestrator.getByRole('button', { name: '3 runs' });
+
+  // Still working itself, it waits on the owner for its run, so it's in Needs you, naming the run.
+  await expect(
+    page.getByRole('grid', { name: 'Needs you' }).getByRole('row', { name: /^Split this/ }),
+  ).toBeVisible();
+  await expect(
+    orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
+  ).toBeVisible();
+
+  // A run waits on the owner, so the runs show; the one here has no row of its own besides.
+  await expect(pill).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.run-row')).toHaveText([
+    /Note from this Mac/,
+    /Note from Cake/,
+    /Note from nowhere/,
+  ]);
+
+  // A run on an instance that isn't linked here opens nothing; one on Cake asks Cake first.
+  await row(page, 'Note from nowhere').click();
+  await row(page, 'Note from Cake').click();
+  await expect.poll(() => asked).toEqual(['https://cake.example.test']);
+  await expect(row(page, 'Note from this Mac')).toHaveCount(1);
+  await expect(row(page, 'Note from Cake').getByRole('status')).toHaveText("Cake isn't answering.");
+
+  await row(page, 'Note from this Mac').click();
+  await expect(page.getByRole('status', { name: 'Opened' })).toHaveText('chat-on-mac');
+
+  await pill.click();
+  await expect(page.locator('.run-row')).toHaveCount(0);
+});

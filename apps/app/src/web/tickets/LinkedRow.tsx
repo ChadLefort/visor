@@ -8,13 +8,22 @@ import { GridListItem } from 'react-aria-components';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
+import { useLinkedRunFold } from '@/web/orchestration/useRunFold';
 
 import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';
 import type { RemoteItem } from './linked-items';
 
-export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
+type LinkedRowProps = {
+  item: RemoteItem;
+  /** Opens a run of it that lives here. */
+  onSelect: (key: string) => void;
+};
+
+export const LinkedRow: FC<LinkedRowProps> = ({ item, onSelect }) => {
   const { opening, unanswered, open } = useOpenOnInstance();
+  const fold = useLinkedRunFold(linkedRowKey(item), item);
 
   // A working pet already says whose model it is, so the provider's mark steps aside for it.
   const pet = useWorkingPet(
@@ -26,35 +35,43 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
 
   return (
-    <GridListItem
-      id={linkedRowKey(item)}
-      textValue={label}
-      className="ticket-item"
-      {...{ [VIM.item]: true }}
-      isDisabled={opening}
-      onAction={() => void open(remoteInstanceName(item), () => openRemote(item))}
-    >
-      <ConversationRowContent
-        header={
-          <>
-            <span className="mono">{item.instance.name}</span>
-            <span className="ticket-item-marks">
-              {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-              {item.remoteWaiting ? (
-                <AttentionIcon item={item} />
-              ) : item.question ? (
-                <StatusIcon status="waiting" label="Asked you" />
-              ) : item.unseenCompletion ? (
-                <StatusIcon status="completed" label="Finished" />
-              ) : (
-                <StatusIcon status={item.status} pet={{ key: item.key, provider: item.provider }} />
-              )}
-            </span>
-          </>
-        }
-        summary={item.summary}
-      />
-      <InstanceUnanswered name={unanswered} />
-    </GridListItem>
+    <>
+      <GridListItem
+        id={linkedRowKey(item)}
+        textValue={label}
+        className="ticket-item"
+        {...{ [VIM.item]: true }}
+        data-trailing={fold.count ? true : undefined}
+        isDisabled={opening}
+        onAction={() => void open(remoteInstanceName(item), () => openRemote(item))}
+      >
+        <ConversationRowContent
+          header={
+            <>
+              <span className="mono">{item.instance.name}</span>
+              <span className="ticket-item-marks">
+                {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
+                {item.remoteWaiting || item.runsWaiting?.length ? (
+                  <AttentionIcon item={item} />
+                ) : item.question ? (
+                  <StatusIcon status="waiting" label="Asked you" />
+                ) : item.unseenCompletion ? (
+                  <StatusIcon status="completed" label="Finished" />
+                ) : (
+                  <StatusIcon
+                    status={item.status}
+                    pet={{ key: item.key, provider: item.provider }}
+                  />
+                )}
+              </span>
+            </>
+          }
+          summary={item.summary}
+        />
+        {fold.count > 0 && <RunsPill fold={fold} />}
+        <InstanceUnanswered name={unanswered} />
+      </GridListItem>
+      <RunRows orchestrator={item} fold={fold} onSelect={onSelect} />
+    </>
   );
 };

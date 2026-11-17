@@ -16,6 +16,7 @@ export const linkedView: LinkView = {
 
 /** What each linked instance has of the project's repository, as the link route answers. */
 export const repositoryAnswer = {
+  repository: 'github.com/acme/chambers',
   instances: [
     {
       url: 'https://studio.example.test',

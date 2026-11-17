@@ -71,6 +71,8 @@ export type PeerRunDependencies = {
   fetchBundle: FetchBundle;
   /** Where a run's branch is written while it travels between instances. */
   temp: string;
+  /** Removes a conversation as the owner's Remove does. */
+  removeConversation?: (key: string) => Promise<unknown>;
   owner?: OwnerPrincipal;
 };
 
@@ -114,6 +116,7 @@ const runPlan = async (
 const runOfFor = (caller: Peer, request: Extract<LinkedRunRequest, { action: 'start' }>) => ({
   key: request.origin,
   summary: request.summary,
+  ...(request.stem ? { stem: request.stem } : {}),
   instance: { url: caller.url, name: caller.name, path: request.path },
   state: 'working' as const,
 });
@@ -186,8 +189,12 @@ const startPlain = async (
 
   const conversation = await dependencies.engine().conversationFor(key);
 
+  // A chat takes its first line for a title, which for a run is its brief; it goes by its part's.
   await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = runOfFor(caller, request);
+    const started = await requireItem(tx, conversation.id);
+
+    started.runOf = runOfFor(caller, request);
+    started.summary = request.title;
   }, dependencies.context);
 
   return { key };
@@ -202,9 +209,15 @@ const start = async (
   caller: Peer,
   request: Extract<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
-  const started = await ownRun(dependencies, caller, request);
+  const found = await runHere(dependencies, caller, request);
 
-  if (started) return { key: started.key };
+  if (found && isOwn(found.item, caller)) return { key: found.key };
+
+  // Released, it's the owner's own conversation now, which no start may take back.
+  if (found)
+    return refused(
+      `"${found.item.summary}" stands on its own here now, so it doesn't start again as a run. Start the split again for a new run.`,
+    );
 
   const project = request.repository && (await dependencies.projectFor(request.repository));
   const cloning = Boolean(request.repository && !project);
@@ -236,8 +249,8 @@ const startNow = (
     throw error;
   });
 
-// The run this caller started, by the key it re-derives, or nothing when it isn't one.
-const ownRun = async (
+// The conversation a run this caller started would be here, whoever it answers to now.
+const runHere = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
   request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
@@ -252,7 +265,20 @@ const ownRun = async (
 
   const item = id && (await harness.snapshot(ItemDoc, id, dependencies.context))?.item;
 
-  return item && item.runOf?.instance?.url === caller.url ? { key, item } : undefined;
+  return item ? { key, item } : undefined;
+};
+
+const isOwn = (item: StoredItem, caller: Peer) => item.runOf?.instance?.url === caller.url;
+
+// The run this caller started, by the key it re-derives, or nothing when it isn't one.
+const ownRun = async (
+  dependencies: PeerRunDependencies,
+  caller: Peer,
+  request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
+) => {
+  const found = await runHere(dependencies, caller, request);
+
+  return found && isOwn(found.item, caller) ? found : undefined;
 };
 
 // The commit at the tip of the run's branch, which the caller fetches only when it moves.
@@ -317,8 +343,12 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
 };
 
 // The conversation that started the run is gone: a run still working stops, and every one
-// stands on its own here from then on.
-const release = async (dependencies: PeerRunDependencies, key: string) => {
+// stands on its own here from then on, or goes too when the owner removed it with its runs.
+const release = async (
+  dependencies: PeerRunDependencies,
+  key: string,
+  remove: boolean,
+): Promise<LinkedRunReply> => {
   const read = await dependencies.readRun(key);
 
   if (read?.ticket.status === 'running') await stopHere(dependencies, key);
@@ -329,7 +359,11 @@ const release = async (dependencies: PeerRunDependencies, key: string) => {
     delete (await requireItem(tx, conversation.id)).runOf;
   }, dependencies.context);
 
-  return { key };
+  if (!remove || !dependencies.removeConversation) return { key };
+
+  await dependencies.removeConversation(key);
+
+  return { key, removed: true };
 };
 
 // A run still waiting to start isn't a conversation yet: a look says how it stands, and stopping
@@ -342,7 +376,9 @@ const actPending = async (
   if (request.action === 'look') return starts.lookFor(key);
 
   if (request.action === 'stop' || request.action === 'release')
-    return (await starts.cancel(key, request.attempt)) ? { key } : undefined;
+    return (await starts.cancel(key, request.attempt))
+      ? { key, ...(request.action === 'release' && request.remove ? { removed: true } : {}) }
+      : undefined;
 
   return undefined;
 };
@@ -353,7 +389,12 @@ const act = async (
   caller: Peer,
   request: Exclude<LinkedRunRequest, { action: 'start' }>,
 ): Promise<LinkedRunReply> => {
-  const own = await ownRun(dependencies, caller, request);
+  const found = await runHere(dependencies, caller, request);
+  const own = found && isOwn(found.item, caller) ? found : undefined;
+
+  // One it released is the owner's own conversation now, which it neither stops nor removes.
+  if (found && !own) return refused(`That isn't a run ${caller.name} started here.`);
+
   const pending = !own && (await actPending(starts, peerRunKey(caller, request), request));
 
   if (pending) return pending;
@@ -362,7 +403,7 @@ const act = async (
 
   if (request.action === 'look') return look(dependencies, own.key, own.item);
 
-  if (request.action === 'release') return release(dependencies, own.key);
+  if (request.action === 'release') return release(dependencies, own.key, Boolean(request.remove));
 
   if (request.action === 'stop') {
     await stopHere(dependencies, own.key);

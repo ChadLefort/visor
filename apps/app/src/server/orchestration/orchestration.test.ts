@@ -471,8 +471,10 @@ test('Start makes a chat of a chat line, and runs a line on its own workflow and
   if (!chat || !research) throw new Error('No runs.');
 
   expect(chat.key).toStartWith('chat-');
+  // It goes by its part's title, not the first line of its brief.
   expect(await item(app, chat.key)).toMatchObject({
     kind: 'chat',
+    summary: 'Ask around',
     runOf: { key: 'PROJ-1' },
     origin: 'agent',
   });
@@ -539,6 +541,18 @@ test('a project chat and a chat with no project take on the split lane when they
     workflow: 'research-only',
     stagePlan: ['research'],
   });
+
+  // A chat's generated key would make long branch names, so its runs' start from its title.
+  const [run] = (await app.split.startSplit(project.key))?.runs ?? [];
+  const stem = `split-this-${project.key.slice(5, 9)}`;
+
+  expect((await item(app, run?.key ?? ''))?.runOf?.stem).toBe(stem);
+
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[project.key];
+
+  if (!id) throw new Error('The chat is gone.');
+
+  expect((await app.harness.snapshot(SplitDoc, id, context))?.stem).toBe(stem);
 });
 
 test('a Start that stopped halfway starts the rest on retry, and tells the agent once', async () => {
