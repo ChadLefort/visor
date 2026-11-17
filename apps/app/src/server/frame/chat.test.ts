@@ -34,17 +34,17 @@ test('shows what the owner said and what Visor answered, nothing else', () => {
   expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
 });
 
-test('leaves code blocks out and masks what looks like a secret', () => {
+test('keeps code blocks and masks what looks like a secret, in them too', () => {
   const view = frameChatView(chat, [
     {
       id: 'm1',
       role: 'assistant',
-      text: 'Here it is:\n```env\nHA_TOKEN=abc123\n```\nAnd the key is api_key=sk-live-1234567890abcdefghij for now.',
+      text: 'Here it is:\n```env\nHA_TOKEN=abc123\nPORT=8123\n```\nAnd the key is api_key=sk-live-1234567890abcdefghij for now.',
     },
   ]);
 
   expect(view.messages[0]?.text).toBe(
-    'Here it is:\n(code left out)\nAnd the key is api_key=[REDACTED] for now.',
+    'Here it is:\n```env\nHA_TOKEN=[REDACTED]\nPORT=8123\n```\nAnd the key is api_key=[REDACTED] for now.',
   );
 });
 

@@ -3,7 +3,8 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { FRAME_API_PATH } from '@visor/shared/frame';
+import { FRAME_API_PATH, FRAME_APP_HEADER } from '@visor/shared/frame';
+import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_INSTANCE_HEADER, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 
@@ -139,6 +140,10 @@ const requestHeaders = [
   'range',
 ];
 
+// What a frame's native app says of itself on its own API: its version, which Settings shows, and
+// its build and signer, without which Visor offers it no update. The frame's routes check each.
+const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER];
+
 const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: string) => {
   const headers = new Headers(source);
 
@@ -225,13 +230,15 @@ const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
 
 const upstreamHeaders = (
   request: Request,
+  url: URL,
   privateOrigin: string,
-  keyed: boolean,
   client: string | undefined,
 ) => {
   const headers = new Headers();
+  const keyed = isKeyed(request, url);
+  const frame = url.pathname.startsWith(`${FRAME_API_PATH}/`);
 
-  for (const name of requestHeaders) {
+  for (const name of frame ? [...requestHeaders, ...frameHeaders] : requestHeaders) {
     const value = request.headers.get(name);
 
     if (value !== null) {
@@ -283,7 +290,7 @@ const proxy = (
       return forbidden();
     }
 
-    const headers = upstreamHeaders(request, privateOrigin, isKeyed(request, url), client);
+    const headers = upstreamHeaders(request, url, privateOrigin, client);
 
     try {
       const upstream = new Request(`${privateOrigin}${url.pathname}${url.search}`, {

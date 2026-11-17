@@ -3,6 +3,8 @@ package com.visor.frame.ui
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.SpannableStringBuilder
@@ -32,26 +34,36 @@ import com.visor.frame.logic.MdInline
 import com.visor.frame.logic.MdStyle
 
 /**
- * One of Visor's replies, drawn from its parsed markdown with the platform's text: each run of
- * paragraphs, headings, lists, quotes and rules is one [MarkdownText] with spans, and a code block
- * or a table is a box of its own that scrolls sideways when too wide. Made once per message: the
- * spans read the theme's colors as they draw, so nothing is made again when the theme changes.
- * The web frame's `today/Reply.tsx` draws the same sizes, in `em` of the reply's text.
+ * A message drawn from its parsed markdown with the platform's text, one of Visor's replies or the
+ * owner's in its bubble: each run of paragraphs, headings, lists, quotes and rules is one
+ * [MarkdownText] with spans, and a code block or a table is a box of its own that scrolls sideways
+ * when too wide. Its code sits on `ground`: the panel in a reply, the background in the owner's
+ * bubble. Made once per message: the spans read the theme's colors as they draw, so nothing is made
+ * again when the theme changes. The web frame's `today/Reply.tsx` draws the same sizes, in `em` of
+ * the message's text.
  */
-class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (href: String, words: String) -> Unit) : LinearLayout(ui.context) {
-  private val widest = ui.px(MAX_WIDTH)
+class ReplyView(
+  private val ui: Ui,
+  parsed: List<MdBlock>,
+  private val ground: String = "panel",
+  private val widest: Int = ui.px(MAX_WIDTH),
+  private val onLink: (href: String, words: String) -> Unit,
+) : LinearLayout(ui.context) {
   private val em = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, ui.textSize(SIZE), ui.context.resources.displayMetrics)
   // Code a step smaller than the words, never under the frame's 16 px.
   private val codeSize = maxOf(16f, ui.textSize(SIZE) * 0.9f)
+  // The words' font at one em: where a line's baseline sits in its height.
+  private val face = Paint().apply {
+    typeface = ui.font(400)
+    textSize = em
+  }.fontMetrics
   private var text = SpannableStringBuilder()
   // The levels the next paragraph sits in, outermost first.
   private val levels = ArrayList<ReplyLevel>()
   // Whether nothing is drawn yet, so no gap goes above.
   private var first = true
-  // Whether the view before the next box is text, whose last line has room below it already.
-  private var afterText = false
-  // A gap a quote or a list asked for above itself, which its first paragraph or box takes.
-  private var pendingGap = false
+  // A gap, in em, a quote or a list asked for above its next paragraph or box.
+  private var pending = 0f
 
   init {
     orientation = VERTICAL
@@ -73,18 +85,21 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
   private fun block(block: MdBlock, gap: Boolean) {
     when (block) {
       is MdBlock.Paragraph -> paragraph(gap) { inlines(block.children) }
-      is MdBlock.Heading -> paragraph(gap) {
-        val start = text.length
-        inlines(block.children)
-        span(FaceSpan(ui.font(600)), start)
-        span(RelativeSizeSpan(HEADING_SIZES[minOf(block.level, 3) - 1]), start)
+      is MdBlock.Heading -> {
+        val size = HEADING_SIZES[minOf(block.level, 3) - 1]
+        paragraph(gap, size, HEADING_LINE) {
+          val start = text.length
+          inlines(block.children)
+          span(FaceSpan(ui.font(600)), start)
+          span(RelativeSizeSpan(size), start)
+        }
       }
       MdBlock.Rule -> paragraph(gap) {
         text.append(' ')
         span(RuleSpan(ui), text.length - 1)
       }
       is MdBlock.Quote -> {
-        if (gap) pendingGap = true
+        if (gap) pending = maxOf(pending, GAP)
         levels += ReplyLevel(ui.px(QUOTE_BAR) + (em * QUOTE_GAP).toInt(), bar = true)
         blocks(block.blocks, item = false)
         levels.removeAt(levels.size - 1)
@@ -97,9 +112,11 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
 
   private fun items(block: MdBlock.Items, gap: Boolean) {
     val bullet = minOf(levels.count { !it.bar }, 2)
-    // The first item takes the list's gap; the rest follow on.
-    if (gap) pendingGap = true
+    // The first item takes the list's gap; each after it sits a little under the one before, so
+    // one that wraps reads apart from the next.
+    if (gap) pending = maxOf(pending, GAP)
     for ((index, item) in block.items.withIndex()) {
+      if (index > 0) pending = maxOf(pending, ITEM_GAP)
       val level = ReplyLevel((em * LIST_INDENT).toInt(), bar = false, ReplyMarker(if (block.ordered) block.start + index else null, bullet))
       levels += level
       blocks(item, item = true)
@@ -109,21 +126,38 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
     }
   }
 
-  /** A paragraph in the current text: its words, then its levels' edge and the gap above it. */
-  private inline fun paragraph(gap: Boolean, content: () -> Unit) {
+  /**
+   * A paragraph in the current text: its words at `size` em, then its levels' edge, its lines'
+   * height and the gap above it.
+   */
+  private inline fun paragraph(gap: Boolean, size: Float = 1f, line: Float = LINE, content: () -> Unit) {
     if (text.isNotEmpty()) text.append('\n')
     val start = text.length
     content()
-    val gapped = (gap || pendingGap) && !first
-    pendingGap = false
-    val gapPx = if (gapped) (em * GAP / LINE).toInt() else 0
+    val above = (em * gapAbove(gap)).toInt()
     if (levels.isNotEmpty()) {
-      span(LeadSpan(ui, levels.map { ReplyLevel(it.width, it.bar, it.marker) }, em, gapPx), start)
+      span(LeadSpan(ui, levels.map { ReplyLevel(it.width, it.bar, it.marker) }, em, above), start)
       for (level in levels) level.marker = null
     }
-    if (gapped) span(GapSpan(gapPx), start)
+    span(lines(size, line, above), start)
     first = false
-    afterText = true
+  }
+
+  /** The gap above the next block, in em: its own or the one a quote or a list asked for, and none above the first. */
+  private fun gapAbove(gap: Boolean): Float {
+    val above = if (first) 0f else maxOf(if (gap) GAP else 0f, pending)
+    pending = 0f
+    return above
+  }
+
+  /**
+   * Lines `line` times their words' size tall, the words in the middle of each as CSS sets them:
+   * a line with code or bold in it is as tall as any other.
+   */
+  private fun lines(size: Float, line: Float, above: Int): LineSpan {
+    val height = Math.round(em * size * line)
+    val ascent = Math.round((height + (face.ascent - face.descent) * size) / 2 - face.ascent * size)
+    return LineSpan(ascent, height - ascent, above)
   }
 
   private fun span(what: Any, start: Int) {
@@ -142,10 +176,14 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
         }
         MdInline.Break -> text.append('\n')
         is MdInline.Code -> {
+          // A space that never breaks either side of it, on its ground, as the web frame's padding.
+          text.append(CODE_PAD)
+          val words = text.length
           text.append(inline.text)
-          span(FaceSpan(ui.font(400, mono = true)), start)
-          span(RelativeSizeSpan(codeSize / ui.textSize(SIZE)), start)
-          span(GroundSpan(ui, "panel-light"), start)
+          span(FaceSpan(ui.font(400, mono = true)), words)
+          span(RelativeSizeSpan(codeSize / ui.textSize(SIZE)), words)
+          text.append(CODE_PAD)
+          span(CodeSpan(ui, ground), start)
         }
         is MdInline.Styled -> {
           inlines(inline.children, muted)
@@ -162,9 +200,20 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
         }
         is MdInline.Link -> {
           inlines(inline.children, muted = false)
-          span(LinkSpan(ui, inline.href, text.substring(start), onLink), start)
+          span(LinkSpan(ui, inline.href, plain(inline.children), onLink), start)
         }
       }
+    }
+  }
+
+  /** A link's words as plain text, for its card. */
+  private fun plain(list: List<MdInline>): String = list.joinToString("") {
+    when (it) {
+      is MdInline.Text -> it.text
+      is MdInline.Code -> it.text
+      MdInline.Break -> " "
+      is MdInline.Styled -> plain(it.children)
+      is MdInline.Link -> plain(it.children)
     }
   }
 
@@ -172,7 +221,6 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
   private fun flush() {
     if (text.isEmpty()) return
     val view = MarkdownText(ui, SIZE)
-    view.setLineSpacing(0f, LINE)
     view.text = text
     addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     text = SpannableStringBuilder()
@@ -181,22 +229,16 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
   /** A code block or a table, indented as its levels, under a gap. */
   private fun box(view: View, gap: Boolean) {
     flush()
-    // A text's last line already has its line spacing below it.
-    val above = when {
-      first || !(gap || pendingGap) -> 0
-      afterText -> (em * (GAP - TEXT_BELOW)).toInt()
-      else -> (em * GAP).toInt()
-    }
-    pendingGap = false
+    val above = (em * gapAbove(gap)).toInt()
     for (level in levels) level.marker = null
     addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
       leftMargin = levels.sumOf { it.width }
       topMargin = above
     })
     first = false
-    afterText = false
   }
 
+  // A code block as the app shows it: on its ground, inside a hairline.
   private fun code(code: String): View {
     val words = ui.text(SIZE, "text", mono = true, lines = 0).apply {
       text = code
@@ -207,7 +249,7 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
     return HorizontalScrollView(ui.context).apply {
       isHorizontalScrollBarEnabled = false
       isFillViewport = true
-      ui.surface(this, "panel-light", 12f)
+      ui.surface(this, ground, 12f, stroke = "border-subtle")
       addView(words)
     }
   }
@@ -257,18 +299,20 @@ class ReplyView(private val ui: Ui, parsed: List<MdBlock>, private val onLink: (
     private const val SIZE = 19f
     private const val MAX_WIDTH = 850
     private const val LINE = 1.55f
+    private const val HEADING_LINE = 1.3f
     private const val CODE_LINE = 1.45f
     private const val CELL_LINE = 1.3f
     private const val CELL_MAX = 360
     /** Between two blocks, in em, as the web frame's. */
-    private const val GAP = 0.6f
-    /** The line spacing a text's last line has below its words, in em. */
-    private const val TEXT_BELOW = 0.45f
+    private const val GAP = 0.8f
+    /** Between two items of a list, in em. */
+    private const val ITEM_GAP = 0.25f
     private const val LIST_INDENT = 1.5f
     const val MARKER_GAP = 0.4f
     const val QUOTE_BAR = 3f
     const val QUOTE_GAP = 0.8f
     private const val ITALIC_SKEW = -0.22f
+    private const val CODE_PAD = "\u00A0"
     private val HEADING_SIZES = floatArrayOf(1.3f, 1.15f, 1.05f)
   }
 }
@@ -329,21 +373,26 @@ internal class LeadSpan(private val ui: Ui, private val levels: List<ReplyLevel>
   }
 }
 
-/** Room above a paragraph's first line, for the gap between blocks. */
-internal class GapSpan(private val gap: Int) : LineHeightSpan {
+/**
+ * A paragraph's lines, each `ascent` above its baseline and `descent` below whatever its words, so
+ * every line is as tall as the last, with the gap between blocks above the first.
+ */
+internal class LineSpan(private val ascent: Int, private val descent: Int, private val gap: Int) : LineHeightSpan {
   override fun chooseHeight(text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
-    if ((text as? Spanned)?.getSpanStart(this) != start) return
-    fm.top -= gap
-    fm.ascent -= gap
+    val opening = (text as? Spanned)?.getSpanStart(this) == start
+    fm.ascent = -ascent - if (opening) gap else 0
+    fm.descent = descent
+    fm.top = fm.ascent
+    fm.bottom = fm.descent
   }
 }
 
-/** A rule: a hairline across the middle of its line. */
+/** A rule: a hairline across the middle of its line's words. */
 internal class RuleSpan(private val ui: Ui) : LineBackgroundSpan {
   override fun drawBackground(canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int, baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, lineNumber: Int) {
     val color = paint.color
     paint.color = ui.tokens["border-subtle"]
-    val y = ((top + baseline + paint.descent()) / 2f).toInt().toFloat()
+    val y = (baseline + (paint.ascent() + paint.descent()) / 2f).toInt().toFloat()
     canvas.drawRect(left.toFloat(), y, right.toFloat(), y + 1, paint)
     paint.color = color
   }
@@ -368,10 +417,13 @@ internal class ColorSpan(private val ui: Ui, private val token: String) : Charac
   }
 }
 
-/** Inline code's tinted ground. */
-internal class GroundSpan(private val ui: Ui, private val token: String) : CharacterStyle(), UpdateAppearance {
+/**
+ * Inline code, as the app shows it: the theme's string color, on a rounded `ground` that
+ * [MarkdownText] draws behind each line of it.
+ */
+internal class CodeSpan(private val ui: Ui, val ground: String) : CharacterStyle(), UpdateAppearance {
   override fun updateDrawState(tp: TextPaint) {
-    tp.bgColor = ui.tokens[token]
+    tp.color = ui.tokens["string"]
   }
 }
 
@@ -386,18 +438,82 @@ class LinkSpan(private val ui: Ui, val href: String, val words: String, private 
 }
 
 /**
- * A reply's text. A finger down on a link, or within a few pixels of one, takes the touch and a
- * lift on the same link taps it; anywhere else the touch goes on to the scroll behind, so the text
- * is never a tap target itself.
+ * A reply's text, its inline code on rounded grounds. A finger down on a link, or within a few
+ * pixels of one, takes the touch and a lift on the same link taps it; anywhere else the touch goes
+ * on to the scroll behind, so the text is never a tap target itself.
  */
 class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextView(ui.context) {
   private var pressed: LinkSpan? = null
+  // Inline code's grounds, worked out once for each layout of the text.
+  private var grounds: List<CodeGround> = emptyList()
+  private var groundsOf: Layout? = null
+  private var groundsWidth = 0
+  private val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+  private val codePaint = TextPaint()
 
   init {
     setTextSize(TypedValue.COMPLEX_UNIT_DIP, ui.textSize(size))
     typeface = ui.font(weight)
     includeFontPadding = false
     ui.bind(this) { setTextColor(it["text"]) }
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    val layout = layout
+    if (layout != null) {
+      if (layout !== groundsOf || layout.width != groundsWidth) {
+        grounds = groundsIn(layout)
+        groundsOf = layout
+        groundsWidth = layout.width
+      }
+      if (grounds.isNotEmpty()) {
+        canvas.save()
+        canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+        for (ground in grounds) {
+          groundPaint.color = ui.tokens[ground.token]
+          canvas.drawPath(ground.shape, groundPaint)
+        }
+        canvas.restore()
+      }
+    }
+    super.onDraw(canvas)
+  }
+
+  /**
+   * A rounded box behind each line a code span is on, as tall as its font's letters and a little
+   * more: round at the span's two ends, and square where it wraps onto the next line.
+   */
+  private fun groundsIn(layout: Layout): List<CodeGround> {
+    val spanned = text as? Spanned ?: return emptyList()
+    val found = ArrayList<CodeGround>()
+    for (span in spanned.getSpans(0, spanned.length, CodeSpan::class.java)) {
+      val start = spanned.getSpanStart(span)
+      val end = spanned.getSpanEnd(span)
+      // The code's own font and size, which its first letter has, after the space before it.
+      codePaint.set(paint)
+      for (style in spanned.getSpans(start + 1, start + 2, MetricAffectingSpan::class.java)) style.updateMeasureState(codePaint)
+      val pad = codePaint.textSize * CODE_GROUND_PAD
+      val radius = codePaint.textSize * CODE_GROUND_RADIUS
+      for (line in layout.getLineForOffset(start)..layout.getLineForOffset(end - 1)) {
+        val lineStart = layout.getLineStart(line)
+        val lineEnd = layout.getLineEnd(line)
+        val opens = if (start >= lineStart) radius else 0f
+        val closes = if (end <= lineEnd) radius else 0f
+        val baseline = layout.getLineBaseline(line)
+        val box = RectF(
+          layout.getPrimaryHorizontal(maxOf(start, lineStart)),
+          baseline + codePaint.ascent() - pad,
+          // An offset at a line's end is the next line's start to the layout, so there the line's
+          // own extent, less the indent it counts in, from where the line starts.
+          if (end >= lineEnd) layout.getPrimaryHorizontal(lineStart) + layout.getLineMax(line) - layout.getParagraphLeft(line) else layout.getPrimaryHorizontal(end),
+          baseline + codePaint.descent() + pad,
+        )
+        val shape = Path()
+        shape.addRoundRect(box, floatArrayOf(opens, opens, closes, closes, closes, closes, opens, opens), Path.Direction.CW)
+        found += CodeGround(shape, span.ground)
+      }
+    }
+    return found
   }
 
   /** The link under `x`, `y` in this view, or one a little either side on the same line. */
@@ -435,8 +551,13 @@ class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextVie
     return pressed != null
   }
 
+  private class CodeGround(val shape: Path, val token: String)
+
   private companion object {
     /** How far beside a link a finger may land, in px. */
     const val LINK_SLOP = 12f
+    /** Above and below inline code's letters, in em of the code, as the web frame's padding. */
+    const val CODE_GROUND_PAD = 0.05f
+    const val CODE_GROUND_RADIUS = 0.3f
   }
 }

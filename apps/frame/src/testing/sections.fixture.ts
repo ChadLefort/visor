@@ -33,6 +33,9 @@ export const FIXTURE_CHAT = 'chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60';
 /** A chat running on a linked instance, Mac M3, by the key Visor gives the frame for it. */
 export const FIXTURE_LINKED_CHAT = 'linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83';
 
+/** Mac M3 as its badge shows it: a laptop on its color. */
+const MAC_M3 = { name: 'Mac M3', color: '#569cd6', ink: '#1b1f24', icon: 'laptop' } as const;
+
 const at = (now: number, hours: number) => new Date(now + hours * HOUR).toISOString();
 
 /** The date `days` after `now` in `timeZone`, the runner's own unless given, as Visor keys days. */
@@ -182,6 +185,7 @@ export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
       detail: 'Mac M3',
       running: true,
       chat: FIXTURE_LINKED_CHAT,
+      instance: MAC_M3,
     },
     { id: 'deps', title: 'Dependency check', running: false, next: at(now, 18) },
   ],
@@ -196,7 +200,7 @@ export const fixtureChat = (): FrameChat => ({
     {
       id: 'm2',
       from: 'visor',
-      // Markdown, as Visor's replies are; Visor leaves fenced code out before it sends them.
+      // Markdown, as Visor's replies are, a code block included.
       text: [
         'Yes. I can add a **Home Assistant automation** for the porch lights:',
         '',
@@ -209,12 +213,33 @@ export const fixtureChat = (): FrameChat => ({
         '| Sunset | On | 80% |',
         '| 11 PM | Off | 0% |',
         '',
+        '```yaml',
+        'trigger:',
+        '  - platform: sun',
+        '    event: sunset',
+        'action:',
+        '  - service: light.turn_on',
+        '    target:',
+        '      entity_id: light.porch',
+        '```',
+        '',
         '> Sunset moves through the year, so this follows the sun rather than the clock.',
         '',
         'See [the automation docs](https://www.home-assistant.io/docs/automation/) for how it works.',
       ].join('\n'),
     },
-    { id: 'm3', from: 'owner', text: 'Weekdays only.' },
+    {
+      id: 'm3',
+      from: 'owner',
+      // The owner's messages are markdown too.
+      text: [
+        'Weekdays only, with `condition: time`:',
+        '',
+        '```yaml',
+        'weekday: [mon, tue, wed, thu, fri]',
+        '```',
+      ].join('\n'),
+    },
     { id: 'm4', from: 'visor', text: 'Setting it up for Monday to Friday now.' },
     { id: 'm5', from: 'owner', text: '@glados can the porch camera still see the steps then?' },
     {
@@ -232,6 +257,7 @@ export const fixtureLinkedChat = (): FrameChat => ({
   title: 'Sync the photo albums',
   running: true,
   on: 'Mac M3',
+  instance: MAC_M3,
   messages: [
     { id: 'l1', from: 'owner', text: 'Copy this year’s albums to the frame’s album.' },
     { id: 'l2', from: 'visor', text: 'Copying 1,204 photos now. About ten minutes left.' },

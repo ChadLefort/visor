@@ -7,7 +7,10 @@ import { type Align, type Block, type Inline, parseMarkdown } from './markdown';
 // `ui/MarkdownView.kt`.
 
 /** Between two blocks, as the native frame's paragraph gap. */
-const GAP = '0.6em';
+const GAP = '0.8em';
+
+/** Between two items of a list, so one that wraps reads apart from the next. */
+const ITEM: CSSProperties = { marginTop: '0.25em' };
 
 const MONO = 'var(--font-mono)';
 
@@ -41,25 +44,32 @@ const RULE: CSSProperties = {
     'linear-gradient(var(--border-subtle), var(--border-subtle)) center / 100% 1px no-repeat',
 };
 
-const CODE: CSSProperties = {
-  padding: '0 0.25em',
-  borderRadius: '0.25em',
-  background: 'var(--panel-light)',
+/** What code sits on: the panel in a reply, the background in the owner's bubble. */
+export type Ground = 'panel' | 'bg';
+
+// Inline code as the app shows it: the theme's string color on a rounded ground, a little room
+// either side. Where it wraps, each piece ends square.
+const codeLook = (ground: Ground): CSSProperties => ({
+  padding: '0.05em 0.28em',
+  borderRadius: '0.3em',
+  background: `var(--${ground})`,
+  color: 'var(--string)',
   fontFamily: MONO,
   fontSize: CODE_SIZE,
-};
+});
 
-const PRE: CSSProperties = {
+const preLook = (ground: Ground): CSSProperties => ({
   margin: 0,
   padding: '0.6em 0.8em',
   overflowX: 'auto',
+  border: '1px solid var(--border-subtle)',
   borderRadius: '0.6em',
-  background: 'var(--panel-light)',
+  background: `var(--${ground})`,
   fontFamily: MONO,
   fontSize: CODE_SIZE,
   lineHeight: 1.45,
   whiteSpace: 'pre',
-};
+});
 
 const SCROLLS: CSSProperties = { overflowX: 'auto' };
 
@@ -110,7 +120,10 @@ const plain = (inlines: readonly Inline[]): string =>
 
 const STYLED = { strong: 'strong', em: 'em', strike: 's' } as const;
 
-const inlines = (list: readonly Inline[], onLink: OpenLink): ReactNode =>
+/** What a reply's words need: what a tapped link does, and the ground its code sits on. */
+type Words = { onLink: OpenLink; ground: Ground };
+
+const inlines = (list: readonly Inline[], words: Words): ReactNode =>
   list.map((inline, index) => {
     switch (inline.kind) {
       case 'text':
@@ -119,7 +132,7 @@ const inlines = (list: readonly Inline[], onLink: OpenLink): ReactNode =>
         return <br key={index} />;
       case 'code':
         return (
-          <code key={index} style={CODE}>
+          <code key={index} style={codeLook(words.ground)}>
             {inline.text}
           </code>
         );
@@ -129,10 +142,10 @@ const inlines = (list: readonly Inline[], onLink: OpenLink): ReactNode =>
         const Tag = STYLED[inline.kind];
 
         // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
-        return <Tag key={index}>{inlines(inline.children, onLink)}</Tag>;
+        return <Tag key={index}>{inlines(inline.children, words)}</Tag>;
       }
       case 'link': {
-        const open = () => onLink({ href: inline.href, words: plain(inline.children) });
+        const open = () => words.onLink({ href: inline.href, words: plain(inline.children) });
 
         return (
           // Not an anchor: the frame has no browser, and a tap must never leave the page.
@@ -148,7 +161,7 @@ const inlines = (list: readonly Inline[], onLink: OpenLink): ReactNode =>
               if (event.key === 'Enter') open();
             }}
           >
-            {inlines(inline.children, onLink)}
+            {inlines(inline.children, words)}
           </span>
         );
       }
@@ -160,7 +173,7 @@ const cellStyle = (base: CSSProperties, align: Align): CSSProperties =>
 
 const table = (
   block: Extract<Block, { kind: 'table' }>,
-  onLink: OpenLink,
+  words: Words,
   style: CSSProperties,
   key: number,
 ) => (
@@ -170,7 +183,7 @@ const table = (
         <tr>
           {block.head.map((cell, column) => (
             <th key={column} style={cellStyle(HEAD_CELL, block.align[column])}>
-              <div style={CELL_WORDS}>{inlines(cell, onLink)}</div>
+              <div style={CELL_WORDS}>{inlines(cell, words)}</div>
             </th>
           ))}
         </tr>
@@ -180,7 +193,7 @@ const table = (
           <tr key={at}>
             {row.map((cell, column) => (
               <td key={column} style={cellStyle(CELL, block.align[column])}>
-                <div style={CELL_WORDS}>{inlines(cell, onLink)}</div>
+                <div style={CELL_WORDS}>{inlines(cell, words)}</div>
               </td>
             ))}
           </tr>
@@ -191,17 +204,16 @@ const table = (
 );
 
 /** Where blocks sit: inside how many lists, and right in a list's item. */
-type Around = { onLink: OpenLink; lists: number; item: boolean };
+type Around = Words & { lists: number; item: boolean };
 
 const block = (each: Block, around: Around, gap: boolean, key: number): ReactNode => {
-  const { onLink } = around;
   const style = gap ? { ...PLAIN, marginTop: GAP } : PLAIN;
 
   switch (each.kind) {
     case 'paragraph':
       return (
         <p key={key} style={style}>
-          {inlines(each.children, onLink)}
+          {inlines(each.children, around)}
         </p>
       );
     case 'heading': {
@@ -210,19 +222,25 @@ const block = (each: Block, around: Around, gap: boolean, key: number): ReactNod
 
       return (
         <Tag key={key} style={{ ...style, fontSize, fontWeight: 600, lineHeight: 1.3 }}>
-          {inlines(each.children, onLink)}
+          {inlines(each.children, around)}
         </Tag>
       );
     }
     case 'code':
       return (
-        <pre key={key} style={{ ...PRE, ...style }}>
+        <pre key={key} style={{ ...preLook(around.ground), ...style }}>
           {each.text}
         </pre>
       );
     case 'list': {
-      const inside = { onLink, lists: around.lists + 1, item: true };
-      const items = each.items.map((item, at) => <li key={at}>{blocks(item, inside)}</li>);
+      const inside = { ...around, lists: around.lists + 1, item: true };
+
+      const items = each.items.map((item, at) => (
+        <li key={at} style={at > 0 ? ITEM : undefined}>
+          {blocks(item, inside)}
+        </li>
+      ));
+
       // Set here, as the conversation is a list itself.
       const listStyleType = each.ordered ? 'decimal' : BULLETS[Math.min(around.lists, 2)];
 
@@ -245,7 +263,7 @@ const block = (each: Block, around: Around, gap: boolean, key: number): ReactNod
     case 'rule':
       return <hr key={key} style={{ ...RULE, ...style }} />;
     case 'table':
-      return table(each, onLink, style, key);
+      return table(each, around, style, key);
   }
 };
 
@@ -254,11 +272,20 @@ const blocks = (list: readonly Block[], around: Around): ReactNode =>
   list.map((each, at) => block(each, around, at > 0 && !(around.item && each.kind === 'list'), at));
 
 /**
- * One of Visor's replies, from its markdown. The React Compiler keeps the parse while `text` stays
- * the same, so a poll that brings the same message again doesn't read it again.
+ * A message from its markdown: one of Visor's replies, or the owner's in its bubble. The React
+ * Compiler keeps the parse while `text` stays the same, so a poll that brings the same message
+ * again doesn't read it again.
  */
-export const Reply = ({ text, onLink }: { text: string; onLink: OpenLink }) => {
+export const Reply = ({
+  text,
+  onLink,
+  ground = 'panel',
+}: {
+  text: string;
+  onLink: OpenLink;
+  ground?: Ground;
+}) => {
   const parsed = parseMarkdown(text);
 
-  return <div>{blocks(parsed, { onLink, lists: 0, item: false })}</div>;
+  return <div>{blocks(parsed, { onLink, ground, lists: 0, item: false })}</div>;
 };

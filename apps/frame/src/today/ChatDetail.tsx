@@ -1,4 +1,4 @@
-import type { FrameChat, FrameInstance } from '@visor/shared/frame';
+import type { FrameChat } from '@visor/shared/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { FrameRequestError } from '../data/api';
@@ -7,6 +7,7 @@ import { showNotice, useFrame } from '../data/store';
 import { DetailHeader } from '../home/DetailHeader';
 import { Icon } from '../ui/Icon';
 import { Sentinel } from '../ui/Sentinel';
+import { InstanceBadge } from './InstanceBadge';
 import { LinkCard } from './ItemModal';
 import { type QrCode, qrFor } from './qr';
 import { type OpenLink, Reply, type TappedLink } from './Reply';
@@ -121,26 +122,17 @@ const Mark = ({ size = 36 }: { size?: number }) => (
   </span>
 );
 
-/**
- * A linked instance's mark beside its report, as the app's badge: its icon, or its name's first
- * letter, on its color.
- */
-const Badge = ({ instance }: { instance: FrameInstance }) => (
-  <span
-    className="chat-badge"
-    style={{ background: instance.color, color: instance.ink }}
-    aria-hidden="true"
-  >
-    {instance.icon ? <Icon name={instance.icon} size={22} /> : [...instance.name][0]?.toUpperCase()}
-  </span>
-);
-
 type Message = FrameChat['messages'][number];
 
 // The owner's on the right; Visor's answers beside its mark and a linked instance's report under its
-// name and badge, on the left.
+// name and badge, on the left. Each from its markdown, as the app shows them.
 const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink }) => {
-  if (message.from === 'owner') return <li className="chat-owner">{message.text}</li>;
+  if (message.from === 'owner')
+    return (
+      <li className="chat-owner">
+        <Reply text={message.text} onLink={onLink} ground="bg" />
+      </li>
+    );
 
   if (!message.instance)
     return (
@@ -152,7 +144,7 @@ const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink })
 
   return (
     <li className="chat-visor">
-      <Badge instance={message.instance} />
+      <InstanceBadge instance={message.instance} />
       <div>
         <strong className="chat-from">{message.instance.name}</strong>
         <Reply text={message.text} onLink={onLink} />
@@ -265,9 +257,46 @@ const ChatFoot = ({
 };
 
 /**
- * A chat Today lists, read-only: its latest messages, the owner's in bubbles on the right, Visor's,
- * with their markdown, beside its mark and linked instances' reports under their badges, and a bar that starts a voice satellite listening,
- * whose request goes to this chat rather than the day's Home Assistant chat.
+ * A chat's header: its title, where it is and whether it waits, the badge of the linked instance
+ * it's on before them, and Working while it runs.
+ */
+const ChatHeader = ({
+  chat,
+  gone,
+  back,
+  onBack,
+}: {
+  chat: FrameChat | undefined;
+  gone: boolean | undefined;
+  back: string;
+  onBack: () => void;
+}) => {
+  const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
+  const subtitle = [chat?.on && !gone && `On ${chat.on}`, state].filter(Boolean).join(' · ');
+
+  return (
+    <DetailHeader
+      title={chat?.title ?? 'Chat'}
+      subtitle={subtitle}
+      mark={chat?.instance && !gone && <InstanceBadge instance={chat.instance} />}
+      back={back}
+      onBack={onBack}
+    >
+      {chat?.running && !gone && (
+        <span className="chat-working">
+          <span className="dot is-accent" />
+          Working
+        </span>
+      )}
+    </DetailHeader>
+  );
+};
+
+/**
+ * A chat Today lists, read-only: its latest messages with their markdown, the owner's in bubbles on
+ * the right, Visor's beside its mark and linked instances' reports under their badges, and a bar
+ * that starts a voice satellite listening, whose request goes to this chat rather than the day's
+ * Home Assistant chat.
  */
 export const ChatDetail = ({
   chat: key,
@@ -287,20 +316,9 @@ export const ChatDetail = ({
   // Encoded as the card opens, not as the chat draws, and kept for the next time it opens.
   const openLink: OpenLink = (tapped) => setLink({ ...tapped, code: qrFor(tapped.href) });
 
-  const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
-
-  const subtitle = [chat?.on && !gone && `On ${chat.on}`, state].filter(Boolean).join(' · ');
-
   return (
     <div className="detail chat-screen">
-      <DetailHeader title={chat?.title ?? 'Chat'} subtitle={subtitle} back={back} onBack={onBack}>
-        {chat?.running && !gone && (
-          <span className="chat-working">
-            <span className="dot is-accent" />
-            Working
-          </span>
-        )}
-      </DetailHeader>
+      <ChatHeader chat={chat} gone={gone} back={back} onBack={onBack} />
       <div className="chat-body">
         {chat ? (
           <Messages

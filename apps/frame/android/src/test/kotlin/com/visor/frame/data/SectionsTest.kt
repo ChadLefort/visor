@@ -108,7 +108,7 @@ class SectionsTest {
   fun readsALinkedInstancesReportWithItsBadge() {
     // The web frame's fixture: GLaDOS's report, last, under its server icon.
     val report = Sections.chat(fixture("chat"))?.messages?.last()
-    assertEquals(ChatInstance("GLaDOS", 0xff4ec9b0.toInt(), 0xff1b1f24.toInt(), "server"), report?.instance)
+    assertEquals(LinkedInstance("GLaDOS", 0xff4ec9b0.toInt(), 0xff1b1f24.toInt(), "server"), report?.instance)
     assertEquals(false, report?.fromOwner)
     // An icon this app doesn't draw shows the letter; a badge that doesn't read leaves one of
     // Visor's answers rather than losing the report.
@@ -119,6 +119,23 @@ class SectionsTest {
     )
     assertEquals(listOf("Wheatley" to null, null), chat?.messages?.map { it.instance?.let { badge -> badge.name to badge.icon } })
     assertEquals(listOf("Done.", "Done."), chat?.messages?.map { it.text })
+  }
+
+  @Test
+  fun readsTheBadgeOfTheLinkedInstanceARowOrAChatIsOn() {
+    val mac = LinkedInstance("Mac M3", 0xff569cd6.toInt(), 0xff1b1f24.toInt(), "laptop")
+    val badge = """{"name":"Mac M3","color":"#569cd6","ink":"#1b1f24","icon":"laptop"}"""
+    // The web frame's fixture: what runs on Mac M3, among this Visor's own.
+    val today = parse(Section.TODAY, fixture("today")) as Today
+    assertEquals(listOf(null, null, mac, null), today.working.map { it.instance })
+    val waiting = parse(
+      Section.TODAY,
+      """{"events":[],"todos":[],"needsCount":1,"working":[],
+        "needs":[{"id":"n","kind":"question","title":"Pick a paint","detail":"Mac M3 · Green or blue?","actions":[],"instance":$badge}]}""",
+    ) as Today
+    assertEquals(mac, waiting.needs[0].instance)
+    val chat = Sections.chat("""{"title":"Sync","running":true,"on":"Mac M3","instance":$badge,"messages":[]}""")
+    assertEquals("Mac M3" to mac, chat?.on to chat?.instance)
   }
 
   @Test

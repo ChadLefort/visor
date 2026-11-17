@@ -506,7 +506,14 @@ describe('the frame API', () => {
   test("opens a linked instance's chat from it, and a peer that doesn't answer isn't a gone chat", async () => {
     const f = await start();
     const { cookie } = await pair(f, await f.signIn());
-    const instance = { url: 'https://m3.example.test', name: 'Mac M3' };
+
+    const instance = {
+      url: 'https://m3.example.test',
+      name: 'Mac M3',
+      color: '#1e4d8c',
+      icon: 'laptop',
+    };
+
     const chat = { title: 'Sync the photos', running: true, messages: [] };
     const asked: string[] = [];
     let answer: () => Promise<typeof chat> = async () => chat;
@@ -526,7 +533,12 @@ describe('the frame API', () => {
     const opened = await f.request(path, { headers: { cookie } });
 
     expect(opened.status).toBe(200);
-    expect(await opened.json()).toEqual({ ...chat, on: 'Mac M3' });
+    // Under the name and the badge of the instance it's on.
+    expect(await opened.json()).toEqual({
+      ...chat,
+      on: 'Mac M3',
+      instance: { name: 'Mac M3', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' },
+    });
     expect(asked).toEqual([`${instance.url} chat-11111111-1111-4111-8111-111111111111`]);
 
     answer = async () => {

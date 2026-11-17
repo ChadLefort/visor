@@ -164,7 +164,13 @@
       "title": "Sync the photo albums",
       "detail": "Mac M3",
       "running": true,
-      "chat": "linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83"
+      "chat": "linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83",
+      "instance": {
+        "name": "Mac M3",
+        "color": "#569cd6",
+        "ink": "#1b1f24",
+        "icon": "laptop"
+      }
     },
     {
       "id": "deps",
