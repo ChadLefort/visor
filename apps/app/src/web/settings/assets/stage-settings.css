@@ -342,6 +342,11 @@
     flex: 1 1 auto;
   }
 
+  /* Dragged, it keeps that height and the commands follow it, the room it gives up at the foot. */
+  .stage-form-instructions:has(.markdown-editor[data-resized]) {
+    flex: none;
+  }
+
   .stage-form-instructions .markdown-editor-field .cm-editor {
     flex: 1 1 0px;
     max-height: none;

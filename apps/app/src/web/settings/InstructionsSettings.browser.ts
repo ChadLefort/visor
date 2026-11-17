@@ -497,24 +497,40 @@ for (const [width, height] of [
     await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
     expect(await fill(page)).toMatchObject(FILLED);
 
-    // A definition, with its own line and actions, fills the same; at 756 high that leaves its
-    // editor at its minimum, the toolbar over CodeMirror's 280px, so the page scrolls the last
-    // few pixels instead.
+    // A definition, with its own line and actions, fills the same.
     await row(page, 'Reviewer').click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
-    expect(await fill(page)).toMatchObject(
-      height > 756 ? FILLED : { editor: 12, textScrolls: true },
-    );
+    expect(await fill(page)).toMatchObject(FILLED);
 
-    // And the same on a project's tab, whose file says where it is in two lines.
-
+    // And so does a project's own file, on its tab.
     await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
     await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
-    expect(await fill(page)).toMatchObject(
-      height > 756 ? { card: 0, editor: 12, pageScrolls: false } : { editor: 12 },
-    );
+    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
   });
+
+test('a height dragged on the editor wins over the fill, and letting it go fills again', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1214, height: 756 });
+  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+
+  const filled = await fill(page);
+  const handle = page.getByRole('separator', { name: 'Resize editor' });
+
+  await handle.focus();
+
+  for (let press = 0; press < 4; press += 1) await page.keyboard.press('ArrowUp');
+
+  // Shorter by the four steps the keys took, the actions straight under it, and the card still
+  // down to the gutter, with the room it gave up at the card's foot.
+  await expect.poll(async () => (await fill(page)).height).toBe(filled.height - 4 * 24);
+  expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+
+  await handle.dblclick();
+  await expect.poll(() => fill(page)).toEqual(filled);
+});
 
 test('on a short window the editor keeps its minimum and the page scrolls', async ({
   page,
@@ -523,7 +539,7 @@ test('on a short window the editor keeps its minimum and the page scrolls', asyn
   await page.setViewportSize({ width: 1214, height: 520 });
   await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
   expect(await fill(page)).toMatchObject({
-    height: 320,
+    height: 280,
     editor: 12,
     pageScrolls: true,
     textScrolls: true,
