@@ -29,7 +29,7 @@
   grid-area: count;
   color: var(--muted);
 }
-.todos-heading > .todo-capture {
+.todos-capture {
   grid-area: capture;
 }
 .todos-heading > .todos-empty,

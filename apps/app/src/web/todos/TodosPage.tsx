@@ -372,10 +372,13 @@ export const TodosPage: FC = () => {
       <header className="todos-heading">
         <h1>Todos</h1>
         <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
-        <QuickCapture
-          Links={CaptureLinks}
-          ticketIn={(title) => typedTicketKey(title, ticketProjects)}
-        />
+        {/* A pane of its own, below the title row's buttons and above the list. */}
+        <div className="todos-capture" {...{ [VIM.pane]: true }}>
+          <QuickCapture
+            Links={CaptureLinks}
+            ticketIn={(title) => typedTicketKey(title, ticketProjects)}
+          />
+        </div>
         <GroupBy controls={page.controls} />
         {!(page.loaded ? page.empty : wasEmpty) && (
           <TodoFilterBar
