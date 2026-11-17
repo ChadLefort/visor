@@ -12,10 +12,11 @@ import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC } from 'react';
-import { Label, Radio, RadioGroup, Switch, TextField } from 'react-aria-components';
+import { Label, Radio, RadioGroup, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 import './assets/editor.css';
+import { SettingSwitch } from '../SettingSwitch';
 import { AutosaveChoice } from './AutosaveChoice';
 import { EditorViewSwitches } from './EditorViewSwitches';
 import { LanguageSettings } from './LanguageSettings';
@@ -30,22 +31,13 @@ const InAppEditorSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ inApp }) => inApp);
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       isSelected={enabled}
       onChange={(inApp) => editorSettings.setState({ inApp })}
-      data-setting-id="editor.enabled"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Edit files in Visor</strong>
-        <span>
-          Change files in the Code view and open them there instead of your installed editor. Off,
-          you can still read them and comment on them for an agent, with the same keys.
-        </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      setting="editor.enabled"
+      label="Edit files in Visor"
+      description="Change files in the Code view and open them there instead of your installed editor. Off, you can still read them and comment on them for an agent, with the same keys."
+    />
   );
 };
 
@@ -53,22 +45,13 @@ const FormatOnSaveSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ formatOnSave }) => formatOnSave);
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       isSelected={enabled}
       onChange={(formatOnSave) => editorSettings.setState({ formatOnSave })}
-      data-setting-id="editor.formatOnSave"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Format on save</strong>
-        <span>
-          Saving runs Bun's formatter with the project's own settings. A project with no formatter
-          settings is left as it is.
-        </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      setting="editor.formatOnSave"
+      label="Format on save"
+      description="Saving runs Bun's formatter with the project's own settings. A project with no formatter settings is left as it is."
+    />
   );
 };
 
@@ -76,22 +59,13 @@ const CopilotSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ copilot }) => copilot);
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       isSelected={enabled}
       onChange={(copilot) => editorSettings.setState({ copilot })}
-      data-setting-id="editor.copilot"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Copilot suggestions</strong>
-        <span>
-          Dim inline suggestions as you type, from the Copilot sign-in this machine already has.
-          They send what you type to GitHub.
-        </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      setting="editor.copilot"
+      label="Copilot suggestions"
+      description="Dim inline suggestions as you type, from the Copilot sign-in this machine already has. They send what you type to GitHub."
+    />
   );
 };
 

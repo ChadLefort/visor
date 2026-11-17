@@ -2,11 +2,12 @@ import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { type FC, useState } from 'react';
-import { Label, Radio, RadioGroup, Switch, Text } from 'react-aria-components';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useJiraSet } from './jira-set';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 
 type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
@@ -21,24 +22,20 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 
   return (
     <>
-      <Switch
-        className="switch"
+      <SettingSwitch
         name="jiraEnabled"
-        data-setting-id="jiraEnabled"
+        setting="jiraEnabled"
         isSelected={value.jiraEnabled}
         onChange={(on) => (on ? setAsking(true) : turn(false))}
         isDisabled={disabled}
-        data-setting-field
-      >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>{JIRA_INTAKE}</strong>
-          <span>
+        label={JIRA_INTAKE}
+        description={
+          <>
             New tickets assigned to you in {statuses} start on their own, except sub-tasks and
             epics.
-          </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+          </>
+        }
+      />
       <ConfirmDialog
         isOpen={asking}
         onOpenChange={setAsking}
@@ -113,10 +110,9 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       name="automaticRunsPaused"
-      data-setting-id="automaticRunsPaused"
+      setting="automaticRunsPaused"
       isSelected={value.automaticRunsPaused === true}
       onChange={(paused) =>
         changes.set(
@@ -126,14 +122,9 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         )
       }
       isDisabled={disabled}
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Pause automatic runs</strong>
-        <span>Scheduled crons and heartbeat checks skip. Run now and Check now still work.</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      label="Pause automatic runs"
+      description="Scheduled crons and heartbeat checks skip. Run now and Check now still work."
+    />
   );
 };
 

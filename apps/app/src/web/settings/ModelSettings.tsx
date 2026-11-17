@@ -13,7 +13,6 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -28,6 +27,7 @@ import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
 import { optionalText } from './prepare-settings';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 
 type DefaultModelProps = SettingsGroupProps & {
   catalog: ReturnType<typeof useAvailableModelCatalog>;
@@ -204,21 +204,15 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       name="fastMode"
-      data-setting-id="fastMode"
+      setting="fastMode"
       isSelected={value.fastMode === true}
       onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}
       isDisabled={disabled}
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Fast mode</strong>
-        <span>Faster answers for about twice the usage, on models that have it.</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      label="Fast mode"
+      description="Faster answers for about twice the usage, on models that have it."
+    />
   );
 };
 

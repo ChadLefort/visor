@@ -4,23 +4,18 @@ import {
   type ViewPreference,
 } from '@visor/editor/file-editor/view-preferences';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+
+import { SettingSwitch } from '../SettingSwitch';
 
 type ViewSwitchProps = { label: string; preference: ViewPreference };
 
 const ViewSwitch: FC<ViewSwitchProps> = ({ label, preference }) => (
-  <Switch
-    className="switch"
+  <SettingSwitch
     isSelected={useViewPreference(preference)}
-    data-setting-id={`editor.${preference}`}
+    setting={`editor.${preference}`}
     onChange={(on) => setViewPreference(preference, on)}
-    data-setting-field
-  >
-    <span className="settings-switch-label" data-setting-label>
-      <strong>{label}</strong>
-    </span>
-    <span className="switch-track" aria-hidden="true" />
-  </Switch>
+    label={label}
+  />
 );
 
 export const EditorViewSwitches: FC = () => (

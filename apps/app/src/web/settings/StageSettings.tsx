@@ -13,11 +13,12 @@ import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
-import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
+import { FileTrigger, Form, TabPanel, Tabs } from 'react-aria-components';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import { SaveBar } from './SaveBar';
 import type { SectionProps } from './sections';
+import { SettingSwitch } from './SettingSwitch';
 import { addStage } from './stage-edits';
 import { CANVAS_MIN_WIDTH } from './stage-places';
 import { stageLabel } from './stage-tags';
@@ -269,20 +270,14 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
       <p className="settings-section-description">These apply to every workflow.</p>
       <form.Field name="draft">
         {(field) => (
-          <Switch
-            className="switch"
+          <SettingSwitch
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}
-            data-setting-id="stages.draft"
-            data-setting-field
-          >
-            <span className="settings-switch-label" data-setting-label>
-              <strong>Open pull requests as drafts</strong>
-              <span>You mark them ready for review.</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            setting="stages.draft"
+            label="Open pull requests as drafts"
+            description="You mark them ready for review."
+          />
         )}
       </form.Field>
       <MoveToStatuses form={form} board={board} disabled={disabled} />

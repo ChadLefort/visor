@@ -27,6 +27,7 @@ import {
 } from '@/web/themes/apply';
 
 import { usePageHold } from '../draft-context';
+import { SettingSwitch } from '../SettingSwitch';
 import { ThemeEditor } from './ThemeEditor';
 
 const ThemeSwatch: FC<{ theme: Theme }> = ({ theme: { palette } }) => (
@@ -82,22 +83,13 @@ const PetsSwitch: FC = () => {
   const on = useStore(preferences, (state) => state.pets);
 
   return (
-    <Switch
-      className="switch"
+    <SettingSwitch
       isSelected={on}
       onChange={(pets) => preferences.setState({ pets })}
-      data-setting-id="appearance.pets"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Working pets</strong>
-        <span>
-          Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on
-          this device.
-        </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      setting="appearance.pets"
+      label="Working pets"
+      description="Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on this device."
+    />
   );
 };
 

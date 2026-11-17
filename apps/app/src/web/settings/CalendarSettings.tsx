@@ -27,6 +27,7 @@ import { CalendarStylePicker } from './CalendarStylePicker';
 import type { SettingsGroupProps } from './draft';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 import './assets/calendar-settings.css';
 
 type CalendarGroupProps = SettingsGroupProps & {
@@ -92,21 +93,16 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
                 disabled={Boolean(disabled)}
               />
             )}
-            <Switch
-              className="switch"
+            <SettingSwitch
               isSelected={!hiddenKeys.has(calendar.key)}
               isDisabled={disabled || sourceOff}
               onChange={(on) => show(calendar.key, `the ${calendar.name} calendar`, on)}
-              data-setting-field
-            >
-              <span className="settings-switch-label" data-setting-label>
-                <strong>{calendar.name}</strong>
-                {source.writes === 'some' && (
-                  <span>{calendar.writable ? 'Visor can add events' : 'Read-only'}</span>
-                )}
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </Switch>
+              label={calendar.name}
+              description={
+                source.writes === 'some' &&
+                (calendar.writable ? 'Visor can add events' : 'Read-only')
+              }
+            />
           </li>
         ))}
       </ul>
