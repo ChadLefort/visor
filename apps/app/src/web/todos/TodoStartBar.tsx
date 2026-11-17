@@ -1,6 +1,7 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { sameWords, type Todo, type TodoStart, todoStartKind } from '@visor/shared/todo-list';
+import { type Todo, type TodoStart } from '@visor/shared/todo-list';
+import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { type FC, useState } from 'react';
 

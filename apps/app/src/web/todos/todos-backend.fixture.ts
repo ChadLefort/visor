@@ -2,13 +2,14 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { LinkView } from '@visor/shared/link';
 import type { SettingsValues } from '@visor/shared/settings';
-import { sameWords, type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
+import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
   TodoRevisionSchema,
   TodoStartInputSchema,
 } from '@visor/shared/todo-requests';
+import { sameWords } from '@visor/shared/todo-start';
 import * as z from 'zod/mini';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';

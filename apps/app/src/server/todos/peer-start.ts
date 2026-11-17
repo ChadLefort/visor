@@ -11,7 +11,8 @@ import {
   LOOK_MAX,
 } from '@visor/shared/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { type Todo, todoStartKind, type TodoWork } from '@visor/shared/todo-list';
+import { type Todo, type TodoWork } from '@visor/shared/todo-list';
+import { todoStartKind } from '@visor/shared/todo-start';
 
 import { createPromiseCache } from '@/server/cache/promises';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { sameWords } from '@visor/shared/todo-list';
+import { sameWords } from '@visor/shared/todo-start';
 
 import { sameWords as serverSameWords } from '@/server/todos/documents';
 

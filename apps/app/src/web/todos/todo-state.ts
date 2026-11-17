@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Todo, TodoWork } from '@visor/shared/todo-list';
@@ -7,6 +7,8 @@ import { hc } from 'hono/client';
 
 import type { TodosApp } from '@/server/todos/route';
 import { useSettings } from '@/web/settings/useSettings';
+
+import { PROGRESS_KEY } from './progress-cache';
 
 const todos = hc<TodosApp>('/api').todos;
 
@@ -29,10 +31,6 @@ type JiraProjects = SettingsValues['jiraProjects'];
 const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
   todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-const PROGRESS_KEY = ['todo-progress'] as const;
-
-const NOT_STARTED: TodoWork = { state: 'not-started' };
-
 // Every open to-do's work in one answer, which the server keeps a few seconds.
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
@@ -42,25 +40,6 @@ const progressOptions = queryOptions({
   refetchOnWindowFocus: true,
   retry: false,
 });
-
-/** Reads every to-do's work again, as after a Start or an edit. */
-export const refreshTodoProgress = (client: QueryClient) =>
-  client.invalidateQueries({ queryKey: PROGRESS_KEY });
-
-/**
- * A to-do this page has just made counts as not started until the next answer, so its Start shows
- * at once. Only one nothing has started or asked another instance about, which no instance can be
- * working on yet; while the page has no answer at all, it waits for one like the rest.
- */
-export const startsUnstarted = (client: QueryClient, todo: Todo) => {
-  if (todo.started?.length || todo.asked?.length || todo.workflow || todo.start?.instance) return;
-
-  client.setQueryData(progressOptions.queryKey, (answer) =>
-    answer && !answer.items[todo.id]
-      ? { ...answer, items: { ...answer.items, [todo.id]: NOT_STARTED } }
-      : answer,
-  );
-};
 
 /**
  * The states of a list of to-dos, from one answer for the whole list: the rows, their chips and

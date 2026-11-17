@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { type Todo, todoConversationKeys } from '@visor/shared/todo-list';
+import { type Todo } from '@visor/shared/todo-list';
+import { todoConversationKeys } from '@visor/shared/todo-start';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';

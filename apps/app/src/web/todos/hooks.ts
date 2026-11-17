@@ -14,8 +14,8 @@ import { writeAction } from '@/web/data/write-action';
 import { invalidatePlanning } from '@/web/planning/queries';
 
 import { cachedTodo, placeTodo } from './data';
+import { refreshTodoProgress, startsUnstarted } from './progress-cache';
 import { reorder } from './reorder';
-import { refreshTodoProgress, startsUnstarted } from './todo-state';
 
 type TodoCommand =
   | { action: 'create'; input: TodoInput }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/mentions';
-import { type Todo, todoStartRefusal } from '@visor/shared/todo-list';
+import { type Todo } from '@visor/shared/todo-list';
+import { todoStartRefusal } from '@visor/shared/todo-start';
 import { workflowChoices } from '@visor/shared/workflow-config';
 import { toast } from '@visor/ui/toast';
 import { useRef, useState } from 'react';

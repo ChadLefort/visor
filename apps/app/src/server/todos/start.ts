@@ -2,19 +2,16 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
 import type { LinkedTodoProgress } from '@visor/shared/linked-todos';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { MAX_STARTS, type Todo, type TodoProgress, type TodoWork } from '@visor/shared/todo-list';
+import type { TodoStartInput } from '@visor/shared/todo-requests';
 import {
-  MAX_STARTS,
-  type Todo,
   todoConversationKeys,
   todoMessage,
-  type TodoProgress,
   todoProgress,
   type TodoStartKind,
   todoStartKind,
   todoStartRefusal,
-  type TodoWork,
-} from '@visor/shared/todo-list';
-import type { TodoStartInput } from '@visor/shared/todo-requests';
+} from '@visor/shared/todo-start';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 
