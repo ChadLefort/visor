@@ -50,7 +50,8 @@ export const groupTodos = <T extends Groupable>(
 /**
  * The todo a move goes before in the whole list, from a drop beside a row in one group. A drop
  * after a group's last row lands before whatever follows it in the list, so other groups keep their
- * order.
+ * order. Undefined when the todo would stay where it is, like a drop beside itself, so nothing is
+ * sent.
  */
 export const moveTarget = (
   order: readonly string[],
@@ -58,9 +59,11 @@ export const moveTarget = (
   target: string,
   position: 'before' | 'after',
 ) => {
-  if (position === 'before') return target;
+  if (target === id) return undefined;
 
   const rest = order.filter((item) => item !== id);
+  const before = position === 'before' ? target : (rest[rest.indexOf(target) + 1] ?? null);
+  const at = order.indexOf(id);
 
-  return rest[rest.indexOf(target) + 1] ?? null;
+  return at >= 0 && before === (order[at + 1] ?? null) ? undefined : before;
 };

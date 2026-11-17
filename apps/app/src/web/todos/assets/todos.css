@@ -660,3 +660,59 @@
   display: block;
   margin: var(--space-2) auto var(--space-3);
 }
+/* The todo dialog: as wide as the Todos page, with room for notes. Focus fills the window, as an
+   expanded diff does, with the header, fields and actions on one centred column of the same width,
+   so lines stay readable and the notes take the height left. */
+.item-modal.todo-modal {
+  --todo-column: 960px;
+  --form-modal-width: var(--todo-column);
+}
+.todo-modal .todo-notes .markdown-editor:not([data-resized]) .markdown-editor-panel {
+  min-height: min(440px, 50dvh);
+}
+@media (min-width: 761px) {
+  .form-modal-overlay:has(> .todo-modal-focus) {
+    padding: 0;
+  }
+  .item-modal.todo-modal-focus {
+    --todo-gutter: max(var(--space-6), (100% - var(--todo-column)) / 2 + var(--space-6));
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .item-modal.todo-modal-focus
+    :is(.form-modal-body, .form-modal-footer, .form-modal-problem, .form-modal-error) {
+    padding-inline: var(--todo-gutter);
+  }
+  .item-modal.todo-modal-focus .form-modal-header {
+    padding-inline: var(--todo-gutter) calc(var(--todo-gutter) - var(--space-2));
+  }
+  .item-modal.todo-modal-focus .todo-notes {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+  }
+  /* The height left is the notes' own, down to the editor's usual least. */
+  .item-modal.todo-modal-focus
+    .todo-notes
+    .markdown-editor:not([data-resized])
+    .markdown-editor-panel {
+    min-height: 320px;
+  }
+  /* A height dragged at the default size gives way to the window's; there's nothing to drag. */
+  .item-modal.todo-modal-focus .markdown-editor[data-resized] .markdown-editor-panel {
+    flex: 1;
+    height: auto;
+  }
+  .item-modal.todo-modal-focus .markdown-editor-resize {
+    display: none;
+  }
+}
+/* A phone's dialog is already the whole screen. */
+@media (max-width: 760px) {
+  .todo-focus {
+    display: none;
+  }
+}

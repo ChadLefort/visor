@@ -168,6 +168,72 @@ for (const [width, isMobile] of [
       ).toEqual([true, true]);
     });
 
+    test('details are the Todos page wide with room for notes, and Focus fills a desktop window', async ({
+      page,
+      openFixture,
+    }) => {
+      await fakeBackend(page, todosBackend({ todos: [written] }).handleRequest);
+      await openFixture(new URL('./Todos.fixture.tsx', import.meta.url), {
+        search: `?todo=${written.id}`,
+      });
+
+      const dialog = page.locator('.item-modal');
+      const focus = dialog.getByRole('button', { name: 'Focus todo' });
+      const notes = dialog.locator('.todo-notes .markdown-editor-panel:visible');
+      const save = dialog.getByRole('button', { name: 'Save' });
+
+      await expect(dialog.getByRole('tab', { name: 'Preview' })).toBeVisible();
+
+      // A phone's details are the whole screen already, with no Focus to offer.
+      if (isMobile) {
+        expect((await dialog.boundingBox())?.width).toBeCloseTo(width, 0);
+        await expect(focus).toBeHidden();
+
+        return;
+      }
+
+      expect((await dialog.boundingBox())?.width).toBe(960);
+
+      expect((await notes.boundingBox())?.height).toBeGreaterThanOrEqual(420);
+
+      // A height dragged at the default size gives way in Focus.
+      await dialog.getByRole('tab', { name: 'Write' }).click();
+      await dialog.getByRole('separator', { name: 'Resize editor' }).focus();
+
+      for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowUp');
+
+      await expect(dialog.locator('.markdown-editor[data-resized]')).toBeAttached();
+
+      const dragged = (await notes.boundingBox())?.height ?? 0;
+
+      await focus.focus();
+      await page.keyboard.press('Enter');
+
+      const exit = dialog.getByRole('button', { name: 'Exit focus todo' });
+
+      await expect(exit).toHaveAttribute('aria-pressed', 'true');
+      expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
+
+      // The notes keep the column's measure and take the height left, so nothing scrolls, and Start
+      // and Save stay in view.
+      const [panel, start, saved, fits] = await Promise.all([
+        notes.boundingBox(),
+        dialog.getByRole('button', { name: 'Start TEST-5394' }).boundingBox(),
+        save.boundingBox(),
+        dialog
+          .locator('.form-modal-body')
+          .evaluate((body) => body.scrollHeight <= body.clientHeight),
+      ]);
+
+      expect(panel?.width).toBe(960 - 48);
+      expect(panel?.height).toBeGreaterThan(dragged + 24);
+      expect(fits).toBe(true);
+      expect(start && start.y + start.height <= 844).toBe(true);
+      expect(saved && saved.y + saved.height <= 844).toBe(true);
+      await page.keyboard.press('Enter');
+      expect((await dialog.boundingBox())?.width).toBe(960);
+    });
+
     test("a selected row's ring shows whole, inside the view that scrolls the page", async ({
       page,
       openFixture,
@@ -518,6 +584,38 @@ test('with Vim on, Esc in the notes closes the @ list, then leaves insert, and k
   await page.keyboard.press('Escape');
   await expect(dialog.locator('.markdown-editor[data-vim="normal"]')).toHaveCount(1);
   await expect(dialog).toBeVisible();
+});
+
+test('with Vim on, the details panes work in Focus as at the default size, and Esc closes from Focus', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: [written] });
+  await page.evaluate('window.vimMode(true)');
+  await page.locator('.todo-row').first().click();
+
+  const dialog = page.locator('.item-modal');
+  const focus = dialog.getByRole('button', { name: 'Focus todo' });
+
+  for (const name of ['Focus todo', 'Exit focus todo']) {
+    const toggle = dialog.getByRole('button', { name });
+
+    await toggle.focus();
+    await page.keyboard.press('Control+j');
+    await expect(dialog.locator('.form-modal-body :focus')).toBeAttached();
+    await page.keyboard.press('Control+k');
+    await expect(dialog.locator('.form-modal-header :focus')).toBeAttached();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+  }
+
+  await expect(focus).toBeVisible();
+  await focus.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveClass(/todo-modal-focus/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('a new pick of a ticket replaces the one linked, and its chip removes it', async ({

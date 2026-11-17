@@ -52,7 +52,9 @@ const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolea
 
       if (keys.size !== 1 || id === undefined || target.dropPosition === 'on') return;
 
-      onMove(String(id), moveTarget(order, String(id), String(target.key), target.dropPosition));
+      const beforeId = moveTarget(order, String(id), String(target.key), target.dropPosition);
+
+      if (beforeId !== undefined) onMove(String(id), beforeId);
     },
     renderDropIndicator: (target) => (
       <DropIndicator className="todo-drop-indicator" target={target} />

@@ -44,6 +44,16 @@ it('moves a dropped todo before the row it was dropped on, or before the next on
 
   expect(moveTarget(order, 'd', 'b', 'before')).toBe('b');
   expect(moveTarget(order, 'a', 'b', 'after')).toBe('c');
-  expect(moveTarget(order, 'c', 'b', 'after')).toBe('d');
+  expect(moveTarget(order, 'd', 'b', 'after')).toBe('c');
   expect(moveTarget(order, 'a', 'd', 'after')).toBeNull();
+});
+
+it('sends no move for a todo dropped where it already is', () => {
+  const order = ['a', 'b', 'c', 'd'];
+
+  expect(moveTarget(order, 'b', 'b', 'before')).toBeUndefined();
+  expect(moveTarget(order, 'b', 'b', 'after')).toBeUndefined();
+  expect(moveTarget(order, 'b', 'c', 'before')).toBeUndefined();
+  expect(moveTarget(order, 'b', 'a', 'after')).toBeUndefined();
+  expect(moveTarget(order, 'd', 'c', 'after')).toBeUndefined();
 });

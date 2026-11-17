@@ -1,5 +1,7 @@
 import type { Todo } from '@visor/shared/todo-list';
+import { IconButton } from '@visor/ui/controls';
 import { FormModal } from '@visor/ui/FormModal';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 
 import { DeleteTodo } from './DeleteTodo';
@@ -21,6 +23,8 @@ type TodoEditorProps = {
 export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => {
   const draft = useTodoForm(todo, onClose);
   const [status, setStatus] = useState('');
+  // Focus fills the window for writing, as an expanded diff does, and opens at the default size.
+  const [focus, setFocus] = useState(false);
 
   const open = (key: string) => {
     onClose();
@@ -30,7 +34,7 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
   return (
     <FormModal
       title={todo ? 'Todo' : 'New todo'}
-      className="item-modal"
+      className={focus ? 'item-modal todo-modal todo-modal-focus' : 'item-modal todo-modal'}
       form={draft.form}
       pending={draft.pending}
       canSave={draft.canSave}
@@ -46,6 +50,16 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
         </div>
       }
       footer={todo && <DeleteTodo todo={todo} onDeleted={onClose} />}
+      actions={
+        <IconButton
+          className="todo-focus"
+          label={focus ? 'Exit focus todo' : 'Focus todo'}
+          aria-pressed={focus}
+          onPress={() => setFocus(!focus)}
+        >
+          {focus ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </IconButton>
+      }
       onClose={onClose}
     >
       <TodoProperties draft={draft} />
