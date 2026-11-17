@@ -15,7 +15,9 @@
 :root[data-layout='new-chat'] .workspace-main > .topbar {
   flex-shrink: 0;
 }
+/* Customize Home sits in the page's own corner, however wide the window is. */
 :root[data-layout='new-chat'] .main-content {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -25,7 +27,6 @@
 }
 /* Home's cards get the room of a large screen; the composer keeps a comfortable line length. */
 .new-chat {
-  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
