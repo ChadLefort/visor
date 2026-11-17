@@ -1,15 +1,9 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import {
-  isChat,
-  type RemoteWaiting,
-  remoteWaitingLabel,
-  type Ticket,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import { isChat, type RemoteWaiting, type Ticket, TICKET_KINDS } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
+import { waitingOn } from '@/web/conversation-list/waiting-on';
 import { type InstancePage, useOpenConversation } from '@/web/instances/useOpenOnInstance';
-import { orchestratorReason } from '@/web/orchestration/runs';
 
 import { priorityItems } from './filters';
 import { type RemoteItem, useLinkedItems } from './linked-items';
@@ -65,13 +59,9 @@ export const useOpenAttention = () => {
 
 /** What it's doing, or who or what it's waiting on the owner for. */
 export const attentionState = (item: AttentionItem) => {
-  if (item.remoteWaiting) return remoteWaitingLabel(item.remoteWaiting);
+  const waiting = waitingOn(item);
 
-  const reason = orchestratorReason(item);
-
-  if (reason) return reason;
-
-  if (item.question) return 'Asked you';
+  if (waiting) return waiting;
 
   if (item.unseenCompletion) return 'Finished';
 

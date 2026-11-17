@@ -6,11 +6,11 @@ import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
+import { waitingOn } from '@/web/conversation-list/waiting-on';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
 import { linkedRowKey, remotePage } from './attention';
-import { AttentionIcon } from './AttentionIcon';
 import type { RemoteItem } from './linked-items';
 
 export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
@@ -23,6 +23,7 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
     item.key,
   );
 
+  const waiting = waitingOn(item);
   const label = `${item.summary} on ${item.instance.name}${item.snoozedUntil ? `. Open on ${item.instance.name} to unsnooze.` : ''}`;
 
   return (
@@ -40,10 +41,8 @@ export const LinkedRow: FC<{ item: RemoteItem }> = ({ item }) => {
             <span className="mono">{item.instance.name}</span>
             <span className="ticket-item-marks">
               {item.provider && !pet && <ProviderIcon provider={item.provider} size={14} />}
-              {item.remoteWaiting ? (
-                <AttentionIcon item={item} />
-              ) : item.question ? (
-                <StatusIcon status="waiting" label="Asked you" />
+              {waiting ? (
+                <StatusIcon status="waiting" label={waiting} />
               ) : item.unseenCompletion ? (
                 <StatusIcon status="completed" label="Finished" />
               ) : (

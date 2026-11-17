@@ -5,6 +5,7 @@ import { type FC, type ReactNode, useRef, useState } from 'react';
 import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '@/web/conversation-list/RowMarks';
+import { waitingOn } from '@/web/conversation-list/waiting-on';
 import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
@@ -33,14 +34,9 @@ type ChatItemProps = {
 const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
   if (chat.status === 'running') return <RowMarks item={chat} status="running" label="Working" />;
 
-  if (chat.remoteWaiting)
-    return <RowMarks item={chat} status="waiting" label={remoteWaitingLabel(chat.remoteWaiting)} />;
+  const waiting = waitingOn(chat);
 
-  const reason = orchestratorReason(chat);
-
-  if (reason) return <RowMarks item={chat} status="waiting" label={reason} />;
-
-  if (chat.question) return <RowMarks item={chat} status="waiting" label="Asked you" />;
+  if (waiting) return <RowMarks item={chat} status="waiting" label={waiting} />;
 
   if (chat.unseenCompletion) return <RowMarks item={chat} status="completed" label="Finished" />;
 

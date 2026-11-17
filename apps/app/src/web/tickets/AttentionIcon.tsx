@@ -1,8 +1,7 @@
-import { remoteWaitingLabel } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/ui';
 import type { FC } from 'react';
 
-import { orchestratorReason } from '@/web/orchestration/runs';
+import { waitingOn } from '@/web/conversation-list/waiting-on';
 
 import type { AttentionItem } from './attention';
 
@@ -11,15 +10,10 @@ import type { AttentionItem } from './attention';
  * something.
  */
 export const AttentionIcon: FC<{ item: AttentionItem }> = ({ item }) => {
-  if (item.remoteWaiting)
-    return <StatusIcon status="waiting" label={remoteWaitingLabel(item.remoteWaiting)} />;
+  const waiting = waitingOn(item);
 
-  const reason = orchestratorReason(item);
-
-  if (reason) return <StatusIcon status="waiting" label={reason} />;
-
-  return item.question ? (
-    <StatusIcon status="waiting" label="Asked you" />
+  return waiting ? (
+    <StatusIcon status="waiting" label={waiting} />
   ) : (
     <StatusIcon status={item.unseenCompletion ? 'completed' : item.status} />
   );
