@@ -30,7 +30,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
         <TypedLine text={TAGLINE} elapsed={time - 0.4} />
       </p>
       <p className="hero-lede">
-        It walks tasks from research to green pull requests, with one agent conversation per task.
+        Tasks from research to green pull requests, with one agent conversation per task.
       </p>
       <div className="actions">
         <DownloadButton downloads={downloads} />
