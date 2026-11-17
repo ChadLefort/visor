@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
+import { LINK_REPOSITORY_PATH } from '@visor/shared/link';
 import { needsOwner } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, runStages, workflowLookup } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -103,6 +104,85 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(git(there, 'rev-parse', 'PROJ-1-api'));
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
+
+test("a split named by its title, as a chat's is, names the run's branch, its landing and the combined branch so", async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const stem = 'note-split-f8ff';
+  const { id: towerId } = await itemOf(tower, 'PROJ-1');
+
+  if (!towerId) throw new Error('Tower has no PROJ-1.');
+
+  // As a chat's split would have stored it at its first Start.
+  await tower.harness.commit(async (tx) => {
+    (await tx.doc(SplitDoc, towerId)).stem = stem;
+  }, context);
+
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+
+  // Mac is told the name, and tells its run to use it.
+  expect((await itemOf(mac, key)).item?.runOf?.stem).toBe(stem);
+  await eventually(async () =>
+    (await mac.conversations.snapshot(key)).messages.some((message) =>
+      message.text.includes(`Name your branch \`${stem}-\``),
+    ),
+  );
+
+  git(there, 'checkout', '-q', '-b', `${stem}-api`);
+  await Bun.write(join(there, 'a.txt'), 'two\n');
+  git(there, 'commit', '-q', '-am', 'The API part');
+  git(there, 'checkout', '-q', 'main');
+
+  const { id } = await itemOf(mac, key);
+
+  await mac.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id ?? ('' as never));
+
+    item.branch = `${stem}-api`;
+    item.workspace = there;
+  }, context);
+  await settle(tower, 'PROJ-1');
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
+  );
+
+  // It lands under the split's name, and Combine is told to build on a branch named the same way.
+  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.branch).toBe(`${stem}-${stem}-api`);
+  expect(
+    (await tower.conversations.snapshot('PROJ-1')).messages.some((message) =>
+      message.text.includes(`\`${stem}-combined\``),
+    ),
+  ).toBe(true);
+}, 60_000);
+
+test('Start still starts a part on an instance too old to say whether it has the repository', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  // Mac knows runs but not the repository question, which it refuses as a path it doesn't know.
+  peers.set(MAC, (request) =>
+    new URL(request.url).pathname === LINK_REPOSITORY_PATH
+      ? Response.json({ error: 'Not found.' }, { status: 404 })
+      : serve(request),
+  );
+
+  const tower = await openTower(home);
+  const lines = (await tower.split.readSplit('PROJ-1'))?.proposal?.lines ?? [];
+
+  expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
+    online: true,
+    repository: 'unknown',
+  });
+  expect((await tower.split.startSplit('PROJ-1', lines))?.runs[0]?.instance?.key).toBeTruthy();
+}, 30_000);
 
 test('a part whose instance is away stays startable, and one too old to know runs fails saying so', async () => {
   const { tower: home, mac: there } = await checkouts();
