@@ -12,7 +12,6 @@ import {
 } from '@/server/appearance/appearance';
 import type { SecretRow } from '@/server/database/secret-rows';
 import {
-  knownKeybindings,
   parseKeybindingsInput,
   readKeybindings,
   readVim,
@@ -59,10 +58,7 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
     keybindings: {
       read: async () => unlessDefault(await readKeybindings(docs), {}),
       write: async (value) => {
-        await saveKeybindings(
-          docs,
-          parseKeybindingsInput({ bindings: knownKeybindings(value) ?? {} }),
-        );
+        await saveKeybindings(docs, parseKeybindingsInput({ bindings: value ?? {} }));
       },
     },
     vim: {

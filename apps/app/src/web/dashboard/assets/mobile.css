@@ -267,7 +267,8 @@
     display: inline-flex;
     flex-shrink: 0;
   }
-  .app-shell .main-content:not(.main-content-board) {
+  /* The class twice keeps the weight this rule needs over focus mode's and the new chat's. */
+  .app-shell .main-content.main-content {
     display: flex;
     flex-direction: column;
     flex: 1;

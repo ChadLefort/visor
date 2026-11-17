@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
@@ -62,10 +63,9 @@ test("a Projects folder's repositories become projects once, and Jira keeps the 
     });
 
     // A local task saved with the worktree checkout still has its project.
-    await app.localTasks.createLocalTask({
+    await storeLocalTask(app, {
       title: 'Fix it',
       body: '',
-      planning: 'backlog',
       repository: join(folder, 'site-fix'),
     });
     expect(await settings.retiredProjectsFolder()).toBeUndefined();

@@ -328,7 +328,6 @@ const addTodoTask = (
       {
         title: todo.title,
         body: todo.notes,
-        planning: 'ready',
         ...(todo.project ? { repository: todo.project } : {}),
       },
       owner,

@@ -75,7 +75,7 @@ it('uses the shared sidebar density from the dashboard', async () => {
   expect(comfortable).not.toContain('data-cards="compact"');
 });
 
-it("counts the todos due today on the rail's Todos button, and has no Board on the rail", async () => {
+it("counts the todos due today on the rail's Todos button", async () => {
   const day = 86_400_000;
 
   const todo = (id: number, dueAt?: number) => ({
@@ -92,7 +92,6 @@ it("counts the todos due today on the rail's Todos button, and has no Board on t
   expect(html).toContain('aria-label="Todos, 2 due today"');
   expect(html).toContain('aria-hidden="true">2</b>');
   expect(html).toContain('aria-label="Development"');
-  expect(html).not.toContain('aria-label="Board"');
 
   const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
 

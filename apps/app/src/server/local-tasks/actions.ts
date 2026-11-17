@@ -2,10 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
 import type {
   DeleteLocalTaskInput,
-  EditLocalTaskInput,
   LocalTaskInput,
   StartLocalTaskInput,
 } from '@visor/shared/tasks/local-tasks';
@@ -50,7 +48,7 @@ const update = async <T>(
     return change(task);
   }, context);
 
-// Whether an item runs under this key, such as a started task or the chat a card came from.
+// Whether an item runs under this key, as a started task does.
 const exists = async (options: LocalTaskActionOptions, key: string, context: Context) => {
   const harness = options.harness();
 
@@ -58,14 +56,6 @@ const exists = async (options: LocalTaskActionOptions, key: string, context: Con
 
   return Boolean(conversation && (await harness.snapshot(ItemDoc, conversation, context))?.item);
 };
-
-// A card from a chat runs under the chat's key once started.
-const ticketKeyOf = async (options: LocalTaskActionOptions, id: string, context: Context) =>
-  (await options.harness().snapshot(LocalTasksDoc, options.root().id, context))?.tasks[id]
-    ?.ticketKey ?? id;
-
-const started = async (options: LocalTaskActionOptions, id: string, context: Context) =>
-  exists(options, await ticketKeyOf(options, id, context), context);
 
 /** Adds a task inside a commit that may change other documents too. */
 export const addLocalTask = async (
@@ -91,52 +81,6 @@ export const addLocalTask = async (
   return publicLocalTask(task);
 };
 
-const createLocalTask = async (
-  options: LocalTaskActionOptions,
-  input: LocalTaskInput,
-  owner: OwnerPrincipal | undefined,
-  context: Context,
-) => {
-  const principal = ownerOf(options, OWNER_REQUIRED, owner);
-
-  if (input.repository) await requireTaskProject(options, input.repository);
-
-  return options
-    .root()
-    .commit((tx) => addLocalTask(tx, options.root().id, input, principal), context);
-};
-
-const editLocalTask = async (
-  options: LocalTaskActionOptions,
-  id: string,
-  { revision, ...input }: EditLocalTaskInput,
-  context: Context,
-) => {
-  if (input.repository) await requireTaskProject(options, input.repository);
-
-  if (await started(options, id, context))
-    throw new WorkflowControlError('stale', 'Started tasks are changed from their conversation.');
-
-  return update(
-    options,
-    id,
-    revision,
-    (task) => {
-      if (!input.repository) delete task.repository;
-
-      if (!input.images) delete task.images;
-
-      Object.assign(task, input, {
-        revision: revision + 1,
-        updatedAt: new Date().toISOString(),
-      });
-
-      return publicLocalTask(task);
-    },
-    context,
-  );
-};
-
 // A task follows the workflow chosen for it, else its project's; one without a project follows the
 // default.
 const taskWorkflow = async (
@@ -156,7 +100,7 @@ const taskWorkflow = async (
   });
 };
 
-/** What a task starts with beyond its card: the model and workflow chosen for it. */
+/** What a task starts with beyond itself: the model and workflow chosen for it. */
 export type TaskStart = { agent?: AgentSettings; workflow?: string };
 
 const startLocalTask = async (
@@ -174,35 +118,24 @@ const startLocalTask = async (
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const workflow = await taskWorkflow(options, task.repository, start.workflow);
 
-  // The conversation carries on: a card from a chat runs its stages in that chat. A card whose
-  // chat is gone starts a conversation of its own, and starting again gives the run already going.
-  const ticket =
-    task.chat && !task.ticketKey && (await exists(options, task.chat, context))
-      ? await options.engine().startStages(task.chat, {
-          workspaceRuntime,
-          summary: task.title,
-          description: task.body,
-          repository: task.repository,
-          images: task.images,
-          ...workflow,
-        })
-      : await options.engine().admit(
-          {
-            key: task.ticketKey ?? id,
-            source: 'local',
-            kind: task.repository ? 'coding' : 'general',
-            workspaceRuntime,
-            summary: task.title,
-            description: task.body,
-            sourceRepo: task.repository,
-            images: task.images,
-            ...workflow,
-            ...(start.agent ? { agent: start.agent } : {}),
-          },
-          principal,
-        );
+  // Starting again gives the run already going.
+  const ticket = await options.engine().admit(
+    {
+      key: task.ticketKey ?? id,
+      source: 'local',
+      kind: task.repository ? 'coding' : 'general',
+      workspaceRuntime,
+      summary: task.title,
+      description: task.body,
+      sourceRepo: task.repository,
+      images: task.images,
+      ...workflow,
+      ...(start.agent ? { agent: start.agent } : {}),
+    },
+    principal,
+  );
 
-  // The run has started, so it's recorded even if the card changed meanwhile.
+  // The run has started, so it's recorded even if the task changed meanwhile.
   await options.root().commit(async (tx) => {
     const stored = (await tx.doc(LocalTasksDoc, options.root().id)).tasks[id];
 
@@ -229,7 +162,7 @@ const deleteLocalTask = async (
 
   const key = task.ticketKey ?? id;
 
-  // The conversation goes first, so a failure leaves the card to delete again.
+  // The conversation goes first, so a failure leaves the task to delete again.
   if (await exists(options, key, context)) await options.engine().remove(key);
 
   await options.root().commit(async (tx) => {
@@ -243,10 +176,6 @@ const deleteLocalTask = async (
 };
 
 export const createLocalTaskActions = (options: LocalTaskActionOptions) => ({
-  createLocalTask: (input: LocalTaskInput, owner?: OwnerPrincipal, context = options.context) =>
-    createLocalTask(options, input, owner, context),
-  editLocalTask: (id: string, input: EditLocalTaskInput, context = options.context) =>
-    editLocalTask(options, id, input, context),
   startLocalTask: (
     id: string,
     input: StartLocalTaskInput,

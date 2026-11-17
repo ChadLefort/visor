@@ -73,13 +73,6 @@ test('a Go key leaves only with its view turned off', () => {
   expect([...offActions(['calendar'])]).toEqual(['mac.go-calendar']);
 });
 
-test('a saved layout that still names the removed Board reads without it', () => {
-  expect(sidebarLayout({ order: ['board', 'chat', DIVIDER], off: ['board', 'bot'] })).toEqual({
-    order: ['chat', DIVIDER],
-    off: ['bot'],
-  });
-});
-
 test('each view has its Go menu action', () => {
   const go = keyActions().filter((action) => action.startsWith('mac.go-'));
 

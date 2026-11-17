@@ -9,6 +9,7 @@ import type { Todo } from '@visor/shared/todo-list';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
 
 import { setArchived } from '@/server/archive/archive';
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import { createLinkedRecords } from '@/server/planning/linked-records';
 import { settleChat } from '@/server/runtime/application.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
@@ -202,7 +203,6 @@ it('Start in a project makes its local task once and runs it there', async () =>
       title: draft.title,
       body: draft.notes,
       repository: project,
-      planning: 'ready',
       ticketKey: key,
     }),
   ]);
@@ -220,10 +220,7 @@ it('a todo that made a local task before starts that task rather than another', 
   const { app, create, owner } = started;
   const todo = await create();
 
-  const task = await app.localTasks.createLocalTask(
-    { title: todo.title, body: todo.notes, planning: 'backlog' },
-    owner,
-  );
+  const task = await storeLocalTask(app, { title: todo.title, body: todo.notes }, owner);
 
   await changeStored(app, todo.id, (stored) => {
     stored.workflow = task.id;
@@ -477,10 +474,7 @@ it('a todo whose local task was deleted starts again by its links', async () => 
   const { app, create, owner } = started;
   const todo = await create();
 
-  const task = await app.localTasks.createLocalTask(
-    { title: todo.title, body: todo.notes, planning: 'backlog' },
-    owner,
-  );
+  const task = await storeLocalTask(app, { title: todo.title, body: todo.notes }, owner);
 
   await changeStored(app, todo.id, (stored) => {
     stored.workflow = task.id;
@@ -883,10 +877,7 @@ it('an old local task with no project runs as its card says, whatever project th
   const { app, create, owner } = started;
   const todo = await create({ ...draft, project });
 
-  const task = await app.localTasks.createLocalTask(
-    { title: todo.title, body: todo.notes, planning: 'backlog' },
-    owner,
-  );
+  const task = await storeLocalTask(app, { title: todo.title, body: todo.notes }, owner);
 
   await changeStored(app, todo.id, (stored) => {
     stored.workflow = task.id;

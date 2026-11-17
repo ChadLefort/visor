@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { ImageAttachmentsSchema } from '../images/attachments';
 import { JIRA_KEY } from '../jira-panel';
-import { WorkspaceRuntimeSchema } from '../types';
+import type { WorkspaceRuntime } from '../types';
 
 export const LOCAL_TASK_ID =
   /^task-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -20,8 +20,6 @@ export const isTaskKey = (key: string) =>
 
 const RevisionSchema = z.int().check(z.gte(0));
 
-const revisionError = 'Provide the current task revision.';
-
 const TASK_FIELDS = {
   title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
   body: z.string().check(z.maxLength(30000)),
@@ -29,27 +27,9 @@ const TASK_FIELDS = {
   images: z.optional(ImageAttachmentsSchema),
   /** The repository a coding task works in; without one the task is a plain conversation. */
   repository: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
-  planning: z.enum(['backlog', 'ready']),
 };
 
-export const LocalTaskInputSchema = z.strictObject(TASK_FIELDS);
-
-export type LocalTaskInput = z.infer<typeof LocalTaskInputSchema>;
-
-/** An edit sends the whole task, with the revision it was made from. */
-export const EditLocalTaskSchema = z.strictObject({
-  ...TASK_FIELDS,
-  revision: z.int({ error: revisionError }).check(z.gte(0, { error: revisionError })),
-});
-
-export type EditLocalTaskInput = z.infer<typeof EditLocalTaskSchema>;
-
-export const StartLocalTaskSchema = z.strictObject({
-  revision: RevisionSchema,
-  workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
-});
-
-export type StartLocalTaskInput = z.infer<typeof StartLocalTaskSchema>;
+export type StartLocalTaskInput = { revision: number; workspaceRuntime?: WorkspaceRuntime };
 
 /** Deleting a task names the revision it was made from. */
 export const LocalTaskRevisionSchema = z.strictObject({ revision: RevisionSchema });
@@ -64,9 +44,10 @@ export const LocalTaskSchema = z
     createdAt: z.string(),
     updatedAt: z.string(),
     ticketKey: z.optional(z.string()),
-    /** The chat this card was made from. */
-    chat: z.optional(z.string()),
   })
   .check(z.refine((task) => task.ticketKey === undefined || task.ticketKey === task.id));
 
 export type LocalTask = z.infer<typeof LocalTaskSchema>;
+
+/** What a new task is made of: what Start in a project gives it. */
+export type LocalTaskInput = Pick<LocalTask, 'title' | 'body' | 'images' | 'repository'>;

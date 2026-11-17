@@ -1,12 +1,10 @@
-import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
-import { LOCAL_TASK_ID, StartLocalTaskSchema } from '@visor/shared/tasks/local-tasks';
+import { LOCAL_TASK_ID } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 
 import {
   type ApiEnv,
-  jsonBody,
   noQuery,
   paramOf,
   parsedBody,
@@ -15,7 +13,7 @@ import {
 } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 
-import { parseLocalRevision, parseLocalTask, parseLocalTaskEdit } from './documents';
+import { parseLocalRevision } from './documents';
 import type { localTaskActions } from './runtime';
 
 type LocalTasks = ReturnType<typeof localTaskActions>;
@@ -31,36 +29,12 @@ const ready = createMiddleware<ApiEnv>(async (c, next) => {
 // Checked before the action, not after: a change that already happened isn't reported as refused.
 const signedIn = stillSignedIn('Sign in to manage tasks.');
 
-const taskBody = <T extends object>(parse: (input: Record<string, unknown>) => T) =>
-  parsedBody(parse, MAX_IMAGE_BODY_BYTES);
-
-/** Local tasks the owner makes, edits, starts or deletes. */
+/** Deleting a local task and its conversation, from the conversation's own menu. */
 export const createLocalTaskRoutes = (app: LocalTasks) =>
   new Hono<ApiEnv>()
     .basePath('/local-tasks')
     .use(noQuery('Local task actions take no query parameters.'))
-    .post('/', taskBody(parseLocalTask), ready, signedIn, async (c) =>
-      c.json(
-        await app.createLocalTask(c.req.valid('json'), c.var.session.owner, requestContext(c)),
-        201,
-      ),
-    )
-    .post('/:id/edit', task, taskBody(parseLocalTaskEdit), ready, signedIn, async (c) =>
-      c.json(
-        await app.editLocalTask(c.req.valid('param').id, c.req.valid('json'), requestContext(c)),
-      ),
-    )
-    .post('/:id/start', task, jsonBody(StartLocalTaskSchema), ready, signedIn, async (c) =>
-      c.json(
-        await app.startLocalTask(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
-        ),
-      ),
-    )
-    .post('/:id/delete', task, taskBody(parseLocalRevision), ready, signedIn, async (c) =>
+    .post('/:id/delete', task, parsedBody(parseLocalRevision), ready, signedIn, async (c) =>
       c.json(
         await app.deleteLocalTask(c.req.valid('param').id, c.req.valid('json'), requestContext(c)),
       ),

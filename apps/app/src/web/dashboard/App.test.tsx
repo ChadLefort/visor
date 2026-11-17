@@ -178,14 +178,3 @@ it('orders conversation tools before details and focus, with More last in normal
     else Reflect.deleteProperty(globalThis, 'customElements');
   }
 });
-
-it('leaves the Board off the rail, even for a saved layout that still names it', async () => {
-  const html = await renderApp('/development', undefined, {
-    order: ['board', 'chat'],
-    off: ['board'],
-  });
-
-  expect(html).toContain('aria-label="Workspace views"');
-  expect(html).toContain('>Development</span>');
-  expect(html).not.toContain('>Board</span>');
-});

@@ -3,15 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { defineDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import {
-  knownKeybindings,
-  parseKeybindingsInput,
-  saveKeybindings,
-} from '@/server/keybindings/keybindings';
+import { parseKeybindingsInput, saveKeybindings } from '@/server/keybindings/keybindings';
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
@@ -86,30 +80,4 @@ test('Vim mappings save with the keys, and resetting one leaves the other', asyn
 
   expect(() => parseKeybindingsInput({ bindings: { vimMappings: 'jk' } })).toThrow();
   expect((await app.dashboard()).keybindings).toEqual({ vimMappings });
-});
-
-// The keys document as a build with the Board saved it, with Go to Board's keys among the rest.
-const SavedKeysDoc = defineDoc<{ bindings: Record<string, string[]> }>({
-  kind: 'durable.keybindings',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ bindings: {} }),
-});
-
-test('keys saved for the removed Board, here or by a linked instance, leave the rest working', async () => {
-  const app = await openApp();
-  const saved = { 'mac.go-board': ['Mod+Shift+4'], 'nav.down': ['n'] };
-
-  await app.root.commit(async (tx) => {
-    (await tx.doc(SavedKeysDoc, app.root.id)).bindings = saved;
-  }, BACKGROUND_CONTEXT);
-  expect((await app.dashboard()).keybindings).toEqual({ 'nav.down': ['n'] });
-
-  // A linked instance still on a build with the Board sends its keys as they were.
-  expect(() => parseKeybindingsInput({ bindings: saved })).toThrow('Provide keys');
-  await saveKeybindings(
-    app.context,
-    parseKeybindingsInput({ bindings: knownKeybindings({ ...saved, 'nav.up': ['e'] }) }),
-  );
-  expect((await app.dashboard()).keybindings).toEqual({ 'nav.down': ['n'], 'nav.up': ['e'] });
 });

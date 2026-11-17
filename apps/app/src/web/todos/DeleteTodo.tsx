@@ -30,7 +30,7 @@ export const DeleteTodo: FC<DeleteTodoProps> = ({ todo, onDeleted }) => {
         }}
       >
         <p>
-          The todo will be removed. Linked conversations, Board tasks and agent schedules are kept;
+          The todo will be removed. Linked conversations, local tasks and agent schedules are kept;
           its scheduled runs skip from now on.
         </p>
       </ConfirmDialog>

@@ -219,7 +219,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(due.pathname).toBe('/calendar');
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
-  // Start, beside the text, is how a todo starts work: no chat or Board item besides it.
+  // Start, beside the text, is how a todo starts work: no chat or task item besides it.
   expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
   await page.click('More ways to do it');
   expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
@@ -238,7 +238,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(page.requests).toEqual([]);
 });
 
-it('a todo started as a workflow on another instance names it and opens its Board there', async () => {
+it('a todo started as a workflow on another instance names it and opens Todos there', async () => {
   const glados = 'https://pi-glados.example.com';
 
   const page = await open('', {
@@ -252,29 +252,25 @@ it('a todo started as a workflow on another instance names it and opens its Boar
     instances: [{ url: glados, name: 'GLaDOS' }],
   });
 
-  const chip = await screen.findByRole('button', { name: 'Open the Board on GLaDOS' });
+  const chip = await screen.findByRole('button', { name: 'Open Todos on GLaDOS' });
 
-  expect(chip.textContent).toBe('Board on GLaDOS');
-  expect(document.querySelector('a[href="/board"]')).toBeNull();
+  expect(chip.textContent).toBe('Task on GLaDOS');
   // Its Start here is refused, with the reason beside it, so a press never asks the server.
   expect(
-    (await screen.findByRole('button', { name: 'Start Board task' })).getAttribute('aria-disabled'),
+    (await screen.findByRole('button', { name: 'Start task' })).getAttribute('aria-disabled'),
   ).toBe('true');
   expect(
-    // From the shared Start rules, whose spelling the repository-wide rename brings.
-    screen.getByText(
-      /^This (todo|to-do)'s Board task is on another linked instance\. Start it there\.$/,
-    ),
+    screen.getByText("This todo's staged work is on another linked instance. Start it there."),
   ).toBeTruthy();
   await page.click(chip);
   await waitFor(() =>
     expect(page.requests).toEqual([
-      { path: '/api/link/sign-in', body: { url: glados, next: '/board' } },
+      { path: '/api/link/sign-in', body: { url: glados, next: '/todos' } },
     ]),
   );
 });
 
-it('a remote Board that does not answer says so in the warning tone, and an unlisted one goes by its host', async () => {
+it('a remote instance that does not answer says so in the warning tone, and an unlisted one goes by its host', async () => {
   const page = await open('', {
     todos: [
       {
@@ -288,10 +284,10 @@ it('a remote Board that does not answer says so in the warning tone, and an unli
 
   // The instance's name comes last, so it's what a narrow row cuts short.
   const chip = await screen.findByRole('button', {
-    name: 'Open the Board on pi-portal.example.com',
+    name: 'Open Todos on pi-portal.example.com',
   });
 
-  expect(chip.textContent).toBe('Board on pi-portal.example.com');
+  expect(chip.textContent).toBe('Task on pi-portal.example.com');
   await page.click(chip);
 
   const status = await waitFor(() => page.query('.todo-row .instance-unanswered'));
@@ -869,7 +865,7 @@ it('once its work has finished, Start says what a press does now, as the server 
       item('h', { ticket: 'AP-2', started: [{ key: 'AP-2', at }] }),
       // A chat that finished before the ticket was linked: a press starts the ticket.
       item('i', { ticket: 'AP-3', started: [{ key: 'chat-old', at }] }),
-      // An old Board card runs as its card says, whatever project the todo links.
+      // A local task made before runs as it says, whatever project the todo links.
       item('j', { project: '/repos/visor', workflow: task }),
     ],
     dashboard: { projects },
@@ -883,7 +879,7 @@ it('once its work has finished, Start says what a press does now, as the server 
   expect(screen.getAllByRole('button', { name: 'Open the finished run' })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Start AP-2' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start AP-3' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Start Board task' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start task' })).toBeTruthy();
 });
 
 it("a press shows its work going at once, from Start's answer, before the list is read again", async () => {
@@ -1206,7 +1202,7 @@ it('a linked view opens as the address says, and the last one comes back without
   expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' }).value).toBe(
     'loop',
   );
-  await act(() => page.router.navigate({ to: '/board' }));
+  await act(() => page.router.navigate({ to: '/development' }));
   await act(() => page.router.navigate({ to: '/todos' }));
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
   expect(searchOf(page)).toEqual({

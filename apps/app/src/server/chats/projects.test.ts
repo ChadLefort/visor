@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { SettingsValues } from '@visor/shared/settings';
 
 import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '@/server/chats/projects';
+import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
 import { setPin } from '@/server/pins/pins';
 import {
   createFixtureModels,
@@ -336,14 +337,11 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
     ]);
 
     // Nothing works there: not a local task, a Jira choice or the Code view.
-    await expect(
-      app.localTasks.createLocalTask({
-        title: 'Tidy',
-        body: '',
-        planning: 'backlog',
-        repository: dotfiles,
-      }),
-    ).rejects.toThrow('Choose one of your projects');
+    const tidy = await storeLocalTask(app, { title: 'Tidy', body: '', repository: dotfiles });
+
+    await expect(app.localTasks.startLocalTask(tidy.id, { revision: 0 })).rejects.toThrow(
+      'Choose one of your projects',
+    );
 
     const current = await app.settings.snapshot();
 

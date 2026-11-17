@@ -20,22 +20,16 @@ const KeybindingsDoc = defineDoc<{ bindings: Keybindings; vim?: boolean }>({
   initial: () => ({ bindings: {} }),
 });
 
-// Each action is checked on its own, so one renamed or removed since, like Go to Board, drops out
-// without taking the rest with it. Each list is copied, so it still reads once a snapshot settles.
-const eachKnown = (saved: object) =>
-  Object.assign(
+// A plain copy, so it still reads once the snapshot settles. Each saved action is checked again,
+// so one renamed or removed since drops out without taking the rest with it.
+export const readKeybindings = async ({ harness, root, context }: FeatureContext) => {
+  const saved = (await harness().snapshot(KeybindingsDoc, root().id, context))?.bindings ?? {};
+
+  return Object.assign(
     {},
-    ...Object.entries(saved).map(([action, keys]) =>
-      parseKeybindings({ [action]: Array.isArray(keys) ? [...keys] : keys }),
-    ),
+    ...Object.entries(saved).map(([action, keys]) => parseKeybindings({ [action]: [...keys] })),
   ) as Keybindings;
-
-export const readKeybindings = async ({ harness, root, context }: FeatureContext) =>
-  eachKnown((await harness().snapshot(KeybindingsDoc, root().id, context))?.bindings ?? {});
-
-/** A linked instance's keys, without the actions this build doesn't have, which an older one sends. */
-export const knownKeybindings = (value: unknown) =>
-  value && typeof value === 'object' && !Array.isArray(value) ? eachKnown(value) : value;
+};
 
 export const parseKeybindingsInput = (input: unknown) =>
   parseRequest(KeybindingsInputSchema, input, 'Provide keys every action can take.');

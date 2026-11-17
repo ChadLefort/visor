@@ -73,7 +73,7 @@ test("marks a reply to the owner's message while it's on its way and once it's o
   // An earlier reply never reached the owner, and they haven't opened the chat since.
   expect(withSurfaceReply(chat, { [chat.key]: { asked: 'm2', missed: true } })).toEqual(chat);
 
-  // Turned into a local task, its stages wait on the owner in the app.
+  // Once it takes on stages, they wait on the owner in the app.
   const card = { ...chat, kind: 'general', status: 'blocked' } as const;
 
   expect(withSurfaceReply(card, { [chat.key]: { asked: 'm1' } })).toEqual(card);

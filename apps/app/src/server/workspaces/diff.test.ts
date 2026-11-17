@@ -170,7 +170,7 @@ test("another ticket's branch or a folder inside the checkout has no diff", asyn
     reason: 'Check out PROJ-2 or PROJ-2-<description> in the worktree to view its diff.',
   });
 
-  // A chat's local task keeps the branch the chat made, which the item records.
+  // A chat that takes on stages keeps the branch it made, which the item records.
   expect(
     await readWorkspaceDiff(
       {

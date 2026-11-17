@@ -11,7 +11,6 @@ import type { Message } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { storeChatTask } from '@/server/local-tasks/local-tasks.fixture';
 import { snoozeConversation } from '@/server/notices/cleared';
 import { setPin } from '@/server/pins/pins';
 import { createPlanningContext } from '@/server/planning/context';
@@ -234,14 +233,11 @@ test("a chat stays while Git can't read its worktree, and goes once the worktree
   expect(await prune(app)).toEqual([unreadable]);
 });
 
-test('a chat a local task came from stays, and one that fails to go holds back no other', async () => {
+test('a chat that fails to go holds back no other', async () => {
   const app = await openApp();
-  const withTask = await chat(app, 5);
   const stuck = await chat(app, 5);
   const other = await chat(app, 5);
   const logs = await captureLogs();
-
-  await storeChatTask(app, withTask, OWNER);
 
   const removed = await pruneChats(
     {
@@ -264,9 +260,7 @@ test('a chat a local task came from stays, and one that fails to go holds back n
   );
 
   expect(removed).toEqual([other]);
-  expect((await app.dashboard()).chats?.map((item) => item.key).sort()).toEqual(
-    [withTask, stuck].sort(),
-  );
+  expect((await app.dashboard()).chats?.map((item) => item.key)).toEqual([stuck]);
   expect(logs.map((record) => [record.level, record.properties])).toEqual([
     ['warning', { key: stuck }],
   ]);
@@ -375,7 +369,7 @@ test('todo, event and cron references keep old chats until their links are remov
   expect((await prune(app)).sort()).toEqual([todoChat, eventChat, cronChat].sort());
 });
 
-test.each(['event', 'snooze', 'todo', 'chat-card'] as const)(
+test.each(['event', 'snooze', 'todo'] as const)(
   'a new %s protection during pruning is rechecked before removal',
   async (kind) => {
     const app = await openApp();
@@ -393,8 +387,6 @@ test.each(['event', 'snooze', 'todo', 'chat-card'] as const)(
             key,
             until: new Date(Date.now() + DAY).toISOString(),
           });
-        } else if (kind === 'chat-card') {
-          await storeChatTask(app, key, OWNER);
         } else if (kind === 'todo') {
           await app.todos.createTodo({
             title: 'Keep this context',

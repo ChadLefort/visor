@@ -294,13 +294,13 @@ test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and
   await expect(notifications).toBeFocused();
 
   // From the sidebar too, and back.
-  const board = page.getByRole('link', { name: 'Board' });
+  const development = page.getByRole('link', { name: 'Development' });
 
-  await board.focus();
+  await development.focus();
   await page.keyboard.press('Control+l');
   await expect(page.locator('.todos-page :focus')).toBeAttached();
   await page.keyboard.press('Control+h');
-  await expect(board).toBeFocused();
+  await expect(development).toBeFocused();
 });
 
 test('with Vim on, j and k step through every day, someday and Completed, from quick capture and back', async ({

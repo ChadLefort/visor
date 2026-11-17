@@ -115,7 +115,7 @@ Cleanup never removes tickets or local tasks. It also keeps a chat that is:
 - Pinned, running, waiting on your answer or blocked.
 - In a worktree with uncommitted changes.
 - Snoozed, until it wakes.
-- Linked from a todo, an event or an agent schedule, or the chat a local task came from.
+- Linked from a todo, an event or an agent schedule.
 
 The cleanup task checks every hour. Setting changes take effect on its next check.
 

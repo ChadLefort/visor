@@ -6,7 +6,6 @@ export const task: LocalTask = {
   id: 'task-12345678-1234-4234-8234-123456789abc',
   title: 'Summarize supplied notes',
   body: 'Notes for review',
-  planning: 'backlog',
   revision: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',

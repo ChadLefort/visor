@@ -59,7 +59,6 @@ test('one instance lists no switcher, and the page’s own shortcuts stay with t
 });
 
 test('only known pages, commands and instances come back from a click', () => {
-  expect(menuAction('go:/board')).toBeUndefined();
   expect(menuAction('go:/todos')).toEqual({ go: '/todos' });
   expect(menuAction('go:/calendar')).toEqual({ go: '/calendar' });
   expect(menuAction('go:/settings')).toEqual({ go: '/settings' });

@@ -80,7 +80,7 @@ const readCheckout = async (
     return { unavailable: 'The worktree must be the Git checkout root.' };
 
   // Ticket worktrees are named after the ticket; a chat diffs whatever branch it works on, and
-  // keeps that branch when its local task starts the stages.
+  // keeps that branch when it takes on stages.
   const ticketBranch = branchBelongsTo(branch, ticket.key) || branch === ticket.branch;
 
   if (!isChat(ticket) && !ticketBranch)

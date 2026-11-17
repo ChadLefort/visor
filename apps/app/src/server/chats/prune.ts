@@ -7,7 +7,6 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { readCardChats } from '@/server/local-tasks/read';
 import { readActiveSnoozes } from '@/server/notices/cleared';
 import { readPinnedKeys } from '@/server/pins/pins';
 import { captureGit } from '@/server/processes/git';
@@ -49,19 +48,17 @@ const uncommittedChanges = async (folder: string) => {
   return code !== 0 || stdout.trim().length > 0;
 };
 
-// What keeps a chat however old it is, as each owner says: pinned, on a local task, snoozed, or
-// linked from a todo, event or cron. None of them touches its timestamp.
+// What keeps a chat however old it is, as each owner says: pinned, snoozed, or linked from a
+// todo, event or cron. None of them touches its timestamp.
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
-  const [pinned, onCards, snoozed, linked] = await Promise.all([
+  const [pinned, snoozed, linked] = await Promise.all([
     readPinnedKeys(dependencies),
-    readCardChats(dependencies),
     readActiveSnoozes(dependencies, now),
     dependencies.retained?.(),
   ]);
 
   return (chat: StoredItem) =>
     pinned.has(chat.key) ||
-    onCards.has(chat.key) ||
     Boolean(linked?.has(chat.key)) ||
     snoozed({ ...chat, conversationId: String(chat.conversationId) });
 };
