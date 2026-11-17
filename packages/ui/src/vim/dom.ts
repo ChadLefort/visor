@@ -16,6 +16,10 @@ export const VIM_ATTRIBUTE = {
   pending: 'data-vim-pending',
   mode: 'data-vim-mode',
   prompt: 'data-vim-prompt',
+  /** The leader action, like Space w c's, that goes to this pane or part of one. */
+  jump: 'data-vim-jump',
+  /** On the pane, or part of one, a pane key landed in; the panes around it dim until you act. */
+  landed: 'data-vim-landed',
   /** The editing surfaces whose normal mode can take the leader: the file editor's, */
   fileEditor: 'data-file-editor',
   /** the message box's, */

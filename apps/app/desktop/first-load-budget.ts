@@ -19,10 +19,10 @@ export type BudgetChunk = {
  * renders; anything else can load later.
  */
 export const FIRST_LOAD_BUDGETS: Record<string, number> = {
-  '/chat': 2_115_000,
-  '/development/$key': 2_115_000,
+  '/chat': 2_117_000,
+  '/development/$key': 2_117_000,
   '/calendar': 2_335_000,
-  '/settings': 1_510_000,
+  '/settings': 1_512_000,
   '/code': 2_935_000,
 } satisfies Record<keyof typeof PAGES, number>;
 

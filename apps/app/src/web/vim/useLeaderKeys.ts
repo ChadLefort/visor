@@ -19,6 +19,7 @@ import { runMappedLeader, startsMappedLeader } from '@visor/ui/keys/vim-leader';
 import { KEY_OVERLAY, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
 import { useVimPreference } from '@visor/ui/vim/preference';
+import { liftPane } from '@visor/ui/vim/regions';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 export const LEADER = keyActions().filter((action) => definition(action).group === 'leader');
@@ -31,9 +32,10 @@ export const leaderCommand = (action: KeyAction, commands: readonly Command[]) =
   );
 };
 
+// Code has its own keys where other pages have these, like Space t for tests and Space w for splits.
 export const offered = (action: KeyAction, commands: readonly Command[]) => {
   if (
-    action === 'leader.terminal' &&
+    definition(action).page === 'outside-code' &&
     commands.some(({ leader }) => leader === 'leader.code-terminal')
   )
     return false;
@@ -49,7 +51,10 @@ export const offered = (action: KeyAction, commands: readonly Command[]) => {
 const SPACE_CONTROL =
   '[role="checkbox"], input[type="checkbox"], [role="radio"], input[type="radio"], [role="switch"], [role="slider"], [role="option"]';
 
+// A leader key lifts the dim a pane key left, and Space w lands again.
 const run = (action: KeyAction) => {
+  liftPane();
+
   if (action === 'leader.back') return history.back();
 
   if (action === 'leader.forward') return history.forward();
@@ -169,6 +174,7 @@ export const useLeaderKeys = () => {
     if (!composerLeader(event, target, pending) && ignored(event, target)) return cancel();
 
     if (runMappedLeader([...(pending ?? []), event], target)) {
+      liftPane();
       event.preventDefault();
       event.stopPropagation();
       cancel();
@@ -183,6 +189,8 @@ export const useLeaderKeys = () => {
       event.preventDefault();
       event.stopPropagation();
     }
+
+    if (pending && event.key === 'Escape') liftPane();
 
     setPending(action === 'pending' ? read.presses() : undefined);
 

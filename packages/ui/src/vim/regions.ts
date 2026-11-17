@@ -78,6 +78,19 @@ const paneFocus = new WeakMap<HTMLElement, HTMLElement>();
 let lastMove: { from: HTMLElement; to: HTMLElement; direction: PaneDirection } | undefined;
 
 /**
+ * Lifts the dim around the pane a pane key landed in, as you act, unless focus only moved inside
+ * that pane.
+ */
+export const liftPane = (focus?: EventTarget | null) => {
+  const light = focus instanceof Node ? lightNode(focus) : undefined;
+
+  if (light instanceof Element && light.closest(VIM_SELECTOR.landed)) return;
+
+  for (const element of document.querySelectorAll(VIM_SELECTOR.landed))
+    element.removeAttribute(VIM_ATTRIBUTE.landed);
+};
+
+/**
  * A list whose rows only take virtual focus, like the palette's results, is reached through the
  * field that drives it. While that field keeps focus, moves start from the list.
  */
@@ -362,6 +375,35 @@ const land = (move: Move): { pane: Pane; destination: HTMLElement } | undefined 
   return undefined;
 };
 
+// The innermost pane holding focus, or the list a field that has it drives.
+const paneHolding = (panes: readonly Pane[], target: Element) => {
+  const light = lightNode(target);
+  const placeIn = (pane: Pane) => pane.elements.find((element) => element.contains(light));
+  const driven = drivenFrom?.field === target ? drivenFrom.list : undefined;
+
+  return (
+    panes.find((pane) => driven && pane.key === driven) ??
+    panes
+      .filter((pane) => placeIn(pane))
+      .sort((a, b) => depth(placeIn(b) ?? b.key) - depth(placeIn(a) ?? a.key))[0]
+  );
+};
+
+// Marks the pane focus landed in, which the panes around it dim for outside a dialog, and tells a Vim
+// field it's there, so it starts in normal mode as a Neovim window does.
+const arrive = (pane: Pane, destination: HTMLElement) => {
+  drivenFrom = pane.elements.some((element) => element.contains(destination))
+    ? undefined
+    : { field: destination, list: pane.key };
+
+  liftPane();
+
+  if (!pane.key.closest(MODAL))
+    for (const element of pane.elements) element.setAttribute(VIM_ATTRIBUTE.landed, '');
+
+  destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
+};
+
 /**
  * Move between visible panes by layout, as Neovim's windows. Of panes as near as each other, the
  * one level with focus wins, and the pane just left comes first going back. A pane holding others,
@@ -380,15 +422,7 @@ export const focusPane = (target: Element, direction: PaneDirection) => {
 
   const frames = new Set(panes.filter((pane) => panes.some((other) => holds(pane, other))));
 
-  const placeIn = (pane: Pane) => pane.elements.find((element) => element.contains(light));
-
-  const driven = drivenFrom?.field === target ? drivenFrom.list : undefined;
-
-  const from =
-    panes.find((pane) => driven && pane.key === driven) ??
-    panes
-      .filter((pane) => placeIn(pane))
-      .sort((a, b) => depth(placeIn(b) ?? b.key) - depth(placeIn(a) ?? a.key))[0];
+  const from = paneHolding(panes, target);
 
   const origin =
     from ?? panes.find((pane) => pane.key === dialog || pane.key.id === 'main-content');
@@ -404,15 +438,41 @@ export const focusPane = (target: Element, direction: PaneDirection) => {
 
   const { pane, destination } = landed;
 
-  drivenFrom = pane.elements.some((element) => element.contains(destination))
-    ? undefined
-    : { field: destination, list: pane.key };
-
   if (from && target instanceof HTMLElement) paneFocus.set(from.key, target);
 
   lastMove = { from: origin.key, to: pane.key, direction };
-  // A Vim field takes this to start in normal mode, as a Neovim window does.
-  destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
+  arrive(pane, destination);
+
+  return true;
+};
+
+/**
+ * Lands in the pane these elements are, or are part of, as a pane key would, like Space w c in the
+ * conversation. Several elements of one pane can be a part of their own, like the run header apart
+ * from the conversation's heading. Nothing happens when none is on screen.
+ */
+export const jumpToPane = (elements: readonly HTMLElement[]) => {
+  const panes = panesOnScreen(null);
+  const whole = panes.find((pane) => pane.elements.some((element) => elements.includes(element)));
+
+  if (!whole) return false;
+
+  const target = deepActiveElement();
+  const from = target && paneHolding(panes, target);
+
+  const part = {
+    ...whole,
+    elements: whole.elements.filter((element) => elements.includes(element)),
+  };
+
+  const destination = landIn(part, panes);
+
+  if (!destination) return false;
+
+  if (from && target instanceof HTMLElement) paneFocus.set(from.key, target);
+
+  lastMove = undefined;
+  arrive(part, destination);
 
   return true;
 };

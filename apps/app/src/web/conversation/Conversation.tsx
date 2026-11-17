@@ -8,7 +8,14 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
-import { ArrowDown, Clock3, MessageSquare, SendHorizontal, X } from 'lucide-react';
+import {
+  ArrowDown,
+  Clock3,
+  MessageSquare,
+  SendHorizontal,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { type ReactNode, type RefObject, useEffect, useId, useState } from 'react';
 
 import { ConnectedTab } from '@/web/browser/extension/ConnectedTab';
@@ -25,6 +32,7 @@ import { useTicketAction, useWithdrawMessage } from '@/web/runs/ticket-actions';
 import { ToolFolder } from '@/web/shared/markdown/tool-folder';
 import { useConversationVoice } from '@/web/speech/voice-preference';
 import { voiceRoles } from '@/web/speech/voice-roles';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { Composer } from './composer/Composer';
 import { useComposerDraft } from './composer/useComposerDraft';
@@ -224,8 +232,10 @@ const TimelineRegion = ({
   const anchorPrefix = useId();
   const outline = conversationOutline(activity, snapshot.ticket.stages);
 
+  const jump = usePaneJump({ leader: 'leader.go-conversation', icon: MessageSquare });
+
   return (
-    <div className="timeline-region" {...{ [VIM.pane]: true }}>
+    <div className="timeline-region" {...{ [VIM.pane]: true }} {...jump}>
       <div
         ref={viewport}
         className="timeline"
@@ -287,27 +297,31 @@ const ConversationHeading = ({
   controls,
   navigation,
   title,
-}: ConversationHeadingProps) => (
-  // One pane with the run's header above it, as Ctrl+J and Ctrl+K see it.
-  <div className="panel-heading" {...runHeaderProps} data-panel-heading>
-    <div className="conversation-heading-title">
-      {navigation ?? (!title && <MessageSquare size={18} />)}
-      <h2 id={titleId}>{title ?? 'Conversation'}</h2>
-      {!title && (
-        <span className="subtle-count" title="Messages in the current snapshot">
-          {snapshot.messages.length}
-        </span>
-      )}
-      <ConnectedTab conversationKey={snapshot.ticket.key} />
-    </div>
-    {controls ?? (
-      <div className="pi-fork-header-actions">
-        {focusControl}
-        {supportsRepository(snapshot.ticket) && <PiForkButton ticketKey={snapshot.ticket.key} />}
+}: ConversationHeadingProps) => {
+  const jump = usePaneJump({ leader: 'leader.go-conversation-toolbar', icon: SlidersHorizontal });
+
+  return (
+    // One pane with the run's header above it, as Ctrl+J and Ctrl+K see it.
+    <div className="panel-heading" {...runHeaderProps} {...jump} data-panel-heading>
+      <div className="conversation-heading-title">
+        {navigation ?? (!title && <MessageSquare size={18} />)}
+        <h2 id={titleId}>{title ?? 'Conversation'}</h2>
+        {!title && (
+          <span className="subtle-count" title="Messages in the current snapshot">
+            {snapshot.messages.length}
+          </span>
+        )}
+        <ConnectedTab conversationKey={snapshot.ticket.key} />
       </div>
-    )}
-  </div>
-);
+      {controls ?? (
+        <div className="pi-fork-header-actions">
+          {focusControl}
+          {supportsRepository(snapshot.ticket) && <PiForkButton ticketKey={snapshot.ticket.key} />}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // Messages already there when the conversation opened just show; later ones animate in. By id,
 // since a long conversation only loads its latest messages and so stops growing in length, and

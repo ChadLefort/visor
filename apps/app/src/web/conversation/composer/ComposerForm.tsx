@@ -31,6 +31,7 @@ import { useSpeechReady } from '@/web/speech/hooks';
 import { RecordButton } from '@/web/speech/RecordButton';
 import { useVoiceInput } from '@/web/speech/useVoiceInput';
 import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { MentionMenu } from '../mentions/MentionMenu';
 import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';
@@ -389,11 +390,14 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   // A phone rests an empty, idle box as one row until it's opened; see composer.css.
   const resting = !hasDraft(props, Boolean(quote?.quote)) && !isBusy(props, composer, voice);
 
+  const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
+
   return (
     <Form
       ref={form}
       className="composer-wrap"
       {...{ [VIM.pane]: true }}
+      {...jump}
       {...PINNED_BAR}
       data-resting={resting || undefined}
       data-open={open || undefined}

@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 
@@ -14,6 +16,50 @@ const mode = (page: Page, value: string) =>
 
 const timeline = (page: Page) => page.locator('#timeline');
 
+// The fixture lays itself out without its stylesheets, so the dim's own is added.
+const VIM_CSS = fileURLToPath(
+  new URL('../../../../../packages/ui/src/vim/assets/vim.css', import.meta.url),
+);
+
+const RUN_HEADER = ['header[data-vim-pane="run-header"]', 'section[data-vim-pane="run-header"]'];
+
+const AREAS = [
+  '#rail',
+  '#instance',
+  '[data-vim-pane="sidebar-lists"]',
+  '#topbar',
+  ...RUN_HEADER,
+  '#toolbar',
+  '#conversation',
+  '#todos',
+  '#agents',
+  '#composer',
+];
+
+// How strong an area draws, through every opacity above it.
+const strength = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      let value = 1;
+
+      for (let node: Element | null = element; node; node = node.parentElement)
+        value *= Number(getComputedStyle(node).opacity);
+
+      return value;
+    });
+
+// The areas a pane key landed in at full strength, and those around them dimmed.
+const spotlit = async (page: Page, lit: readonly string[], dimmed: readonly string[]) => {
+  for (const selector of lit) await expect.poll(() => strength(page, selector)).toBe(1);
+
+  for (const selector of dimmed)
+    await expect.poll(() => strength(page, selector)).toBeLessThan(0.75);
+};
+
+const undimmed = (page: Page) => spotlit(page, AREAS, []);
+
 const openDetails = async (page: Page) => {
   await page.locator('#details-toggle').click();
   await expect(page.locator('#details')).toBeAttached();
@@ -21,6 +67,7 @@ const openDetails = async (page: Page) => {
 
 test.beforeEach(async ({ page, openFixture }) => {
   await openFixture(new URL('./Panes.fixture.tsx', import.meta.url), { styles: false });
+  await page.addStyleTag({ path: VIM_CSS });
   await mode(page, 'insert');
 });
 
@@ -150,6 +197,9 @@ test('row motions stay in details and pane motions restore its focused row', asy
 test('Ctrl+L leaves a dialog’s tree inside a shadow root for the pane beside it', async ({
   page,
 }) => {
+  await timeline(page).focus();
+  await typeSequence(page, ' ws');
+  await spotlit(page, ['[data-vim-pane="sidebar-lists"]'], ['#conversation']);
   await page.evaluate(() => {
     const dialog = document.createElement('div');
 
@@ -170,4 +220,122 @@ test('Ctrl+L leaves a dialog’s tree inside a shadow root for the pane beside i
   await expect(page.getByRole('button', { name: 'Tree row' })).toBeFocused();
   await page.keyboard.press('Control+l');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Diff' })).toBeFocused();
+  // Opening it lifted the dim, and moving between its panes doesn't bring it back.
+  await spotlit(page, [...AREAS, '[role="dialog"] [aria-label="Files"]'], []);
+});
+
+test('Space w goes to each area, and to each part of the run header’s pane', async ({ page }) => {
+  await timeline(page).focus();
+  await typeSequence(page, ' wn');
+  await inside(page, '#rail');
+  await spotlit(page, ['#rail'], ['#instance', '#topbar', '#conversation']);
+  await typeSequence(page, ' ws');
+  await focused(page, 'Chat one');
+  await typeSequence(page, ' wt');
+  await inside(page, '#topbar');
+  await typeSequence(page, ' wl');
+  await focused(page, 'PROJ-1');
+  await spotlit(page, RUN_HEADER, ['#toolbar', '#conversation', '#topbar']);
+  await typeSequence(page, ' wa');
+  await focused(page, 'Details');
+  await spotlit(page, ['#toolbar'], [...RUN_HEADER, '#conversation']);
+  await typeSequence(page, ' wc');
+  await expect(timeline(page)).toBeFocused();
+  await spotlit(page, ['#conversation'], ['#toolbar', '#composer', '#rail']);
+  await typeSequence(page, ' wi');
+  await inside(page, '#composer .cm-content');
+  await mode(page, 'normal');
+  await spotlit(page, ['#composer'], ['#conversation', '#agents']);
+
+  // A closed details panel has no key; an open one does.
+  await typeSequence(page, ' wd');
+  await inside(page, '#composer');
+  await openDetails(page);
+  await typeSequence(page, ' wd');
+  await focused(page, 'Evidence');
+  await spotlit(page, ['#details'], ['#conversation', '#composer']);
+});
+
+test('Space w lands where focus last was in a pane', async ({ page }) => {
+  await control(page, 'Chat two').focus();
+  await typeSequence(page, ' wc');
+  await expect(timeline(page)).toBeFocused();
+  await typeSequence(page, ' ws');
+  await focused(page, 'Chat two');
+});
+
+test('the areas around where a pane key lands dim, and another pane key moves the dim', async ({
+  page,
+}) => {
+  await timeline(page).focus();
+  await undimmed(page);
+  await page.keyboard.press('Control+k');
+  await spotlit(
+    page,
+    [...RUN_HEADER, '#toolbar'],
+    ['#conversation', '#rail', '#topbar', '#composer'],
+  );
+
+  // Control on its own doesn't lift it, so holding it between moves doesn't flicker.
+  await page.keyboard.down('Control');
+  await spotlit(page, ['#toolbar'], ['#conversation']);
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await spotlit(page, ['#topbar'], [...RUN_HEADER, '#conversation', '#rail']);
+
+  // An area no Space w key goes to dims the rest just the same.
+  await timeline(page).focus();
+  await page.keyboard.press('Control+j');
+  await spotlit(page, ['#todos'], ['#conversation', '#agents', '#composer', '#topbar']);
+});
+
+const ACTIONS: Record<string, { land: string; act: (page: Page) => Promise<unknown> }> = {
+  'typing in a field': { land: ' wi', act: (page) => page.keyboard.type('ix') },
+  'a row motion': { land: ' ws', act: (page) => page.keyboard.press('j') },
+  Enter: { land: ' wn', act: (page) => page.keyboard.press('Enter') },
+  'a click': { land: ' wn', act: (page) => control(page, 'Projects').click() },
+  'a wheel scroll': {
+    land: ' wc',
+    act: async (page) => {
+      await page.mouse.move(600, 400);
+      await page.mouse.wheel(0, 200);
+    },
+  },
+  Tab: { land: ' ws', act: (page) => page.keyboard.press('Tab') },
+  Escape: { land: ' wt', act: (page) => page.keyboard.press('Escape') },
+};
+
+for (const [name, { land, act }] of Object.entries(ACTIONS))
+  test(`${name} lifts the dim around where a pane key landed`, async ({ page }) => {
+    await timeline(page).focus();
+    await typeSequence(page, land);
+    await expect.poll(() => strength(page, '#agents')).toBeLessThan(0.75);
+    await act(page);
+    await undimmed(page);
+  });
+
+test('a menu opened beside the page isn’t dimmed, and focus moving into it lifts the dim', async ({
+  page,
+}) => {
+  await timeline(page).focus();
+  await typeSequence(page, ' ws');
+  await page.evaluate(() => {
+    const menu = document.createElement('div');
+
+    menu.id = 'menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = '<div role="menuitem" tabindex="-1">Rename</div>';
+    document.body.append(menu);
+  });
+  await spotlit(page, ['[data-vim-pane="sidebar-lists"]', '#menu'], ['#conversation', '#rail']);
+  await page.getByRole('menuitem').focus();
+  await spotlit(page, [...AREAS, '#menu'], []);
+});
+
+test('nothing dims on a phone’s layout', async ({ page }) => {
+  await timeline(page).focus();
+  await typeSequence(page, ' ws');
+  await spotlit(page, ['[data-vim-pane="sidebar-lists"]'], ['#conversation']);
+  await page.setViewportSize({ width: 760, height: 900 });
+  await undimmed(page);
 });

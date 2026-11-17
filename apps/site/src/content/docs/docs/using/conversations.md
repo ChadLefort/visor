@@ -23,22 +23,26 @@ Off macOS, use Ctrl instead of ⌘. Settings, Keyboard changes or disables short
 
 With Vim mode on, Space is the leader outside text boxes and in normal mode in the composer and one-line fields. The Code view has its [own leader keys](/docs/using/code-editing/).
 
-| Sequence                          | Action                                              |
-| --------------------------------- | --------------------------------------------------- |
-| Space Space or Space `f f`        | Find files                                          |
-| Space `/`                         | Search code                                         |
-| Space `:` or Space `o`            | Open palette                                        |
-| Space `e`                         | Toggle sidebar                                      |
-| Space `t`                         | Toggle terminal                                     |
-| Space `g`, `d`, `b`, `z` on a run | Diff, details, browser, focus                       |
-| Space `a` on a run                | Archive or unarchive it                             |
-| Space `f`                         | Filter a list                                       |
-| Space `?`                         | Show all keys                                       |
-| Shift+H / Shift+L                 | Previous / next tab, or back / forward without tabs |
-| Ctrl+O / Ctrl+I                   | Back / forward                                      |
-| `i`                               | Focus the composer in insert mode                   |
+| Sequence                                     | Action                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Space Space or Space `f f`                   | Find files                                                                    |
+| Space `/`                                    | Search code                                                                   |
+| Space `:` or Space `o`                       | Open palette                                                                  |
+| Space `e`                                    | Toggle sidebar                                                                |
+| Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar or top bar                                            |
+| Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer or details |
+| Space `t`                                    | Toggle terminal                                                               |
+| Space `g`, `d`, `b`, `z` on a run            | Diff, details, browser, focus                                                 |
+| Space `a` on a run                           | Archive or unarchive it                                                       |
+| Space `f`                                    | Filter a list                                                                 |
+| Space `?`                                    | Show all keys                                                                 |
+| Shift+H / Shift+L                            | Previous / next tab, or back / forward without tabs                           |
+| Ctrl+O / Ctrl+I                              | Back / forward                                                                |
+| `i`                                          | Focus the composer in insert mode                                             |
 
 Which-key appears at the bottom right after a short pause on a leader sequence. It waits until the next key, Escape or a click.
+
+Ctrl+H/J/K/L move to the pane beside the one with focus. Space `w` keys go straight to an area, landing where focus last was there. Either way, the other areas dim so the one you landed in stands out. They stay dim while you move between areas, and come back when you type, press another key, click, scroll or move focus elsewhere.
 
 In a picker such as the palette, the finder or the Jira page's boards, Esc enters normal mode. Then `j`, `k`, `gg` and `G` move through results, and `q` or Esc closes it. `w`, `b`, `e`, `x`, `dw`, `ciw`, `cc` and `u` edit its search.
 

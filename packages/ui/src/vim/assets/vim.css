@@ -26,6 +26,23 @@
   color: var(--info);
 }
 
+/*
+ * Where Ctrl+H/J/K/L or Space w landed stays as it is and everything around it on the page dims,
+ * until you act. Only beside the panes holding it, never above them, so nothing in it dims twice,
+ * and never what's opened beside the page, like a menu or which-key. Not on a phone's layout.
+ */
+@media (min-width: 761px) {
+  body :has([data-vim-landed]) > :not([data-vim-landed], :has([data-vim-landed])) {
+    opacity: 0.5;
+  }
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  body :has([data-vim-landed]) > :not([data-vim-landed], :has([data-vim-landed])) {
+    transition: opacity 120ms ease;
+  }
+}
+
 .which-key {
   position: fixed;
   right: var(--space-4);
