@@ -22,6 +22,12 @@
   margin-inline: auto;
 }
 
+/* The notes under the grid line up with it. */
+.hb-center > .se-note {
+  width: min(100%, 1200px);
+  margin-inline: auto;
+}
+
 .home-cards.hb-grid {
   position: relative;
   margin: 0;

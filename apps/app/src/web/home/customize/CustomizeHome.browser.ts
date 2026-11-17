@@ -223,8 +223,11 @@ test.describe('at 1280', () => {
     });
 
     await expect(clock).toBeFocused();
+    // Each key steps the card from where the last one left it, so each waits for that to show.
     await page.keyboard.press('ArrowRight');
+    await expect.poll(() => boxes(settings)).toEqual(['clock 1,0 5x3']);
     await page.keyboard.press('ArrowDown');
+    await expect.poll(() => boxes(settings)).toEqual(['clock 1,1 5x3']);
     await page.keyboard.press('Shift+ArrowRight');
     await expect.poll(() => boxes(settings)).toEqual(['clock 1,1 6x3']);
     await page.keyboard.press('Delete');
