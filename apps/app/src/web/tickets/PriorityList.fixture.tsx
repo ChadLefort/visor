@@ -139,8 +139,6 @@ const remote = priorityItems({
     : linked,
 });
 
-const local = withRuns ? [...waiting, runHere] : waiting;
-
 // The sidebar's list beside its rail, at the width and density the address asks for, and which row
 // opened here.
 const Fixture = () => {
@@ -156,7 +154,7 @@ const Fixture = () => {
         <div style={{ width: 60, flexShrink: 0 }} />
         <div className="sidebar-content">
           <PriorityList
-            items={{ waiting: local, working: [] }}
+            items={{ waiting, working: [] }}
             remote={remote}
             selected={selected}
             onSelect={setSelected}

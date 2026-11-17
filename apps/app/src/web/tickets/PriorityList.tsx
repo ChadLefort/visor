@@ -10,7 +10,6 @@ import { useProjectOf } from '@/web/chats/projects/useProjectOf';
 import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { withoutLinkedRuns } from '@/web/orchestration/fold';
 import { type LayoutFold } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { SectionToggle } from '@/web/shared/SectionToggle';
@@ -275,7 +274,7 @@ export const PriorityList: FC<PriorityListProps> = ({
     {waiting && (
       <Group
         title="Needs you"
-        items={withoutLinkedRuns(items.waiting, remote.waiting)}
+        items={items.waiting}
         remote={remote.waiting}
         handoffs={handoffs}
         dismissed={dismissed}
@@ -291,7 +290,7 @@ export const PriorityList: FC<PriorityListProps> = ({
     {working && (
       <Group
         title="Working"
-        items={withoutLinkedRuns(items.working, remote.working)}
+        items={items.working}
         remote={remote.working}
         fold="workingCollapsed"
         showProjects

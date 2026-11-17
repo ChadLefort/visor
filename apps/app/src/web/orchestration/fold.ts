@@ -42,19 +42,34 @@ export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, show
   );
 };
 
-type LinkedRow = { key: string; instance: { url: string }; runs?: readonly unknown[] };
+/** An orchestrator's row from another linked instance, with the runs it names. */
+export type LinkedOrchestratorRow = {
+  key: string;
+  instance: { url: string };
+  runs?: readonly { instance?: { key?: string } }[];
+};
 
 /**
- * `items` without the runs whose orchestrator on another instance has a row in the same list,
- * `linked`, which folds them under it.
+ * The runs here that fold under an orchestrator's row from another instance, which names each one
+ * by its key here, so they have no rows of their own while that row shows. One it doesn't name
+ * yet, or a row from an instance that sends no runs, keeps its own.
  */
-export const withoutLinkedRuns = <T extends Listed>(items: T[], linked: readonly LinkedRow[]) =>
-  items.filter(
-    ({ runOf }) =>
-      !linked.some(
+export const runsUnderLinked = (
+  items: readonly Listed[],
+  linked: readonly LinkedOrchestratorRow[],
+) =>
+  new Set(
+    items.flatMap(({ key, runOf }) =>
+      key &&
+      linked.some(
         (row) =>
-          row.key === runOf?.key && row.instance.url === runOf.instance?.url && row.runs?.length,
-      ),
+          row.key === runOf?.key &&
+          row.instance.url === runOf.instance?.url &&
+          row.runs?.some((run) => run.instance?.key === key),
+      )
+        ? [key]
+        : [],
+    ),
   );
 
 /** The dashboard's chats that show rows of their own, for a page that lists them all. */
