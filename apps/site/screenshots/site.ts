@@ -142,14 +142,61 @@ const markUpPick = async (page: Page, demo: Demo) => {
   await page.mouse.up();
 };
 
+/**
+ * Todos that start from a ticket or a project, beside the demo's own, and one started as a chat
+ * that takes its time, so its row shows the work going. The project gets a colour and icon for its
+ * chips. The docs' demo, and the app's visual baselines from it, keep the seed as it is.
+ */
+const addStartableTodos = async (page: Page, { repository }: Demo) => {
+  const todos = [
+    { title: 'Send a welcome email after onboarding', ticket: 'TEST-421', project: repository },
+    { title: 'Fix the cake countdown on the rewards page', ticket: 'TEST-426' },
+    { title: 'Add a status filter to the chamber list', project: repository },
+    {
+      title: 'Check the chamber pages for broken links',
+      notes: 'Go through every chamber page and take your time.',
+      started: true,
+    },
+  ];
+
+  await page.evaluate(
+    async ({ added, folder }) => {
+      const post = async (path: string, body: object) => {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        if (!response.ok) throw new Error(`${path} answered ${response.status}.`);
+
+        return (await response.json()) as { id: string; revision: number };
+      };
+
+      // The project in a colour and icon, as its chips show them.
+      await post('/api/projects/edit', {
+        path: folder,
+        name: 'test-chambers',
+        color: 'orange',
+        icon: 'globe',
+      });
+
+      for (const { started, ...todo } of added) {
+        const { id, revision } = await post('/api/todos', { notes: '', ...todo });
+
+        // Start, as its button would.
+        if (started) await post(`/api/todos/${id}/start`, { revision, action: 'run' });
+      }
+    },
+    { added: todos, folder: repository },
+  );
+  await page.reload();
+  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+  await visible(page, 'Collect ideas for the next iteration');
+  await page.locator('.todo-row .todo-chip', { hasText: 'Working' }).waitFor();
+};
+
 export const SITE_SHOTS: Shot[] = [
-  {
-    name: 'site-todos',
-    demo: 'site',
-    file: media('todos'),
-    path: () => '/todos',
-    prepare: (page) => visible(page, 'Collect ideas for the next iteration'),
-  },
   {
     name: 'site-editor',
     demo: 'site',
@@ -318,7 +365,7 @@ export const SITE_SHOTS: Shot[] = [
       await hideDetails(page);
     },
   },
-  // Last, as each leaves the demo in its theme, and One Dark puts it back.
+  // After the others, as each leaves the demo in its theme, and One Dark puts it back.
   ...THEMES.map((theme): Shot => ({
     name: `site-theme-${theme}`,
     demo: 'site',
@@ -331,4 +378,12 @@ export const SITE_SHOTS: Shot[] = [
       await connected(page);
     },
   })),
+  // Last, since the todos it adds and the chat it starts would show in the other shots.
+  {
+    name: 'site-todos',
+    demo: 'site',
+    file: media('todos'),
+    path: () => '/todos',
+    prepare: addStartableTodos,
+  },
 ];
