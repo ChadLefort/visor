@@ -76,6 +76,7 @@ const unsavedNames = (edited: readonly SettingId[], editor: boolean) => {
   return names.every((name) => name !== undefined) ? [...new Set(names)] : [];
 };
 
+// British English, so the bar lists names without a serial comma, as it always has.
 const LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 type SettingsSaveBarProps = {
