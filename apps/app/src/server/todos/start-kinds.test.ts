@@ -54,7 +54,7 @@ const generate = (seed: number, count: number): Step[] => {
   return Array.from({ length: count }, (): Step => {
     const roll = pick(100);
 
-    if (roll < 35) return { do: 'press', todo: pick(3), board: pick(5) === 0 };
+    if (roll < 35) return { do: 'press', todo: pick(3), board: pick(3) === 0 };
 
     if (roll < 42) return { do: 'retry' };
 

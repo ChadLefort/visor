@@ -2,6 +2,7 @@
 // checked after every step. A failure names the seed and the steps that led to it.
 import { afterEach, expect, test } from 'bun:test';
 
+import { LINK_TODO_PATH } from '@visor/shared/link';
 import type { Todo } from '@visor/shared/todo-list';
 import type { TodoEdit } from '@visor/shared/todo-requests';
 
@@ -30,7 +31,9 @@ const across = (side: Side): Side => (side === 'tower' ? 'mac' : 'tower');
 
 /** One step of an interleaving; `todo`, `run` and `batch` pick among what exists then. */
 type Step =
-  | { do: 'press'; on: Side; todo: number; there: boolean }
+  | { do: 'press' | 'double'; on: Side; todo: number; there: boolean }
+  | { do: 'lost' | 'board' | 'delete'; on: Side; todo: number }
+  | { do: 'unlink' }
   | { do: 'retry'; on: Side }
   | { do: 'edit'; on: Side; todo: number; field: 'title' | 'notes' | 'date' | 'links' }
   | { do: 'sync' | 'hold'; from: Side }
@@ -58,6 +61,17 @@ type World = {
   seen: Map<string, number>;
   /** Moves both instances' clock on, past anything they keep for a few seconds. */
   later: () => void;
+  /**
+   * Every forward a member took, as `from todo member`, as the member saw it: the test's own
+   * record, never the instances' notes, of where a press may have left a run.
+   */
+  forwarded: Set<string>;
+  /** Members whose next answer to a forwarded press is lost on the way back. */
+  drop: Set<Side>;
+  /** Tower took Mac out of the group. */
+  unlinked: boolean;
+  /** Forwarded presses held until both of a double press arrive, so the member takes them at once. */
+  together?: (() => void)[];
 };
 
 const count = (world: World, outcome: string) =>
@@ -75,6 +89,14 @@ const WEIGHTS: [number, (pick: (n: number) => number) => Step][] = [
     (pick) => ({ do: 'press', on: SIDES[pick(2)] ?? 'tower', todo: pick(3), there: pick(2) === 1 }),
   ],
   [5, (pick) => ({ do: 'retry', on: SIDES[pick(2)] ?? 'tower' })],
+  [4, (pick) => ({ do: 'lost', on: SIDES[pick(2)] ?? 'tower', todo: pick(3) })],
+  [
+    4,
+    (pick) => ({ do: 'double', on: SIDES[pick(2)] ?? 'tower', todo: pick(3), there: pick(3) > 0 }),
+  ],
+  [3, (pick) => ({ do: 'board', on: SIDES[pick(2)] ?? 'tower', todo: pick(3) })],
+  [2, (pick) => ({ do: 'delete', on: SIDES[pick(2)] ?? 'tower', todo: pick(3) })],
+  [1, () => ({ do: 'unlink' })],
   [
     18,
     (pick) => ({
@@ -173,7 +195,7 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
 };
 
 // The owner chooses where it runs, as an edit, then presses Start.
-const pressStart = async (world: World, step: Extract<Step, { do: 'press' }>) => {
+const pressStart = async (world: World, step: { on: Side; todo: number; there: boolean }) => {
   let todo = await openCopy(world, step.on, step.todo);
 
   if (!todo) return undefined;
@@ -192,34 +214,109 @@ const pressStart = async (world: World, step: Extract<Step, { do: 'press' }>) =>
   return todo;
 };
 
-// The runs of a to-do going on instances that answer, before a press.
-const goingFor = async (world: World, id: string) => {
+// Whether a press on `from` must see a run on `side`: its own, one on a linked instance it can
+// reach, or one on a linked instance it forwarded the to-do to, which it can't take as idle.
+const mustSee = (world: World, from: Side, side: Side, id: string) =>
+  side === from ||
+  (!world.unlinked && (!world.away.has(side) || world.forwarded.has(`${from} ${id} ${side}`)));
+
+// The runs of a to-do going anywhere a press on `from` must see, before it.
+const goingFor = async (world: World, from: Side, id: string) => {
   const going: Run[] = [];
 
   for (const side of SIDES) {
-    if (world.away.has(side)) continue;
-
     const live = await goingOn(world.apps[side]);
 
     going.push(
-      ...world.runs.filter((run) => run.todo === id && run.side === side && live.has(run.key)),
+      ...world.runs.filter(
+        (run) =>
+          run.todo === id &&
+          run.side === side &&
+          live.has(run.key) &&
+          mustSee(world, from, side, id),
+      ),
     );
   }
 
   return going;
 };
 
-const press = async (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>) => {
-  const before = await goingFor(world, todo.id);
+const startOn = (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>, board = false) =>
+  world.apps[side].todos
+    .startTodo(todo.id, { revision: todo.revision, action: board ? 'board' : 'run' })
+    .then(
+      (answer) =>
+        count(world, board ? 'board taken' : 'on' in answer ? 'answered there' : 'answered here'),
+      () => count(world, board ? 'board refused' : 'refused'),
+    );
+
+// One press, or two at once as a double press makes; a press answers its to-do and what went before.
+const press = async (
+  world: World,
+  side: Side,
+  todo: Pick<Todo, 'id' | 'revision'>,
+  { times = 1, board = false } = {},
+) => {
+  const before = await goingFor(world, side, todo.id);
 
   world.last[side] = { id: todo.id, revision: todo.revision };
 
-  await world.apps[side].todos.startTodo(todo.id, { revision: todo.revision, action: 'run' }).then(
-    (answer) => count(world, 'on' in answer ? 'answered there' : 'answered here'),
-    () => count(world, 'refused'),
-  );
+  if (times > 1) world.together = [];
 
-  return { id: todo.id, before };
+  await Promise.all(Array.from({ length: times }, () => startOn(world, side, todo, board)));
+
+  delete world.together;
+
+  return { id: todo.id, before, board };
+};
+
+// What a member answers a forwarded press is noted as the test sees it, and lost when asked.
+const observe =
+  (world: World, side: Side, serve: World['serve'][Side]) => async (request: Request) => {
+    const asked = request.url.endsWith(LINK_TODO_PATH)
+      ? ((await request.clone().json()) as { action?: string; todo?: string })
+      : undefined;
+
+    if (asked?.action === 'start') await arriveTogether(world);
+
+    const response = await serve(request);
+
+    if (asked?.action !== 'start') return response;
+
+    const reply = (await response.clone().json()) as { key?: string };
+
+    if (reply.key) world.forwarded.add(`${across(side)} ${asked.todo} ${side}`);
+
+    if (world.drop.delete(side)) throw new TypeError('The answer was lost on the way.');
+
+    return response;
+  };
+
+// The first of a double press waits, briefly, for the second, then both go on at once.
+const arriveTogether = (world: World) => {
+  const waiting = world.together;
+
+  if (!waiting) return undefined;
+
+  return new Promise<void>((resolve) => {
+    waiting.push(resolve);
+
+    if (waiting.length === 2) for (const go of waiting.splice(0)) go();
+    else setTimeout(resolve, 300);
+  });
+};
+
+const remove = async (world: World, step: { on: Side; todo: number }) => {
+  const todo = await openCopy(world, step.on, step.todo);
+
+  if (todo) await world.apps[step.on].todos.deleteTodo(todo.id, { revision: todo.revision });
+};
+
+const unlink = async (world: World) => {
+  if (world.unlinked) return;
+
+  world.unlinked = true;
+  await world.apps.tower.link.remove({ url: MAC });
 };
 
 const runOf = (world: World, index: number) =>
@@ -236,7 +333,7 @@ const setReachable = (world: World, side: Side, reachable: boolean) => {
 };
 
 const syncFrom = async (world: World, from: Side) => {
-  if (world.away.size) return;
+  if (world.away.size || world.unlinked) return;
 
   const to = across(from);
 
@@ -267,6 +364,8 @@ const quiesce = async (world: World) => {
 
   await syncFrom(world, 'tower');
   await syncFrom(world, 'mac');
+
+  if (world.unlinked) return;
 
   const tower = await readAll(world, 'tower');
   const mac = await readAll(world, 'mac');
@@ -322,7 +421,7 @@ const hold = async (world: World, from: Side) => {
 const deliver = async (world: World, step: Extract<Step, { do: 'deliver' }>) => {
   const batches = world.held[step.from];
 
-  if (!batches.length || world.away.size) return;
+  if (!batches.length || world.away.size || world.unlinked) return;
 
   const [batch] = batches.splice(step.batch % batches.length, 1);
   const to = across(step.from);
@@ -333,11 +432,32 @@ const deliver = async (world: World, step: Extract<Step, { do: 'deliver' }>) => 
 /** Plays one step; a press answers its to-do and the runs going for it before. */
 const play = async (world: World, step: Step, at: number) => {
   switch (step.do) {
-    case 'press': {
+    case 'press':
+    case 'double': {
       const todo = await pressStart(world, step);
 
-      return todo ? press(world, step.on, todo) : undefined;
+      return todo && press(world, step.on, todo, { times: step.do === 'double' ? 2 : 1 });
     }
+    case 'lost': {
+      const todo = await pressStart(world, { ...step, there: true });
+
+      world.drop.add(across(step.on));
+
+      const pressed = todo && (await press(world, step.on, todo));
+
+      world.drop.clear();
+
+      return pressed;
+    }
+    case 'board': {
+      const todo = await openCopy(world, step.on, step.todo);
+
+      return todo && press(world, step.on, todo, { board: true });
+    }
+    case 'delete':
+      return remove(world, step);
+    case 'unlink':
+      return unlink(world);
     case 'retry': {
       const last = world.last[step.on];
 
@@ -382,10 +502,15 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
 
   if (!pressed) return;
 
+  if (made.length && pressed.board) fail(`(b) Start as workflow ran ${made[0]?.key}`);
+
   if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
 
-  if (made.length && pressed.before.length)
-    fail(`(a) a press started ${made[0]?.key} beside ${pressed.before.map(({ key }) => key)}`);
+  // Staged work moves on by itself, so only a run still going after the press counts as beside it.
+  const still = await stillGoing(world, pressed.before);
+
+  if (made.length && still.length)
+    fail(`(a) a press started ${made[0]?.key} beside ${still.map(({ key }) => key)}`);
 
   for (const run of made) count(world, `started on ${run.side}`);
 
@@ -407,9 +532,18 @@ const progressOn = (world: World, side: Side, id: string) =>
     .todoProgress(id)
     .catch((error: unknown) => ({ state: `refused: ${String(error)}` }));
 
+const stillGoing = async (world: World, runs: readonly Run[]) => {
+  const live = { tower: await goingOn(world.apps.tower), mac: await goingOn(world.apps.mac) };
+
+  return runs.filter((run) => live[run.side].has(run.key));
+};
+
+const holds = async (world: World, side: Side, id: string) =>
+  (await world.apps[side].todos.findTodos([id])).items.length > 0;
+
 // (d): every run going is in the progress answer of the instance that holds it, and one that
-// asked it to start the to-do says it's going there, or unknown, never not started, while its
-// note stands.
+// forwarded the to-do there, by the test's own record, says it's going there or unknown, never
+// not started, while they're linked.
 const checkProgress = async (world: World) => {
   // The screens' brief answers from the others have run out, as they would between looks.
   world.later();
@@ -419,19 +553,23 @@ const checkProgress = async (world: World) => {
     const asker = across(side);
 
     for (const run of world.runs.filter((item) => item.side === side && live.has(item.key))) {
-      const progress = await progressOn(world, side, run.todo);
+      const progress =
+        (await holds(world, side, run.todo)) && (await progressOn(world, side, run.todo));
 
-      if (progress.state !== 'in-progress' && progress.state !== 'needs-you')
+      const idle = progress && progress.state !== 'in-progress' && progress.state !== 'needs-you';
+
+      if (idle && (await stillGoing(world, [run])).length)
         fail(`(d) ${side} runs ${run.key} for ${run.todo} but says ${progress.state}`);
 
-      const [copy] = (await world.apps[asker].todos.findTodos([run.todo])).items;
-
       const told =
-        copy?.asked?.includes(ADDRESS[side]) && (await progressOn(world, asker, run.todo));
+        !world.unlinked &&
+        world.forwarded.has(`${asker} ${run.todo} ${side}`) &&
+        (await holds(world, asker, run.todo)) &&
+        (await progressOn(world, asker, run.todo));
 
-      if (told && told.state === 'not-started')
+      if (told && told.state === 'not-started' && (await stillGoing(world, [run])).length)
         fail(
-          `(d) ${asker} asked ${side} to start ${run.todo}, which runs ${run.key}, but says not started`,
+          `(d) ${asker} forwarded ${run.todo} to ${side}, which runs ${run.key}, but says not started`,
         );
     }
   }
@@ -450,6 +588,9 @@ const open = async (): Promise<World> => {
   const world: World = {
     apps: { tower, mac },
     serve: { tower: towerServe, mac: macServe },
+    forwarded: new Set(),
+    drop: new Set(),
+    unlinked: false,
     series: [],
     runs: [],
     known: { tower: new Set(await keysOn(tower)), mac: new Set(await keysOn(mac)) },
@@ -463,6 +604,13 @@ const open = async (): Promise<World> => {
       ahead += 10_000;
     },
   };
+
+  world.serve = {
+    tower: observe(world, 'tower', towerServe),
+    mac: observe(world, 'mac', macServe),
+  };
+
+  for (const side of SIDES) peers.set(ADDRESS[side], world.serve[side]);
 
   for (const input of [
     { title: 'Tidy the site', notes: '' },
@@ -566,5 +714,26 @@ test('a start that lost a merge still stops a second run here after a newer copy
     { do: 'sync', from: 'mac' },
     { do: 'archive', run: 1 },
     { do: 'press', on: 'tower', todo: 0, there: false },
+  ]);
+});
+
+test('two forwards of one press at once leave a note that still stops a press while Mac is away', async () => {
+  await playAll('reduced: double', [
+    // The first press chooses Mac, which hasn't got that version yet, and refuses.
+    { do: 'press', on: 'tower', todo: 0, there: true },
+    { do: 'sync', from: 'tower' },
+    { do: 'double', on: 'tower', todo: 0, there: true },
+    { do: 'away', side: 'mac' },
+    { do: 'press', on: 'tower', todo: 0, there: false },
+  ]);
+});
+
+test('a to-do deleted here and brought back by a newer copy still answers for its run here', async () => {
+  await playAll('reduced: deleted', [
+    { do: 'press', on: 'tower', todo: 0, there: false },
+    { do: 'delete', on: 'tower', todo: 0 },
+    { do: 'edit', on: 'mac', todo: 0, field: 'title' },
+    { do: 'sync', from: 'mac' },
+    { do: 'press', on: 'mac', todo: 0, there: false },
   ]);
 });
