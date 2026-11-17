@@ -164,7 +164,11 @@ const SubagentActions: FC<SubagentActionsProps> = ({
   );
 };
 
-const useSaveSubagent = (file: SubagentFile, project: string | undefined, onSaved: () => void) => {
+const useSaveSubagent = (
+  file: SubagentFile,
+  project: string | undefined,
+  onSaved: (text: string) => void,
+) => {
   const client = useQueryClient();
 
   return useMutation({
@@ -175,9 +179,10 @@ const useSaveSubagent = (file: SubagentFile, project: string | undefined, onSave
           json: { project, folder: file.folder, name: file.name, text },
         }),
       ),
-    onSuccess: async () => {
+    // This editor may be gone by now, as after a look at another file and back.
+    onSuccess: async (_saved, text) => {
       await refreshSubagents(client);
-      onSaved();
+      onSaved(text);
     },
     onError: (error) => toast.error(`Couldn't save ${file.name}.md`, { error }),
   });
@@ -189,6 +194,8 @@ type SubagentEditorProps = {
   /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
+  /** Clears the draft once `text` is saved, unless it has changed since. */
+  onSaved: (text: string) => void;
   /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: SubagentFile) => void;
 };
@@ -199,11 +206,12 @@ export const SubagentEditor: FC<SubagentEditorProps> = ({
   project,
   draft,
   onDraft,
+  onSaved,
   onMoved,
 }) => {
   const title = useId();
   const { look, error, checking } = useCheck(file, draft);
-  const save = useSaveSubagent(file, project?.path, () => onDraft(undefined));
+  const save = useSaveSubagent(file, project?.path, onSaved);
   const text = draft ?? file.text;
 
   return (

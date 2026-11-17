@@ -159,6 +159,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           project={project}
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
+          onSaved={(text) => onSaved(key, text)}
           onMoved={open}
         />
       )}

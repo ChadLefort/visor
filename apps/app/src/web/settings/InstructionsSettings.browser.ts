@@ -134,7 +134,8 @@ const fakeFiles = (initial: Backend) => {
     if (request.method === 'POST') {
       const body = await request.json();
 
-      await backend.held;
+      // A held save waits; checking the front matter never does.
+      if (!pathname.endsWith('/check')) await backend.held;
 
       return Response.json(post(pathname, body));
     }
@@ -271,6 +272,58 @@ test('a save that ends after a look away and more typing leaves the newer text u
   await expect(editor(page)).toHaveText('Be kind. Prefer short replies. Use Bun.');
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
   await expect(row(page, 'AGENTS.md')).toContainText('Unsaved');
+});
+
+test('a definition save that ends after a look away and more typing leaves the newer text unsaved', async ({
+  page,
+  openFixture,
+}) => {
+  const { sent, backend } = await open(
+    page,
+    openFixture,
+    { instructions: [LINKED], subagents: [REVIEWER] },
+    '?file=pi/Reviewer',
+  );
+
+  let release = () => {};
+  const saved = `${definition('Reviewer')} Be brief.`;
+  const newer = `${saved} Cite files.`;
+  // CodeMirror draws each line apart, so its text has no line breaks.
+  const shown = (text: string) => text.replaceAll('\n', '');
+
+  backend.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Be brief.');
+  await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
+  await saveButton(page, 'Reviewer.md').click();
+  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
+
+  await row(page, 'AGENTS.md').click();
+  await row(page, 'Reviewer').click();
+  await expect(editor(page)).toHaveText(shown(saved));
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText(' Cite files.');
+  await expect(editor(page)).toHaveText(shown(newer));
+
+  release();
+  await expect.poll(() => sent.at(-1)?.body.text).toBe(saved);
+  // Once the list read again has the saved text, the save's success has run.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        `queryClient.getQueryData(['instructions', 'subagents', null])?.files?.[0]?.text`,
+      ),
+    )
+    .toBe(saved);
+  await page.evaluate('new Promise((done) => requestAnimationFrame(() => done(null)))');
+
+  await expect(editor(page)).toHaveText(shown(newer));
+  await expect(saveButton(page, 'Reviewer.md')).toBeEnabled();
+  await expect(row(page, 'Reviewer')).toContainText('Unsaved');
 });
 
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {
