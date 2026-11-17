@@ -45,7 +45,7 @@ export const llmsIndex = (readme: string) =>
     'This is the canonical reading list for agents. For the install steps, how it works and the docs in one file, fetch llms-full.txt.',
     '',
     '## Site',
-    `- [Home](${SITE}/): The Sentinel, the software factory, Needs you, linked machines, features, themes, the tour and the download.`,
+    `- [Home](${SITE}/): The Sentinel, the software factory, Needs you, linked machines, features, themes, the tour and the download. One request can split into runs on several machines and models, and a council has several workers answer it and reviewers weigh what they returned.`,
     `- [Docs](${DOCS}): Install, connect models, GitHub and Jira, use Visor, and troubleshoot it.`,
     `- [llms-full.txt](${SITE}/llms-full.txt): Install, run from a checkout, how it works and the docs, in one file.`,
     '',

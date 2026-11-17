@@ -17,7 +17,7 @@ import {
 
 type State = 'idle' | 'working' | 'done' | 'here';
 
-const Machine = ({
+export const Machine = ({
   name,
   state,
   at,

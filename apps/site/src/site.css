@@ -836,6 +836,394 @@ a.button-quiet:hover {
   color: var(--accent);
 }
 
+/* Split: the MacBook's split card above, the machines its lines run on in a row below. */
+
+.split {
+  text-align: center;
+}
+
+.split .lede {
+  margin-inline: auto;
+}
+
+.fleet {
+  position: relative;
+  height: 690px;
+  margin-top: 72px;
+  text-align: left;
+}
+
+.fleet .wires line {
+  stroke-dasharray: 6 6;
+  stroke-dashoffset: 0;
+  transition: stroke var(--motion) var(--ease-out);
+}
+
+.fleet .wires line.live {
+  stroke: var(--accent);
+}
+
+.fleet-node {
+  translate: -50% 0;
+}
+
+.fleet-here {
+  left: 50%;
+  top: 0;
+  width: 60%;
+  height: 380px;
+}
+
+.fleet-left,
+.fleet-right {
+  top: 71%;
+  width: 30%;
+  min-height: 190px;
+}
+
+.fleet-left {
+  left: 16%;
+}
+
+.fleet-right {
+  left: 84%;
+}
+
+.fleet-here .machine-prompt {
+  min-height: 1.4em;
+  margin: 0;
+}
+
+.machine-model {
+  margin: 0;
+  font: 400 var(--text-sm) var(--mono);
+  color: var(--muted);
+}
+
+.machine-idle .machine-model {
+  color: var(--dim);
+}
+
+.split-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-3) var(--space-4);
+  font: 400 var(--text-sm) var(--mono);
+  background: var(--bg-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity var(--motion-slow) var(--ease-out),
+    translate var(--motion-slow) var(--ease-out);
+}
+
+.split-card.shown {
+  opacity: 1;
+  translate: none;
+}
+
+.split-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.split-card-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: inherit;
+  color: var(--text);
+}
+
+.split-stages {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--dim);
+}
+
+.split-stages li {
+  padding: 1px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  transition:
+    color var(--motion) var(--ease-out),
+    border-color var(--motion) var(--ease-out);
+}
+
+.split-stages [aria-current] {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.split-lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-line {
+  display: grid;
+  grid-template-columns: 4em 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.split-line b {
+  font-weight: 500;
+}
+
+.split-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.split-chip {
+  padding: 1px var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.split-chip-instance {
+  color: var(--text);
+}
+
+.split-line-status {
+  justify-self: end;
+  color: var(--dim);
+}
+
+.split-line-back .split-line-status {
+  color: var(--accent);
+}
+
+.split-line-bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.split-card-foot {
+  display: grid;
+}
+
+.split-card-foot > span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+.split-card-foot > .shown {
+  opacity: 1;
+}
+
+.split-start {
+  padding: var(--space-1) var(--space-3);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.split-combined {
+  padding: var(--space-1) 0;
+  color: var(--accent);
+}
+
+.split-notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  max-width: 860px;
+  margin: 56px auto 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--muted);
+  text-align: left;
+}
+
+.split-notes li {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--accent-border);
+}
+
+/* Councils: a small card held at its end, the lineup done and the report in. */
+
+.council {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  align-items: center;
+  gap: 48px;
+  margin-top: 72px;
+  text-align: left;
+}
+
+.council-copy h3 {
+  margin: 0;
+  font: 300 var(--text-2xl) var(--mono);
+}
+
+.council-copy p {
+  margin: var(--space-4) 0 0;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.council-card {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  font: 400 var(--text-sm) var(--mono);
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.council-card h4 {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: 300 var(--text-lg) var(--mono);
+}
+
+.council-tag {
+  padding: 1px var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.council-tag-accent {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.council-members {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.council-group,
+.council-report {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.council-group p,
+.council-report p {
+  margin: 0;
+}
+
+.council-group-name {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--dim);
+}
+
+.council-member {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.council-member b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.council-done {
+  color: var(--accent);
+}
+
+.council-report {
+  align-content: start;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.council-report ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.council-finding {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.council-finding i {
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+.council-finding b {
+  font-weight: 500;
+}
+
+.council-important b {
+  color: var(--warning);
+}
+
+.council-finding code {
+  font: inherit;
+  color: var(--muted);
+}
+
+.council-finding span {
+  grid-column: 2 / -1;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.council-finding em {
+  font-style: normal;
+  color: var(--dim);
+}
+
+.council-fix {
+  justify-self: start;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+}
+
 /* Features: a bento grid of mixed sizes. */
 
 .bento {
@@ -1159,7 +1547,8 @@ a.button-quiet:hover {
   }
 
   .constellation,
-  .network {
+  .network,
+  .fleet {
     display: grid;
     gap: var(--space-4);
     height: auto;
@@ -1180,6 +1569,41 @@ a.button-quiet:hover {
   .wires,
   .pulse {
     display: none;
+  }
+
+  .fleet-here {
+    height: auto;
+    min-height: 470px;
+  }
+
+  .fleet-here .machine-prompt {
+    min-height: 2.8em;
+  }
+
+  .split-line {
+    grid-template-columns: 4em 1fr;
+  }
+
+  .split-line-status {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 1.4em;
+  }
+
+  .split-notes,
+  .council,
+  .council-card {
+    grid-template-columns: 1fr;
+  }
+
+  .council {
+    gap: var(--space-6);
+  }
+
+  .council-report {
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
   }
 
   .bento {
