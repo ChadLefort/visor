@@ -20,6 +20,8 @@ import { logFailure } from './log';
 import {
   type PickerResult,
   PickerResultSchema,
+  type PopupAction,
+  type PopupCommand,
   type PopupRequest,
   PopupRequestSchema,
   type PopupResponse,
@@ -178,61 +180,58 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
     control: control.state(tabId),
   });
 
-  const popup = async (request: PopupRequest): Promise<PopupResponse> => {
-    if (request.action === 'pair-status') return { ok: true, pairing: await backend.current() };
+  const withState = async (tabId: number) => ({ ok: true as const, state: await state(tabId) });
 
-    if (request.action === 'pair') return { ok: true, pairing: await draft.pair(request.code) };
-
-    if (request.action === 'pair-draft') return { ok: true, ...(await draft.status()) };
-
-    if (request.action === 'save-draft') return { ok: true, ...(await draft.save(request.code)) };
-
-    if (request.action === 'forget') {
-      await backend.forget();
-
-      return { ok: true, pairing: null };
-    }
-
-    if (request.action === 'instances') return { ok: true, instances: await backend.instances() };
-
-    if (request.action === 'discover')
-      return { ok: true, ...(await connections.discover(request.origin)) };
-
-    const { tabId } = request;
-
-    if (request.action === 'status') return { ok: true, state: await state(tabId) };
-
-    if (request.action === 'set-control') {
-      await control.set(tabId, request.enabled);
-
-      return { ok: true, state: await state(tabId) };
-    }
-
-    if (request.action === 'disconnect') {
-      await connections.disconnect(tabId);
-
-      return { ok: true, state: await state(tabId) };
-    }
-
-    if (request.action === 'connect') {
-      await connections.connect(tabId, request.origin, request.key, request.receiverId);
-
-      return { ok: true, state: await state(tabId) };
-    }
-
+  const fromSource = async (tabId: number, act: (entry: ConnectionEntry) => Promise<void>) => {
     const entry = await connections.get(tabId);
 
     if (!entry) throw new Error('Connect this source tab to a Visor conversation first.');
 
-    if (request.action === 'capture') {
-      await connections.stopPicker(entry);
-      await actions.capture(entry);
-    } else {
-      await actions.pick(entry);
-    }
+    await act(entry);
 
-    return { ok: true, state: await state(tabId) };
+    return withState(tabId);
   };
+
+  const handlers: { [A in PopupAction]: (request: PopupCommand<A>) => Promise<PopupResponse> } = {
+    'pair-status': async () => ({ ok: true, pairing: await backend.current() }),
+    pair: async ({ code }) => ({ ok: true, pairing: await draft.pair(code) }),
+    'pair-draft': async () => ({ ok: true, ...(await draft.status()) }),
+    'save-draft': async ({ code }) => ({ ok: true, ...(await draft.save(code)) }),
+    forget: async () => {
+      await backend.forget();
+
+      return { ok: true, pairing: null };
+    },
+    instances: async () => ({ ok: true, instances: await backend.instances() }),
+    discover: async ({ origin }) => ({ ok: true, ...(await connections.discover(origin)) }),
+    status: ({ tabId }) => withState(tabId),
+    'set-control': async ({ tabId, enabled }) => {
+      await control.set(tabId, enabled);
+
+      return withState(tabId);
+    },
+    disconnect: async ({ tabId }) => {
+      await connections.disconnect(tabId);
+
+      return withState(tabId);
+    },
+    connect: async ({ tabId, origin, key, receiverId }) => {
+      await connections.connect(tabId, origin, key, receiverId);
+
+      return withState(tabId);
+    },
+    capture: ({ tabId }) =>
+      fromSource(tabId, async (entry) => {
+        await connections.stopPicker(entry);
+        await actions.capture(entry);
+      }),
+    pick: ({ tabId }) => fromSource(tabId, (entry) => actions.pick(entry)),
+  };
+
+  const run = <A extends PopupAction>(action: A, request: PopupCommand<A>) =>
+    handlers[action](request);
+
+  const popup = (request: PopupRequest) => run(request.action, request);
 
   const picked = async (
     message: PickerResult,
@@ -310,20 +309,19 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
       screenshots.activated(windowId);
     });
     api.tabs.onUpdated.addListener((tabId, change, tab) => {
+      const navigated = change.status === 'loading' || Boolean(change.url);
+
       if (tab && !tab.url && !tab.pendingUrl) control.revoke(tabId);
       else
         control.changed(tabId, {
           url: change.url ?? tab?.url,
           pendingUrl: tab?.pendingUrl,
-          navigated: change.status === 'loading' || Boolean(change.url),
+          navigated,
         });
 
       screenshots.updated(tabId);
       void connections
-        .changed(tabId, {
-          navigated: change.status === 'loading' || Boolean(change.url),
-          url: change.url,
-        })
+        .changed(tabId, { navigated, url: change.url })
         .catch(logFailure('could not recheck a changed tab'));
     });
     api.tabs.onRemoved.addListener((tabId) => {
