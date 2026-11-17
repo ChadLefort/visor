@@ -124,11 +124,70 @@ export const groupByProject = <T extends Filterable>(
   ];
 };
 
+/** Whether the answers the filters read have come, as `useStateAnswers` says. */
+export type Answers = { progress: 'ready' | 'failed' | 'waiting'; projects: boolean };
+
+/**
+ * Which open to-dos the filters left when they or the answers they read last changed, and which
+ * were on the page then.
+ */
+export type Membership = { key: string; kept: ReadonlySet<string>; seen: ReadonlySet<string> };
+
+/** What decides membership: the filters, and whether the answers they read have come. */
+export const membershipKey = ({ state, show, q, projects }: TodoFilters, answers: Answers) =>
+  JSON.stringify([state, show, q?.trim(), projects, answers.progress, answers.projects]);
+
+export const membership = <T extends Filterable>(
+  key: string,
+  open: readonly T[],
+  states: States,
+  filters: TodoFilters,
+): Membership => ({
+  key,
+  kept: new Set(filterTodos(open, states, filters).map((todo) => todo.id)),
+  seen: new Set(open.map((todo) => todo.id)),
+});
+
+/**
+ * Membership with the to-dos new since it was worked out, as one just captured, each in if it
+ * matches as it first shows; the same membership when there are none.
+ */
+export const admit = <T extends Filterable>(
+  members: Membership,
+  open: readonly T[],
+  states: States,
+  filters: TodoFilters,
+): Membership => {
+  const fresh = open.filter((todo) => !members.seen.has(todo.id));
+
+  if (!fresh.length) return members;
+
+  return {
+    key: members.key,
+    kept: new Set([...members.kept, ...filterTodos(fresh, states, filters).map((todo) => todo.id)]),
+    seen: new Set([...members.seen, ...fresh.map((todo) => todo.id)]),
+  };
+};
+
+// A row stays, or stays out, until the filters change, so a Start or a new answer never moves
+// rows under the pointer.
+const steady = <T extends Filterable>(open: readonly T[], members: Membership) =>
+  open.filter((todo) => members.kept.has(todo.id));
+
+// A state filter waits for where the work stands, and projects wait for the settings that put a
+// ticket under one, so nothing shows only to move once they come.
+const isWaiting = (filters: TodoFilters, byProject: boolean, answers: Answers) =>
+  (Boolean(filters.state) && answers.progress === 'waiting') ||
+  ((byProject || filters.projects.length > 0) && !answers.projects);
+
 type ViewInput<T> = {
   open: readonly T[];
   completed: readonly T[];
   states: States;
   filters: TodoFilters;
+  members: Membership;
+  answers: Answers;
+  byProject: boolean;
   nameOf: (path: string) => string;
 };
 
@@ -142,17 +201,20 @@ export const filterView = <T extends Filterable>({
   completed,
   states,
   filters,
+  members,
+  answers,
+  byProject,
   nameOf,
 }: ViewInput<T>) => {
-  const shown = filterTodos(open, states, filters);
+  const shown = steady(open, members);
   const narrowsCompleted = isFiltered({ ...filters, state: undefined });
 
   return {
     shown,
     hidden: open.length - shown.length,
     filtered: isFiltered(filters),
-    // With a state picked nothing can match until the progress answer comes, so nothing says so.
-    waiting: Boolean(filters.state) && !open.some((todo) => states.get(todo.id)?.work),
+    waiting: isWaiting(filters, byProject, answers),
+    failed: answers.progress === 'failed',
     completed: narrowsCompleted ? filterByWhat(completed, states, filters) : [...completed],
     narrowsCompleted,
     counts: {

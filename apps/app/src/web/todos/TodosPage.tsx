@@ -17,10 +17,17 @@ import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { dayLabel } from './todo-dates';
-import { filterView, groupByProject } from './todo-filters';
+import {
+  admit,
+  filterView,
+  groupByProject,
+  membership,
+  membershipKey,
+  type TodoFilters,
+} from './todo-filters';
 import { groupTodos } from './todo-groups';
 import { projectName } from './todo-start';
-import { useTicketProjects, useTodoStates } from './todo-state';
+import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
 import { TodoFilterBar } from './TodoFilterBar';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
@@ -69,28 +76,56 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
 
 type Named = { path: string; name: string };
 
+type States = TodoRowsContext['states'];
+
+// Which open to-dos show, worked out again only when the filters or the answers they read change.
+const useMembership = (
+  open: readonly Todo[],
+  states: States,
+  filters: TodoFilters,
+  key: string,
+) => {
+  const [members, setMembers] = useState(() => membership(key, open, states, filters));
+
+  const next =
+    members.key === key
+      ? admit(members, open, states, filters)
+      : membership(key, open, states, filters);
+
+  if (next !== members) setMembers(next);
+
+  return next;
+};
+
 // The open to-dos the filters leave, grouped by when they're due or by project, and the completed
 // ones read that the search and the project or General pick leave.
 const useFilteredList = (
   todos: readonly Todo[],
   done: readonly Todo[],
-  states: TodoRowsContext['states'],
+  states: States,
   projects: readonly Named[],
 ) => {
   const controls = useTodoFilters();
+  const answers = useStateAnswers();
   const nameOf = (path: string) => projectName(path, projects);
+  const open = todos.filter((todo) => !todo.completedAt);
+  const { filters } = controls;
 
   const view = filterView({
-    open: todos.filter((todo) => !todo.completedAt),
+    open,
     completed: done,
     states,
-    filters: controls.filters,
+    filters,
+    members: useMembership(open, states, filters, membershipKey(filters, answers)),
+    answers,
+    byProject: controls.byProject,
     nameOf,
   });
 
   return {
     controls,
     view,
+    retryStates: answers.retry,
     byProject: controls.byProject,
     groups: groupTodos(view.shown),
     projectGroups: groupByProject(view.shown, states, nameOf),
@@ -228,15 +263,31 @@ const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
   ) : null;
 };
 
-// Until the progress answer comes, a state filter shows nothing rather than an empty list.
+// Said in place, since without it no Start shows and a state filter can't match.
+const StatesFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => (
+  <div className="filtered-empty todos-states-failed" role="alert">
+    <p>Couldn't read where your todos' work stands.</p>
+    <Button className="button button-quiet" onPress={onRetry}>
+      Try again
+    </Button>
+  </div>
+);
+
+// Until the answers a filter reads come, it shows nothing rather than rows that would then move.
 const OpenList: FC<TodoGroupsProps> = ({ page }) => {
-  if (page.view.waiting) return null;
+  const { view } = page;
+
+  if (view.waiting) return null;
+
+  // Without where the work stands, a state filter matches nothing, which is no reason to clear it.
+  const unknown = view.failed && Boolean(page.controls.filters.state);
 
   return (
     <>
-      {page.view.shown.length > 0 &&
+      {view.failed && <StatesFailed onRetry={page.retryStates} />}
+      {(view.shown.length > 0 || !view.filtered) &&
         (page.byProject ? <ProjectGroups page={page} /> : <OpenGroups page={page} />)}
-      {page.view.filtered && <HiddenByFilters page={page} />}
+      {view.filtered && !unknown && <HiddenByFilters page={page} />}
     </>
   );
 };

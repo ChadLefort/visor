@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { listOf, listValue } from '@visor/ui/search-params';
-
-import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
+import { useState } from 'react';
 
 import type { TodoFilters, WorkState } from './todo-filters';
 import type { TodosSearch } from './todos-search';
@@ -10,6 +9,38 @@ import type { TodosSearch } from './todos-search';
 export const TODO_SEARCH = 'todos-search';
 
 const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
+
+// Most of a search's own writes the address remembers, to tell them from one made elsewhere.
+const KEPT_WRITES = 20;
+
+/**
+ * Search text led by the address. The router commits each write a few ticks after the keystroke,
+ * so the field shows what's typed and the address follows; an address the field didn't write, as
+ * Back or a link brings, replaces what it shows.
+ */
+const useSearchText = (address: string, save: (next: string) => void) => {
+  const [text, setText] = useState(address);
+  const [seen, setSeen] = useState(address);
+  const [written, setWritten] = useState<readonly string[]>([]);
+
+  if (address !== seen) {
+    setSeen(address);
+
+    if (!written.includes(address)) {
+      setText(address);
+      setWritten([]);
+    }
+  }
+
+  return {
+    text,
+    change: (next: string) => {
+      setText(next);
+      setWritten([...written.slice(1 - KEPT_WRITES), next]);
+      save(next);
+    },
+  };
+};
 
 /**
  * The page's grouping and filters, kept in the address, which the route remembers. Search shows
@@ -23,7 +54,7 @@ export const useTodoFilters = () => {
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace: true });
   };
 
-  const typed = useTypedFilter(search.q ?? '', (q) => change({ q: q || undefined }));
+  const typed = useSearchText(search.q ?? '', (q) => change({ q: q || undefined }));
   const general = search.show === 'general';
 
   const filters: TodoFilters = {

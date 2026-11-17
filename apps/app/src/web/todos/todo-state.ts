@@ -63,6 +63,21 @@ export const useTodoStates = (list: readonly Todo[]) => {
   );
 };
 
+/**
+ * Whether the answers the filters read have come: where the work stands, which a state filter
+ * needs, and the settings that put a ticket's to-do under a project, which project grouping and
+ * picks need. A failed read of where the work stands can be tried again.
+ */
+export const useStateAnswers = () => {
+  const progress = useQuery(progressOptions);
+
+  return {
+    progress: progress.data ? 'ready' : progress.isError ? 'failed' : 'waiting',
+    projects: useSettings().data !== undefined,
+    retry: () => void progress.refetch(),
+  } as const;
+};
+
 /** The Jira project keys this instance links tickets from, while Jira is on. */
 export const useTicketProjects = () => {
   const settings = useSettings().data?.settings;
