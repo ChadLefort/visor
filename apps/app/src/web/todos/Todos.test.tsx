@@ -835,3 +835,16 @@ it('says text goes as written on another instance chosen, even when the owner wr
   });
   expect(await screen.findByText('Sent as written on GLaDOS')).toBeTruthy();
 });
+
+it('once its work has finished, Start says what a press does now', async () => {
+  const at = '2099-07-14T10:00:00.000Z';
+
+  await open('', {
+    todos: [
+      item('f', { started: { key: 'chat-done', at } }),
+      item('g', { ticket: 'AP-1', started: { key: 'AP-1', at } }),
+    ],
+  });
+  expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Open the finished run' })).toBeTruthy();
+});

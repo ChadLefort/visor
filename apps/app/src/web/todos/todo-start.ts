@@ -17,14 +17,17 @@ export const projectName = (path: string, projects: readonly Named[]) =>
 
 /**
  * What Start says it starts: the ticket, staged work in the project, a Board task made before,
- * the workflow chosen for a to-do with neither, or a chat.
+ * the workflow chosen for a to-do with neither, or a chat. Once its work has finished, a press
+ * makes another chat, while a ticket or Board task answers the run it had, which it opens.
  */
 export const startLabel = (
-  todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
+  todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start' | 'started'>,
   projects: readonly Named[],
   workflows: readonly WorkflowChoice[],
 ) => {
   const kind = todoStartKind(todo);
+
+  if (todo.started) return kind === 'chat' ? 'Start another chat' : 'Open the finished run';
 
   if (kind === 'chat') return 'Start chat';
 
