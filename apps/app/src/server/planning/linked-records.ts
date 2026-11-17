@@ -1,6 +1,7 @@
 import type { Tx } from '@earendil-works/pi-durable';
 import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
 import { type Todo, TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import { sameWords } from '@visor/shared/todo-start';
 import type * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -13,7 +14,7 @@ import {
 import type { RecordStore, SyncRecord } from '@/server/link/record-store';
 import { isNewerRecord } from '@/server/link/records';
 import type { FeatureContext } from '@/server/runtime/feature-context';
-import { keepStarts, sameWords, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
+import { keepStarts, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 
@@ -188,7 +189,7 @@ const todoKind = (options: LinkedRecordsOptions): Kind<StoredTodo> => {
       const list = await doc(tx);
       const gone = list.todos[id];
 
-      if (gone) keepStarts(list, gone);
+      if (gone) await keepStarts(tx, options.root().id, list, gone);
 
       delete list.todos[id];
       list.order = list.order.filter((item) => item !== id);

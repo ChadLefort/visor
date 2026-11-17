@@ -17,6 +17,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 
 import { TodoListDoc } from './documents';
+import { createTodoStart } from './start';
 
 export const cleanups: (() => Promise<void>)[] = [];
 
@@ -119,3 +120,32 @@ export const changeStored = (app: Fixture['app'], id: string, change: (todo: Tod
   }, BACKGROUND_CONTEXT);
 
 export const TASK = 'task-12345678-1234-4234-8234-123456789abc';
+
+const refuse = async (): Promise<never> => {
+  throw new Error('The fixture makes no work.');
+};
+
+/**
+ * Start over the app's own to-dos and Board, with every way it makes work failing as it begins:
+ * after a project's Board task is made, before a chat or a ticket's run exists.
+ */
+const failingStart = ({ app, owner }: Fixture) =>
+  createTodoStart({
+    harness: () => app.harness,
+    root: () => app.root,
+    context: BACKGROUND_CONTEXT,
+    owner,
+    readSettings: () => app.settings.read(),
+    startChat: () => refuse,
+    jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
+    startLocalTask: refuse,
+    agentFor: refuse,
+  });
+
+/** A press of `failingStart`, as the owner's. */
+export const pressFailing = (started: Fixture, todo: Pick<Todo, 'id' | 'revision'>) =>
+  failingStart(started).startTodo(
+    todo.id,
+    { revision: todo.revision, action: 'run' },
+    { session: { owner: started.owner }, authorized: async () => true },
+  );

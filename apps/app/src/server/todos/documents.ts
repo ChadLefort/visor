@@ -1,4 +1,4 @@
-import { defineDoc } from '@earendil-works/pi-durable';
+import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import {
   type Todo,
@@ -13,10 +13,13 @@ import {
   TodoRevisionSchema,
   TodoStartInputSchema,
 } from '@visor/shared/todo-requests';
+import { todoProgress } from '@visor/shared/todo-start';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { changedAt } from '@/server/planning/tombstones';
+
+import { conversationsIn } from './conversations';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
@@ -27,19 +30,41 @@ type TodoList = {
   gone?: Record<string, Pick<Todo, 'started'>>;
 };
 
-// As many deleted to-dos as keep what Start did for them; the earliest deleted go first.
+// As many deleted to-dos as keep what Start did for them before the earliest deleted whose runs
+// have all finished make room. One with a run still going is kept past it.
 const MAX_GONE = 200;
 
 /**
  * Keeps the runs Start made here for a to-do being deleted, so they still answer for it when a
  * newer copy brings it back, and a press then doesn't start another beside one going.
  */
-export const keepStarts = (doc: TodoList, { id, started }: StoredTodo) => {
+export const keepStarts = async (
+  tx: Tx,
+  root: ConversationId,
+  doc: TodoList,
+  { id, started }: StoredTodo,
+) => {
   if (!started) return;
 
-  const gone = { ...doc.gone, [id]: { started } };
+  const gone = Object.entries({ ...doc.gone, [id]: { started } });
+  const over = gone.length - MAX_GONE;
 
-  doc.gone = Object.fromEntries(Object.entries(gone).slice(-MAX_GONE));
+  if (over <= 0) {
+    doc.gone = Object.fromEntries(gone);
+
+    return;
+  }
+
+  const older = gone.slice(0, -1);
+  const keys = older.flatMap(([, kept]) => (kept.started ?? []).map(({ key }) => key));
+  const rows = await conversationsIn(tx, root, keys);
+
+  const finished = older
+    .filter(([, kept]) => todoProgress(kept, rows).state === 'not-started')
+    .slice(0, over)
+    .map(([gid]) => gid);
+
+  doc.gone = Object.fromEntries(gone.filter(([gid]) => !finished.includes(gid)));
 };
 
 // `durable.todos` is taken by a conversation's own todo list.
@@ -83,13 +108,6 @@ export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => Todo
 
 const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
-
-// What the text says, whatever its spacing: every run of spaces, tabs and line breaks reads as one.
-const words = (text: string) => text.replace(/\s+/g, ' ').trim();
-
-/** Whether a to-do's title and notes say the same as another's, as the owner would read them. */
-export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>
-  words(a.title) === words(b.title) && words(a.notes) === words(b.notes);
 
 // Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
 // chosen is none, so a plain to-do stores and syncs the same as before.

@@ -24,6 +24,7 @@ import {
   fixture,
   modelRequests,
   press,
+  pressFailing,
   type Started,
   TASK,
 } from './todos.fixture';
@@ -39,42 +40,23 @@ const keysOf = async (app: Awaited<ReturnType<typeof fixture>>['app']) =>
     (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},
   );
 
-it('Start as workflow still hands an open to-do to the Board once, without running it', async () => {
+it("an older page's press, or one for the old Start as workflow, is refused and makes nothing", async () => {
   const started = await fixture();
   const { app, models, request, cookie, create } = started;
   const todo = await create({ ...draft, project: '/work/app' });
   const path = `/api/todos/${todo.id}/start`;
 
-  // An older page's bare press meant "Start as workflow"; it's refused, never run.
-  const bare = await request(path, cookie, { revision: 0 });
+  for (const body of [{ revision: 0 }, { revision: 0, action: 'board' }]) {
+    const refused = await request(path, cookie, body);
 
-  expect(bare.status).toBe(400);
-  expect((await bare.json()).error).toBe(
-    'This page is older than Visor. Reload Visor, then press Start again.',
-  );
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toBe(
+      'This page is older than Visor. Reload Visor, then press Start again.',
+    );
+  }
 
-  const statuses = await Promise.all(
-    [0, 1].map(async () => (await request(path, cookie, { revision: 0, action: 'board' })).status),
-  );
-
-  expect(statuses.toSorted()).toEqual([200, 409]);
-
-  const [task] = (await app.dashboard()).localTasks ?? [];
-
-  expect(task).toMatchObject({ title: todo.title, body: todo.notes, planning: 'backlog' });
-  expect(task).not.toHaveProperty('repository');
-  expect((await app.dashboard()).todos?.[0]).toMatchObject({ workflow: task?.id, revision: 1 });
-  expect((await request(path, cookie, { revision: 1, action: 'board' })).status).toBe(409);
-  expect((await app.dashboard()).localTasks).toHaveLength(1);
-  expect([(await app.dashboard()).tickets, (await app.dashboard()).chats]).toEqual([[], []]);
+  expect((await app.dashboard()).localTasks).toEqual([]);
   expect(models.faux.state.callCount).toBe(0);
-
-  const done = await create();
-
-  await request(`/api/todos/${done.id}/complete`, cookie, { revision: 0 });
-  expect(
-    (await request(`/api/todos/${done.id}/start`, cookie, { revision: 1, action: 'board' })).status,
-  ).toBe(409);
 });
 
 it('Start chat sends the title and notes once, as the first message of a chat linked to it', async () => {
@@ -491,19 +473,20 @@ it("Start reads a skill in text the owner wrote, and sends an agent's text word 
 
 it('a to-do whose Board task was deleted starts again by its links', async () => {
   const started = await fixture();
-  const { app, request, cookie, create } = started;
+  const { app, create, owner } = started;
   const todo = await create();
 
-  const board = await request(`/api/todos/${todo.id}/start`, cookie, {
-    revision: 0,
-    action: 'board',
+  const task = await app.localTasks.createLocalTask(
+    { title: todo.title, body: todo.notes, planning: 'backlog' },
+    owner,
+  );
+
+  await changeStored(app, todo.id, (stored) => {
+    stored.workflow = task.id;
   });
+  await app.localTasks.deleteLocalTask(task.id, { revision: 0 });
 
-  const { key }: Started = await board.json();
-
-  await app.localTasks.deleteLocalTask(key, { revision: 0 });
-
-  const response = await press(started, { ...todo, revision: 1 });
+  const response = await press(started, todo);
 
   expect(response.status).toBe(200);
 
@@ -630,23 +613,6 @@ it("an agent's to-do stays its own through edits that leave its words alone", as
   });
 
   expect(await reworded.json()).toMatchObject({ ownerWrote: true });
-});
-
-it("Start as workflow is refused while the to-do's work is going", async () => {
-  const started = await fixture();
-  const { app, request, cookie, create } = started;
-  const todo = await create();
-  const run: Started = await (await press(started, todo)).json();
-
-  const board = await request(`/api/todos/${todo.id}/start`, cookie, {
-    revision: run.todo.revision,
-    action: 'board',
-  });
-
-  expect(board.status).toBe(409);
-  expect((await board.json()).error).toBe("This to-do's work is already going. Open it there.");
-  expect((await app.dashboard()).localTasks).toEqual([]);
-  await settleChat(app, run.key);
 });
 
 it('an archived chat counts as finished, and one that came back to life as going', async () => {
@@ -857,4 +823,117 @@ it('a to-do deleted here and brought back by sync answers the run Start made her
   expect(again.key).toBe(run.key);
   expect(await keysOf(app)).toEqual(before);
   await settleChat(app, run.key);
+});
+
+const progressOf = async ({ request, cookie }: Awaited<ReturnType<typeof fixture>>, id: string) =>
+  (await request(`/api/todos/${id}/progress`, cookie)).json();
+
+it('a project start that fails before its run exists records no run, and Start still starts', async () => {
+  const project = await projectFolder();
+  const started = await fixture({ workspace: project });
+  const todo = await started.create({ ...draft, project });
+
+  await expect(pressFailing(started, todo)).rejects.toThrow('The fixture makes no work.');
+
+  const [after] = await started.app.todos.listTodos(started.owner);
+
+  expect(after).toHaveProperty('workflow');
+  expect(after).not.toHaveProperty('started');
+  expect(await progressOf(started, todo.id)).toEqual({ state: 'not-started' });
+
+  const run: Started = await (await press(started, after ?? todo)).json();
+
+  expect(run.key).toBe(after?.workflow ?? '');
+  expect(run.todo.started?.map(({ key }) => key)).toEqual([run.key]);
+  await settleChat(started.app, run.key);
+});
+
+it('a finished run reads as finished only while the board still has it', async () => {
+  const project = await projectFolder();
+  const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
+  const started = await fixture({ workspace: project, assigned });
+  const { app } = started;
+  const ticket = await started.create({ ...draft, ticket: 'PROJ-7' });
+  const staged = await started.create({ ...draft, project });
+  const chat = await started.create();
+
+  for (const todo of [ticket, staged, chat]) {
+    const run: Started = await (await press(started, todo)).json();
+
+    await settleChat(app, run.key);
+    await setArchived(app.context, { key: run.key, archived: true });
+    expect(await progressOf(started, todo.id)).toEqual({ state: 'finished', key: run.key });
+  }
+
+  // The ticket taken off the board, and the Board card deleted with its run: nothing to open.
+  await app.chats.remove('PROJ-7');
+
+  const [task] = (await app.dashboard()).localTasks ?? [];
+
+  await app.localTasks.deleteLocalTask(task?.id ?? '', { revision: task?.revision ?? 0 });
+
+  for (const todo of [ticket, staged])
+    expect(await progressOf(started, todo.id)).toEqual({ state: 'not-started' });
+});
+
+it('an old Board card with no project runs as its card says, whatever project the to-do links', async () => {
+  const project = await projectFolder();
+  const started = await fixture({ workspace: project });
+  const { app, create, owner } = started;
+  const todo = await create({ ...draft, project });
+
+  const task = await app.localTasks.createLocalTask(
+    { title: todo.title, body: todo.notes, planning: 'backlog' },
+    owner,
+  );
+
+  await changeStored(app, todo.id, (stored) => {
+    stored.workflow = task.id;
+  });
+
+  const run: Started = await (await press(started, todo)).json();
+
+  expect(run.key).toBe(task.id);
+  expect(await itemOf(app, run.key)).not.toHaveProperty('sourceRepo');
+  await settleChat(app, run.key);
+});
+
+it('a full record of deleted to-dos makes room from finished runs, never one still going', async () => {
+  const started = await fixture();
+  const { app, request, cookie, create } = started;
+  const going: Started = await (await press(started, await create())).json();
+
+  const fake = (index: number) =>
+    `todo-${String(index).padStart(8, '0')}-1234-4234-8234-123456789abc`;
+
+  const at = '2026-11-17T00:00:00.000Z';
+
+  await settleChat(app, going.key);
+
+  // Its idle chat still counts as going; the 199 deleted after it ran chats long gone.
+  await app.root.commit(async (tx) => {
+    const doc = await tx.doc(TodoListDoc, app.root.id);
+
+    doc.gone = Object.fromEntries([
+      [fake(0), { started: [{ key: going.key, at }] }],
+      ...Array.from({ length: 199 }, (_, index) => [
+        fake(index + 1),
+        { started: [{ key: `chat-${fake(index + 1).slice(5)}`, at }] },
+      ]),
+    ]);
+  }, BACKGROUND_CONTEXT);
+
+  const last: Started = await (await press(started, await create())).json();
+
+  await settleChat(app, last.key);
+  await request(`/api/todos/${last.todo.id}/delete`, cookie, { revision: last.todo.revision });
+
+  const gone = Object.keys(
+    (await app.harness.snapshot(TodoListDoc, app.root.id, BACKGROUND_CONTEXT))?.gone ?? {},
+  );
+
+  expect(gone).toHaveLength(200);
+  expect(gone[0]).toBe(fake(0));
+  expect(gone).not.toContain(fake(1));
+  expect(gone.at(-1)).toBe(last.todo.id);
 });

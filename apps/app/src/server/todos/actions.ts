@@ -11,6 +11,7 @@ import {
   type TodoMove,
   type TodoRevision,
 } from '@visor/shared/todo-requests';
+import { sameWords } from '@visor/shared/todo-start';
 
 import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -24,7 +25,6 @@ import {
   parseTodo,
   publicTodo,
   requireTodo,
-  sameWords,
   type StoredTodo,
   TodoListDoc,
 } from './documents';
@@ -284,7 +284,7 @@ const deleteTodo = (
   context: Context,
 ) =>
   change(options, id, input.revision, owner, context, async (todo, doc, tx) => {
-    keepStarts(doc, todo);
+    await keepStarts(tx, options.root().id, doc, todo);
     delete doc.todos[id];
     doc.order = doc.order.filter((item) => item !== id);
     await bury(tx, options.root().id, 'todos', id, changedAt(timestamp(options), todo.updatedAt));

@@ -1,6 +1,7 @@
-// Start's three kinds, a chat, staged work in a project and a ticket's run, and "Start as workflow",
-// interleaved at random on one instance from a seed, with what must always hold checked after every
-// step. A failure names the seed and the steps.
+// Start's three kinds, a chat, staged work in a project and a ticket's run, interleaved at random on
+// one instance from a seed with edits, deletes, synced copies bringing a to-do back and starts that
+// fail partway, with what must always hold checked after every step. A failure names the seed and
+// the steps.
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,13 +14,18 @@ import type { TodoEdit } from '@visor/shared/todo-requests';
 import { isActiveTicket } from '@visor/shared/types';
 
 import { setArchived } from '@/server/archive/archive';
+import type { SyncRecord } from '@/server/link/record-store';
+import { createLinkedRecords } from '@/server/planning/linked-records';
 import type { Application } from '@/server/runtime/application';
 import { settleChat } from '@/server/runtime/application.fixture';
 import { BoardDoc } from '@/server/workflow/documents';
 
-import { cleanups, closeTodos, type Fixture, fixture } from './todos.fixture';
+import { cleanups, closeTodos, type Fixture, fixture, pressFailing } from './todos.fixture';
 
 afterEach(closeTodos);
+
+// This instance's address, as a sync round names it.
+const SELF = 'https://visor.example.test';
 
 /** Mulberry32: the same steps from the same seed on every machine. */
 const random = (seed: number) => {
@@ -62,8 +68,8 @@ const keysOn = async (app: Application) =>
   );
 
 type Step =
-  | { do: 'press'; todo: number; board: boolean }
-  | { do: 'retry' }
+  | { do: 'press' | 'fail' | 'delete'; todo: number }
+  | { do: 'retry' | 'return' }
   | { do: 'edit'; todo: number; field: 'title' | 'notes' | 'date' | 'links' }
   | { do: 'settle' | 'archive' | 'revive'; run: number }
   | { do: 'complete'; todo: number };
@@ -79,6 +85,11 @@ type World = {
   wrote: Map<string, Set<string>>;
   revived: number;
   seen: Map<string, number>;
+  records: ReturnType<typeof createLinkedRecords>;
+  /** The last record of each to-do deleted, which a synced copy may bring back. */
+  deleted: SyncRecord[];
+  /** To-dos deleted and not back, whose runs no progress answers for. */
+  away: Set<string>;
 };
 
 class Broken extends Error {}
@@ -96,17 +107,23 @@ const generate = (seed: number, count: number): Step[] => {
   return Array.from({ length: count }, (): Step => {
     const roll = pick(100);
 
-    if (roll < 35) return { do: 'press', todo: pick(3), board: pick(3) === 0 };
+    if (roll < 30) return { do: 'press', todo: pick(3) };
 
-    if (roll < 42) return { do: 'retry' };
+    if (roll < 36) return { do: 'fail', todo: pick(3) };
 
-    if (roll < 62) return { do: 'edit', todo: pick(3), field: FIELDS[pick(4)] ?? 'title' };
+    if (roll < 41) return { do: 'retry' };
 
-    if (roll < 70) return { do: 'settle', run: pick(64) };
+    if (roll < 55) return { do: 'edit', todo: pick(3), field: FIELDS[pick(4)] ?? 'title' };
 
-    if (roll < 82) return { do: 'archive', run: pick(64) };
+    if (roll < 60) return { do: 'delete', todo: pick(3) };
 
-    if (roll < 90) return { do: 'revive', run: pick(64) };
+    if (roll < 66) return { do: 'return' };
+
+    if (roll < 74) return { do: 'settle', run: pick(64) };
+
+    if (roll < 84) return { do: 'archive', run: pick(64) };
+
+    if (roll < 92) return { do: 'revive', run: pick(64) };
 
     return { do: 'complete', todo: pick(3) };
   });
@@ -174,19 +191,61 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (after.ok && words(after.body) !== words(todo)) wroteOn(world, todo.id).add(words(after.body));
 };
 
-// A press, Start or "Start as workflow", and the runs of its to-do going before it.
-const press = async (world: World, todo: Pick<Todo, 'id' | 'revision'>, board: boolean) => {
+// A press of Start, or one that fails partway, and the runs of its to-do going before it.
+const press = async (world: World, todo: Pick<Todo, 'id' | 'revision'>, failing = false) => {
   const live = await goingOn(world.app.app);
   const before = world.runs.filter((run) => run.todo === todo.id && live.has(run.key));
-  const action = board ? 'board' : 'run';
 
   world.last = { id: todo.id, revision: todo.revision };
 
-  const answer = await call(world, `${todo.id}/start`, { revision: todo.revision, action });
+  if (failing) {
+    const failed = await pressFailing(world.app, todo).then(
+      () => false,
+      () => true,
+    );
 
-  count(world, answer.ok ? `${action} answered` : `${action} refused`);
+    count(world, failed ? 'start failed' : 'failing start answered');
 
-  return { id: todo.id, board, before };
+    return { id: todo.id, failing, before };
+  }
+
+  const answer = await call(world, `${todo.id}/start`, { revision: todo.revision, action: 'run' });
+
+  count(world, answer.ok ? 'press answered' : 'press refused');
+
+  return { id: todo.id, failing, before };
+};
+
+// Deleted here, its record kept as a synced copy from another instance would bring it back.
+const remove = async (world: World, index: number) => {
+  const todo = await openCopy(world, index);
+
+  if (!todo) return;
+
+  const record = (await world.records.todos.read(SELF)).find(({ id }) => id === todo.id);
+  const answer = await call(world, `${todo.id}/delete`, { revision: todo.revision });
+
+  if (!answer.ok || !record) return;
+
+  world.deleted.push(record);
+  world.away.add(todo.id);
+  count(world, 'deleted');
+};
+
+// Another instance edited the last one deleted after the delete, so its copy brings it back.
+const bringBack = async (world: World) => {
+  const record = world.deleted.pop();
+
+  if (!record?.value || typeof record.value !== 'object') return;
+
+  const later = new Date(Date.now() + 60_000).toISOString();
+
+  await world.records.todos.write(
+    [{ ...record, at: Date.parse(later), value: { ...record.value, updatedAt: later } }],
+    SELF,
+  );
+  world.away.delete(record.id);
+  count(world, 'returned');
 };
 
 const touchRun = async (
@@ -224,13 +283,18 @@ const complete = async (world: World, index: number) => {
 
 const play = async (world: World, step: Step, at: number) => {
   switch (step.do) {
-    case 'press': {
+    case 'press':
+    case 'fail': {
       const todo = await openCopy(world, step.todo);
 
-      return todo ? press(world, todo, step.board) : undefined;
+      return todo ? press(world, todo, step.do === 'fail') : undefined;
     }
     case 'retry':
-      return world.last ? press(world, world.last, false) : undefined;
+      return world.last ? press(world, world.last) : undefined;
+    case 'delete':
+      return remove(world, step.todo);
+    case 'return':
+      return bringBack(world);
     case 'edit':
       return edit(world, step, at);
     case 'settle':
@@ -242,8 +306,9 @@ const play = async (world: World, step: Step, at: number) => {
   }
 };
 
-// (a) and (b): only Start starts anything, never a second run beside one going, and "Start as
-// workflow" never runs one. Each run settles before the next step, so none moves on between them.
+// (a) and (b): only Start starts anything, never a second run beside one going, also once a deleted
+// to-do is back, and a start that fails partway makes none. Each run settles before the next step,
+// so none moves on between them.
 const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play>>) => {
   const made = (await keysOn(world.app.app)).filter((key) => !world.known.has(key));
 
@@ -252,7 +317,7 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   if (!made.length) return;
 
   if (!pressed) fail(`(b) ${made.join(', ')} started without a press`);
-  else if (pressed.board) fail(`(b) Start as workflow ran ${made.join(', ')}`);
+  else if (pressed.failing) fail(`(b) a failed start ran ${made.join(', ')}`);
   else if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
   else if (pressed.before.length)
     fail(`(a) a press started ${made[0]} beside ${pressed.before.map(({ key }) => key)}`);
@@ -273,7 +338,7 @@ const checkTodos = async (world: World) => {
 
   const live = await goingOn(world.app.app);
 
-  for (const run of world.runs.filter((item) => live.has(item.key))) {
+  for (const run of world.runs.filter((item) => live.has(item.key) && !world.away.has(item.todo))) {
     const answer = await world.app.request(`/api/todos/${run.todo}/progress`, world.app.cookie);
     const { state } = (await answer.json()) as { state: string };
 
@@ -302,6 +367,14 @@ const open = async (): Promise<World> => {
     wrote: new Map(),
     revived: 0,
     seen: new Map(),
+    records: createLinkedRecords({
+      harness: () => app.app.harness,
+      root: () => app.app.root,
+      context: BACKGROUND_CONTEXT,
+      owner: app.owner,
+    }),
+    deleted: [],
+    away: new Set(),
   };
 
   for (const input of [
@@ -362,13 +435,14 @@ for (const seed of SEEDS)
 
     console.info(`seed ${seed}:`, Object.fromEntries(seen));
 
-    // Every kind ran, and Start as workflow was both taken and refused.
+    // Every kind ran, a to-do was deleted and came back, and starts failed partway.
     for (const outcome of [
       'started chat',
       'started task',
       'started PROJ',
-      'board answered',
-      'board refused',
+      'deleted',
+      'returned',
+      'start failed',
     ])
       expect(seen.get(outcome) ?? 0).toBeGreaterThan(0);
   }, 600_000);

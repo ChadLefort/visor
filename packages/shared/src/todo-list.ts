@@ -86,9 +86,14 @@ export const TodoSchema = z
 
 export type Todo = z.infer<typeof TodoSchema>;
 
-/** Where a to-do's agent work stands, and the conversation that says so. */
+/**
+ * Where a to-do's agent work stands, and the conversation that says so. `finished` is work that
+ * ended, in the conversation a press now opens, or for a chat, follows on from with another.
+ */
 export type TodoProgress =
-  { state: 'not-started' } | { state: 'in-progress' | 'needs-you'; key: string };
+  | { state: 'not-started' }
+  | { state: 'in-progress' | 'needs-you'; key: string }
+  | { state: 'finished'; key: string };
 
 /**
  * A to-do's series: a repeating one's first occurrence, which every later one names, or else its

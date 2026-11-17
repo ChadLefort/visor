@@ -25,7 +25,7 @@ const context = BACKGROUND_CONTEXT;
  * What a ticket starts with beyond Jira's details: a link its new conversation records as it's
  * made, and the model and workflow chosen for it.
  */
-export type TicketStart = {
+type TicketStart = {
   link?: AdmissionLink;
   agent?: AgentSettings;
   workflow?: string;

@@ -598,4 +598,19 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
     expect(chat?.sendNote).toEqual({ handOffs: [] });
     expect(chat).toMatchObject({ literal: true });
   }
+
+  // The same text the owner wrote hands nothing to the instance it names: only the composer hands
+  // a chat to another instance, so the mention stays words for the agent here.
+  const owners = createChatStarter({
+    engine: () => engine,
+    settings: async () => ({ workflow: DEFAULT_WORKFLOW, skillsRoot: root, agentsRoot: root }),
+    profileAgents: join(root, 'no-fixture-agents'),
+    projects: async () => [],
+    owner: { id: 'owner', username: 'owner', name: 'Owner' },
+    mentionInstances: () => [{ name: 'Cake', url: 'https://cake.example', handle: 'cake' }],
+  });
+
+  await owners({ content: 'look first @cake', mode: 'folder' });
+  expect(admitted.at(-1)?.sendNote).toEqual({ handOffs: [] });
+  expect(admitted.at(-1)?.description).toBe('look first @cake');
 });

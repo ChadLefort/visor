@@ -240,6 +240,36 @@ test("what Start did and the owner's marker stay home, a copy claiming them plan
   );
 });
 
+test("a copy whose words differ takes the owner's marker away; one that only respaces them keeps it", async () => {
+  const { macbook, imac } = await pair();
+
+  const made = await macbook.todos.createTodo(
+    { title: 'Fix the login', notes: 'Look at the session.' },
+    undefined,
+    context,
+    true,
+  );
+
+  await copy(macbook, imac);
+  imac.later();
+  await imac.todos.editTodo(made.id, {
+    title: 'Fix  the login',
+    notes: 'Look at the\nsession.',
+    revision: 0,
+  });
+  await copy(imac, macbook);
+  expect((await macbook.todos.listTodos())[0]).toMatchObject({ ownerWrote: true });
+
+  imac.later();
+  await imac.todos.editTodo(made.id, { title: 'Fix the login page', notes: '', revision: 1 });
+  await copy(imac, macbook);
+
+  const [after] = await macbook.todos.listTodos();
+
+  expect(after).toMatchObject({ title: 'Fix the login page' });
+  expect(after).not.toHaveProperty('ownerWrote');
+});
+
 // The deploy risk: a copy without the fields, edited later, is the newest edit and wins whole.
 test('an edit made later on a copy without the new fields drops them everywhere', async () => {
   const { macbook, imac } = await pair();

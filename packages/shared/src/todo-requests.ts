@@ -24,13 +24,12 @@ export const TodoRevisionSchema = z.strictObject({ revision: RevisionSchema });
 export type TodoRevision = z.infer<typeof TodoRevisionSchema>;
 
 /**
- * Start names the revision pressed and what the press asks for: `run` starts the to-do's work at
- * once; `board` is the older "Start as workflow", a Board task that runs only when it's started on
- * the Board.
+ * Start names the revision pressed and `run`, which starts the to-do's work at once. An older page
+ * sends the revision alone, for the "Start as workflow" it meant then, and is refused.
  */
 export const TodoStartInputSchema = z.strictObject({
   revision: RevisionSchema,
-  action: z.enum(['run', 'board']),
+  action: z.literal('run'),
 });
 
 export type TodoStartInput = z.infer<typeof TodoStartInputSchema>;

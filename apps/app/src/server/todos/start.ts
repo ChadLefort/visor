@@ -102,29 +102,60 @@ const ownersTodos = async (
   );
 };
 
+type Tasks = Record<string, { ticketKey?: string }>;
+
+// The run a press of Start would open rather than start: the ticket's, or the Board task's.
+const runOf = (todo: Todo, tasks: Tasks) => {
+  const kind = todoStartKind(todo);
+
+  if (kind === 'ticket') return todo.ticket;
+
+  const task = kind === 'project' && todo.workflow ? tasks[todo.workflow] : undefined;
+
+  return task && (task.ticketKey ?? todo.workflow);
+};
+
+/**
+ * The finished conversation a press now opens, the ticket's or the Board task's run, or for a chat,
+ * the last chat Start made, which a press follows on from with another. Only one the board still
+ * has: without it, Start starts afresh.
+ */
+const finishedRun = (todo: Todo, tasks: Tasks, rows: readonly { key: string }[]) => {
+  const keys = new Set(rows.map(({ key }) => key));
+  const run = runOf(todo, tasks);
+
+  if (todoStartKind(todo) !== 'chat') return run && keys.has(run) ? run : undefined;
+
+  return todo.started?.findLast(({ key }) => keys.has(key))?.key;
+};
+
 /**
  * How the work Start made here stands for each to-do, from one read of this instance's own. A start
  * under way counts as going before its run lands.
  */
-const progressHere = (
-  options: TodoStartOptions,
-  todos: readonly Pick<Todo, 'id' | 'started' | 'workflow'>[],
-  context: Context,
-) =>
+const progressHere = (options: TodoStartOptions, todos: readonly Todo[], context: Context) =>
   options.harness().commit(async (tx) => {
-    const rows = await conversationsIn(tx, options.root().id, todos.flatMap(todoConversationKeys));
+    const { tasks } = await tx.doc(LocalTasksDoc, options.root().id);
+
+    const keys = todos.flatMap((todo) => {
+      const run = runOf(todo, tasks);
+
+      return [...todoConversationKeys(todo), ...(run ? [run] : [])];
+    });
+
+    const rows = await conversationsIn(tx, options.root().id, [...new Set(keys)]);
 
     return Object.fromEntries(
-      todos.map(({ id, ...todo }): [string, TodoProgress] => {
+      todos.map((todo): [string, TodoProgress] => {
         const progress = todoProgress(todo, rows);
-        const starting = options.starting.get(id);
+        const starting = options.starting.get(todo.id);
+        const finished = finishedRun(todo, tasks, rows);
 
-        return [
-          id,
-          progress.state === 'not-started' && starting
-            ? { state: 'in-progress', key: starting }
-            : progress,
-        ];
+        if (progress.state !== 'not-started') return [todo.id, progress];
+
+        if (starting) return [todo.id, { state: 'in-progress', key: starting }];
+
+        return [todo.id, finished ? { state: 'finished', key: finished } : progress];
       }),
     );
   }, context);
@@ -135,7 +166,7 @@ const NOT_STARTED = { state: 'not-started' } as const;
 const workGoing = async (options: TodoStartOptions, todo: Todo, context: Context) => {
   const here = (await progressHere(options, [todo], context))[todo.id] ?? NOT_STARTED;
 
-  return here.state === 'not-started' ? undefined : { key: here.key };
+  return here.state === 'in-progress' || here.state === 'needs-you' ? { key: here.key } : undefined;
 };
 
 // A start under way here answers as going until its run lands, so a second press meanwhile
@@ -275,13 +306,12 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
   }
 };
 
-// The Board task lands with the to-do's record of it, so a second press can't add another, and a
-// press after a failed start starts the task already made. The older "Start as workflow" makes one
-// for the backlog, which runs only from the Board.
+// The Board task lands with the to-do's link to it, so a second press can't add another, and a
+// press after a failed start starts the task already made. Its run goes on the to-do's record only
+// once it exists, so a start that failed before then leaves nothing that reads as having run.
 const boardTask = (
   options: TodoStartOptions,
   press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
-  planning: 'backlog' | 'ready',
 ) =>
   options.root().commit(async (tx) => {
     const { todo, owner } = press;
@@ -296,23 +326,20 @@ const boardTask = (
       {
         title: todo.title,
         body: todo.notes,
-        planning,
-        ...(todo.project && planning === 'ready' ? { repository: todo.project } : {}),
+        planning: 'ready',
+        ...(todo.project ? { repository: todo.project } : {}),
       },
       owner,
     );
 
     stored.workflow = task.id;
-
-    if (planning === 'ready') await recordStart(tx, options, press, task.id);
-
     bumpRevision(stored, stamp(options));
 
     return task.id;
   }, press.context);
 
 const startProject = async (options: TodoStartOptions, press: Press) => {
-  const id = press.todo.workflow ?? (await boardTask(options, press, 'ready'));
+  const id = press.todo.workflow ?? (await boardTask(options, press));
   const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, press.context);
   const task = local?.tasks[id];
 
@@ -328,7 +355,7 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
     ),
   );
 
-  // A Board task made before, as "Start as workflow" makes one, is this instance's run from now on.
+  // The run goes on this instance's record once it exists, one a Board task made before had too.
   if (!press.todo.started?.some(({ key }) => key === run.key))
     await options.root().commit((tx) => recordStart(tx, options, press, run.key), press.context);
 
@@ -393,39 +420,23 @@ const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: R
   return { todo: await readTodo(options, todo.id, run.owner, run.context), key };
 };
 
-const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
-  const todo = await readTodo(options, id, run.owner, run.context, run.revision);
-
-  if (todo.completedAt)
-    throw new WorkflowControlError('stale', 'Reopen this to-do before starting a workflow.');
-
-  if (todo.workflow)
-    throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
-
-  if (await workGoing(options, todo, run.context))
-    throw new WorkflowControlError('stale', "This to-do's work is already going. Open it there.");
-
-  const key = await boardTask(options, { ...run, todo }, 'backlog');
-
-  return { todo: await readTodo(options, id, run.owner, run.context), key };
-};
-
 /**
  * One press of Start: the to-do's ticket, its project's staged work or a chat, whichever it calls
- * for. Work already going answers its conversation rather than starting more.
+ * for. Work already going answers its conversation rather than starting more. The answer says where
+ * the work stands now, so the screens show it before they read the list again.
  */
 const startTodo = async (
   options: TodoStartOptions,
   id: string,
-  { revision, action }: TodoStartInput,
+  { revision }: TodoStartInput,
   run: Omit<Run, 'revision'>,
 ) => {
-  if (action === 'board') return toBoard(options, id, { ...run, revision });
-
   const todo = await readTodo(options, id, run.owner, run.context, revision);
   const going = await workGoing(options, todo, run.context);
+  const done = going ? { todo, ...going } : await startHere(options, todo, { ...run, revision });
+  const progress = (await progressHere(options, [done.todo], run.context))[id] ?? NOT_STARTED;
 
-  return going ? { todo, ...going } : startHere(options, todo, { ...run, revision });
+  return { ...done, progress };
 };
 
 // A session that ends partway answers as signed out, whatever else went wrong, as Jira's Start does.
