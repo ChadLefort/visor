@@ -52,7 +52,6 @@ const homeEvent = (
 
 export type HomeCalendars = Pick<HomeAssistantClient, 'configured' | 'calendars' | 'events'>;
 
-/** Home Assistant's calendars, by entity id and name. */
 const homeCalendars = async (client: HomeCalendars) =>
   HomeCalendarsSchema.parse(await client.calendars()).map(({ entity_id: id, name }) => ({
     id,

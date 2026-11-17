@@ -7,7 +7,6 @@ import { text } from '../socket';
 import { entityName, shortName } from './entity';
 import { number } from './values';
 
-/** What a vacuum's upkeep reads from Home Assistant. */
 export type UpkeepHome = Pick<HomeAssistantLive, 'entities' | 'registry'>;
 
 type Found = { id: string; key: string; entity: LiveEntity };
@@ -186,7 +185,6 @@ export const vacuumQuiet = (vacuumId: string, home: UpkeepHome) => {
   };
 };
 
-/** Its voice's volume, from its volume number. */
 export const vacuumVolume = (vacuumId: string, home: UpkeepHome) => {
   const found = upkeepEntities(vacuumId, home).find(
     ({ id, key }) => domainOf(id) === 'number' && key.includes('volume'),

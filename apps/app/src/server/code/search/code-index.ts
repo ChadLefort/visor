@@ -155,7 +155,6 @@ export const restartable = (
 
       return restarting;
     },
-    /** The restart in progress, if one is. */
     restarting: () => restarting,
     closed: () => closed,
     close: () => {

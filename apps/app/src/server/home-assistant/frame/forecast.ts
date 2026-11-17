@@ -281,7 +281,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
 
   return {
     raw: () => raw,
-    /** Follows the first weather entity, if it isn't already. */
     follow: () => {
       const id = weatherEntity(live);
 

@@ -16,7 +16,6 @@ import type { DrawnMap } from './vacuum-map';
 import { vacuumQuiet, vacuumVolume } from './vacuum-upkeep';
 import { percent } from './values';
 
-/** What a vacuum's fields and calls read from Home Assistant. */
 export type VacuumHome = {
   entities: () => ReadonlyMap<string, LiveEntity>;
   areas: () => ReadonlyMap<string, string>;

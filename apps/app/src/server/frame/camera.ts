@@ -77,7 +77,6 @@ const after: Timer = (run, ms) => {
 
 export type FrameCamerasOptions = {
   source?: FrameCameraSource;
-  /** Whether the frames may watch this camera. */
   allowed: (entity: string) => boolean | Promise<boolean>;
   limits?: Partial<Limits>;
   /** What times a session's limits, `setTimeout` unless a test runs them itself. */

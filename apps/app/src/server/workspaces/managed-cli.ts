@@ -97,7 +97,6 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
 const requests: { [C in ManagedCommand]: z.core.$ZodType<ManagedRequest<C>> } = ManagedRequests;
 const results: { [C in ManagedCommand]: z.core.$ZodType<ManagedResult<C>> } = ManagedResults;
 
-// Checks the request before it goes and the answer when it comes back.
 const call = async <C extends ManagedCommand>(
   executable: string,
   command: C,

@@ -98,7 +98,6 @@ const holdConnection = <T>(
     });
   });
 
-/** The client configuration's ICE servers and data channel, checked. */
 const readConfig = (value: unknown): FrameCameraConfig => {
   const config = record(value);
   const dataChannel = text(config.dataChannel);

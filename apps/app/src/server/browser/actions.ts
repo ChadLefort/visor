@@ -71,13 +71,11 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
       await desktopBrowsers.open(String(conversation.id), undefined, AbortSignal.timeout(20000));
     },
     stopBrowser,
-    /** Opens, switches or closes one of the browser's tabs, as the app does. */
     browserTab: async (key: string, input: BrowserTabInput, signal: AbortSignal) => {
       const conversation = await engine.conversationFor(key);
 
       await desktopBrowsers.changeTab(String(conversation.id), input, signal);
     },
-    /** Delivers a popup's message inside a frame of its opener, with the frame's reply. */
     frameMessage: async (key: string, input: BrowserFrameInput, signal: AbortSignal) => {
       const conversation = await engine.conversationFor(key);
 

@@ -83,7 +83,6 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
   return { url, browserId: match[1] };
 };
 
-/** Nothing answered at the browser's own address, so it isn't running there. */
 export class BrowserUnreachable extends Error {
   constructor(endpoint: URL, options: ErrorOptions) {
     super(
@@ -177,7 +176,6 @@ export class ResponseTooLarge extends Error {
   }
 }
 
-/** The DevTools socket closed or broke under a command. */
 class ConnectionClosed extends Error {
   constructor() {
     super('Chrome connection closed.');

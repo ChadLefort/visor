@@ -117,7 +117,6 @@ export const pageOrigin = async (send: FrameSend) => {
 const sameAddress = (one: unknown, other: string) =>
   typeof one === 'string' && one.split('#')[0] === other.split('#')[0];
 
-/** The frame's answer, or that the page has no frame at that address. */
 type Delivery = { found: false } | { found: true; reply: unknown };
 
 /**

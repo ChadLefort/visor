@@ -30,7 +30,6 @@ const contained = async (root: string, target: string) => {
   }
 };
 
-/** Whether a path is the frame's page or one of its files. */
 export const isFramePagePath = (path: string) =>
   path === FRAME_PAGE_PATH.slice(0, -1) || path.startsWith(FRAME_PAGE_PATH);
 

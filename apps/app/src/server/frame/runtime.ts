@@ -61,7 +61,6 @@ export type FrameApplication = {
   beszel?: { frame: FrameServersSource };
 };
 
-/** The frame over the opened application. */
 export const openFrame = (
   app: FrameApplication,
   {

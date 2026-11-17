@@ -62,7 +62,6 @@ type CalendarSourcesOptions = {
     context?: Context,
   ) => Promise<CalendarEvent[]>;
   home: HomeCalendars;
-  /** The agent's Google calendars, where its connection is set up. */
   google?: GoogleSource;
   /** The owner's own reminders for other calendars' events, read fresh each time. */
   reminders?: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;

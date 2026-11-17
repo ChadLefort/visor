@@ -205,7 +205,6 @@ type FaceCacheOptions = {
   budgetMs?: number;
 };
 
-// Runs `work` on each item, `concurrency` at a time, until the items run out or `stopped` says so.
 const eachOf = async <T>(
   items: T[],
   concurrency: number,

@@ -82,7 +82,6 @@ export type FrameHomeSource = {
 /** What Home Assistant's voice satellites are doing. */
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
-  /** Every satellite's name. */
   satellites?: () => string[];
   subscribe: (listener: () => void) => () => void;
   close?: () => void;
@@ -128,7 +127,6 @@ export type FramePhotoLibrary = {
   searchRefused?: () => boolean;
 };
 
-/** The owner's icons for area chips, by area id. */
 export type AreaIcons = Readonly<Record<string, FrameIconName>>;
 
 export type FrameDependencies = {
@@ -168,7 +166,6 @@ export type FrameDependencies = {
   camera?: FrameCameraSource;
   /** The camera cards' cameras: their last ring and motion, and each doorbell press. */
   cameraEvents?: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
-  /** Visor's active theme, and what says it may have changed. */
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
@@ -293,7 +290,6 @@ const clockOf = ({ dependencies, now }: Parts) => ({
   timeZone: dependencies.timeZone(),
 });
 
-// What the linked instances have on now, without the ones that didn't answer; none unlinked.
 /**
  * What the linked instances have on now, as last asked. Today reads it without waiting on a peer
  * that's asleep or gone; Today's watch asks again every few seconds, and says when it changed.
@@ -304,7 +300,6 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
 
   return {
     latest: () => latest,
-    /** Asks the linked instances again; true when what they have on changed. */
     refresh: async () => {
       if (!linked) return false;
 
@@ -397,7 +392,6 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
   },
 });
 
-// A section that is one of the owner's settings, sent again when they save.
 const fromSettings = <K extends 'night' | 'brightness' | 'layout'>(
   settings: Parts['settings'],
   key: K,
