@@ -38,23 +38,29 @@ const runCommand = (id: string, command: TodoCommand): Promise<Todo> => {
   }
 };
 
-/** Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. */
-export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> =>
-  call(
+/**
+ * Writes a to-do back whole, from the revision shown, with a chat linked to it or taken off. What
+ * the server keeps for itself stays out, so every field the owner sets goes back as it was.
+ */
+export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> => {
+  const {
+    id,
+    completedAt: _completedAt,
+    workflow: _workflow,
+    workflowOn: _workflowOn,
+    series: _series,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...fields
+  } = todo;
+
+  return call(
     todos[':id'].edit.$post({
-      param: { id: todo.id },
-      json: {
-        title: todo.title,
-        notes: todo.notes,
-        dueAt: todo.dueAt,
-        timeZone: todo.timeZone,
-        repeat: todo.repeat,
-        urls: todo.urls,
-        conversationKeys: withChat(todo.conversationKeys, key, set),
-        revision: todo.revision,
-      },
+      param: { id },
+      json: { ...fields, conversationKeys: withChat(todo.conversationKeys, key, set) },
     }),
   );
+};
 
 const useSettled = () => {
   const client = useQueryClient();
@@ -112,7 +118,7 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   };
 };
 
-/** "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. */
+/** Start: the to-do's ticket, project or chat starts, and the answer names its conversation. */
 export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
   const settled = useSettled();
@@ -125,8 +131,8 @@ export const useStartTodoWorkflow = (id: string) => {
     onSuccess: ({ todo }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });
     },
-    // No Try again: starting is work, and Start as workflow is still in the menu.
-    onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
+    // No Try again: starting is work, and Start is still there.
+    onError: (error) => toast.error("Couldn't start the to-do", { error }),
     onSettled: settled,
   });
 

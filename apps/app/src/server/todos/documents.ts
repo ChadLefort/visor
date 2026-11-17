@@ -57,7 +57,18 @@ export const todoLinks = (todos: StoredTodos) => {
 export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);
 
 const TODO_ERROR =
-  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs.';
+  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
+
+// A start with nothing chosen is none, so a plain to-do stores and syncs the same as before.
+const startOf = ({ chat, workflow, model }: NonNullable<TodoInput['start']>) => {
+  const start = {
+    ...(chat ? { chat } : {}),
+    ...(workflow ? { workflow } : {}),
+    ...(model ? { model } : {}),
+  };
+
+  return Object.keys(start).length ? { start } : {};
+};
 
 // Empty optional fields are the same as none sent, so an edit clears them.
 const normalized = (todo: TodoInput): TodoInput => ({
@@ -68,6 +79,9 @@ const normalized = (todo: TodoInput): TodoInput => ({
   ...(todo.repeat === undefined ? {} : { repeat: todo.repeat }),
   ...(todo.conversationKeys?.length ? { conversationKeys: todo.conversationKeys } : {}),
   ...(todo.urls?.length ? { urls: todo.urls } : {}),
+  ...(todo.ticket ? { ticket: todo.ticket } : {}),
+  ...(todo.project ? { project: todo.project } : {}),
+  ...(todo.start ? startOf(todo.start) : {}),
 });
 
 export const parseTodo = (input: unknown) =>

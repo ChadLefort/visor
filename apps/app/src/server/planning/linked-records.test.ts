@@ -8,6 +8,7 @@ import type { CalendarEvent } from '@visor/shared/calendar';
 import { createCalendarActions } from '@/server/calendar/actions';
 import { calendarDraft } from '@/server/calendar/calendar.fixture';
 import { createTodoActions } from '@/server/todos/actions';
+import { TodoListDoc } from '@/server/todos/documents';
 
 import { createLinkedRecords } from './linked-records';
 
@@ -40,6 +41,7 @@ const instance = async (url: string, ownerId: string) => {
 
   return {
     url,
+    root,
     moved,
     retired,
     todos: createTodoActions(options),
@@ -130,12 +132,20 @@ test('a deleted to-do or event leaves a tombstone a stale copy can’t bring bac
 test('a to-do started as a workflow names the instance its Board task runs on elsewhere', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
-  const { todo: started } = await macbook.todos.startTodoWorkflow(made.id, { revision: 0 });
+  const task = 'task-12345678-1234-4234-8234-123456789abc';
+
+  await macbook.root.commit(async (tx) => {
+    const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
+
+    if (todo) todo.workflow = task;
+  }, context);
+
+  const [started] = await macbook.todos.listTodos();
 
   expect(started).not.toHaveProperty('workflowOn');
   await copy(macbook, imac);
   expect((await imac.todos.listTodos())[0]).toMatchObject({
-    workflow: started.workflow,
+    workflow: task,
     workflowOn: macbookUrl,
   });
 
@@ -145,6 +155,59 @@ test('a to-do started as a workflow names the instance its Board task runs on el
   expect(await imac.records.todos.read(imacUrl)).toEqual(
     await macbook.records.todos.read(macbookUrl),
   );
+});
+
+const startFields = {
+  ticket: 'PROJ-42',
+  project: '/work/visor',
+  start: { workflow: 'build', model: { provider: 'fixture', modelId: 'fixture' } },
+};
+
+test("a to-do's ticket, project and start sync, and a plain one's record is as it was", async () => {
+  const { macbook, imac } = await pair();
+  const plain = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
+
+  const linked = await macbook.todos.createTodo({
+    title: 'Fix the login',
+    notes: '',
+    ...startFields,
+  });
+
+  // A plain to-do's record holds only the fields it always had.
+  expect((await macbook.records.todos.read(macbookUrl)).find(({ id }) => id === plain.id)).toEqual({
+    id: plain.id,
+    at: Date.parse(plain.updatedAt),
+    value: {
+      id: plain.id,
+      title: 'Water the plants',
+      notes: '',
+      createdAt: plain.createdAt,
+      updatedAt: plain.updatedAt,
+    },
+  });
+
+  await copy(macbook, imac);
+  expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
+});
+
+// What a build without these fields does: it refuses that one record and keeps the rest.
+test('a record with a field this build does not know is refused alone', async () => {
+  const { macbook, imac } = await pair();
+  const known = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
+  const unknown = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
+  const records = await macbook.records.todos.read(macbookUrl);
+
+  const refused = await imac.records.todos.write(
+    records.map((record) =>
+      record.id === unknown.id
+        ? { ...record, value: { ...unknown, revision: undefined, nextYear: true } }
+        : record,
+    ),
+    imacUrl,
+  );
+
+  expect(refused).toEqual([unknown.id]);
+  expect((await imac.todos.listTodos()).map(({ id }) => id)).toEqual([known.id]);
 });
 
 test('two instances completing the same repeating to-do make one next occurrence', async () => {

@@ -1,8 +1,12 @@
 import * as z from 'zod/mini';
 
 import { CronScheduleSchema, TimeZoneSchema } from './crons';
+import { JIRA_KEY } from './jira-panel';
 import { ConversationKeysSchema, WebUrlsSchema } from './links';
+import { MAX_MESSAGE_LENGTH } from './messages';
 import { LOCAL_TASK_ID } from './tasks/local-tasks';
+import { isActiveTicket, ModelChoiceSchema, needsOwner, type Ticket } from './types';
+import { WorkflowIdSchema } from './workflow-config';
 
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -10,6 +14,18 @@ const RevisionSchema = z.int().check(z.gte(0));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 /** A to-do repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
+
+/** How Start runs the to-do, chosen ahead of time; unset picks what its links say. */
+const TodoStartSchema = z.strictObject({
+  /** A plain chat, whatever the to-do links. */
+  chat: z.optional(z.literal(true)),
+  /** The workflow its staged work follows; unset is the one its ticket or project picks. */
+  workflow: z.optional(WorkflowIdSchema),
+  /** The model and thinking level it starts on; unset is the owner's default. */
+  model: z.optional(ModelChoiceSchema),
+});
+
+export type TodoStart = z.infer<typeof TodoStartSchema>;
 
 const TODO_FIELDS = {
   title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
@@ -20,6 +36,11 @@ const TODO_FIELDS = {
   repeat: z.optional(TodoRepeatSchema),
   conversationKeys: z.optional(ConversationKeysSchema),
   urls: z.optional(WebUrlsSchema),
+  /** The Jira ticket Start runs, as the Jira board starts it. */
+  ticket: z.optional(z.string().check(z.regex(JIRA_KEY))),
+  /** The project Start works in, by its folder on this instance. */
+  project: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
+  start: z.optional(TodoStartSchema),
 };
 
 const repeatHasDate = (todo: { repeat?: unknown; dueAt?: string; timeZone?: string }) =>
@@ -54,7 +75,7 @@ export const TodoSchema = z
     id: z.string().check(z.regex(TODO_ID)),
     revision: RevisionSchema,
     completedAt: z.optional(InstantSchema),
-    /** The Board task "Start as workflow" made from this to-do. */
+    /** The Board task Start made from this to-do, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(z.url({ protocol: /^https$/ }).check(z.maxLength(300))),
@@ -66,6 +87,96 @@ export const TodoSchema = z
   .check(z.refine(repeatHasDate));
 
 export type Todo = z.infer<typeof TodoSchema>;
+
+/** What Start runs: a ticket's run, staged work in a project, or a chat. */
+export type TodoStartKind = 'ticket' | 'project' | 'chat';
+
+/**
+ * What Start runs for a to-do. A Board task it already made is started rather than made again;
+ * otherwise a chat when one was chosen, then its ticket, then its project, and else a chat.
+ */
+export const todoStartKind = (
+  todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
+): TodoStartKind => {
+  if (todo.workflow) return 'project';
+
+  if (todo.start?.chat) return 'chat';
+
+  if (todo.ticket) return 'ticket';
+
+  return todo.project ? 'project' : 'chat';
+};
+
+/** The first message of the chat Start makes from a to-do: its title, then its notes. */
+export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
+  [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
+
+/**
+ * Why Start would be refused, from the to-do and this instance's project folders, or undefined.
+ * Jira's own rule for a ticket needs Jira, so only the server applies it.
+ */
+export const todoStartRefusal = (
+  todo: Pick<
+    Todo,
+    'title' | 'notes' | 'completedAt' | 'workflow' | 'workflowOn' | 'ticket' | 'project' | 'start'
+  >,
+  projects: readonly string[],
+) => {
+  if (todo.completedAt) return 'Reopen this to-do before starting it.';
+
+  if (todo.workflowOn) return "This to-do's task is on another linked instance. Start it there.";
+
+  const kind = todoStartKind(todo);
+
+  if (kind !== 'ticket' && todo.project && !projects.includes(todo.project))
+    return "This to-do's project isn't a project here. Choose another project.";
+
+  if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)
+    return `A chat's first message holds up to ${MAX_MESSAGE_LENGTH} characters. Shorten the notes.`;
+
+  return undefined;
+};
+
+/** A conversation as the dashboard or the server reads it, enough to tell where it stands. */
+export type TodoConversation = Pick<Ticket, 'key'> &
+  Parameters<typeof needsOwner>[0] &
+  Partial<Pick<Ticket, 'archivedAt'>>;
+
+/** Where a to-do's agent work stands, and the conversation that says so. */
+export type TodoProgress =
+  { state: 'not-started' } | { state: 'in-progress' | 'needs-you'; key: string };
+
+/** The conversations a to-do's work may be in: those it links, its Board task's run and its ticket's. */
+export const todoConversationKeys = (
+  todo: Pick<Todo, 'conversationKeys' | 'workflow' | 'ticket'>,
+) => [
+  ...new Set([
+    ...(todo.conversationKeys ?? []),
+    ...(todo.workflow ? [todo.workflow] : []),
+    ...(todo.ticket ? [todo.ticket] : []),
+  ]),
+];
+
+/**
+ * Where a to-do's agent work stands: it needs you while one of its conversations waits on the
+ * owner, is in progress while one still works, and is otherwise not started. Archived
+ * conversations don't count.
+ */
+export const todoProgress = (
+  todo: Pick<Todo, 'conversationKeys' | 'workflow' | 'ticket'>,
+  conversations: readonly TodoConversation[],
+): TodoProgress => {
+  const keys = new Set(todoConversationKeys(todo));
+
+  const linked = conversations.filter((item) => keys.has(item.key) && !item.archivedAt);
+  const waiting = linked.find(needsOwner);
+
+  if (waiting) return { state: 'needs-you', key: waiting.key };
+
+  const working = linked.find(isActiveTicket);
+
+  return working ? { state: 'in-progress', key: working.key } : { state: 'not-started' };
+};
 
 /**
  * A to-do's series: a repeating one's first occurrence, which every later one names, or else its

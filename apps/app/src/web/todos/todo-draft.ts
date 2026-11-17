@@ -21,6 +21,9 @@ export const todoDraft = (todo?: Todo): TodoDraft => {
     repeat: todo?.repeat,
     conversationKeys: todo?.conversationKeys ?? [],
     urlsText: todo?.urls?.join('\n') ?? '',
+    ticket: todo?.ticket,
+    project: todo?.project,
+    start: todo?.start,
   };
 };
 
@@ -35,6 +38,9 @@ export const todoInput = (draft: TodoDraft): TodoInput => ({
     .split('\n')
     .map((url) => url.trim())
     .filter(Boolean),
+  ticket: draft.ticket,
+  project: draft.project,
+  start: draft.start,
 });
 
 export const todoDraftProblem = (draft: TodoDraft) => {

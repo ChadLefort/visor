@@ -1,6 +1,15 @@
 import { expect, it } from 'bun:test';
 
-import { type Todo, TodoInputSchema, TodoSchema } from './todo-list';
+import {
+  type Todo,
+  type TodoConversation,
+  TodoInputSchema,
+  todoMessage,
+  todoProgress,
+  TodoSchema,
+  todoStartKind,
+  todoStartRefusal,
+} from './todo-list';
 
 const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',
@@ -56,6 +65,81 @@ it.each([
   { urls: [`https://example.test/${'a'.repeat(2048)}`] },
   { completedAt: '2099-01-01T00:00:00Z' },
   { workflow: 'task-12345678-1234-4234-8234-123456789abc' },
+  { ticket: 'proj-1' },
+  { project: 'relative/path' },
+  { start: { chat: false } },
+  { start: { model: { provider: 'fixture' } } },
+  { start: { instance: 'https://other.example' } },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
+});
+
+const TASK = 'task-12345678-1234-4234-8234-123456789abc';
+
+it('starts a Board task already made, then a chosen chat, the ticket, the project, or a chat', () => {
+  const linked = { ticket: 'PROJ-1', project: '/work/app' };
+
+  expect(todoStartKind({ ...linked, workflow: TASK, start: { chat: true } })).toBe('project');
+  expect(todoStartKind({ ...linked, start: { chat: true } })).toBe('chat');
+  expect(todoStartKind(linked)).toBe('ticket');
+  expect(todoStartKind({ project: '/work/app' })).toBe('project');
+  expect(todoStartKind({})).toBe('chat');
+  expect(
+    TodoInputSchema.parse({ ...input, ...linked, start: { workflow: 'build', chat: true } }),
+  ).toMatchObject({ ...linked, start: { workflow: 'build', chat: true } });
+});
+
+it("says why Start would be refused from the to-do and this instance's projects", () => {
+  const projects = ['/work/app'];
+
+  expect(todoStartRefusal(todo, projects)).toBeUndefined();
+  expect(todoStartRefusal({ ...todo, completedAt: '2099-01-01T14:00:00Z' }, projects)).toBe(
+    'Reopen this to-do before starting it.',
+  );
+  expect(
+    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
+  ).toContain('another linked instance');
+  expect(todoStartRefusal({ ...todo, project: '/elsewhere' }, projects)).toContain(
+    "isn't a project",
+  );
+  // A ticket starts in the projects its Jira key links, whatever the to-do names.
+  expect(
+    todoStartRefusal({ ...todo, ticket: 'PROJ-1', project: '/elsewhere' }, projects),
+  ).toBeUndefined();
+
+  const long = { ...todo, notes: 'a'.repeat(20_000) };
+
+  expect(todoMessage(long).length).toBeGreaterThan(20_000);
+  expect(todoStartRefusal(long, projects)).toContain('20000 characters');
+  expect(todoStartRefusal({ ...long, project: '/work/app' }, projects)).toBeUndefined();
+  expect(todoMessage({ title: 'Call Sam', notes: '  ' })).toBe('Call Sam');
+});
+
+it('counts a to-do as started while a conversation of its works or waits on the owner', () => {
+  const row = (key: string, status: TodoConversation['status'], more = {}): TodoConversation => ({
+    key,
+    status,
+    kind: 'coding',
+    ...more,
+  });
+
+  const linked = { ...todo, conversationKeys: ['chat-1'], workflow: TASK, ticket: 'PROJ-1' };
+
+  expect(todoProgress(todo, [row('PROJ-1', 'running')])).toEqual({ state: 'not-started' });
+  expect(todoProgress(linked, [row('PROJ-1', 'completed'), row(TASK, 'stopped')])).toEqual({
+    state: 'not-started',
+  });
+  expect(todoProgress(linked, [row('PROJ-1', 'running', { archivedAt: '2099-01-01' })])).toEqual({
+    state: 'not-started',
+  });
+  expect(todoProgress(linked, [row(TASK, 'running')])).toEqual({ state: 'in-progress', key: TASK });
+  // An idle chat is still going; one that waits on the owner wins over one that works.
+  expect(todoProgress(linked, [row('chat-1', 'waiting', { kind: 'chat' })])).toEqual({
+    state: 'in-progress',
+    key: 'chat-1',
+  });
+  expect(todoProgress(linked, [row(TASK, 'running'), row('PROJ-1', 'approval')])).toEqual({
+    state: 'needs-you',
+    key: 'PROJ-1',
+  });
 });

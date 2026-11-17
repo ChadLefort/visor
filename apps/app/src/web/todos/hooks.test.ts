@@ -1,0 +1,39 @@
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
+
+import { TodoEditSchema } from '@visor/shared/todo-list';
+
+import { linkTodoChat } from './hooks';
+import { todo } from './todo.fixture';
+
+afterEach(() => {
+  mock.restore();
+});
+
+it("links a chat by writing back every field the owner set, its Start too, and none of the server's", async () => {
+  const started = {
+    ...todo,
+    revision: 3,
+    ticket: 'PROJ-7',
+    project: '/work/app',
+    start: { chat: true as const, model: { provider: 'fixture', modelId: 'fixture' } },
+    workflow: 'task-12345678-1234-4234-8234-123456789abc',
+    series: 'todo-12345678-1234-4234-8234-123456789abd',
+  };
+
+  const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(started));
+
+  await linkTodoChat(started, 'PROJ-9', true);
+
+  const [url, init] = fetch.mock.calls[0] ?? [];
+
+  expect(String(url)).toEndWith(`/api/todos/${todo.id}/edit`);
+  expect(TodoEditSchema.parse(JSON.parse(String(init?.body)))).toEqual({
+    title: todo.title,
+    notes: todo.notes,
+    ticket: 'PROJ-7',
+    project: '/work/app',
+    start: started.start,
+    conversationKeys: ['PROJ-9'],
+    revision: 3,
+  });
+});
