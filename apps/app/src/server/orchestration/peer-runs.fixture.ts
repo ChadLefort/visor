@@ -191,7 +191,7 @@ const GROUP = {
 
 // Each instance's API by its link address; one left out, or answering for itself, is offline.
 /** What a test may set on an instance beyond its settings. */
-type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number; now?: () => number };
+type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
 

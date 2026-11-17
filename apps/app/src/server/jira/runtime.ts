@@ -11,7 +11,6 @@ import { JiraIntakeError, startAssignedTicket } from '@/server/jira/intake';
 import { createJiraWatcher, JiraDoc, type JiraReader } from '@/server/jira/jira';
 import { recordJiraAdmission } from '@/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '@/server/jira/ticket-projects';
-import { peerLimits } from '@/server/local-tasks/actions';
 import type { Config } from '@/server/runtime/config';
 import { ensureTask } from '@/server/runtime/harness';
 import { type ReadSettings } from '@/server/settings/repository';
@@ -30,8 +29,6 @@ export type TicketStart = {
   link?: AdmissionLink;
   agent?: AgentSettings;
   workflow?: string;
-  /** Another linked instance asked for it: it runs with that instance's runs' limits. */
-  peer?: true;
 };
 
 export const createTicketAdmission =
@@ -82,7 +79,6 @@ export const createTicketAdmission =
             : { projectWorkflow: start.workflow },
         ),
         ...(start.agent ? { agent: start.agent } : {}),
-        ...peerLimits(start),
       },
       owner,
       start.link,

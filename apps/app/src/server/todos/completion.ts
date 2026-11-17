@@ -60,7 +60,6 @@ const addNext = async ({ tx, root, doc }: CompletionDocs, todo: StoredTodo, dueA
     workflow: _workflow,
     workflowOn: _workflowOn,
     started: _started,
-    asked: _asked,
     completedAt: _completedAt,
     ...fields
   } = todo;

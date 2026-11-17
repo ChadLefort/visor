@@ -1,8 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
-import type { LinkedTodoProgress } from '@visor/shared/linked-todos';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { MAX_STARTS, type Todo, type TodoProgress, type TodoWork } from '@visor/shared/todo-list';
+import { MAX_STARTS, type Todo, type TodoProgress } from '@visor/shared/todo-list';
 import type { TodoStartInput } from '@visor/shared/todo-requests';
 import {
   todoConversationKeys,
@@ -19,7 +18,6 @@ import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatStarter } from '@/server/chats/actions';
 import { projectFolders } from '@/server/chats/projects';
-import { checkoutOf } from '@/server/chats/repository-identity';
 import { JiraIntakeError } from '@/server/jira/intake';
 import { startJiraTicket } from '@/server/jira/runtime';
 import { addLocalTask, type LocalTaskActions, type TaskStart } from '@/server/local-tasks/actions';
@@ -31,14 +29,6 @@ import type { AdmissionLink } from '@/server/workflow/engine';
 import { linkTodoConversation } from './actions';
 import { conversationsIn } from './conversations';
 import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
-import {
-  createLooks,
-  createTodoPeer,
-  startThere,
-  targetOf,
-  type TodoLooks,
-  type TodoPeers,
-} from './peer-start';
 
 type TodoStartDeps = FeatureContext & {
   owner?: OwnerPrincipal;
@@ -46,22 +36,19 @@ type TodoStartDeps = FeatureContext & {
   readSettings: ReadSettings;
   /**
    * The owner's chat starter, linking each new chat with `link` as it's made. `literal` sends text
-   * the owner didn't write word for word; `peer` starts it as another instance asked for it.
+   * the owner didn't write word for word.
    */
   startChat: (
     link: AdmissionLink,
-    how: { literal: boolean; peer: boolean },
+    literal: boolean,
   ) => (input: Parameters<ChatStarter>[0], owner: OwnerPrincipal) => Promise<{ key: string }>;
   jira: Parameters<typeof startJiraTicket>[0];
   startLocalTask: LocalTaskActions['startLocalTask'];
   /** The agent settings for a chosen model, refused when it can't run here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
-  /** The other linked instances, for work that runs on one of them. */
-  peers?: TodoPeers;
 };
 
 type TodoStartOptions = TodoStartDeps & {
-  looks: TodoLooks;
   /** The run each start under way here will be, by its to-do, until it lands. */
   starting: Map<string, string>;
 };
@@ -72,9 +59,6 @@ type Run = {
   revision: number;
   context: Context;
   authorized: () => Promise<boolean>;
-  attempt?: string;
-  /** Another linked instance asked for it, so it runs as that instance's runs do. */
-  peer?: true;
 };
 
 type Press = Run & { todo: Todo; start: TaskStart };
@@ -147,18 +131,15 @@ const progressHere = (
 
 const NOT_STARTED = { state: 'not-started' } as const;
 
-/**
- * Work going for a to-do here, then on any other linked instance asked now, never from what the
- * screens were told. Refused when one that may hold a run for it doesn't answer.
- */
+/** Work going for a to-do here, read now, never from what the screens were told. */
 const workGoing = async (options: TodoStartOptions, todo: Todo, context: Context) => {
   const here = (await progressHere(options, [todo], context))[todo.id] ?? NOT_STARTED;
 
-  return here.state === 'not-started' ? options.looks.going(todo) : { key: here.key };
+  return here.state === 'not-started' ? undefined : { key: here.key };
 };
 
-// A start under way here answers as going until its run lands, so a look from another instance
-// meanwhile doesn't let a press there run beside it.
+// A start under way here answers as going until its run lands, so a second press meanwhile
+// answers it rather than starting another beside it.
 const underWay = async <T>(
   options: TodoStartOptions,
   id: string,
@@ -188,11 +169,11 @@ const onBoard = (options: TodoStartOptions, key: string, context: Context) =>
 const recordStart = async (
   tx: Tx,
   options: TodoStartOptions,
-  press: Pick<Press, 'todo' | 'owner' | 'attempt'>,
+  press: Pick<Press, 'todo' | 'owner'>,
   key: string,
 ) => {
   const todo = await storedTodo(options, tx, press.todo.id, press.owner);
-  const start = { key, at: stamp(options), ...(press.attempt ? { attempt: press.attempt } : {}) };
+  const start = { key, at: stamp(options) };
   const started = todo.started ?? [];
 
   if (started.some((made) => made.key === key)) return;
@@ -227,21 +208,6 @@ const withoutOldestFinished = async (
   return started.toSpliced(finished, 1);
 };
 
-// The instance asked to start it is noted the same way, before it's asked, or taken back; whether
-// that changed the note.
-const noteAsked = (options: TodoStartOptions, run: Run, id: string, url: string, asked: boolean) =>
-  options.root().commit(async (tx) => {
-    const todo = await storedTodo(options, tx, id, run.owner);
-    const had = todo.asked?.includes(url) ?? false;
-    const others = (todo.asked ?? []).filter((item) => item !== url);
-    const notes = asked ? [...others, url].slice(-20) : others;
-
-    if (notes.length) todo.asked = notes;
-    else delete todo.asked;
-
-    return had !== asked;
-  }, run.context);
-
 // The new conversation records the to-do in the commit that makes it, and only from the revision
 // pressed, so a second press makes nothing.
 const linkFrom =
@@ -261,9 +227,7 @@ const linkFrom =
 const startChat = async (options: TodoStartOptions, press: Press) => {
   const { todo, start } = press;
 
-  const how = { literal: Boolean(press.peer || !todo.ownerWrote), peer: Boolean(press.peer) };
-
-  const chat = await options.startChat(linkFrom(options, press), how)(
+  const chat = await options.startChat(linkFrom(options, press), !todo.ownerWrote)(
     {
       content: todoMessage(todo),
       mode: 'folder',
@@ -316,7 +280,7 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
 // for the backlog, which runs only from the Board.
 const boardTask = (
   options: TodoStartOptions,
-  press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context' | 'attempt'>,
+  press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
   planning: 'backlog' | 'ready',
 ) =>
   options.root().commit(async (tx) => {
@@ -417,18 +381,13 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
 /** Starts the to-do on this instance, by its own rules: its projects, Jira, models and workflows. */
 const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
   const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
-
-  // Only an instance asked by another reaches here with its Board task elsewhere.
-  if (todo.workflowOn)
-    throw invalid("This to-do's Board task is on another linked instance. Start it there.");
-
   const folders = await projectFolders(options.harness(), options.root(), run.context);
   const refusal = todoStartRefusal(todo, folders);
 
   if (refusal) throw invalid(refusal);
 
   const chosen = await chosenStart(options, todo);
-  const press = { ...run, todo, start: run.peer ? { ...chosen, peer: true as const } : chosen };
+  const press = { ...run, todo, start: chosen };
   const key = await startAs(options, todoStartKind(todo), press);
 
   return { todo: await readTodo(options, todo.id, run.owner, run.context), key };
@@ -453,8 +412,7 @@ const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
 
 /**
  * One press of Start: the to-do's ticket, its project's staged work or a chat, whichever it calls
- * for, here or on the linked instance chosen. Work already going answers its conversation, where
- * it runs, rather than starting more.
+ * for. Work already going answers its conversation rather than starting more.
  */
 const startTodo = async (
   options: TodoStartOptions,
@@ -465,18 +423,9 @@ const startTodo = async (
   if (action === 'board') return toBoard(options, id, { ...run, revision });
 
   const todo = await readTodo(options, id, run.owner, run.context, revision);
-  // Work going anywhere answers, whichever instance is chosen now, so nothing runs twice.
   const going = await workGoing(options, todo, run.context);
 
-  if (going) return { todo, ...going };
-
-  const target = targetOf(options.peers, todo);
-
-  if (!target) return startHere(options, todo, { ...run, revision });
-
-  const note = (asked: boolean) => noteAsked(options, { ...run, revision }, todo.id, target, asked);
-
-  return { todo, ...(await startThere(options.peers, todo, target, note)) };
+  return going ? { todo, ...going } : startHere(options, todo, { ...run, revision });
 };
 
 // A session that ends partway answers as signed out, whatever else went wrong, as Jira's Start does.
@@ -494,59 +443,10 @@ const signedOutWins = async <T>(authorized: () => Promise<boolean>, start: () =>
 /** Who pressed Start: the session's owner, and its check again once Jira has been read. */
 type Presser = { session: { owner?: OwnerPrincipal }; authorized: () => Promise<boolean> };
 
-/**
- * How each to-do's work stands: here first, else on another linked instance, from the brief answer
- * for the whole list.
- */
-const workOf = async (
-  options: TodoStartOptions,
-  todos: readonly Todo[],
-  context: Context,
-): Promise<Record<string, TodoWork>> => {
-  const here = await progressHere(options, todos, context);
-  const idle = todos.filter(({ id }) => here[id]?.state === 'not-started');
-
-  return { ...here, ...(await options.looks.progress(idle)) };
-};
-
-// The owner's to-dos here among `ids`, and what Start did for those since deleted, as another
-// instance's look asks after them.
-const askedAfter = async (options: TodoStartOptions, ids: readonly string[]) => {
-  const doc = await options.harness().snapshot(TodoListDoc, options.root().id, options.context);
-  const todos = await ownersTodos(options, options.owner, (todo) => ids.includes(todo.id));
-
-  const gone = ids.flatMap((id) =>
-    doc?.gone?.[id] && !doc.todos[id] ? [{ id, ...doc.gone[id] }] : [],
-  );
-
-  return [...todos, ...gone];
-};
-
-// What another instance's look hears: work going here, else, `onward`, unknown on an instance this
-// one asked to start the to-do that doesn't answer now, else not started.
-const peerProgress = async (options: TodoStartOptions, ids: string[], onward: boolean) => {
-  const todos = await askedAfter(options, ids);
-  const here = await progressHere(options, todos, options.context);
-  const idle = todos.filter(({ id, asked }) => here[id]?.state === 'not-started' && asked?.length);
-  const there = onward && idle.length ? await options.looks.asked(idle) : {};
-
-  return Object.fromEntries(
-    ids.map((id): [string, LinkedTodoProgress] => {
-      const unsure = there[id];
-
-      return [id, unsure?.state === 'unknown' ? unsure : (here[id] ?? NOT_STARTED)];
-    }),
-  );
-};
-
-// The looks and the starts under way are this instance's, made once, so the screens share them.
+// The starts under way are this instance's, made once, so every press and read shares them.
 export const createTodoStart = (
   deps: TodoStartDeps,
-  options: TodoStartOptions = {
-    ...deps,
-    looks: createLooks(deps.peers, deps.now),
-    starting: new Map(),
-  },
+  options: TodoStartOptions = { ...deps, starting: new Map() },
 ) => ({
   startTodo: (
     id: string,
@@ -561,45 +461,19 @@ export const createTodoStart = (
         authorized,
       }),
     ),
-  /** How a to-do's work stands, on whichever linked instance it's going. */
+  /** How a to-do's work stands here. */
   todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
     const todo = await readTodo(options, id, ownerOf(options, OWNER_REQUIRED, owner), context);
 
-    return (await workOf(options, [todo], context))[id] ?? NOT_STARTED;
+    return (await progressHere(options, [todo], context))[id] ?? NOT_STARTED;
   },
-  /** How every open to-do's work stands, by its id, with one look at each linked instance. */
+  /** How every open to-do's work stands here, by its id. */
   todosProgress: async (owner?: OwnerPrincipal, context = options.context) => {
     const principal = ownerOf(options, OWNER_REQUIRED, owner);
     const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
 
-    return { items: await workOf(options, todos, context) };
+    return { items: await progressHere(options, todos, context) };
   },
-  /** Another linked instance's ask about to-dos both hold, refused when it isn't a member. */
-  fromPeer: createTodoPeer({
-    caller: (headers) => options.peers?.caller(headers),
-    hasOwner: Boolean(options.owner),
-    read: async (id) => (await ownersTodos(options, options.owner, (todo) => todo.id === id))[0],
-    progress: (ids, onward) => peerProgress(options, ids, onward),
-    name: (url) => options.peers?.other(url)?.name ?? url,
-    projectFor: async (repository) =>
-      checkoutOf(
-        await projectFolders(options.harness(), options.root(), options.context),
-        repository,
-      ),
-    startHere: (todo, attempt) => {
-      const owner = ownerOf(options, 'This instance has no owner signed in to start work for.');
-
-      return startHere(options, todo, {
-        owner,
-        revision: todo.revision,
-        context: options.context,
-        // No session to lose: the owner pressed Start on the instance that asked.
-        authorized: async () => true,
-        attempt,
-        peer: true,
-      });
-    },
-  }),
 });
 
 export type TodoStartActions = ReturnType<typeof createTodoStart>;

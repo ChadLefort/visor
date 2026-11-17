@@ -214,7 +214,6 @@ test("what Start did and the owner's marker stay home, a copy claiming them plan
       todo.started = [
         { key: 'chat-12345678-1234-4234-8234-123456789abc', at: '2026-03-01T12:00:00.000Z' },
       ];
-      todo.asked = [imacUrl];
     }
   }, context);
 
@@ -222,17 +221,16 @@ test("what Start did and the owner's marker stay home, a copy claiming them plan
 
   // Nothing of it goes out with the record.
   expect(JSON.stringify(await macbook.records.todos.read(macbookUrl))).not.toMatch(
-    /started|asked|ownerWrote/,
+    /started|ownerWrote/,
   );
 
   await copy(macbook, imac, (value) => ({
     ...value,
     started: [{ key: 'chat-12345678-1234-4234-8234-123456789abd', at: '2026-03-01T12:00:00.000Z' }],
-    asked: [macbookUrl],
     ownerWrote: true,
   }));
 
-  for (const field of ['started', 'asked', 'ownerWrote'])
+  for (const field of ['started', 'ownerWrote'])
     expect((await imac.todos.listTodos())[0]).not.toHaveProperty(field);
 
   await copy(imac, macbook);

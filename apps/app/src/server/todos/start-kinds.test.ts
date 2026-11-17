@@ -1,23 +1,65 @@
 // Start's three kinds, a chat, staged work in a project and a ticket's run, and "Start as workflow",
 // interleaved at random on one instance from a seed, with what must always hold checked after every
-// step. The two-instance harness splits any staged run off to its other instance, so the kinds that
-// run staged work are checked here; a failure names the seed and the steps.
+// step. A failure names the seed and the steps.
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import type { Todo } from '@visor/shared/todo-list';
 import type { TodoEdit } from '@visor/shared/todo-requests';
+import { isActiveTicket } from '@visor/shared/types';
 
 import { setArchived } from '@/server/archive/archive';
+import type { Application } from '@/server/runtime/application';
 import { settleChat } from '@/server/runtime/application.fixture';
+import { BoardDoc } from '@/server/workflow/documents';
 
-import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { cleanups, closeTodos, type Fixture, fixture } from './todos.fixture';
 
 afterEach(closeTodos);
+
+/** Mulberry32: the same steps from the same seed on every machine. */
+const random = (seed: number) => {
+  let state = seed >>> 0;
+
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+
+    let t = state;
+
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/** A to-do's words as the owner reads them, whatever their spacing. */
+const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
+  `${todo.title.replace(/\s+/g, ' ').trim()}\n${todo.notes.replace(/\s+/g, ' ').trim()}`;
+
+/**
+ * The conversations still going on an instance, as its dashboard shows them: not archived and not
+ * finished. A finished run the owner hasn't looked at yet waits on them, but it's done.
+ */
+const goingOn = async (app: Application) => {
+  const dashboard = await app.dashboard();
+
+  return new Set(
+    [...(dashboard.chats ?? []), ...dashboard.tickets].flatMap((row) =>
+      !row.archivedAt && isActiveTicket(row) ? [row.key] : [],
+    ),
+  );
+};
+
+/** Every conversation an instance has made, finished or not. */
+const keysOn = async (app: Application) =>
+  Object.keys(
+    (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},
+  );
 
 type Step =
   | { do: 'press'; todo: number; board: boolean }

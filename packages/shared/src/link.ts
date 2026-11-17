@@ -68,8 +68,6 @@ export const LINK_RUN_PATH = '/api/link/peer/run';
 export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
 /** Whether an instance has a repository, or could clone it, to take a run in it. */
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
-/** A synced to-do the owner pressed Start on elsewhere, started here, or how its work here stands. */
-export const LINK_TODO_PATH = '/api/link/peer/todo';
 
 /** What a linked instance sends to `LINK_FRAME_CHAT_PATH`: the chat there it wants. */
 export const FrameChatAskSchema = z.object({

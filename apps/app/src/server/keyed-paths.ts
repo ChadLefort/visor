@@ -25,7 +25,6 @@ import {
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
-  LINK_TODO_PATH,
 } from '@visor/shared/link';
 import { PUSH_RELAY_PATH } from '@visor/shared/push';
 
@@ -48,7 +47,6 @@ export const KEYED_PATHS = new Map([
   [LINK_RUN_BUNDLE_PATH, 'POST'],
   [LINK_REPOSITORY_PATH, 'POST'],
   [LINK_RECORDS_PATH, 'POST'],
-  [LINK_TODO_PATH, 'POST'],
   [LINK_EXTENSION_CONVERSATIONS, 'POST'],
   [LINK_EXTENSION_CAPTURE, 'POST'],
   [LINK_EXTENSION_AUTHORIZE, 'POST'],

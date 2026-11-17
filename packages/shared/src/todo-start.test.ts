@@ -49,8 +49,10 @@ it("says why Start would be refused from the to-do and this instance's projects"
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' }, projects)).toContain(
     "isn't a project",
   );
-  // Another instance's projects are its own to check.
-  expect(todoStartRefusal({ ...todo, project: '/elsewhere' })).toBeUndefined();
+  // A Board task on another instance starts there, never here.
+  expect(
+    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
+  ).toBe("This to-do's Board task is on another linked instance. Start it there.");
   // A ticket starts in the projects its Jira key links, whatever the to-do names.
   expect(
     todoStartRefusal({ ...todo, ticket: 'PROJ-1', project: '/elsewhere' }, projects),

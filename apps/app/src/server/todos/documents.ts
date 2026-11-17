@@ -20,30 +20,24 @@ import { changedAt } from '@/server/planning/tombstones';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
-/** What Start did here for a to-do, which this instance keeps for itself. */
-type OwnStarts = Pick<Todo, 'started' | 'asked'>;
-
 type TodoList = {
   todos: Record<string, StoredTodo>;
   order: string[];
-  /** What Start did here for to-dos since deleted, by id, while a copy may bring one back. */
-  gone?: Record<string, OwnStarts>;
+  /** The runs Start made here for to-dos since deleted, by id, while a copy may bring one back. */
+  gone?: Record<string, Pick<Todo, 'started'>>;
 };
 
 // As many deleted to-dos as keep what Start did for them; the earliest deleted go first.
 const MAX_GONE = 200;
 
 /**
- * Keeps what Start did here for a to-do being deleted, so its runs still answer for it: to another
- * instance's look, and when a newer copy brings it back.
+ * Keeps the runs Start made here for a to-do being deleted, so they still answer for it when a
+ * newer copy brings it back, and a press then doesn't start another beside one going.
  */
-export const keepStarts = (doc: TodoList, { id, started, asked }: StoredTodo) => {
-  if (!started && !asked) return;
+export const keepStarts = (doc: TodoList, { id, started }: StoredTodo) => {
+  if (!started) return;
 
-  const gone = {
-    ...doc.gone,
-    [id]: { ...(started ? { started } : {}), ...(asked ? { asked } : {}) },
-  };
+  const gone = { ...doc.gone, [id]: { started } };
 
   doc.gone = Object.fromEntries(Object.entries(gone).slice(-MAX_GONE));
 };

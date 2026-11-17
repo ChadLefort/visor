@@ -34,7 +34,7 @@ const shared = ({
 
 // Whether the owner wrote a to-do's words here and what Start did here are this instance's own,
 // like its revision: never sent, and never taken from a copy.
-const synced = <T extends Todo>({ ownerWrote: _o, started: _s, asked: _a, ...todo }: T) => todo;
+const synced = <T extends Todo>({ ownerWrote: _o, started: _s, ...todo }: T) => todo;
 
 // A to-do started as a workflow says which instance its Board task runs on, this one unless it came
 // from another. Here, one that runs on this instance doesn't name it.
@@ -52,7 +52,6 @@ const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
 const ownHere = (existing: Todo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
   ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
   ...(existing?.started ? { started: existing.started } : {}),
-  ...(existing?.asked ? { asked: existing.asked } : {}),
 });
 
 const eventRecord = (event: StoredCalendarEvent): SyncRecord => ({

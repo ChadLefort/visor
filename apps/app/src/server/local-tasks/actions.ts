@@ -164,15 +164,8 @@ const taskWorkflow = async (
   });
 };
 
-/**
- * What a task starts with beyond its card: the model and workflow chosen for it, and `peer` when
- * another linked instance asked for it, which runs it with the limits that instance's runs have.
- */
-export type TaskStart = { agent?: AgentSettings; workflow?: string; peer?: true };
-
-/** The limits work another linked instance asked for runs under, as its split's runs do. */
-export const peerLimits = (start: { peer?: true }) =>
-  start.peer ? { guarded: true as const, origin: 'agent' as const } : {};
+/** What a task starts with beyond its card: the model and workflow chosen for it. */
+export type TaskStart = { agent?: AgentSettings; workflow?: string };
 
 const startLocalTask = async (
   options: LocalTaskActionOptions,
@@ -213,7 +206,6 @@ const startLocalTask = async (
             images: task.images,
             ...workflow,
             ...(start.agent ? { agent: start.agent } : {}),
-            ...peerLimits(start),
           },
           principal,
         );

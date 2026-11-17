@@ -9,6 +9,7 @@ import type { Todo } from '@visor/shared/todo-list';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
 
 import { setArchived } from '@/server/archive/archive';
+import { createLinkedRecords } from '@/server/planning/linked-records';
 import { settleChat } from '@/server/runtime/application.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
@@ -28,6 +29,15 @@ import {
 } from './todos.fixture';
 
 afterEach(closeTodos);
+
+// This instance's address, as a sync round names it.
+const SELF = 'https://visor.example.test';
+
+// Every conversation the app has made, finished or not.
+const keysOf = async (app: Awaited<ReturnType<typeof fixture>>['app']) =>
+  Object.keys(
+    (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},
+  );
 
 it('Start as workflow still hands an open to-do to the Board once, without running it', async () => {
   const started = await fixture();
@@ -552,20 +562,21 @@ it('two presses at once make one Board task, and one ticket run', async () => {
   for (const key of tickets) await settleChat(app, key);
 });
 
-it('the app keeps the instance chosen for a to-do through create and edit', async () => {
+it('a to-do names no instance to start on: Start runs here', async () => {
   const { request, cookie, create } = await fixture();
   const start = { instance: 'https://cake.example', chat: true as const };
-  const todo = await create({ ...draft, start });
 
-  expect(todo.start).toEqual(start);
+  expect((await request('/api/todos', cookie, { ...draft, start })).status).toBe(400);
+
+  const todo = await create({ ...draft, start: { chat: true } });
 
   const edited = await request(`/api/todos/${todo.id}/edit`, cookie, {
     ...draft,
-    start: { ...start, workflow: 'build' },
+    start,
     revision: 0,
   });
 
-  expect((await edited.json()).start).toEqual({ ...start, workflow: 'build' });
+  expect(edited.status).toBe(400);
 });
 
 it("an agent's to-do stays its own through edits that leave its words alone", async () => {
@@ -684,22 +695,6 @@ it("an agent's words stay its own through spacing the owner changes, and a reflo
   }
 });
 
-it('a ticket started for another instance runs guarded, as Visor started it', async () => {
-  const { app, owner } = await fixture();
-
-  const ticket = await app.jira.createTicket(
-    { key: 'PROJ-8', summary: 'Fix the login', description: '' },
-    owner,
-    'host',
-    { peer: true },
-  );
-
-  const item = await itemOf(app, ticket.key);
-
-  expect(item).toMatchObject({ guarded: true, origin: 'agent' });
-  await settleChat(app, ticket.key);
-});
-
 it('a full record of runs forgets the oldest finished one to make room for the next', async () => {
   const started = await fixture();
   const { app, create } = started;
@@ -739,7 +734,7 @@ it("a to-do in main's stored shape reads, edits, answers its progress and starts
   const board = 'todo-12345678-1234-4234-8234-123456789abd';
   const at = '2026-11-01T09:00:00.000Z';
 
-  // Main's shape: no `started`, `asked` or `ownerWrote`; one Board task on another instance.
+  // Main's shape: no `started` or `ownerWrote`; one Board task on another instance.
   await app.root.commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, app.root.id);
 
@@ -806,7 +801,60 @@ it('a ticket start under way answers as going before its run lands', async () =>
     await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),
   ).toEqual({ state: 'in-progress', key: 'PROJ-7' });
 
+  // A second press meanwhile answers that run and reads Jira no more.
+  const second: Started = await (await press(started, todo)).json();
+
+  expect(second.key).toBe('PROJ-7');
+  expect(reads).toBe(1);
+
   answer();
   expect(((await (await first).json()) as Started).key).toBe('PROJ-7');
+  expect(await keysOf(started.app)).toEqual(['PROJ-7']);
   await settleChat(started.app, 'PROJ-7');
+});
+
+it('a to-do deleted here and brought back by sync answers the run Start made here', async () => {
+  const started = await fixture();
+  const { app, request, cookie, create, owner } = started;
+
+  const records = createLinkedRecords({
+    harness: () => app.harness,
+    root: () => app.root,
+    context: BACKGROUND_CONTEXT,
+    owner,
+  });
+
+  const run: Started = await (await press(started, await create())).json();
+  const [record] = await records.todos.read(SELF);
+
+  const deleted = await request(`/api/todos/${run.todo.id}/delete`, cookie, {
+    revision: run.todo.revision,
+  });
+
+  expect(deleted.status).toBe(200);
+
+  // Another instance edited it after the delete, so its copy wins and brings it back.
+  const later = new Date(Date.now() + 60_000).toISOString();
+
+  if (!record?.value || typeof record.value !== 'object') throw new Error('Expected a record.');
+
+  await records.todos.write(
+    [{ ...record, at: Date.parse(later), value: { ...record.value, updatedAt: later } }],
+    SELF,
+  );
+
+  const back = (await app.todos.listTodos(owner)).find(({ id }) => id === run.todo.id);
+
+  expect(back?.started?.map(({ key }) => key)).toEqual([run.key]);
+  expect(await (await request(`/api/todos/${run.todo.id}/progress`, cookie)).json()).toEqual({
+    state: 'in-progress',
+    key: run.key,
+  });
+
+  const before = await keysOf(app);
+  const again: Started = await (await press(started, back ?? run.todo)).json();
+
+  expect(again.key).toBe(run.key);
+  expect(await keysOf(app)).toEqual(before);
+  await settleChat(app, run.key);
 });
