@@ -14,6 +14,7 @@ import { OwnerIcon } from '../ui/OwnerIcon';
 import { startsSoon, todaysEvents } from './agenda';
 import { dayLine, nextUp } from './day-line';
 import { dueLineText } from './due-line';
+import { InstanceBadge } from './InstanceBadge';
 
 import './today.css';
 import './details.css';
@@ -49,6 +50,7 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
       <span className="need-title">{need.title}</span>
       {(need.ref || need.detail) && (
         <span className="need-meta">
+          {need.instance && <InstanceBadge instance={need.instance} small />}
           {need.ref && <span className="mono">{need.ref}</span>}
           {need.detail && <span>{need.detail}</span>}
         </span>
@@ -436,6 +438,7 @@ const WorkRow = ({
       {work.ref && <span className="mono row-ref">{work.ref}</span>}
       <span className="row-title">{work.stage ?? work.title}</span>
       <span className={when?.soon ? 'row-end is-soon' : 'row-end'}>
+        {work.running && work.instance && <InstanceBadge instance={work.instance} small />}
         {work.running ? work.detail : when?.text}
       </span>
     </>

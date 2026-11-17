@@ -228,7 +228,6 @@
   background: var(--border-subtle);
   font-size: 19px;
   line-height: 1.5;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -269,6 +268,15 @@
   border-radius: 8px;
   font-size: 18px;
   font-weight: 600;
+}
+
+/* Beside a row's words on Today. */
+.chat-badge.is-small {
+  width: 22px;
+  height: 22px;
+  margin-top: 0;
+  border-radius: 5px;
+  font-size: 13px;
 }
 
 .chat-from {

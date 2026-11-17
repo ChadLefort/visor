@@ -17,8 +17,8 @@ import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
 import com.visor.frame.logic.Qr
 import com.visor.frame.theme.Tokens
+import com.visor.frame.ui.CodeSpan
 import com.visor.frame.ui.FaceSpan
-import com.visor.frame.ui.GroundSpan
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.LeadSpan
 import com.visor.frame.ui.LinkSpan
@@ -166,7 +166,12 @@ class TodayDetailsTest {
     tapDescribed("Porch lights at sunset")
     waitFor("the conversation") { text("Setting it up for Monday to Friday now.") != null }
     Device.settle()
-    val reply = onMain { Device.views(Device.rootView()).filterIsInstance<ReplyView>().first { it.isShown } }
+    // Visor's first reply: the owner's messages are drawn from their markdown too.
+    val reply = onMain {
+      Device.views(Device.rootView()).filterIsInstance<ReplyView>().first { view ->
+        view.isShown && Device.views(view).filterIsInstance<MarkdownText>().any { it.text.startsWith("Yes. I can add") }
+      }
+    }
     val texts = onMain { Device.views(reply).filterIsInstance<MarkdownText>().filter { it.parent === reply }.toList() }
     // Its words with their styles as spans, none of markdown's characters left showing.
     val words = onMain { texts.joinToString("\n") { it.text.toString() } }
@@ -175,9 +180,13 @@ class TodayDetailsTest {
     val faces = covered(first, FaceSpan::class.java)
     assertTrue("bold in $faces", "Home Assistant automation" in faces)
     assertTrue("italic in $faces", "on" in faces)
-    assertEquals(listOf("23:00"), covered(first, GroundSpan::class.java))
+    // Inline code on its ground, a space that never breaks either side of it.
+    assertEquals(listOf("\u00A023:00\u00A0"), covered(first, CodeSpan::class.java))
     // Two numbered items and the bullet under the second, each with its hanging indent.
     assertEquals(3, first.getSpans(0, first.length, LeadSpan::class.java).size)
+    // Code blocks come as Visor sent them, and the owner's messages show their markdown too.
+    assertNotNull("the reply's code block", onMain { text { it.startsWith("trigger:") } })
+    assertNotNull("the owner's code block", onMain { text("weekday: [mon, tue, wed, thu, fri]") })
     // The table: real columns, a number set right, in a box that scrolls sideways.
     val table = onMain { Device.views(reply).filterIsInstance<TableLayout>().single() }
     assertTrue(onMain { table.parent is HorizontalScrollView })
@@ -243,6 +252,31 @@ class TodayDetailsTest {
     view.requestRectangleOnScreen(Rect(x.toInt(), y.toInt() - 20, x.toInt() + 1, y.toInt() + 20), true)
     val at = IntArray(2).also(view::getLocationOnScreen)
     return at[0] + view.totalPaddingLeft + x to at[1] + view.totalPaddingTop + y
+  }
+
+  @Test
+  fun aLinkedInstancesRowsAndChatShowItsBadge() {
+    // One waiting on GLaDOS in Needs you, beside what runs on Mac M3 in Working.
+    val today = Fake.section("today")
+    val need = org.json.JSONObject(
+      """{"id":"linked:paint","kind":"question","title":"Pick a paint for the porch","detail":"GLaDOS · Green or blue?","actions":[],
+        "instance":{"name":"GLaDOS","color":"#4ec9b0","ink":"#1b1f24","icon":"server"}}""",
+    )
+    today.put("needs", org.json.JSONArray().put(need))
+    Fake.push("today", today)
+    waitFor("the linked rows") { text("GLaDOS · Green or blue?") != null && text("Mac M3") != null }
+    Device.settle()
+    fun badges() = onMain { Device.views(Device.rootView()).filterIsInstance<IconView>().filter { it.isShown && it.name in setOf("server", "laptop") }.map { it.name to it.width }.toList() }
+    // Each row's badge is its instance's icon, small beside the name.
+    assertEquals(setOf("server", "laptop"), badges().map { it.first }.toSet())
+    assertTrue("small beside the rows: ${badges()}", badges().all { it.second <= 16 })
+    assertEquals(emptyList<String>(), targetsFit())
+    capture("today-linked")
+    // Its chat opens under the same badge, larger, before its title.
+    tapDescribed("Sync the photo albums")
+    waitFor("the linked chat") { text("On Mac M3") != null }
+    Device.settle()
+    assertTrue("the chat's badge: ${badges()}", badges().any { it.first == "laptop" && it.second >= 20 })
   }
 
   @Test

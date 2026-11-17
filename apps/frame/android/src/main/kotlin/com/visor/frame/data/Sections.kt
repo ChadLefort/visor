@@ -59,6 +59,8 @@ data class Need(
   val actions: List<NeedAction>,
   /** The chat a tap opens, as Working's; none for what the frame can't show. */
   val chat: String? = null,
+  /** The linked instance it waits on, whose badge its row shows. */
+  val instance: LinkedInstance? = null,
 )
 
 data class Work(
@@ -71,17 +73,19 @@ data class Work(
   val next: Long?,
   /** A chat outside every project's key, when the frame may open its conversation. */
   val chat: String? = null,
+  /** The linked instance it runs on, whose badge its row shows. */
+  val instance: LinkedInstance? = null,
 )
 
 /** A chat's latest messages, read-only: what the owner said, Visor's answers and linked instances' reports. */
-/** A chat read only; [on] names the linked instance it's on, whose chats voice can't answer. */
-data class Chat(val title: String, val running: Boolean, val messages: List<ChatMessage>, val on: String? = null)
+/** A chat read only; [on] names the linked instance it's on, whose chats voice can't answer, and [instance] is its badge. */
+data class Chat(val title: String, val running: Boolean, val messages: List<ChatMessage>, val on: String? = null, val instance: LinkedInstance? = null)
 
 /** A message; [instance] is the linked instance whose report it is, drawn under its own badge. */
-data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String, val instance: ChatInstance? = null)
+data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String, val instance: LinkedInstance? = null)
 
 /** A linked instance's badge: its [color] with [ink] on it, and its [icon] when the frame has it, else its name's first letter. */
-data class ChatInstance(val name: String, val color: Int, val ink: Int, val icon: String?)
+data class LinkedInstance(val name: String, val color: Int, val ink: Int, val icon: String?)
 
 data class Today(
   val weather: Weather?,
@@ -345,19 +349,21 @@ object Sections {
     Chat(
       title = j.string("title"),
       running = j.boolean("running"),
-      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.string("text"), it.objOrNull("instance")?.let(::chatInstance)) },
+      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.string("text"), it.objOrNull("instance")?.let(::linkedInstance)) },
       on = j.stringOrNull("on"),
+      instance = j.objOrNull("instance")?.let(::linkedInstance),
     )
   } catch (e: BadSection) {
     null
   }
 
-  // A badge that doesn't read leaves the report as one of Visor's answers rather than losing it.
-  private fun chatInstance(j: JsonFields): ChatInstance? {
+  // A badge that doesn't read leaves the report as one of Visor's answers, and a row or a chat
+  // without one, rather than losing it.
+  private fun linkedInstance(j: JsonFields): LinkedInstance? {
     val name = j.stringOrNull("name")?.takeIf { it.isNotBlank() } ?: return null
     val color = j.stringOrNull("color")?.let(Tokens::parse) ?: return null
     val ink = j.stringOrNull("ink")?.let(Tokens::parse) ?: return null
-    return ChatInstance(name, color, ink, j.stringOrNull("icon")?.takeIf { it in FrameGlyphs.SHAPES })
+    return LinkedInstance(name, color, ink, j.stringOrNull("icon")?.takeIf { it in FrameGlyphs.SHAPES })
   }
 
   /** A section's data from its event, or null when it isn't valid. */
@@ -436,6 +442,7 @@ object Sections {
     at = Instants.parse(j.stringOrNull("at")),
     actions = j.list("actions") { NeedAction(it.string("id"), it.string("label"), it.booleanOrNull("primary") == true) },
     chat = j.stringOrNull("chat"),
+    instance = j.objOrNull("instance")?.let(::linkedInstance),
   )
 
   fun today(j: JsonFields) = Today(
@@ -466,6 +473,7 @@ object Sections {
         running = it.boolean("running"),
         next = Instants.parse(it.stringOrNull("next")),
         chat = it.stringOrNull("chat"),
+        instance = it.objOrNull("instance")?.let(::linkedInstance),
       )
     },
   )

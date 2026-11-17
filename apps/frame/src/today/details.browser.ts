@@ -135,6 +135,9 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   const messages = page.getByRole('log', { name: 'Conversation' }).locator(':scope > li');
 
   await expect(messages).toHaveCount(6);
+  // The owner's messages show their markdown too, code blocks included.
+  await expect(messages.nth(2).locator('code')).toHaveText('condition: time');
+  await expect(messages.nth(2).locator('pre')).toHaveText('weekday: [mon, tue, wed, thu, fri]');
   await expect(messages.nth(3)).toContainText('Setting it up for Monday to Friday now.');
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByText('Read only here')).toBeVisible();
@@ -209,6 +212,11 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
   expect(await reply.locator('code').evaluate((code) => getComputedStyle(code).fontFamily)).toMatch(
     /JetBrains Mono/,
   );
+  // Inline code in the theme's string color, as the app shows it, and code blocks as Visor sent them.
+  expect(await reply.locator('code').evaluate((code) => getComputedStyle(code).color)).toBe(
+    'rgb(206, 145, 120)',
+  );
+  await expect(reply.locator('pre')).toContainText('platform: sun');
   await expect(reply.getByRole('columnheader')).toHaveText(['When', 'Lights', 'Brightness']);
   await expect(reply.getByRole('row')).toHaveCount(3);
   expect(
@@ -287,6 +295,12 @@ test("a question in Needs you opens its chat; a linked instance's opens without 
   await openFrame();
   await openToday(page);
 
+  // What runs on Mac M3 has that instance's badge beside its name, small.
+  const where = page.locator('.card.working .row-end', { hasText: 'Mac M3' });
+
+  await expect(where.locator('.chat-badge.is-small svg')).toHaveCount(1);
+  expect((await where.locator('.chat-badge').boundingBox())?.width).toBe(22);
+
   // The question's words open its chat; its answers stay buttons of their own.
   await page
     .locator('.card.needs')
@@ -305,6 +319,15 @@ test("a question in Needs you opens its chat; a linked instance's opens without 
     page.getByRole('heading', { name: 'Sync the photo albums', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('On Mac M3', { exact: true })).toBeVisible();
+  // Under Mac M3's badge, its laptop on its color, before the title.
+  expect(
+    await page
+      .locator('.detail-header .chat-badge')
+      .evaluate((badge) => [
+        getComputedStyle(badge).backgroundColor,
+        badge.querySelectorAll('svg').length,
+      ]),
+  ).toEqual(['rgb(86, 156, 214)', 1]);
   await expect(page.getByText('This chat is on Mac M3. Answer it there.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Talk about it' })).toHaveCount(0);
   expect(await targetsFit(page, '.active')).toBe(true);

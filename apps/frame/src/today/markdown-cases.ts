@@ -45,6 +45,14 @@ export const MARKDOWN_CASES: readonly { name: string; source: string; shows: str
       '<p>Run <code>ha core restart</code>, not <code>*this*</code>; <code>a ` tick</code> and `unclosed</p>',
   },
   {
+    // As a reply's list often is: a path too long for its line, which wraps inside its item.
+    name: 'long inline code that wraps in a list item',
+    source:
+      '- **Backup:** The old automations were copied to `~/.homeassistant/backups/automations-before-porch-lights.yaml`. But the copy of `scenes.yaml` shows as skipped in the log.\n- **Error:** `no entity matches light.porch_steps in area outside`',
+    shows:
+      '<ul><li><p><b>Backup:</b> The old automations were copied to <code>~/.homeassistant/backups/automations-before-porch-lights.yaml</code>. But the copy of <code>scenes.yaml</code> shows as skipped in the log.</p></li><li><p><b>Error:</b> <code>no entity matches light.porch_steps in area outside</code></p></li></ul>',
+  },
+  {
     name: 'escapes',
     source: '\\*not em\\*, \\_, \\` and a back\\slash',
     shows: '<p>*not em*, _, ` and a back\\slash</p>',

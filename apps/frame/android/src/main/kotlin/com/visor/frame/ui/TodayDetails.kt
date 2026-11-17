@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -13,9 +12,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.visor.frame.Actions
 import com.visor.frame.data.Chat
-import com.visor.frame.data.ChatInstance
 import com.visor.frame.data.ChatMessage
 import com.visor.frame.data.Event
+import com.visor.frame.data.LinkedInstance
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
@@ -264,6 +263,9 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   // poll that brings a new message makes its row, and the rest go back as they were.
   private val rows = HashMap<String, Pair<ChatMessage, View>>()
   private val header = DetailHeader(ui, onBack, "Back to Today")
+  // The badge of the linked instance the chat is on, before its title.
+  private val on = ui.layer()
+  private var onShown: LinkedInstance? = null
   private val working = ui.row(8f)
   private val list = ui.column(22f)
   private val scroll = ScrollView(ui.context)
@@ -299,6 +301,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     view.addView(screen, ui.frame(ui.match(), ui.match()))
     view.addView(linkCard.view, ui.frame(ui.match(), ui.match()))
     screen.addView(header.view, ui.linear(ui.match(), ui.px(104)))
+    header.view.addView(on, 1)
     ui.surface(working, "accent-soft", 18f)
     working.pad(ui, 14f, 0f)
     working.addView(ui.dot("accent"))
@@ -416,6 +419,13 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
     header.subtitle.say(listOfNotNull(current?.on?.takeIf { !gone }?.let { "On $it" }, state).joinToString(" · "))
     header.subtitle.shown(header.subtitle.text.isNotEmpty())
+    val badge = current?.instance?.takeIf { !gone }
+    if (badge != onShown) {
+      onShown = badge
+      on.removeAllViews()
+      badge?.let { on.addView(ui.instanceBadge(it)) }
+    }
+    on.shown(badge != null)
     working.shown(current?.running == true && !gone)
     renderBar(current != null)
     quiet.say(
@@ -434,7 +444,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     list.removeAllViews()
     rows.keys.retainAll(messages.mapTo(HashSet()) { it.id })
     for (message in messages) list.addView(rowOf(message), place(message.fromOwner))
-    if (listening != null) list.addView(owner("Listening…", listeningBubble = true), place(true))
+    if (listening != null) list.addView(listeningBubble(), place(true))
     // The latest message in view, as the conversation grows.
     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
   }
@@ -495,20 +505,23 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
   }
 
-  private fun owner(text: String, listeningBubble: Boolean = false): TextView = ui.text(19f, if (listeningBubble) "accent" else "text", lines = 0).apply {
-    this.text = text
-    maxWidth = ui.px(720)
+  /** The owner's message in its bubble, from its markdown as the app shows it, its code on the background. */
+  private fun owner(text: String): View = ui.layer().apply {
+    pad(ui, 18f, 14f)
+    ui.surface(this, "border-subtle", 18f)
+    addView(ReplyView(ui, Markdown.parse(text), "bg", ui.px(OWNER_WIDTH), ::openLink), ui.frame(ui.wrap(), ui.wrap()))
+  }
+
+  /** Where the owner's words will go, while a satellite listens for them. */
+  private fun listeningBubble(): TextView = ui.text(19f, "accent", lines = 0).apply {
+    text = "Listening…"
     setLineSpacing(0f, 1.5f)
     pad(ui, 18f, 14f)
-    if (listeningBubble) {
-      ui.bind(this) { t ->
-        background = GradientDrawable().apply {
-          cornerRadius = ui.pxf(18f)
-          setStroke(ui.px(2), t["accent-border"], ui.pxf(8f), ui.pxf(6f))
-        }
+    ui.bind(this) { t ->
+      background = GradientDrawable().apply {
+        cornerRadius = ui.pxf(18f)
+        setStroke(ui.px(2), t["accent-border"], ui.pxf(8f), ui.pxf(6f))
       }
-    } else {
-      ui.surface(this, "border-subtle", 18f)
     }
   }
 
@@ -525,30 +538,14 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   }
 
   /** A linked instance's report, as the app shows it: its badge where Visor's mark goes, its name over its words. */
-  private fun report(text: String, instance: ChatInstance): View {
+  private fun report(text: String, instance: LinkedInstance): View {
     val row = ui.row(14f, center = false)
-    row.addView(badge(instance), ui.linear(ui.px(36), ui.px(36)))
+    row.addView(ui.instanceBadge(instance), ui.linear(ui.px(36), ui.px(36)))
     val words = ui.column(4f)
     words.addView(ui.text(16f, "text", 600).apply { this.text = instance.name }, ui.linear(ui.wrap(), ui.wrap()))
-    words.addView(ReplyView(ui, Markdown.parse(text), ::openLink), ui.linear(ui.wrap(), ui.wrap()))
+    words.addView(ReplyView(ui, Markdown.parse(text), onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
     row.addView(words, ui.linear(ui.wrap(), ui.wrap()))
     return row
-  }
-
-  /** The instance's icon, or its name's first letter, on its color, in the same colors in every theme. */
-  private fun badge(instance: ChatInstance): View {
-    val badge = ui.layer()
-    badge.background = ui.shape(instance.color, 8f)
-    val mark = instance.icon?.let { name -> IconView(ui.context, name, ui.pxf(22f)).apply { color = instance.ink } }
-      ?: TextView(ui.context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_DIP, ui.textSize(18f))
-        typeface = ui.font(600)
-        includeFontPadding = false
-        setTextColor(instance.ink)
-        text = instance.name.substring(0, instance.name.offsetByCodePoints(0, 1)).uppercase()
-      }
-    badge.addView(mark, ui.frame(ui.wrap(), ui.wrap(), Gravity.CENTER))
-    return badge
   }
 
   private fun visor(text: String): View {
@@ -556,7 +553,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     val mark = SentinelView(ui.context, ui.px(36))
     ui.bind(mark) { mark.theme(it) }
     row.addView(mark, ui.linear(ui.px(36), ui.px(36)))
-    row.addView(ReplyView(ui, Markdown.parse(text), ::openLink), ui.linear(ui.wrap(), ui.wrap()))
+    row.addView(ReplyView(ui, Markdown.parse(text), onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
     return row
   }
 
@@ -576,6 +573,8 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     const val POLL_MS = 5000L
     const val LISTEN_MS = 60_000L
     const val BREATH_MS = 1300L
+    /** The owner's bubble at its widest, as the web frame's, less its padding. */
+    const val OWNER_WIDTH = 720 - 2 * 18
   }
 }
 

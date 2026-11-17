@@ -189,39 +189,6 @@ export const FrameNeedActionSchema = z.object({
 
 export type FrameNeedAction = z.infer<typeof FrameNeedActionSchema>;
 
-export const FrameNeedSchema = z.object({
-  id,
-  kind: z.enum(['approval', 'question', 'review', 'event', 'todo', 'blocked', 'other']),
-  title: text,
-  /** A ticket key or pull request number, drawn in mono. */
-  ref: z.optional(text),
-  /** The stage or the asker, like "Validate passed" or "Kitchen lights". */
-  detail: z.optional(text),
-  at: z.optional(instant),
-  actions: z.array(FrameNeedActionSchema).check(z.maxLength(4)),
-  /** The chat a tap opens, as Working's `chat`; none for what the frame can't show. */
-  chat: z.optional(id),
-});
-
-export type FrameNeed = z.infer<typeof FrameNeedSchema>;
-
-export const FrameWorkSchema = z.object({
-  id,
-  title: text,
-  ref: z.optional(text),
-  stage: z.optional(text),
-  detail: z.optional(text),
-  running: z.boolean(),
-  /** When a scheduled job next runs. */
-  next: z.optional(instant),
-  /**
-   * A chat outside every project's key, when the frame may open its conversation at
-   * `GET /api/frame/chats/:key`; tickets, project chats and crons have none. A linked instance's
-   * chat has a key Visor reads there.
-   */
-  chat: z.optional(id),
-});
-
 /**
  * The frame's icons a linked instance's badge may show: the machines', which are Lucide's. The
  * systems' logos aren't, so those badges show the name's first letter, as one without an icon does.
@@ -241,16 +208,55 @@ export const FrameInstanceSchema = z.object({
 
 export type FrameInstance = z.infer<typeof FrameInstanceSchema>;
 
+export const FrameNeedSchema = z.object({
+  id,
+  kind: z.enum(['approval', 'question', 'review', 'event', 'todo', 'blocked', 'other']),
+  title: text,
+  /** A ticket key or pull request number, drawn in mono. */
+  ref: z.optional(text),
+  /** The stage or the asker, like "Validate passed" or "Kitchen lights". */
+  detail: z.optional(text),
+  at: z.optional(instant),
+  actions: z.array(FrameNeedActionSchema).check(z.maxLength(4)),
+  /** The chat a tap opens, as Working's `chat`; none for what the frame can't show. */
+  chat: z.optional(id),
+  /** The linked instance it waits on, whose badge its row shows beside that instance's name. */
+  instance: z.optional(FrameInstanceSchema),
+});
+
+export type FrameNeed = z.infer<typeof FrameNeedSchema>;
+
+export const FrameWorkSchema = z.object({
+  id,
+  title: text,
+  ref: z.optional(text),
+  stage: z.optional(text),
+  detail: z.optional(text),
+  running: z.boolean(),
+  /** When a scheduled job next runs. */
+  next: z.optional(instant),
+  /**
+   * A chat outside every project's key, when the frame may open its conversation at
+   * `GET /api/frame/chats/:key`; tickets, project chats and crons have none. A linked instance's
+   * chat has a key Visor reads there.
+   */
+  chat: z.optional(id),
+  /** The linked instance it runs on, whose badge its row shows beside that instance's name. */
+  instance: z.optional(FrameInstanceSchema),
+});
+
 /**
  * A chat's latest messages for the frame's read-only view: what the owner said, Visor's answers and
- * linked instances' reports as their markdown, which the frame draws, without tools, code blocks or
- * anything that looks like a secret.
+ * linked instances' reports as their markdown, which the frame draws, code blocks included, without
+ * tools or anything that looks like a secret.
  */
 export const FrameChatSchema = z.object({
   title: text,
   running: z.boolean(),
   /** The linked instance it's on. Voice answers only this instance's chats, so it has no Talk. */
   on: z.optional(text),
+  /** That instance as its badge shows it, beside the chat's title. */
+  instance: z.optional(FrameInstanceSchema),
   messages: z
     .array(
       z.object({

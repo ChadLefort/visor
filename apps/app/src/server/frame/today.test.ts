@@ -373,7 +373,13 @@ describe("the frame's Today", () => {
   });
 
   test("lists what runs and waits on the linked instances, by the instance it's on", () => {
-    const instance = { url: 'https://m3.local:3141', name: 'Mac M3' };
+    const instance = {
+      url: 'https://m3.local:3141',
+      name: 'Mac M3',
+      color: '#1e4d8c',
+      icon: 'laptop',
+    } as const;
+
     const other = { url: 'https://m1.local:3141', name: 'Mac M1' };
 
     const linked = [
@@ -448,6 +454,13 @@ describe("the frame's Today", () => {
       { title: 'Pick a paint', detail: 'Mac M3 · Green or blue?', actions: [] },
       { title: 'Relay', detail: expect.stringMatching(/^Mac M3 /), actions: [] },
     ]);
+
+    // Each with the badge of the instance it's on, as Settings colors it; one waiting on a third
+    // instance, with that one's.
+    const badge = { name: 'Mac M3', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' } as const;
+
+    expect(today.working.map((work) => work.instance)).toEqual([badge, undefined, badge]);
+    expect(today.needs.map((need) => need.instance)).toEqual([badge, badge]);
     expect(() => FrameTodaySchema.parse(today)).not.toThrow();
 
     // A chat the other instance says its frame may show opens, by a key naming that instance; a
