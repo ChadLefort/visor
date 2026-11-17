@@ -164,8 +164,7 @@ const inspectCommands = (session: FileSession): Command[] => [
   },
 ];
 
-export const hasLanguageServer = ({ path, large }: FileSession) =>
-  Boolean(lspLanguage(path)) && !large;
+export const mayHaveServer = ({ path, large }: FileSession) => Boolean(lspLanguage(path)) && !large;
 
 // What changes a file, which isn't on offer with editing off. The rest is for finding your way.
 const CHANGES_THE_FILE = new Set<string>([RENAME_SYMBOL, CODE_ACTIONS, ORGANIZE_IMPORTS]);
@@ -452,7 +451,7 @@ export const fileEditorMenu = (
   moveToClick(view, event);
 
   const onLineNumber = Boolean(event.target.closest('.cm-gutters'));
-  const language = !onLineNumber && hasLanguageServer(session);
+  const language = !onLineNumber && mayHaveServer(session);
 
   return [
     agentItems(session, view, vim),

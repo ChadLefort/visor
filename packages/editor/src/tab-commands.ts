@@ -72,3 +72,6 @@ export const ACCEPT_REVIEW = 'accept-review';
 export const REJECT_REVIEW = 'reject-review';
 export const ACCEPT_ALL_REVIEW = 'accept-all-review';
 export const REJECT_ALL_REVIEW = 'reject-all-review';
+
+/** What a language server's command says when the file has none. */
+export const NO_SERVER = 'No language server for this file';

@@ -25,7 +25,7 @@ import {
   SAVE_FILE,
   UNDO_FILE_EDITS,
 } from '../tab-commands';
-import { hasLanguageServer, languageCommands } from './commands';
+import { languageCommands, mayHaveServer } from './commands';
 import { undoFileEdits } from './file-undo';
 import { selectionCommands } from './selection';
 import { walkJumps } from './session';
@@ -116,7 +116,7 @@ export const editorCommands = (
   ...viewToggleCommands(session),
   ...selectionCommands(session),
   // Only what can act here, since Space lists these.
-  ...(hasLanguageServer(session) ? languageCommands(session) : []),
+  ...(mayHaveServer(session) ? languageCommands(session) : []),
   ...gitCommands(session),
   ...(terminal ? runCommands(session) : []),
   // From the status, since the compiler keeps this list until something it's given changes.

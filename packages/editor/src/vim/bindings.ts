@@ -11,6 +11,7 @@ import {
   NEXT_ERROR,
   NEXT_REVIEW,
   NEXT_TAB,
+  NO_SERVER,
   PREVIOUS_CHANGE,
   PREVIOUS_ERROR,
   PREVIOUS_REVIEW,
@@ -33,8 +34,6 @@ type EditorBinding = readonly [
   contexts?: readonly Context[],
   visual?: boolean,
 ];
-
-const NO_SERVER = 'No language server for this file';
 
 export const EDITOR_BINDINGS: readonly EditorBinding[] = [
   ['gd', 'Go to definition', [GO_TO_DEFINITION, NO_SERVER]],

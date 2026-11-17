@@ -12,6 +12,7 @@ import {
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import type { PlaceRow } from '../file-editor/file-opener';
+import { NO_SERVER } from '../tab-commands';
 import { whileVisible } from '../while-visible';
 import { lspCompletion } from './completion';
 import {
@@ -27,7 +28,6 @@ import { lspLint } from './lint';
 import { renameBox } from './rename-box';
 import { requestResult, SessionClient } from './session-client';
 import { askSignature, closeSignature, lspSignature } from './signature';
-import { NO_SERVER } from './status';
 
 const PULL_DELAY_MS = 300;
 
