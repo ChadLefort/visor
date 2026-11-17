@@ -23,9 +23,11 @@
   flex-shrink: 0;
   margin-bottom: var(--space-2);
 }
+/* The padding, taken back by the margin, rings the logo like the rail's buttons below it. */
 .sidebar-heading .brand {
-  margin: 0;
-  padding: 0;
+  margin: -4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
 }
 .sidebar-heading .brand-icon {
   width: 36px;

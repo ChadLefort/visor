@@ -2,10 +2,13 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import type { HomeCard } from '@visor/shared/home-cards';
 import type { Todo } from '@visor/shared/todo-list';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { SETTINGS_KEY } from '@/web/settings/data';
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 import { todo } from '@/web/todos/todo.fixture';
 
@@ -15,12 +18,20 @@ import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';
 type Options = NonNullable<Parameters<typeof homeBackend>[0]> & {
   /** The dashboard is already in the cache, as when coming back to Home. */
   cached?: boolean;
+  /** How many cards Home shows once it has loaded; the default three without. */
+  shown?: number;
 };
 
 // Hold a source to see Home while it loads; otherwise wait for everything to land.
 const open = async ({ cached = false, ...options }: Options = {}) => {
   const backend = homeBackend(options);
   const queryClient = testQueryClient();
+
+  // The settings the app opened with, which Home reads its cards from until the dashboard lands.
+  queryClient.setQueryData(SETTINGS_KEY, {
+    ...settingsFixture,
+    settings: { ...settingsFixture.settings, homeCards: options.cards },
+  });
 
   const view = await renderWebComponent(
     <HomeProviders>
@@ -43,7 +54,7 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
       return;
     }
 
-    expect(document.querySelectorAll('.home-card')).toHaveLength(3);
+    expect(document.querySelectorAll('.home-card')).toHaveLength(options.shown ?? 3);
     expect(document.querySelector('[aria-busy]')).toBeNull();
   });
 
@@ -301,4 +312,83 @@ it('shows a cached dashboard at once, with no skeleton', async () => {
   expect(page.card('Today')?.textContent).toContain('Design review');
   expect(page.card('To-dos')?.textContent).toContain('Water the plants');
   expect(document.querySelector('[aria-busy], .bone')).toBeNull();
+});
+
+// The owner's own Home: the clock across the top, then Working, the weather two columns wide and
+// what needs them.
+const LAYOUT: HomeCard[] = [
+  { id: 'clock', kind: 'clock', width: 3 },
+  { id: 'working', kind: 'working' },
+  { id: 'weather', kind: 'weather', width: 2 },
+  { id: 'needs', kind: 'needs' },
+];
+
+const laidOut = () =>
+  [...document.querySelectorAll('.home-cards > .home-card')].map((card) => [
+    card.querySelector('h2')?.textContent,
+    card.getAttribute('data-width'),
+  ]);
+
+it('lays out the cards picked in Customize Home, in their order and widths', async () => {
+  const page = await open({ cards: LAYOUT, shown: 4, homeAssistant: true, working: true });
+
+  expect(laidOut()).toEqual([
+    ['Clock', '3'],
+    ['Working', '1'],
+    ['Weather', '2'],
+    ['Needs you', '1'],
+  ]);
+
+  // What's running first, then the cron that runs next.
+  const working = [...(page.card('Working')?.querySelectorAll('.home-rows > li') ?? [])];
+
+  expect(working.map((row) => row.textContent)).toEqual([
+    expect.stringContaining('Tidy the release notes'),
+    expect.stringContaining('Morning briefing'),
+  ]);
+
+  await waitFor(() => expect(page.card('Weather')?.textContent).toContain('62°Partly cloudy'));
+  expect(page.card('Clock')?.querySelector('time')?.getAttribute('datetime')).toEndWith(':00.000Z');
+});
+
+it('says where the weather comes from without Home Assistant, and steps a card aside with its view', async () => {
+  const cards: HomeCard[] = [
+    { id: 'today', kind: 'today' },
+    { id: 'weather', kind: 'weather' },
+    { id: 'working', kind: 'working' },
+  ];
+
+  const page = await open({ cards, shown: 2, off: ['calendar'], quiet: true });
+
+  expect(laidOut().map(([title]) => title)).toEqual(['Weather', 'Working']);
+  expect(page.card('Weather')?.textContent).toContain(
+    'No weatherConnect Home Assistant under Bot, Connectors.',
+  );
+  expect(page.card('Working')?.textContent).toContain('Morning briefing');
+  expect(page.requests.some((request) => request.path.includes('weather'))).toBe(false);
+});
+
+it('holds the saved cards in their places with a skeleton while the dashboard loads', async () => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  try {
+    await open({ cards: LAYOUT, held });
+
+    const status = await screen.findByRole('status', { name: 'Loading Home' });
+
+    expect(laidOut()).toEqual([
+      ['Clock', '3'],
+      ['Working', '1'],
+      ['Weather', '2'],
+      ['Needs you', '1'],
+    ]);
+    // The clock needs nothing to load, so it tells the time at once.
+    expect(status.querySelector('time')).not.toBeNull();
+
+    release();
+    await waitFor(() => expect(document.querySelector('[aria-busy], .bone')).toBeNull());
+    expect(laidOut().map(([title]) => title)).toEqual(['Clock', 'Working', 'Weather', 'Needs you']);
+  } finally {
+    release();
+  }
 });

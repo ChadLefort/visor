@@ -25,6 +25,7 @@
 }
 /* Home's cards get the room of a large screen; the composer keeps a comfortable line length. */
 .new-chat {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -40,6 +41,8 @@
 /* Its own scroller holds anything positioned inside it, like visually hidden labels, so they can't stretch the page. */
 .new-chat-splash {
   position: relative;
+  /* Home's cards take their columns from the splash's width (home.css). */
+  container: home-cards / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;

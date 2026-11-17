@@ -52,13 +52,42 @@
   color: var(--warning);
   vertical-align: -3px;
 }
+/*
+ * Three equal columns where three cards of 240px fit, else two, else one, by the room around the
+ * cards rather than the window, since the sidebar takes its share. A card spans its width, never
+ * more columns than there are. Cards fill the rows in order, and a row a card doesn't fit leaves its
+ * space empty, so a card hidden with its view moves the ones after it up a place and no card changes
+ * width.
+ */
 .home-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   width: 100%;
   margin-top: var(--space-6);
   text-align: start;
+}
+.home-cards > [data-width='2'] {
+  grid-column: span 2;
+}
+.home-cards > [data-width='3'] {
+  grid-column: span 3;
+}
+@container home-cards (width < 752px) {
+  .home-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-cards > [data-width='3'] {
+    grid-column: span 2;
+  }
+}
+@container home-cards (width < 496px) {
+  .home-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-cards > [data-width] {
+    grid-column: auto;
+  }
 }
 .home-card {
   display: flex;
@@ -129,6 +158,11 @@
 .home-card-link:hover {
   color: var(--accent-hover);
 }
+/* Its box is just its words, so the ring sits outside them, as a text button's does. */
+.home-card-link[data-focus-visible] {
+  border-radius: var(--radius-xs);
+  outline-offset: 2px;
+}
 .home-rows {
   display: grid;
   gap: var(--space-1);
@@ -176,6 +210,41 @@
 }
 .home-row-done {
   color: var(--muted);
+}
+/* A row with nothing to open, like a cron's next run. */
+.home-row-still {
+  cursor: default;
+}
+.home-row-still:hover {
+  background: none;
+}
+/* One reading in the middle of its card: the weather's or the time. */
+.home-reading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 160px;
+  color: var(--muted);
+  text-align: center;
+}
+.home-reading > svg {
+  color: var(--yellow);
+}
+.home-reading-value {
+  color: var(--text);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 36px;
+}
+/* Customize Home, in the corner over the greeting. */
+.home-customize {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 1;
 }
 .home-row-meta {
   flex-shrink: 1;

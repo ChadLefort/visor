@@ -19,7 +19,7 @@ import { AuthGate } from '@/web/auth/AuthGate';
 
 import { AddPanel } from './AddPanel';
 import { useFrameEntities } from './frame-hooks';
-import { useFrameChange, useShownFrame } from './frame-save';
+import { FRAME_CHANGES, useFrameChange, useShownFrame } from './frame-save';
 import { FrameStage } from './FrameStage';
 import { GridEditor } from './GridEditor';
 import {
@@ -62,7 +62,7 @@ const TopBar: FC = () => (
     </Link>
     <h1>Screens</h1>
     <span className="sb-spacer" />
-    <SaveState saved="Saved. The frame shows it now." />
+    <SaveState saved="Saved. The frame shows it now." changes={FRAME_CHANGES} />
     <Link to="/settings/$section" params={{ section: 'frame' }} className="button">
       Done
     </Link>

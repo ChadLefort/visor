@@ -15,6 +15,7 @@ import { useNewChatPlaceholder } from '@/web/conversation/composer/placeholders'
 import { useScopedFileMentions } from '@/web/conversation/file-mentions/useScopedFileMentions';
 import { mentionedFiles } from '@/web/conversation/mentions/useMentionMenu';
 import { useMentionSources } from '@/web/conversation/mentions/useMentionSources';
+import { CustomizeHomeLink } from '@/web/home/CustomizeHomeLink';
 import { useWorkspaceSearch } from '@/web/router/workspace-state';
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { ModelPickerOpener, useModelPickerOpener } from '@/web/runs/model/model-picker-opener';
@@ -220,6 +221,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
 
   return (
     <section ref={watchTyping} className="new-chat" aria-labelledby="new-chat-title">
+      {!project && !started && <CustomizeHomeLink />}
       {started ? (
         <NewChatStarting
           content={started.content}
