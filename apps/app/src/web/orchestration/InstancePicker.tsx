@@ -7,6 +7,7 @@ import type { FC } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
 import { type InstanceTarget, useInstanceTargets } from './instances';
+import { HERE } from './split-lines';
 import './assets/instances.css';
 
 /** An instance as a list offers it: its badge, its name, and what it can do with the work. */
@@ -19,8 +20,6 @@ export const InstanceTargetOption: FC<{ choice: InstanceTarget }> = ({ choice })
     </span>
   </>
 );
-
-const HERE = 'here';
 
 type InstancePickerProps = {
   line: SplitLine;
