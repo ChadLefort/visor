@@ -20,6 +20,8 @@ type ViewDefinition = {
   paletteless?: boolean;
   /** Only offered where the GitHub CLI or a Jira token is there to read it. */
   needs?: 'gh' | 'jira';
+  /** Offered nowhere, and not in Settings, Sidebar, though its page still opens at its address. */
+  retired?: boolean;
 };
 
 // The Go menu and the palette list them in this order; the rail follows the owner's.
@@ -59,6 +61,7 @@ const VIEW_LIST = [
     note: 'Work in lanes',
     action: 'mac.go-board',
     keys: ['Mod+4'],
+    retired: true,
   },
   {
     id: 'todos',
@@ -164,7 +167,6 @@ export const DEFAULT_RAIL: readonly RailEntry[] = [
   'bot',
   DIVIDER,
   'conversation',
-  'board',
   'todos',
   'calendar',
   'jira',
@@ -197,13 +199,20 @@ export const sidebarLayout = (value?: {
   off: value?.off?.filter(isViewId) ?? [],
 });
 
-/** The owner's rail order, each view once, with any it doesn't list, like a new one, at the end. */
+/**
+ * The owner's rail order, each view once, with any it doesn't list, like a new one, at the end, and
+ * none that's retired.
+ */
 export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry[] => {
   const listed = order.filter(
-    (entry, index) => entry === DIVIDER || order.indexOf(entry) === index,
+    (entry, index) =>
+      entry === DIVIDER || (order.indexOf(entry) === index && !viewById(entry).retired),
   );
 
-  return [...listed, ...VIEWS.flatMap(({ id }) => (listed.includes(id) ? [] : [id]))];
+  return [
+    ...listed,
+    ...VIEWS.flatMap(({ id, retired }) => (retired || listed.includes(id) ? [] : [id])),
+  ];
 };
 
 /** Whether the owner left a view on in Settings, Sidebar. Development and Chats always are. */
@@ -216,9 +225,12 @@ export const offActions = (off: readonly ViewId[]): ReadonlySet<string> =>
 
 export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boolean };
 
-/** Whether a view is offered: on, with what it reads there. */
+/** Whether a view is offered: on, not retired, with what it reads there. */
 export const viewShown = (view: View, { off, gh, jira }: ViewAvailability) =>
-  viewOn(view.id, off) && (view.needs !== 'gh' || gh) && (view.needs !== 'jira' || jira);
+  !view.retired &&
+  viewOn(view.id, off) &&
+  (view.needs !== 'gh' || gh) &&
+  (view.needs !== 'jira' || jira);
 
 /** The rail's groups between dividers, without the views left out or a group left empty. */
 export const railGroups = (

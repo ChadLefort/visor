@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 
+import * as z from 'zod/mini';
+
 import { keyActions } from './keybindings';
+import { SettingsValuesSchema } from './settings';
 import {
   DEFAULT_RAIL,
   DIVIDER,
@@ -24,7 +27,9 @@ test('the owner’s order puts views where they said, and adds ones it never lis
   const order = railOrder(['usage', DIVIDER, 'chat', 'chat', 'conversation']);
 
   expect(order.slice(0, 4)).toEqual(['usage', DIVIDER, 'chat', 'conversation']);
-  expect(order.filter((entry) => entry !== DIVIDER)).toHaveLength(VIEWS.length);
+  expect(order.filter((entry) => entry !== DIVIDER)).toHaveLength(
+    VIEWS.filter(({ retired }) => !retired).length,
+  );
 });
 
 test('views turned off leave the rail, and dividers around nothing collapse', () => {
@@ -33,7 +38,7 @@ test('views turned off leave the rail, and dividers around nothing collapse', ()
 
   expect(ids(railGroups([DIVIDER, 'chat', DIVIDER, DIVIDER, 'bot', DIVIDER], shown))).toEqual([
     ['chat'],
-    ['projects', 'conversation', 'board', 'todos', 'calendar', 'code', 'github', 'servers'],
+    ['projects', 'conversation', 'todos', 'calendar', 'code', 'github', 'servers'],
   ]);
 });
 
@@ -58,7 +63,6 @@ test('the palette goes to every offered view but Chat, which New chat opens', ()
   expect(paletteViews(shown).map(({ id }) => id)).toEqual([
     'projects',
     'conversation',
-    'board',
     'calendar',
     'code',
     'jira',
@@ -66,6 +70,25 @@ test('the palette goes to every offered view but Chat, which New chat opens', ()
     'servers',
     'usage',
   ]);
+});
+
+test('the Board is retired: offered nowhere and left out of an order that names it, yet its page opens', () => {
+  const board = VIEWS.find(({ id }) => id === 'board');
+
+  if (!board) throw new Error('missing the Board');
+
+  expect(viewShown(board, { gh: true, jira: true })).toBe(false);
+  expect(viewOn('board')).toBe(true);
+  expect(railOrder(['board', 'chat', DIVIDER, 'conversation'])).not.toContain('board');
+  // An owner who turned it off or placed it keeps settings that still read.
+  expect(
+    z.safeParse(SettingsValuesSchema.shape.sidebarOff, ['board', 'bot']).success &&
+      z.safeParse(SettingsValuesSchema.shape.sidebarOrder, ['chat', 'board']).success,
+  ).toBe(true);
+  expect(sidebarLayout({ order: ['board', 'chat'], off: ['board'] })).toEqual({
+    order: ['board', 'chat'],
+    off: ['board'],
+  });
 });
 
 test('each view has its Go menu action', () => {

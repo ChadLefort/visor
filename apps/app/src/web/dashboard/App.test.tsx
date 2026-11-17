@@ -182,11 +182,12 @@ it('orders conversation tools before details and focus, with More last in normal
   }
 });
 
-it('keeps Board navigation in the sidebar', async () => {
+it('leaves the retired Board off the rail, while its page still opens with the rail beside it', async () => {
   for (const path of ['/development', '/board']) {
     const html = await renderApp(path);
 
     expect(html).toContain('aria-label="Workspace views"');
-    expect(html).toContain('>Board</span>');
+    expect(html).toContain('>Development</span>');
+    expect(html).not.toContain('>Board</span>');
   }
 });
