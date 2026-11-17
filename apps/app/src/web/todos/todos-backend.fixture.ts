@@ -1,7 +1,12 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
-import { TodoEditSchema, TodoMoveSchema, TodoRevisionSchema } from '@visor/shared/todo-requests';
+import {
+  TodoEditSchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+  TodoStartInputSchema,
+} from '@visor/shared/todo-requests';
 import * as z from 'zod/mini';
 
 import { dashboard } from '@/web/local-tasks/test-fixtures';
@@ -139,7 +144,9 @@ export const todosBackend = (seed: TodosSeed = {}) => {
       return replace({ ...found, ...input, revision: revision + 1 });
     }
 
-    const { revision } = TodoRevisionSchema.parse(body);
+    const { revision } = (
+      path.endsWith('/start') ? TodoStartInputSchema : TodoRevisionSchema
+    ).parse(body);
 
     if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
 
@@ -165,7 +172,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       todos = todos.map((item) => (item.id === found.id ? started : item));
 
-      return Response.json({ todo: started, task });
+      return Response.json({ todo: started, key: task.id });
     }
 
     return Response.json({ error: 'Unexpected fixture action' }, { status: 400 });

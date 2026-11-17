@@ -19,7 +19,13 @@ import {
 import { json } from '@/lib/http/response.server';
 
 import type { TodoActions } from './actions';
-import { parseTodo, parseTodoEdit, parseTodoMove, parseTodoRevision } from './documents';
+import {
+  parseTodo,
+  parseTodoEdit,
+  parseTodoMove,
+  parseTodoRevision,
+  parseTodoStart,
+} from './documents';
 import type { TodoStartActions } from './start';
 
 const notFound = () => json(404, { error: 'To-do endpoint not found.' });
@@ -103,7 +109,7 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
       ),
     )
     // Answers the to-do and the conversation its work is in, new or already going.
-    .post('/:id/start', todo, revision, signedIn, async (c) =>
+    .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
       c.json(
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),

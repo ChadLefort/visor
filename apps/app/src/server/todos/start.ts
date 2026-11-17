@@ -9,7 +9,7 @@ import {
   todoStartKind,
   todoStartRefusal,
 } from '@visor/shared/todo-list';
-import { type TodoRevision } from '@visor/shared/todo-requests';
+import type { TodoStartInput } from '@visor/shared/todo-requests';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
 import { ownerOf } from '@/server/auth/owner';
@@ -142,7 +142,11 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
 
 // The Board task lands with the to-do's record of it, so a second press can't add another, and a
 // press after a failed start starts the task already made.
-const boardTask = (options: TodoStartOptions, { todo, owner, revision, context }: Press) =>
+const boardTask = (
+  options: TodoStartOptions,
+  { todo, owner, revision, context }: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
+  planning: 'backlog' | 'ready',
+) =>
   options.root().commit(async (tx) => {
     const { todos } = await tx.doc(TodoListDoc, options.root().id);
     const stored = requireTodo(Object.hasOwn(todos, todo.id) ? todos[todo.id] : undefined, owner);
@@ -156,8 +160,8 @@ const boardTask = (options: TodoStartOptions, { todo, owner, revision, context }
       {
         title: todo.title,
         body: todo.notes,
-        planning: 'ready',
-        ...(todo.project ? { repository: todo.project } : {}),
+        planning,
+        ...(todo.project && planning === 'ready' ? { repository: todo.project } : {}),
       },
       owner,
     );
@@ -169,7 +173,7 @@ const boardTask = (options: TodoStartOptions, { todo, owner, revision, context }
   }, context);
 
 const startProject = async (options: TodoStartOptions, press: Press) => {
-  const id = press.todo.workflow ?? (await boardTask(options, press));
+  const id = press.todo.workflow ?? (await boardTask(options, press, 'ready'));
   const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, press.context);
   const task = local?.tasks[id];
 
@@ -206,6 +210,28 @@ const startAs = (options: TodoStartOptions, kind: TodoStartKind, press: Press) =
   return kind === 'project' ? startProject(options, press) : startChat(options, press);
 };
 
+// The older "Start as workflow": a Board task made from the to-do, which runs only once it's started
+// on the Board.
+const toBoard = async (
+  options: TodoStartOptions,
+  id: string,
+  revision: number,
+  owner: OwnerPrincipal,
+  context: Context,
+) => {
+  const todo = await readTodo(options, id, owner, context, revision);
+
+  if (todo.completedAt)
+    throw new WorkflowControlError('stale', 'Reopen this to-do before starting a workflow.');
+
+  if (todo.workflow)
+    throw new WorkflowControlError('stale', 'This to-do already started a workflow.');
+
+  const key = await boardTask(options, { todo, owner, revision, context }, 'backlog');
+
+  return { todo: await readTodo(options, id, owner, context), key };
+};
+
 /**
  * One press of Start: the to-do's ticket, its project's staged work or a chat, whichever it calls
  * for. Work already going answers its conversation rather than starting more.
@@ -213,12 +239,15 @@ const startAs = (options: TodoStartOptions, kind: TodoStartKind, press: Press) =
 const startTodo = async (
   options: TodoStartOptions,
   id: string,
-  { revision }: TodoRevision,
+  { revision, board }: TodoStartInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
   authorized: () => Promise<boolean>,
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
+
+  if (board) return toBoard(options, id, revision, principal, context);
+
   const todo = await readTodo(options, id, principal, context, revision);
   const kind = todoStartKind(todo);
   const own = ownWork(todo, kind);
@@ -260,7 +289,7 @@ type Presser = { session: { owner?: OwnerPrincipal }; authorized: () => Promise<
 export const createTodoStart = (options: TodoStartOptions) => ({
   startTodo: (
     id: string,
-    input: TodoRevision,
+    input: TodoStartInput,
     { session, authorized }: Presser = { session: {}, authorized: async () => true },
     context = options.context,
   ) => startTodo(options, id, input, session.owner, context, authorized),

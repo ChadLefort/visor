@@ -18,10 +18,21 @@ export const TodoEditSchema = z
 
 export type TodoEdit = z.infer<typeof TodoEditSchema>;
 
-/** Deleting, completing, reopening or starting a to-do names its current revision. */
+/** Deleting, completing or reopening a to-do names its current revision. */
 export const TodoRevisionSchema = z.strictObject({ revision: RevisionSchema });
 
 export type TodoRevision = z.infer<typeof TodoRevisionSchema>;
+
+/**
+ * Start names the revision pressed. `board` is the older "Start as workflow": a Board task made
+ * from the to-do, which runs only when it's started on the Board.
+ */
+export const TodoStartInputSchema = z.strictObject({
+  revision: RevisionSchema,
+  board: z.optional(z.literal(true)),
+});
+
+export type TodoStartInput = z.infer<typeof TodoStartInputSchema>;
 
 /** Moves a to-do in the list, before another one or to the end. */
 export const TodoMoveSchema = z.strictObject({

@@ -341,6 +341,38 @@ const changeStored = (app: Fixture['app'], id: string, change: (todo: Todo) => v
 
 const TASK = 'task-12345678-1234-4234-8234-123456789abc';
 
+it('Start as workflow still hands an open to-do to the Board once, without running it', async () => {
+  const started = await fixture();
+  const { app, models, request, cookie, create } = started;
+  const todo = await create({ ...draft, project: '/work/app' });
+  const path = `/api/todos/${todo.id}/start`;
+
+  expect((await request(path, cookie, { revision: 0, board: false })).status).toBe(400);
+
+  const statuses = await Promise.all(
+    [0, 1].map(async () => (await request(path, cookie, { revision: 0, board: true })).status),
+  );
+
+  expect(statuses.toSorted()).toEqual([200, 409]);
+
+  const [task] = (await app.dashboard()).localTasks ?? [];
+
+  expect(task).toMatchObject({ title: todo.title, body: todo.notes, planning: 'backlog' });
+  expect(task).not.toHaveProperty('repository');
+  expect((await app.dashboard()).todos?.[0]).toMatchObject({ workflow: task?.id, revision: 1 });
+  expect((await request(path, cookie, { revision: 1, board: true })).status).toBe(409);
+  expect((await app.dashboard()).localTasks).toHaveLength(1);
+  expect([(await app.dashboard()).tickets, (await app.dashboard()).chats]).toEqual([[], []]);
+  expect(models.faux.state.callCount).toBe(0);
+
+  const done = await create();
+
+  await request(`/api/todos/${done.id}/complete`, cookie, { revision: 0 });
+  expect(
+    (await request(`/api/todos/${done.id}/start`, cookie, { revision: 1, board: true })).status,
+  ).toBe(409);
+});
+
 it('Start chat sends the title and notes once, as the first message of a chat linked to it', async () => {
   const started = await fixture();
   const { app, create, owner } = started;

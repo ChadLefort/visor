@@ -7,7 +7,12 @@ import {
   TodoSchema,
   todoSeries,
 } from '@visor/shared/todo-list';
-import { TodoEditSchema, TodoMoveSchema, TodoRevisionSchema } from '@visor/shared/todo-requests';
+import {
+  TodoEditSchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+  TodoStartInputSchema,
+} from '@visor/shared/todo-requests';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
@@ -93,6 +98,9 @@ export const parseTodoEdit = (input: unknown) => {
 
 export const parseTodoRevision = (input: unknown) =>
   parseRequest(TodoRevisionSchema, input, 'Provide the current to-do revision.');
+
+export const parseTodoStart = (input: unknown) =>
+  parseRequest(TodoStartInputSchema, input, 'Provide the current to-do revision.');
 
 export const parseTodoMove = (input: unknown) =>
   parseRequest(TodoMoveSchema, input, 'Name the to-do to move before, or null for the end.');

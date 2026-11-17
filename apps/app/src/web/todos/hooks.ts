@@ -119,7 +119,10 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   };
 };
 
-/** Start: the to-do's ticket, project or chat starts, and the answer names its conversation. */
+/**
+ * "Start as workflow": the to-do becomes a Board task, which runs the staged flow when started. It
+ * asks for the Board explicitly, since a plain Start runs the to-do's ticket, project or chat.
+ */
 export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
   const settled = useSettled();
@@ -128,12 +131,12 @@ export const useStartTodoWorkflow = (id: string) => {
     mutationKey: todoWriteKey(id),
     retry: false,
     mutationFn: (input: TodoRevision) =>
-      call(todos[':id'].start.$post({ param: { id }, json: input })),
+      call(todos[':id'].start.$post({ param: { id }, json: { ...input, board: true } })),
     onSuccess: ({ todo }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });
     },
-    // No Try again: starting is work, and Start is still there.
-    onError: (error) => toast.error("Couldn't start the to-do", { error }),
+    // No Try again: starting is work, and Start as workflow is still in the menu.
+    onError: (error) => toast.error("Couldn't start the to-do as a workflow", { error }),
     onSettled: settled,
   });
 
