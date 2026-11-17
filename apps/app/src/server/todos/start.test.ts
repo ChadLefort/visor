@@ -16,6 +16,7 @@ import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 import { linkTodoConversation } from './actions';
 import { occurrenceId } from './completion';
 import { TodoListDoc } from './documents';
+import { createTodoStart } from './start';
 import {
   changeStored,
   cleanups,
@@ -936,4 +937,131 @@ it('a full record of deleted to-dos makes room from finished runs, never one sti
   expect(gone[0]).toBe(fake(0));
   expect(gone).not.toContain(fake(1));
   expect(gone.at(-1)).toBe(last.todo.id);
+
+  // With the few oldest all still going, nothing goes: they move back, and the next delete looks
+  // at others.
+  await app.root.commit(async (tx) => {
+    const doc = await tx.doc(TodoListDoc, app.root.id);
+
+    doc.gone = Object.fromEntries(
+      Array.from({ length: 200 }, (_, index) => [
+        fake(index),
+        { started: [{ key: index < 5 ? going.key : `chat-${fake(index).slice(5)}`, at }] },
+      ]),
+    );
+  }, BACKGROUND_CONTEXT);
+
+  const next: Started = await (await press(started, await create())).json();
+
+  await settleChat(app, next.key);
+  await request(`/api/todos/${next.todo.id}/delete`, cookie, { revision: next.todo.revision });
+
+  const kept = Object.keys(
+    (await app.harness.snapshot(TodoListDoc, app.root.id, BACKGROUND_CONTEXT))?.gone ?? {},
+  );
+
+  expect(kept).toHaveLength(201);
+  expect(kept.slice(0, 1)).toEqual([fake(5)]);
+  expect(kept.slice(-6)).toEqual([fake(0), fake(1), fake(2), fake(3), fake(4), next.todo.id]);
+});
+
+it("a ticket's run counts as its to-do's work whoever started it, the Jira board too", async () => {
+  const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
+  const started = await fixture({ assigned });
+  const { app, owner } = started;
+  const todo = await started.create({ ...draft, ticket: 'PROJ-7' });
+
+  await app.jira.createTicket(assigned[0] ?? { key: '', summary: '', description: '' }, owner);
+  expect(await progressOf(started, todo.id)).toMatchObject({ key: 'PROJ-7' });
+  expect((await progressOf(started, todo.id)).state).not.toBe('finished');
+  expect((await progressOf(started, todo.id)).state).not.toBe('not-started');
+
+  // A press answers that run, and makes no other.
+  expect(((await (await press(started, todo)).json()) as Started).key).toBe('PROJ-7');
+  expect(await keysOf(app)).toEqual(['PROJ-7']);
+
+  await settleChat(app, 'PROJ-7');
+  await setArchived(app.context, { key: 'PROJ-7', archived: true });
+  expect(await progressOf(started, todo.id)).toEqual({ state: 'finished', key: 'PROJ-7' });
+});
+
+it('a start that failed after its run existed leaves the next press to answer that run', async () => {
+  const project = await projectFolder();
+  const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
+  const started = await fixture({ workspace: project, assigned });
+  const { app } = started;
+
+  for (const input of [
+    { ...draft, ticket: 'PROJ-7' },
+    { ...draft, project },
+  ]) {
+    const todo = await started.create(input);
+
+    await expect(pressFailing(started, todo, 'after')).rejects.toThrow(
+      'The fixture makes no work.',
+    );
+
+    const made = await keysOf(app);
+    const [after] = (await app.todos.findTodos([todo.id], started.owner)).items;
+    const run = made.at(-1) ?? '';
+
+    expect(after?.started ?? []).toEqual([]);
+    expect(await progressOf(started, todo.id)).toMatchObject({ key: run });
+
+    const next: Started = await (await press(started, after ?? todo)).json();
+
+    expect(next.key).toBe(run);
+    expect(await keysOf(app)).toEqual(made);
+    await settleChat(app, run);
+  }
+});
+
+it('a start that succeeded answers success even when where it stands cannot be read', async () => {
+  const project = await projectFolder();
+  const started = await fixture({ workspace: project });
+  const { app, owner } = started;
+  const todo = await started.create({ ...draft, project });
+
+  const refuse = async (): Promise<never> => {
+    throw new Error('Not in this test.');
+  };
+
+  let ran = false;
+
+  // The app's harness, its reads failing once the run exists.
+  const harness = new Proxy(app.harness, {
+    get: (target, name) => {
+      const value: unknown = Reflect.get(target, name, target);
+
+      if (name === 'commit' && ran)
+        return async () => {
+          throw new Error('The read failed.');
+        };
+
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+
+  const start = createTodoStart({
+    harness: () => harness,
+    root: () => app.root,
+    context: BACKGROUND_CONTEXT,
+    owner,
+    readSettings: () => app.settings.read(),
+    startChat: () => refuse,
+    jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
+    startLocalTask: async (...args) => {
+      const run = await app.localTasks.startLocalTask(...args);
+
+      ran = true;
+
+      return run;
+    },
+    agentFor: refuse,
+  });
+
+  const answer = await start.startTodo(todo.id, { revision: todo.revision, action: 'run' });
+
+  expect(answer.progress).toEqual({ state: 'in-progress', key: answer.key });
+  await settleChat(app, answer.key);
 });

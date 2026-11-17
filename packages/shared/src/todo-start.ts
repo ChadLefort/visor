@@ -82,14 +82,16 @@ export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) =
 
 /**
  * Where a to-do's agent work stands on this instance, from its conversations: it needs you
- * while one Start made waits on the owner, is in progress while one still works, and is otherwise
- * not started. Archived conversations and ones only linked by hand don't count.
+ * while one Start made, or the run in `also`, waits on the owner, is in progress while one still
+ * works, and is otherwise not started. Archived conversations and ones only linked by hand don't
+ * count.
  */
 export const todoProgress = (
   todo: Pick<Todo, 'started' | 'workflow'>,
   conversations: readonly TodoConversation[],
+  also: readonly string[] = [],
 ): TodoProgress => {
-  const keys = new Set(todoConversationKeys(todo));
+  const keys = new Set([...todoConversationKeys(todo), ...also]);
 
   const linked = conversations.filter((item) => keys.has(item.key) && !item.archivedAt);
   const waiting = linked.find(needsOwner);

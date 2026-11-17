@@ -68,7 +68,8 @@ const keysOn = async (app: Application) =>
   );
 
 type Step =
-  | { do: 'press' | 'fail' | 'delete'; todo: number }
+  | { do: 'press' | 'delete'; todo: number }
+  | { do: 'fail'; todo: number; after: boolean }
   | { do: 'retry' | 'return' }
   | { do: 'edit'; todo: number; field: 'title' | 'notes' | 'date' | 'links' }
   | { do: 'settle' | 'archive' | 'revive'; run: number }
@@ -107,9 +108,9 @@ const generate = (seed: number, count: number): Step[] => {
   return Array.from({ length: count }, (): Step => {
     const roll = pick(100);
 
-    if (roll < 30) return { do: 'press', todo: pick(3) };
+    if (roll < 26) return { do: 'press', todo: pick(3) };
 
-    if (roll < 36) return { do: 'fail', todo: pick(3) };
+    if (roll < 36) return { do: 'fail', todo: pick(3), after: pick(3) > 0 };
 
     if (roll < 41) return { do: 'retry' };
 
@@ -191,20 +192,25 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (after.ok && words(after.body) !== words(todo)) wroteOn(world, todo.id).add(words(after.body));
 };
 
-// A press of Start, or one that fails partway, and the runs of its to-do going before it.
-const press = async (world: World, todo: Pick<Todo, 'id' | 'revision'>, failing = false) => {
+// A press of Start, or one that fails before or after its run exists, and the runs of its to-do
+// going before it.
+const press = async (
+  world: World,
+  todo: Pick<Todo, 'id' | 'revision'>,
+  failing?: 'before' | 'after',
+) => {
   const live = await goingOn(world.app.app);
   const before = world.runs.filter((run) => run.todo === todo.id && live.has(run.key));
 
   world.last = { id: todo.id, revision: todo.revision };
 
   if (failing) {
-    const failed = await pressFailing(world.app, todo).then(
+    const failed = await pressFailing(world.app, todo, failing).then(
       () => false,
       () => true,
     );
 
-    count(world, failed ? 'start failed' : 'failing start answered');
+    count(world, failed ? `start failed ${failing}` : 'failing start answered');
 
     return { id: todo.id, failing, before };
   }
@@ -287,7 +293,9 @@ const play = async (world: World, step: Step, at: number) => {
     case 'fail': {
       const todo = await openCopy(world, step.todo);
 
-      return todo ? press(world, todo, step.do === 'fail') : undefined;
+      const failing = step.do === 'fail' ? (step.after ? 'after' : 'before') : undefined;
+
+      return todo ? press(world, todo, failing) : undefined;
     }
     case 'retry':
       return world.last ? press(world, world.last) : undefined;
@@ -307,8 +315,8 @@ const play = async (world: World, step: Step, at: number) => {
 };
 
 // (a) and (b): only Start starts anything, never a second run beside one going, also once a deleted
-// to-do is back, and a start that fails partway makes none. Each run settles before the next step,
-// so none moves on between them.
+// to-do is back or a start failed after its run existed, and a start that fails before makes none.
+// Each run settles before the next step, so none moves on between them.
 const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play>>) => {
   const made = (await keysOn(world.app.app)).filter((key) => !world.known.has(key));
 
@@ -317,7 +325,7 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   if (!made.length) return;
 
   if (!pressed) fail(`(b) ${made.join(', ')} started without a press`);
-  else if (pressed.failing) fail(`(b) a failed start ran ${made.join(', ')}`);
+  else if (pressed.failing === 'before') fail(`(b) a failed start ran ${made.join(', ')}`);
   else if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
   else if (pressed.before.length)
     fail(`(a) a press started ${made[0]} beside ${pressed.before.map(({ key }) => key)}`);
@@ -442,7 +450,8 @@ for (const seed of SEEDS)
       'started PROJ',
       'deleted',
       'returned',
-      'start failed',
+      'start failed before',
+      'start failed after',
     ])
       expect(seen.get(outcome) ?? 0).toBeGreaterThan(0);
   }, 600_000);

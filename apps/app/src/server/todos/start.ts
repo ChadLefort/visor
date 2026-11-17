@@ -147,7 +147,9 @@ const progressHere = (options: TodoStartOptions, todos: readonly Todo[], context
 
     return Object.fromEntries(
       todos.map((todo): [string, TodoProgress] => {
-        const progress = todoProgress(todo, rows);
+        // The ticket's run counts whoever started it, from the Jira board too.
+        const run = runOf(todo, tasks);
+        const progress = todoProgress(todo, rows, run ? [run] : []);
         const starting = options.starting.get(todo.id);
         const finished = finishedRun(todo, tasks, rows);
 
@@ -434,7 +436,12 @@ const startTodo = async (
   const todo = await readTodo(options, id, run.owner, run.context, revision);
   const going = await workGoing(options, todo, run.context);
   const done = going ? { todo, ...going } : await startHere(options, todo, { ...run, revision });
-  const progress = (await progressHere(options, [done.todo], run.context))[id] ?? NOT_STARTED;
+
+  // It started, so a read of where it stands that fails still answers it as going.
+  const progress = await progressHere(options, [done.todo], run.context).then(
+    (items) => items[id] ?? NOT_STARTED,
+    (): TodoProgress => ({ state: 'in-progress', key: done.key }),
+  );
 
   return { ...done, progress };
 };

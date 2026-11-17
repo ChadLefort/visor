@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { Todo } from '@visor/shared/todo-list';
 import type { CreateTicket } from '@visor/shared/types';
 
@@ -87,7 +88,7 @@ export const fixture = async ({
     return response.json();
   };
 
-  return { app, models, config, request, cookie, create, owner: owner.owner };
+  return { app, models, config, request, cookie, create, owner: owner.owner, readJira: jira };
 };
 
 export type Started = { todo: Todo; key: string };
@@ -125,26 +126,55 @@ const refuse = async (): Promise<never> => {
   throw new Error('The fixture makes no work.');
 };
 
-/**
- * Start over the app's own to-dos and Board, with every way it makes work failing as it begins:
- * after a project's Board task is made, before a chat or a ticket's run exists.
- */
-const failingStart = ({ app, owner }: Fixture) =>
+type Starts = Pick<Parameters<typeof createTodoStart>[0], 'startChat' | 'jira' | 'startLocalTask'>;
+
+// Every way Start makes work failing as it begins: after a project's Board task is made, before a
+// chat or a ticket's run exists.
+const before: Starts = {
+  startChat: () => refuse,
+  jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
+  startLocalTask: refuse,
+};
+
+// Every way Start makes work failing once its run exists, before the to-do records it. A chat's run
+// and its record land in one commit, so it has no such moment and fails before.
+const after = ({ app, readJira }: Fixture): Starts => ({
+  startChat: () => refuse,
+  jira: {
+    createTicket: async (input, owner, runtime) => {
+      await app.jira.createTicket(input, owner, runtime);
+
+      return refuse();
+    },
+    readAssignedJiraTickets: () => readJira(),
+    readJiraBoard: async () => ({ ...DEFAULT_JIRA_BOARD, projectKeys: ['PROJ'] }),
+  },
+  startLocalTask: async (...args) => {
+    await app.localTasks.startLocalTask(...args);
+
+    return refuse();
+  },
+});
+
+/** Start over the app's own to-dos and Board, with its work failing `when` it says. */
+const failingStart = (started: Fixture, when: 'before' | 'after') =>
   createTodoStart({
-    harness: () => app.harness,
-    root: () => app.root,
+    harness: () => started.app.harness,
+    root: () => started.app.root,
     context: BACKGROUND_CONTEXT,
-    owner,
-    readSettings: () => app.settings.read(),
-    startChat: () => refuse,
-    jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
-    startLocalTask: refuse,
+    owner: started.owner,
+    readSettings: () => started.app.settings.read(),
+    ...(when === 'before' ? before : after(started)),
     agentFor: refuse,
   });
 
-/** A press of `failingStart`, as the owner's. */
-export const pressFailing = (started: Fixture, todo: Pick<Todo, 'id' | 'revision'>) =>
-  failingStart(started).startTodo(
+/** A press of `failingStart`, as the owner's, failing before its run exists unless `when` says. */
+export const pressFailing = (
+  started: Fixture,
+  todo: Pick<Todo, 'id' | 'revision'>,
+  when: 'before' | 'after' = 'before',
+) =>
+  failingStart(started, when).startTodo(
     todo.id,
     { revision: todo.revision, action: 'run' },
     { session: { owner: started.owner }, authorized: async () => true },

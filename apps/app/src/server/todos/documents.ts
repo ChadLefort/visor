@@ -30,13 +30,32 @@ type TodoList = {
   gone?: Record<string, Pick<Todo, 'started'>>;
 };
 
-// As many deleted to-dos as keep what Start did for them before the earliest deleted whose runs
-// have all finished make room. One with a run still going is kept past it.
+// As many deleted to-dos as keep what Start did for them before one whose runs have all finished
+// makes room. Each delete past it checks only the few oldest, so the work stays small; ones still
+// going move to the back, so the next delete checks others.
 const MAX_GONE = 200;
+const CHECKED = 5;
+
+// The oldest records' runs, read now, or undefined when they can't be read.
+const finishedAmong = async (
+  tx: Tx,
+  root: ConversationId,
+  oldest: readonly [string, Pick<Todo, 'started'>][],
+) => {
+  try {
+    const keys = oldest.flatMap(([, kept]) => (kept.started ?? []).map(({ key }) => key));
+    const rows = await conversationsIn(tx, root, keys);
+
+    return oldest.find(([, kept]) => todoProgress(kept, rows).state === 'not-started')?.[0];
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Keeps the runs Start made here for a to-do being deleted, so they still answer for it when a
- * newer copy brings it back, and a press then doesn't start another beside one going.
+ * newer copy brings it back, and a press then doesn't start another beside one going. A record
+ * whose run may still be going is never dropped, and nothing here fails the delete.
  */
 export const keepStarts = async (
   tx: Tx,
@@ -47,24 +66,22 @@ export const keepStarts = async (
   if (!started) return;
 
   const gone = Object.entries({ ...doc.gone, [id]: { started } });
-  const over = gone.length - MAX_GONE;
 
-  if (over <= 0) {
+  if (gone.length <= MAX_GONE) {
     doc.gone = Object.fromEntries(gone);
 
     return;
   }
 
-  const older = gone.slice(0, -1);
-  const keys = older.flatMap(([, kept]) => (kept.started ?? []).map(({ key }) => key));
-  const rows = await conversationsIn(tx, root, keys);
+  const oldest = gone.slice(0, Math.min(CHECKED, gone.length - 1));
+  const finished = await finishedAmong(tx, root, oldest);
+  const rest = gone.slice(oldest.length);
 
-  const finished = older
-    .filter(([, kept]) => todoProgress(kept, rows).state === 'not-started')
-    .slice(0, over)
-    .map(([gid]) => gid);
-
-  doc.gone = Object.fromEntries(gone.filter(([gid]) => !finished.includes(gid)));
+  doc.gone = Object.fromEntries(
+    finished
+      ? gone.filter(([key]) => key !== finished)
+      : [...rest.slice(0, -1), ...oldest, ...rest.slice(-1)],
+  );
 };
 
 // `durable.todos` is taken by a conversation's own todo list.
