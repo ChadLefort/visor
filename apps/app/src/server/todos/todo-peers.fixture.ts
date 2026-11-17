@@ -1,0 +1,78 @@
+// Tower and Mac holding the same todos, as the peer tests see them: each instance's records, and
+// a sync round copying one's to the other.
+import type { Todo } from '@visor/shared/todo-list';
+
+import {
+  checkouts,
+  context,
+  MAC,
+  openMac,
+  openTower,
+  TOWER,
+} from '@/server/orchestration/peer-runs.fixture';
+import { createLinkedRecords } from '@/server/planning/linked-records';
+import type { Application } from '@/server/runtime/application';
+
+import { TodoListDoc } from './documents';
+
+// The owner an instance makes synced todos theirs, as its sync does.
+const ownerOf = async (app: Application) => {
+  const made = await app.todos.createTodo({ title: 'Owner', notes: '' });
+  const stored = (await app.harness.snapshot(TodoListDoc, app.root.id, context))?.todos[made.id];
+
+  await app.todos.deleteTodo(made.id, { revision: 0 });
+
+  if (!stored) throw new Error('No owner.');
+
+  return stored.owner;
+};
+
+const owners = new Map<Application, Awaited<ReturnType<typeof ownerOf>>>();
+
+export const recordsOf = async (app: Application) => {
+  const owner = owners.get(app) ?? (await ownerOf(app));
+
+  owners.set(app, owner);
+
+  return createLinkedRecords({ harness: () => app.harness, root: () => app.root, context, owner })
+    .todos;
+};
+
+/** One instance's todos copied to another, as a sync round would, each changed by `change`. */
+export const copy = async (
+  from: [Application, string],
+  to: [Application, string],
+  change = (todo: object) => todo,
+) => {
+  const records = await (await recordsOf(from[0])).read(from[1]);
+
+  await (
+    await recordsOf(to[0])
+  ).write(
+    records.map((record) =>
+      record.value && typeof record.value === 'object'
+        ? { ...record, value: change(record.value) }
+        : record,
+    ),
+    to[1],
+  );
+};
+
+export const sync = (tower: Application, mac: Application, change?: (todo: object) => object) =>
+  copy([tower, TOWER], [mac, MAC], change);
+
+export const syncBack = (mac: Application, tower: Application) => copy([mac, MAC], [tower, TOWER]);
+
+/** Tower and Mac, each with its own checkout of the site, and `now` their shared clock. */
+export const pair = async (now?: () => number) => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there, {}, now ? { now } : {});
+  const tower = await openTower(home, undefined, now ? { now } : {});
+
+  return { tower, mac };
+};
+
+export const press = (app: Application, todo: Pick<Todo, 'id' | 'revision'>) =>
+  app.todos.startTodo(todo.id, { revision: todo.revision, action: 'run' });
+
+export const chatsOf = async (app: Application) => (await app.dashboard()).chats ?? [];

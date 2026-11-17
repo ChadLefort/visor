@@ -15,6 +15,7 @@ import {
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
+  LINK_TODO_PATH,
   LinkClaimSchema,
   LinkedItemsSchema,
   type LinkedNow,
@@ -23,6 +24,7 @@ import {
   type LinkView,
 } from '@visor/shared/link';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
+import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -431,6 +433,12 @@ const peerCalls = (state: LinkState) => ({
   /** Asks another linked instance to start, look at, message or stop a run of a split there. */
   askRun: (url: string, body: LinkedRunRequest) =>
     call(state, member(state, url).url, LINK_RUN_PATH, body),
+  /**
+   * Asks another linked instance to start a todo both hold, or how its work there stands, waiting
+   * `timeoutMs` for it when given.
+   */
+  askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
+    call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
   /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
   askRepository: (url: string, body: { repository: string }) =>
     call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: 2500 }),

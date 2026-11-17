@@ -12,6 +12,7 @@ import {
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
+  LINK_TODO_PATH,
 } from '@visor/shared/link';
 import { Hono } from 'hono';
 
@@ -23,7 +24,7 @@ import { LINK_BODY_BYTES } from '@/server/link/trade';
 import type { Application } from '@/server/runtime/application.ts';
 
 export const createLinkedServerRoutes = (
-  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns'>,
+  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns' | 'todos'>,
 ) =>
   new Hono<PublicEnv>()
     .post(LINK_ACCEPT_PATH, async (c) => {
@@ -104,6 +105,12 @@ export const createLinkedServerRoutes = (
     })
     .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) => {
       const answer = await app.peerRuns.repositoryFor(c.req.raw.headers, await readBody(c.req.raw));
+
+      return answer ? c.json(answer) : c.json(UNKNOWN_INSTANCE, 401);
+    })
+    // Another linked instance's owner pressed Start on a todo both hold, to run it here.
+    .post(LINK_TODO_PATH, linked(app.link), async (c) => {
+      const answer = await app.todos.fromPeer(c.req.raw.headers, await readBody(c.req.raw));
 
       return answer ? c.json(answer) : c.json(UNKNOWN_INSTANCE, 401);
     });

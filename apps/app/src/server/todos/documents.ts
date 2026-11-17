@@ -23,11 +23,14 @@ import { conversationsIn } from './conversations';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
+/** What Start did here for a todo, which this instance keeps for itself. */
+type OwnStarts = Pick<Todo, 'started' | 'asked'>;
+
 type TodoList = {
   todos: Record<string, StoredTodo>;
   order: string[];
-  /** The runs Start made here for todos since deleted, by id, while a copy may bring one back. */
-  gone?: Record<string, Pick<Todo, 'started'>>;
+  /** What Start did here for todos since deleted, by id, while a copy may bring one back. */
+  gone?: Record<string, OwnStarts>;
 };
 
 // As many deleted todos as keep what Start did for them before one whose runs have all finished
@@ -53,19 +56,21 @@ const finishedAmong = async (
 };
 
 /**
- * Keeps the runs Start made here for a todo being deleted, so they still answer for it when a
- * newer copy brings it back, and a press then doesn't start another beside one going. A record
- * whose run may still be going is never dropped, and nothing here fails the delete.
+ * Keeps what Start did here for a todo being deleted, so its runs still answer for it: to another
+ * instance's look, and when a newer copy brings it back, and a press then doesn't start another
+ * beside one going. A record whose run here may still be going is never dropped, and nothing here
+ * fails the delete.
  */
 export const keepStarts = async (
   tx: Tx,
   root: ConversationId,
   doc: TodoList,
-  { id, started }: StoredTodo,
+  { id, started, asked }: StoredTodo,
 ) => {
-  if (!started) return;
+  if (!started && !asked) return;
 
-  const gone = Object.entries({ ...doc.gone, [id]: { started } });
+  const kept = { ...(started ? { started } : {}), ...(asked ? { asked } : {}) };
+  const gone = Object.entries({ ...doc.gone, [id]: kept });
 
   if (gone.length <= MAX_GONE) {
     doc.gone = Object.fromEntries(gone);

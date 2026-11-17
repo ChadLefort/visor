@@ -36,29 +36,20 @@ export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title
 export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
   [todo.title, todo.notes.trim()].filter(Boolean).join('\n\n');
 
-/** The linked instance a todo's Board task is on, when it isn't this one. */
-export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
-  todo.workflow ? todo.workflowOn : undefined;
-
 /**
- * Why Start would be refused, from the todo and this instance's project folders, or undefined.
- * Jira's rule, the model and the workflow need the server, so only it applies them.
+ * Why Start would be refused, from the todo and the project folders of the instance it runs on,
+ * or undefined. Without them, as for another instance's, the project waits for that instance to
+ * say. Jira's rule, the model and the workflow need the instance itself, so only it applies them.
  */
 export const todoStartRefusal = (
-  todo: Pick<
-    Todo,
-    'title' | 'notes' | 'completedAt' | 'workflow' | 'workflowOn' | 'ticket' | 'project' | 'start'
-  >,
-  projects: readonly string[],
+  todo: Pick<Todo, 'title' | 'notes' | 'completedAt' | 'workflow' | 'ticket' | 'project' | 'start'>,
+  projects?: readonly string[],
 ) => {
   if (todo.completedAt) return 'Reopen this todo before starting it.';
 
-  if (todoWorkOn(todo))
-    return "This todo's Board task is on another linked instance. Start it there.";
-
   const kind = todoStartKind(todo);
 
-  if (kind !== 'ticket' && todo.project && !projects.includes(todo.project))
+  if (projects && kind !== 'ticket' && todo.project && !projects.includes(todo.project))
     return "This todo's project isn't a project here. Choose another project.";
 
   if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)
@@ -71,6 +62,10 @@ export const todoStartRefusal = (
 export type TodoConversation = Pick<Ticket, 'key'> &
   Parameters<typeof needsOwner>[0] &
   Partial<Pick<Ticket, 'archivedAt'>>;
+
+/** The linked instance a todo's Board task is on, when it isn't this one. */
+export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
+  todo.workflow ? todo.workflowOn : undefined;
 
 /** The conversations a todo's work is in here: the runs Start made, and its Board task's run. */
 export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) => [

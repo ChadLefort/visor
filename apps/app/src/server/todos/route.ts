@@ -37,13 +37,14 @@ const revision = parsedBody<TodoRevision>(parseTodoRevision);
 /** Start, the one action that starts agent work, and how the work it made stands. */
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
-    // Answers the todo and the conversation its work is in, new or already going.
+    // Answers the todo and the conversation its work is in, new or already going, and the linked
+    // instance it's on when it isn't this one.
     .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
       c.json(
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),
     )
-    // Every open todo's, by its id, in one answer for the whole list.
+    // Every open todo's, by its id, so the list asks each linked instance once.
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
     )

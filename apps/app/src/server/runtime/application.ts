@@ -10,6 +10,7 @@ import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
+import type { OwnerPrincipal } from '@/server/auth/principal';
 import { createAutomaticRunGate } from '@/server/automation/gate';
 import { openBeszel } from '@/server/beszel/service';
 import { createBrowserExtension } from '@/server/browser-extension/service';
@@ -33,6 +34,7 @@ import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
 import { createChatTurnReader } from '@/server/chats/read-turn';
 import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/server/chats/remove';
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
 import { createLspSessions } from '@/server/code/lsp/sessions';
@@ -125,6 +127,7 @@ import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
+import type { TodoPeers } from '@/server/todos/peer-start';
 import { createTodoStart } from '@/server/todos/start';
 import { createUploads } from '@/server/uploads/uploads';
 import { createVault } from '@/server/vault/bitwarden';
@@ -962,18 +965,40 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
 };
 
 // The owner's chat starter for a todo, linking the chat to it as it's made. It works only in a
-// project, never a folder that isn't one.
+// project, never a folder that isn't one; one another instance asked for runs as its runs do.
 const todoChatStarter = (
   chatOptions: ReturnType<typeof ownerChatOptions>,
   link: AdmissionLink,
-  literal: boolean,
-) =>
-  createChatStarter({
+  { literal, peer }: { literal: boolean; peer: boolean },
+) => {
+  const start = createChatStarter({
     ...chatOptions,
     ownerFolder: undefined,
     linkAdmittedChat: () => link,
     ...(literal ? { literal: true as const } : {}),
   });
+
+  return (input: Parameters<typeof start>[0], owner: OwnerPrincipal) =>
+    start(input, owner, peer ? 'agent' : undefined, peer ? { guarded: true } : {});
+};
+
+// The other linked instances, as a todo's Start reaches them.
+const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers => ({
+  self: () => {
+    const view = parts.link.view();
+
+    return view.linked ? view.self : undefined;
+  },
+  members: () => {
+    const view = parts.link.view();
+
+    return view.linked ? view.members.flatMap(({ url }) => (url === view.self ? [] : [url])) : [];
+  },
+  other: (url) => core.late.link().other(url),
+  caller: (headers) => core.late.link().caller(headers),
+  ask: (url, request, ms) => core.late.link().askTodo(url, request, ms),
+  identity: repositoryIdentity,
+});
 
 // What the owner's own chat starters share, bar how a chat links to a todo or event.
 const ownerChatOptions = (
@@ -1044,7 +1069,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         owner: options.owner,
         now: options.now,
         readSettings,
-        startChat: (link, literal) => todoChatStarter(chatOptions, link, literal),
+        startChat: (link, how) => todoChatStarter(chatOptions, link, how),
         jira: {
           createTicket: core.createTicket,
           readAssignedJiraTickets: core.integrations.jiraReader,
@@ -1052,6 +1077,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         },
         startLocalTask: localTasks.startLocalTask,
         agentFor: (model) => chosenAgentSettings(core.modelState, model),
+        peers: todoPeers(core, parts),
       }),
     },
     planning: { ...core.planningActions, readPlanning: core.planning.read },
