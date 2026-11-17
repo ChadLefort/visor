@@ -602,8 +602,8 @@ export const HeartbeatPanel: FC = () => {
   const heartbeat = useHeartbeat();
   const save = useSaveHeartbeat();
   const check = useCheckHeartbeat();
-  // The instructions the page opened with show on Preview, and empty ones on Write. A save starts
-  // the editor over on Write, so it stays where the owner was typing.
+  // The instructions the page opened with show on Preview, and empty ones on Write. After a save the
+  // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<number>();
 
   if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);
@@ -629,6 +629,7 @@ export const HeartbeatPanel: FC = () => {
             save={save}
             check={check}
             defaultPreview={
+              save.isIdle &&
               heartbeat.data.revision === opened &&
               Boolean(heartbeat.data.settings.instructions.trim())
             }

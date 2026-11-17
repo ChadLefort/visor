@@ -66,8 +66,8 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
 export const PersonaPanel: FC = () => {
   const memory = useMemory();
   const save = useSaveMemory();
-  // The persona the page opened with shows on Preview, and an empty one on Write. A save starts the
-  // editor over on Write, so it stays where the owner was typing.
+  // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
+  // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<string>();
 
   if (memory.data && opened === undefined) setOpened(memory.data.soul);
@@ -108,7 +108,7 @@ export const PersonaPanel: FC = () => {
           key={memory.data.soul}
           saved={memory.data}
           save={save}
-          defaultPreview={memory.data.soul === opened && Boolean(opened.trim())}
+          defaultPreview={save.isIdle && memory.data.soul === opened && Boolean(opened.trim())}
         />
       )}
     </section>

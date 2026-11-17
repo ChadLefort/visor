@@ -493,7 +493,8 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   defaultPreview: boolean;
 };
 
-// Enter, or Vim's `i` with Vim on, on a previewed editor's tabs or preview, but not on a link in it.
+// Enter, or Vim's `i` with Vim on, on a previewed editor's tabs or the preview itself, so a link, a
+// table or a disclosure in the text keeps its keys.
 const startsWriting = (event: KeyboardEvent, vim: boolean) =>
   !event.defaultPrevented &&
   !event.ctrlKey &&
@@ -501,7 +502,7 @@ const startsWriting = (event: KeyboardEvent, vim: boolean) =>
   !event.altKey &&
   (event.key === 'Enter' || (vim && event.key === 'i')) &&
   event.target instanceof Element &&
-  !event.target.closest('a');
+  event.target.matches('[role="tab"], .markdown-editor-tab, .markdown-editor-preview');
 
 // The text stays mounted, hidden, while previewing, so Vim keeps its mode and undo history.
 const CompactEditorLayout: FC<
