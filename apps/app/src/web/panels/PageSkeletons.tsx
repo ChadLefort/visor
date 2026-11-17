@@ -197,13 +197,16 @@ export const ComposerBone: FC = () => (
         <span className="markdown-editor-label" data-setting-label>
           <TextBone text="Add a comment" />
         </span>
-        <div className="markdown-editor-tabs">
-          <span className="markdown-editor-tab" data-selected>
-            <TextBone text="Write" />
-          </span>
-          <span className="markdown-editor-tab">
-            <TextBone text="Preview" />
-          </span>
+        <div className="markdown-editor-controls">
+          <div className="markdown-editor-tabs">
+            <span className="markdown-editor-tab" data-selected>
+              <TextBone text="Write" />
+            </span>
+            <span className="markdown-editor-tab">
+              <TextBone text="Preview" />
+            </span>
+          </div>
+          <span className="icon-button markdown-editor-focus" />
         </div>
       </div>
       <div className="markdown-editor-panel" data-markdown-editor-panel>
