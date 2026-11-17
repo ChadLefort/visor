@@ -61,6 +61,7 @@ import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
 import { pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
+import { COUNTED_TABS, GITHUB_TABS, type GithubTab } from './tabs';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
 
@@ -177,15 +178,13 @@ const RunRow: FC<{ run: GithubRun }> = ({ run }) => {
   );
 };
 
-const TABS = [
-  { id: 'mine', label: 'Your PRs' },
-  { id: 'review', label: 'Review requests' },
-  { id: 'all', label: 'All PRs' },
-  { id: 'actions', label: 'Actions' },
-  { id: 'deploy', label: 'Deploy' },
-] as const;
-
-type GithubTab = (typeof TABS)[number]['id'];
+const TAB_LABELS: Record<GithubTab, string> = {
+  mine: 'Your PRs',
+  review: 'Review requests',
+  all: 'All PRs',
+  actions: 'Actions',
+  deploy: 'Deploy',
+};
 
 type GithubHeaderProps = {
   login?: string;
@@ -239,7 +238,7 @@ const GithubHeader: FC<GithubHeaderProps> = ({
 
 type GithubTabsProps = {
   tab: GithubTab;
-  counts: Record<GithubTab, number | undefined>;
+  counts: Partial<Record<GithubTab, number>>;
   /** The counts on their way, as wide as the ones this device last had. */
   readingCounts?: Partial<Record<GithubTab, number>>;
   /** Deploy shows only where the app's visor offers deploys; unknown until the tools are read. */
@@ -248,7 +247,7 @@ type GithubTabsProps = {
   deployed: boolean;
 };
 
-const COUNTED: readonly GithubTab[] = ['mine', 'review', 'all'];
+const COUNTED: readonly GithubTab[] = COUNTED_TABS;
 
 const TabCount: FC<Pick<GithubTabsProps, 'counts' | 'readingCounts'> & { id: GithubTab }> = ({
   id,
@@ -262,28 +261,28 @@ const TabCount: FC<Pick<GithubTabsProps, 'counts' | 'readingCounts'> & { id: Git
 
 const GithubTabs: FC<GithubTabsProps> = ({ tab, counts, readingCounts, deploys, deployed }) => (
   <PageTabs label="GitHub lists" current={tab}>
-    {TABS.filter(
-      (item) => item.id !== 'deploy' || deploys || (deploys === undefined && tab === 'deploy'),
-    ).map((item) => (
+    {GITHUB_TABS.filter(
+      (id) => id !== 'deploy' || deploys || (deploys === undefined && tab === 'deploy'),
+    ).map((id) => (
       <Link
-        key={item.id}
+        key={id}
         className="segment"
         to="/github"
         search={(previous) => ({
           ...previous,
-          tab: item.id === 'mine' ? undefined : item.id,
+          tab: id === 'mine' ? undefined : id,
           show:
-            item.id === 'mine' || item.id === 'all'
+            id === 'mine' || id === 'all'
               ? listValue(listOf(previous.show).filter(isPullHistory))
               : undefined,
           workflow: undefined,
           label: undefined,
         })}
         activeOptions={{ exact: true, includeSearch: true, explicitUndefined: true }}
-        aria-current={tab === item.id ? 'page' : undefined}
+        aria-current={tab === id ? 'page' : undefined}
       >
-        {item.label}
-        <TabCount id={item.id} counts={counts} readingCounts={readingCounts} />
+        {TAB_LABELS[id]}
+        <TabCount id={id} counts={counts} readingCounts={readingCounts} />
       </Link>
     ))}
     {deploys === undefined && tab !== 'deploy' && deployed && (
@@ -413,12 +412,10 @@ const combined = (data: GithubPulls | undefined) =>
   uniquePulls([...(data?.authored ?? []), ...(data?.reviewing ?? [])]);
 
 // The tabs count open work, whichever state is chosen.
-const tabCounts = (open: GithubPulls | undefined): Record<GithubTab, number | undefined> => ({
+const tabCounts = (open: GithubPulls | undefined): Partial<Record<GithubTab, number>> => ({
   all: open ? combined(open).length : undefined,
   mine: open?.authored.length,
   review: open?.reviewing.length,
-  actions: undefined,
-  deploy: undefined,
 });
 
 // The lists on show read as one: in once each one is, with the first error any of them hit.
