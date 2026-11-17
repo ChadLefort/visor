@@ -166,7 +166,7 @@ describe('events', () => {
   });
 });
 
-describe('to-dos', () => {
+describe('todos', () => {
   test('come in at their due time and notify only then', () => {
     expect(needs({ todos: [todo({ dueAt: at(1) })] })).toEqual([]);
     expect(needs({ todos: [todo()] })).toEqual([
@@ -177,8 +177,8 @@ describe('to-dos', () => {
         label: '2:58 PM',
         title: 'Water the plants',
         action: 'Due',
-        reason: 'To-do due 2:58 PM',
-        detail: 'To-do due 2:58 PM',
+        reason: 'Todo due 2:58 PM',
+        detail: 'Todo due 2:58 PM',
         target: { kind: 'todo', id: todo().id },
         at: at(-2),
         notify: true,
@@ -190,7 +190,7 @@ describe('to-dos', () => {
     expect(overdue).toMatchObject({
       label: 'Nov 5',
       action: 'Overdue',
-      reason: 'To-do due Nov 5, 9:00 AM',
+      reason: 'Todo due Nov 5, 9:00 AM',
       notify: false,
     });
   });
@@ -311,7 +311,7 @@ test('the next need is the soonest lead time or due time still ahead', () => {
   expect(nextCalendarNeed({ now: NOW, timeZone: 'UTC' })).toBe(Number.POSITIVE_INFINITY);
 });
 
-test('Calendar or To-dos turned off in Settings, Sidebar takes its rows and reminders', () => {
+test('Calendar or Todos turned off in Settings, Sidebar takes its rows and reminders', () => {
   const input = {
     now: NOW,
     timeZone: 'UTC',
@@ -332,7 +332,7 @@ test('Calendar or To-dos turned off in Settings, Sidebar takes its rows and remi
   expect(nextCalendarNeed({ ...input, off: ['todos'] })).toBe(Number.POSITIVE_INFINITY);
 });
 
-test('a need opens its event on its day, or its to-do', () => {
+test('a need opens its event on its day, or its todo', () => {
   expect(
     calendarNeedPath({
       kind: 'event',
@@ -462,7 +462,7 @@ describe('linked instances', () => {
 
   const kinds = (list: { target: { kind: string } }[]) => list.map(({ target }) => target.kind);
 
-  test('a follower leaves synced to-do and Visor event reminders to the leader, but not Home Assistant’s', () => {
+  test('a follower leaves synced todo and Visor event reminders to the leader, but not Home Assistant’s', () => {
     expect(kinds(notifyingNeeds(input, { ...on, held: following }))).toEqual(['event']);
     expect(notifyingNeeds(input, { ...on, held: following })[0]?.target).toMatchObject({
       source: 'home-assistant',
@@ -483,7 +483,7 @@ describe('linked instances', () => {
 
     expect(kinds(remind(input, away))).toEqual(['event']);
 
-    // Hours later the to-do is long past its notice, and the event is over.
+    // Hours later the todo is long past its notice, and the event is over.
     const later = { ...input, now: NOW + 3 * 60 * MINUTE };
 
     expect(remind(later, away)).toEqual([]);

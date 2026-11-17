@@ -1,7 +1,7 @@
 // Needs you rows the owner put aside. Dismiss hides a row until it should come back: an event's
-// occurrence for its day, a to-do until tomorrow, anything else until what it says changes. Don't
+// occurrence for its day, a todo until tomorrow, anything else until what it says changes. Don't
 // suggest hides an item's action for good: a ticket's or PR's next action still shows, and an event
-// series or to-do never does. Either lasts until the owner restores it or what it hid is gone.
+// series or todo never does. Either lasts until the owner restores it or what it hid is gone.
 import * as z from 'zod/mini';
 
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
@@ -25,7 +25,7 @@ export const NeedDismissalInputSchema = z.strictObject({
   mode: z.enum(NEED_DISMISSAL_MODES),
   /** The item across its states, like `jira:PROJ-5334`, so a mute goes once the item is gone. */
   subject: KeySchema,
-  /** When an event's or to-do's dismissal lapses on its own. */
+  /** When an event's or todo's dismissal lapses on its own. */
   until: z.optional(InstantSchema),
   // What the row said, so Show dismissed can list it while it's hidden.
   kind: z.string().check(z.maxLength(40)),
@@ -63,7 +63,7 @@ const eventSeries = (source: string, id: string) => {
   return id;
 };
 
-/** What a row is about whatever it says: an event's series, a to-do, a ticket or a PR group. */
+/** What a row is about whatever it says: an event's series, a todo, a ticket or a PR group. */
 export const needSubject = ({ kind, id, key, target }: Row) => {
   if (target.kind === 'event')
     return `event:${target.source}:${eventSeries(target.source, target.id)}`;
@@ -88,7 +88,7 @@ const signature = (text: string) =>
     ) >>> 0
   ).toString(36);
 
-/** An event's occurrence, a to-do at its due time, or any other row as it stands now. */
+/** An event's occurrence, a todo at its due time, or any other row as it stands now. */
 export const dismissKey = (row: Row) => {
   const { target } = row;
 
@@ -99,11 +99,11 @@ export const dismissKey = (row: Row) => {
   return `dismiss:${row.id}:${signature(row.version ?? `${row.action}\n${row.reason}`)}`;
 };
 
-/** A whole event series or to-do, or an item's one action, whatever its reason says. */
+/** A whole event series or todo, or an item's one action, whatever its reason says. */
 export const muteKey = (row: Row) =>
   timely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
-// An event comes back after its day and a to-do the next day; the rest wait for a change.
+// An event comes back after its day and a todo the next day; the rest wait for a change.
 const dismissUntil = ({ target }: Row, now: number, timeZone: string) => {
   if (target.kind === 'event') return dayStart(target.day, timeZone, 1);
 

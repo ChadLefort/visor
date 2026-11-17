@@ -45,7 +45,7 @@ export const dueDays = (due: string, now: number) => {
 };
 
 /**
- * When a to-do is due, said the short way, as both frames and Settings show it: Overdue, Today,
+ * When a todo is due, said the short way, as both frames and Settings show it: Overdue, Today,
  * Tomorrow, the weekday within a week, else the date, like Nov 27. None when it has no date.
  */
 export const dueLabel = (due: string | undefined, overdue: boolean, now: number) => {
@@ -65,7 +65,7 @@ export const dueLabel = (due: string | undefined, overdue: boolean, now: number)
 };
 
 /**
- * `dueLabel`'s cases in US English, which the native port checks itself against: a to-do due
+ * `dueLabel`'s cases in US English, which the native port checks itself against: a todo due
  * `due`, seen at noon on `today`.
  */
 export const FRAME_DUE_CASES: readonly {

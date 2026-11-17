@@ -65,6 +65,6 @@ it.each([
   { start: { instance: 'https://other.example' } },
   { started: [{ key: 'chat-1', at: AT }] },
   { ownerWrote: true },
-])('rejects invalid or unbounded to-do input: %j', (fields) => {
+])('rejects invalid or unbounded todo input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
 });

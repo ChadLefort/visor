@@ -5,7 +5,7 @@ import { needsOwnerDecision, stageNameOf, type Ticket, type TicketState } from '
 
 export type NotificationTarget = { ticket: string };
 
-/** What a notification opens: a ticket or chat, or a reminder's page in Calendar or To-dos. */
+/** What a notification opens: a ticket or chat, or a reminder's page in Calendar or Todos. */
 export type NoticeTarget = NotificationTarget | { path: string };
 
 export type TaskNotice = {

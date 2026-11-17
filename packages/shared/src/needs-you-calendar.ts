@@ -1,4 +1,4 @@
-// Calendar events about to start and to-dos that came due, for Needs you and the notifications
+// Calendar events about to start and todos that came due, for Needs you and the notifications
 // Visor sends at the same moment.
 import { DEFAULT_REMINDER, type Reminder, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
 import { calendarKey, type CalendarSources } from './calendar-sources';
@@ -9,7 +9,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 // A meeting that just started still shows for a few minutes, then leaves.
 const GRACE = 5 * MINUTE;
-// A to-do notifies only when it comes due, not when it's made or found already overdue.
+// A todo notifies only when it comes due, not when it's made or found already overdue.
 const DUE_NOTICE = 10 * MINUTE;
 
 export type CalendarNeedTarget =
@@ -24,7 +24,7 @@ export type CalendarNeedTarget =
   | { kind: 'todo'; id: string };
 
 export type CalendarNeed = {
-  /** Names the event or to-do and its time, so a moved one is a new need. */
+  /** Names the event or todo and its time, so a moved one is a new need. */
   id: string;
   kind: 'event' | 'todo';
   state: 'upcoming' | 'due';
@@ -37,7 +37,7 @@ export type CalendarNeed = {
   /** Everything about it in one line, like its time, calendar and reminder, for a tooltip. */
   detail: string;
   target: CalendarNeedTarget;
-  /** The event's start, or its date when all-day, or the to-do's due time. */
+  /** The event's start, or its date when all-day, or the todo's due time. */
   at: string;
   /** Whether Visor sends a notification for it; all-day events without a reminder only show. */
   notify: boolean;
@@ -49,7 +49,7 @@ export type CalendarNeedsInput = {
   todos?: Todo[];
   now: number;
   timeZone: string;
-  /** Views turned off in Settings, Sidebar; Calendar or To-dos off takes its rows and reminders. */
+  /** Views turned off in Settings, Sidebar; Calendar or Todos off takes its rows and reminders. */
   off?: readonly ViewId[];
 };
 
@@ -275,8 +275,8 @@ const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => 
       label: today ? clock(due, timeZone) : shortDay(due, timeZone),
       title: todo.title,
       action: today ? 'Due' : 'Overdue',
-      reason: `To-do due ${when}`,
-      detail: `To-do due ${when}`,
+      reason: `Todo due ${when}`,
+      detail: `Todo due ${when}`,
       target: { kind: 'todo', id: todo.id },
       at: new Date(due).toISOString(),
       notify: now - due < DUE_NOTICE,
@@ -284,7 +284,7 @@ const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => 
   ];
 };
 
-/** Events within their reminder, today's all-day events and due to-dos, soonest first. */
+/** Events within their reminder, today's all-day events and due todos, soonest first. */
 export const calendarNeeds = (input: CalendarNeedsInput) => {
   const { sources, todos, now, timeZone } = switchedOn(input);
 
@@ -339,7 +339,7 @@ export const todayEvents = (input: Omit<CalendarNeedsInput, 'todos'>): TodayEven
   return events.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 };
 
-/** When the next event's reminder or to-do comes into Needs you with a notification, or Infinity. */
+/** When the next event's reminder or todo comes into Needs you with a notification, or Infinity. */
 export const nextCalendarNeed = (input: CalendarNeedsInput) => {
   const { sources, todos, now, timeZone } = switchedOn(input);
 
@@ -358,7 +358,7 @@ export const nextCalendarNeed = (input: CalendarNeedsInput) => {
 };
 
 /**
- * Synced to-dos' and Visor events' reminders a linked instance leaves to the leader, which alone
+ * Synced todos' and Visor events' reminders a linked instance leaves to the leader, which alone
  * fires them. `away` says the leader isn't answering, so what's held now waits here.
  */
 export type HeldReminders = { todos: boolean; events: boolean; away: boolean };
@@ -388,7 +388,7 @@ const isHeld = (need: CalendarNeed, held?: HeldReminders) =>
  * The needs to notify about now, for one place that sends reminders over time: those that notify,
  * as the owner's switches allow (all, without switches), less those held for the leader. One held
  * while the leader is away waits past its usual moment until this instance no longer holds it, as
- * when it's made lead, then notifies late for as long as it's still in Needs you: a to-do until
+ * when it's made lead, then notifies late for as long as it's still in Needs you: a todo until
  * it's completed, an event until five minutes after it starts. One a leader answers for again is
  * that leader's, so it stops waiting here.
  */
@@ -412,7 +412,7 @@ export const createReminderQueue = () => {
   };
 };
 
-/** Where a need opens: the event on its day in Calendar, or the to-do in To-dos. */
+/** Where a need opens: the event on its day in Calendar, or the todo in Todos. */
 export const calendarNeedPath = (target: CalendarNeedTarget) => {
   if (target.kind === 'todo') return `/todos?todo=${encodeURIComponent(target.id)}`;
 

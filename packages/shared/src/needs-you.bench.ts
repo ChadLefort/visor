@@ -45,7 +45,7 @@ const issue = (number: number): JiraIssue => ({
   mine: true,
 });
 
-// A week of Visor and Home Assistant events, a few each day, and a to-do list with some due.
+// A week of Visor and Home Assistant events, a few each day, and a todo list with some due.
 const piEvent = (index: number): CalendarEvent => ({
   id: `event-${uuid(index)}`,
   title: `Meeting ${index}`,
@@ -66,7 +66,7 @@ const homeEvent = (index: number): HomeCalendarEvent => ({
 const todo = (index: number): Todo => ({
   id: `todo-${uuid(index)}`,
   revision: 0,
-  title: `To-do ${index}`,
+  title: `Todo ${index}`,
   notes: '',
   dueAt: at(index * 3 - 12),
   timeZone: 'UTC',
