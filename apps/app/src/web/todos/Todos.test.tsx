@@ -6,6 +6,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { LinkView } from '@visor/shared/link';
 import type { Todo, TodoProgress } from '@visor/shared/todo-list';
+import { isMac } from '@visor/ui/keys/keymap';
 import { toastViews } from '@visor/ui/toast';
 
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
@@ -669,6 +670,23 @@ const renameInEditor = async (page: Awaited<ReturnType<typeof open>>, from: stri
   await page.click('Save');
   await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
 };
+
+it('the save key in the notes saves the todo as Save does, and Save Page stays shut', async () => {
+  const mine = item('s', { title: 'Plan it', notes: 'Some notes' });
+  const page = await open(`?todo=${mine.id}`, { todos: [mine] });
+  const field = await waitFor(() => titleField(page, 'Plan it'));
+
+  await page.user.clear(field);
+  await page.user.type(field, 'Plan it all');
+
+  const notes = await screen.findByRole('tab', { name: 'Preview' });
+  const key = isMac() ? { metaKey: true } : { ctrlKey: true };
+
+  // A key the editor didn't take would reach the browser, which opens Save Page.
+  expect(fireEvent.keyDown(notes, { key: 's', code: 'KeyS', ...key })).toBe(false);
+  await waitFor(() => expect(document.querySelector('.form-modal')).toBeNull());
+  expect(page.requests.map(({ body }) => body)).toMatchObject([{ title: 'Plan it all' }]);
+});
 
 const completedTitles = () =>
   [...document.querySelectorAll('#todos-completed .todo-row')].map((row) => row.textContent ?? '');
@@ -1673,10 +1691,13 @@ it('work going on another instance says where, and unknown there offers no Start
     },
   });
 
-  expect((await screen.findByRole('button', { name: /^Needs you on GLaDOS/ })).textContent).toBe(
-    'Needs you on GLaDOS',
-  );
-  expect(screen.getByText('Unknown on GLaDOS')).toBeTruthy();
+  // The words, then the instance's mark; the chip's name still says where in full.
+  const chip = await screen.findByRole('button', { name: /^Needs you on GLaDOS/ });
+
+  expect(chip.textContent).toStartWith('Needs you');
+  expect(chip.querySelector('.instance-mark')?.getAttribute('title')).toBe('GLaDOS');
+  expect(screen.getByText('Unknown')).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'on GLaDOS' }).className).toBe('instance-mark');
   expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
 });
 
@@ -1698,7 +1719,11 @@ it('says text goes as written on another instance chosen, even when the owner wr
   const mine = item('g', { ownerWrote: true, start: { instance: glados } });
 
   await open(`?todo=${mine.id}`, { todos: [mine], link: linkedToGlados });
-  expect(await screen.findByText('Sent as written on GLaDOS')).toBeTruthy();
+
+  // The instance by its badge and full name.
+  const literal = await screen.findByRole('button', { name: 'Sent as written on GLaDOS' });
+
+  expect(literal.querySelector('.instance-name > span:last-child')?.textContent).toBe('GLaDOS');
 });
 
 it('when the instance it started on does not answer, the details close and a toast says where it started', async () => {
@@ -1797,7 +1822,7 @@ it("the instance chip offers members that can take it, and one that can't is dis
 
   await page.click(gladosOption);
   await waitFor(() => expect(trigger.textContent).toContain('GLaDOS'));
-  expect(within(bar).getByText('Sent as written on GLaDOS')).toBeTruthy();
+  expect(within(bar).getByRole('button', { name: 'Sent as written on GLaDOS' })).toBeTruthy();
   expect(page.requests).toEqual([]);
 });
 

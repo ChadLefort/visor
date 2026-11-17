@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { type Todo, type TodoStart } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { InstanceName } from '@visor/ui/InstanceMark';
 import { type FC, useState } from 'react';
 
 import { InstanceSelect } from '@/web/orchestration/InstancePicker';
-import { useInstanceChoices } from '@/web/orchestration/instances';
+import { useInstanceChoices, useLinkMember } from '@/web/orchestration/instances';
 import { ModelChoiceChips, WorkflowChoice } from '@/web/orchestration/LineChoices';
 import { linkOptions } from '@/web/settings/instances/link-hooks';
 
@@ -114,19 +115,34 @@ const LITERAL = "Mentions and skills in it aren't run until you edit the text yo
 const elsewhere = (name: string) =>
   `${name} reads nothing in it: no mentions, skills or workflows. Work started on another instance runs under that instance's guard and can't start chats or split.`;
 
-type SentAsWrittenProps = { instance?: string };
+type OtherInstance = { url: string; name: string };
+
+type SentAsWrittenProps = { instance?: OtherInstance };
+
+// The other instance by its badge and full name, as Settings has it there.
+const OtherInstanceName: FC<OtherInstance> = ({ url, name }) => {
+  const member = useLinkMember(url);
+
+  return <InstanceName name={name} color={member?.color} icon={member?.icon} />;
+};
 
 // Words go word for word when the owner didn't write them here, or always on another instance.
 // Hover or focus explains it, and a press, as on a phone, shows the explanation beside it.
 const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
   const [open, setOpen] = useState(false);
-  const why = instance ? elsewhere(instance) : LITERAL;
+  const why = instance ? elsewhere(instance.name) : LITERAL;
 
   return (
     <>
       <TooltipTrigger>
         <Button className="todo-start-literal" aria-expanded={open} onPress={() => setOpen(!open)}>
-          {instance ? `Sent as written on ${instance}` : 'Sent as written'}
+          {instance ? (
+            <>
+              Sent as written on <OtherInstanceName {...instance} />
+            </>
+          ) : (
+            'Sent as written'
+          )}
         </Button>
         <Tooltip>{why}</Tooltip>
       </TooltipTrigger>
@@ -136,11 +152,11 @@ const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
 };
 
 // Another linked instance chosen to run it, by its name.
-const useOtherInstance = (url: string | undefined) => {
+const useOtherInstance = (url: string | undefined): OtherInstance | undefined => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const name = useInstanceName(url);
 
-  return link?.linked && url !== link.self ? name : undefined;
+  return link?.linked && url && name && url !== link.self ? { url, name } : undefined;
 };
 
 type StartBarProps = {

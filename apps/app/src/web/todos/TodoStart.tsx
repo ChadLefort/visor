@@ -6,6 +6,7 @@ import { Play } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
 import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
 
 import { useOpenThere } from './open-there';
 import { useHeldByOther } from './start-hold';
@@ -96,7 +97,8 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect
           status={conversation?.status ?? (progress.state === 'needs-you' ? 'waiting' : 'running')}
           label={words}
         />
-        <span>{label}</span>
+        <span>{words}</span>
+        {on && <LinkedInstanceMark url={on} name={name(on)} />}
       </Button>
       <InstanceUnanswered name={there.unanswered} />
     </>
@@ -109,7 +111,8 @@ const UnknownChip: FC<{ on: string }> = ({ on }) => {
 
   return (
     <span className="todo-chip">
-      <span>Unknown on {name(on)}</span>
+      <span>Unknown</span>
+      <LinkedInstanceMark url={on} name={name(on)} label={`on ${name(on)}`} />
     </span>
   );
 };
