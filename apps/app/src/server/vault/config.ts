@@ -2,7 +2,7 @@ import { type VaultUpdate, VaultUpdateSchema } from '@visor/shared/integrations/
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { readConnectorSecret, secretsAtOrigin } from '@/server/connectors/secrets';
+import { connectorStore, secretsAtOrigin } from '@/server/connectors/secrets';
 import type { SecretRow } from '@/server/database/secret-rows';
 
 /**
@@ -34,10 +34,8 @@ const StoredVaultSchema = z.object({
   collection: storedText,
 });
 
-export const createVaultConfigStore = (row: SecretRow): VaultConfigStore => ({
-  read: () => readConnectorSecret(row, StoredVaultSchema, {}),
-  write: (config) => row.write(config),
-});
+export const createVaultConfigStore = (row: SecretRow): VaultConfigStore =>
+  connectorStore(row, StoredVaultSchema, () => ({}));
 
 export const vaultReady = (
   config: VaultConfig,

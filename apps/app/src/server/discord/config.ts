@@ -2,7 +2,7 @@ import { type DiscordUpdate, DiscordUpdateSchema } from '@visor/shared/integrati
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { readConnectorSecret } from '@/server/connectors/secrets';
+import { connectorStore } from '@/server/connectors/secrets';
 import type { SecretRow } from '@/server/database/secret-rows';
 
 /** The bot's token and who may use it, saved in Settings. The token never leaves the backend. */
@@ -39,7 +39,5 @@ export const applyDiscordUpdate = (
   };
 };
 
-export const createDiscordConfigStore = (row: SecretRow): DiscordConfigStore => ({
-  read: () => readConnectorSecret(row, StoredDiscordSchema, { allowedUsers: [] }),
-  write: (config) => row.write(config),
-});
+export const createDiscordConfigStore = (row: SecretRow): DiscordConfigStore =>
+  connectorStore(row, StoredDiscordSchema, () => ({ allowedUsers: [] }));
