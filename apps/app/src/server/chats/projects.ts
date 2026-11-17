@@ -15,7 +15,7 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { contains as within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 import {
   checkOwnerFolder,
   checkOwnerTarget,
@@ -103,8 +103,11 @@ export const projectHolding = (
   if (exact) return exact;
 
   const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
-    within(path, place) ||
-    within((!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path), place);
+    contains(path, place) ||
+    contains(
+      (!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path),
+      place,
+    );
 
   return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
 };

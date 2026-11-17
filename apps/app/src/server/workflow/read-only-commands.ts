@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { isAbsolute } from 'node:path';
 
-import { contains as within } from '@/server/files/paths';
+import { contains } from '@/server/files/paths';
 
 import {
   dynamic,
@@ -842,7 +842,11 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
 // a file; `2>&1` and `>&2` write none. A target with a variable or substitution could lead anywhere.
 const writesFile = (target: string) =>
   target !== '/dev/null' &&
-  !(!expands(target) && isAbsolute(target) && (within(tmpdir(), target) || within('/tmp', target)));
+  !(
+    !expands(target) &&
+    isAbsolute(target) &&
+    (contains(tmpdir(), target) || contains('/tmp', target))
+  );
 
 const REDIRECT = 'writes a file through a redirect outside the temporary folder';
 
