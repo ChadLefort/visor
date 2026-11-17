@@ -162,6 +162,14 @@ const symbolCommands = (session: FileSession): Command[] => [
   },
 ];
 
+const sendErrorCommand = (session: FileSession): Command => ({
+  id: SEND_ERROR,
+  leader: 'leader.send-error' as const,
+  label: 'Add this error to next message',
+  icon: Send,
+  run: () => void sendErrorHere(session),
+});
+
 const inspectCommands = (session: FileSession): Command[] => [
   {
     id: SHOW_SIGNATURE,
@@ -190,13 +198,7 @@ const inspectCommands = (session: FileSession): Command[] => [
     icon: ArrowUp,
     run: () => void jumpToErrorHere(session, 'previous'),
   },
-  {
-    id: SEND_ERROR,
-    leader: 'leader.send-error' as const,
-    label: 'Add this error to next message',
-    icon: Send,
-    run: () => void sendErrorHere(session),
-  },
+  sendErrorCommand(session),
 ];
 
 export const mayHaveServer = ({ path, large }: FileSession) => Boolean(lspLanguage(path)) && !large;
@@ -306,14 +308,15 @@ const menuItem =
 
 const agentItems = (session: FileSession, view: EditorView, vim: boolean): ContextMenuItem[] => {
   const item = menuItem(vim);
-  const [lines, file, explain, fix] = commentCommands(session);
+  const comments = commentCommands(session);
+  const pick = (id: string) => comments.filter((command) => command.id === id).map(item);
   const { first, last } = selectedLines(view);
 
   return [
-    {
-      ...item(lines),
+    ...pick(COMMENT_LINES).map((lines) => ({
+      ...lines,
       label: `Comment on ${first === last ? 'this line' : `lines ${first}-${last}`}`,
-    },
+    })),
     {
       id: 'add-to-message',
       label: 'Add to next message',
@@ -321,12 +324,12 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
       shortcut: vim ? vimKeyOf('pickForAgent') : undefined,
       onAction: () => addSelectionToMessage(session),
     },
-    ...inspectCommands(session)
-      .filter(({ id }) => id === SEND_ERROR && hasErrorHere(session))
-      .map(item),
-    { ...item(file), shortcut: undefined },
-    item(explain),
-    item(fix),
+    ...(hasErrorHere(session) ? [item(sendErrorCommand(session))] : []),
+    // The old hand-written menu showed no key for commenting on the file; kept so the menu doesn't
+    // change.
+    ...pick(COMMENT_FILE).map((file) => ({ ...file, shortcut: undefined })),
+    ...pick(EXPLAIN_THIS),
+    ...pick(FIX_THIS),
   ];
 };
 
