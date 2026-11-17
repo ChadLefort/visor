@@ -58,7 +58,7 @@ const dayPanel = (page: Page) => page.locator('.calendar-content > .calendar-age
 const fitsWidth = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-const titleField = (page: Page) => page.locator('.form-modal input[name="title"]');
+const titleField = (page: Page) => page.locator('.form-modal textarea[name="title"]');
 
 const openDetails = async (page: Page) => {
   await waitText(page, 'Design review');
@@ -896,13 +896,13 @@ test('on a phone, new event links, removes and relinks a chat from its sheet, an
   const remove = page.locator('button[aria-label="Remove link to Project notes"]');
 
   await button(page, 'New event').click();
-  await expect(page.locator('input[name="title"]')).toBeAttached();
+  await expect(page.locator('textarea[name="title"]')).toBeAttached();
   expect(
     await page
       .locator('.form-modal [role="group"]')
       .evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label'))),
   ).toEqual(['Event details', 'Linked to this event']);
-  await page.locator('input[name="title"]').fill('Created review');
+  await page.locator('textarea[name="title"]').fill('Created review');
   await linkButton(page).click();
   await sheetSettled(page);
   await page.locator('input[placeholder="Search todos and chats"]').fill('Project notes');

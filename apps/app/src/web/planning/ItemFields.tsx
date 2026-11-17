@@ -1,4 +1,4 @@
-import { Input, TextArea } from '@visor/ui/controls';
+import { TextArea } from '@visor/ui/controls';
 import type { FC, ReactNode } from 'react';
 import { TextField } from 'react-aria-components';
 
@@ -33,13 +33,24 @@ export const ItemTitle: FC<ItemTitleProps> = ({
       aria-label={`${label} title`}
       name="title"
       value={value}
-      onChange={onChange}
+      onChange={(next) => onChange(next.replaceAll(/\r?\n/g, ' '))}
       isDisabled={isDisabled}
       isRequired
       maxLength={300}
       autoFocus={isNew}
     >
-      <Input placeholder={placeholder} />
+      {/* As many lines as the title takes, never cut off; it's still one line of text, so Enter
+          saves as an input's would and a pasted line break reads as a space. */}
+      <TextArea
+        placeholder={placeholder}
+        rows={1}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+      />
     </TextField>
   </div>
 );
