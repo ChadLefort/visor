@@ -2,7 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import { type Conversation, defineTask } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { runWaitingWords } from '@visor/shared/orchestration';
-import { RequestError } from '@visor/shared/responses';
 import {
   hasStages,
   type LinkedWaiting,
@@ -15,7 +14,7 @@ import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/wor
 import { clip } from '@/server/chats/text';
 import { lastAssistantText, pendingQuestion } from '@/server/chats/turn';
 import { abortTask } from '@/server/runtime/harness';
-import type { StoredItem } from '@/server/workflow/documents';
+import { type StoredItem, unlessGone } from '@/server/workflow/documents';
 
 import {
   isMoving,
@@ -276,8 +275,6 @@ const deliver = async (
   );
 };
 
-const notFound = (error: unknown) => error instanceof RequestError && error.code === 'not-found';
-
 // A run that's gone counts as stopped.
 const GONE: RunLook = { state: 'stopped', mark: 'gone' };
 
@@ -294,9 +291,7 @@ const lookAt = async (
     return look && (await dependencies.landRemote(input, look));
   }
 
-  const read = await dependencies.readRun(run.key).catch(() => undefined);
-
-  if (read === undefined) return undefined;
+  const read = await dependencies.readRun(run.key);
 
   return read ? lookOf(read, await dependencies.readWorkflows()) : GONE;
 };
@@ -387,13 +382,9 @@ export const createRunReportTask = (dependencies: RunReportDependencies) =>
             context,
           );
 
-        const orchestrator = await dependencies
-          .conversationFor(task.input.orchestrator)
-          .catch((error: unknown) => {
-            if (notFound(error)) return null;
-
-            throw error;
-          });
+        const orchestrator = await unlessGone(
+          dependencies.conversationFor(task.input.orchestrator),
+        );
 
         if (!orchestrator) return finish('orchestrator gone');
 

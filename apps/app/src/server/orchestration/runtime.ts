@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
-import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
@@ -18,7 +17,7 @@ import type { FeatureContext } from '@/server/runtime/feature-context';
 import { ensureTask } from '@/server/runtime/harness';
 import { readTranscript } from '@/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '@/server/settings/repository';
-import { requireItem } from '@/server/workflow/documents';
+import { requireItem, unlessGone } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { CloneRepository } from './clone';
@@ -62,14 +61,7 @@ type OrchestrationOptions = {
 const runReader =
   (late: OrchestrationOptions['late']) =>
   async (key: string): Promise<RunRead | null> => {
-    const conversation = await late
-      .engine()
-      .conversationFor(key)
-      .catch((error: unknown) => {
-        if (error instanceof RequestError && error.code === 'not-found') return null;
-
-        throw error;
-      });
+    const conversation = await unlessGone(late.engine().conversationFor(key));
 
     if (!conversation) return null;
 

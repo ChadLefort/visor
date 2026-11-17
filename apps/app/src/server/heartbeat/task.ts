@@ -4,7 +4,6 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/heartbeat';
-import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { Message } from '@visor/shared/types';
 
@@ -14,6 +13,7 @@ import { linkDayChat, localDay } from '@/server/chats/day-chats';
 import type { IdleChatWait } from '@/server/chats/read-turn';
 import { type ChatTurn, lastAssistantText, turnFinished, turnMessages } from '@/server/chats/turn';
 import { abortTask } from '@/server/runtime/harness';
+import { unlessGone } from '@/server/workflow/documents';
 
 import { checkPrompt, dayIntro, decide, isQuiet } from './decide';
 import { HeartbeatDoc, type HeartbeatState, recordBeat } from './documents';
@@ -222,15 +222,8 @@ const awaitReply = (
 
 // Today's chat as it stands. Only a chat that's gone, like one cleaned up, starts a new one; any
 // other failure ends the check, which tries again next time.
-const todaysTurn = async (dependencies: HeartbeatDependencies, chat: string) => {
-  try {
-    return await dependencies.readTurn(chat);
-  } catch (error) {
-    if (error instanceof RequestError && error.code === 'not-found') return undefined;
-
-    throw error;
-  }
-};
+const todaysTurn = (dependencies: HeartbeatDependencies, chat: string) =>
+  unlessGone(dependencies.readTurn(chat));
 
 const handoffsOf = (signals: Signal[]) =>
   signals.flatMap((signal) => (signal.handoff ? [signal.handoff] : []));

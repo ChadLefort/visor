@@ -5,7 +5,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import { ItemDoc, requireItem, type StoredItem, unlessGone } from '@/server/workflow/documents';
 import { itemWorkflow } from '@/server/workflow/item-workflow';
 import { stageInstructions } from '@/server/workflow/transitions';
 
@@ -277,14 +277,13 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
       : undefined;
   }
 
-  const id = await dependencies
-    .engine()
-    .conversationFor(run.key)
-    .then((found) => found.id)
-    .catch(() => undefined);
+  const found = await unlessGone(dependencies.engine().conversationFor(run.key));
 
   // Gone already is stopped enough.
-  if (id && (await dependencies.harness().snapshot(ItemDoc, id, dependencies.context))?.item)
+  if (
+    found &&
+    (await dependencies.harness().snapshot(ItemDoc, found.id, dependencies.context))?.item
+  )
     await stopHere(dependencies, run.key);
 
   return undefined;

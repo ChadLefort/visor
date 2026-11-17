@@ -63,6 +63,7 @@ import {
   type StoredItem,
   ticketId,
   TodosDoc,
+  unlessGone,
   userText,
   WORKFLOW_ENTRY,
   WorkspaceDoc,
@@ -738,7 +739,7 @@ const releaseRuns = async (options: EngineOptions, key: string, conversation: Co
   await options.releaseRemote?.(key, split?.runs ?? []);
 
   for (const run of split?.runs ?? []) {
-    const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
+    const found = !run.instance && (await unlessGone(conversationFor(options, run.key)));
 
     if (!found) continue;
 

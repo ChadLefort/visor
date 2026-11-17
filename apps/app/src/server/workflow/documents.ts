@@ -173,6 +173,14 @@ export const WorkspaceDoc = defineDoc<{
   },
 });
 
+/** What `found` gives, or nothing when the conversation it looks for is gone; other failures throw. */
+export const unlessGone = <T>(found: Promise<T>) =>
+  found.catch((error: unknown) => {
+    if (error instanceof RequestError && error.code === 'not-found') return undefined;
+
+    throw error;
+  });
+
 export const requireItem = async (tx: Tx, id: ConversationId) => {
   const { item } = await tx.doc(ItemDoc, id);
 
