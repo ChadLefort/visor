@@ -788,7 +788,10 @@ it('a Jira key typed into capture links its ticket', async () => {
   });
 
   await page.user.type(capture(), 'Fix TEST-5394 login, not UTF-8');
-  expect((await screen.findByText(/^Links/)).textContent).toBe('Links TEST-5394');
+
+  const links = await screen.findByRole('group', { name: 'Links for the new todo' });
+
+  await waitFor(() => expect(within(links).getByText('TEST-5394')).toBeTruthy());
   await page.click('Add to-do');
   await waitFor(() => expect(page.requests).toHaveLength(1));
   expect(page.requests[0]?.body).toEqual({
@@ -1133,7 +1136,7 @@ it('General and project picks are alternatives, each letting the other go', asyn
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
   expect(searchOf(page).projects).toBeUndefined();
   expect(searchOf(page)).toMatchObject({ show: 'general' });
-  expect(chip(/^Projects/).textContent).toBe('All projects');
+  expect(chip(/^Projects/).textContent).toBe('Projects');
 });
 
 it('search matches the title, notes and a ticket key as it is typed, with no request', async () => {
@@ -1424,4 +1427,20 @@ it("draws each project with its own icon and colour, and each group's count besi
   expect(chip('visor')?.style.getPropertyValue('--project-color')).toBe('var(--teal)');
   // A project with no colour of its own stays a plain chip.
   expect(chip('site')?.dataset.colored).toBeUndefined();
+});
+
+it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing starts', async () => {
+  const page = await open('', {
+    settings: { jiraEnabled: true, jiraBoard: { ...DEFAULT_JIRA_BOARD, projectKeys: ['AP'] } },
+  });
+
+  await page.user.type(capture(), 'Look at TEST-5394 later');
+  await page.click(await screen.findByRole('button', { name: 'Remove link to TEST-5394' }));
+  expect(screen.queryByText('TEST-5394')).toBeNull();
+  await page.click('Add to-do');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  expect(page.requests[0]).toEqual({
+    path: '/api/todos',
+    body: { title: 'Look at TEST-5394 later', notes: '' },
+  });
 });

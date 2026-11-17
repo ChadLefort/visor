@@ -10,6 +10,8 @@ import { Plus } from 'lucide-react';
 import { type FC, useRef, useState } from 'react';
 import { FieldError, Form, TextField } from 'react-aria-components';
 
+import { type CapturedLinks, linkedInput, NO_LINKS } from './capture-links';
+import type { CaptureLinksProps } from './CaptureLinks';
 import { useTodoActions } from './hooks';
 import './assets/todos.css';
 
@@ -20,6 +22,7 @@ const useQuickCapture = (ticketIn: TicketIn) => {
   const input = useRef<HTMLInputElement>(null);
   const vim = useTextFieldVim();
   const [saved, setSaved] = useState('');
+  const [links, setLinks] = useState<CapturedLinks>(NO_LINKS);
 
   const form = useForm({
     ...draftForm({ title: '' }, (draft) =>
@@ -28,17 +31,20 @@ const useQuickCapture = (ticketIn: TicketIn) => {
         : 'Give the to-do a title of up to 300 characters.',
     ),
     onSubmit: async ({ value }) => {
-      // The title stays in the field, so Enter is there for another go.
-      const ticket = ticketIn(value.title);
-
+      // The title and links stay, so Enter is there for another go.
       await actions.mutateAsync(
         {
           action: 'create',
-          input: { title: value.title.trim(), notes: '', ...(ticket ? { ticket } : {}) },
+          input: {
+            title: value.title.trim(),
+            notes: '',
+            ...linkedInput(links, ticketIn(value.title)),
+          },
         },
         { onError: (error) => toast.error("Couldn't add the to-do", { error }) },
       );
       setSaved(`Added ${value.title.trim()}.`);
+      setLinks(NO_LINKS);
       resetDraft(form);
       // The field stays focusable while it saves, so the next one can be typed straight away, in
       // insert mode as the composer is after sending.
@@ -51,7 +57,7 @@ const useQuickCapture = (ticketIn: TicketIn) => {
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const ticket = ticketIn(useSelector(form.store, (state) => state.values.title));
 
-  return { form, input, vim, saved, pending, canSubmit, ticket };
+  return { form, input, vim, saved, pending, canSubmit, ticket, links, setLinks };
 };
 
 type QuickCaptureProps = {
@@ -59,6 +65,11 @@ type QuickCaptureProps = {
   inset?: boolean;
   /** The Jira ticket a title names, which the new to-do links. */
   ticketIn?: TicketIn;
+  /**
+   * Links picked as the to-do is written, drawn inside the field after the title, which then
+   * leads with its add button. A page passes its own, so the others don't load the Link menu.
+   */
+  Links?: FC<CaptureLinksProps>;
 };
 
 /** Where the field goes while its page loads, as tall as the field. */
@@ -70,12 +81,20 @@ export const QuickCaptureBone: FC<QuickCaptureProps> = ({ inset }) => (
 
 const NO_TICKET: TicketIn = () => undefined;
 
-export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKET }) => {
-  const { form, input, vim, saved, pending, canSubmit, ticket } = useQuickCapture(ticketIn);
+export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKET, Links }) => {
+  const { form, input, vim, saved, pending, canSubmit, ticket, links, setLinks } =
+    useQuickCapture(ticketIn);
 
   return (
-    <div className="todo-capture" data-inset={inset || undefined}>
-      <Form className="todo-capture-form" onSubmit={onDraftSubmit(form)}>
+    <div
+      className="todo-capture"
+      data-inset={inset || undefined}
+      data-links={Links ? true : undefined}
+    >
+      <Form
+        className={Links ? 'todo-capture-form field-ring' : 'todo-capture-form'}
+        onSubmit={onDraftSubmit(form)}
+      >
         <form.Field name="title">
           {(field) => (
             <TextField
@@ -97,7 +116,11 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
         <TooltipTrigger>
           <IconButton
             label={pending ? 'Adding to-do' : 'Add to-do'}
-            className="button button-approve todo-capture-submit"
+            className={
+              Links
+                ? 'icon-button todo-capture-submit'
+                : 'button button-approve todo-capture-submit'
+            }
             type="submit"
             isDisabled={!canSubmit || pending}
           >
@@ -105,8 +128,9 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
           </IconButton>
           <Tooltip>Add to-do</Tooltip>
         </TooltipTrigger>
+        {Links && <Links links={links} typed={ticket} disabled={pending} onChange={setLinks} />}
       </Form>
-      {ticket && <p className="todo-capture-ticket">Links {ticket}</p>}
+      {ticket && !Links && <p className="todo-capture-ticket">Links {ticket}</p>}
       <span className="sr-only" role="status">
         {saved}
       </span>

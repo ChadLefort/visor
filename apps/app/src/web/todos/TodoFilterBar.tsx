@@ -105,6 +105,10 @@ const projectChoices = (
     return project ? { ...option, icon: projectIconOf(project) } : option;
   });
 
+// One or two picked go by name; more by how many.
+const pickedSummary = (labels: readonly string[]) =>
+  labels.length > 2 ? `${labels.length} projects` : labels.join(', ');
+
 const WhereFilters: FC<BarProps> = ({ controls, counts }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
 
@@ -112,11 +116,13 @@ const WhereFilters: FC<BarProps> = ({ controls, counts }) => {
     <div className="todo-where">
       <FilterMenu
         label="Projects"
-        placeholder="All projects"
+        placeholder="Projects"
         options={projectChoices(counts?.projects ?? [], controls.filters.projects, projects)}
         value={controls.filters.projects}
         onChange={controls.setProjects}
         clearable={false}
+        triggerClassName="filter-chip todo-projects"
+        summary={pickedSummary}
       />
       <ToggleButton
         className="filter-chip"
@@ -151,7 +157,8 @@ export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
 );
 
 /**
- * Search and the project picks, then the states: one pane, its controls a row for Vim.
+ * A compact search, the states, then the project picks and General after a divider, in one line
+ * that wraps when narrow: one pane, its controls a row for Vim.
  */
 export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
   const input = useFilterShortcut();
@@ -174,11 +181,12 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
           id={TODO_SEARCH}
           noPasswordManager
           ref={input}
-          placeholder="Search todos or a ticket key"
+          placeholder="Search or a ticket key"
         />
       </SearchField>
-      <WhereFilters controls={controls} counts={counts} />
       <StateChips controls={controls} counts={counts} />
+      <span className="todo-filters-divider" aria-hidden="true" />
+      <WhereFilters controls={controls} counts={counts} />
     </div>
   );
 };

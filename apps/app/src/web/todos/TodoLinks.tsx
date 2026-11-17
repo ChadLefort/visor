@@ -5,8 +5,9 @@ import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
+import { JiraIcon } from '@visor/ui/BrandIcons';
 import { toast } from '@visor/ui/toast';
-import { CalendarDays, Ticket as TicketIcon } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import type { FC } from 'react';
 
 import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '@/web/calendar/hooks';
@@ -68,7 +69,7 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
           {
             id: `ticket:${ticket}`,
             label: ticket,
-            icon: <TicketIcon size={14} aria-hidden="true" />,
+            icon: <JiraIcon size={14} />,
             onOpen: () => void navigate({ to: '/jira/$key', params: { key: ticket } }),
           },
         ]

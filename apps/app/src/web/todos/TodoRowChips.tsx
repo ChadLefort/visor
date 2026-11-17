@@ -2,18 +2,11 @@ import { Link } from '@tanstack/react-router';
 import type { Cron } from '@visor/shared/crons';
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
 import { hasAnswered, type Project, type Ticket } from '@visor/shared/types';
+import { JiraIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { StatusIcon } from '@visor/ui/ui';
-import {
-  CalendarDays,
-  Check,
-  Clock,
-  Columns3,
-  Link2,
-  Repeat2,
-  Ticket as TicketIcon,
-} from 'lucide-react';
+import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { nextLabel } from '@/web/crons/next-run';
@@ -28,7 +21,8 @@ import { projectName } from './todo-start';
 import type { TodoState } from './todo-state';
 import { TodoProjectIcon } from './TodoProject';
 
-const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
+/** When a to-do is due, opening that day in the calendar. */
+export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
 
   if (!due) return null;
@@ -126,7 +120,7 @@ const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
     <>
       {todo.ticket && (
         <Link to="/jira/$key" params={{ key: todo.ticket }} className="todo-chip todo-ticket">
-          <TicketIcon size={14} aria-hidden="true" />
+          <JiraIcon size={13} />
           <span>{todo.ticket}</span>
         </Link>
       )}
@@ -192,7 +186,6 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
       )}
       {todo.workflow && !todo.started?.length && <BoardChip todo={todo} />}
       {finished && linked.every(hasAnswered) && <CheckOff todo={todo} />}
-      <DueChip todo={todo} />
     </div>
   );
 };

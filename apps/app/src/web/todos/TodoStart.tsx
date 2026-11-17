@@ -15,7 +15,7 @@ type StartButtonProps = {
   /** A press is going, so another does nothing. */
   pending: boolean;
   onPress: () => void;
-  /** The details' Start leads; a row's is quieter. */
+  /** Start leads as the filled primary button, unless it's refused, when it reads as disabled. */
   prominent?: boolean;
 };
 
@@ -36,7 +36,7 @@ export const StartButton: FC<StartButtonProps> = ({
   return (
     <>
       <Button
-        className={`button ${prominent ? 'button-approve' : ''} todo-start`}
+        className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
         aria-disabled={blocked || undefined}
         aria-describedby={refusal ? reason : undefined}
         onPress={() => {
@@ -149,12 +149,14 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
       label={plan.label}
       conversations={conversations}
       onSelect={onSelect}
+      prominent
     >
       <StartButton
         label={plan.label}
         refusal={plan.refusal}
         pending={start.pending}
         onPress={() => start.press()}
+        prominent
       />
     </StartOrWork>
   );

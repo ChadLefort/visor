@@ -14,6 +14,7 @@ import { typedTicketKey } from '@/web/link-picker/typed-ticket';
 import { useSelectedTicket } from '@/web/router/workspace-state';
 import { SectionToggle } from '@/web/shared/SectionToggle';
 
+import { CaptureLinks } from './CaptureLinks';
 import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
@@ -357,7 +358,10 @@ export const TodosPage: FC = () => {
       <header className="todos-heading">
         <h1>Todos</h1>
         <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
-        <QuickCapture ticketIn={(title) => typedTicketKey(title, ticketProjects)} />
+        <QuickCapture
+          Links={CaptureLinks}
+          ticketIn={(title) => typedTicketKey(title, ticketProjects)}
+        />
         <GroupBy controls={page.controls} />
       </header>
       {!(page.loaded ? page.empty : wasEmpty) && (

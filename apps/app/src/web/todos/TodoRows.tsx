@@ -15,7 +15,7 @@ import { dueLabel } from './todo-dates';
 import { moveTarget } from './todo-groups';
 import type { TodoState } from './todo-state';
 import { TodoCompletion } from './TodoCompletion';
-import { TodoRowChips } from './TodoRowChips';
+import { DueChip, TodoRowChips } from './TodoRowChips';
 import { RowStart } from './TodoStart';
 
 export type TodoRowsContext = {
@@ -101,13 +101,17 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
               onSelect={context.onSelect}
             />
           </div>
-          <div className="todo-row-start">
-            <RowStart
-              todo={todo}
-              state={context.states.get(todo.id)}
-              conversations={context.conversations}
-              onSelect={context.onSelect}
-            />
+          {/* When it's due and Start share the first line's end, so dates line up down the list. */}
+          <div className="todo-row-end">
+            <DueChip todo={todo} />
+            <div className="todo-row-start">
+              <RowStart
+                todo={todo}
+                state={context.states.get(todo.id)}
+                conversations={context.conversations}
+                onSelect={context.onSelect}
+              />
+            </div>
           </div>
           {sortable && (
             <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>

@@ -28,7 +28,7 @@ for (const [width, isMobile] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
-    test('the title row names the page over quick capture, which sits level with its add button', async ({
+    test('the title row names the page over quick capture, whose add button sits inside it', async ({
       page,
       openFixture,
     }) => {
@@ -44,17 +44,18 @@ for (const [width, isMobile] of [
           };
 
           const todos = rect('.todos-page');
-          const input = rect('input[aria-label="Add a to-do"]');
+          const field = rect('.todo-capture-form');
           const add = rect('button[aria-label="Add to-do"]');
           const box = rect('h1');
 
           return {
             heading: document.querySelector('h1')?.textContent,
-            top: box.top - todos.top <= 32 && box.bottom <= input.top,
-            level: Math.abs(input.top - add.top) < 1 && Math.abs(input.bottom - add.bottom) < 1,
+            top: box.top - todos.top <= 32 && box.bottom <= field.top,
+            // The add button leads inside the one rounded field.
+            inside: add.left >= field.left && add.right <= field.right && add.top >= field.top,
           };
         }),
-      ).toEqual({ heading: 'Todos', top: true, level: true });
+      ).toEqual({ heading: 'Todos', top: true, inside: true });
     });
 
     test('a schedule chip with a long name keeps its next run in view, cutting only the name', async ({
@@ -805,14 +806,14 @@ test('the filter bar works from the keyboard: Tab reaches each control and the l
   await page.keyboard.press('Escape');
   await expect(rows).toHaveCount(5);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Projects' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /^General/ })).toBeFocused();
-  await page.keyboard.press('Tab');
   await expect(stateChip(page, 'All')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(stateChip(page, 'Not started')).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Projects' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^General/ })).toBeFocused();
   await expect(page.locator('.todos-hidden')).toHaveText(/^3 open todos hidden by filters\./);
 
   // The grouping sits in the title row, after quick capture in the tab order.
@@ -847,11 +848,12 @@ test('with Vim on, the filter bar is a pane between quick capture and the list, 
   await expect(search(page)).toHaveAttribute('data-vim', 'normal');
   // Tab leaves the field, and h and l step the bar's controls from there.
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Projects' })).toBeFocused();
+  await expect(stateChip(page, 'All')).toBeFocused();
   await page.keyboard.press('l');
-  await expect(page.getByRole('button', { name: /^General/ })).toBeFocused();
+  await expect(stateChip(page, 'All')).not.toBeFocused();
+  await expect(page.locator('.todo-filters :focus')).toBeAttached();
   await page.keyboard.press('h');
-  await expect(page.getByRole('button', { name: 'Projects' })).toBeFocused();
+  await expect(stateChip(page, 'All')).toBeFocused();
   await page.keyboard.press('Control+j');
   await expect(page.locator('.todo-row').first()).toBeFocused();
   await page.keyboard.press('j');
@@ -914,6 +916,6 @@ test.describe('the filter bar on a phone', () => {
           controls: controls.length,
         };
       }),
-    ).toEqual({ page: true, sideways: true, short: 0, controls: 10 });
+    ).toEqual({ page: true, sideways: true, short: 0, controls: 11 });
   });
 });
