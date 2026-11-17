@@ -73,7 +73,8 @@ it.each([
   { start: { chat: false } },
   { start: { model: { provider: 'fixture' } } },
   { start: { instance: 'http://other.example' } },
-  { started: { key: 'chat-1', at: AT } },
+  { started: [{ key: 'chat-1', at: AT }] },
+  { asked: ['https://cake.example'] },
   { ownerWrote: true },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
@@ -131,10 +132,13 @@ it('counts a to-do as started while the work Start made works or waits on the ow
     ...todo,
     conversationKeys: ['chat-2'],
     ticket: 'PROJ-1',
-    started: { key: 'chat-1', at: AT },
+    started: [
+      { key: 'chat-0', at: AT },
+      { key: 'chat-1', at: AT },
+    ],
   };
 
-  const task = { ...todo, workflow: TASK, started: { key: TASK, at: AT } };
+  const task = { ...todo, workflow: TASK, started: [{ key: TASK, at: AT }] };
 
   // Only what Start made counts, not a chat or ticket linked by hand.
   expect(todoProgress(chat, [row('PROJ-1', 'running'), row('chat-2', 'running')])).toEqual({
@@ -145,16 +149,17 @@ it('counts a to-do as started while the work Start made works or waits on the ow
     state: 'not-started',
   });
   expect(todoProgress(task, [row(TASK, 'running')])).toEqual({ state: 'in-progress', key: TASK });
-  // An idle chat is still going; one that waits on the owner says so.
+  // An idle chat is still going, an earlier run as much as the last; one that waits says so.
   expect(todoProgress(chat, [row('chat-1', 'waiting', { kind: 'chat' })])).toEqual({
     state: 'in-progress',
     key: 'chat-1',
   });
+  expect(todoProgress(chat, [row('chat-0', 'waiting', { kind: 'chat' })])).toEqual({
+    state: 'in-progress',
+    key: 'chat-0',
+  });
   expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
-  // Work on another instance reads that instance's conversations.
-  expect(todoWorkOn({ started: { key: 'chat-1', at: AT, on: 'https://cake.example' } })).toBe(
-    'https://cake.example',
-  );
+  // A Board task on another instance reads that instance's conversations.
   expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://cake.example' })).toBe(
     'https://cake.example',
   );

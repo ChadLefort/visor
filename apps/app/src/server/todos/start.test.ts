@@ -78,7 +78,7 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   const { todo: after, key }: Started = await response.json();
 
   expect(key).toStartWith('chat-');
-  expect(after).toMatchObject({ conversationKeys: [key], started: { key }, revision: 2 });
+  expect(after).toMatchObject({ conversationKeys: [key], started: [{ key }], revision: 1 });
   await settleChat(app, key);
   expect(seen).toHaveLength(1);
   expect(seen[0]).toContain(draft.title);
@@ -94,6 +94,17 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   expect(again.status).toBe(200);
   expect(((await again.json()) as Started).key).toBe(key);
   expect((await app.dashboard()).chats).toHaveLength(1);
+
+  // How every open to-do's work stands, at once, and one by one.
+  const other = await create({ title: 'Call Sam', notes: '' });
+  const going = { state: 'in-progress', key };
+
+  expect(await (await started.request('/api/todos/progress', started.cookie)).json()).toEqual({
+    items: { [todo.id]: going, [other.id]: { state: 'not-started' } },
+  });
+  expect(
+    await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),
+  ).toEqual(going);
 });
 
 it('two presses of Start at once make one chat', async () => {
@@ -142,8 +153,8 @@ it("Start runs the to-do's ticket by Jira's rule, on the model and effort chosen
   expect(key).toBe('PROJ-7');
   expect(after).toMatchObject({
     conversationKeys: [chat.key, 'PROJ-7'],
-    started: { key: 'PROJ-7' },
-    revision: 2,
+    started: [{ key: 'PROJ-7' }],
+    revision: 1,
   });
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -190,7 +201,7 @@ it('Start in a project makes its Board task once and runs it there', async () =>
 
   const { todo: after, key }: Started = await response.json();
 
-  expect(after).toMatchObject({ workflow: key, started: { key }, revision: 1 });
+  expect(after).toMatchObject({ workflow: key, started: [{ key }], revision: 1 });
   expect((await app.dashboard()).localTasks).toEqual([
     expect.objectContaining({
       id: key,
@@ -534,7 +545,7 @@ it('two presses at once make one Board task, and one ticket run', async () => {
   const linked = (await app.todos.findTodos([ticket.id], started.owner)).items[0];
 
   expect(tickets.filter((key) => key === 'PROJ-7')).toHaveLength(1);
-  expect(linked).toMatchObject({ started: { key: 'PROJ-7' } });
+  expect(linked).toMatchObject({ started: [{ key: 'PROJ-7' }] });
   expect(linked?.conversationKeys?.filter((key) => key === 'PROJ-7')).toHaveLength(1);
 
   for (const key of tickets) await settleChat(app, key);

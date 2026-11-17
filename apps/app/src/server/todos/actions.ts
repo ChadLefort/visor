@@ -244,8 +244,8 @@ const editTodo = (
       ...(todo.workflow ? { workflow: todo.workflow } : {}),
       ...(todo.workflowOn ? { workflowOn: todo.workflowOn } : {}),
       ...(todo.series ? { series: todo.series } : {}),
-      ...(todo.started ? { started: { ...todo.started } } : {}),
-      ...(todo.otherStarts ? { otherStarts: todo.otherStarts.map((start) => ({ ...start })) } : {}),
+      ...(todo.started ? { started: todo.started.map((start) => ({ ...start })) } : {}),
+      ...(todo.asked ? { asked: [...todo.asked] } : {}),
       createdAt: todo.createdAt,
       updatedAt: todo.updatedAt,
     };

@@ -9,7 +9,14 @@ import {
   LinkedTodoRequestSchema,
 } from '@visor/shared/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { type Todo, type TodoProgress, todoStartKind, todoWorkOn } from '@visor/shared/todo-list';
+import {
+  type Todo,
+  type TodoProgress,
+  todoStartKind,
+  type TodoWork,
+} from '@visor/shared/todo-list';
+
+import { createPromiseCache } from '@/server/cache/promises';
 
 const logger = getLogger(['visor', 'todos', 'peers']);
 
@@ -17,6 +24,8 @@ const logger = getLogger(['visor', 'todos', 'peers']);
 export type TodoPeers = {
   /** This instance's own address, while it's linked. */
   self: () => string | undefined;
+  /** The other linked instances' addresses. */
+  members: () => string[];
   /** Another linked instance, by its address. */
   other: (url: string) => { name: string } | undefined;
   /** The linked instance a call comes from, by its link key. */
@@ -80,47 +89,92 @@ const repositoryOf = async (peers: TodoPeers, todo: Todo) => {
   return repository ? { repository } : {};
 };
 
-// The other linked instances a to-do's work is on, where Start ran it or a start made at once.
-const instancesOf = (peers: TodoPeers, todo: Todo, except?: string) =>
-  [...new Set([todoWorkOn(todo), ...(todo.otherStarts ?? []).map(({ on }) => on)])].flatMap(
-    (url) => (url && url !== except && peers.other(url) ? [url] : []),
-  );
+/** What another linked instance said of some to-dos' work there, by id; nothing when it didn't answer. */
+type Looked = { url: string; name: string; progress?: Record<string, TodoProgress> };
 
-const lookOn = async (peers: TodoPeers, url: string, todo: Todo) => {
-  const reply = await askPeer(peers, url, { action: 'look', todo: todo.id });
+const lookOn = async (peers: TodoPeers, url: string, todos: string[]): Promise<Looked> => {
+  const name = peers.other(url)?.name ?? url;
 
-  if (!('progress' in reply)) throw invalid(UNREADABLE);
+  try {
+    const reply = LinkedTodoReplySchema.safeParse(await peers.ask(url, { action: 'look', todos }));
 
-  return reply.progress;
+    return reply.success && 'progress' in reply.data
+      ? { url, name, progress: reply.data.progress }
+      : { url, name };
+  } catch (error) {
+    // One too old to know the path can't have started a to-do, so it holds none.
+    return error instanceof WorkflowControlError && error.code === 'invalid-request'
+      ? { url, name, progress: {} }
+      : { url, name };
+  }
 };
 
-// The work going on another instance, by the instance it's on, or nothing going there.
-const goingElsewhere = async (peers: TodoPeers, todo: Todo, except?: string) => {
-  for (const on of instancesOf(peers, todo, except)) {
-    const progress = await lookOn(peers, on, todo);
+// Every other linked instance, asked at once how these to-dos' work stands there.
+const lookAround = (peers: TodoPeers | undefined, todos: string[]) =>
+  peers ? Promise.all(peers.members().map((url) => lookOn(peers, url, todos))) : [];
 
-    if (progress.state !== 'not-started') return { progress, on };
+// A to-do's work on the first instance with some going, else unknown on one that didn't answer.
+const workAcross = (looked: readonly Looked[], id: string): TodoWork => {
+  for (const { url, progress } of looked) {
+    const there = progress?.[id];
+
+    if (there && there.state !== 'not-started') return { ...there, on: url };
   }
+
+  const silent = looked.find(({ progress }) => !progress);
+
+  return silent ? { state: 'unknown', on: silent.url } : { state: 'not-started' };
+};
+
+/**
+ * How each to-do's work stands on the other linked instances, from one look at each for the whole
+ * list, kept a few seconds. Only the screens read it; a press always asks again.
+ */
+export const createPeerProgress = (peers: TodoPeers | undefined) => {
+  const looks = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32 });
+
+  return async (ids: string[]) => {
+    const looked = ids.length
+      ? await looks.read(ids.join(' '), async () => lookAround(peers, ids))
+      : [];
+
+    return Object.fromEntries(ids.map((id) => [id, workAcross(looked, id)]));
+  };
+};
+
+/**
+ * Whether a linked instance that doesn't answer stops a press. Only one this instance asked to
+ * start the to-do may hold a run for it, so only its silence does; Start goes on without the rest.
+ */
+const silenceStops = (todo: Todo, url: string) => Boolean(todo.asked?.includes(url));
+
+/**
+ * Work going for a to-do on another linked instance, each asked now, or nothing. Refused when one
+ * that may hold a run for it doesn't answer.
+ */
+export const goingElsewhere = async (peers: TodoPeers | undefined, todo: Todo) => {
+  const looked = await lookAround(peers, [todo.id]);
+  const work = workAcross(looked, todo.id);
+
+  if (work.state === 'in-progress' || work.state === 'needs-you')
+    return { key: work.key, ...(work.on ? { on: work.on } : {}) };
+
+  const silent = looked.find(({ url, progress }) => !progress && silenceStops(todo, url));
+
+  if (silent)
+    throw new WorkflowControlError(
+      'unavailable',
+      `${silent.name} doesn't answer, and it may still be working on this.`,
+    );
 
   return undefined;
 };
 
 /**
- * How the work Start made on other linked instances stands there, or nothing when it's all here.
- * An instance that left the group can't say, so its work is taken as finished.
+ * The linked instance Start runs on, when it isn't this one: where its Board task is, or the one
+ * chosen for it. A to-do whose Board task is here starts here.
  */
-export const progressElsewhere = async (
-  peers: TodoPeers | undefined,
-  todo: Todo,
-): Promise<TodoProgress | undefined> => {
-  if (!peers || !instancesOf(peers, todo).length) return undefined;
-
-  return (await goingElsewhere(peers, todo))?.progress ?? { state: 'not-started' };
-};
-
-// The linked instance Start runs on, when it isn't this one: where its Board task is, or the one
-// chosen for it. A to-do whose Board task is here starts here.
-const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
+export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
   const chosen = todo.start?.instance;
 
   if (todo.workflow) return todo.workflowOn;
@@ -129,19 +183,18 @@ const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
 };
 
 /**
- * Starts the to-do on the linked instance it runs on, or answers work already going on another,
- * so a ticket never runs twice. Nothing when it all happens here.
+ * Starts the to-do on the linked instance `target`, once `note` has recorded here that it asked, so
+ * a reply lost on the way still leaves the note.
  */
-export const startElsewhere = async (peers: TodoPeers | undefined, todo: Todo) => {
-  const target = targetOf(peers, todo);
-  // Work going on another instance answers there; the instance a press goes to checks its own.
-  const going = peers && (await goingElsewhere(peers, todo, target));
-
-  if (going) return { key: going.progress.key, on: going.on };
-
-  if (!target) return undefined;
-
+export const startThere = async (
+  peers: TodoPeers | undefined,
+  todo: Todo,
+  target: string,
+  note: () => Promise<void>,
+) => {
   if (!peers) throw invalid("This instance isn't linked any more. Start it here.");
+
+  await note();
 
   const reply = await askPeer(peers, target, {
     action: 'start',
@@ -161,7 +214,8 @@ type PeerDependencies = {
   hasOwner: boolean;
   /** The owner's to-do here by its id, if this instance has it. */
   read: (id: string) => Promise<Todo | undefined>;
-  progress: (todo: Todo) => Promise<TodoProgress>;
+  /** How the work Start made here stands for each to-do, none for one this instance lacks. */
+  progress: (ids: string[]) => Promise<Record<string, TodoProgress>>;
   /** This instance's checkout of a repository, by its origin remote. */
   projectFor: (repository: string) => Promise<string | undefined>;
   startHere: (todo: Todo, attempt: string) => Promise<{ key: string }>;
@@ -186,6 +240,8 @@ const answer = async (
   dependencies: PeerDependencies,
   request: LinkedTodoRequest,
 ): Promise<LinkedTodoReply> => {
+  if (request.action === 'look') return { progress: await dependencies.progress(request.todos) };
+
   const todo = await dependencies.read(request.todo);
 
   if (!todo)
@@ -193,15 +249,14 @@ const answer = async (
       refused: "It hasn't got this to-do. Turn on to-do sync, or try again once it arrives.",
     };
 
-  const progress = await dependencies.progress(todo);
+  const progress = (await dependencies.progress([todo.id]))[todo.id];
 
-  if (request.action === 'look') return { progress };
-
-  if (progress.state !== 'not-started') return { key: progress.key };
+  if (progress && progress.state !== 'not-started') return { key: progress.key };
 
   // A retry of a press it already took answers what that press made.
-  if (todo.started && !todo.started.on && todo.started.attempt === request.attempt)
-    return { key: todo.started.key };
+  const retried = todo.started?.find(({ attempt }) => attempt === request.attempt);
+
+  if (retried) return { key: retried.key };
 
   if (Date.parse(todo.updatedAt) !== request.at)
     return { refused: 'It has another version of this to-do. Try again once to-dos have synced.' };
@@ -225,11 +280,14 @@ export const createTodoPeer =
 
     const request = parseRequest(LinkedTodoRequestSchema, input, 'Name the to-do and the action.');
 
-    logger.info('{caller} asked to {action} to-do {id}.', {
-      caller: caller.name,
-      action: request.action,
-      id: request.todo,
-    });
+    // The screens look often, so only a start is worth noting.
+    if (request.action === 'look')
+      logger.debug('{caller} asked after {count} to-dos.', {
+        caller: caller.name,
+        count: request.todos.length,
+      });
+    else
+      logger.info('{caller} asked to start to-do {id}.', { caller: caller.name, id: request.todo });
 
     if (!dependencies.hasOwner)
       return { refused: 'No owner is signed in there to start work for.' };

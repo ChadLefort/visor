@@ -65,9 +65,16 @@ const instance = async (url: string, ownerId: string) => {
 
 type Instance = Awaited<ReturnType<typeof instance>>;
 
-// Everything one instance has, written to another, as a sync round does through the leader.
-const copy = async (from: Instance, to: Instance) => {
-  await to.records.todos.write(await from.records.todos.read(from.url), to.url);
+// Everything one instance has, written to another, as a sync round does through the leader, each
+// to-do changed by `change`.
+const copy = async (from: Instance, to: Instance, change = (value: object) => value) => {
+  const todos = (await from.records.todos.read(from.url)).map((record) =>
+    record.value && typeof record.value === 'object'
+      ? { ...record, value: change(record.value) }
+      : record,
+  );
+
+  await to.records.todos.write(todos, to.url);
   await to.records.events.write(await from.records.events.read(), to.url);
 };
 
@@ -190,7 +197,7 @@ test("a to-do's ticket, project and start sync, and one without them holds only 
   expect((await imac.todos.listTodos()).find(({ id }) => id === linked.id)).toEqual(linked);
 });
 
-test("the work Start made names the instance it runs on to the others, the owner's marker stays home, and the copies agree", async () => {
+test("what Start did and the owner's marker stay home, a copy claiming them plants nothing, and the copies agree", async () => {
   const { macbook, imac } = await pair();
 
   const made = await macbook.todos.createTodo(
@@ -203,22 +210,30 @@ test("the work Start made names the instance it runs on to the others, the owner
   await macbook.root.commit(async (tx) => {
     const todo = (await tx.doc(TodoListDoc, macbook.root.id)).todos[made.id];
 
-    if (todo)
-      todo.started = {
-        key: 'chat-12345678-1234-4234-8234-123456789abc',
-        at: '2026-03-01T12:00:00.000Z',
-        attempt: 'a1',
-      };
+    if (todo) {
+      todo.started = [
+        { key: 'chat-12345678-1234-4234-8234-123456789abc', at: '2026-03-01T12:00:00.000Z' },
+      ];
+      todo.asked = [imacUrl];
+    }
   }, context);
 
   const [started] = await macbook.todos.listTodos();
 
-  await copy(macbook, imac);
-  expect((await imac.todos.listTodos())[0]).toMatchObject({
-    started: { key: started?.started?.key, on: macbookUrl, attempt: 'a1' },
-  });
-  // Whether the owner wrote its words is each instance's own: the iMac sends it word for word.
-  expect((await imac.todos.listTodos())[0]).not.toHaveProperty('ownerWrote');
+  // Nothing of it goes out with the record.
+  expect(JSON.stringify(await macbook.records.todos.read(macbookUrl))).not.toMatch(
+    /started|asked|ownerWrote/,
+  );
+
+  await copy(macbook, imac, (value) => ({
+    ...value,
+    started: [{ key: 'chat-12345678-1234-4234-8234-123456789abd', at: '2026-03-01T12:00:00.000Z' }],
+    asked: [macbookUrl],
+    ownerWrote: true,
+  }));
+
+  for (const field of ['started', 'asked', 'ownerWrote'])
+    expect((await imac.todos.listTodos())[0]).not.toHaveProperty(field);
 
   await copy(imac, macbook);
   expect((await macbook.todos.listTodos())[0]).toEqual(started);

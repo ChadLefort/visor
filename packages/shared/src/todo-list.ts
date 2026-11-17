@@ -21,13 +21,15 @@ const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedul
 /** A linked instance by its address, which is always HTTPS. */
 const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
 
-/** A conversation Start made: its key, when, and the linked instance it runs on if not this one. */
+/** A conversation Start made here: its key, when, and the press from another instance it answered. */
 const StartedSchema = z.strictObject({
   key: KeySchema,
   at: InstantSchema,
-  on: z.optional(InstanceUrlSchema),
   attempt: z.optional(AttemptSchema),
 });
+
+/** As many runs as a to-do keeps a record of on one instance; the oldest go first. */
+export const MAX_STARTS = 50;
 
 /** How Start runs the to-do, chosen ahead of time; unset picks what its links say. */
 const TodoStartSchema = z.strictObject({
@@ -77,15 +79,15 @@ export const TodoSchema = z
     /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(InstanceUrlSchema),
     /**
-     * The conversation Start last made, when, the linked instance it runs on when it isn't this
-     * one, and the press it answered there. A repeating to-do's next occurrence starts without it.
+     * The runs Start made for it on this instance, oldest first. Each instance answers for its own
+     * runs, so sync never carries it; a repeating to-do's next occurrence starts without it.
      */
-    started: z.optional(StartedSchema),
+    started: z.optional(z.array(StartedSchema).check(z.maxLength(MAX_STARTS))),
     /**
-     * Starts made at once on two instances that lost to `started` when their copies met. Start
-     * still answers any of them while it goes, so a press never runs beside one.
+     * The linked instances this one asked to start it, which may hold a run for it. This
+     * instance's own, like `started`.
      */
-    otherStarts: z.optional(z.array(StartedSchema).check(z.maxLength(10))),
+    asked: z.optional(z.array(InstanceUrlSchema).check(z.maxLength(20))),
     /**
      * The owner wrote its title and notes in this instance's app, so Start here sends them as the
      * owner's message, reading skills, workflows and mentions in them. Text anyone else wrote, an
@@ -157,31 +159,33 @@ export type TodoProgress =
   { state: 'not-started' } | { state: 'in-progress' | 'needs-you'; key: string };
 
 /**
- * The linked instance a to-do's work is on, when it isn't this one: where Start last ran it, or
- * where its Board task is. Its progress reads that instance's conversations.
+ * Where a to-do's agent work stands on any linked instance: here, or `on` the one it's going on.
+ * An instance that doesn't answer leaves it unknown there rather than not started.
  */
-export const todoWorkOn = (todo: Pick<Todo, 'started' | 'workflow' | 'workflowOn'>) =>
-  todo.started ? todo.started.on : todo.workflow && todo.workflowOn;
+export type TodoWork =
+  | { state: 'not-started' }
+  | { state: 'in-progress' | 'needs-you'; key: string; on?: string }
+  | { state: 'unknown'; on: string };
 
-/**
- * The conversations a to-do's work is in: the one Start last made, any made beside it at once on
- * another instance, and its Board task's run.
- */
-export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'otherStarts' | 'workflow'>) => [
+/** The linked instance a to-do's Board task is on, when it isn't this one. */
+export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
+  todo.workflow ? todo.workflowOn : undefined;
+
+/** The conversations a to-do's work is in here: the runs Start made, and its Board task's run. */
+export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) => [
   ...new Set([
-    ...(todo.started ? [todo.started.key] : []),
-    ...(todo.otherStarts ?? []).map(({ key }) => key),
+    ...(todo.started ?? []).map(({ key }) => key),
     ...(todo.workflow ? [todo.workflow] : []),
   ]),
 ];
 
 /**
- * Where a to-do's agent work stands, from the conversations of the instance it's on: it needs you
+ * Where a to-do's agent work stands on this instance, from its conversations: it needs you
  * while one Start made waits on the owner, is in progress while one still works, and is otherwise
  * not started. Archived conversations and ones only linked by hand don't count.
  */
 export const todoProgress = (
-  todo: Pick<Todo, 'started' | 'otherStarts' | 'workflow'>,
+  todo: Pick<Todo, 'started' | 'workflow'>,
   conversations: readonly TodoConversation[],
 ): TodoProgress => {
   const keys = new Set(todoConversationKeys(todo));

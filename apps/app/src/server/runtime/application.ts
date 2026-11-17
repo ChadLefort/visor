@@ -989,6 +989,11 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
 
     return view.linked ? view.self : undefined;
   },
+  members: () => {
+    const view = parts.link.view();
+
+    return view.linked ? view.members.flatMap(({ url }) => (url === view.self ? [] : [url])) : [];
+  },
   other: (url) => core.late.link().other(url),
   caller: (headers) => core.late.link().caller(headers),
   ask: (url, request) => core.late.link().askTodo(url, request),
