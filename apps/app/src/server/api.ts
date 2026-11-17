@@ -49,6 +49,7 @@ import { createHomeAssistantRoutes } from '@/server/home-assistant/route';
 import { createHomepageRoutes } from '@/server/homepage/route';
 import { createImmichRoutes } from '@/server/immich/route';
 import {
+  createCouncilFileRoutes,
   createInstructionsRoutes,
   createProjectInstructionsRoutes,
   createSubagentFileRoutes,
@@ -214,6 +215,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
       ),
     )
     .route('/', createSubagentFileRoutes(app.subagentFiles))
+    .route('/', createCouncilFileRoutes(app.councilFiles))
     .route('/', createPinRoutes(app.pins))
     .route('/', createArchiveRoutes(app.context, app.archived))
     .route('/', createAppearanceRoutes(app.context))

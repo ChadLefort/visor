@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import type { EditCouncil } from '@visor/shared/council';
+import type { ApplyCouncil, EditCouncil } from '@visor/shared/council';
 
 import { profilePaths } from '@/server/database/profile-paths';
 import type { ApplicationModelState } from '@/server/models/application-models';
@@ -10,6 +10,7 @@ import type { ReadSettings } from '@/server/settings/repository';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { CouncilScope } from './catalog';
+import { applyCouncil } from './decide';
 import { applyCouncilMention, newChatCouncil } from './mention';
 import {
   dismissCouncil,
@@ -44,6 +45,7 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
     // Pi's own prompts, from the folder Pi reads them from.
     folders: { piPrompts: join(getAgentDir(), 'prompts'), profileCouncils: profile.councils },
     profileAgents: profile.agents,
+    patches: join(profile.root, 'council'),
     models: async () => {
       await modelState.initialize();
 
@@ -55,6 +57,8 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
 
   return {
     tasks,
+    /** Where the owner's global councils are, which Settings edits. */
+    folders: dependencies.folders,
     tools: [createProposeCouncilTool(dependencies)],
     actions: {
       list: (key: string) => listCouncils(dependencies, key),
@@ -65,6 +69,9 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
         startCouncil(dependencies, coordinator, key, input),
       dismiss: (key: string, id: string) => dismissCouncil(dependencies, key, id),
       stop: (key: string, run: string) => stopCouncil(dependencies, key, run),
+      /** Lands the owner's pick on a council that made changes. */
+      apply: (key: string, run: string, pick: ApplyCouncil) =>
+        applyCouncil(dependencies, coordinator, key, run, pick),
       /** Acts on a council the owner's message names, and gives what its note says about it. */
       mention: (key: string, text: string) => applyCouncilMention(dependencies, key, text),
       /** The council a new chat's first message names, before the chat exists. */

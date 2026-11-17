@@ -171,9 +171,20 @@ const SECTION_LIST = [
     settings: [
       { id: 'instructions.files', label: 'AGENTS.md' },
       { id: 'instructions.subagents', label: 'Subagents' },
+      { id: 'instructions.councils', label: 'Councils' },
       { id: 'agentsRoot', label: 'Agents directory' },
     ],
-    terms: ['global instructions', 'system prompt', 'rules', 'prompt', 'agents', 'project'],
+    terms: [
+      'global instructions',
+      'system prompt',
+      'rules',
+      'prompt',
+      'agents',
+      'project',
+      'councils',
+      'best of n',
+      'bestOfN',
+    ],
     ownForms: true,
   },
   {

@@ -80,3 +80,24 @@ const PHASE_WORDS: Partial<Record<CouncilPhase, string>> = {
 
 /** What the panel's heading says after the council's name, once there's nothing left to do. */
 export const phaseWords = (run: Pick<CouncilRun, 'phase'>) => PHASE_WORDS[run.phase];
+
+/** The workers that changed something, which the owner can apply as they are. */
+export const changedWorkers = (run: Pick<CouncilRun, 'members'>) =>
+  run.members.filter((member) => member.role === 'worker' && Boolean(member.diff?.files));
+
+/** What a council that made changes landed, or is landing, on `branch`; nothing before a pick. */
+export const landedWords = (run: Pick<CouncilRun, 'decision' | 'phase'>, branch: string) => {
+  const { decision } = run;
+
+  if (!decision || decision.state === 'failed') return undefined;
+
+  const what =
+    decision.choice === 'plan' ? "The reviewers' plan" : `Worker ${decision.worker}'s changes`;
+
+  if (decision.choice === 'none')
+    return decision.state === 'done' ? 'Nothing was applied.' : undefined;
+
+  return decision.state === 'done'
+    ? `${what} landed on ${branch}, uncommitted.`
+    : `${what} ${decision.choice === 'plan' ? 'is' : 'are'} being applied to ${branch}.`;
+};

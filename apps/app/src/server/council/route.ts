@@ -1,4 +1,4 @@
-import { EditCouncilSchema, StartCouncilSchema } from '@visor/shared/council';
+import { ApplyCouncilSchema, EditCouncilSchema, StartCouncilSchema } from '@visor/shared/council';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -22,8 +22,8 @@ export const createCouncilListRoutes = (app: Pick<Application, 'council'>) =>
 
 /**
  * The councils a conversation can run, and the owner's hand on them: change the card before
- * Start, press Start or Dismiss, and stop a run. Each change answers with the councils as they
- * stand. Starting again starts nothing twice.
+ * Start, press Start or Dismiss, stop a run, and pick what lands from one that made changes.
+ * Each change answers with the councils as they stand. Starting again starts nothing twice.
  */
 export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
   new Hono<ApiEnv>()
@@ -50,4 +50,15 @@ export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
       const { key, run: id } = c.req.valid('param');
 
       return c.json(await app.council.stop(key, id));
-    });
+    })
+    // The owner's pick of what lands from a council that made changes.
+    .post(
+      `${RUN}/apply`,
+      run,
+      jsonBody(ApplyCouncilSchema, { message: 'Pick what to apply.' }),
+      async (c) => {
+        const { key, run: id } = c.req.valid('param');
+
+        return c.json(await app.council.apply(key, id, c.req.valid('json')));
+      },
+    );

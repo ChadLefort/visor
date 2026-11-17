@@ -3,6 +3,7 @@ import { relative } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import {
+  type ConversationId,
   defineExtension,
   type ToolExecutionApi,
   type ToolRegistration,
@@ -17,6 +18,7 @@ import {
 } from '@earendil-works/pi-durable/tools';
 
 import { memoPromise } from '@/server/cache/promises';
+import { councilMemberRule } from '@/server/council/documents';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '@/server/files/access';
 import { within } from '@/server/files/paths';
 import type { FolderInstructionsNote } from '@/server/instructions/project-instructions';
@@ -71,6 +73,15 @@ export type ShellPreparationApi = Pick<
 export const sandboxedConversation = async (api: ShellPreparationApi, context: Context) =>
   (await readOwnedItem(api, api.conversationId, context)).item?.sandboxed === true;
 
+// A council's worker also writes in its own worktree, as its run registered it.
+const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, context: Context) => {
+  if (owner === api.conversationId) return [];
+
+  const rule = await councilMemberRule(api, owner, api.conversationId, context);
+
+  return rule && 'worktree' in rule ? [rule.worktree] : [];
+};
+
 export const conversationEnvironment = async ({
   api,
   context,
@@ -81,14 +92,16 @@ export const conversationEnvironment = async ({
 
   if (!env) throw new Error('This conversation has no file environment.');
 
-  const { item } = await readOwnedItem(api, api.conversationId, context);
+  const { owner, item } = await readOwnedItem(api, api.conversationId, context);
 
-  const writableRoots = item?.workspace
+  const roots = item?.workspace
+    ? [item.workspace, ...(await workerWorktree(api, owner, context))]
+    : [];
+
+  const writableRoots = roots.length
     ? [
-        ...[item.workspace, tmpdir(), '/tmp'],
-        ...(await Promise.all(
-          [item.workspace, tmpdir(), '/tmp'].map((root) => canonicalPath(root)),
-        )),
+        ...[...roots, tmpdir(), '/tmp'],
+        ...(await Promise.all([...roots, tmpdir(), '/tmp'].map((root) => canonicalPath(root)))),
       ]
     : [];
 

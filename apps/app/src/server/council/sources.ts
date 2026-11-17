@@ -16,8 +16,12 @@ const logger = getLogger(['visor', 'council']);
 
 export type CouncilDependencies = FeatureContext & {
   engine: () => Engine;
-  readSettings: () => Promise<Pick<SettingsValues, 'agentsRoot'>>;
+  readSettings: () => Promise<
+    Pick<SettingsValues, 'agentsRoot' | 'managedSetupFiles' | 'workflow' | 'workflows'>
+  >;
   folders: CouncilFolders;
+  /** Where each run of a council that makes changes saves its workers' changes. */
+  patches: string;
   /** The `agents` folder in Visor's profile. */
   profileAgents: string;
   /** This instance's models, ready to read. */

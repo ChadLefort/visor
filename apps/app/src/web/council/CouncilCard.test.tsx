@@ -221,3 +221,31 @@ it('dismisses the proposal it shows', async () => {
     { path: `/api/tickets/${TICKET}/council/dismiss`, body: { id: 'proposal-1' } },
   ]);
 });
+
+it('names an Apply agent for a council that makes changes, or leaves it to a general helper', async () => {
+  const fake = backend({
+    initial: { ...proposal, lineup: { ...proposal.lineup, mode: 'changes' } },
+  });
+
+  const { user } = await render(fake);
+
+  expect(screen.getByText('Makes changes')).toBeTruthy();
+  expect(screen.queryByRole('group', { name: 'Apply' })).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Add an Apply agent' }));
+
+  const apply = screen.getByRole('group', { name: 'Apply' });
+
+  expect(within(apply).getByRole('button', { name: /General helper/ })).toBeTruthy();
+  expect(within(apply).queryByRole('textbox', { name: /Copies/ })).toBeNull();
+
+  await user.click(within(apply).getByRole('button', { name: 'Remove Apply' }));
+
+  expect(screen.getByRole('button', { name: 'Add an Apply agent' })).toBeTruthy();
+});
+
+it('has no Apply agent for a council that only reviews', async () => {
+  await render(backend());
+
+  expect(screen.queryByRole('button', { name: 'Add an Apply agent' })).toBeNull();
+});

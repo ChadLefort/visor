@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CouncilRun } from '@visor/shared/council';
 import type { Message } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { Check, Users } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Checkbox, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { Checkbox } from 'react-aria-components';
 
 import { useMessageQuote } from '@/web/conversation/QuoteContext';
 import { snapshotOptions } from '@/web/data/snapshots';
 import { Markdown } from '@/web/shared/markdown/Markdown';
 
+import { CouncilCompare } from './CouncilCompare';
 import { type Finding, fixMessage, parseReport, reportFindings, severityTone } from './findings';
+import { ReviewTabs } from './ReviewTabs';
 import '@/web/settings/assets/checkbox.css';
 import './assets/council.css';
 
@@ -88,43 +89,15 @@ const Review: FC<ReviewProps> = ({ council, text }) => {
   );
 };
 
-// The reviewers' answers as the run kept them, or the message as it arrives, its note for the
-// model already left out, when there are none, like when every worker failed, or the run isn't at
-// hand.
-const useReviews = (message: Message, run: string, ticketKey?: string) => {
-  const reviews = useQuery({
+// The run as the snapshot keeps it, if it's at hand, and the branch its changes would land on.
+const useRun = (run: string, ticketKey?: string) =>
+  useQuery({
     ...snapshotOptions(ticketKey ?? ''),
-    select: (snapshot) => snapshot.council?.runs.find((item) => item.id === run)?.reviews,
+    select: (snapshot) => ({
+      run: snapshot.council?.runs.find((item) => item.id === run),
+      branch: snapshot.ticket?.branch,
+    }),
   }).data;
-
-  return reviews?.length ? reviews : [{ number: 1, text: message.text }];
-};
-
-type ReviewsProps = { council: string; reviews: CouncilRun['reviews'] };
-
-// One tab per reviewer when there are several.
-const Reviews: FC<ReviewsProps> = ({ council, reviews }) => {
-  const [first] = reviews;
-
-  if (reviews.length === 1 && first) return <Review council={council} text={first.text} />;
-
-  return (
-    <Tabs>
-      <TabList className="segmented" aria-label="Reviewers">
-        {reviews.map((review) => (
-          <Tab key={review.number} id={String(review.number)} className="segment">
-            Reviewer {review.number}
-          </Tab>
-        ))}
-      </TabList>
-      {reviews.map((review) => (
-        <TabPanel key={review.number} id={String(review.number)}>
-          <Review council={council} text={review.text} />
-        </TabPanel>
-      ))}
-    </Tabs>
-  );
-};
 
 type CouncilReportProps = {
   ticketKey?: string;
@@ -132,9 +105,15 @@ type CouncilReportProps = {
   council: NonNullable<Message['council']>;
 };
 
-/** A council's report in the transcript: what its reviewers kept, findings first to tick and fix. */
+/**
+ * A council's report in the transcript: what its reviewers kept, findings first to tick and fix,
+ * or for a council that made changes, its workers side by side and the owner's pick of what lands.
+ * Without the reviewers' answers, like when every worker failed, the message shows as it arrived,
+ * its note for the model already left out.
+ */
 export const CouncilReport: FC<CouncilReportProps> = ({ ticketKey, message, council }) => {
-  const reviews = useReviews(message, council.run, ticketKey);
+  const { run, branch } = useRun(council.run, ticketKey) ?? {};
+  const reviews = run?.reviews.length ? run.reviews : [{ number: 1, text: message.text }];
 
   return (
     <div className="message message-agent-report">
@@ -147,7 +126,13 @@ export const CouncilReport: FC<CouncilReportProps> = ({ ticketKey, message, coun
           <span className="badge">Council report</span>
         </div>
         <div className="message-text">
-          <Reviews council={council.name} reviews={reviews} />
+          {run?.mode === 'changes' && ticketKey ? (
+            <CouncilCompare ticketKey={ticketKey} run={run} branch={branch} reviews={reviews} />
+          ) : (
+            <ReviewTabs reviews={reviews}>
+              {(text) => <Review council={council.name} text={text} />}
+            </ReviewTabs>
+          )}
         </div>
       </div>
     </div>

@@ -19,8 +19,17 @@ import {
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
-/** A member as the run keeps it: what the panel shows, and its answer for the reviewers. */
-export type StoredMember = CouncilMember & { output?: string };
+/**
+ * A member as the run keeps it: what the panel shows, and its answer for the reviewers. A worker
+ * of a council that makes changes also keeps its worktree, the commit its changes are measured
+ * from, and the file its changes were saved to.
+ */
+export type StoredMember = CouncilMember & {
+  output?: string;
+  worktree?: string;
+  base?: string;
+  patch?: string;
+};
 
 /** What the council's file gave the proposal: its shared task, and where it came from. */
 type Source = { body: string; path: string };
@@ -35,7 +44,12 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
   Source & {
     members: StoredMember[];
     lineup: CouncilProposal['lineup'];
+    /** The task carrying it out now: its coordinator, then the one landing the owner's pick. */
     coordinator?: string;
+    /** `changes` only: the conversation's worktree, which the workers' copies come from. */
+    primary?: string;
+    /** `changes` only: the folder holding each worker's saved changes. */
+    patches?: string;
   };
 
 /** A conversation's councils: the lineup waiting for Start, and the runs it started, newest last. */
@@ -46,31 +60,54 @@ export const CouncilDoc = defineDoc<{ proposal?: StoredProposal; runs: StoredCou
   initial: () => ({ runs: [] }),
 });
 
+export const findRun = (runs: readonly StoredCouncilRun[], id: string) =>
+  runs.find((run) => run.id === id);
+
+/** A plain copy of one of the conversation's runs, as it stands. */
+export const readRun = async (
+  read: DocumentReader & { conversationId: ConversationId },
+  runId: string,
+  context: Context,
+) => {
+  const doc = await read.snapshot(CouncilDoc, read.conversationId, context);
+  const run = doc && findRun(doc.runs, runId);
+
+  if (!run) throw new Error('The council run is missing.');
+
+  return structuredClone(run);
+};
+
 /** How a council's report shows in its conversation, as a subagent's report does. */
 export const COUNCIL_REPORT_ENTRY = 'durable.council-report';
 
-const WORKING: readonly CouncilRun['phase'][] = ['workers', 'reviewers'];
+const WORKING: readonly CouncilRun['phase'][] = ['workers', 'reviewers', 'apply'];
 
 /** Whether a run's record says it works; its coordinator's task has the last word. */
 export const isWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.includes(run.phase);
 
 const LIVE_TASK = ['pending', 'running', 'waiting', 'sleeping', 'completing'];
 
+/** Whether the task carrying a run out is still alive. */
+export const taskAlive = async (tx: Tx, task: string | undefined) => {
+  const found = task === undefined ? undefined : await tx.task(Number(task) as TaskId);
+
+  return Boolean(found && LIVE_TASK.includes(found.state.status));
+};
+
 /**
  * Whether a run still works: its record says so and its coordinator is alive. A coordinator that
  * faulted leaves its record behind, which then holds nothing up.
  */
-const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) => {
-  if (!isWorking(run) || !run.coordinator) return false;
+const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) =>
+  isWorking(run) && (await taskAlive(tx, run.coordinator));
 
-  const task = await tx.task(Number(run.coordinator) as TaskId);
-
-  return Boolean(task && LIVE_TASK.includes(task.state.status));
-};
-
-/** The conversation's council run that still works, if one does. */
+/**
+ * The conversation's council run that still works, or whose changes wait for the owner's pick, if
+ * one does.
+ */
 export const workingCouncil = async (tx: Tx, id: ConversationId) => {
-  for (const run of (await tx.doc(CouncilDoc, id)).runs) if (await runWorking(tx, run)) return run;
+  for (const run of (await tx.doc(CouncilDoc, id)).runs)
+    if (run.phase === 'decide' || (await runWorking(tx, run))) return run;
 
   return undefined;
 };
@@ -90,6 +127,18 @@ export const markStopped = (run: Pick<CouncilRun, 'phase' | 'members'>, now: num
 const queuedReport = async (tx: Tx, id: ConversationId) =>
   (await tx.doc(InboxDoc, id)).items.find((item) => item.entry?.kind === COUNCIL_REPORT_ENTRY);
 
+const LANDING = 'End your turn; a message says what landed.';
+
+// What holds the stage while a run works, or while its changes wait to land.
+const waitFor = ({ council, phase }: Pick<CouncilRun, 'council' | 'phase'>) => {
+  if (phase === 'decide')
+    return `The ${council} council's changes wait for the owner to pick what to apply. ${LANDING}`;
+
+  return phase === 'apply'
+    ? `The ${council} council is applying its changes. ${LANDING}`
+    : `The ${council} council is still working. End your turn; its report arrives as a message.`;
+};
+
 /**
  * Why the stage can't be reported or left yet: a council of it still works, or its report waits
  * to be read.
@@ -97,8 +146,7 @@ const queuedReport = async (tx: Tx, id: ConversationId) =>
 export const councilWait = async (tx: Tx, id: ConversationId) => {
   const working = await workingCouncil(tx, id);
 
-  if (working)
-    return `The ${working.council} council is still working. End your turn; its report arrives as a message.`;
+  if (working) return waitFor(working);
 
   return (await queuedReport(tx, id))
     ? "A council's report is waiting for you. End your turn to read it first."
@@ -139,28 +187,46 @@ export const readPublicCouncil = async (tx: Tx, id: ConversationId) => {
   return council;
 };
 
-// What each kind of council lets its members change. A review council's members only read; the
-// workers of one that makes changes will each edit a worktree of their own, once that's built.
-const MEMBER_REFUSALS: Record<CouncilMode, string | undefined> = {
-  review:
-    'You are a member of a review council, which only reads: run nothing that changes files or Git state, and put what should change in your answer.',
-  changes:
-    "Councils that make changes aren't ready yet, so you only read: put what should change in your answer.",
+const REVIEW_ONLY =
+  'You are a member of a review council, which only reads: run nothing that changes files or Git state, and put what should change in your answer.';
+
+const REVIEWER =
+  "You review a council's workers, which only reads: run nothing that changes files or Git state, and put what should change in your answer.";
+
+/**
+ * What a member may change: nothing, and why; its own worktree, for a worker of a council that
+ * makes changes; or what any subagent may, for the Apply agent.
+ */
+export type MemberRule = { block: string } | { worktree: string } | undefined;
+
+// What each kind of council lets its members change, by run mode.
+const MEMBER_RULES: Record<CouncilMode, (member: StoredMember | undefined) => MemberRule> = {
+  review: () => ({ block: REVIEW_ONLY }),
+  changes: (member) => {
+    if (member?.role === 'apply') return undefined;
+
+    return member?.role === 'worker' && member.worktree
+      ? { worktree: member.worktree }
+      : { block: REVIEWER };
+  },
 };
 
-/** Why a council's member can't make a change, or nothing for a conversation that isn't one. */
-export const councilMemberRefusal = async (
+/** What a council's member may change, or nothing for a conversation that isn't one. */
+export const councilMemberRule = async (
   read: DocumentReader,
   owner: ConversationId,
   member: ConversationId,
   context: Context,
-) => {
+): Promise<MemberRule> => {
   const agents = (await read.snapshot(AgentsDoc, owner, context))?.agents ?? {};
-  const record = Object.values(agents).find((agent) => agent.conversationId === member);
+
+  const [id, record] =
+    Object.entries(agents).find(([, agent]) => agent.conversationId === member) ?? [];
 
   if (!record?.council) return undefined;
 
   const runs = (await read.snapshot(CouncilDoc, owner, context))?.runs ?? [];
+  const run = runs.find((each) => each.id === record.council);
 
-  return MEMBER_REFUSALS[runs.find((run) => run.id === record.council)?.mode ?? 'review'];
+  return MEMBER_RULES[run?.mode ?? 'review'](run?.members.find((each) => each.agent === id));
 };

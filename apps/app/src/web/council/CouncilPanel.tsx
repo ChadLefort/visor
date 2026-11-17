@@ -31,6 +31,7 @@ import {
   type Role,
   roleLine,
 } from './council-run';
+import { CouncilDiff } from './CouncilDiff';
 import '@/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';
 
@@ -84,6 +85,7 @@ const MemberRow: FC<MemberRowProps> = ({ ticketKey, member, agent, onOpen }) => 
         <span className="council-member-title">
           <strong>{title}</strong>
           <AgentRuntime ticketKey={ticketKey} agent={member} />
+          {member.diff && <CouncilDiff diff={member.diff} />}
         </span>
         {meta && (
           <span className="run-panel-detail" data-error={member.error ? true : undefined}>

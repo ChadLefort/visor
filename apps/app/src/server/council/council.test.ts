@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
@@ -19,10 +19,11 @@ import {
   settleChat,
 } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
+import { ItemDoc } from '@/server/workflow/documents';
 import { AgentsDoc } from '@/server/workflow/subagents/documents';
 
 import { CO_REVIEW } from './co-review.fixture';
-import { COUNCIL_REPORT_ENTRY, councilWait } from './documents';
+import { COUNCIL_REPORT_ENTRY, councilMemberRule, councilWait } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
 const context = BACKGROUND_CONTEXT;
@@ -40,6 +41,18 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
     ? message.content
     : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
+// Writes a file with the write tool, then answers once it's written.
+const writeOnce = (
+  last: TranscriptContext['messages'][number] | undefined,
+  path: string,
+  answer: string,
+) =>
+  last?.role === 'toolResult'
+    ? fauxAssistantMessage(answer)
+    : fauxAssistantMessage(fauxToolCall('write', { path, content: 'written\n' }), {
+        stopReason: 'toolUse',
+      });
+
 // Workers answer, or say nothing with "Fail on purpose" in their focus, and reviewers give
 // findings. The conversation itself just replies.
 const respond = (seen: string[]) => (transcript: TranscriptContext) => {
@@ -48,10 +61,13 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
   seen.push(asked);
 
+  const last = transcript.messages.at(-1);
+
+  if (asked.includes('[Final apply instructions]'))
+    return writeOnce(last, 'applied.txt', 'Applied the plan.');
+
   if (asked.includes('[Worker outputs and worktree summaries]'))
     return fauxAssistantMessage(REVIEW);
-
-  const last = transcript.messages.at(-1);
 
   if (asked.includes('Review request:')) {
     if (asked.includes('Fail on purpose')) return fauxAssistantMessage('');
@@ -65,6 +81,13 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
     if (asked.includes('Take your time')) return fauxAssistantMessage(SLOW.repeat(400));
 
+    if (asked.includes('Write the file')) return writeOnce(last, 'worker.txt', 'Wrote it.');
+
+    if (asked.includes('Say where you are'))
+      return last?.role === 'toolResult'
+        ? fauxAssistantMessage(`At: ${textOf(last)}`)
+        : fauxAssistantMessage(fauxToolCall('bash', { command: 'pwd' }), { stopReason: 'toolUse' });
+
     return fauxAssistantMessage(`Worker notes on ${asked.length} characters.`);
   }
 
@@ -73,7 +96,7 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   return fauxAssistantMessage('Noted.');
 };
 
-const openCouncilApp = async (tokensPerSecond?: number) => {
+const openCouncilApp = async (tokensPerSecond?: number, jiraProject = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-'));
   const { options, faux } = createFixtureModels(tokensPerSecond);
   const seen: string[] = [];
@@ -89,7 +112,11 @@ const openCouncilApp = async (tokensPerSecond?: number) => {
   );
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+    config: {
+      ...loadConfig({}),
+      database: join(root, 'state.sqlite'),
+      ...(jiraProject ? { jiraProjects: { PROJ: [root] } } : {}),
+    },
     storage: new MemoryStorage(),
     modelOptions: options,
   });
@@ -131,7 +158,12 @@ const onFixture = (lineup: CouncilLineup, focus: readonly string[] = []): Counci
 });
 
 // Proposes co-review as the owner's message would, and starts it on the fixture's model.
-const startCoReview = async (app: Application, key: string, focus?: readonly string[]) => {
+const startCoReview = async (
+  app: Application,
+  key: string,
+  focus?: readonly string[],
+  mode: CouncilLineup['mode'] = 'review',
+) => {
   expect(await app.council.mention(key, '@council:co-review uncommitted')).toEqual({
     council: { name: 'co-review', outcome: 'proposed' },
   });
@@ -143,7 +175,7 @@ const startCoReview = async (app: Application, key: string, focus?: readonly str
   const sent = {
     id: proposal.id,
     request: proposal.request,
-    lineup: onFixture(proposal.lineup, focus),
+    lineup: { ...onFixture(proposal.lineup, focus), mode },
   };
 
   await app.council.edit(key, sent);
@@ -231,7 +263,7 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
 
   expect(refused.status).toBe(400);
   expect(await refused.json()).toMatchObject({
-    error: "Councils that make changes aren't ready yet.",
+    error: 'Prepare the worktree first, so the workers have something to copy.',
   });
 
   const dismissed = (await (await send('council/dismiss', { id: proposal.id })).json()) as Council;
@@ -265,10 +297,11 @@ test('a council runs its workers, then its reviewer on their answers, and report
   expect(run.reviews).toEqual([{ number: 1, text: REVIEW }]);
 
   // Workers get the digest and their own focus; the reviewer gets every worker's answer.
-  const worker = seen.find((text) => text.includes('Review request: uncommitted')) ?? '';
+  // The two run side by side, so either can ask first.
+  const workers = seen.filter((text) => text.includes('Review request: uncommitted'));
 
-  expect(worker).toStartWith('[Shared context captured before delegation]\n[User]\nHello');
-  expect(worker).toContain('Focus on correctness, security');
+  expect(workers[0]).toStartWith('[Shared context captured before delegation]\n[User]\nHello');
+  expect(workers.some((text) => text.includes('Focus on correctness, security'))).toBe(true);
 
   const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
 
@@ -461,4 +494,266 @@ test("a new chat's first message naming a council opens with its card", async ()
     council: 'co-review',
     request: 'uncommitted',
   });
+});
+
+const gitIn = (cwd: string, ...args: string[]) =>
+  Bun.spawnSync([
+    'git',
+    '-C',
+    cwd,
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@localhost',
+    '-c',
+    'commit.gpgsign=false',
+    ...args,
+  ])
+    .stdout.toString()
+    .trim();
+
+// The chat's worktree: a repository with one commit, one level inside a temporary folder so the
+// workers' worktrees land in it too.
+const withWorktree = async (app: Application, key: string) => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));
+  const repo = join(root, 'repo');
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  gitIn(root, 'init', '--quiet', repo);
+  await writeFile(join(repo, 'a.txt'), 'one\n');
+  gitIn(repo, 'add', '-A');
+  gitIn(repo, 'commit', '--quiet', '-m', 'first');
+
+  const id = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, id);
+
+    if (item) Object.assign(item, { workspace: repo, sourceRepo: repo });
+  }, context);
+
+  return {
+    repo,
+    worktree: (run: string, number: number) =>
+      join(dirname(repo), 'repo.worktrees', `repo-council-${run.slice(0, 6)}-${number}`),
+  };
+};
+
+const exists = (path: string) =>
+  stat(path).then(
+    () => true,
+    () => false,
+  );
+
+test('workers of a council that makes changes each edit their own worktree, and the pick lands', async () => {
+  const { app, key, seen } = await openCouncilApp();
+  const { repo, worktree } = await withWorktree(app, key);
+  const send = routesOf(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Write the file.', 'Write the file.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+  const run = await runOf(app, key, 'decide');
+
+  expect(run.members.map(({ state, diff }) => [state, diff])).toEqual([
+    ['done', { added: 1, removed: 0, files: 1 }],
+    ['done', { added: 1, removed: 0, files: 1 }],
+    ['done', undefined],
+  ]);
+  expect(await exists(join(worktree(id, 1), 'worker.txt'))).toBe(true);
+  expect(await exists(join(repo, 'worker.txt'))).toBe(false);
+
+  const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
+
+  expect(reviewer).toContain(`--- Worktree changes (${worktree(id, 1)}, saved as `);
+  expect(reviewer).toContain('+1 -0, 1 file\ndiff --git a/worker.txt b/worker.txt');
+
+  // Workers write only in their own worktree; the reviewer only reads.
+  const conversation = await app.conversations.conversationId(key);
+
+  const records = Object.values(
+    (await app.harness.snapshot(AgentsDoc, conversation, context))?.agents ?? {},
+  );
+
+  expect(
+    await Promise.all(
+      records.map((record) =>
+        councilMemberRule(app.harness, conversation, record.conversationId, context),
+      ),
+    ),
+  ).toEqual([
+    { worktree: worktree(id, 1) },
+    { worktree: worktree(id, 2) },
+    { block: expect.stringContaining("You review a council's workers") },
+  ]);
+  expect(
+    (await app.harness.snapshot(AgentDoc, records[0]?.conversationId ?? conversation, context))
+      ?.instructions,
+  ).toContain(`You work alone in your own worktree, ${worktree(id, 1)}`);
+  expect(await app.harness.commit((tx) => councilWait(tx, conversation), context)).toContain(
+    'wait for the owner to pick what to apply',
+  );
+
+  expect((await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 3 })).status).toBe(
+    400,
+  );
+  expect((await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 1 })).status).toBe(
+    200,
+  );
+  expect((await runOf(app, key, 'done')).decision).toEqual({
+    choice: 'worker',
+    worker: 1,
+    state: 'done',
+  });
+  expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('written\n');
+  expect(gitIn(repo, 'status', '--porcelain')).toBe('?? worker.txt');
+  expect(await exists(worktree(id, 1))).toBe(false);
+  expect(await exists(worktree(id, 2))).toBe(false);
+
+  await settleChat(app, key);
+
+  const landed = (await app.conversations.snapshot(key)).messages.find(
+    (message) => message.agent === 'Council: co-review' && !message.council,
+  );
+
+  expect(landed?.text).toBe("Applied worker 1's changes as they were.");
+});
+
+test("a pick that doesn't apply waits for another, and the reviewers' plan runs Apply", async () => {
+  const { app, key, seen } = await openCouncilApp();
+  const { repo, worktree } = await withWorktree(app, key);
+  const send = routesOf(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Write the file.', 'Fail on purpose.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+
+  await runOf(app, key, 'decide');
+
+  // A worker that answered nothing has nothing to apply.
+  expect((await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 2 })).status).toBe(
+    400,
+  );
+
+  await writeFile(join(repo, 'worker.txt'), 'mine\n');
+  await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 1 });
+
+  const failed = await eventually(async () => {
+    const run = (await app.conversations.snapshot(key)).council?.runs[0];
+
+    return run?.decision?.state === 'failed' ? run : undefined;
+  });
+
+  expect(failed.phase).toBe('decide');
+  expect(failed.decision?.error).toStartWith("Worker 1's changes don't apply cleanly here: ");
+  expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('mine\n');
+
+  await send(`council/runs/${id}/apply`, { choice: 'plan' });
+
+  const done = await runOf(app, key, 'done');
+
+  expect(done.decision).toEqual({ choice: 'plan', state: 'done' });
+  expect(done.members.at(-1)).toMatchObject({ role: 'apply', state: 'done' });
+  expect(await readFile(join(repo, 'applied.txt'), 'utf8')).toBe('written\n');
+  expect(await exists(worktree(id, 1))).toBe(false);
+
+  const applier = seen.find((text) => text.includes('[Final apply instructions]')) ?? '';
+
+  expect(applier).toContain('[Reviewer findings]\n=== Reviewer 1 (fixture) ===');
+  expect(applier).toContain('5. Report changed files and verification commands run.');
+});
+
+test('stopping a council that waits for a pick removes its worktrees', async () => {
+  const { app, key, seen } = await openCouncilApp();
+  const { worktree } = await withWorktree(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Say where you are.', 'Write the file.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+
+  await runOf(app, key, 'decide');
+
+  // A worker's commands run in its own worktree.
+  const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
+
+  expect(reviewer).toContain('=== Worker 1 (fixture) ===\nAt: ');
+  expect(reviewer).toContain(`repo-council-${id.slice(0, 6)}-1\n`);
+
+  expect(await exists(worktree(id, 1))).toBe(true);
+
+  const stopped = (await (await routesOf(app, key)(`council/runs/${id}/stop`)).json()) as Council;
+
+  expect(stopped.runs[0]?.phase).toBe('stopped');
+  expect(await exists(worktree(id, 1))).toBe(false);
+  expect(await exists(worktree(id, 2))).toBe(false);
+});
+
+test('a council that makes changes needs a stage that can change files', async () => {
+  const { app } = await openCouncilApp(undefined, true);
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Change it', description: '' });
+  await settleChat(app, 'PROJ-1');
+  await withWorktree(app, 'PROJ-1');
+
+  await expect(startCoReview(app, 'PROJ-1', [], 'changes')).rejects.toThrow(
+    'A council that makes changes needs a stage that can change files, like Implement.',
+  );
+});
+
+test("in Auto, a lineup with an Apply agent carries out the reviewers' plan without waiting", async () => {
+  const { app } = await openCouncilApp(undefined, true);
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Change it', description: '' });
+  await settleChat(app, 'PROJ-1');
+
+  const { repo, worktree } = await withWorktree(app, 'PROJ-1');
+  const id = await app.conversations.conversationId('PROJ-1');
+
+  await app.harness.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, id);
+
+    if (item) Object.assign(item, { stage: 'implement', mode: 'auto' });
+  }, context);
+
+  expect(await app.council.mention('PROJ-1', '@council:co-review uncommitted')).toEqual({
+    council: { name: 'co-review', outcome: 'proposed' },
+  });
+
+  const proposal = (await app.conversations.snapshot('PROJ-1')).council?.proposal;
+
+  if (!proposal) throw new Error('No proposal.');
+
+  const sent = {
+    id: proposal.id,
+    request: proposal.request,
+    lineup: {
+      ...onFixture(proposal.lineup, ['Write the file.', 'Write the file.']),
+      mode: 'changes' as const,
+      apply: { id: 'apply', count: 1, model: FIXTURE },
+    },
+  };
+
+  await app.council.edit('PROJ-1', sent);
+  await app.council.start('PROJ-1', sent);
+
+  const run = await runOf(app, 'PROJ-1', 'done');
+
+  expect(run.decision).toEqual({ choice: 'plan', state: 'done' });
+  expect(await readFile(join(repo, 'applied.txt'), 'utf8')).toBe('written\n');
+  expect(await exists(worktree(run.id, 1))).toBe(false);
 });

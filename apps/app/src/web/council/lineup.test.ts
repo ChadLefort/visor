@@ -3,11 +3,14 @@ import { expect, it } from 'bun:test';
 import type { CouncilLineup } from '@visor/shared/council';
 
 import {
+  addApply,
   addSlot,
   canAddSlot,
+  changeApply,
   changeSlot,
   copiesLimit,
   editProblem,
+  removeApply,
   removeSlot,
   startLabel,
 } from './lineup';
@@ -56,4 +59,21 @@ it('drops what the owner cleared, so a general helper on the default model has n
 it('says why an edit cannot be saved in the schema words', () => {
   expect(editProblem({ id: 'p1', request: 'Review the branch', lineup })).toBeUndefined();
   expect(editProblem({ id: 'p1', request: '  ', lineup })).toBe('Say what the council works on.');
+});
+
+it('adds, changes and removes the Apply agent of a council that makes changes', () => {
+  const changes: CouncilLineup = { ...lineup, mode: 'changes' };
+  const added = addApply(changes);
+
+  expect(added.apply).toEqual({ id: 'apply', count: 1 });
+  expect(changeApply(added, { agent: 'Reviewer' }).apply).toEqual({
+    id: 'apply',
+    count: 1,
+    agent: 'Reviewer',
+  });
+  expect(changeApply(changes, { agent: 'Reviewer' })).toBe(changes);
+  expect(removeApply(added)).toEqual(changes);
+  expect(
+    editProblem({ id: 'p', request: 'x', lineup: { ...lineup, apply: { id: 'apply', count: 1 } } }),
+  ).toBe('Only a council that makes changes applies them.');
 });

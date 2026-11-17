@@ -140,3 +140,67 @@
 .council-fix {
   justify-self: start;
 }
+
+/* A worker's changes in its worktree, in the diff colors. */
+.council-diff {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.council-diff-added {
+  color: var(--git-added);
+}
+
+.council-diff-removed {
+  color: var(--git-deleted);
+}
+
+/* The comparison on a report of a council that made changes: a column per worker, then the
+   reviewers, then the owner's pick. */
+.council-compare {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.council-compare-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.council-compare-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.council-compare-table th,
+.council-compare-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.council-compare-table th[scope='row'] {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.council-compare-table td[data-error] {
+  color: var(--danger);
+}
+
+.council-pick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.council-pick-note,
+.council-landed {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--text-sm);
+}

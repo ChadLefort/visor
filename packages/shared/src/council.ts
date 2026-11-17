@@ -177,6 +177,38 @@ export const COUNCIL_PHASES = [
 
 export type CouncilPhase = (typeof COUNCIL_PHASES)[number];
 
+/** What lands on the conversation's branch: the reviewers' plan, one worker's changes, or nothing. */
+export const COUNCIL_CHOICES = ['plan', 'worker', 'none'] as const;
+
+export const DECISION_STATES = ['running', 'done', 'failed'] as const;
+
+/** The owner's pick, or Auto's, and how carrying it out went. */
+export const CouncilDecisionSchema = z.object({
+  choice: z.enum(COUNCIL_CHOICES),
+  /** With `worker`: which one, by its number. */
+  worker: z.optional(z.int()),
+  state: z.enum(DECISION_STATES),
+  /** Why it didn't land, like a patch that no longer applies; the owner can pick again. */
+  error: z.optional(z.string()),
+});
+
+export type CouncilDecision = z.infer<typeof CouncilDecisionSchema>;
+
+/** The owner's pick on a run that waits in `decide`. */
+export const ApplyCouncilSchema = z
+  .strictObject({
+    choice: z.enum(COUNCIL_CHOICES),
+    worker: z.optional(z.int().check(z.minimum(1), z.maximum(COUNCIL_WORKER_LIMIT))),
+  })
+  .check(
+    z.refine(
+      (pick) => (pick.choice === 'worker') === (pick.worker !== undefined),
+      'Name a worker only when applying one worker.',
+    ),
+  );
+
+export type ApplyCouncil = z.infer<typeof ApplyCouncilSchema>;
+
 /** What one reviewer returned, as written. */
 export const CouncilReviewSchema = z.object({ number: z.int(), text: z.string() });
 
@@ -192,6 +224,8 @@ export const CouncilRunSchema = z.object({
   error: z.optional(z.string()),
   /** What the commits were when it started: what every worker saw. */
   base: z.optional(z.string()),
+  /** `changes` only: what the owner picked to land, once they or Auto did. */
+  decision: z.optional(CouncilDecisionSchema),
   startedAt: z.number(),
 });
 

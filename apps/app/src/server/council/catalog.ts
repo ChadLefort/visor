@@ -22,10 +22,11 @@ export type CouncilFolders = { piPrompts: string; profileCouncils: string };
 /** A council as the server keeps it: its definition and the shared task its file's body gives. */
 export type CouncilEntry = CouncilDefinition & { body: string };
 
-type Folder = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
+/** A folder councils come from: Visor's `councils` or Pi's `prompts`, global or a project's. */
+export type CouncilFolder = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
 
 /** The folders councils come from, lowest first: a later one's council replaces an earlier one's. */
-const councilFolders = (global: CouncilFolders, project?: string): Folder[] => [
+export const councilFolders = (global: CouncilFolders, project?: string): CouncilFolder[] => [
   { source: 'pi', scope: 'global', path: global.piPrompts },
   { source: 'visor', scope: 'global', path: global.profileCouncils },
   ...(project
@@ -42,7 +43,7 @@ type ParsedPrompt =
   | { kind: 'council'; fields: Record<string, unknown>; body: string }
   | { kind: 'problem'; problem: string };
 
-const parsePrompt = (content: string): ParsedPrompt => {
+export const parsePrompt = (content: string): ParsedPrompt => {
   const read = readFrontmatter(content);
 
   if (read.kind === 'missing') return { kind: 'other' };
@@ -67,9 +68,17 @@ const ENTRY_LIMIT = 2000;
 
 type Walk = { entries: number; cut: boolean };
 
+/** A Markdown file the walk found: what it leads to, and where it is in the folder without `.md`. */
+type Found = { real: string; file: string };
+
 // Every Markdown file under a folder, by name, through links, a few folders deep at most, until
 // the walk has looked at as many entries as it may.
-async function* markdownFiles(folder: string, walk: Walk, depth = 0): AsyncGenerator<string> {
+async function* markdownFiles(
+  folder: string,
+  walk: Walk,
+  prefix = '',
+  depth = 0,
+): AsyncGenerator<Found> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
 
   for (const entry of entries.sort((first, second) => first.name.localeCompare(second.name))) {
@@ -79,13 +88,13 @@ async function* markdownFiles(folder: string, walk: Walk, depth = 0): AsyncGener
       return;
     }
 
-    const path = await realpath(join(folder, entry.name)).catch(() => undefined);
+    const real = await realpath(join(folder, entry.name)).catch(() => undefined);
 
-    if (!path) continue;
+    if (!real) continue;
 
-    if (entry.name.endsWith('.md')) yield path;
+    if (entry.name.endsWith('.md')) yield { real, file: prefix + entry.name.slice(0, -3) };
     else if (depth < MAX_DEPTH && (entry.isDirectory() || entry.isSymbolicLink()))
-      yield* markdownFiles(path, walk, depth + 1);
+      yield* markdownFiles(real, walk, `${prefix}${entry.name}/`, depth + 1);
   }
 }
 
@@ -102,7 +111,7 @@ const folderRoot = async (path: string) => {
 
 // Says in the list that a folder had more than its walk read, so councils past it aren't missed
 // in silence.
-const limitEntry = (folder: Folder, root: string): CouncilEntry => ({
+const limitEntry = (folder: CouncilFolder, root: string): CouncilEntry => ({
   name: `more-in-${folder.source}-${folder.scope}`,
   source: folder.source,
   scope: folder.scope,
@@ -111,38 +120,47 @@ const limitEntry = (folder: Folder, root: string): CouncilEntry => ({
   body: '',
 });
 
-const definitionOf = (
-  folder: Folder,
-  path: string,
+/** A council's description and lineup from its parsed file, or what's wrong with it. */
+export const councilOf = (
+  name: string,
   parsed: Exclude<ParsedPrompt, { kind: 'other' }>,
   reviewer: string | undefined,
-): CouncilEntry => {
-  const name = basename(path, '.md');
-  const base = { name, source: folder.source, scope: folder.scope, path };
-
-  if (parsed.kind === 'problem') return { ...base, problem: parsed.problem, body: '' };
+): Pick<CouncilEntry, 'description' | 'lineup' | 'problem' | 'body'> => {
+  if (parsed.kind === 'problem') return { problem: parsed.problem, body: '' };
 
   const { description } = parsed.fields;
   const described = typeof description === 'string' && description.trim() ? { description } : {};
 
   if (!COUNCIL_NAME.test(name))
     return {
-      ...base,
       ...described,
       problem: 'Name its file with letters, digits, dots, dashes or underscores.',
       body: '',
     };
 
   try {
-    return {
-      ...base,
-      ...described,
-      lineup: lineupOf(parsed.fields.bestOfN, reviewer),
-      body: parsed.body,
-    };
+    return { ...described, lineup: lineupOf(parsed.fields.bestOfN, reviewer), body: parsed.body };
   } catch (error) {
-    return { ...base, ...described, problem: (error as Error).message, body: '' };
+    return { ...described, problem: (error as Error).message, body: '' };
   }
+};
+
+// Named by its file's own name in the folder, a link's rather than what it leads to, as a
+// subagent is.
+const definitionOf = (
+  folder: CouncilFolder,
+  { real: path, file, parsed }: FoundCouncil,
+  reviewer: string | undefined,
+): CouncilEntry => {
+  const name = basename(file);
+
+  return {
+    name,
+    source: folder.source,
+    scope: folder.scope,
+    path,
+    ...councilOf(name, parsed, reviewer),
+  };
 };
 
 const readPrompt = (path: string) =>
@@ -154,31 +172,44 @@ const readPrompt = (path: string) =>
     },
   );
 
-// Only councils count toward the limit; every other prompt is passed over.
-const readFolder = async (folder: Folder, reviewer: string | undefined) => {
+/** A council file in a folder, as the walk found it. */
+export type FoundCouncil = Found & { parsed: Exclude<ParsedPrompt, { kind: 'other' }> };
+
+/**
+ * A folder's council files in the order the walk finds them, and what the list says when the walk
+ * stops short. Only councils count toward the limit; every other prompt is passed over.
+ */
+export const findCouncils = async (folder: CouncilFolder) => {
   const root = await folderRoot(folder.path);
-  const entries: CouncilEntry[] = [];
+  const councils: FoundCouncil[] = [];
   const walk: Walk = { entries: 0, cut: false };
 
-  if (!root) return entries;
+  if (!root) return { councils };
 
-  for await (const path of markdownFiles(root, walk)) {
-    const parsed = await readPrompt(path);
+  for await (const found of markdownFiles(root, walk)) {
+    const parsed = await readPrompt(found.real);
 
     if (parsed.kind === 'other') continue;
 
-    if (entries.length === DEFINITION_COUNT_LIMIT) {
+    if (councils.length === DEFINITION_COUNT_LIMIT) {
       walk.cut = true;
       break;
     }
 
-    entries.push(definitionOf(folder, path, parsed, reviewer));
+    councils.push({ ...found, parsed });
   }
 
-  return walk.cut ? [...entries, limitEntry(folder, root)] : entries;
+  return { councils, ...(walk.cut ? { limit: limitEntry(folder, root) } : {}) };
 };
 
-const readFolders = async (folders: readonly Folder[], reviewer: string | undefined) =>
+const readFolder = async (folder: CouncilFolder, reviewer: string | undefined) => {
+  const { councils, limit } = await findCouncils(folder);
+  const entries = councils.map((found) => definitionOf(folder, found, reviewer));
+
+  return limit ? [...entries, limit] : entries;
+};
+
+const readFolders = async (folders: readonly CouncilFolder[], reviewer: string | undefined) =>
   (await Promise.all(folders.map((folder) => readFolder(folder, reviewer)))).flat();
 
 /** Where a conversation's project councils come from: its worktree, else its source checkout. */

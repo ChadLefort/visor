@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import {
+  type ApplyCouncil,
   type Council,
   CouncilDefinitionSchema,
   CouncilSchema,
@@ -74,11 +75,22 @@ export const useDismissCouncil = (key: string) =>
     onSuccess: useShowCouncil(key),
   });
 
+const runPath = (key: string, run: string, action: string) =>
+  councilPath(key, `/runs/${encodeURIComponent(run)}/${action}`);
+
 /** Stops every member of a run that still works. */
 export const useStopCouncil = (key: string) =>
   useMutation({
     retry: false,
-    mutationFn: (run: string) =>
-      post(councilPath(key, `/runs/${encodeURIComponent(run)}/stop`), CouncilSchema),
+    mutationFn: (run: string) => post(runPath(key, run, 'stop'), CouncilSchema),
+    onSuccess: useShowCouncil(key),
+  });
+
+/** Lands the owner's pick from a council that made changes. */
+export const useApplyCouncil = (key: string) =>
+  useMutation({
+    retry: false,
+    mutationFn: ({ run, pick }: { run: string; pick: ApplyCouncil }) =>
+      post(runPath(key, run, 'apply'), CouncilSchema, pick),
     onSuccess: useShowCouncil(key),
   });

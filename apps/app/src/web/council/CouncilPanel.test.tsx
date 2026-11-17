@@ -121,3 +121,44 @@ it('has nothing to stop once the council is done', async () => {
   expect(screen.getByRole('button', { name: /Council: co-review · done/ })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'More for the co-review council' })).toBeNull();
 });
+
+it('shows what each worker of a council that makes changes changed, and Apply while it works', async () => {
+  await render({
+    ...run,
+    mode: 'changes',
+    phase: 'apply',
+    members: [
+      {
+        role: 'worker',
+        number: 1,
+        slot: 'w1',
+        state: 'done',
+        diff: { added: 42, removed: 8, files: 3 },
+      },
+      {
+        role: 'worker',
+        number: 2,
+        slot: 'w1',
+        state: 'done',
+        diff: { added: 1, removed: 0, files: 1 },
+      },
+      { role: 'reviewer', number: 1, slot: 'r1', state: 'done' },
+      { role: 'apply', number: 1, slot: 'apply', state: 'running', startedAt: 0 },
+    ],
+  });
+
+  const workers = screen.getByRole('region', { name: 'Workers' });
+
+  expect(within(workers).getByText('+42').className).toBe('council-diff-added');
+  expect(within(workers).getByText('-8').className).toBe('council-diff-removed');
+  expect(
+    within(workers)
+      .getAllByText(/files?$/)
+      .map((node) => node.textContent),
+  ).toEqual(['+42 -8, 3 files', '+1 -0, 1 file']);
+
+  const apply = screen.getByRole('region', { name: 'Apply' });
+
+  expect(within(apply).getByRole('heading').textContent).toBe('Apply · 0 of 1 done');
+  expect(within(apply).getByRole('img', { name: 'Working' })).toBeTruthy();
+});

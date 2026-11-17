@@ -66,6 +66,7 @@ import { abandonVoiceWaits } from '@/server/home-assistant/voice';
 import { createHomepageService } from '@/server/homepage/service';
 import { openImmich } from '@/server/immich/service';
 import { createInstanceStatus } from '@/server/instances/status';
+import { createCouncilFiles } from '@/server/instructions/council-files';
 import { createInstructions } from '@/server/instructions/instructions';
 import { createSubagentFiles } from '@/server/instructions/subagent-files';
 import { createIntegrations, createPanels, type Integrations } from '@/server/integrations/runtime';
@@ -885,6 +886,13 @@ const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
+// The councils Settings edits: Pi's prompts and Visor's own, global and their projects'.
+const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+  createCouncilFiles({
+    folders: core.council.folders,
+    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+  });
+
 const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
   const { harness, root } = core;
   const { usage } = parts;
@@ -954,6 +962,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     }),
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts),
+    councilFiles: councilFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,

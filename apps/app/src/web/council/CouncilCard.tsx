@@ -25,10 +25,13 @@ import { ChoiceChip, ModelChoiceChips } from '@/web/orchestration/LineChoices';
 
 import { useDismissCouncil } from './council-api';
 import {
+  addApply,
   addSlot,
   canAddSlot,
+  changeApply,
   changeSlot,
   copiesLimit,
+  removeApply,
   removeSlot,
   type Role,
   type SlotChange,
@@ -216,6 +219,63 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
   );
 };
 
+type ApplySectionProps = Omit<SlotSectionProps, 'part'>;
+
+// A council that makes changes names who carries out the reviewers' plan, or leaves it to a
+// general helper: one agent, no copies.
+const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, onChange }) => {
+  const heading = useId();
+  const { apply } = lineup;
+  const change = (slot: SlotChange) => onChange(changeApply(lineup, slot));
+  const problem = problems.find((item) => item.slot === apply?.id)?.problem;
+
+  if (lineup.mode !== 'changes') return null;
+
+  return (
+    <section className="council-role" aria-labelledby={heading}>
+      <h4 id={heading} className="council-role-heading">
+        Apply
+      </h4>
+      {apply ? (
+        <ol className="split-lines">
+          <li className="split-line council-slot">
+            <div className="split-line-choices" role="group" aria-label="Apply">
+              <span className="council-slot-name">Apply</span>
+              <AgentChoice
+                ticketKey={ticketKey}
+                label="Agent for Apply"
+                slot={apply}
+                onChange={change}
+              />
+              <ModelChoiceChips
+                line={{ title: 'Apply', model: apply.model }}
+                placeholder="Default model"
+                onChange={change}
+              />
+              <IconButton label="Remove Apply" onPress={() => onChange(removeApply(lineup))}>
+                <X size={16} aria-hidden="true" />
+              </IconButton>
+            </div>
+            {problem && (
+              <p className="split-line-readiness" data-state="blocked">
+                {problem}
+              </p>
+            )}
+          </li>
+        </ol>
+      ) : (
+        <Button
+          className="button button-quiet split-add"
+          onPress={() => onChange(addApply(lineup))}
+        >
+          <Plus size={15} aria-hidden="true" />
+          Add an Apply agent
+        </Button>
+      )}
+    </section>
+  );
+};
+
 type CouncilHeadProps = { id: string; proposal: CouncilProposal };
 
 const CouncilHead: FC<CouncilHeadProps> = ({ id, proposal }) => (
@@ -264,6 +324,7 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
       </TextField>
       <SlotSection part="workers" {...sectionProps} />
       <SlotSection part="reviewers" {...sectionProps} />
+      <ApplySection {...sectionProps} />
       <Checkbox
         className="settings-checkbox"
         isSelected={edit.lineup.digest}

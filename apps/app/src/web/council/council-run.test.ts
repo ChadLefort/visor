@@ -2,7 +2,14 @@ import { expect, it } from 'bun:test';
 
 import type { CouncilMember, CouncilRun } from '@visor/shared/council';
 
-import { councilWorking, memberMeta, memberTitle, roleLine } from './council-run';
+import {
+  changedWorkers,
+  councilWorking,
+  landedWords,
+  memberMeta,
+  memberTitle,
+  roleLine,
+} from './council-run';
 
 const member = (change: Partial<CouncilMember>): CouncilMember => ({
   role: 'worker',
@@ -61,4 +68,27 @@ it('shows turns, tools, tokens and time, or the error', () => {
   expect(memberMeta(member({ state: 'failed', error: 'It ended without an answer.' }), 0)).toBe(
     'It ended without an answer.',
   );
+});
+
+it('says what a council that made changes landed, and offers only workers that changed something', () => {
+  const pick = (decision: CouncilRun['decision']) => landedWords(run({ decision }), 'main-fix');
+
+  expect(pick(undefined)).toBeUndefined();
+  expect(pick({ choice: 'worker', worker: 2, state: 'failed', error: 'No.' })).toBeUndefined();
+  expect(pick({ choice: 'worker', worker: 2, state: 'done' })).toBe(
+    "Worker 2's changes landed on main-fix, uncommitted.",
+  );
+  expect(pick({ choice: 'plan', state: 'running' })).toBe(
+    "The reviewers' plan is being applied to main-fix.",
+  );
+  expect(pick({ choice: 'none', state: 'running' })).toBeUndefined();
+  expect(pick({ choice: 'none', state: 'done' })).toBe('Nothing was applied.');
+
+  const members = [
+    member({ number: 1, diff: { added: 1, removed: 0, files: 1 } }),
+    member({ number: 2, diff: { added: 0, removed: 0, files: 0 } }),
+    member({ role: 'reviewer', diff: { added: 3, removed: 0, files: 1 } }),
+  ];
+
+  expect(changedWorkers({ members }).map(({ number }) => number)).toEqual([1]);
 });

@@ -1,5 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { CouncilFile } from '@visor/shared/council-files';
 import {
   SUBAGENT_NAME,
   SUBAGENT_NAME_ERROR,
@@ -13,13 +14,8 @@ import { FormModal } from '@visor/ui/FormModal';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 
-import { refreshSubagents, subagentFilesApi } from './data';
-
-const useRefreshSubagents = () => {
-  const client = useQueryClient();
-
-  return () => refreshSubagents(client);
-};
+import { councilFilesApi, refreshCouncils, refreshSubagents, subagentFilesApi } from './data';
+import type { DefinitionFile, DefinitionKind } from './kinds';
 
 const nameProblem = (value: { name: string }, saved: { name: string }) => {
   const name = value.name.trim();
@@ -29,33 +25,36 @@ const nameProblem = (value: { name: string }, saved: { name: string }) => {
   return SUBAGENT_NAME.test(name) ? undefined : SUBAGENT_NAME_ERROR;
 };
 
-type NameModalProps = {
+type NameModalProps<F> = {
   title: string;
   saveLabel: string;
   initial: string;
   /** Where the file goes, under the field. */
   note: string;
-  save: (name: string) => Promise<SubagentFile>;
-  onSaved: (file: SubagentFile) => void;
+  save: (name: string) => Promise<F>;
+  /** The lists that change once it's saved. */
+  refresh: (client: QueryClient) => Promise<unknown>;
+  onSaved: (file: F) => void;
   onClose: () => void;
 };
 
-const NameModal: FC<NameModalProps> = ({
+const NameModal = <F,>({
   title,
   saveLabel,
   initial,
   note,
   save,
+  refresh,
   onSaved,
   onClose,
-}) => {
-  const refresh = useRefreshSubagents();
+}: NameModalProps<F>) => {
+  const client = useQueryClient();
 
   const action = useMutation({
     retry: false,
     mutationFn: save,
     onSuccess: async (file) => {
-      await refresh();
+      await refresh(client);
       onSaved(file);
     },
   });
@@ -106,21 +105,27 @@ const NameModal: FC<NameModalProps> = ({
 const template = (name: string) =>
   `---\ndescription: What ${name} is for, so agents know when to start it.\n---\n\nHow ${name} should work.\n`;
 
-type NewSubagentProps = {
+type NewDefinitionProps<F> = {
   project?: string;
-  /** Visor's folder for this scope, where a new definition goes. */
+  /** Visor's folder for this scope, where a new file goes. */
   folder: string;
   onClose: () => void;
-  onCreated: (file: SubagentFile) => void;
+  onCreated: (file: F) => void;
 };
 
 /** Names a new definition, which starts from a short template in Visor's folder. */
-export const NewSubagent: FC<NewSubagentProps> = ({ project, folder, onClose, onCreated }) => (
+export const NewSubagent: FC<NewDefinitionProps<SubagentFile>> = ({
+  project,
+  folder,
+  onClose,
+  onCreated,
+}) => (
   <NameModal
     title="New subagent"
     saveLabel="Add subagent"
     initial=""
     note={`Its file goes in ${folder}.`}
+    refresh={refreshSubagents}
     onClose={onClose}
     onSaved={onCreated}
     save={(name) =>
@@ -133,58 +138,80 @@ export const NewSubagent: FC<NewSubagentProps> = ({ project, folder, onClose, on
   />
 );
 
-type RenameSubagentProps = {
-  file: SubagentFile;
-  project?: string;
-  onClose: () => void;
-  onRenamed: (file: SubagentFile) => void;
-};
-
-export const RenameSubagent: FC<RenameSubagentProps> = ({ file, project, onClose, onRenamed }) => (
+/** Names a new council, which starts from a template that runs as it is, in Visor's folder. */
+export const NewCouncil: FC<NewDefinitionProps<CouncilFile>> = ({
+  project,
+  folder,
+  onClose,
+  onCreated,
+}) => (
   <NameModal
-    title={`Rename ${file.name}`}
-    saveLabel="Rename"
-    initial={file.name}
-    note="Conversations mention it by this name."
+    title="New council"
+    saveLabel="Add council"
+    initial=""
+    note={`Its file goes in ${folder}.`}
+    refresh={refreshCouncils}
     onClose={onClose}
-    onSaved={onRenamed}
-    save={(to) =>
-      call(
-        subagentFilesApi['subagent-files'].rename.$post({
-          json: { project, folder: file.folder, name: file.name, to },
-        }),
-      )
+    onSaved={onCreated}
+    save={(name) =>
+      call(councilFilesApi['council-files'].create.$post({ json: { project, name } }))
     }
   />
 );
 
-type DeleteSubagentProps = {
-  file: SubagentFile;
+type Looked<L> = DefinitionFile & { look?: L };
+
+type RenameDefinitionProps<F extends Looked<L>, L> = {
+  kind: DefinitionKind<F, L>;
+  file: F;
+  project?: string;
+  onClose: () => void;
+  onRenamed: (file: F) => void;
+};
+
+export const RenameDefinition = <F extends Looked<L>, L>({
+  kind,
+  file,
+  project,
+  onClose,
+  onRenamed,
+}: RenameDefinitionProps<F, L>) => (
+  <NameModal
+    title={`Rename ${file.name}`}
+    saveLabel="Rename"
+    initial={file.name}
+    note={kind.renameNote}
+    refresh={kind.refresh}
+    onClose={onClose}
+    onSaved={onRenamed}
+    save={(to) => kind.rename(file, project, to)}
+  />
+);
+
+type DeleteDefinitionProps<F extends Looked<L>, L> = {
+  kind: DefinitionKind<F, L>;
+  file: F;
   project?: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 };
 
-export const DeleteSubagent: FC<DeleteSubagentProps> = ({
+export const DeleteDefinition = <F extends Looked<L>, L>({
+  kind,
   file,
   project,
   isOpen,
   onOpenChange,
   onDeleted,
-}) => {
-  const refresh = useRefreshSubagents();
+}: DeleteDefinitionProps<F, L>) => {
+  const client = useQueryClient();
 
   const remove = useMutation({
     retry: false,
-    mutationFn: () =>
-      call(
-        subagentFilesApi['subagent-files'].remove.$post({
-          json: { project, folder: file.folder, name: file.name },
-        }),
-      ),
+    mutationFn: () => kind.remove(file, project),
     onSuccess: async () => {
-      await refresh();
+      await kind.refresh(client);
       onDeleted();
     },
   });
@@ -194,7 +221,7 @@ export const DeleteSubagent: FC<DeleteSubagentProps> = ({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={`Delete ${file.name}?`}
-      confirmLabel="Delete subagent"
+      confirmLabel={`Delete ${kind.noun}`}
       pendingLabel="Deleting…"
       pending={remove.isPending}
       error={remove.error}

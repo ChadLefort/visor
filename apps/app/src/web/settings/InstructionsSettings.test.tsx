@@ -2,6 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
+import type { CouncilFile, CouncilFiles } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
 import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 
@@ -20,6 +21,32 @@ const subagent = (file: Partial<SubagentFile> & Pick<SubagentFile, 'name'>): Sub
   ...file,
 });
 
+const council = (file: Partial<CouncilFile> & Pick<CouncilFile, 'name'>): CouncilFile => ({
+  scope: 'global',
+  folder: 'pi',
+  file: `co/${file.name}`,
+  path: `/home/.pi/agent/prompts/co/${file.name}.md`,
+  writable: true,
+  text: `---\nbestOfN:\n  workers:\n    - count: 2\n---\nReview $@`,
+  look: {
+    lineup: {
+      mode: 'review',
+      digest: true,
+      workers: [{ id: 'w1', count: 2, model: { provider: 'anthropic', modelId: 'opus' } }],
+      reviewers: [{ id: 'r1', agent: 'Reviewer', count: 1 }],
+    },
+  },
+  ...file,
+});
+
+const AGENTS: InstructionsFile = {
+  name: 'AGENTS.md',
+  path: '/profile/AGENTS.md',
+  state: 'ready',
+  writable: true,
+  text: 'Be brief.',
+};
+
 // Settings with the instructions files and definitions a test gives, for every project or one.
 const render = (
   at: string,
@@ -27,9 +54,11 @@ const render = (
     instructions: InstructionsFile[];
     project?: InstructionsFile;
     subagents?: SubagentFile[];
+    councils?: Partial<CouncilFiles>;
   },
+  posted: { path: string; body: unknown }[] = [],
 ) =>
-  renderSettings(at, (request) => {
+  renderSettings(at, async (request) => {
     const { pathname, searchParams } = new URL(request.url);
 
     if (pathname === '/api/settings')
@@ -38,6 +67,22 @@ const render = (
     if (pathname === '/api/instructions') return Response.json(files.instructions);
 
     if (pathname === '/api/project-instructions') return Response.json(files.project);
+
+    if (request.method === 'POST' && pathname === '/api/council-files/create') {
+      const body = (await request.json()) as { name: string };
+
+      posted.push({ path: pathname, body });
+
+      return Response.json(council({ name: body.name, file: body.name, folder: 'visor' }));
+    }
+
+    if (pathname === '/api/council-files')
+      return Response.json({
+        folders: [{ scope: 'global', folder: 'visor', path: '/profile/councils' }],
+        files: [],
+        limits: [],
+        ...files.councils,
+      } satisfies CouncilFiles);
 
     if (pathname === '/api/subagent-files') {
       const all = files.subagents ?? [];
@@ -84,7 +129,7 @@ it('a file Visor cannot write says so, and its edits cannot be saved', async () 
   ]);
   expect(button('Save AGENTS.md')?.disabled).toBe(true);
   expect(texts('.instructions-row')).toEqual(['AGENTS.mdGoes first']);
-  expect(texts('.instructions-list-empty')).toEqual(['None yet.']);
+  expect(texts('.instructions-list-empty')).toEqual(['None yet.', 'None yet.']);
 });
 
 it("a project lists its own definitions over every project's, and opens one with a mistake", async () => {
@@ -122,6 +167,7 @@ it("a project lists its own definitions over every project's, and opens one with
     'Instructions',
     'Subagents in Visor project',
     'From all projects',
+    'Councils in Visor project',
   ]);
   expect(texts('.instructions-row')).toEqual([
     "AGENTS.mdAt the project's root",
@@ -144,4 +190,96 @@ it("a project lists its own definitions over every project's, and opens one with
   expect(
     [...document.querySelectorAll<HTMLAnchorElement>('a.instructions-row')].at(-1)?.search,
   ).toBe('?file=pi%2FReviewer');
+});
+
+it('lists councils after subagents, and opens one on its preview with what it runs above', async () => {
+  const { element } = await render('/settings/instructions?file=council/pi/co/co-review', {
+    instructions: [AGENTS],
+    councils: {
+      files: [
+        council({ name: 'co-review', replaced: true }),
+        council({
+          name: 'co-review',
+          folder: 'visor',
+          file: 'co-review',
+          path: '/profile/councils/co-review.md',
+          replaces: true,
+        }),
+      ],
+      limits: [
+        {
+          scope: 'global',
+          folder: 'pi',
+          path: '/home/.pi/agent/prompts',
+          problem: 'Visor reads up to 100 councils and 2000 files in /home/.pi/agent/prompts.',
+        },
+      ],
+    },
+  });
+
+  await waitFor(() => element('.instructions-editor h2'));
+  expect(texts('.instructions-list h3')).toEqual(['Instructions', 'Subagents', 'Councils']);
+  expect(texts('.instructions-row')).toEqual([
+    'AGENTS.mdGoes first',
+    'co-reviewPi promptsReplaced',
+    'co-reviewProfile folderReplaces',
+  ]);
+  expect(texts('.instructions-list-empty')).toEqual([
+    'None yet.',
+    'Visor reads up to 100 councils and 2000 files in /home/.pi/agent/prompts.',
+  ]);
+  expect(element('.instructions-editor h2').textContent).toBe('co-review');
+  expect(element('.instructions-subagent span:not(.agent-glyph)').textContent).toBe(
+    'Council for all projects · 2 workers · 1 reviewer · Review only · anthropic/opus',
+  );
+  expect(element('.instructions-check').textContent).toBe('Visor can read this council.');
+  await waitFor(() =>
+    expect(element('.markdown-editor-tabs [data-selected]').textContent).toBe('Preview'),
+  );
+});
+
+it('a council with a mistake shows it and keeps Save off', async () => {
+  const { element } = await render('/settings/instructions?file=council/pi/co/broken', {
+    instructions: [AGENTS],
+    councils: {
+      files: [
+        council({
+          name: 'broken',
+          look: undefined,
+          error: 'Its bestOfN block is unreadable: Invalid input',
+        }),
+      ],
+    },
+  });
+
+  await waitFor(() => element('.instructions-editor .notice-error'));
+  expect(element('.instructions-editor .notice-error').textContent).toBe(
+    "Its bestOfN block is unreadable: Invalid input Conversations can't start it until it's fixed.",
+  );
+  expect(element('.instructions-subagent span:not(.agent-glyph)').textContent).toBe(
+    'Council for all projects',
+  );
+  expect(texts('.instructions-row').at(-1)).toBe('brokenPi promptsHas a mistake');
+  expect(button('Save broken.md')?.disabled).toBe(true);
+});
+
+it('New under Councils names one, which Visor writes to its folder and opens', async () => {
+  const posted: { path: string; body: unknown }[] = [];
+  const view = await render('/settings/instructions', { instructions: [AGENTS] }, posted);
+  const head = await waitFor(() => view.byText('nav .instructions-list-head', 'Councils'));
+
+  await view.user.click(head.querySelector('button') ?? head);
+  await waitFor(() => view.element('[role="dialog"]'));
+  expect(view.element('[role="dialog"] h2').textContent).toBe('New council');
+  expect(view.element('[role="dialog"]').textContent).toContain(
+    'Its file goes in /profile/councils.',
+  );
+
+  await view.user.type(view.element('[role="dialog"] input'), 'pair');
+  await view.user.click(view.byText('[role="dialog"] button', 'Add council'));
+  await view.atPath('/settings/instructions');
+  await waitFor(() =>
+    expect(view.path()).toBe('/settings/instructions?file=council%2Fvisor%2Fpair'),
+  );
+  expect(posted).toEqual([{ path: '/api/council-files/create', body: { name: 'pair' } }]);
 });

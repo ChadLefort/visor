@@ -17,7 +17,7 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
-import { councilMemberRefusal } from '@/server/council/documents';
+import { councilMemberRule } from '@/server/council/documents';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from '@/server/workspaces/git-policy';
 
 import {
@@ -382,10 +382,10 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
           // A council's members keep to what their council lets them change, whatever the stage.
           const council =
             subagent && mutating
-              ? await councilMemberRefusal(api, owner, api.conversationId, context)
+              ? await councilMemberRule(api, owner, api.conversationId, context)
               : undefined;
 
-          if (council) return { block: explained(council, refused) };
+          if (council && 'block' in council) return { block: explained(council.block, refused) };
 
           // Feedback the heartbeat handed over holds pushes until the owner replies, chats included.
           const heldPush = pushHoldRefusal(item, 'push');
@@ -418,7 +418,8 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (forbidden) return { block: forbidden };
 
-          if (!mutating) return undefined;
+          // A council's worker changes its own worktree, which its council was let start for.
+          if (!mutating || council) return undefined;
 
           // A pause holds even for a script that carries on after its stage_report.
           if (needsOwnerDecision(item))

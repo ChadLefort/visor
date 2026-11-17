@@ -101,6 +101,8 @@ export type ChildSpec = {
   cwd?: string;
   tools?: AgentChange['tools'];
   readOnly: boolean;
+  /** Where it works and what it may change there, in place of the primary's shared workspace. */
+  place?: string;
 };
 
 const SUBAGENT =
@@ -119,6 +121,11 @@ const workplace = (item: StoredItem | null | undefined) => {
   return `You work in your primary's workspace, ${item.workspace}${branch}.${services}`;
 };
 
+const permission = (readOnly: boolean) =>
+  readOnly
+    ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
+    : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.';
+
 export const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwnership) => {
   const { owner, definition, resolved } = spec;
   const created = await tx.createConversation({ ownership });
@@ -130,10 +137,7 @@ export const createChild = async (tx: Tx, spec: ChildSpec, ownership: Conversati
     instructions: [
       definition?.prompt,
       SUBAGENT,
-      workplace(spec.item),
-      spec.readOnly
-        ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
-        : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.',
+      ...(spec.place ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
     ]
       .filter(Boolean)
       .join('\n\n'),

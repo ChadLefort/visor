@@ -123,10 +123,14 @@ test("a project's councils replace global ones of the same name, Visor's after P
   // A linked folder of prompts, as dotfiles stow them, is read through its link.
   await write(join(root, 'stowed', 'linked.md'), council('Linked'));
   await symlink(join(root, 'stowed'), join(paths.piPrompts, 'stowed'));
+  // A linked file goes by the link's own name, as a subagent does, not the name of its target.
+  await write(join(root, 'dotfiles', 'target.md'), council('Renamed link'));
+  await symlink(join(root, 'dotfiles', 'target.md'), join(paths.profileCouncils, 'critic.md'));
 
   expect(
     (await loadCouncilCatalog(paths, {}, [])).map(({ name, description }) => [name, description]),
   ).toEqual([
+    ['critic', 'Renamed link'],
     ['linked', 'Linked'],
     ['only-global', 'Only global'],
     ['review', 'Visor global'],

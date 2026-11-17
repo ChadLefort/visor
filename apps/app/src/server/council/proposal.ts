@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
@@ -9,10 +10,15 @@ import {
   type EditCouncil,
 } from '@visor/shared/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { hasStages } from '@visor/shared/types';
+import { workflowLookup } from '@visor/shared/workflow-config';
+import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { projectFolders } from '@/server/chats/projects';
 import { requireProject } from '@/server/repositories/repositories';
 import { startBackgroundTask } from '@/server/runtime/harness';
+import type { StoredItem } from '@/server/workflow/documents';
+import { itemWorkflow } from '@/server/workflow/item-workflow';
 
 import { publicDefinition } from './catalog';
 import {
@@ -33,12 +39,16 @@ import {
   projectSources,
   type SlotProblem,
 } from './sources';
+import { removeRunWorktrees } from './worktrees';
 
 /** What a named council came to: proposed, or why not. */
 export type ProposeOutcome = 'proposed' | 'missing' | 'busy' | 'empty';
 
-/** What a coordinator task starts with: the run it carries out. */
-export type CoordinatorInput = { run: string };
+/**
+ * What a coordinator task starts with: the run it carries out, and with `decide`, only landing
+ * the pick recorded on it.
+ */
+export type CoordinatorInput = { run: string; decide?: boolean };
 
 const stale = () =>
   new WorkflowControlError(
@@ -186,6 +196,17 @@ const membersOf = (slots: readonly CouncilSlot[], role: StoredMember['role']): S
       ...(slot.model?.thinkingLevel ? { thinking: slot.model.thinkingLevel } : {}),
     }));
 
+// Workers of a council that makes changes copy the conversation's worktree, and save their
+// changes under the profile.
+const changesOf = (
+  dependencies: CouncilDependencies,
+  proposal: StoredProposal,
+  workspace: string | undefined,
+) =>
+  proposal.lineup.mode === 'changes' && workspace
+    ? { primary: workspace, patches: join(dependencies.patches, proposal.id) }
+    : {};
+
 const runOf = (proposal: StoredProposal, now: number): StoredCouncilRun => ({
   id: proposal.id,
   council: proposal.council,
@@ -203,11 +224,25 @@ const runOf = (proposal: StoredProposal, now: number): StoredCouncilRun => ({
   lineup: lineupCopy(proposal.lineup),
 });
 
+// A council that makes changes copies the worktree, and only where the stage lets work change files.
+const changesRefusal = async (dependencies: CouncilDependencies, item: StoredItem | undefined) => {
+  if (!item?.workspace) return 'Prepare the worktree first, so the workers have something to copy.';
+
+  if (!hasStages(item)) return undefined;
+
+  const workflow = itemWorkflow(workflowLookup(await dependencies.readSettings()), item);
+
+  return stageRefusal(item, 'mutate', workflow)
+    ? 'A council that makes changes needs a stage that can change files, like Implement.'
+    : undefined;
+};
+
 // Start starts what the owner saw, and only a lineup that can run.
 const refuseStart = (
   proposal: StoredProposal,
   sent: EditCouncil,
   problems: readonly SlotProblem[],
+  refusal: string | undefined,
 ) => {
   if (proposal.id !== sent.id || proposal.request !== sent.request) throw stale();
 
@@ -219,11 +254,8 @@ const refuseStart = (
   if (problem)
     throw new WorkflowControlError('invalid-request', `Fix the card first: ${problem.problem}`);
 
-  if (sent.lineup.mode === 'changes')
-    throw new WorkflowControlError(
-      'invalid-request',
-      "Councils that make changes aren't ready yet.",
-    );
+  if (sent.lineup.mode === 'changes' && refusal)
+    throw new WorkflowControlError('invalid-request', refusal);
 };
 
 /**
@@ -239,6 +271,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
   const problems = await lineupProblems(await dependencies.models(), sent.lineup, sources);
+  const refusal = await changesRefusal(dependencies, sources.item);
 
   await conversation.commit(async (tx) => {
     const doc = await tx.doc(CouncilDoc, conversation.id);
@@ -247,7 +280,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 
     if (!doc.proposal) throw stale();
 
-    refuseStart(doc.proposal, sent, problems);
+    refuseStart(doc.proposal, sent, problems, refusal);
 
     const working = await workingCouncil(tx, conversation.id);
 
@@ -257,7 +290,10 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
         `The ${working.council} council is still working. Start this one once it finishes.`,
       );
 
-    const run = runOf(doc.proposal, Date.now());
+    const run = {
+      ...runOf(doc.proposal, Date.now()),
+      ...changesOf(dependencies, doc.proposal, sources.item?.workspace),
+    };
 
     run.coordinator = String(await startBackgroundTask(tx, coordinator, { run: run.id }));
     doc.runs.push(run);
@@ -284,7 +320,7 @@ export const stopCouncil = async (
       'That council run is not part of this conversation.',
     );
 
-  if (isWorking(run) && run.coordinator)
+  if (run.coordinator && (isWorking(run) || run.phase === 'decide'))
     await harness.abortTask(Number(run.coordinator) as TaskId, dependencies.context);
 
   await conversation.commit(async (tx) => {
@@ -292,8 +328,11 @@ export const stopCouncil = async (
       (each) => each.id === runId,
     );
 
-    if (stored && isWorking(stored)) markStopped(stored, Date.now());
+    if (stored && (isWorking(stored) || stored.phase === 'decide')) markStopped(stored, Date.now());
   }, dependencies.context);
+
+  // A run waiting on the owner's pick has no task left to clean up after it.
+  await removeRunWorktrees(run);
 
   return readCouncil(dependencies, conversation.id);
 };

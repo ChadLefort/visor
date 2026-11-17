@@ -48,7 +48,7 @@ export const parseSubagentRemove = (input: unknown) =>
 export const parseSubagentCheck = (input: unknown) =>
   parseRequest(SubagentCheckSchema, input, REQUEST_ERROR);
 
-const TOO_LARGE = "It's over 64 KB, more than a definition can hold.";
+export const TOO_LARGE = "It's over 64 KB, more than a definition can hold.";
 const NOT_MARKDOWN = 'Its link leads to something other than a .md file.';
 
 /** What Visor reads from a definition's text, the way the catalog reads the file. */
@@ -73,8 +73,8 @@ export const checkSubagent = (name: string, text: string): SubagentCheck => {
   }
 };
 
-// A file's text and what Visor makes of it, or why the catalog can't read the file at all.
-const readContent = async (name: string, path: string) => {
+/** A file's text and what `check` makes of it, or why the catalog can't read the file at all. */
+export const readContent = async <C extends object>(path: string, check: (text: string) => C) => {
   try {
     const real = await realpath(path);
 
@@ -87,7 +87,7 @@ const readContent = async (name: string, path: string) => {
 
     const text = await readFile(real, 'utf8');
 
-    return { writable: await canWrite(real), text, ...checkSubagent(name, text) };
+    return { writable: await canWrite(real), text, ...check(text) };
   } catch {
     return { writable: false, text: '', error: "Visor can't read it." };
   }
@@ -103,7 +103,7 @@ const readRow = async (folder: SubagentFolder, name: string): Promise<SubagentFi
     name,
     path,
     ...(target ? { target } : {}),
-    ...(await readContent(name, path)),
+    ...(await readContent(path, (text) => checkSubagent(name, text))),
   };
 };
 
@@ -125,9 +125,9 @@ const readFolder = async (folder: SubagentFolder) =>
       .map((entry) => readRow(folder, entry.slice(0, -3))),
   );
 
-// Two folders that are one on disk, like a profile folder linked to Pi's, list once, as the upper.
-const distinctFolders = async (folders: SubagentFolder[]) => {
-  const upper = new Map<string, SubagentFolder>();
+/** Two folders that are one on disk, like a profile folder linked to Pi's, list once, as the upper. */
+export const distinctFolders = async <F extends { path: string }>(folders: F[]) => {
+  const upper = new Map<string, F>();
 
   for (const folder of folders)
     upper.set(await realpath(folder.path).catch(() => folder.path), folder);
@@ -135,21 +135,23 @@ const distinctFolders = async (folders: SubagentFolder[]) => {
   return folders.filter((folder) => [...upper.values()].includes(folder));
 };
 
-// Folders come lowest first, so the last one holding a name is the one conversations get.
-const withPrecedence = (rows: SubagentFile[][]) => {
-  const winner = new Map<string, number>();
+type Ranked = { replaced?: true; replaces?: true };
 
-  rows.forEach((folder, index) => folder.forEach((file) => winner.set(file.name, index)));
+/**
+ * Folders come lowest first, each file in the order its folder's walk found it, so the last file
+ * holding a name is the one conversations get.
+ */
+export const withPrecedence = <F extends { name: string } & Ranked>(rows: F[][]) => {
+  const files = rows.flat();
+  const winner = new Map(files.map((file, at) => [file.name, at]));
 
-  return rows.flatMap((folder, index) =>
-    folder.map((file): SubagentFile => {
-      if (winner.get(file.name) !== index) return { ...file, replaced: true };
+  return files.map((file, at): F => {
+    if (winner.get(file.name) !== at) return { ...file, replaced: true };
 
-      const below = rows.slice(0, index).some((lower) => lower.some((it) => it.name === file.name));
-
-      return below ? { ...file, replaces: true } : file;
-    }),
-  );
+    return files.slice(0, at).some((it) => it.name === file.name)
+      ? { ...file, replaces: true }
+      : file;
+  });
 };
 
 type Place = { project?: string; folder: SubagentFolderKind; name: string };
@@ -162,7 +164,7 @@ type SubagentFileSources = {
   projects: () => Promise<string[]>;
 };
 
-const taken = async (directory: string, name: string, except?: string) =>
+export const taken = async (directory: string, name: string, except?: string) =>
   (await entriesOf(directory)).some(
     (entry) => entry.toLowerCase() === `${name}.md`.toLowerCase() && entry !== `${except ?? ''}.md`,
   );
@@ -173,8 +175,8 @@ const requireValid = (name: string, text: string) => {
   if ('error' in checked) throw new RequestError('invalid-request', checked.error);
 };
 
-// A file that's there, and a definition: never a link that leads a save to some other file.
-const requireFile = async (path: string, name: string) => {
+/** A file that's there, and a definition: never a link that leads a save to some other file. */
+export const requireFile = async (path: string, name: string) => {
   if (!(await lstat(path).catch(() => undefined)))
     throw new RequestError('not-found', `${name}.md isn't in that folder any more.`);
 

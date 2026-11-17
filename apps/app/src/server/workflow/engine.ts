@@ -45,6 +45,8 @@ import type { WorkflowMode } from '@visor/shared/workflow-policy';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
+import { CouncilDoc } from '@/server/council/documents';
+import { removeRunWorktrees } from '@/server/council/worktrees';
 import { FastDoc } from '@/server/models/fast-mode';
 import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
@@ -790,9 +792,17 @@ const releaseRuns = async (
   return stayed;
 };
 
+// Its councils' worker worktrees go with it; its own worktree stays.
+const removeCouncilWorktrees = async (options: EngineOptions, conversation: Conversation) => {
+  const council = await options.harness().snapshot(CouncilDoc, conversation.id, options.context);
+
+  for (const run of council?.runs ?? []) await removeRunWorktrees(run);
+};
+
 /**
- * Removes the ticket from the board; its conversation and worktree stay on disk. With `runs`, its
- * runs on other instances go too, and it says which stay where.
+ * Removes the ticket from the board; its conversation and worktree stay on disk, though its
+ * councils' worker worktrees go. With `runs`, its runs on other instances go too, and it says
+ * which stay where.
  */
 const remove = async (options: EngineOptions, key: string, runs = false) => {
   const { context } = options;
@@ -800,6 +810,7 @@ const remove = async (options: EngineOptions, key: string, runs = false) => {
   const stayed = await releaseRuns(options, key, conversation, runs);
 
   await conversation.abort(context, { background: true });
+  await removeCouncilWorktrees(options, conversation);
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
   await options.root().commit(async (tx) => {

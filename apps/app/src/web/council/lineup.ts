@@ -72,6 +72,24 @@ export const changeSlot = (
   ),
 });
 
+/** A council that makes changes can name the agent that carries out the reviewers' plan. */
+export const addApply = (lineup: CouncilLineup): CouncilLineup => ({
+  ...lineup,
+  apply: { id: 'apply', count: 1 },
+});
+
+/** Without one, the reviewers' plan runs on a general helper, and Auto waits for the owner. */
+export const removeApply = (lineup: CouncilLineup): CouncilLineup => {
+  const next = { ...lineup };
+
+  delete next.apply;
+
+  return next;
+};
+
+export const changeApply = (lineup: CouncilLineup, change: SlotChange): CouncilLineup =>
+  lineup.apply ? { ...lineup, apply: withoutUnset({ ...lineup.apply, ...change }) } : lineup;
+
 /** Why the owner's edit can't be saved as it stands, in the schema's own words. */
 export const editProblem = (edit: EditCouncil) =>
   EditCouncilSchema.safeParse(edit).error?.issues[0]?.message;

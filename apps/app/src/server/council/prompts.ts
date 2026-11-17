@@ -16,6 +16,16 @@ const DEFAULT_COMPARE_REVIEWER_TASK = [
   '5. Do not include manual apply commands.',
 ].join('\n');
 
+const DEFAULT_COMPARE_FINAL_APPLIER_TASK = [
+  'Apply the final implementation directly in the current repo.',
+  'Required output:',
+  '1. Pick the best single variant or synthesize changes across variants without Git cherry-pick.',
+  '2. Apply file changes directly on the current branch. Leave them uncommitted for human review; never stage, commit, amend, push, merge, or cherry-pick.',
+  '3. Keep edits minimal and focused on the implementation task.',
+  '4. Run obvious relevant verification when practical.',
+  '5. Report changed files and verification commands run.',
+].join('\n');
+
 const DIGEST_LIMIT = 8_000;
 const LATEST_USER_LIMIT = 2_400;
 const MESSAGE_LIMIT = 1_800;
@@ -110,30 +120,65 @@ export const workerAssignment = (
 const memberLabel = (member: Pick<StoredMember, 'model' | 'agentName'>) =>
   member.model?.split('/').pop() || member.agentName || 'General helper';
 
+/** A worker's place in a council that makes changes, in place of the shared workspace's. */
+export const workerPlace = (worktree: string) =>
+  `You work alone in your own worktree, ${worktree}: a copy of the primary's work with its uncommitted changes. Make the change there and leave it uncommitted. Other workers have their own copies; you never see them. Run the checks that cover your change.`;
+
+/** A worker as the reviewers and Apply read it: its answer, and its saved changes when it made some. */
+export type WorkerOutput = StoredMember & { patchText?: string };
+
+const PATCH_LIMIT = 40_000;
+
+/** "+42 -8, 3 files", as the Council panel shows a worker's changes. */
+const diffStat = ({ added, removed, files }: NonNullable<StoredMember['diff']>) =>
+  `+${added} -${removed}, ${files} ${files === 1 ? 'file' : 'files'}`;
+
+// Pi's worktree change summary for one worker: its stat, its patch cut to fit, and where to read more.
+const worktreeChanges = (worker: WorkerOutput) => {
+  if (!worker.diff || !worker.worktree) return '';
+
+  const patch = worker.patchText ?? '';
+
+  const cut =
+    patch.length > PATCH_LIMIT
+      ? `${patch.slice(0, PATCH_LIMIT)}\n…[patch cut at ${PATCH_LIMIT} characters; read the rest in ${worker.worktree}]`
+      : patch;
+
+  return [
+    '',
+    `--- Worktree changes (${worker.worktree}, saved as ${worker.patch ?? 'no file'}) ---`,
+    diffStat(worker.diff),
+    ...(cut ? [cut] : []),
+  ].join('\n');
+};
+
 const answered = (member: StoredMember) => member.state === 'done' && member.output !== undefined;
 
-const workerOutputs = (workers: readonly StoredMember[]) =>
+const workerOutputs = (workers: readonly WorkerOutput[]) =>
   workers
     .filter(answered)
-    .map((worker) => `=== Worker ${worker.number} (${memberLabel(worker)}) ===\n${worker.output}`)
+    .map(
+      (worker) =>
+        `=== Worker ${worker.number} (${memberLabel(worker)}) ===\n${worker.output}${worktreeChanges(worker)}`,
+    )
     .join('\n\n');
 
-const failureSummary = (workers: readonly StoredMember[]) => {
-  const failed = workers.filter((worker) => !answered(worker));
+const failureSummary = (members: readonly StoredMember[], heading = '[Worker failures]') => {
+  const failed = members.filter((member) => !answered(member));
 
   return failed.length
     ? [
-        '[Worker failures]',
+        heading,
         ...failed.map(
-          (worker) =>
-            `- Worker ${worker.number} (${memberLabel(worker)}): ${worker.error ?? 'unknown delegated error'}`,
+          (member) =>
+            `- ${member.role === 'worker' ? 'Worker' : 'Reviewer'} ${member.number} (${memberLabel(member)}): ${member.error ?? 'unknown delegated error'}`,
         ),
       ].join('\n')
     : undefined;
 };
 
 // Pi's `buildReviewerPreamble`.
-const reviewerPreamble = (task: string, workers: readonly StoredMember[], digest?: string) => {
+const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest?: string) => {
   const failures = failureSummary(workers);
 
   return [
@@ -161,7 +206,55 @@ const reviewerPreamble = (task: string, workers: readonly StoredMember[], digest
 /** A reviewer reads every worker's answer, then Pi's reviewer task and its slot's focus. */
 export const reviewerAssignment = (
   input: { task: string; request: string; digest?: string },
-  workers: readonly StoredMember[],
+  workers: readonly WorkerOutput[],
   slot: CouncilSlot,
 ) =>
   `${reviewerPreamble(input.task, workers, input.digest)}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
+
+const reviewerFindings = (reviewers: readonly StoredMember[]) =>
+  reviewers
+    .filter(answered)
+    .map(
+      (reviewer) =>
+        `=== Reviewer ${reviewer.number} (${memberLabel(reviewer)}) ===\n${reviewer.output}`,
+    )
+    .join('\n\n');
+
+// Pi's `buildFinalApplierPreamble`.
+const applierPreamble = (
+  task: string,
+  workers: readonly WorkerOutput[],
+  reviewers: readonly StoredMember[],
+) => {
+  const workerFailures = failureSummary(workers);
+  const reviewerFailures = failureSummary(reviewers, '[Reviewer failures]');
+
+  return [
+    '[Original implementation task]',
+    task,
+    '',
+    '[Worker outputs and worktree summaries]',
+    workerOutputs(workers),
+    ...(workerFailures ? ['', workerFailures] : []),
+    '',
+    '[Reviewer findings]',
+    reviewerFindings(reviewers) ||
+      'All reviewer runs failed. Synthesize directly from the worker variants.',
+    ...(reviewerFailures ? ['', reviewerFailures] : []),
+    '',
+    '[Final apply instructions]',
+    'Pick one winner or synthesize file changes from multiple variants. Apply the final patch in the current repo and leave it uncommitted for human review. Never stage, commit, amend, push, merge, or cherry-pick. Keep edits minimal, run relevant verification when practical, and report changed files plus checks passed, failed, or not run.',
+  ].join('\n');
+};
+
+/** Apply reads every worker's changes and the reviewers' findings, then Pi's applier task. */
+export const applierAssignment = (
+  input: { task: string; request: string },
+  members: readonly WorkerOutput[],
+  slot: CouncilSlot,
+) =>
+  `${applierPreamble(
+    input.task,
+    members.filter((member) => member.role === 'worker'),
+    members.filter((member) => member.role === 'reviewer'),
+  )}\n\n${slotTask(DEFAULT_COMPARE_FINAL_APPLIER_TASK, slot, input.request)}`;
