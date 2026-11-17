@@ -998,7 +998,23 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
   caller: (headers) => core.late.link().caller(headers),
   ask: (url, request, ms) => core.late.link().askTodo(url, request, ms),
   identity: repositoryIdentity,
+  record: async (id) => {
+    const view = parts.link.view();
+
+    if (!view.linked) return undefined;
+
+    return (await todoRecords(core).read(view.self)).find((record) => record.id === id);
+  },
+  catchUp: async (record) => {
+    const view = parts.link.view();
+
+    if (view.linked && view.sync.todos) await todoRecords(core).write([record], view.self);
+  },
 });
+
+// This instance's synced todos, as a round of sync reads and writes them.
+const todoRecords = (core: ApplicationCore) =>
+  createLinkedRecords({ ...core.late, owner: core.options.owner }).todos;
 
 // What the owner's own chat starters share, bar how a chat links to a todo or event.
 const ownerChatOptions = (

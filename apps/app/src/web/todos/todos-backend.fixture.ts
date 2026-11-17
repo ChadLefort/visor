@@ -46,6 +46,8 @@ export type TodosSeed = {
   progressFails?: () => boolean;
   /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
+  /** The other instances' answer comes only once this settles. */
+  linkedHeld?: Promise<void>;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
   /** Start's answer for the conversation it made; a chat here unless it says. */
@@ -55,6 +57,9 @@ export type TodosSeed = {
 };
 
 type Saved = { path: string; body: unknown };
+
+// Work another linked instance answers for, rather than this one.
+const elsewhere = (work: TodoWork) => 'on' in work && Boolean(work.on);
 
 const read = async (
   path: string,
@@ -261,9 +266,28 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (seed.progressFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
 
+      // Work on another instance is that instance's to say; here it reads as not started.
       return Response.json({
         items: Object.fromEntries(
-          todos.map((item) => [item.id, seed.work?.[item.id] ?? { state: 'not-started' }]),
+          todos.map((item) => {
+            const work = seed.work?.[item.id];
+
+            return [item.id, work && !elsewhere(work) ? work : { state: 'not-started' }];
+          }),
+        ),
+      });
+    }
+
+    if (path === '/api/todos/progress/linked') {
+      await seed.linkedHeld;
+
+      return Response.json({
+        items: Object.fromEntries(
+          todos.flatMap((item) => {
+            const work = seed.work?.[item.id];
+
+            return work && elsewhere(work) ? [[item.id, work]] : [];
+          }),
         ),
       });
     }

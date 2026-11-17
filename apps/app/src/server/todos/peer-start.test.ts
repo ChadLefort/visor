@@ -23,7 +23,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 
 import { TodoListDoc } from './documents';
 import { keysOn } from './start-checks.fixture';
-import { chatsOf, pair, press, recordsOf, sync, syncBack } from './todo-peers.fixture';
+import { chatsOf, pair, press, recordsOf, sync, syncBack, todoSyncOn } from './todo-peers.fixture';
 
 afterEach(closePeers);
 
@@ -83,7 +83,7 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   const other = await onMac(tower, { title: 'Tidy the docs' });
 
   peers.delete(MAC);
-  expect((await tower.todos.todosProgress()).items).toEqual({
+  expect((await tower.todos.linkedProgress()).items).toEqual({
     [todo.id]: { state: 'unknown', on: MAC },
     [other.id]: { state: 'not-started' },
   });
@@ -216,9 +216,18 @@ test('a ticket Start already ran on Tower answers there from Mac, not twice', as
 
   const [copy] = await mac.todos.listTodos();
 
-  // Tower's run is its own: Mac asks it rather than reading it off the copy.
+  // Tower's run is its own: Mac, with Tower chosen, asks it rather than reading it off the copy.
   expect(copy).not.toHaveProperty('started');
-  expect(await press(mac, copy ?? todo)).toMatchObject({ key: 'PROJ-1', on: TOWER });
+
+  const chosen = await mac.todos.editTodo(todo.id, {
+    title: todo.title,
+    notes: '',
+    ticket: 'PROJ-1',
+    start: { instance: TOWER },
+    revision: copy?.revision ?? 0,
+  });
+
+  expect(await press(mac, chosen)).toMatchObject({ key: 'PROJ-1', on: TOWER });
   expect((await itemOf(mac, 'PROJ-1')).item).toBeUndefined();
 });
 
@@ -307,22 +316,28 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
   await settle(mac, started.key);
 });
 
-test('a press answers a run going on the other instance before any sync, and one each when apart', async () => {
+test('a todo with no instance chosen starts here at once and asks no other instance', async () => {
   const { tower, mac } = await pair();
   const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
+  const serve = peers.get(TOWER);
+  const asked: string[] = [];
 
   await sync(tower, mac);
 
   const first = await press(tower, todo);
   const [macCopy] = await mac.todos.listTodos();
 
-  expect(await press(mac, macCopy ?? todo)).toMatchObject({ key: first.key, on: TOWER });
-  expect(await chatsOf(mac)).toEqual([]);
+  peers.set(TOWER, (request) => {
+    asked.push(new URL(request.url).pathname);
 
-  // Apart, Mac can't ask, and Tower never asked it to start this, so Mac starts its own.
-  peers.delete(TOWER);
+    return serve ? serve(request) : new Response(null, { status: 404 });
+  });
 
+  // Each instance answers for its own work: Mac starts its own, asking Tower nothing.
   const second = await press(mac, macCopy ?? todo);
+
+  expect(asked).toEqual([]);
+  expect((await mac.todos.linkedProgress()).items).toEqual({});
 
   expect(second.key).not.toBe(first.key);
   await syncBack(mac, tower);
@@ -418,7 +433,7 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
   peers.delete(MAC);
   await expect(press(tower, todo)).rejects.toThrow("Mac doesn't answer. Try again once it's back.");
   // Nothing waits to start later, and the todo still reads as not started.
-  expect((await tower.todos.todosProgress()).items[todo.id]).toEqual({ state: 'not-started' });
+  expect((await tower.todos.linkedProgress()).items[todo.id]).toEqual({ state: 'not-started' });
 
   if (serve) peers.set(MAC, serve);
 
@@ -426,7 +441,7 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
 
   expect(started).toMatchObject({ on: MAC, progress: { state: 'in-progress', on: MAC } });
   expect(await chatsOf(mac)).toHaveLength(1);
-  expect((await tower.todos.todosProgress()).items[todo.id]).toMatchObject({
+  expect((await tower.todos.linkedProgress()).items[todo.id]).toMatchObject({
     key: started.key,
     on: MAC,
   });
@@ -447,11 +462,104 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
     on: MAC,
   });
 
-  // A press after it ended, of the version Mac started, answers that run rather than start another.
+  // A press after it ended starts new work there, though Mac's copy moved on by linking the run.
   const made = await keysOn(mac);
+  const again = await press(tower, todo);
 
-  expect(await press(tower, todo)).toMatchObject({ key: started.key, on: MAC });
-  expect(await keysOn(mac)).toEqual(made);
+  expect(again).toMatchObject({ on: MAC, progress: { state: 'in-progress' } });
+  expect(again.key).not.toBe(started.key);
+  expect(await keysOn(mac)).toHaveLength(made.length + 1);
+  await settle(mac, again.key);
+});
+
+test('picking another instance and pressing at once starts it there, before any sync round', async () => {
+  const { tower, mac } = await pair();
+
+  await todoSyncOn(tower, mac);
+
+  const todo = await tower.todos.createTodo(
+    { title: 'Tidy the site', notes: '' },
+    undefined,
+    context,
+    true,
+  );
+
+  const chosen = await tower.todos.editTodo(todo.id, {
+    title: todo.title,
+    notes: '',
+    start: { instance: MAC },
+    revision: todo.revision,
+  });
+
+  // Mac hasn't had a round of sync since either change; the press brings it along.
+  expect(await mac.todos.listTodos()).toEqual([]);
+
+  const started = await press(tower, chosen);
+
+  expect(started).toMatchObject({ on: MAC });
+  expect(await chatsOf(mac)).toHaveLength(1);
+  expect(await chatsOf(tower)).toEqual([]);
+  await settle(mac, started.key);
+
+  await asOwner(MAC, '/conversations/archive', {
+    method: 'POST',
+    body: JSON.stringify({ key: started.key, archived: true }),
+  });
+
+  // Edited on Mac after Tower's edit, its words differ from what Tower pressed: refused plainly.
+  const later = await tower.todos.editTodo(todo.id, {
+    title: 'Tidy the site today',
+    notes: '',
+    start: { instance: MAC },
+    revision: chosen.revision,
+  });
+
+  await Bun.sleep(5);
+
+  const [copy] = await mac.todos.listTodos();
+
+  await mac.todos.editTodo(todo.id, {
+    title: 'Tidy the whole site',
+    notes: '',
+    revision: copy?.revision ?? 0,
+  });
+  // A round of the group's settings names Mac by the fixture's group name, Visor.
+  await expect(press(tower, later)).rejects.toThrow(
+    ': It has another version of this todo. Try again once todos have synced.',
+  );
+});
+
+test('a todo whose work on Mac finished is like any other, even with Mac asleep', async () => {
+  const { tower, mac } = await pair();
+  const todo = await onMac(tower);
+
+  await sync(tower, mac);
+
+  const started = await press(tower, todo);
+
+  await settle(mac, started.key);
+  await asOwner(MAC, '/conversations/archive', {
+    method: 'POST',
+    body: JSON.stringify({ key: started.key, archived: true }),
+  });
+
+  // A look after the press finds it finished, so the note goes.
+  expect((await tower.todos.linkedProgress()).items[todo.id]).toMatchObject({ state: 'finished' });
+  expect((await tower.todos.listTodos())[0]).not.toHaveProperty('asked');
+
+  // Chip back on this instance and Mac asleep: nothing waits on Mac, and Start runs here.
+  peers.delete(MAC);
+
+  const [copy] = await tower.todos.listTodos();
+
+  const here = await tower.todos.editTodo(todo.id, {
+    title: todo.title,
+    notes: '',
+    revision: copy?.revision ?? 0,
+  });
+
+  expect((await tower.todos.linkedProgress()).items).toEqual({});
+  expect(await press(tower, here)).not.toHaveProperty('on');
 });
 
 test('a note toward an instance unlinked since stops nothing, and goes', async () => {

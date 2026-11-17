@@ -44,9 +44,13 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),
     )
-    // Every open todo's, by its id, so the list asks each linked instance once.
+    // Every open todo's here, by its id, at once.
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
+    )
+    // The todos whose work may be on another linked instance, as those instances answer.
+    .get('/progress/linked', signedIn, async (c) =>
+      c.json(await app.linkedProgress(c.var.session.owner, requestContext(c))),
     )
     .get('/:id/progress', todo, signedIn, async (c) =>
       c.json(

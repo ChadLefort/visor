@@ -122,6 +122,27 @@ export type TodoWork =
   | { state: 'finished'; key: string; on?: string }
   | { state: 'unknown'; on: string };
 
+/** Whether work is going, rather than finished, unknown or not started. */
+export const isGoing = (
+  work: TodoWork | undefined,
+): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
+  work?.state === 'in-progress' || work?.state === 'needs-you';
+
+/**
+ * Where a todo's work stands from this instance's own answer and the other instances': work going
+ * or unknown elsewhere wins over none here, and work here over work finished elsewhere.
+ */
+export const preferredWork = (
+  here: TodoWork | undefined,
+  there: TodoWork | undefined,
+): TodoWork => {
+  if (isGoing(here)) return here;
+
+  if (isGoing(there) || there?.state === 'unknown') return there;
+
+  return here?.state === 'finished' ? here : (there ?? here ?? { state: 'not-started' });
+};
+
 /**
  * A todo's series: a repeating one's first occurrence, which every later one names, or else its
  * own id. Schedules and links match a todo by it, so they follow a repeating one to its next

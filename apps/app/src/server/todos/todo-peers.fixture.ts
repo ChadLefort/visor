@@ -76,3 +76,9 @@ export const press = (app: Application, todo: Pick<Todo, 'id' | 'revision'>) =>
   app.todos.startTodo(todo.id, { revision: todo.revision, action: 'run' });
 
 export const chatsOf = async (app: Application) => (await app.dashboard()).chats ?? [];
+
+/** Turns todo sync on for both, as the owner does in Settings, before any todo is made. */
+export const todoSyncOn = async (tower: Application, mac: Application) => {
+  await tower.link.setSync({ todos: true });
+  await mac.link.setSync({ todos: true });
+};

@@ -1,10 +1,10 @@
 import { expect, it } from 'bun:test';
 
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
-import type { Todo } from '@visor/shared/todo-list';
+import { preferredWork as preferred, type Todo } from '@visor/shared/todo-list';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createForwards, createLooks, preferred, startThere, type TodoPeers } from './peer-start';
+import { createForwards, createLooks, startThere, type TodoPeers } from './peer-start';
 
 const A = 'https://a.example.test';
 const B = 'https://b.example.test';
@@ -36,6 +36,8 @@ const peersOf = (
       return answer(request);
     },
     identity: async () => undefined,
+    record: async () => undefined,
+    catchUp: async () => {},
   };
 
   return { peers, asked };
@@ -45,13 +47,13 @@ const idle = () => ({ progress: { [ID]: { state: 'not-started' } } });
 
 it('a silent instance stops a press only when this one asked it to start the todo', async () => {
   const { peers } = peersOf({ [B]: idle });
-  const looks = createLooks(peers);
+  const looks = createLooks(peers, createForwards());
 
-  expect(await looks.going(todo())).toEqual({ silent: [C] });
+  expect(await looks.going(todo())).toEqual({ silent: [C], settled: {} });
   await expect(looks.going(todo([C]))).rejects.toThrow(
     "C doesn't answer, and it may still be working on this.",
   );
-  expect(await looks.progress([todo(), todo([C])])).toEqual({
+  expect((await looks.progress([todo(), todo([C])])).work).toEqual({
     [ID]: { state: 'unknown', on: C },
   });
 });
@@ -62,12 +64,14 @@ it("one instance's word that a third it asked doesn't answer stops a press here 
     [C]: idle,
   });
 
-  await expect(createLooks(peers).going(todo())).rejects.toThrow("C doesn't answer");
+  await expect(createLooks(peers, createForwards()).going(todo())).rejects.toThrow(
+    "C doesn't answer",
+  );
 
   // Asked for another, an instance looks at those it asked alone, so no look asks onward.
   const { peers: own, asked } = peersOf({ [B]: idle });
 
-  expect(await createLooks(own).asked([todo([B, C])])).toEqual({
+  expect(await createLooks(own, createForwards()).asked([todo([B, C])])).toEqual({
     [ID]: { state: 'unknown', on: C },
   });
 
@@ -93,7 +97,7 @@ it('looks wait briefly, go in parts past a thousand, and skip one that just fail
     }),
   });
 
-  const looks = createLooks(peers, () => now);
+  const looks = createLooks(peers, createForwards(), () => now);
 
   await looks.going(todo());
   expect(asked.map(({ ms }) => ms)).toEqual([3000, 3000]);
@@ -120,10 +124,10 @@ it('looks wait briefly, go in parts past a thousand, and skip one that just fail
 
 it('a note toward an instance no longer linked stops nothing', async () => {
   const { peers, asked } = peersOf({ [B]: idle }, [B]);
-  const looks = createLooks(peers);
+  const looks = createLooks(peers, createForwards());
 
-  expect(await looks.going(todo([C]))).toEqual({ silent: [] });
-  expect(await looks.progress([todo([C])])).toEqual({ [ID]: { state: 'not-started' } });
+  expect(await looks.going(todo([C]))).toEqual({ silent: [], settled: {} });
+  expect((await looks.progress([todo([C])])).work).toEqual({ [ID]: { state: 'not-started' } });
   expect(asked.map(({ url }) => url)).toEqual([B, B]);
 });
 
@@ -131,7 +135,7 @@ it("a run on a third instance passes on as that instance's, never as not started
   const going = { state: 'in-progress', key: 'chat-1', on: C } as const;
   const { peers } = peersOf({ [B]: () => ({ progress: { [ID]: going } }), [C]: idle });
 
-  expect((await createLooks(peers).going(todo())).work).toEqual(going);
+  expect((await createLooks(peers, createForwards()).going(todo())).work).toEqual(going);
   // What an instance answers a look with: a third instance's word wins over none here.
   expect(preferred({ state: 'not-started' }, going)).toEqual(going);
   expect(preferred({ state: 'finished', key: 'chat-2' }, going)).toEqual(going);

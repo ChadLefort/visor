@@ -213,15 +213,26 @@ const pressStart = async (world: World, step: { on: Side; todo: number; there: b
   return todo;
 };
 
-// Whether a press on `from` must see a run on `side`: its own, one on a linked instance it can
-// reach, or one on a linked instance it forwarded the todo to, which it can't take as idle.
-const mustSee = (world: World, from: Side, side: Side, id: string) =>
+// Whether `from`'s copy of a todo involves `side`: chosen to run it, or noted as asked to.
+const involves = async (world: World, from: Side, id: string, side: Side) => {
+  const [copy] = (await world.apps[from].todos.findTodos([id])).items;
+
+  return copy?.start?.instance === ADDRESS[side] || Boolean(copy?.asked?.includes(ADDRESS[side]));
+};
+
+// Whether a press on `from` must see a run on `side`: its own, or, for a todo that involves that
+// linked instance, one it can reach or one it forwarded the todo to, which it can't take as idle.
+// A todo that involves no other instance is this one's alone, and its press asks nobody.
+const mustSee = (world: World, from: Side, side: Side, id: string, involved: boolean) =>
   side === from ||
-  (!world.unlinked && (!world.away.has(side) || world.forwarded.has(`${from} ${id} ${side}`)));
+  (involved &&
+    !world.unlinked &&
+    (!world.away.has(side) || world.forwarded.has(`${from} ${id} ${side}`)));
 
 // The runs of a todo going anywhere a press on `from` must see, before it.
 const goingFor = async (world: World, from: Side, id: string) => {
   const going: Run[] = [];
+  const involved = await involves(world, from, id, across(from));
 
   for (const side of SIDES) {
     const live = await goingOn(world.apps[side]);
@@ -232,7 +243,7 @@ const goingFor = async (world: World, from: Side, id: string) => {
           run.todo === id &&
           run.side === side &&
           live.has(run.key) &&
-          mustSee(world, from, side, id),
+          mustSee(world, from, side, id, involved),
       ),
     );
   }
@@ -535,8 +546,8 @@ const holds = async (world: World, side: Side, id: string) =>
   (await world.apps[side].todos.findTodos([id])).items.length > 0;
 
 // (d): every run going is in the progress answer of the instance that holds it, and one that
-// forwarded the todo there, by the test's own record, says it's going there or unknown, never
-// not started, while they're linked.
+// forwarded the todo there, by the test's own record, and still holds its note, says it's going
+// there or unknown, never not started, while they're linked.
 const checkProgress = async (world: World) => {
   // The screens' brief answers from the others have run out, as they would between looks.
   world.later();
@@ -554,9 +565,14 @@ const checkProgress = async (world: World) => {
       if (idle && (await stillGoing(world, [run])).length)
         fail(`(d) ${side} runs ${run.key} for ${run.todo} but says ${progress.state}`);
 
+      const [copy] = (await world.apps[asker].todos.findTodos([run.todo])).items;
+
+      // The note is what holds it: one dropped once the run there was seen finished, before the
+      // owner revived it, no longer does.
       const told =
         !world.unlinked &&
         world.forwarded.has(`${asker} ${run.todo} ${side}`) &&
+        Boolean(copy?.asked?.includes(ADDRESS[side])) &&
         (await holds(world, asker, run.todo)) &&
         (await progressOn(world, asker, run.todo));
 

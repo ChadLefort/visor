@@ -11,10 +11,12 @@ import {
   LOOK_MAX,
 } from '@visor/shared/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { type Todo, type TodoWork } from '@visor/shared/todo-list';
-import { todoStartKind } from '@visor/shared/todo-start';
+import { isGoing, type Todo, type TodoWork } from '@visor/shared/todo-list';
+import { sameWords, todoStartKind } from '@visor/shared/todo-start';
+import * as z from 'zod/mini';
 
 import { createPromiseCache } from '@/server/cache/promises';
+import type { SyncRecord } from '@/server/link/record-store';
 
 const logger = getLogger(['visor', 'todos', 'peers']);
 
@@ -32,6 +34,10 @@ export type TodoPeers = {
   ask: (url: string, request: LinkedTodoRequest, ms?: number) => Promise<unknown>;
   /** A project's repository by its origin remote, which another instance finds its checkout by. */
   identity: (path: string) => Promise<string | undefined>;
+  /** This instance's synced record of a todo, for another instance to catch up with. */
+  record: (id: string) => Promise<SyncRecord | undefined>;
+  /** Keeps another instance's newer record of a todo, while todo sync is on. */
+  catchUp: (record: SyncRecord) => Promise<void>;
 };
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
@@ -158,37 +164,13 @@ const workAcross = (
   );
 };
 
-const NOT_STARTED: TodoWork = { state: 'not-started' };
-
-/** Whether work is going, rather than finished, unknown or not started. */
-export const isGoing = (
-  work: TodoWork | undefined,
-): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
-  work?.state === 'in-progress' || work?.state === 'needs-you';
-
-/**
- * Where a todo's work stands from this instance's own answer and the other instances': work going
- * or unknown elsewhere wins over none here, and work here over work finished elsewhere.
- */
-export const preferred = (here: TodoWork | undefined, there: TodoWork | undefined): TodoWork => {
-  if (isGoing(here)) return here ?? NOT_STARTED;
-
-  if (isGoing(there) || there?.state === 'unknown') return there ?? NOT_STARTED;
-
-  return here?.state === 'finished' ? here : (there ?? here ?? NOT_STARTED);
-};
-
-/**
- * Looks at the other linked instances, each at once with a short wait. One that just didn't answer
- * is remembered a while, so the screens don't wait on it at every read; a press always asks.
- */
 // Asks the linked members among `how.to`, or all of them, at once. One that just didn't answer is
 // left out of the screens' looks a while, in `quiet`, so they don't wait on it at every read.
 const lookAround = async (
   peers: TodoPeers | undefined,
   ids: readonly string[],
   how: LookHow,
-  { quiet, now }: { quiet: Map<string, number>; now: () => number },
+  { quiet, now, seen }: { quiet: Map<string, number>; now: () => number; seen: Seen },
 ): Promise<Looked[]> => {
   if (!peers || !ids.length) return [];
 
@@ -200,7 +182,15 @@ const lookAround = async (
       .map(async (url) => {
         if (how.quiet && (quiet.get(url) ?? 0) > now()) return { url };
 
+        const asked = seen.forwards.stamp();
         const looked = await lookOn(peers, url, ids, how);
+
+        for (const [id, there] of Object.entries(looked.progress ?? {})) {
+          seen.answers.delete(`${id} ${url}`);
+          seen.answers.set(`${id} ${url}`, { state: there.state, asked });
+        }
+
+        if (seen.answers.size > 5000) seen.answers.delete(seen.answers.keys().next().value ?? '');
 
         if (looked.progress) quiet.delete(url);
         else quiet.set(url, now() + QUIET_MS);
@@ -210,30 +200,87 @@ const lookAround = async (
   );
 };
 
-export const createLooks = (peers: TodoPeers | undefined, now = Date.now) => {
+/** Each instance's last answer for each todo, by `todo instance`, and when it was asked. */
+type Seen = {
+  forwards: TodoForwards;
+  answers: Map<string, { state: LinkedTodoProgress['state']; asked: number }>;
+};
+
+// The instances a todo's note names that last said, since any press sent there settled, that
+// nothing of it is going: they hold no run that silence would hide, so the note can go.
+const settledNotes = ({ forwards, answers }: Seen, todo: Pick<Todo, 'id' | 'asked'>) =>
+  (todo.asked ?? []).filter((url) => {
+    const since = forwards.since(todo.id, url);
+    const last = answers.get(`${todo.id} ${url}`);
+
+    return (
+      since !== undefined &&
+      last !== undefined &&
+      last.asked > since &&
+      (last.state === 'not-started' || last.state === 'finished')
+    );
+  });
+
+// The todo as a look reads it: without the notes that can go.
+const withoutSettled = <T extends Pick<Todo, 'id' | 'asked'>>(seen: Seen, todo: T) => {
+  const settled = settledNotes(seen, todo);
+
+  return settled.length
+    ? { ...todo, asked: (todo.asked ?? []).filter((url) => !settled.includes(url)) }
+    : todo;
+};
+
+/** Notes that can go, by todo, for the instance to drop. */
+export type SettledNotes = Record<string, string[]>;
+
+/**
+ * Looks at the other linked instances, each at once with a short wait. One that just didn't answer
+ * is remembered a while, so the screens don't wait on it at every read; a press always asks.
+ */
+export const createLooks = (
+  peers: TodoPeers | undefined,
+  forwards: TodoForwards,
+  now = Date.now,
+) => {
   const quiet = new Map<string, number>();
+  const seen: Seen = { forwards, answers: new Map() };
   const answers = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32, now });
 
   const around = (ids: readonly string[], how: LookHow) =>
-    lookAround(peers, ids, how, { quiet, now });
+    lookAround(peers, ids, how, { quiet, now, seen });
 
   const across = (todos: readonly Pick<Todo, 'id' | 'asked'>[], looked: readonly Looked[]) => {
     const linked = { self: peers?.self(), members: peers?.members() ?? [] };
 
-    return Object.fromEntries(todos.map((todo) => [todo.id, workAcross(looked, todo, linked)]));
+    return Object.fromEntries(
+      todos.map((todo) => [todo.id, workAcross(looked, withoutSettled(seen, todo), linked)]),
+    );
   };
 
+  const settled = (todos: readonly Pick<Todo, 'id' | 'asked'>[]): SettledNotes =>
+    Object.fromEntries(
+      todos.flatMap((todo) => {
+        const urls = settledNotes(seen, todo);
+
+        return urls.length ? [[todo.id, urls]] : [];
+      }),
+    );
+
   return {
-    /** The screens' answer for each todo, from one look at each instance, kept a few seconds. */
+    /**
+     * The screens' answer for each todo from the other instances alone, from one look at each,
+     * kept a few seconds, and the notes that can go.
+     */
     progress: async (todos: readonly Todo[]) => {
       const ids = todos.map(({ id }) => id);
       const how = { ms: LOOK_MS.progress, quiet: true };
+      const looked = await answers.read(ids.join(' '), () => around(ids, how));
 
-      return across(todos, await answers.read(ids.join(' '), () => around(ids, how)));
+      return { work: across(todos, looked), settled: settled(todos) };
     },
     /**
-     * Work going for a todo on another linked instance, each asked now, and the instances that
-     * didn't answer. Refused when one that may hold a run for it doesn't answer.
+     * Work going for a todo on another linked instance, each asked now, the instances that didn't
+     * answer and the notes that can go. Refused when one that may hold a run for it doesn't answer.
      */
     going: async (todo: Todo) => {
       const looked = await around([todo.id], { ms: LOOK_MS.press });
@@ -249,7 +296,7 @@ export const createLooks = (peers: TodoPeers | undefined, now = Date.now) => {
           `${peers?.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
         );
 
-      return { silent, ...(isGoing(work) ? { work } : {}) };
+      return { silent, settled: settled([todo]), ...(isGoing(work) ? { work } : {}) };
     },
     /**
      * For another instance's look: the instances this one asked to start each todo, asked for
@@ -257,7 +304,6 @@ export const createLooks = (peers: TodoPeers | undefined, now = Date.now) => {
      */
     asked: async (todos: readonly Pick<Todo, 'id' | 'asked'>[]) => {
       const to = [...new Set(todos.flatMap(({ asked }) => asked ?? []))];
-
       const how = { ms: LOOK_MS.progress, alone: true, quiet: true, to };
 
       return across(
@@ -285,23 +331,34 @@ export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
   return chosen && chosen !== peers?.self() ? chosen : undefined;
 };
 
-// A press as the instance it's sent to reads it.
-const startRequest = async (peers: TodoPeers, todo: Todo) => ({
-  action: 'start' as const,
-  todo: todo.id,
-  at: Date.parse(todo.updatedAt),
-  attempt: attemptOf(todo),
-  ...(await repositoryOf(peers, todo)),
-});
+// A press as the instance it's sent to reads it, with this instance's record of the todo, so one
+// that hasn't had the latest round of sync yet catches up first.
+const startRequest = async (peers: TodoPeers, todo: Todo) => {
+  const record = await peers.record(todo.id);
+
+  return {
+    action: 'start' as const,
+    todo: todo.id,
+    at: Date.parse(todo.updatedAt),
+    attempt: attemptOf(todo),
+    ...(record && record.value !== undefined && !record.deleted
+      ? { record: { id: record.id, at: record.at, value: record.value } }
+      : {}),
+    ...(await repositoryOf(peers, todo)),
+  };
+};
 
 /**
  * The presses sent to other instances, by todo and instance, while they're on their way, and
- * whether one was taken. A refusal takes back the note only when no other press relies on it.
+ * whether one was taken. A refusal takes back the note only when no other press relies on it. Each
+ * press and look gets a stamp in one count, so a look is known to have been asked after a press.
  */
 export const createForwards = () => {
   const forwards = new Map<string, { flying: number; taken: boolean }>();
+  const settledAt = new Map<string, number>();
+  let count = 0;
 
-  return (id: string, url: string) => {
+  const send = (id: string, url: string) => {
     const key = `${id} ${url}`;
     const entry = forwards.get(key) ?? { flying: 0, taken: false };
 
@@ -312,11 +369,24 @@ export const createForwards = () => {
     return (taken: boolean) => {
       entry.flying -= 1;
       entry.taken ||= taken;
+      settledAt.delete(key);
+      settledAt.set(key, ++count);
+
+      if (settledAt.size > 5000) settledAt.delete(settledAt.keys().next().value ?? key);
 
       if (entry.flying === 0) forwards.delete(key);
 
       return entry.flying === 0 && !entry.taken;
     };
+  };
+
+  return {
+    send,
+    /** The next stamp. */
+    stamp: () => ++count,
+    /** When presses of a todo to an instance last settled, or undefined while one is on its way. */
+    since: (id: string, url: string) =>
+      forwards.has(`${id} ${url}`) ? undefined : (settledAt.get(`${id} ${url}`) ?? 0),
   };
 };
 
@@ -351,7 +421,7 @@ export const startThere = async (
   // Asleep, it can't have it: the press is refused, and nothing is noted or kept for later.
   if (silent.includes(target)) throw unanswered(name);
 
-  const settle = forwards(todo.id, target);
+  const settle = forwards.send(todo.id, target);
   let added = false;
   let answer: unknown;
 
@@ -371,7 +441,8 @@ export const startThere = async (
   const taken = reply.success && 'key' in reply.data;
   const alone = settle(taken);
 
-  if (reply.success && 'key' in reply.data) return { key: reply.data.key, on: target };
+  if (reply.success && 'key' in reply.data)
+    return { key: reply.data.key, on: target, state: reply.data.state ?? 'in-progress' };
 
   if (!reply.success || !('refused' in reply.data))
     throw invalid(`${name} answered in a way this instance can't read.`);
@@ -396,6 +467,8 @@ type PeerDependencies = {
   /** This instance's checkout of a repository, by its origin remote. */
   projectFor: (repository: string) => Promise<string | undefined>;
   startHere: (todo: Todo, attempt: string) => Promise<{ key: string }>;
+  /** Keeps the asking instance's newer record of the todo, while todo sync is on. */
+  catchUp: (record: SyncRecord) => Promise<void>;
 };
 
 // The checkout here of the project the asking instance named by its repository.
@@ -428,11 +501,38 @@ const already = async (dependencies: PeerDependencies, todo: Todo, attempt: stri
     return { refused: `It's already going on ${dependencies.name(progress.on)}.` };
 
   if (progress?.state === 'in-progress' || progress?.state === 'needs-you')
-    return { key: progress.key };
+    return { key: progress.key, state: progress.state };
+
+  // A press after its run finished asks for new work, as a press here would.
+  if (progress?.state === 'finished') return undefined;
 
   const retried = todo.started?.find((made) => made.attempt === attempt);
 
   return retried ? { key: retried.key } : undefined;
+};
+
+// What a press runs, as the asking instance's record of the todo says it.
+const PressedSchema = z.object({
+  title: z.string(),
+  notes: z.string(),
+  project: z.optional(z.string()),
+  ticket: z.optional(z.string()),
+});
+
+/**
+ * Whether a copy here newer than the version pressed still runs what the owner pressed: only what
+ * this instance did since changed it, like linking the run it started, and not its words or links.
+ */
+const sameAsPressed = (todo: Todo, request: Extract<LinkedTodoRequest, { action: 'start' }>) => {
+  const pressed = PressedSchema.safeParse(request.record?.value);
+
+  return (
+    pressed.success &&
+    Date.parse(todo.updatedAt) > request.at &&
+    sameWords(todo, pressed.data) &&
+    todo.project === pressed.data.project &&
+    todo.ticket === pressed.data.ticket
+  );
 };
 
 const startFor = async (
@@ -443,7 +543,11 @@ const startFor = async (
   const here = await projectHere(dependencies, todo, request.repository);
 
   try {
-    return { key: (await dependencies.startHere(here, request.attempt)).key };
+    const { key } = await dependencies.startHere(here, request.attempt);
+    const now = (await dependencies.progress([todo.id], false))[todo.id];
+
+    // A ticket's finished run opens again rather than starting more, and says so.
+    return { key, ...(now && 'key' in now && now.key === key ? { state: now.state } : {}) };
   } catch (error) {
     // A press that lost to another at once answers the run the other made: it's this todo's.
     const now = await dependencies.read(todo.id);
@@ -462,6 +566,8 @@ const answer = async (
   if (request.action === 'look')
     return { progress: await dependencies.progress(request.todos, !request.alone) };
 
+  if (request.record?.id === request.todo) await dependencies.catchUp(request.record);
+
   const todo = await dependencies.read(request.todo);
 
   if (!todo)
@@ -473,7 +579,7 @@ const answer = async (
 
   if (made) return made;
 
-  if (Date.parse(todo.updatedAt) !== request.at)
+  if (Date.parse(todo.updatedAt) !== request.at && !sameAsPressed(todo, request))
     return { refused: 'It has another version of this todo. Try again once todos have synced.' };
 
   return startFor(dependencies, todo, request);

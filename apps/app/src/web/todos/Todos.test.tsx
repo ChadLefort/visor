@@ -1728,3 +1728,29 @@ it("Start is refused with why when the instance chosen can't take it", async () 
   await waitFor(() => expect(start.getAttribute('aria-disabled')).toBe('true'));
   expect(screen.getByText("GLaDOS doesn't have this todo's project repository.")).toBeTruthy();
 });
+
+it("todos of this instance alone show Start at once, while the other instances' answer is awaited", async () => {
+  const held = Promise.withResolvers<void>();
+
+  await open('', {
+    todos: [item('l', { title: 'Here only' }), item('m', { title: 'On GLaDOS', asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('m').id]: { state: 'in-progress', key: 'chat-1', on: glados } },
+    linkedHeld: held.promise,
+  });
+
+  expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
+  expect(document.querySelectorAll('.todo-row .todo-start-waiting')).toHaveLength(1);
+  held.resolve();
+  expect(await screen.findByRole('button', { name: /^Working on GLaDOS/ })).toBeTruthy();
+});
+
+it('work finished on the instance chosen says what a press there does now', async () => {
+  await open('', {
+    todos: [item('n', { title: 'Done on GLaDOS', start: { instance: glados }, asked: [glados] })],
+    link: linkedToGlados,
+    work: { [item('n').id]: { state: 'finished', key: 'chat-1', on: glados } },
+  });
+
+  expect(await screen.findByRole('button', { name: 'Start another chat' })).toBeTruthy();
+});
