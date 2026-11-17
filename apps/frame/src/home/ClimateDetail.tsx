@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { Choices } from './Choices';
 import { climateReading, climateStatus } from './climate';
 import { DetailHeader } from './DetailHeader';
+import { useAreaName } from './useAreaName';
 import { useClimateTarget } from './useClimateTarget';
 import { useHomeCall } from './useHomeCall';
 
@@ -84,16 +85,15 @@ const Stats = ({ entity }: { entity: FrameEntity }) => {
 
 /** The thermostat: its target, modes, fan, presets and readings. */
 export const ClimateDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
-  const home = useFrame('home');
   const { send } = useHomeCall(entity);
-  const area = home?.areas.find(({ id }) => id === entity.area);
+  const area = useAreaName(entity.area);
 
   const call = (service: FrameHomeCall['service'], data: FrameHomeCall['data']) =>
     void send({ entity: entity.id, service, data });
 
   return (
     <div className="detail">
-      <DetailHeader title={entity.name} subtitle={area?.name} onBack={onBack} />
+      <DetailHeader title={entity.name} subtitle={area} onBack={onBack} />
       <div className="detail-body">
         <Target entity={entity} send={send} />
         <aside className="climate-side">
