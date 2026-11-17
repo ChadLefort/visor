@@ -123,7 +123,6 @@ export const useExternalReminder = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (input: ExternalReminder) =>
       call(calendar['external-reminders'].$post({ json: input })),
     onSettled: () => {

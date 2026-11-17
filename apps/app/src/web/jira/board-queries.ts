@@ -58,7 +58,6 @@ const useBoardChange = (
 
   return useMutation({
     mutationKey: BOARD_CHANGE_KEY,
-    retry: false,
     mutationFn: send,
     onSuccess: async (_opened, id) => {
       await rereadSettings(client);
@@ -99,7 +98,6 @@ export const useRefreshBoards = () => {
 
   return useMutation({
     mutationKey: BOARD_CHANGE_KEY,
-    retry: false,
     mutationFn: () => call(boards.refresh.$post()),
     onError: (error) => toast.error("Couldn't refresh the boards", { error }),
     onSuccess: async (listed) => {

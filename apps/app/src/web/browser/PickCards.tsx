@@ -10,13 +10,9 @@ import './assets/picks.css';
 type Pick = MessagePick & { image?: ImageAttachment };
 
 const host = (page: string) => {
-  try {
-    const url = new URL(page);
+  const url = URL.parse(page);
 
-    return `${url.host}${url.pathname === '/' ? '' : url.pathname}`;
-  } catch {
-    return page;
-  }
+  return url ? `${url.host}${url.pathname === '/' ? '' : url.pathname}` : page;
 };
 
 const detailRows = (details: string) => {

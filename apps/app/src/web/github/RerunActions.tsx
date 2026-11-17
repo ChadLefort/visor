@@ -35,7 +35,6 @@ const useRerun = (
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: (mode: Rerun) => {
       if (mode === 'job') {
         if (!job) throw new Error('Choose a job to re-run.');

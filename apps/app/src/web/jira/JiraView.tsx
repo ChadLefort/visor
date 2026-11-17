@@ -110,7 +110,6 @@ const useMoveIssue = () => {
   const options = useBoardIssuesOptions();
 
   return useMutation({
-    retry: false,
     mutationFn: async ({ issue, status }: { issue: JiraIssue; status: string }) => {
       const transitions = await client.fetchQuery(transitionsOptions(issue.key, issue.status));
       const transition = transitions.find((item) => item.status === status);

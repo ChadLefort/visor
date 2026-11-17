@@ -193,7 +193,6 @@ const useProviderUsage = () => {
   const client = useQueryClient();
 
   const refresh = useMutation({
-    retry: false,
     mutationFn: () => call(models.usage.refresh.$post()),
     onSuccess: (data) => client.setQueryData(['usage'], data),
   });

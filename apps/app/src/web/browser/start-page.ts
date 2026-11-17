@@ -73,13 +73,7 @@ const STYLE = [
   '.owner{color:var(--dim);font-size:.8rem}',
 ].join('');
 
-const address = ({ url, port }: StartServer) => {
-  try {
-    return new URL(url).host;
-  } catch {
-    return `localhost:${port}`;
-  }
-};
+const address = ({ url, port }: StartServer) => URL.parse(url)?.host ?? `localhost:${port}`;
 
 // A server with no title goes by its name, or by its port when localhost is all the name it has.
 const initial = (server: StartServer) =>

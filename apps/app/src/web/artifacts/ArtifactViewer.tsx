@@ -302,7 +302,6 @@ const useDeleteArtifact = ({
   const client = useQueryClient();
 
   const remove = useMutation({
-    retry: false,
     mutationFn: (id: string) =>
       call(conversation.artifacts[':name'].delete.$post({ param: { key: ticketKey, name: id } })),
     onSuccess: (_result, id) => {

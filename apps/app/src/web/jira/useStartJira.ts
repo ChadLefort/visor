@@ -16,7 +16,6 @@ export const useStartJira = (key: string, onStarted: (ticket: string) => void) =
 
   const start = useMutation({
     mutationKey,
-    retry: false,
     mutationFn: () =>
       call(conversations.jira[':key'].start.$post({ ...keyed(key), json: { workspaceRuntime } })),
     // No Try again: starting is work, and the Start control is still there for another go.

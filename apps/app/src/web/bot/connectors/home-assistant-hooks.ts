@@ -13,7 +13,6 @@ export const useVoiceSetup = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: () => call(api['home-assistant']['voice-key'].$post()),
     onSuccess: () => void client.invalidateQueries({ queryKey: HOME_ASSISTANT_KEY }),
   });
@@ -23,7 +22,6 @@ export const useRemoveVoiceKey = () => {
   const client = useQueryClient();
 
   return useMutation({
-    retry: false,
     mutationFn: () => call(api['home-assistant']['voice-key'].remove.$post()),
     onSuccess: (saved) => {
       client.setQueryData(HOME_ASSISTANT_KEY, saved);

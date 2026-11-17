@@ -40,7 +40,6 @@ export const DiffViewer: FC<DiffViewerProps> = ({ ticketKey, file }) => {
 
   // The same as from a file: this comment and whatever else is waiting, to this ticket.
   const sendNow = useMutation({
-    retry: false,
     mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
     // The comments wait for the next message. No Try again: what went would go twice.
     onError: (error) => toast.error("Couldn't send the comments now", { error }),
