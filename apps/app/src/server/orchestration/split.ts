@@ -36,9 +36,7 @@ export type SplitDependencies = FeatureContext & {
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectFolders: () => Promise<string[]>;
-  /** Refuses, in plain words, a model this instance can't run. */
-  checkModel: (model: ModelChoice) => Promise<unknown>;
-  /** A chosen model's settings here. */
+  /** A chosen model's settings here; refuses, in plain words, a model this instance can't run. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   /** Starts the run's watcher in the commit unless the stored one still goes, and gives its id. */
@@ -86,7 +84,7 @@ const checkSplitLines = async (
     {
       settings: await dependencies.readSettings(),
       projects: await dependencies.projectFolders(),
-      checkModel: dependencies.checkModel,
+      checkModel: dependencies.agentFor,
       peers: dependencies.peers,
       ...(item.sourceRepo ? { repository: item.sourceRepo } : {}),
     },

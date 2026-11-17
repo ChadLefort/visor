@@ -3,9 +3,9 @@ import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
-import { createProjectActions, projectFolders } from '@/server/chats/projects';
-import { waitForIdleChat } from '@/server/chats/read-turn';
-import { checkoutOf, repositoryIdentity } from '@/server/chats/repository-identity';
+import { addProject, checkoutFor, projectFolders } from '@/server/chats/projects';
+import { idleChatWait } from '@/server/chats/read-turn';
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import type { StartChat } from '@/server/chats/start-chat-tool';
 import { readTicketState } from '@/server/conversations/tickets';
 import type { FolderRules } from '@/server/folders/owner-folders';
@@ -22,6 +22,7 @@ import type { Engine } from '@/server/workflow/engine';
 import type { CloneRepository } from './clone';
 import { readStored, type StoredRun } from './documents';
 import { finishMove, type MoveDependencies, moveRun } from './move';
+import type { FetchBundle } from './peer-carry';
 import { createPeerRuns } from './peer-runs';
 import { type LandingDependencies, landRemote } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
@@ -75,6 +76,11 @@ const runReader =
     );
   };
 
+const fetchBundleOf =
+  (late: OrchestrationOptions['late']): FetchBundle =>
+  (url, request, dest) =>
+    late.link().fetchRunBundle(url, request, dest);
+
 // Where a branch from another instance lands, and how this one fetches it.
 const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
@@ -82,7 +88,7 @@ const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies =>
   conversationFor: (key) => late.engine().conversationFor(key),
   context,
   identity: repositoryIdentity,
-  fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+  fetchBundle: fetchBundleOf(late),
 });
 
 // This instance as its linked group names it, when it is linked.
@@ -112,7 +118,7 @@ const createWatcher = (
 
       return { ...(item ? { item } : {}), ...(run ? { run } : {}) };
     },
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late.engine),
     conversationFor: (key) => late.engine().conversationFor(key),
     readWorkflows: async () => workflowLookup(await readSettings()),
   });
@@ -121,19 +127,17 @@ const createWatcher = (
 // Runs other linked instances start here, cloning a repository first when the owner allows it.
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
   const { late, owner, folderRules, clone, temp } = options;
-  const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
 
   return createPeerRuns({
     ...dependencies,
     caller: (headers) => late.link().caller(headers),
-    projectFor: async (repository) =>
-      checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+    projectFor: (repository) => checkoutFor(late, repository),
     readRun: runReader(late),
-    fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+    fetchBundle: fetchBundleOf(late),
     clone,
     folderRules,
     temp,
-    addProject: (path) => projects.addProject({ path }),
+    addProject: (path) => addProject({ ...late, folderRules }, path),
     ...(owner ? { owner } : {}),
   });
 };
@@ -156,7 +160,6 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     peers: peersOf(late.link),
     readSettings,
     projectFolders: () => projectFolders(late.harness(), late.root(), context),
-    checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
     watch: (tx, stored, input) => ensureTask(tx, stored, runReportTask, input),

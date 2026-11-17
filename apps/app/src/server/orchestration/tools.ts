@@ -177,7 +177,7 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
         {
           settings,
           projects: await dependencies.projectFolders(),
-          checkModel: dependencies.checkModel,
+          checkModel: dependencies.agentFor,
           peers: dependencies.peers,
           repository: (await api.snapshot(ItemDoc, api.conversationId, context))?.item?.sourceRepo,
         },
