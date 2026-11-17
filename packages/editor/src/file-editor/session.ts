@@ -500,7 +500,6 @@ const saveAndClose = async (session: FileSession, overwrite: boolean) => {
 
 export const overwriteFile = (session: FileSession) => saveFile(session, true);
 
-// CodeMirror holds lines without their endings, so a CRLF file gets them back here.
 const writeCopy = async (session: FileSession, view: EditorView, path: string) => {
   const { doc } = view.state;
 
@@ -1038,7 +1037,6 @@ const handToTwin = (session: FileSession, twin: FileSession) => {
   }
 };
 
-// What an open file keeps up with, until it's left.
 const watchWhileOpen = (session: FileSession, view: EditorView) => {
   const disconnect = connectModes(session, view);
   const stopKeys = watchKeys(session, view);

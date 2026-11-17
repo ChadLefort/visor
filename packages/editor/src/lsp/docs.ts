@@ -50,7 +50,7 @@ const openOutside = (node: DocsNode) => {
 
 /**
  * Docs come from comments in the project and its dependencies, written by anyone, and rendered as
- * HTML, so they go through the same sanitizer as the app's Markdown.
+ * HTML, so they go through the sanitizer the app's Markdown uses, with a stricter schema.
  */
 export const sanitizeDocs = (html: string) => {
   const tree = sanitize(fromHtmlIsomorphic(html, { fragment: true }), SCHEMA);
