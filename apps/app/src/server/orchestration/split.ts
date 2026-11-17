@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { AgentDoc, type Conversation, type Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { type EditSplit, instanceRefusal, type SplitLine } from '@visor/shared/orchestration';
+import { instanceRefusal } from '@visor/shared/instance-refusal';
+import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';

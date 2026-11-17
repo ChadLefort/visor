@@ -8,7 +8,7 @@ import { type FC, useId, useState } from 'react';
 import { Disclosure, DisclosurePanel, Heading, TextField } from 'react-aria-components';
 
 import { InstancePicker } from './InstancePicker';
-import { type LineReadiness, useLineReadiness } from './instances';
+import { type LineReadiness, useLineReadiness } from './line-readiness';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
 import { startLabel } from './runs';
 import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';

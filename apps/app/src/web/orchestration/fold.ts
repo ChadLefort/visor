@@ -94,7 +94,8 @@ export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket
 type FoldState = {
   /** What the owner last chose for this orchestrator's runs, if they chose. */
   chosen?: boolean;
-  orchestrator: Pick<Ticket, 'runsWaiting'>;
+  /** Whether a run waits on the owner. */
+  waiting: boolean;
   runs: readonly Pick<Ticket, 'key'>[];
   /** The open conversation, by key. */
   open: string;
@@ -104,5 +105,5 @@ type FoldState = {
  * Whether an orchestrator's runs show under it: as the owner last left them, else unfolded while
  * one needs the owner or is the open conversation.
  */
-export const runsUnfolded = ({ chosen, orchestrator, runs, open }: FoldState) =>
-  chosen ?? (Boolean(orchestrator.runsWaiting?.length) || runs.some((run) => run.key === open));
+export const runsUnfolded = ({ chosen, waiting, runs, open }: FoldState) =>
+  chosen ?? (waiting || runs.some((run) => run.key === open));

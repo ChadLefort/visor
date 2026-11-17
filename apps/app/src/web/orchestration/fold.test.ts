@@ -113,11 +113,10 @@ test('a search that finds a run lists its orchestrator in its place, once', () =
 
 test('runs show while one waits or is open, until the owner says otherwise', () => {
   const runs = [{ key: 'tests' }, { key: 'fixtures' }];
-  const waiting = { runsWaiting: [{ key: 'tests', summary: 'tests', kind: 'question' as const }] };
 
-  expect(runsUnfolded({ orchestrator: {}, runs, open: '' })).toBe(false);
-  expect(runsUnfolded({ orchestrator: waiting, runs, open: '' })).toBe(true);
-  expect(runsUnfolded({ orchestrator: {}, runs, open: 'fixtures' })).toBe(true);
-  expect(runsUnfolded({ chosen: false, orchestrator: waiting, runs, open: 'tests' })).toBe(false);
-  expect(runsUnfolded({ chosen: true, orchestrator: {}, runs, open: '' })).toBe(true);
+  expect(runsUnfolded({ waiting: false, runs, open: '' })).toBe(false);
+  expect(runsUnfolded({ waiting: true, runs, open: '' })).toBe(true);
+  expect(runsUnfolded({ waiting: false, runs, open: 'fixtures' })).toBe(true);
+  expect(runsUnfolded({ chosen: false, waiting: true, runs, open: 'tests' })).toBe(false);
+  expect(runsUnfolded({ chosen: true, waiting: false, runs, open: '' })).toBe(true);
 });
