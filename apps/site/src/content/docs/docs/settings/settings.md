@@ -49,9 +49,9 @@ Beside the list, the editor fills the card down to Discard and Save, so it has n
 
 A file with saved text opens on Preview, and a new or empty one, or one with unsaved text, on Write. Press Enter on its tabs, or `i` with Vim on, to start writing.
 
-Every Markdown editor in Visor has a **Focus** button beside Write and Preview. It fills the window with the editor, text, cursor and undo included, and shows the page's Save at the top. Press it again, or Esc, to go back. With Vim on, Esc leaves insert mode first, and a second Esc leaves focus mode. Entering or leaving it never saves or discards anything.
+Markdown editors have a **Focus** button beside Write and Preview. It fills the window with the same editor, so the text, the cursor and undo come along, and the page's Save sits at the top. Press it again, or Esc, to go back. With Vim on, the first Esc leaves insert mode and the second leaves focus mode. Going in or out never saves or discards anything. A comment box among a file's lines in Code has no Focus button.
 
-Ctrl+S, or ⌘S on a Mac, saves from any Markdown editor that has a Save, in focus mode or not: the file, the persona, the heartbeat, a cron's prompt, a description or the workflow. It's the same key that saves a file in Code, so changing **Save the file or form you're editing** in Settings, Keyboard changes both. A comment box sends with its own button, so the key does nothing there.
+Ctrl+S, or ⌘S on a Mac, saves from any Markdown editor whose page has a Save, in focus mode or not. That covers instructions files and definitions, the persona, the heartbeat, a cron's prompt, a description and the workflow. Code saves a file with the same key, so changing **Save the file or form you're editing** in Settings, Keyboard changes both. In a comment box, which sends with its own button, and in a todo's notes, which save with the dialog's Save, the key does nothing.
 
 ### Global instructions
 

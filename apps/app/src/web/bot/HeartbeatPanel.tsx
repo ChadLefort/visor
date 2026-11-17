@@ -366,14 +366,25 @@ type FooterProps = Actions & {
   draft: HeartbeatSettings;
   reset: () => void;
   dirty: boolean;
+  /** After the editor's own save, which starts the draft over from what was saved. */
+  onSaved: (next: HeartbeatView) => void;
 };
 
 // Save as the footer shows it, which the instructions' editor runs and shows in focus mode too.
-const heartbeatSave = ({ save, check, draft, dirty }: Omit<FooterProps, 'reset'>): EditorSave => ({
+const heartbeatSave = ({
+  save,
+  check,
+  draft,
+  dirty,
+  onSaved,
+}: Omit<FooterProps, 'reset'>): EditorSave => ({
   run: () =>
     save.mutate(
       { ...draft, timeZone: browserTimeZone() },
-      { onError: (error) => toast.error("Couldn't save the heartbeat", { error }) },
+      {
+        onSuccess: onSaved,
+        onError: (error) => toast.error("Couldn't save the heartbeat", { error }),
+      },
     ),
   label: save.isPending ? 'Saving...' : 'Save',
   canSave: dirty && !save.isPending && !check.isPending,
@@ -399,7 +410,12 @@ const EditorFooter: FC<FooterProps> = ({ reset, ...props }) => {
   );
 };
 
-type EditorProps = Actions & { saved: HeartbeatView; defaultPreview: boolean };
+type EditorProps = Actions & {
+  saved: HeartbeatView;
+  defaultPreview: boolean;
+  /** After its own save, with the revision saved. */
+  onSaved: (revision: number) => void;
+};
 
 // Each setting is a field of its own, so one left out, like the model, matches one set to nothing.
 const useHeartbeatForm = (saved: HeartbeatView) => {
@@ -412,10 +428,22 @@ const useHeartbeatForm = (saved: HeartbeatView) => {
 
 type HeartbeatForm = ReturnType<typeof useHeartbeatForm>['form'];
 
-const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview }) => {
+const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview, onSaved }) => {
   const { form, draft, dirty } = useHeartbeatForm(saved);
   const busy = save.isPending || check.isPending;
   const fields = { draft, form, disabled: busy };
+
+  // The editor stays as it is, focus mode included, with the saved settings as its new start.
+  const saving = {
+    save,
+    check,
+    draft,
+    dirty,
+    onSaved: (next: HeartbeatView) => {
+      form.reset(next.settings);
+      onSaved(next.revision);
+    },
+  };
 
   return (
     <>
@@ -434,17 +462,11 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview }
               maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
               placeholder="What's worth a message, and what isn't."
               defaultPreview={defaultPreview}
-              save={heartbeatSave({ save, check, draft, dirty })}
+              save={heartbeatSave(saving)}
             />
           </section>
         </div>
-        <EditorFooter
-          save={save}
-          check={check}
-          draft={draft}
-          reset={() => form.reset()}
-          dirty={dirty}
-        />
+        <EditorFooter {...saving} reset={() => form.reset()} />
       </div>
     </>
   );
@@ -611,8 +633,14 @@ export const HeartbeatPanel: FC = () => {
   // The instructions the page opened with show on Preview, and empty ones on Write. After a save the
   // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<number>();
+  // The editor's own save keeps it as it is, focus mode included; a change from anywhere else, like
+  // the switch, starts it over.
+  const [kept, setKept] = useState<{ from: number; to: number }>();
 
   if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);
+
+  const revision = heartbeat.data?.revision;
+  const key = kept && revision === kept.to ? kept.from : revision;
 
   return (
     <section className="bot-panel" aria-labelledby="heartbeat-title">
@@ -630,8 +658,9 @@ export const HeartbeatPanel: FC = () => {
       {heartbeat.data && (
         <>
           <HeartbeatEditor
-            key={heartbeat.data.revision}
+            key={key}
             saved={heartbeat.data}
+            onSaved={(to) => setKept({ from: key ?? to, to })}
             save={save}
             check={check}
             defaultPreview={

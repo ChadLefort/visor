@@ -15,9 +15,11 @@ type PersonaEditorProps = {
   saved: MemorySettings;
   save: ReturnType<typeof useSaveMemory>;
   defaultPreview: boolean;
+  /** After its own save, with the text saved. */
+  onSaved: (soul: string) => void;
 };
 
-const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) => {
+const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, onSaved }) => {
   const [soul, setSoul] = useState(saved.soul);
   const dirty = soul !== saved.soul;
   const canSave = dirty && !save.isPending;
@@ -27,7 +29,10 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview }) 
   const run = () =>
     save.mutate(
       { soul },
-      { onError: (error) => toast.error("Couldn't save the persona", { error }) },
+      {
+        onSuccess: () => onSaved(soul),
+        onError: (error) => toast.error("Couldn't save the persona", { error }),
+      },
     );
 
   return (
@@ -70,8 +75,14 @@ export const PersonaPanel: FC = () => {
   // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
   // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<string>();
+  // The editor's own save keeps it as it is, focus mode included; a change from anywhere else
+  // starts it over.
+  const [kept, setKept] = useState<{ from: string; to: string }>();
 
   if (memory.data && opened === undefined) setOpened(memory.data.soul);
+
+  const soul = memory.data?.soul;
+  const key = kept && soul === kept.to ? kept.from : soul;
 
   return (
     <section className="bot-panel" aria-labelledby="persona-title">
@@ -106,9 +117,10 @@ export const PersonaPanel: FC = () => {
       {memory.data && (
         // Visor can rewrite the files, so a change on disk starts the editor over.
         <PersonaEditor
-          key={memory.data.soul}
+          key={key}
           saved={memory.data}
           save={save}
+          onSaved={(to) => setKept({ from: key ?? to, to })}
           defaultPreview={save.isIdle && memory.data.soul === opened && Boolean(opened.trim())}
         />
       )}

@@ -759,6 +759,13 @@ test("the save key saves the workflow with a stage's instructions from focus mod
   await expect(page.locator('.markdown-focus').getByRole('status')).toHaveText('Workflow saved.');
   await expect(page.locator('.markdown-focus')).toBeVisible();
 
+  // The text keeps focus through the save, so typing goes on and Esc leaves.
+  await expect(page.locator('.markdown-focus .cm-content')).toBeFocused();
+  await page.keyboard.insertText(' Again.');
+  await expect(page.locator('.markdown-focus .cm-content')).toContainText('Focused. Again.');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.markdown-focus')).toHaveCount(0);
+
   const stages = z
     .object({ stages: z.array(z.object({ id: z.string(), instructions: z.string() })) })
     .parse(puts.at(-1)).stages;
