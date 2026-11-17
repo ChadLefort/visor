@@ -189,15 +189,9 @@ const CHUNK_GROUPS = [
     test: /\/node_modules\/@pierre\/diffs\//,
     includeDependenciesRecursively: false,
   },
-  // Left alone, every icon is a chunk of its own, or one for each set of pages sharing it,
-  // and a page fetched dozens of them at a few hundred bytes each. Icons go together by
-  // the pages that use them, and a set under 8 kB joins the one whose pages are closest.
-  {
-    name: 'icons',
-    test: /\/node_modules\/lucide-react\/dist\/esm\/icons\//,
-    entriesAware: true,
-    entriesAwareMergeThreshold: 8_000,
-  },
+  // Icons have no group: each travels with the code that imports it. A group merging small
+  // sets of icons into the closest one moved several kB of icons onto unrelated pages
+  // whenever one page started using an icon; without it, a page loads only icons it uses.
 ];
 
 const buildOptions = (): UserConfig['build'] => ({
