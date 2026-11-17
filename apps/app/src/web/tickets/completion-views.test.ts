@@ -74,7 +74,6 @@ test('an old acknowledgment cannot clear a newer cached answer or another conver
     chats: [{ ...unseen, key: 'chat-2', conversationId: 'different-owner' }],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
-    archivedTickets: 0,
     doneTodos: 0,
     capabilities: { chrome: false },
   };

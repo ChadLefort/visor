@@ -36,7 +36,6 @@ const dashboard = (tickets: Ticket[], chats: Ticket[] = []): Dashboard => ({
   chats,
   jira: { enabled: false, baseline: false },
   archivedCount: 0,
-  archivedTickets: 0,
   doneTodos: 0,
   capabilities: { chrome: false },
 });

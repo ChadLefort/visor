@@ -66,8 +66,6 @@ export const LocalTaskSchema = z
     ticketKey: z.optional(z.string()),
     /** The chat this card was made from. */
     chat: z.optional(z.string()),
-    /** Its run is archived, so the Board lists it under Archived rather than as a card. */
-    archived: z.optional(z.literal(true)),
   })
   .check(z.refine((task) => task.ticketKey === undefined || task.ticketKey === task.id));
 

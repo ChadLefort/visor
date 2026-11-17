@@ -33,7 +33,6 @@ export const dashboard: Dashboard = {
   localTasks: [task],
   jira: { enabled: false, baseline: false },
   archivedCount: 0,
-  archivedTickets: 0,
   doneTodos: 0,
   capabilities: { chrome: false },
 };

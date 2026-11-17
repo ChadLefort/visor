@@ -245,7 +245,7 @@ const readDashboard = async (
   const { desktopBrowsers } = core.tools;
 
   const [
-    { board, items: tickets, archived, archivedKeys },
+    { board, items: tickets, archived },
     { settings, pins, completionViews, ...preferences },
     [projectList, refusedProjects],
     localTasks,
@@ -281,15 +281,12 @@ const readDashboard = async (
   return {
     tickets: items.filter((ticket) => !isChat(ticket)),
     chats: items.filter((ticket) => isChat(ticket)),
-    archivedCount: archived.chats + archived.tickets,
-    archivedTickets: archived.tickets,
+    archivedCount: archived,
     projects: projectList,
     refusedProjects,
     pins: livePins(pins, { keys, projects: projectList.map((project) => project.path) }),
     ...preferences,
-    localTasks: localTasks.map((task) =>
-      archivedKeys.has(task.ticketKey ?? task.id) ? { ...task, archived: true as const } : task,
-    ),
+    localTasks,
     todos,
     doneTodos,
     crons,

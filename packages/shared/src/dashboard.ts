@@ -30,8 +30,6 @@ export const DashboardSchema = z.object({
   chats: z.optional(z.array(TicketSchema)),
   /** Every archived conversation, chats and tickets. */
   archivedCount: z.number(),
-  /** Of those, the tickets, which the Board lists under Archived. */
-  archivedTickets: z.number(),
   projects: z.optional(z.array(ProjectSchema)),
   /** Stored projects nothing may work in, shown in Settings, Projects for the owner to remove. */
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
