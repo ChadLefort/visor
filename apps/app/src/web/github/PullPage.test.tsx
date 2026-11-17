@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { Outlet } from '@tanstack/react-router';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 
 import { createGithubPanel } from '@/server/github/panel';
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -14,6 +14,7 @@ const githubPanel = () => {
   let reads = 0;
   let writes = 0;
   let title = 'Original pull title';
+  let resolved = false;
 
   const panel = createGithubPanel(async (args) => {
     if (args[0] === 'pr' && args[1] === 'comment') {
@@ -21,6 +22,25 @@ const githubPanel = () => {
 
       return '';
     }
+
+    if (args.some((arg) => arg.startsWith('query=mutation'))) {
+      writes += 1;
+      resolved = true;
+
+      return '{}';
+    }
+
+    // The thread's lookup before it's resolved.
+    if (args.includes('id=PRRT_outdated'))
+      return JSON.stringify({
+        data: {
+          node: {
+            isResolved: resolved,
+            viewerCanResolve: true,
+            pullRequest: { number: 1, repository: { nameWithOwner: 'fixture/ready' } },
+          },
+        },
+      });
 
     reads += 1;
 
@@ -41,6 +61,28 @@ const githubPanel = () => {
             headRefOid: 'a'.repeat(40),
             updatedAt: '2026-11-01T12:00:00Z',
             comments: { nodes: [] },
+            reviewThreads: {
+              nodes: [
+                {
+                  id: 'PRRT_outdated',
+                  path: 'src/table.tsx',
+                  originalLine: 93,
+                  diffSide: 'RIGHT',
+                  isOutdated: true,
+                  isResolved: resolved,
+                  viewerCanResolve: !resolved,
+                  comments: {
+                    nodes: [
+                      {
+                        author: { login: 'reviewer' },
+                        body: 'Safe to leave off if it is empty.',
+                        createdAt: '2026-11-01T12:30:00Z',
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
           },
         },
       },
@@ -52,6 +94,14 @@ const githubPanel = () => {
 
     if (path === '/api/github/pulls/fixture/ready/1')
       return Response.json(await panel.readPull('fixture/ready', 1));
+
+    if (path === '/api/github/pulls/fixture/ready/1/threads/resolve') {
+      const { thread } = (await request.json()) as { thread: string };
+
+      await panel.resolveThread('fixture/ready', 1, thread);
+
+      return Response.json({ ok: true });
+    }
 
     if (path.endsWith('/diff')) return Response.json({ patch: '' });
 
@@ -112,4 +162,27 @@ it('the GitHub link opens a new page and refreshes local PR data', async () => {
   );
   expect(github.reads()).toBe(2);
   expect(github.writes()).toBe(0);
+});
+
+it('an outdated review thread resolves from the conversation', async () => {
+  const github = githubPanel();
+
+  const { user } = await renderWebComponent(<Outlet />, {
+    dashboard: null,
+    queryClient: pullReadyClient(),
+    route: PULL_READY_PATH,
+    routes: pullReadyRoutes,
+    handleRequest: github.handleRequest,
+  });
+
+  const thread = (await screen.findByText('src/table.tsx:93')).closest('article');
+
+  if (!thread) throw new Error('The thread card is missing.');
+
+  expect(within(thread).getByText('Outdated')).toBeTruthy();
+  await user.click(within(thread).getByRole('button', { name: 'Resolve' }));
+
+  await within(thread).findByText('Resolved');
+  expect(within(thread).queryByRole('button', { name: 'Resolve' })).toBeNull();
+  await waitFor(() => expect(github.writes()).toBe(1));
 });

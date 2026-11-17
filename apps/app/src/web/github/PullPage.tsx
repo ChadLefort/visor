@@ -47,7 +47,7 @@ import { type PullChat, usePullChat } from './pull-chat';
 import { pullKey, useRememberPull } from './pull-shape';
 import { PullChecks } from './PullChecks';
 import { PullDescription } from './PullDescription';
-import { GuidedReviewButton, PullFiles, ThreadComments } from './PullFiles';
+import { GuidedReviewButton, PullFiles, ResolveThreadButton, ThreadComments } from './PullFiles';
 import { PullLabels } from './PullLabels';
 import { PullMerge } from './PullMerge';
 import { PullReadyButton, PullStatusMenu } from './PullReady';
@@ -59,6 +59,7 @@ import { quoteMarkdown, selectedIn } from './quote';
 import { ReviewDialog } from './ReviewDialog';
 import { Reviewers } from './Reviewers';
 import { usePullStatus } from './usePullStatus';
+import { useResolveThreads } from './useResolveThreads';
 import { useStuck } from './useStuck';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
@@ -151,10 +152,13 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
   );
 };
 
-const ThreadCard: FC<{ thread: GithubThread; pull: CommentCardProps['pull'] }> = ({
-  thread,
-  pull,
-}) => (
+type ThreadCardProps = {
+  thread: GithubThread;
+  pull: CommentCardProps['pull'];
+  onResolve: (thread: string) => void;
+};
+
+const ThreadCard: FC<ThreadCardProps> = ({ thread, pull, onResolve }) => (
   <article className="feed-card feed-thread">
     <header className="feed-card-heading">
       <MessageSquare size={16} aria-hidden="true" />
@@ -164,6 +168,9 @@ const ThreadCard: FC<{ thread: GithubThread; pull: CommentCardProps['pull'] }> =
       </span>
       {thread.resolved && <span className="badge">Resolved</span>}
       {thread.outdated && <span className="badge">Outdated</span>}
+      {thread.resolvable && (
+        <ResolveThreadButton className="feed-card-action" onPress={() => onResolve(thread.id)} />
+      )}
     </header>
     <ThreadComments thread={thread} pull={pull} />
   </article>
@@ -604,51 +611,62 @@ const PullTabPanel: FC<PullTabPanelProps> = ({
   status,
   expanded,
   onExpand,
-}) => (
-  <>
-    {/* Kept mounted on the other tabs, so an unsent comment or description edit survives them. */}
-    <div className="page-columns" hidden={tab !== 'conversation'}>
-      <ConversationFeed route={route} data={data} />
-      <PullAside route={route} data={data} status={status} />
-    </div>
-    {tab === 'files' && (
-      <PullFiles
-        query={files}
-        review={review}
-        threads={data.threads}
-        pull={data.pull}
-        arrival={arrival}
-        expanded={expanded}
-        onNavigate={() => onExpand(false)}
-        toolbar={
-          <>
-            <GuidedReviewButton chat={chat} />
-            <ExpandToggle expanded={expanded} onExpand={onExpand} />
-          </>
-        }
-      />
-    )}
-    {tab === 'checks' && (
-      <div className="pull-panel-frame pull-checks-frame" data-expanded={expanded || undefined}>
-        <ExpandedRail active={expanded} onNavigate={() => onExpand(false)} />
-        <div className="expanded-view-content">
-          <PullChecks
-            repository={route.repository}
-            checks={data.checks}
-            toolbar={<ExpandToggle expanded={expanded} onExpand={onExpand} />}
-          />
-        </div>
+}) => {
+  // A resolved thread shows so in the conversation and on the diff before GitHub answers.
+  const resolving = useResolveThreads(data.pull, data.threads);
+  const shown = { ...data, threads: resolving.threads };
+
+  return (
+    <>
+      {/* Kept mounted on the other tabs, so an unsent comment or description edit survives them. */}
+      <div className="page-columns" hidden={tab !== 'conversation'}>
+        <ConversationFeed route={route} data={shown} onResolve={resolving.resolve} />
+        <PullAside route={route} data={data} status={status} />
       </div>
-    )}
-  </>
-);
+      {tab === 'files' && (
+        <PullFiles
+          query={files}
+          review={review}
+          threads={shown.threads}
+          onResolve={resolving.resolve}
+          pull={data.pull}
+          arrival={arrival}
+          expanded={expanded}
+          onNavigate={() => onExpand(false)}
+          toolbar={
+            <>
+              <GuidedReviewButton chat={chat} />
+              <ExpandToggle expanded={expanded} onExpand={onExpand} />
+            </>
+          }
+        />
+      )}
+      {tab === 'checks' && (
+        <div className="pull-panel-frame pull-checks-frame" data-expanded={expanded || undefined}>
+          <ExpandedRail active={expanded} onNavigate={() => onExpand(false)} />
+          <div className="expanded-view-content">
+            <PullChecks
+              repository={route.repository}
+              checks={data.checks}
+              toolbar={<ExpandToggle expanded={expanded} onExpand={onExpand} />}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
 type PullSectionProps = {
   route: PullRoute;
   data: GithubPullDetail;
 };
 
-const ConversationFeed: FC<PullSectionProps> = ({ route, data }) => {
+const ConversationFeed: FC<PullSectionProps & Pick<ThreadCardProps, 'onResolve'>> = ({
+  route,
+  data,
+  onResolve,
+}) => {
   const reply = useReplyBox();
   const open = data.pull.state === 'open';
   const feed = useRef<HTMLDivElement>(null);
@@ -674,8 +692,13 @@ const ConversationFeed: FC<PullSectionProps> = ({ route, data }) => {
             onQuote={open ? reply.quote : undefined}
           />
         ) : (
-          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Timeline entries carry no id; they keep their order and only grow.
-          <ThreadCard key={`thread:${index}`} thread={entry.thread} pull={data.pull} />
+          <ThreadCard
+            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Timeline entries carry no id; they keep their order and only grow.
+            key={`thread:${index}`}
+            thread={entry.thread}
+            pull={data.pull}
+            onResolve={onResolve}
+          />
         ),
       )}
       {open && (

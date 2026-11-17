@@ -6,7 +6,7 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { ListOrdered, MessageSquarePlus } from 'lucide-react';
+import { Check, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { DiffBrowser, type DiffThread } from '@/web/diff/DiffBrowser';
@@ -39,8 +39,25 @@ export const ThreadComments: FC<ThreadCommentsProps> = ({ thread, pull }) => (
   </div>
 );
 
+type ResolveThreadButtonProps = {
+  className?: string;
+  onPress: () => void;
+};
+
+/** Resolves a review thread on GitHub, like its own Resolve conversation button. */
+export const ResolveThreadButton: FC<ResolveThreadButtonProps> = ({ className, onPress }) => (
+  <Button className={`button button-quiet thread-resolve ${className ?? ''}`} onPress={onPress}>
+    <Check size={15} aria-hidden="true" />
+    Resolve
+  </Button>
+);
+
 // Outdated threads point at lines that moved, so only current ones sit on the diff.
-const diffThreads = (threads: GithubThread[], pull: ThreadCommentsProps['pull']): DiffThread[] =>
+const diffThreads = (
+  threads: GithubThread[],
+  pull: ThreadCommentsProps['pull'],
+  onResolve: (thread: string) => void,
+): DiffThread[] =>
   threads
     .filter((thread) => !thread.outdated)
     .map((thread, index) => ({
@@ -52,6 +69,11 @@ const diffThreads = (threads: GithubThread[], pull: ThreadCommentsProps['pull'])
         <>
           {thread.resolved && <span className="badge">Resolved</span>}
           <ThreadComments thread={thread} pull={pull} />
+          {thread.resolvable && (
+            <div className="thread-actions">
+              <ResolveThreadButton onPress={() => onResolve(thread.id)} />
+            </div>
+          )}
         </>
       ),
     }));
@@ -79,6 +101,7 @@ type PullFilesProps = {
   query: UseQueryResult<FileDiffMetadata[]>;
   review: ReviewDraftState;
   threads: GithubThread[];
+  onResolve: (thread: string) => void;
   pull: Pick<GithubPull, 'repository' | 'number' | 'url'>;
   /** The file and line to open at, from a link. */
   arrival?: { file?: string; line?: number };
@@ -94,6 +117,7 @@ export const PullFiles: FC<PullFilesProps> = ({
   query,
   review,
   threads,
+  onResolve,
   pull,
   arrival,
   expanded,
@@ -113,7 +137,7 @@ export const PullFiles: FC<PullFilesProps> = ({
           scope="branch"
           review={review}
           ready={query.isSuccess}
-          threads={diffThreads(threads, pull)}
+          threads={diffThreads(threads, pull, onResolve)}
           sendNow={sending.sendNow}
           toolbar={<PullFilesHint />}
           trailing={toolbar}
