@@ -8,7 +8,7 @@ import { ConversationList } from '@/web/conversation-list/ConversationList';
 import { useSnoozeConversation } from '@/web/notifications/snooze';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { SidebarHeading } from '@/web/shell/SidebarHeading';
 
 import { linkedRowKey } from './attention';
 import { type RemoteItem, useLinkedItems } from './linked-items';
@@ -52,22 +52,15 @@ export const SnoozedList: FC<SnoozedListProps> = ({
 }) => {
   const linked = useLinkedItems();
   const remote = provided ?? linked.snoozed;
-  const { collapsed, listId, onToggle } = useSectionFold('snoozedCollapsed');
+  const fold = useSectionFold('snoozedCollapsed');
+  const { collapsed, listId } = fold;
   const total = items.length + remote.length;
 
   if (!total) return null;
 
   return (
     <>
-      <div className="ticket-heading">
-        <SectionToggle
-          label="Snoozed"
-          count={total}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <SidebarHeading label="Snoozed" count={total} fold={fold} />
       <ConversationList
         id={listId}
         className="ticket-list priority-list"

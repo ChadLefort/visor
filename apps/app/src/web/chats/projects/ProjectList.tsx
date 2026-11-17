@@ -15,7 +15,8 @@ import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '@/web/pins/hooks';
 import { layout, setProjectFolded } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { LIST_HEADING } from '@/web/shell/sidebar-headings';
+import { SidebarHeading } from '@/web/shell/SidebarHeading';
 
 import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';
@@ -266,28 +267,6 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   );
 };
 
-type ProjectsHeadingProps = {
-  projects: Project[];
-  collapsed: boolean;
-  listId: string;
-  onToggle: () => void;
-};
-
-const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId, onToggle }) => (
-  <div className="ticket-heading projects-heading">
-    <SectionToggle
-      label="Projects"
-      count={projects.length}
-      collapsed={collapsed}
-      controls={listId}
-      onToggle={onToggle}
-    />
-    <div className="ticket-heading-actions">
-      <AddProject projects={projects} />
-    </div>
-  </div>
-);
-
 const useProjectGroups = (projects: Project[], chats: Ticket[], excluded?: ReadonlySet<string>) => {
   // Pinned projects come first, in the order they were pinned; the rest keep theirs.
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
@@ -328,17 +307,19 @@ export const ProjectList: FC<ProjectListProps> = ({
 }) => {
   const startNew = useStartNewChat();
   const [removing, setRemoving] = useState<Project>();
-  const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
+  const fold = useSectionFold('projectsCollapsed');
+  const { collapsed, listId } = fold;
 
   const { listed, ordered, known } = useProjectGroups(projects, chats, excluded);
 
   return (
     <>
-      <ProjectsHeading
-        projects={projects}
-        collapsed={collapsed}
-        listId={listId}
-        onToggle={onToggle}
+      <SidebarHeading
+        label={LIST_HEADING.projects}
+        count={projects.length}
+        fold={fold}
+        className="projects-heading"
+        actions={<AddProject projects={projects} />}
       />
       <div id={listId} className="ticket-section" hidden={collapsed}>
         <nav className="ticket-list project-list" aria-label="Projects" {...{ [VIM.list]: true }}>

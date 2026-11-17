@@ -24,14 +24,15 @@ import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
 
+import { LIST_HEADING } from './sidebar-headings';
 import { useListsShape, useNeedsShape, useRememberLists } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
-  chat: 'Recent',
-  projects: 'Projects',
-  conversation: 'Tickets',
-  board: 'Tickets',
+  chat: LIST_HEADING.chats,
+  projects: LIST_HEADING.projects,
+  conversation: LIST_HEADING.tickets,
+  board: LIST_HEADING.tickets,
 };
 
 type SidebarListsProps = {

@@ -12,8 +12,8 @@ import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 import { type LayoutFold } from '@/web/preferences/layout';
 import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SectionToggle } from '@/web/shared/SectionToggle';
 import type { NeedsShape } from '@/web/shell/sidebar-shape';
+import { SidebarHeading } from '@/web/shell/SidebarHeading';
 import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
 
 import { linkedRowKey, waitingPage } from './attention';
@@ -114,7 +114,8 @@ const Group: FC<GroupProps> = ({
   onNavigate,
   pending,
 }) => {
-  const { collapsed, listId, onToggle } = useSectionFold(fold);
+  const section = useSectionFold(fold);
+  const { collapsed, listId } = section;
   const projectOf = useProjectOf();
   const [more, setMore] = useState(false);
   const total = items.length + remote.length + handoffs.length;
@@ -126,15 +127,7 @@ const Group: FC<GroupProps> = ({
 
   return (
     <>
-      <div className="ticket-heading">
-        <SectionToggle
-          label={title}
-          count={total}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <SidebarHeading label={title} count={total} fold={section} />
       <ConversationList
         id={listId}
         className="ticket-list priority-list"
