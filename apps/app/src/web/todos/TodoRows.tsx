@@ -31,6 +31,8 @@ export type TodoRowsContext = {
   onSelect: (key: string) => void;
   /** Says what a row's checkbox did, on the page, since the row may move away. */
   onStatus: (message: string) => void;
+  /** The to-do whose details are open, whose row shows it. */
+  open?: string;
 };
 
 type TodoRowsProps = TodoRowsContext & {
@@ -75,6 +77,7 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
         context.states,
         context.crons,
         context.onSelect,
+        context.open,
         sortable,
       ]}
     >
@@ -84,6 +87,7 @@ export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ..
           textValue={todo.title}
           className="todo-row"
           data-done={todo.completedAt ? true : undefined}
+          data-open={todo.id === context.open || undefined}
           data-overdue={dueLabel(todo)?.overdue || undefined}
         >
           <TodoCompletion todo={todo} onStatus={context.onStatus} />

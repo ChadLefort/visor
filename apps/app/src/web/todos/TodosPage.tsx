@@ -2,10 +2,11 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type Todo } from '@visor/shared/todo-list';
 import { todoConversationKeys } from '@visor/shared/todo-start';
+import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
 
 import { useConversationsWith } from '@/web/archive/archive';
 import { useDashboard } from '@/web/data/dashboard';
@@ -29,7 +30,8 @@ import { groupTodos } from './todo-groups';
 import { projectName } from './todo-start';
 import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
-import { TodoFilterBar } from './TodoFilterBar';
+import { GroupBy, TodoFilterBar } from './TodoFilterBar';
+import { TodoProjectIcon } from './TodoProject';
 import { TodoRows, type TodoRowsContext } from './TodoRows';
 import { rememberOutline, useOutline } from './todos-outline';
 import { TodosSkeleton } from './TodosSkeleton';
@@ -74,8 +76,6 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
   };
 };
 
-type Named = { path: string; name: string };
-
 type States = TodoRowsContext['states'];
 
 // Which open to-dos show, worked out again only when the filters or the answers they read change.
@@ -103,7 +103,7 @@ const useFilteredList = (
   todos: readonly Todo[],
   done: readonly Todo[],
   states: States,
-  projects: readonly Named[],
+  projects: readonly Project[],
 ) => {
   const controls = useTodoFilters();
   const answers = useStateAnswers();
@@ -129,6 +129,7 @@ const useFilteredList = (
     byProject: controls.byProject,
     groups: groupTodos(view.shown),
     projectGroups: groupByProject(view.shown, states, nameOf),
+    projectOf: (path?: string) => projects.find((project) => project.path === path),
   };
 };
 
@@ -171,6 +172,7 @@ const useTodosPage = () => {
     onOpen: show,
     onSelect: selectConversation,
     onStatus: setStatus,
+    open: search.todo,
   };
 
   return {
@@ -188,12 +190,25 @@ const useTodosPage = () => {
 
 type TodoGroupsProps = { page: ReturnType<typeof useTodosPage> };
 
+type GroupHeadingProps = { id: string; name: string; count: number; icon?: ReactNode };
+
+// A group's name with how many rows it holds; the rows' grid says that to a screen reader.
+const GroupHeading: FC<GroupHeadingProps> = ({ id, name, count, icon }) => (
+  <h2 id={id} className="todo-group-heading">
+    {icon}
+    <span className="todo-group-name">{name}</span>
+    <span className="todo-group-count" aria-hidden="true">
+      {count}
+    </span>
+  </h2>
+);
+
 // Today says when nothing is due, unless filters are what left it empty.
 const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   <>
     {(groups.today.length > 0 || !view.filtered) && (
       <section className="todo-group" aria-labelledby="todos-today" data-group="today">
-        <h2 id="todos-today">Today</h2>
+        <GroupHeading id="todos-today" name="Today" count={groups.today.length} />
         {groups.today.length > 0 ? (
           <TodoRows label="Today" todos={groups.today} sortable {...rows} />
         ) : (
@@ -203,7 +218,11 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
     )}
     {groups.upcoming.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-upcoming" data-group="upcoming">
-        <h2 id="todos-upcoming">Upcoming</h2>
+        <GroupHeading
+          id="todos-upcoming"
+          name="Upcoming"
+          count={groups.upcoming.reduce((sum, day) => sum + day.todos.length, 0)}
+        />
         {groups.upcoming.map(({ date, todos }) => (
           <div key={date} className="todo-day">
             <h3>{dayLabel(date)}</h3>
@@ -214,7 +233,7 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
     )}
     {groups.someday.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-someday" data-group="someday">
-        <h2 id="todos-someday">Someday</h2>
+        <GroupHeading id="todos-someday" name="Someday" count={groups.someday.length} />
         <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
       </section>
     )}
@@ -224,7 +243,7 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
 // A section per project. A drag places the todo just before or after its neighbour in the one
 // order every view reads, so it lands where it's dropped here and keeps its place beside that
 // neighbour in When too.
-const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, rows } }) =>
+const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) =>
   projectGroups.map(({ project, name, todos }, index) => (
     <section
       key={project ?? ''}
@@ -232,7 +251,12 @@ const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, rows } }) =
       aria-labelledby={`todos-project-${index}`}
       data-group="project"
     >
-      <h2 id={`todos-project-${index}`}>{name}</h2>
+      <GroupHeading
+        id={`todos-project-${index}`}
+        name={name}
+        count={todos.length}
+        icon={<TodoProjectIcon project={projectOf(project)} size={16} />}
+      />
       <TodoRows label={name} todos={todos} sortable {...rows} />
     </section>
   ));
@@ -331,9 +355,10 @@ export const TodosPage: FC = () => {
   return (
     <section className="todos-page" aria-label="To-dos">
       <header className="todos-heading">
-        {/* The top bar already says To-dos, so the heading is only for screen readers. */}
-        <h1 className="sr-only">To-dos</h1>
+        <h1>Todos</h1>
+        <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
         <QuickCapture ticketIn={(title) => typedTicketKey(title, ticketProjects)} />
+        <GroupBy controls={page.controls} />
       </header>
       {!(page.loaded ? page.empty : wasEmpty) && (
         <TodoFilterBar

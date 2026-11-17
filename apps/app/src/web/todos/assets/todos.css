@@ -2,19 +2,37 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: var(--space-6);
-  width: min(100%, 760px);
+  gap: var(--space-5);
+  width: min(100%, 880px);
   min-width: 0;
   min-height: 0;
   margin: 0 auto;
   overflow: auto;
 }
+/* The title and how many are open, with the grouping at its end, over quick capture. */
 .todos-heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title count group'
+    'capture capture capture';
+  align-items: center;
+  gap: var(--space-4) var(--space-4);
 }
-.todos-empty,
+.todos-heading h1 {
+  grid-area: title;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+.todos-open-count {
+  grid-area: count;
+  color: var(--muted);
+}
+.todos-heading > .todo-capture {
+  grid-area: capture;
+}
+.todos-heading > .todos-empty,
 .todo-group-empty {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -27,15 +45,15 @@
 .todos-empty-bone {
   margin-inline: auto;
 }
-/* Search, the project picks and grouping in a line over the states. On a phone, search and
-   grouping, then the states scrolling sideways in one row so the list keeps its place as counts
-   arrive, then the project picks. */
+/* Search and the project picks in a line over the states. On a phone, search, then the states
+   scrolling sideways in one row so the list keeps its place as counts arrive, then the project
+   picks. */
 .todo-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'search where group'
-    'states states states';
+    'search where'
+    'states states';
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
@@ -51,20 +69,17 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.todo-group-by {
-  grid-area: group;
-}
 .todo-states {
   grid-area: states;
   min-width: 0;
 }
 @media (max-width: 760px) {
   .todo-filters {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'search group'
-      'states states'
-      'where where';
+      'search'
+      'states'
+      'where';
   }
   .todo-states {
     flex-wrap: nowrap;
@@ -155,24 +170,46 @@
 .todo-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .todo-group h2,
 .todo-day h3 {
   margin: 0;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.todo-group[data-group='today'] h2 {
-  color: var(--text);
-  font-size: var(--text-md);
+.todo-group h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.todo-group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* How many rows a group holds, as a small pill after its name. */
+.todo-group-count {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--panel-light);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 20px;
+}
+.todo-project-none {
+  flex: none;
+  color: var(--dim);
 }
 .todo-day {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-top: var(--space-2);
 }
 .todo-day h3 {
@@ -186,23 +223,35 @@
 .todo-rows {
   display: flex;
   flex-direction: column;
-  /* Tinted rows, like two overdue ones, read as one block without it. */
-  gap: var(--space-1);
+  gap: var(--space-2);
   outline: none;
 }
+/* Each to-do is a card: its check, then its title with its chips beside it, or under it once they
+   don't fit, then Start and the drag handle. The first line's parts share one middle. */
 .todo-row {
+  --row-line: 36px;
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: start;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  gap: 0 var(--space-2);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+  background: var(--panel);
   cursor: pointer;
   outline: none;
 }
 .todo-row[data-hovered] {
+  border-color: var(--border);
   background: var(--surface-hover);
+}
+.todo-row[data-pressed] {
+  background: var(--surface-active);
+}
+.todo-row[data-open] {
+  border-color: var(--accent);
 }
 .todo-row[data-focus-visible] {
   outline: var(--focus-ring);
@@ -211,28 +260,40 @@
 .todo-row[data-dragging] {
   opacity: 0.5;
 }
-.todo-row[data-overdue] {
-  background: var(--warning-soft);
+/* Done ones step back: no fill, only their outline. */
+.todo-row[data-done] {
+  background: transparent;
+}
+.todo-row[data-done][data-hovered] {
+  background: var(--surface-hover);
 }
 .todo-row-main {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   min-width: 0;
-  padding: var(--space-2) 0;
+  min-height: var(--row-line);
+  padding: var(--space-1) 0;
 }
 .todo-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--text);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .todo-row[data-done] .todo-row-title {
   color: var(--dim);
+  font-weight: 400;
   text-decoration: line-through;
 }
 .todo-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1) var(--space-2);
+  min-width: 0;
 }
 .todo-chips:empty {
   display: none;
@@ -247,9 +308,9 @@
   max-width: 100%;
   min-height: 24px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--sidebar);
   color: var(--muted);
   font: inherit;
   font-size: var(--text-xs);
@@ -273,6 +334,27 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* When it's due reads as plain text at the end, as the date beside a card does; it still opens the
+   calendar. */
+.todo-chip.todo-due {
+  padding-inline: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+}
+/* A ticket's key in the blue the Jira view gives an issue. */
+.todo-chip.todo-ticket {
+  color: var(--blue);
+}
+/* A coloured project's chip takes a tint of its colour, as its chats do in the sidebar. */
+.todo-chip[data-colored] {
+  border-color: color-mix(in srgb, var(--project-color) 35%, var(--border));
+  background: color-mix(in srgb, var(--project-color) 12%, var(--sidebar));
+  /* Muted text on a tint falls under AA in some light themes, so the name takes the full colour. */
+  color: var(--text);
+}
+.todo-chip > .project-icon {
+  margin-left: -2px;
+}
 :is(button, a).todo-chip {
   cursor: pointer;
 }
@@ -295,9 +377,8 @@
   grid-column: 4;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 36px;
-  margin-top: var(--space-1);
+  width: 28px;
+  height: var(--row-line);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -336,13 +417,18 @@
   justify-content: flex-end;
   gap: var(--space-1) var(--space-2);
   max-width: 40ch;
-  padding-top: var(--space-1);
+  min-height: var(--row-line);
 }
 .todo-row-start:empty {
   display: none;
 }
 .todo-start {
   white-space: nowrap;
+}
+/* A row's Start is the shared button, compact so a card stays one line tall. */
+.todo-row .todo-start {
+  min-height: 30px;
+  padding: 0 var(--space-3);
 }
 /* Disabled but still focusable, so its reason is read: dimmed as a disabled button is. */
 .todo-start[aria-disabled='true'] {
@@ -425,13 +511,19 @@
     padding: var(--space-4);
   }
   .todo-row {
-    min-height: 44px;
     padding-inline: var(--space-1);
   }
   .todo-drag {
     width: 44px;
-    height: 44px;
-    margin-top: 0;
+  }
+}
+/* Touch keeps 44px targets, so a card's first line is as tall. */
+@media (pointer: coarse) {
+  .todo-row {
+    --row-line: 44px;
+  }
+  .todo-row .todo-start {
+    min-height: 44px;
   }
 }
 .todo-completion {
