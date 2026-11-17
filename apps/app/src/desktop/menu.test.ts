@@ -24,7 +24,7 @@ const itemsIn = (entry: unknown): object[] => {
 const labelled = (menu: unknown, label: string) =>
   itemsIn(menu).find((item) => 'label' in item && item.label === label);
 
-test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () => {
+test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward, without the retired Board', () => {
   const go = submenu('Go');
   const items = go && 'submenu' in go ? (go.submenu ?? []) : [];
   const labelled = items.filter((item) => 'label' in item);
@@ -35,7 +35,6 @@ test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () =
     'Chat',
     'Projects',
     'Development',
-    'Board',
     'To-dos',
     'Calendar',
     'Code',

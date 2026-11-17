@@ -195,3 +195,15 @@ test.describe('on a phone width', () => {
     });
   }
 });
+
+test('lists no Go key for the retired Board, which no menu offers', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, DEFAULT_APPEARANCE.theme);
+
+  const rows = page.locator('.keybind-row');
+
+  await expect(rows.filter({ hasText: 'Go to Calendar' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'Go to Board' })).toHaveCount(0);
+});

@@ -4,10 +4,11 @@ import {
   type FrameEntityCatalog,
   type FrameLayout,
 } from '@visor/shared/frame';
-import { centerOffset, firstRow, overlapping } from '@visor/shared/frame-layout';
-import { type FC, type RefObject, useRef, useState } from 'react';
-import { useDrop, useMove } from 'react-aria';
+import { centerOffset, clampCard, firstRow, overlapping } from '@visor/shared/frame-layout';
+import type { FC } from 'react';
 import { Button } from 'react-aria-components';
+
+import { useGridCard, useGridEdit } from '@/web/shared/grid-edit';
 
 import { CardFace } from './CardFace';
 import { type AreaChip, FrameStage, type StageTab } from './FrameStage';
@@ -18,13 +19,8 @@ import {
   cardPlace,
   cardVariant,
   dragCard,
-  nudgeCard,
 } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
-
-type DragMode = 'move' | 'resize';
-
-type Drag = { card: FrameCard; mode: DragMode; dx: number; dy: number };
 
 type Offset = { x: number; y: number };
 
@@ -58,78 +54,19 @@ type GridProps = {
 
 const CELLS = Array.from({ length: FRAME_GRID.columns * FRAME_GRID.rows }, (_, index) => index);
 
-// Pointer drags move or resize by whole cells, measured from where the drag started; an arrow key
-// moves the card a cell, and Shift with it resizes.
-const useDrag = ({ cards, idle, center = false, onChange }: GridProps) => {
-  const grid = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<Drag>();
+// The frame's 16 by 10 cells, below a tab's header, with a centered page's drags landing where the
+// block draws them; under a row of area chips the rows are shorter, as measured.
+const useFrameGridEdit = ({ cards, idle, center = false, onChange, onDrop }: GridProps) =>
+  useGridEdit<FrameCard>({
+    columns: FRAME_GRID.columns,
+    rows: FRAME_GRID.rows,
+    clamp: (card) => clampCard(card, firstRow(idle)),
+    place: (card, delta, mode) => dragCard(cards, card, delta, mode, { idle, center }),
+    onChange: (card) => onChange(cards.map((item) => (item.id === card.id ? card : item))),
+    ...(onDrop ? { drop: { type: CARD_DRAG, onDrop } } : {}),
+  });
 
-  // A cell's width and height on screen; under a row of area chips the rows are shorter.
-  const cellOf = () => {
-    const box = grid.current?.getBoundingClientRect();
-
-    return {
-      width: (box?.width ?? 0) / FRAME_GRID.columns || 1,
-      height: (box?.height ?? 0) / FRAME_GRID.rows || 1,
-    };
-  };
-
-  const moved =
-    drag &&
-    dragCard(cards, drag.card, { dx: drag.dx, dy: drag.dy }, drag.mode, {
-      idle,
-      center,
-    });
-
-  const save = (card: FrameCard) =>
-    onChange(cards.map((item) => (item.id === card.id ? card : item)));
-
-  const handlers = {
-    /** The pointer is `x` and `y` pixels from where the drag started. */
-    move: (card: FrameCard, mode: DragMode, { x, y }: Offset) => {
-      const cell = cellOf();
-
-      setDrag({ card, mode, dx: x / cell.width, dy: y / cell.height });
-    },
-    end: () => {
-      if (moved) save(moved);
-
-      setDrag(undefined);
-    },
-    key: (card: FrameCard, mode: DragMode, { x, y }: Offset) =>
-      save(nudgeCard(card, mode === 'move' ? { dx: x, dy: y } : { dw: x, dh: y }, idle)),
-  };
-
-  return { grid, handlers, moved };
-};
-
-type DragHandlers = ReturnType<typeof useDrag>['handlers'];
-
-// A drag of the card, or of its corner, with the pointer or the arrow keys. A pointer drag measures
-// from the card as it was when the drag started, since the card shown follows the drag.
-const useCardMove = (card: FrameCard, mode: DragMode, drag: DragHandlers, onPick: () => void) => {
-  const start = useRef({ card, x: 0, y: 0 });
-
-  return useMove({
-    onMoveStart: ({ pointerType }) => {
-      start.current = { card, x: 0, y: 0 };
-
-      if (pointerType !== 'keyboard') onPick();
-    },
-    onMove: ({ pointerType, deltaX, deltaY, shiftKey }) => {
-      if (pointerType === 'keyboard')
-        return drag.key(card, shiftKey ? 'resize' : mode, { x: deltaX, y: deltaY });
-
-      const { x, y } = start.current;
-
-      start.current = { ...start.current, x: x + deltaX, y: y + deltaY };
-      drag.move(start.current.card, mode, start.current);
-    },
-    onMoveEnd: ({ pointerType }) => {
-      if (pointerType !== 'keyboard') drag.end();
-    },
-  }).moveProps;
-};
+type GridHandlers = ReturnType<typeof useFrameGridEdit>['handlers'];
 
 type CardProps = {
   card: FrameCard;
@@ -141,21 +78,20 @@ type CardProps = {
   offset: Offset;
   onPick: () => void;
   onRemove: () => void;
-  drag: DragHandlers;
+  edit: GridHandlers;
   disabled: boolean;
 };
 
 // A card as the frame would place it, with its name, icon and what it shows at this size.
 const GridCard: FC<CardProps> = (props) => {
-  const { card, catalog, live, picked, overlap, offset, onPick, onRemove, drag, disabled } = props;
+  const { card, catalog, live, picked, overlap, offset, onPick, onRemove, edit, disabled } = props;
 
   const entity = catalog?.entities.find((item) => item.id === card.entity);
 
   const name = card.title ?? cardName(card, catalog, CARD_LABELS, live.servers?.systems);
 
   const variant = cardVariant(card);
-  const moveProps = useCardMove(card, 'move', drag, onPick);
-  const resizeProps = useCardMove(card, 'resize', drag, onPick);
+  const editProps = useGridCard(card, edit, { onPick, onRemove });
 
   return (
     <Button
@@ -175,18 +111,11 @@ const GridCard: FC<CardProps> = (props) => {
         .join(', ')}
       onFocus={onPick}
       onPress={onPick}
-      onPointerDown={disabled ? undefined : moveProps.onPointerDown}
+      onPointerDown={disabled ? undefined : editProps.onPointerDown}
       onKeyDown={(event) => {
         if (disabled) return event.continuePropagation();
 
-        if (event.key === 'Delete' || event.key === 'Backspace') {
-          event.preventDefault();
-          onRemove();
-
-          return;
-        }
-
-        moveProps.onKeyDown?.(event);
+        editProps.onKeyDown(event);
 
         if (!event.isDefaultPrevented()) event.continuePropagation();
       }}
@@ -195,32 +124,11 @@ const GridCard: FC<CardProps> = (props) => {
       <span
         className="frame-grid-resize"
         aria-hidden="true"
-        onPointerDown={disabled ? undefined : resizeProps.onPointerDown}
+        onPointerDown={disabled ? undefined : editProps.onResizePointerDown}
       />
     </Button>
   );
 };
-
-// A card from the library dropped on the grid, at the cell under the pointer as the grid draws it.
-const useCardDrop = (grid: RefObject<HTMLDivElement | null>, onDrop: GridProps['onDrop']) =>
-  useDrop({
-    ref: grid,
-    getDropOperation: (types) => (types.has(CARD_DRAG) && onDrop ? 'copy' : 'cancel'),
-    onDrop: async ({ items, x, y }) => {
-      const [item] = items;
-
-      if (item?.kind !== 'text' || !item.types.has(CARD_DRAG)) return;
-
-      const box = grid.current?.getBoundingClientRect();
-      const width = (box?.width ?? 0) / FRAME_GRID.columns || 1;
-      const height = (box?.height ?? 0) / FRAME_GRID.rows || 1;
-
-      onDrop?.(await item.getText(CARD_DRAG), {
-        x: Math.floor(x / width),
-        y: Math.floor(y / height),
-      });
-    },
-  });
 
 /**
  * One screen's 16 by 10 grid at the frame's real size, scaled to fit: drag a card to move it and its corner to resize it,
@@ -230,9 +138,9 @@ const useCardDrop = (grid: RefObject<HTMLDivElement | null>, onDrop: GridProps['
 export const GridEditor: FC<GridProps> = (props) => {
   const { cards, idle, catalog, live, tabs, photo, picked, onPick, onRemove, disabled } = props;
 
-  const { grid, handlers, moved } = useDrag(props);
+  const { grid, dragged, handlers, dropProps, isDropTarget } = useFrameGridEdit(props);
 
-  const shown = cards.map((card) => (card.id === moved?.id ? moved : card));
+  const shown = cards.map((card) => (card.id === dragged?.id ? dragged : card));
   const clashes = overlapping(shown);
 
   // From the cards as dragged, so what shows while one moves is where it stays once let go.
@@ -240,8 +148,6 @@ export const GridEditor: FC<GridProps> = (props) => {
 
   // The cells move with the cards, so a dragged card snaps to the lines it lands on.
   const cellsShift = `translate(${(offset.x / FRAME_GRID.columns) * 100}%, ${(offset.y / FRAME_GRID.rows) * 100}%)`;
-
-  const { dropProps, isDropTarget } = useCardDrop(grid, props.onDrop);
 
   return (
     <FrameStage
@@ -291,7 +197,7 @@ export const GridEditor: FC<GridProps> = (props) => {
             offset={offset}
             onPick={() => onPick(card.id)}
             onRemove={() => onRemove(card.id)}
-            drag={handlers}
+            edit={handlers}
             live={live}
             disabled={disabled}
           />
