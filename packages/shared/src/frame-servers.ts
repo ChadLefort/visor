@@ -1,14 +1,11 @@
 import * as z from 'zod/mini';
 
 import {
-  SERVER_TEXT_MAX,
-  ServerContainerSchema,
+  BUSY_CONTAINERS,
+  BusyContainerSchema,
   ServerSeriesSchema,
   ServerSystemSchema,
 } from './integrations/beszel-system';
-
-/** How many of the busiest containers, across every system, the frame shows. */
-export const FRAME_BUSY_CONTAINERS = 8;
 
 /** How many systems the frame's section holds; the server sends no more. */
 export const FRAME_SYSTEMS_MAX = 32;
@@ -22,15 +19,7 @@ export const FrameServersSchema = z.object({
   systems: z
     .array(z.object({ ...ServerSystemSchema.shape, history: ServerSeriesSchema }))
     .check(z.maxLength(FRAME_SYSTEMS_MAX)),
-  containers: z
-    .array(
-      z.object({
-        ...ServerContainerSchema.shape,
-        /** The system's name. */
-        system: z.string().check(z.maxLength(SERVER_TEXT_MAX)),
-      }),
-    )
-    .check(z.maxLength(FRAME_BUSY_CONTAINERS)),
+  containers: z.array(BusyContainerSchema).check(z.maxLength(BUSY_CONTAINERS)),
 });
 
 export type FrameServers = z.infer<typeof FrameServersSchema>;
