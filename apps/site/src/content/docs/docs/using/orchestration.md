@@ -37,7 +37,7 @@ When you press Start, Visor starts a run for each line and moves the orchestrato
 
 ## Runs
 
-Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename the chat. Only committed work goes back.
+Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or Board task that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
 
 A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. It always runs in Auto. It does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. A run never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together.
 
