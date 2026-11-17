@@ -1,5 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { FrameForecast } from '@visor/shared/frame';
 import type { HomeCard } from '@visor/shared/home-cards';
+import type { ServerCard, ServersOverview } from '@visor/shared/integrations/beszel';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
@@ -96,6 +98,19 @@ const workingChat: Ticket = {
   status: 'running',
 };
 
+const digestCron = (now: number) => ({
+  ...cronFixture,
+  id: 'cron-digest',
+  name: 'Evening digest',
+  runs: [
+    {
+      at: new Date(now - 30 * MINUTE).toISOString(),
+      status: 'started' as const,
+      chat: 'chat-digest',
+    },
+  ],
+});
+
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
 /** What GLaDOS, a linked instance that doesn't answer when opened, has waiting on the owner. */
@@ -127,6 +142,85 @@ const linkedNow: LinkedNow = [
 
 type Upcoming = NonNullable<Dashboard['upcoming']>;
 
+const GB = 1024 ** 3;
+
+const system = (
+  id: string,
+  name: string,
+  cpu: number,
+  extra: Partial<ServerCard> = {},
+): ServerCard => ({
+  id,
+  name,
+  status: 'up',
+  uptime: 12 * 86_400,
+  cpu,
+  memoryPercent: 41,
+  memory: { used: 6.5 * GB, total: 16 * GB },
+  diskPercent: 83,
+  disk: { used: 415 * GB, total: 500 * GB },
+  network: { recv: 1_400_000, sent: 380_000 },
+  temperature: 48,
+  containers: 14,
+  os: 'Debian 13',
+  updatedAt: '2026-01-01T12:00:00.000Z',
+  spark: [],
+  ...extra,
+});
+
+/** Two Beszel systems and their busiest containers. */
+export const SERVERS: ServersOverview = {
+  connected: true,
+  url: 'https://beszel.example.test',
+  readAt: '2026-01-01T12:00:00.000Z',
+  range: '1h',
+  systems: [system('atlas1', 'Atlas', 12), system('pbody1', 'P-body', 64, { containers: 3 })],
+  containers: Array.from({ length: 8 }, (_, index) => ({
+    name:
+      ['immich', 'jellyfin', 'home-assistant', 'grafana', 'loki', 'pihole', 'swag', 'arcane'][
+        index
+      ] ?? 'other',
+    system: index % 2 ? 'P-body' : 'Atlas',
+    cpu: 40 - index * 4,
+    memory: (8 - index) * 200 * 1024 ** 2,
+    recv: 1000,
+    sent: 1000,
+  })),
+};
+
+/** Beszel not set up. */
+const NO_BESZEL: ServersOverview = { connected: false, range: '1h', systems: [] };
+
+const hourAt = (now: number, index: number) =>
+  new Date(Math.floor(now / 3_600_000 + index + 1) * 3_600_000).toISOString();
+
+/** The next twelve hours and seven days, mostly fair. */
+const forecastFixture = (now: number): FrameForecast => ({
+  now: {
+    temperature: 62.4,
+    unit: '°F',
+    condition: 'partlycloudy',
+    apparent: 60,
+    humidity: 54,
+    windSpeed: 9,
+    windUnit: 'mph',
+    uv: 3,
+  },
+  hourly: Array.from({ length: 12 }, (_, index) => ({
+    at: hourAt(now, index),
+    temperature: 62 - index,
+    condition: index < 4 ? 'partlycloudy' : 'rainy',
+    precipitation: index * 8,
+  })),
+  daily: Array.from({ length: 7 }, (_, index) => ({
+    date: new Date(now + index * 86_400_000).toISOString().slice(0, 10),
+    high: 64 + index,
+    low: 48 + index,
+    condition: index % 3 ? 'sunny' : 'cloudy',
+    precipitation: index * 10,
+  })),
+});
+
 /**
  * Home's backend: six tickets, a briefing, a meeting in an hour and two to-dos, with Home Assistant
  * connected if asked. It keeps dismissals and to-dos, records each request, and answers the
@@ -144,7 +238,9 @@ export const homeBackend = ({
   reading = false,
   cards,
   working = false,
+  digest = false,
   off,
+  servers = NO_BESZEL,
 }: {
   homeAssistant?: boolean;
   /** Home Assistant has a weather entity to read. */
@@ -164,8 +260,12 @@ export const homeBackend = ({
   cards?: HomeCard[];
   /** A chat working now, beside the waiting tickets. */
   working?: boolean;
+  /** A second cron, the evening digest, whose chat finished half an hour ago. */
+  digest?: boolean;
   /** Views turned off in Settings, Sidebar. */
   off?: ViewId[];
+  /** What Beszel has, or that it isn't set up. */
+  servers?: ServersOverview;
 } = {}) => {
   const seeded = seed(Date.now(), homeAssistant, todos && !quiet, extra);
 
@@ -180,6 +280,15 @@ export const homeBackend = ({
     ...seeded,
     ...(quiet ? { tickets: [] } : {}),
     ...(working ? { chats: [...(seeded.chats ?? []), workingChat] } : {}),
+    ...(digest
+      ? {
+          crons: [...(seeded.crons ?? []), digestCron(Date.now())],
+          chats: [
+            ...(seeded.chats ?? []),
+            { ...generalTicket, key: 'chat-digest', kind: 'chat', status: 'completed' },
+          ],
+        }
+      : {}),
     ...(cards ? { home: { cards } } : {}),
     ...(off ? { sidebar: { off } } : {}),
     upcoming,
@@ -238,6 +347,11 @@ export const homeBackend = ({
       return Response.json({
         weather: weather ? { temperature: 62.4, unit: '°F', condition: 'partlycloudy' } : null,
       });
+
+    if (path === '/api/home-assistant/forecast')
+      return Response.json({ forecast: weather ? forecastFixture(Date.now()) : null });
+
+    if (path === '/api/servers') return Response.json(servers);
 
     if (path === '/api/todos') {
       const created = { ...todo, ...TodoInputSchema.parse(body), id: 'todo-new' };

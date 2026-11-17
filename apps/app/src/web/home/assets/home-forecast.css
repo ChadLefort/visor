@@ -1,0 +1,43 @@
+/* The next hours or days across a weather card, each its label and temperature, then its sky
+   between them, then the chance of rain, as its height allows, spread down the card's height. */
+.home-slots {
+  display: grid;
+  flex: 1;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.home-slot[data-stacked] {
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.home-slot[data-large] > strong {
+  font-size: var(--text-lg);
+}
+.home-slot[data-large] > :is(.home-slot-label, .home-slot-rain) {
+  font-size: var(--text-sm);
+}
+.home-slot > svg {
+  flex-shrink: 0;
+  color: var(--yellow);
+}
+.home-slot-label,
+.home-slot-rain {
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+.home-slot-rain {
+  color: var(--blue);
+}

@@ -8,7 +8,7 @@ import type { FC } from 'react';
 import { useOpenTarget } from '@/web/tickets/needs-you-target';
 import { VIEW_ICONS } from '@/web/views/view-icons';
 
-import { HOME_ROWS } from './home-rows';
+import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { ConversationLink, HomeCard, HomeEmpty } from './HomeCard';
 import { TodayBones } from './HomeSkeleton';
 import type { FinishedCron } from './today';
@@ -20,7 +20,7 @@ const EventRow: FC<{ event: TodayEvent }> = ({ event }) => {
 
   return (
     <li>
-      <Button className="home-row" onPress={() => open(event.target)}>
+      <Button className="home-row" onPress={() => open(event.target)} {...{ [VIM.item]: true }}>
         <span className="home-row-time mono">{event.label}</span>
         <span className="home-row-text">{event.title}</span>
       </Button>
@@ -37,8 +37,10 @@ type TodayCardProps = {
 
 /** The rest of today's calendar, then the crons that already ran, each opening where it lives. */
 export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }) => {
-  // The crons that ran keep their two rows; events fill the rest.
-  const ran = crons.slice(0, CRONS);
+  // The crons that ran keep up to two rows and events fill the rest, but what's still to come keeps
+  // a row when there's any, however short the card.
+  const rows = rowsThatFit(useHomeCardSize(), 'line');
+  const ran = crons.slice(0, Math.min(CRONS, events.length ? rows - 1 : rows));
   const waiting = loading && !events.length;
 
   return (
@@ -52,9 +54,9 @@ export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }
         </Link>
       }
     >
-      {waiting && <TodayBones alone />}
+      {waiting && <TodayBones alone rows={rows - ran.length} />}
       <ul className="home-rows" {...{ [VIM.list]: 'controls' }}>
-        {events.slice(0, HOME_ROWS - ran.length).map((event) => (
+        {events.slice(0, rows - ran.length).map((event) => (
           <EventRow key={event.id} event={event} />
         ))}
         {ran.map(({ cron, chat, view }) => (

@@ -1,8 +1,10 @@
 /*
- * Customize Home, on the screens editor's page (screens.css): the cards to add, Home's cards as Home
- * lays them out, at Home's own width when there's room, and the picked card's panel.
+ * Customize Home, on the screens editor's page (screens.css): the cards to add, Home's grid at
+ * Home's widest scaled to the room there is, and the picked card's panel. On a phone, the cards as
+ * a list in reading order.
  */
 .hb-center {
+  align-items: stretch;
   overflow-y: auto;
 }
 
@@ -13,62 +15,81 @@
   font-weight: 600;
 }
 
-.hb-preview {
-  container: home-cards / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* The grid's room on screen; the grid itself is Home's width, scaled into it from its top left. */
+.hb-stage {
+  flex: none;
   width: min(100%, 1200px);
+  margin-inline: auto;
 }
 
-.hb-grid {
-  margin-top: 0;
+/* The notes under the grid line up with it. */
+.hb-center > .se-note {
+  width: min(100%, 1200px);
+  margin-inline: auto;
 }
 
-/* Beside the panels, Home's three columns, however narrow the middle is, so widths read as on Home. */
-@media (min-width: 901px) {
-  .home-cards.hb-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .home-cards.hb-grid > [data-width='2'] {
-    grid-column: span 2;
-  }
-
-  .home-cards.hb-grid > [data-width='3'] {
-    grid-column: span 3;
-  }
-}
-
-/* With no cards, still somewhere to drop one. */
-.hb-grid:empty {
-  min-height: 160px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
+.home-cards.hb-grid {
+  position: relative;
+  margin: 0;
+  transform-origin: 0 0;
 }
 
 .hb-grid[data-drop-target] {
-  outline: 1px dashed var(--teal);
+  outline: 2px dashed var(--accent);
   outline-offset: 6px;
   border-radius: var(--radius-lg);
+}
+
+/* Every cell, drawn behind the cards so a card snaps to the lines it lands on. */
+.hb-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: inherit;
+  grid-template-rows: inherit;
+  gap: inherit;
+  pointer-events: none;
+}
+
+.hb-cells span {
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
 }
 
 .hb-card {
   position: relative;
   min-width: 0;
   border-radius: var(--radius-lg);
-  cursor: grab;
-  outline: none;
 }
 
-/* Inert, so a press picks the card rather than opening what it lists. */
-.hb-face {
-  pointer-events: none;
+/* The button over the card that picks, drags and takes the keys. */
+.hb-card-press {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+  outline: none;
+  /* A finger on a card drags it; anywhere else the page scrolls. */
+  touch-action: none;
+}
+
+.hb-card[data-dragging] {
+  z-index: 1;
+}
+
+.hb-card[data-dragging] .hb-card-press {
+  cursor: grabbing;
 }
 
 .hb-card[data-picked] .home-card {
-  outline: 2px solid var(--teal);
-  outline-offset: -2px;
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .hb-card[data-focus-visible] {
@@ -76,11 +97,7 @@
   outline-offset: 4px;
 }
 
-.hb-card[data-dragging] {
-  opacity: 0.4;
-}
-
-.hb-card[data-hidden] .hb-face {
+.hb-card[data-hidden] .home-card {
   opacity: 0.45;
 }
 
@@ -95,40 +112,166 @@
   text-align: center;
 }
 
-/* Where a dragged card lands: a line in the gap beside the card it goes before or after. */
-.hb-card[data-drop]::before {
-  content: '';
+/* The corner that resizes it, shown on the picked card and under the pointer. */
+.hb-resize {
   position: absolute;
-  inset-block: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--teal);
+  right: 6px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  border-right: 3px solid var(--accent);
+  border-bottom: 3px solid var(--accent);
+  border-bottom-right-radius: 8px;
+  opacity: 0;
+  cursor: nwse-resize;
 }
 
-.hb-card[data-drop='before']::before {
-  inset-inline-start: calc(-1 * var(--space-2) - 1.5px);
-}
-
-.hb-card[data-drop='after']::before {
-  inset-inline-end: calc(-1 * var(--space-2) - 1.5px);
-}
-
-/* A card as wide as the grid takes it above or below. */
-.hb-card[data-drop-across]::before {
-  inset-inline: 0;
-  width: auto;
-  height: 3px;
-}
-
-.hb-card[data-drop-across][data-drop='before']::before {
-  inset-block: calc(-1 * var(--space-2) - 1.5px) auto;
-}
-
-.hb-card[data-drop-across][data-drop='after']::before {
-  inset-block: auto calc(-1 * var(--space-2) - 1.5px);
+.hb-card[data-picked] .hb-resize,
+.hb-card:hover .hb-resize {
+  opacity: 1;
 }
 
 .hb-empty {
   padding: var(--space-6) 0;
   text-align: center;
+}
+
+/* Kinds whose data isn't set up, under the ones that can be added. */
+.hb-unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--dim);
+}
+
+.hb-unavailable li {
+  display: flex;
+  flex-direction: column;
+}
+
+.hb-unavailable strong {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Below this the grid is too small beside the panels: it takes the width, the panels go under. */
+@media (max-width: 1180px) {
+  .hb-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .hb-page .se-body {
+    flex-direction: column;
+  }
+
+  .hb-page .se-center {
+    order: 1;
+    overflow: visible;
+  }
+
+  .hb-page .se-picked {
+    order: 2;
+  }
+
+  .hb-page .se-add-panel {
+    order: 3;
+  }
+
+  .hb-page .se-add-panel,
+  .hb-page .se-picked {
+    width: 100%;
+    overflow: visible;
+  }
+}
+
+/* A phone: the cards as a list, each with its handle, name and switch, then the cards to add. */
+.hb-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.hb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  outline: none;
+}
+
+.hb-row[data-focus-visible] {
+  outline: var(--focus-ring);
+}
+
+.hb-row[data-dragging] {
+  opacity: 0.5;
+}
+
+.hb-row[data-drop-target] {
+  border-color: var(--accent);
+}
+
+.hb-row[data-off] .hb-row-name,
+.hb-row[data-off] .hb-row-icon {
+  opacity: 0.5;
+}
+
+.hb-handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--dim);
+  touch-action: none;
+}
+
+/* Two columns of three dots, as a grip. */
+.hb-grip {
+  width: 10px;
+  height: 16px;
+  background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 0 / 5px 5.33px;
+}
+
+.hb-row-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.hb-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hb-row .switch {
+  flex: none;
+}
+
+.hb-phone-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hb-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
