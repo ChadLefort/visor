@@ -180,13 +180,17 @@ const forecastOf = (value: unknown) => {
   return Array.isArray(forecast) ? forecast.map(record) : [];
 };
 
+type Followed = {
+  id: string;
+  type: ForecastType;
+  set: (list: Record<string, unknown>[]) => void;
+  /** Home Assistant had no forecast of this type to give. */
+  missed: () => void;
+};
+
 // Asks the `weather.get_forecasts` service, again whenever the entity changes and every half hour,
 // for a Home Assistant or an entity that can't be followed.
-const askForecast = (
-  live: HomeAssistantLive,
-  socket: HomeSocket,
-  forecast: { id: string; type: ForecastType; set: (list: Record<string, unknown>[]) => void },
-) => {
+const askForecast = (live: HomeAssistantLive, socket: HomeSocket, forecast: Followed) => {
   let asking = false;
 
   const ask = () => {
@@ -208,6 +212,7 @@ const askForecast = (
           type: forecast.type,
           error,
         });
+        forecast.missed();
       })
       .finally(() => {
         asking = false;
@@ -229,11 +234,7 @@ const askForecast = (
 };
 
 // Follows one forecast type, or asks for it when following isn't supported or fails.
-const followForecast = async (
-  live: HomeAssistantLive,
-  socket: HomeSocket,
-  forecast: { id: string; type: ForecastType; set: (list: Record<string, unknown>[]) => void },
-) => {
+const followForecast = async (live: HomeAssistantLive, socket: HomeSocket, forecast: Followed) => {
   try {
     return await socket.subscribe(
       { type: 'weather/subscribe_forecast', entity_id: forecast.id, forecast_type: forecast.type },
@@ -252,8 +253,23 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
   let rawFor: string | undefined;
   let followed: string | undefined;
   let detach = () => {};
+  // The types Home Assistant has answered for, with a forecast or without one, and who waits on both.
+  const answered = new Set<ForecastType>();
+  const waiting = new Set<() => void>();
 
-  const stop = () => {
+  const settle = () => {
+    for (const resolve of waiting) resolve();
+
+    waiting.clear();
+  };
+
+  const answer = (type: ForecastType) => {
+    answered.add(type);
+
+    if (answered.size === TYPES.length) settle();
+  };
+
+  const unfollow = () => {
     detach();
     detach = () => {};
     followed = undefined;
@@ -267,8 +283,10 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
           type,
           set: (list) => {
             raw = { ...raw, [type]: list };
+            answer(type);
             heard();
           },
+          missed: () => answer(type),
         }),
       ),
     );
@@ -280,13 +298,18 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
 
   return {
     raw: () => raw,
+    /** Once Home Assistant has answered for the hours and the days, whether it had them or not. */
+    answered: () =>
+      answered.size === TYPES.length
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiting.add(resolve)),
     /** Follows the first weather entity, if it isn't already. */
     follow: () => {
       const id = weatherEntity(live);
 
       if (id === followed) return;
 
-      stop();
+      unfollow();
       followed = id;
 
       if (!id) return;
@@ -294,11 +317,16 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
       if (id !== rawFor) {
         raw = {};
         rawFor = id;
+        answered.clear();
       }
 
       detach = live.attach(session(id));
     },
-    stop,
+    stop: () => {
+      unfollow();
+      // No one follows it now, so no answer is coming.
+      settle();
+    },
   };
 };
 
@@ -343,6 +371,7 @@ export const createFrameForecast = ({
 
   return {
     snapshot,
+    answered: feed.answered,
     /** Keeps Home Assistant followed while subscribed; listeners hear only a changed forecast. */
     subscribe: watch.subscribe,
     close: watch.close,

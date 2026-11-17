@@ -71,6 +71,7 @@ export const openHomeAssistantFrame = ({
 
   return {
     voice,
+    forecast,
     /** The sources the frame's server reads, with the voice route the frame's listening goes to. */
     sources: (spoken: Voice) => ({
       home: (
