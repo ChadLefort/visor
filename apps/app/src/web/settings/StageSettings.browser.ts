@@ -5,7 +5,11 @@ import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
 
 import { serveSyntaxWorker } from '@/web/testing/syntax-worker.fixture';
 
-import { openSettingsLayout, settingsScreenshot } from './settings-layout.fixture';
+import {
+  keepDraggedHeights,
+  openSettingsLayout,
+  settingsScreenshot,
+} from './settings-layout.fixture';
 
 // Stays in Chrome: Vim keys, the phone sheet and layout need a real page. Saving, importing and the
 // stage actions are in StageSettings.test.tsx, and the canvas's own drags in StageCanvas.browser.ts.
@@ -317,6 +321,43 @@ test('the prompt takes the rest of its column, so both columns end together, and
   expect(Math.abs((previewText ?? 0) - (previewSide ?? 0))).toBeLessThanOrEqual(1);
 });
 
+for (const [width, height] of [
+  [2536, 1385],
+  [1288, 704],
+])
+  test(`at ${width} × ${height} a prompt height dragged before still fills its column, with Vim on`, async ({
+    page,
+    openFixture,
+  }) => {
+    await keepDraggedHeights(page);
+    await openSettingsLayout(page, openFixture, 'stages', width, height);
+    await expect(told(page)).toBeVisible();
+    await page.evaluate('setVimMode(true)');
+    await page.evaluate(() => document.fonts.ready);
+
+    const ends = async () => {
+      const [text, side] = await columnEnds(page);
+
+      return Math.abs((text ?? 0) - (side ?? 0));
+    };
+
+    // The kept height doesn't pin it, and the fill has no handle to keep another.
+    expect(await ends()).toBeLessThanOrEqual(1);
+    await expect(stageForm(page).getByRole('separator', { name: 'Resize editor' })).toBeHidden();
+    await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
+
+    if (width === 1288) await settingsScreenshot(page, 'fill-stage-form');
+
+    // Longer than the room, and previewed, the same.
+    await told(page).click();
+    await page.keyboard.press('i');
+    await page.keyboard.insertText('line\n'.repeat(80));
+    expect(await ends()).toBeLessThanOrEqual(1);
+    await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
+    await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('line');
+    expect(await ends()).toBeLessThanOrEqual(1);
+  });
+
 test('an edit brings Save into view at the bottom, as on the other sections', async ({
   page,
   openFixture,
@@ -602,12 +643,14 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
   await settingsScreenshot(page, 'stage-kind-phone');
 });
 
-test("a stage's instructions drag taller than the form caps them, and keep the height", async ({
+// Where the columns stack, the prompt doesn't fill one, so it has the handle; beside the rules it
+// fills, as above.
+test("stacked, a stage's instructions drag taller than the form caps them, and keep the height", async ({
   page,
   openFixture,
 }) => {
-  await openSettingsLayout(page, openFixture, 'stages', 1280, 900);
-  await expect(stageNode(page, 'research')).toBeVisible();
+  await openSettingsLayout(page, openFixture, 'stages', 820, 900);
+  await expect(told(page)).toBeVisible();
 
   const panel = stageForm(page).locator('.markdown-editor-panel').first();
   const handle = stageForm(page).getByRole('separator', { name: 'Resize editor' }).first();
