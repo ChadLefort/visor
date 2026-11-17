@@ -57,7 +57,7 @@ const FEATURES = [
     src: todos,
     // Its Start buttons and the work going are on the right of the list.
     position: 'top right',
-    title: 'Then start the next one',
+    title: 'And start the next one',
     text: 'Pick a Jira ticket from your board or a todo from your list. Start it and its conversation opens.',
   },
   {
