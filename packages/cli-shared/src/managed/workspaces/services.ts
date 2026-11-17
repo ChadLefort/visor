@@ -44,6 +44,21 @@ const RecordedSchema = z.object({ ...ManagedEndpointSchema.shape, ...ProcessOwne
 
 type Recorded = z.infer<typeof RecordedSchema>;
 
+const endpointOf = ({ pid: _, started: __, ...endpoint }: Recorded): Endpoint => endpoint;
+
+const ownerOf = ({ pid, started }: Owner): Owner => ({ pid, started });
+
+/** Whether the recorded process still runs and answers on its port. */
+const serving = async (record: Recorded) => (await alive(record)) && isListening(record.port);
+
+const signalGroup = (pid: number, signal: NodeJS.Signals) => {
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    // Already gone.
+  }
+};
+
 // The worktree's own managed.json, which only visor writes.
 const StateSchema = z.object({
   services: z.array(RecordedSchema),
@@ -98,11 +113,7 @@ const saveState = async (workspace: string, state: State) => {
 };
 
 const allReady = async (services: Recorded[]) =>
-  (
-    await Promise.all(
-      services.map(async (service) => (await alive(service)) && (await isListening(service.port))),
-    )
-  ).every(Boolean);
+  (await Promise.all(services.map(serving))).every(Boolean);
 
 // A port remains free until its server listens, so concurrent CLIs need shared reservations.
 const reservationsPath = () => sharedStatePath('managed-ports.json');
@@ -168,9 +179,7 @@ export const status = async (workspace: string) => {
   const state = await readState(workspace);
   const phones = state?.phone ?? [];
 
-  const checks = await Promise.all(
-    phones.map(async (item) => (await alive(item)) && (await isListening(item.port))),
-  );
+  const checks = await Promise.all(phones.map(serving));
 
   const phone = phones.filter((_, index) => checks[index]).map(phoneEndpoint);
   const running = Boolean(state?.services.length && (await allReady(state.services)));
@@ -178,9 +187,7 @@ export const status = async (workspace: string) => {
   return {
     running,
     ...(phone.length ? { phone } : {}),
-    services: running
-      ? (state?.services ?? []).map(({ pid: _, started: __, ...endpoint }) => endpoint)
-      : [],
+    services: running ? (state?.services ?? []).map(endpointOf) : [],
   };
 };
 
@@ -229,13 +236,7 @@ const stopProcesses = async (services: Recorded[]) => {
   };
 
   const signal = async (name: NodeJS.Signals) => {
-    for (const { pid } of await running()) {
-      try {
-        process.kill(-pid, name);
-      } catch {
-        // Already gone.
-      }
-    }
+    for (const { pid } of await running()) signalGroup(pid, name);
   };
 
   await signal('SIGTERM');
@@ -415,7 +416,7 @@ const startWorkspace = async (
     await reserve(input.workspace, async () => ({
       workspace: input.workspace,
       ports: endpoints.map(({ port }) => port),
-      owners: state.services.map(({ pid, started }) => ({ pid, started })),
+      owners: state.services.map(ownerOf),
     }));
     await waitForServices(input.workspace, state);
 
@@ -516,7 +517,7 @@ const restartWorkspace = async (
 
     await reserveState(input.workspace, state);
 
-    return { services: restarted.map(({ pid: _, started: __, ...endpoint }) => endpoint) };
+    return { services: restarted.map(endpointOf) };
   } catch (error) {
     await reserveState(input.workspace, state).catch(() => undefined);
     throw error;
@@ -555,10 +556,7 @@ const reserveState = (workspace: string, state: State, starting?: Owner) =>
     return {
       workspace,
       ports: records.map(({ port }) => port),
-      owners: [
-        ...records.map(({ pid, started }) => ({ pid, started })),
-        ...(starting ? [starting] : []),
-      ],
+      owners: [...records.map(ownerOf), ...(starting ? [starting] : [])],
     };
   });
 
@@ -570,9 +568,7 @@ const phoneDependencies = async (provider: ManagedProvider, requested: string[],
   const byService = new Map(state.services.map((item) => [item.service, item]));
   const apis = dependencies.map((id) => byService.get(id));
 
-  const checks = await Promise.all(
-    apis.map(async (api) => Boolean(api && (await alive(api)) && (await isListening(api.port)))),
-  );
+  const checks = await Promise.all(apis.map(async (api) => Boolean(api && (await serving(api)))));
 
   const missing = dependencies.find((_, index) => !checks[index]);
 
@@ -606,13 +602,7 @@ const reservePhone = async (workspace: string, service: string, state: State) =>
 };
 
 const forwardPhoneSignals = (pid: number) => {
-  const signal = () => {
-    try {
-      process.kill(-pid, 'SIGTERM');
-    } catch {
-      /* Already gone. */
-    }
-  };
+  const signal = () => signalGroup(pid, 'SIGTERM');
 
   process.once('SIGINT', signal);
   process.once('SIGTERM', signal);
@@ -637,7 +627,7 @@ const startPhone = async (
   const endpoints = await phoneDependencies(provider, entry.dependencies, state);
   const existing = state.phone?.find((item) => item.service === service);
 
-  if (existing && (await alive(existing)) && (await isListening(existing.port))) {
+  if (existing && (await serving(existing))) {
     if (foreground)
       throw new ManagedError(`${service} phone mode is already running on port ${existing.port}.`);
 
