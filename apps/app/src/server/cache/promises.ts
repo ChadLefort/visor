@@ -74,3 +74,23 @@ export const within = <T>(read: Promise<T>, ms: number, missing: T) => {
     }),
   ]).finally(() => clearTimeout(timer));
 };
+
+/** `promise`, or a rejection with the signal's reason as soon as `signal` aborts. */
+export const abortable = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => {
+  if (!signal) return promise;
+
+  if (signal.aborted) {
+    void promise.catch(() => {
+      // The caller already receives the abort; observe a later producer rejection.
+    });
+
+    return Promise.reject(signal.reason);
+  }
+
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+
+    signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+};

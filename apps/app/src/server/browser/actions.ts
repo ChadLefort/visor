@@ -7,8 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { disposeChromeContext } from '@/server/browser/context';
 import { type DesktopBrowsers } from '@/server/browser/desktop';
 import { captureView, pickElement } from '@/server/browser/pick';
-import { memoPromise } from '@/server/cache/promises';
-import { abortable } from '@/server/integrations/ci-read-cache';
+import { abortable, memoPromise } from '@/server/cache/promises';
 import { type Engine } from '@/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
