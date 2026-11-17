@@ -29,6 +29,8 @@ const TodoStartSchema = z.strictObject({
   workflow: z.optional(WorkflowIdSchema),
   /** The model and thinking level it starts on; unset is the owner's default. */
   model: z.optional(ModelChoiceSchema),
+  /** The linked instance it runs on, by its address; unset is this one. */
+  instance: z.optional(InstanceUrlSchema),
 });
 
 export type TodoStart = z.infer<typeof TodoStartSchema>;
@@ -145,6 +147,13 @@ export type TodoConversation = Pick<Ticket, 'key'> &
 /** Where a to-do's agent work stands, and the conversation that says so. */
 export type TodoProgress =
   { state: 'not-started' } | { state: 'in-progress' | 'needs-you'; key: string };
+
+/**
+ * The linked instance a to-do's work is on, when it isn't this one: where Start last ran it, or
+ * where its Board task is. Its progress reads that instance's conversations.
+ */
+export const todoWorkOn = (todo: Pick<Todo, 'started' | 'workflow' | 'workflowOn'>) =>
+  todo.started ? todo.started.on : todo.workflow && todo.workflowOn;
 
 /** The conversations a to-do's work is in: the one Start last made and its Board task's run. */
 export const todoConversationKeys = (todo: Pick<Todo, 'started' | 'workflow'>) => [

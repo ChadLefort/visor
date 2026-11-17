@@ -18,6 +18,7 @@ import { ownerOf } from '@/server/auth/owner';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatStarter } from '@/server/chats/actions';
 import { projectFolders } from '@/server/chats/projects';
+import { checkoutOf } from '@/server/chats/repository-identity';
 import { JiraIntakeError } from '@/server/jira/intake';
 import { startJiraTicket } from '@/server/jira/runtime';
 import { addLocalTask, type LocalTaskActions, type TaskStart } from '@/server/local-tasks/actions';
@@ -29,6 +30,7 @@ import type { AdmissionLink } from '@/server/workflow/engine';
 
 import { linkTodoConversation } from './actions';
 import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
+import { createTodoPeer, progressElsewhere, startElsewhere, type TodoPeers } from './peer-start';
 
 type TodoStartOptions = FeatureContext & {
   owner?: OwnerPrincipal;
@@ -43,6 +45,8 @@ type TodoStartOptions = FeatureContext & {
   startLocalTask: LocalTaskActions['startLocalTask'];
   /** The agent settings for a chosen model, refused when it can't run here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
+  /** The other linked instances, for work that runs on one of them. */
+  peers?: TodoPeers;
 };
 
 /** One press of Start as this instance runs it: who pressed, from which revision, and how. */
@@ -311,7 +315,8 @@ const toBoard = async (options: TodoStartOptions, id: string, run: Run) => {
 
 /**
  * One press of Start: the to-do's ticket, its project's staged work or a chat, whichever it calls
- * for. Work already going answers its conversation rather than starting more.
+ * for, here or on the linked instance chosen. Work already going answers its conversation, where
+ * it runs, rather than starting more.
  */
 const startTodo = async (
   options: TodoStartOptions,
@@ -322,6 +327,10 @@ const startTodo = async (
   if (board) return toBoard(options, id, { ...run, revision });
 
   const todo = await readTodo(options, id, run.owner, run.context, revision);
+  const elsewhere = await startElsewhere(options.peers, todo);
+
+  if (elsewhere) return { todo, ...elsewhere };
+
   const going = await progressHere(options, todo, run.context);
 
   if (going.state !== 'not-started') return { todo, key: going.key };
@@ -358,6 +367,44 @@ export const createTodoStart = (options: TodoStartOptions) => ({
         authorized,
       }),
     ),
+  /** How a to-do's work stands, on whichever instance it runs. */
+  todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
+    const todo = await readTodo(options, id, ownerOf(options, OWNER_REQUIRED, owner), context);
+
+    return (
+      (await progressElsewhere(options.peers, todo)) ?? (await progressHere(options, todo, context))
+    );
+  },
+  /** Another linked instance's ask about a to-do both hold, refused when it isn't a member. */
+  fromPeer: createTodoPeer({
+    caller: (headers) => options.peers?.caller(headers),
+    hasOwner: Boolean(options.owner),
+    read: async (id) => {
+      const owner = options.owner;
+      const doc = await options.harness().snapshot(TodoListDoc, options.root().id, options.context);
+      const todo = Object.hasOwn(doc?.todos ?? {}, id) ? doc?.todos[id] : undefined;
+
+      return todo && owner && todo.owner.id === owner.id ? publicTodo(todo) : undefined;
+    },
+    progress: (todo) => progressHere(options, todo, options.context),
+    projectFor: async (repository) =>
+      checkoutOf(
+        await projectFolders(options.harness(), options.root(), options.context),
+        repository,
+      ),
+    startHere: (todo, attempt) => {
+      const owner = ownerOf(options, 'This instance has no owner signed in to start work for.');
+
+      return startHere(options, todo, {
+        owner,
+        revision: todo.revision,
+        context: options.context,
+        // No session to lose: the owner pressed Start on the instance that asked.
+        authorized: async () => true,
+        attempt,
+      });
+    },
+  }),
 });
 
 export type TodoStartActions = ReturnType<typeof createTodoStart>;

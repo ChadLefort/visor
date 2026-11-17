@@ -33,6 +33,7 @@ import { createChatPruner, movePrunerTask } from '@/server/chats/prune';
 import { createPullTicketLinker } from '@/server/chats/pull-ticket';
 import { createChatTurnReader } from '@/server/chats/read-turn';
 import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/server/chats/remove';
+import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
 import { createLspSessions } from '@/server/code/lsp/sessions';
@@ -125,6 +126,7 @@ import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
+import type { TodoPeers } from '@/server/todos/peer-start';
 import { createTodoStart } from '@/server/todos/start';
 import { createUploads } from '@/server/uploads/uploads';
 import { createVault } from '@/server/vault/bitwarden';
@@ -961,6 +963,19 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
+// The other linked instances, as a to-do's Start reaches them.
+const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers => ({
+  self: () => {
+    const view = parts.link.view();
+
+    return view.linked ? view.self : undefined;
+  },
+  other: (url) => core.late.link().other(url),
+  caller: (headers) => core.late.link().caller(headers),
+  ask: (url, request) => core.late.link().askTodo(url, request),
+  identity: repositoryIdentity,
+});
+
 // What the owner's own chat starters share, bar how a chat links to a to-do or event.
 const ownerChatOptions = (
   core: ApplicationCore,
@@ -1046,6 +1061,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         },
         startLocalTask: localTasks.startLocalTask,
         agentFor: (model) => chosenAgentSettings(core.modelState, model),
+        peers: todoPeers(core, parts),
       }),
     },
     planning: { ...core.planningActions, readPlanning: core.planning.read },

@@ -34,13 +34,19 @@ const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFo
 const signedIn = stillSignedIn('Sign in to manage to-dos.');
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
-/** Start, the one action that starts agent work. */
+/** Start, the one action that starts agent work, and how the work it made stands. */
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
-    // Answers the to-do and the conversation its work is in, new or already going.
+    // Answers the to-do and the conversation its work is in, new or already going, and the linked
+    // instance it's on when it isn't this one.
     .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
       c.json(
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
+      ),
+    )
+    .get('/:id/progress', todo, signedIn, async (c) =>
+      c.json(
+        await app.todoProgress(c.req.valid('param').id, c.var.session.owner, requestContext(c)),
       ),
     );
 

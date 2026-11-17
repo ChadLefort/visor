@@ -9,6 +9,7 @@ import {
   TodoSchema,
   todoStartKind,
   todoStartRefusal,
+  todoWorkOn,
 } from './todo-list';
 
 const todo: Todo = {
@@ -69,6 +70,7 @@ it.each([
   { project: 'relative/path' },
   { start: { chat: false } },
   { start: { model: { provider: 'fixture' } } },
+  { start: { instance: 'http://other.example' } },
   { started: { key: 'chat-1' } },
   { ownerWrote: true },
 ])('rejects invalid or unbounded to-do input: %j', (fields) => {
@@ -147,6 +149,14 @@ it('counts a to-do as started while the work Start made works or waits on the ow
     key: 'chat-1',
   });
   expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
+  // Work on another instance reads that instance's conversations.
+  expect(todoWorkOn({ started: { key: 'chat-1', on: 'https://cake.example' } })).toBe(
+    'https://cake.example',
+  );
+  expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://cake.example' })).toBe(
+    'https://cake.example',
+  );
+  expect(todoWorkOn(task)).toBeUndefined();
 });
 
 it('runs staged work for a workflow chosen without a ticket or project', () => {
