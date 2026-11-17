@@ -4,9 +4,9 @@ import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/s
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
-import { memoryOverview } from './memory/memory.fixture';
 import {
   expectSectionStill,
+  keepDraggedHeights,
   openHeldSection,
   openSettings,
   rememberCounts,
@@ -402,46 +402,128 @@ const typeOf = (page: Page, selectors: Record<string, string>) =>
     selectors,
   );
 
-test("the list reads at Memory's sizes: headings, names and where each file is", async ({
+// Five of a project's own subagents and three every project gets, each in its own color and
+// glyph, as on the owner's Mac.
+const looked = (
+  name: string,
+  color: NonNullable<SubagentFile['look']>['color'],
+  icon: string,
+  file: Partial<SubagentFile> = {},
+) => subagent({ name, look: { description: name, color, icon, enabled: true }, ...file });
+
+const PROJECT_AGENTS = (
+  [
+    ['Backend', 'red', '\u{f048b}'],
+    ['Explore', 'purple', '\u{f021e}'],
+    ['Frontend', 'blue', '\u{f01c4}'],
+    ['Reviewer', 'yellow', '\u{f0562}'],
+    ['Test-Writer', 'green', '\u{f0668}'],
+  ] as const
+).map(([name, color, icon]) =>
+  looked(`Pi-${name}`, color, icon, {
+    scope: 'project',
+    folder: 'pi',
+    path: `${PROJECT}/.pi/agents/Pi-${name}.md`,
+  }),
+);
+
+const GLOBAL_AGENTS = [
+  looked('Coder', 'green', '\u{eac4}'),
+  looked('Explore', 'purple', '\u{f021e}'),
+  looked('Reviewer', 'yellow', '\u{f0562}'),
+];
+
+// The list's rhythm: a heading's room above it and its color, each row's height, and the room
+// between two rows' names, in px.
+const rhythm = (page: Page) =>
+  page.evaluate(() => {
+    const box = (element: Element | null | undefined) => {
+      if (!element) throw new Error('The list is missing.');
+
+      return element.getBoundingClientRect();
+    };
+
+    const rows = [...document.querySelectorAll('.instructions-list a.instructions-row')];
+    const names = rows.map((each) => box(each.querySelector('.instructions-row-name')));
+    const heading = document.querySelectorAll('.instructions-list h3')[2];
+    const navRows = [...document.querySelectorAll('.settings-nav .settings-rows a')];
+
+    return {
+      row: Math.round(box(rows[1]).height),
+      rowGap: Math.round(box(rows[2]).top - box(rows[1]).bottom),
+      namePitch: Math.round((names[2]?.top ?? 0) - (names[1]?.top ?? 0)),
+      headingAbove: Math.round(
+        box(heading).top -
+          Math.max(
+            ...rows.map((each) => box(each).bottom).filter((bottom) => bottom <= box(heading).top),
+          ),
+      ),
+      headingColor: getComputedStyle(heading as Element).color,
+      navPitch: Math.round(box(navRows[2]).top - box(navRows[1]).top),
+      navHeadingColor: getComputedStyle(
+        document.querySelector('.settings-nav-groups h2') as Element,
+      ).color,
+    };
+  });
+
+test('the list reads apart: headings as labels, names at a row size, places one step smaller', async ({
   page,
   openFixture,
 }) => {
-  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
-
-  await openSettings(page, openFixture, '/settings/instructions', async (request) => {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === '/api/memory/overview') return Response.json(memoryOverview());
-
-    if (pathname === '/api/models/available') return Response.json({ models: [] });
-
-    return files.handleRequest(request);
+  await page.setViewportSize({ width: 1288, height: 704 });
+  await open(page, openFixture, {
+    instructions: [LINKED],
+    subagents: [...PROJECT_AGENTS, ...GLOBAL_AGENTS],
   });
-  await expect(row(page, 'Reviewer')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
+  await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
+  // The agents' colors come from the app's Tailwind theme, which this page doesn't build.
+  await page.addStyleTag({
+    content: `:root { ${['teal', 'blue', 'purple', 'yellow', 'red']
+      .map((color) => `--color-one-${color}: var(--${color});`)
+      .join(' ')} }`,
+  });
   await page.evaluate(() => document.fonts.ready);
-  await settingsScreenshot(page, 'instructions-list', { x: 0, y: 0, width: 640, height: 520 });
+  // Both groups in view on a laptop's window.
+  await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();
+  await settingsScreenshot(page, 'instructions-list-sizes');
 
-  const list = await typeOf(page, {
+  const type = await typeOf(page, {
     heading: '.instructions-list h3',
-    name: '.instructions-row-name',
+    name: '.instructions-list a.instructions-row:not([aria-current]) .instructions-row-name',
     where: '.instructions-row-note',
+    nav: '.settings-nav .settings-rows a:not([aria-current])',
+    label: '.settings-nav-groups h2',
   });
 
-  await page.evaluate(`router.navigate({ to: '/settings/memory' })`);
-  await expect(page.locator('.memory-row').first()).toBeVisible();
+  // A name at a Settings nav row's type, its place one step smaller and not mono, and the
+  // headings as the nav labels its groups.
+  expect(type.name).toEqual(type.nav);
+  expect(type.where).toMatchObject({ fontSize: '12px', fontWeight: '400', mono: false });
+  expect(type.heading).toEqual(type.label);
 
-  expect(list).toEqual(
-    await typeOf(page, {
-      heading: '.memory-group h2',
-      name: '.memory-row-name strong',
-      where: '.memory-row-file',
-    }),
-  );
+  // Rows with a nav row's room above and below each line, apart from each other, and more room
+  // above a heading than between two rows.
+  const sizes = await rhythm(page);
+
+  expect(sizes.headingColor).toBe(sizes.navHeadingColor);
+  expect(sizes).toMatchObject({
+    row: 56,
+    rowGap: 4,
+    namePitch: 60,
+    headingAbove: 20,
+    navPitch: 40,
+  });
+
+  // At the owner's window, the whole list in view.
+  await page.setViewportSize({ width: 2536, height: 1385 });
+  await page.evaluate(() => document.fonts.ready);
+  await settingsScreenshot(page, 'instructions-list-wide');
 });
 
 // How far the card stops above the page's bottom gutter, how far the open file's editor stops
-// above what comes next (its actions, or a definition's check over them), and whether the page or
-// the editor's text scrolls.
+// above what comes next (its actions, or a definition's check over them), how far the last of
+// those stops above the card's inner bottom, and whether the page or the editor's text scrolls.
 const fill = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector('.settings-main');
@@ -456,8 +538,11 @@ const fill = (page: Page) =>
     ].find((each) => each.getBoundingClientRect().height > 0);
 
     const scroller = panel?.querySelector('.cm-scroller') ?? panel;
+    const column = document.querySelector('.instructions-editor');
+    const last = column?.lastElementChild;
 
-    if (!main || !card || !next || !panel || !scroller) throw new Error('The files are missing.');
+    if (!main || !card || !next || !panel || !scroller || !column || !last)
+      throw new Error('The files are missing.');
 
     const bottom =
       main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
@@ -465,6 +550,11 @@ const fill = (page: Page) =>
     return {
       card: Math.round(bottom - card.getBoundingClientRect().bottom),
       editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
+      foot: Math.round(
+        column.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(column).paddingBottom) -
+          last.getBoundingClientRect().bottom,
+      ),
       height: Math.round(panel.getBoundingClientRect().height),
       pageScrolls: main.scrollHeight > main.clientHeight,
       textScrolls: scroller.scrollHeight > scroller.clientHeight,
@@ -474,7 +564,7 @@ const fill = (page: Page) =>
 const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
 
 // The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
-const FILLED = { card: 0, editor: 12, pageScrolls: false, textScrolls: true };
+const FILLED = { card: 0, editor: 12, foot: 0, pageScrolls: false, textScrolls: true };
 
 for (const [width, height] of [
   [1214, 756],
@@ -507,31 +597,48 @@ for (const [width, height] of [
     await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
     await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
-    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+    expect(await fill(page)).toMatchObject({ card: 0, editor: 12, foot: 0, pageScrolls: false });
   });
 
-test('a height dragged on the editor wins over the fill, and letting it go fills again', async ({
-  page,
-  openFixture,
-}) => {
-  await page.setViewportSize({ width: 1214, height: 756 });
-  await open(page, openFixture, { instructions: [{ ...LINKED, text: LONG }] });
+for (const [width, height] of [
+  [2536, 1385],
+  [1288, 704],
+])
+  test(`at ${width} × ${height} a height dragged before still fills, with Vim on, long or short`, async ({
+    page,
+    openFixture,
+  }) => {
+    await keepDraggedHeights(page);
+    await page.setViewportSize({ width, height });
+    await open(page, openFixture, {
+      instructions: [{ ...LINKED, text: LONG }],
+      subagents: [REVIEWER],
+    });
+    await page.evaluate('setVimMode(true)');
+    await page.evaluate(() => document.fonts.ready);
 
-  const filled = await fill(page);
-  const handle = page.getByRole('separator', { name: 'Resize editor' });
+    // On a laptop's window the card's room is a little under the editor's floor, so the editor
+    // keeps that and the page scrolls the rest.
+    const filled =
+      width === 1288
+        ? { editor: 12, foot: 0, height: 280, pageScrolls: true }
+        : { card: 0, editor: 12, foot: 0, pageScrolls: false };
 
-  await handle.focus();
+    // The kept height doesn't pin it, and the fill has no handle to keep another.
+    expect(await fill(page)).toMatchObject(filled);
+    await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
 
-  for (let press = 0; press < 4; press += 1) await page.keyboard.press('ArrowUp');
+    if (width === 1288) await settingsScreenshot(page, 'fill-instructions');
 
-  // Shorter by the four steps the keys took, the actions straight under it, and the card still
-  // down to the gutter, with the room it gave up at the card's foot.
-  await expect.poll(async () => (await fill(page)).height).toBe(filled.height - 4 * 24);
-  expect(await fill(page)).toMatchObject({ card: 0, editor: 12, pageScrolls: false });
+    await page.getByRole('tab', { name: 'Preview' }).click();
+    await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
+    expect(await fill(page)).toMatchObject(filled);
 
-  await handle.dblclick();
-  await expect.poll(() => fill(page)).toEqual(filled);
-});
+    // A short definition fills the same.
+    await row(page, 'Reviewer').click();
+    await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
+    expect(await fill(page)).toMatchObject(filled);
+  });
 
 test('on a short window the editor keeps its minimum and the page scrolls', async ({
   page,
