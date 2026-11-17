@@ -34,6 +34,7 @@ Settings, Sidebar arranges the rail and turns features off. It needs no restart.
 
 - Each feature's switch applies at once. Drag a row, or focus it and press Alt+Up or Alt+Down, to move it. Add a divider to start a group and remove one to join two. The order and dividers wait for **Save changes**. Reset to default puts the rail's original groups back for you to save, and turns every feature back on at once.
 - Development and Chats are always on. A feature turned off leaves the rail, the command palette, the Mac app's Go menu and its key, its rows in Needs you, and the list of keys in Settings, Keyboard. Its pages say that it's turned off, with a link back here.
+- The Board is no longer in the rail, the command palette or the Go menu, and Sidebar has no switch for it. Its page still opens at /board.
 - Calendar off stops event reminders and their Needs you rows on every device. To-dos off does the same for to-dos.
 - Bot off hides the Bot's pages and its cron list, but its crons, heartbeat and connectors keep running.
 
@@ -45,7 +46,7 @@ Settings, Instructions and subagents edits your instructions files and your [sub
 
 An unsaved edit stays while you open another file or another project, and the list marks the file **Unsaved**. Visor asks before you leave the page with one. Edit project links here with its project picked.
 
-Drag the bar along the editor's bottom edge to make it taller or shorter. Every Markdown editor in Visor has the bar. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
+Beside the list, the editor fills the card down to Discard and Save, so it has no bar to drag. Where the list sits above it, on a narrow window, drag the bar along the editor's bottom edge to make it taller or shorter. The other Markdown editors in Visor have the bar too, and a stage's prompt has it once the stage's form stacks into one column. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
 
 ### Global instructions
 
