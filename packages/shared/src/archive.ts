@@ -39,8 +39,8 @@ const KeysSchema = z.pipe(
 
 /**
  * A page of archived conversations, most recently archived first. `cursor` is the last page's
- * `next`; `q` finds them as the sidebar's search does; `keys` names the ones a page needs; `kind`
- * keeps to tickets, for the Board; `linked` keeps to the ones on a Jira issue or pull request.
+ * `next`; `q` finds them as the sidebar's search does; `keys` names the ones a page needs; `linked`
+ * keeps to the ones on a Jira issue or pull request.
  */
 export const ArchivedQuerySchema = z.object({
   limit: z._default(z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)), ARCHIVED_PAGE),
@@ -49,7 +49,6 @@ export const ArchivedQuerySchema = z.object({
   keys: z.optional(
     z.pipe(KeysSchema, z.array(KeySchema).check(z.minLength(1), z.maxLength(ARCHIVED_KEYS_MAX))),
   ),
-  kind: z.optional(z.literal('tickets')),
   /** A Jira key or pull request URL the conversations work on, for its Linked work. */
   linked: z.optional(z.string().check(z.minLength(1), z.maxLength(400))),
 });

@@ -83,7 +83,7 @@ An instance that can't read a synced todo or event, such as one from a newer ver
 
 An event moved on one instance moves the schedules set to run once beside it on every instance, as moving it locally does.
 
-A todo [started as a workflow](/docs/using/planning/#back-a-todo-with-agent-work) syncs too, but its Board card stays on the instance that started it. Other instances show a chip naming that instance, which opens its Board there signed in.
+A todo [started as a workflow](/docs/using/planning/#back-a-todo-with-agent-work) syncs too, but its staged work stays on the instance that started it. Other instances show a chip naming that instance, which opens it signed in.
 
 ## Restart backends
 

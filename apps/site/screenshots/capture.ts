@@ -163,10 +163,10 @@ const SHOTS: Shot[] = [
     prepare: (page) => visible(page, 'test-chambers'),
   },
   {
-    name: 'board',
+    name: 'todos',
     demo: 'seeded',
-    path: () => '/board',
-    prepare: (page) => visible(page, 'Backlog'),
+    path: () => '/todos',
+    prepare: (page) => visible(page, 'Collect ideas for the next iteration'),
   },
   {
     name: 'github',

@@ -33,12 +33,12 @@ If you continue without choosing, the first signed-in provider's default model b
 
 **Check your tools.** Visor works through your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own. The summary says how many of the tools Visor needs are ready, with **Check again**.
 
-| Tool       | Used for                                   | Needed                                                    |
-| ---------- | ------------------------------------------ | --------------------------------------------------------- |
-| Git        | Branches and worktrees                     | Yes                                                       |
-| GitHub CLI | Pull requests, checks and reviews          | Optional. Without it Visor leaves out its GitHub page     |
-| Jira CLI   | Reading tickets and moving them at Publish | Optional. Chats, projects and local tasks work without it |
-| visor      | Worktrees, dependencies and dev servers    | Yes. The app carries its own                              |
+| Tool       | Used for                                   | Needed                                                |
+| ---------- | ------------------------------------------ | ----------------------------------------------------- |
+| Git        | Branches and worktrees                     | Yes                                                   |
+| GitHub CLI | Pull requests, checks and reviews          | Optional. Without it Visor leaves out its GitHub page |
+| Jira CLI   | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it   |
+| visor      | Worktrees, dependencies and dev servers    | Yes. The app carries its own                          |
 
 Each row says **Ready**, **From the app**, **Signed out** or **Not installed**. A row that isn't ready shows the command that fixes it, like `brew install gh` and `gh auth login --web`, with a copy button. Run it in a terminal, then **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
 

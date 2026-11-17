@@ -35,7 +35,6 @@ export const TicketSheet = ({
           onSelect(key);
           close();
         }}
-        onTaskCreated={close}
         onNavigate={close}
       />
     )}

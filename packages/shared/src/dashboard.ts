@@ -10,7 +10,6 @@ import { NeedDismissalSchema } from './needs-you-dismissals';
 import { PinSchema } from './pins';
 import { VoiceIdSchema } from './speech';
 import { LocalTaskSchema } from './tasks/local-tasks';
-import { BoardPlanningSchema } from './tasks/task-board';
 import { TodoSchema } from './todo-list';
 import { ProjectSchema, RefusedProjectSchema, TicketSchema } from './types';
 
@@ -31,8 +30,6 @@ export const DashboardSchema = z.object({
   chats: z.optional(z.array(TicketSchema)),
   /** Every archived conversation, chats and tickets. */
   archivedCount: z.number(),
-  /** Of those, the tickets, which the Board lists under Archived. */
-  archivedTickets: z.number(),
   projects: z.optional(z.array(ProjectSchema)),
   /** Stored projects nothing may work in, shown in Settings, Projects for the owner to remove. */
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
@@ -49,7 +46,6 @@ export const DashboardSchema = z.object({
   /** The theme the owner picked and the ones they made, read through `parseAppearance`. */
   appearance: z.optional(UncheckedSchema),
   localTasks: z.optional(z.array(LocalTaskSchema)),
-  boardPlanning: z.optional(BoardPlanningSchema),
   /**
    * The owner's open todos in list order, and ones completed in the last week. Older completed
    * ones are read a page at a time from `/api/todos/done`.

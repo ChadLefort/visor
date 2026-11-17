@@ -132,7 +132,6 @@
     "./stage-agents": "./src/stage-agents.ts",
     "./suggested-replies": "./src/suggested-replies.ts",
     "./tasks/local-tasks": "./src/tasks/local-tasks.ts",
-    "./tasks/task-board": "./src/tasks/task-board.ts",
     "./terminals": "./src/terminals.ts",
     "./ticket-description": "./src/ticket-description.ts",
     "./todo-list": "./src/todo-list.ts",

@@ -10,7 +10,6 @@ import { HostedCodeFinder } from '@/web/code/HostedCodeFinder';
 import { usePresence } from '@/web/notifications/usePresence';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
-import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
 import { SideChat } from '@/web/side-chats/SideChat';
@@ -34,14 +33,8 @@ const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
   const { dashboard, view, panel } = workspace;
   const jira = dashboard.data?.jira;
 
-  useWindowLayout(view === 'board' ? 'board' : undefined);
-
   return (
-    <main
-      id="main-content"
-      className={`main-content${view === 'board' ? ' main-content-board' : ''}`}
-      tabIndex={-1}
-    >
+    <main id="main-content" className="main-content" tabIndex={-1}>
       {/* A failed refresh over data still shown is the connection notice's to mention. */}
       {dashboard.error && !dashboard.data && (
         <ErrorNotice

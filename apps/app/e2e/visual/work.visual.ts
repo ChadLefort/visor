@@ -8,11 +8,6 @@ test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
 const PULL = '/github/aperture/test-chambers/pull/124';
 
-const openBoard = async (page: Page) => {
-  await visit(page, '/board');
-  await expect(page.getByRole('grid', { name: 'Ready tickets' }).getByRole('row')).toBeVisible();
-};
-
 const openJira = async (page: Page) => {
   await visit(page, '/jira');
   await expect(
@@ -28,11 +23,6 @@ const openPull = async (page: Page, tab?: 'files' | 'checks') => {
 };
 
 inEachTheme((shot) => {
-  test('the Board', async ({ page }) => {
-    await openBoard(page);
-    await capture(page, shot('board.png'));
-  });
-
   test('Jira', async ({ page }) => {
     await openJira(page);
     await capture(page, shot('jira.png'));
@@ -96,11 +86,6 @@ test('the Archive', async ({ page }) => {
 
 test.describe('wide', () => {
   test.use({ viewport: WIDE });
-
-  test('the Board', async ({ page }) => {
-    await openBoard(page);
-    await capture(page, 'one-dark-wide-board.png');
-  });
 
   test('a pull request', async ({ page }) => {
     await openPull(page, 'files');

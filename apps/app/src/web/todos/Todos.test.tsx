@@ -220,7 +220,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(due.pathname).toBe('/calendar');
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
-  // Start, beside the text, is how a todo starts work: no chat or Board item besides it.
+  // Start, beside the text, is how a todo starts work: no chat or task item besides it.
   expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
   await page.click('More ways to do it');
   expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
@@ -239,7 +239,7 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(page.requests).toEqual([]);
 });
 
-it('a todo started as a workflow on another instance names it and opens its Board there', async () => {
+it('a todo started as a workflow on another instance names it and opens Todos there', async () => {
   const glados = 'https://pi-glados.example.com';
 
   const page = await open('', {
@@ -253,19 +253,25 @@ it('a todo started as a workflow on another instance names it and opens its Boar
     instances: [{ url: glados, name: 'GLaDOS' }],
   });
 
-  const chip = await screen.findByRole('button', { name: 'Open the Board on GLaDOS' });
+  const chip = await screen.findByRole('button', { name: 'Open Todos on GLaDOS' });
 
-  expect(chip.textContent).toBe('Board on GLaDOS');
-  expect(document.querySelector('a[href="/board"]')).toBeNull();
+  expect(chip.textContent).toBe('Task on GLaDOS');
+  // Its Start here is refused, with the reason beside it, so a press never asks the server.
+  expect(
+    (await screen.findByRole('button', { name: 'Start task' })).getAttribute('aria-disabled'),
+  ).toBe('true');
+  expect(
+    screen.getByText("This todo's staged work is on another linked instance. Start it there."),
+  ).toBeTruthy();
   await page.click(chip);
   await waitFor(() =>
     expect(page.requests).toEqual([
-      { path: '/api/link/sign-in', body: { url: glados, next: '/board' } },
+      { path: '/api/link/sign-in', body: { url: glados, next: '/todos' } },
     ]),
   );
 });
 
-it('a remote Board that does not answer says so in the warning tone, and an unlisted one goes by its host', async () => {
+it('a remote instance that does not answer says so in the warning tone, and an unlisted one goes by its host', async () => {
   const page = await open('', {
     todos: [
       {
@@ -279,10 +285,10 @@ it('a remote Board that does not answer says so in the warning tone, and an unli
 
   // The instance's name comes last, so it's what a narrow row cuts short.
   const chip = await screen.findByRole('button', {
-    name: 'Open the Board on pi-portal.example.com',
+    name: 'Open Todos on pi-portal.example.com',
   });
 
-  expect(chip.textContent).toBe('Board on pi-portal.example.com');
+  expect(chip.textContent).toBe('Task on pi-portal.example.com');
   await page.click(chip);
 
   const status = await waitFor(() => page.query('.todo-row .instance-unanswered'));
@@ -860,7 +866,7 @@ it('once its work has finished, Start says what a press does now, as the server 
       item('h', { ticket: 'AP-2', started: [{ key: 'AP-2', at }] }),
       // A chat that finished before the ticket was linked: a press starts the ticket.
       item('i', { ticket: 'AP-3', started: [{ key: 'chat-old', at }] }),
-      // An old Board card runs as its card says, whatever project the todo links.
+      // A local task made before runs as it says, whatever project the todo links.
       item('j', { project: '/repos/visor', workflow: task }),
     ],
     dashboard: { projects },
@@ -874,7 +880,7 @@ it('once its work has finished, Start says what a press does now, as the server 
   expect(screen.getAllByRole('button', { name: 'Open the finished run' })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Start AP-2' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start AP-3' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Start Board task' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start task' })).toBeTruthy();
 });
 
 it("a press shows its work going at once, from Start's answer, before the list is read again", async () => {
@@ -1069,34 +1075,48 @@ const headings = () =>
     (heading) => heading.textContent,
   );
 
-const chip = (name: RegExp) => screen.getByRole('button', { name });
-
-// One state at a time, so the state chips are radios.
-const stateChip = (name: RegExp) => screen.getByRole('radio', { name });
-
-// A project in the Projects menu, which picks several with the menu left open.
+// The menu's options: the states, the projects and General, picked with the menu left open.
 const pick = async (name: string) => {
   const found = (await screen.findAllByRole('menuitemcheckbox')).find(
     (option) => option.querySelector('[slot=label]')?.textContent === name,
   );
 
-  if (!found) throw new Error(`No project reads ${name}.`);
+  if (!found) throw new Error(`No filter reads ${name}.`);
 
   return found;
 };
 
+const optionCount = async (name: string) =>
+  (await pick(name)).querySelector('.filter-chip-count')?.textContent;
+
+const filterButton = () => screen.getByRole('button', { name: /^Filter todos/ });
+
+// The search opens from its button, as the sidebar's does.
+const openSearch = async (page: Awaited<ReturnType<typeof open>>) => {
+  await page.click(screen.getByRole('button', { name: 'Search todos' }));
+
+  return screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
+};
+
 const searchOf = (page: Awaited<ReturnType<typeof open>>) => page.router.state.location.search;
 
-it('state chips count each state, narrow to one, and say how many open todos they hide', async () => {
+it('the filter menu counts each state, narrows to one, and says how many open todos it hides', async () => {
   const page = await open('', backlog);
 
-  await waitFor(() => expect(stateChip(/^Finished/).textContent).toBe('Finished1'));
-  expect(stateChip(/^All/).textContent).toBe('All5');
-  expect(stateChip(/^Not started/).textContent).toBe('Not started2');
-  await page.click(stateChip(/^Needs you/));
+  await waitFor(() => expect(titles()).toHaveLength(5));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Finished')).toBe('1'));
+  expect(await optionCount('Not started')).toBe('2');
+  await page.click(await pick('In progress'));
+  await page.click(await pick('Needs you'));
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
-  expect(stateChip(/^Needs you/).getAttribute('aria-checked')).toBe('true');
+  expect((await pick('Needs you')).getAttribute('aria-checked')).toBe('true');
+  expect((await pick('In progress')).getAttribute('aria-checked')).toBe('false');
   expect(searchOf(page)).toMatchObject({ state: 'needs-you' });
+  await page.user.keyboard('{Escape}');
+  // The button says a filter is on without opening the menu.
+  expect(filterButton().getAttribute('aria-label')).toBe('Filter todos: Needs you');
+  expect(filterButton().textContent).toBe('1');
   expect(page.query('.todos-hidden').textContent).toBe('4 open todos hidden by filters.Clear');
   await page.click(within(page.query('.todos-hidden')).getByRole('button', { name: 'Clear' }));
   await waitFor(() => expect(titles()).toHaveLength(5));
@@ -1105,10 +1125,12 @@ it('state chips count each state, narrow to one, and say how many open todos the
 });
 
 it('offers Finished only once an open todo has finished work', async () => {
-  await open('', { ...backlog, work: {} });
+  const page = await open('', { ...backlog, work: {} });
 
-  await waitFor(() => expect(stateChip(/^Not started/).textContent).toBe('Not started5'));
-  expect(screen.queryByRole('radio', { name: /^Finished/ })).toBeNull();
+  await waitFor(() => expect(titles()).toHaveLength(5));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Not started')).toBe('5'));
+  await expect(pick('Finished')).rejects.toThrow();
 });
 
 it("groups by project by name, a ticket under its ticket's project, No project last", async () => {
@@ -1126,24 +1148,24 @@ it("groups by project by name, a ticket under its ticket's project, No project l
 it('General and project picks are alternatives, each letting the other go', async () => {
   const page = await open('', backlog);
 
-  await page.click(chip(/^Projects/));
+  await page.click(filterButton());
   await page.click(await pick('visor'));
   await page.click(await pick('site'));
   await waitFor(() =>
     expect(titles()).toEqual(['Split the bundle', 'Write the launch post', 'Fix the login loop']),
   );
-  await page.user.keyboard('{Escape}');
   expect(searchOf(page)).toMatchObject({ projects: [SITE, '/repos/visor'] });
-  await page.click(chip(/^General/));
+  await page.click(await pick('General'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
   expect(searchOf(page).projects).toBeUndefined();
   expect(searchOf(page)).toMatchObject({ show: 'general' });
-  expect(chip(/^Projects/).textContent).toBe('Projects');
+  expect((await pick('visor')).getAttribute('aria-checked')).toBe('false');
+  expect((await pick('General')).getAttribute('aria-checked')).toBe('true');
 });
 
 it('search matches the title, notes and a ticket key as it is typed, with no request', async () => {
   const page = await open('', backlog);
-  const search = screen.getByRole('searchbox', { name: 'Search todos' });
+  const search = await openSearch(page);
 
   await page.user.type(search, 'FERN');
   await waitFor(() => expect(titles()).toEqual(['Water the plants']));
@@ -1167,7 +1189,7 @@ it('says when filters leave nothing, and Clear resets the filters but not the gr
   );
   await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
   expect(searchOf(page)).toEqual({ group: 'project' });
-  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search todos' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Search todos' }));
 });
 
 it('a linked view opens as the address says, and the last one comes back without the open todo', async () => {
@@ -1181,7 +1203,7 @@ it('a linked view opens as the address says, and the last one comes back without
   expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' }).value).toBe(
     'loop',
   );
-  await act(() => page.router.navigate({ to: '/board' }));
+  await act(() => page.router.navigate({ to: '/development' }));
   await act(() => page.router.navigate({ to: '/todos' }));
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
   expect(searchOf(page)).toEqual({
@@ -1204,12 +1226,13 @@ it('Completed follows the search and project picks, without a count it cannot kn
 
   const toggle = () => page.query('[aria-controls="todos-completed"]');
 
-  await page.user.type(screen.getByRole('searchbox', { name: 'Search todos' }), 'water');
+  await page.user.type(await openSearch(page), 'water');
   await waitFor(() => expect(toggle().textContent).toBe('Completed'));
   await page.click(toggle());
   await waitFor(() => expect(rowTitles('Completed')).toEqual(['Water the lawn']));
   // The state filter leaves them, since only open todos have a state.
-  await page.click(stateChip(/^Not started/));
+  await page.click(filterButton());
+  await page.click(await pick('Not started'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Water the lawn']));
 });
 
@@ -1276,10 +1299,11 @@ it('a progress answer that moves a row out of the state filter leaves it until t
   work[item('a').id] = { state: 'needs-you', key: 'chat-1' };
   work[item('d').id] = { state: 'in-progress', key: 'chat-5' };
   await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
-  await waitFor(() => expect(stateChip(/^Needs you/).textContent).toBe('Needs you2'));
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Needs you')).toBe('2'));
   expect(titles()).toEqual(['Split the bundle']);
-  await page.click(stateChip(/^All/));
-  await page.click(stateChip(/^In progress/));
+  await page.click(await pick('In progress'));
+  await page.click(await pick('In progress'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants']));
 });
 
@@ -1555,7 +1579,7 @@ it('the search follows Back to an older search typed here', async () => {
   const page = await open('', backlog);
   const search = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
 
-  await page.user.type(search(), 'fern');
+  await page.user.type(await openSearch(page), 'fern');
   await waitFor(() => expect(searchOf(page)).toMatchObject({ q: 'fern' }));
   await act(() => page.router.navigate({ to: '/todos', search: { q: 'login' } }));
   await waitFor(() => expect(search().value).toBe('login'));
@@ -1592,7 +1616,7 @@ it('work going on another instance says where, and unknown there offers no Start
 });
 
 it('work finished on another instance offers Start again, as work not started here does', async () => {
-  await open('', {
+  const page = await open('', {
     todos: [item('d', { title: 'Done on GLaDOS', asked: [glados] })],
     link: linkedToGlados,
     work: { [item('d').id]: { state: 'finished', key: 'chat-1', on: glados } },
@@ -1601,7 +1625,8 @@ it('work finished on another instance offers Start again, as work not started he
   // Only a run here opens from this Start, so it names what it starts, not the finished run.
   expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Open the finished run' })).toBeNull();
-  expect(screen.getByRole('radio', { name: /^Finished/ })).toBeTruthy();
+  await page.click(filterButton());
+  await waitFor(async () => expect(await optionCount('Finished')).toBe('1'));
 });
 
 it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {

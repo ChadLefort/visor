@@ -37,7 +37,7 @@ const shared = ({
 // like its revision: never sent, and never taken from a copy.
 const synced = <T extends Todo>({ ownerWrote: _o, started: _s, asked: _a, ...todo }: T) => todo;
 
-// A todo started as a workflow says which instance its Board task runs on, this one unless it came
+// A todo started as a workflow says which instance its local task runs on, this one unless it came
 // from another. Here, one that runs on this instance doesn't name it.
 const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
   id: stored.id,

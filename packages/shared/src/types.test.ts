@@ -117,7 +117,7 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
     }),
   ).toBe(true);
 
-  // A chat turned into a Board card keeps its origin, but its stages wait on the owner in the app.
+  // A chat that takes on stages keeps its origin, but its stages wait on the owner in the app.
   for (const kind of ['coding', 'general'] as const)
     for (const status of ['waiting', 'blocked', 'approval'] as const)
       expect(needsOwner({ kind, status, origin: 'discord', repliedThere: true })).toBe(true);

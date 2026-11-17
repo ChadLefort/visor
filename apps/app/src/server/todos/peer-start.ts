@@ -320,13 +320,14 @@ export const createLooks = (
 export type TodoLooks = ReturnType<typeof createLooks>;
 
 /**
- * The linked instance Start runs on, when it isn't this one: where its Board task is, or the one
- * chosen for it. A todo whose Board task is here starts here.
+ * The linked instance chosen to run a todo, when it isn't this one. A todo with a local task runs
+ * where that task is: here, or nowhere from here when it's on another instance, which Start's own
+ * rules refuse.
  */
 export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
   const chosen = todo.start?.instance;
 
-  if (todo.workflow) return todo.workflowOn;
+  if (todo.workflow) return undefined;
 
   return chosen && chosen !== peers?.self() ? chosen : undefined;
 };

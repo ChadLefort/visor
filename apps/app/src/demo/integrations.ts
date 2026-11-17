@@ -152,14 +152,19 @@ const stackDetail = (node: ReturnType<typeof pull>) =>
       }
     : null;
 
-const reviewThreadsDetail = () => ({
+// Threads resolved from a pull request's page, kept until the demo restarts.
+const resolvedThreads = new Set<string>();
+
+const reviewThreadsDetail = (number: number) => ({
   nodes: [
     {
+      id: `demo-thread-${number}`,
       path: 'src/cart/saved.ts',
       line: 4,
       diffSide: 'RIGHT',
-      isResolved: false,
+      isResolved: resolvedThreads.has(`demo-thread-${number}`),
       isOutdated: false,
+      viewerCanResolve: true,
       comments: {
         nodes: [
           {
@@ -240,7 +245,7 @@ const detail = (node: ReturnType<typeof pull>) => ({
       },
     ],
   },
-  reviewThreads: reviewThreadsDetail(),
+  reviewThreads: reviewThreadsDetail(node.number),
   reviews: reviewsDetail(node),
   reviewRequests: {
     nodes: [
@@ -432,6 +437,29 @@ const demoGraphql = (args: string[]) => {
           },
           assignableUsers: {
             nodes: ['clindqvist', 'drattmann', 'gwheatley', 'chayes'].map((login) => ({ login })),
+          },
+        },
+      },
+    });
+
+  // A review thread looked up before it's resolved, then resolved.
+  const thread = /^id=demo-thread-(\d+)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '');
+
+  if (thread?.[1] && query.includes('resolveReviewThread')) {
+    resolvedThreads.add(`demo-thread-${thread[1]}`);
+
+    return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+  }
+
+  if (thread?.[1])
+    return JSON.stringify({
+      data: {
+        node: {
+          isResolved: resolvedThreads.has(`demo-thread-${thread[1]}`),
+          viewerCanResolve: true,
+          pullRequest: {
+            number: Number(thread[1]),
+            repository: findPull(Number(thread[1]))?.repository,
           },
         },
       },

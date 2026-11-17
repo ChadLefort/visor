@@ -556,18 +556,23 @@ const pullDetail = () => ({
         reviewThreads: {
           nodes: [
             {
+              id: 'PRRT_a',
               path: 'src/a.ts',
               line: 12,
               diffSide: 'RIGHT',
               isOutdated: false,
+              viewerCanResolve: true,
             },
             // A push moved the commented line, so GitHub keeps only where it was left.
             {
+              id: 'PRRT_b',
               path: 'src/b.ts',
               line: null,
               originalLine: 4,
               diffSide: 'RIGHT',
               isOutdated: true,
+              isResolved: true,
+              viewerCanResolve: true,
             },
           ],
         },
@@ -621,6 +626,52 @@ test.each([
 
   await expect(panel.ready('example/site', 4)).rejects.toThrow('Only an editable open draft');
   expect(calls.every((args) => args[0] === 'api')).toBe(true);
+});
+
+// GitHub's answer to the lookup of a thread, by default an open one on example/site#4.
+const threadNode = (extra: object = {}) => ({
+  data: {
+    node: {
+      isResolved: false,
+      viewerCanResolve: true,
+      pullRequest: { number: 4, repository: { nameWithOwner: 'Example/Site' } },
+      ...extra,
+    },
+  },
+});
+
+test('resolving a thread checks it belongs to the pull request, then resolves it by its id', async () => {
+  const { calls, panel } = fake((args) =>
+    query(args).startsWith('query=mutation') ? '{}' : threadNode(),
+  );
+
+  await panel.resolveThread('example/site', 4, 'PRRT_a');
+
+  expect(calls).toHaveLength(2);
+  expect(calls[0]).toContain('id=PRRT_a');
+  expect(calls[1]).toEqual([
+    'api',
+    'graphql',
+    '-f',
+    'query=mutation ($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }',
+    '-f',
+    'id=PRRT_a',
+  ]);
+});
+
+test.each([
+  { pullRequest: { number: 5, repository: { nameWithOwner: 'example/site' } } },
+  { pullRequest: { number: 4, repository: { nameWithOwner: 'someone/else' } } },
+  { isResolved: true },
+  { viewerCanResolve: false },
+  { pullRequest: null },
+])('resolving refuses a thread from elsewhere or not open to the viewer: %j', async (extra) => {
+  const { calls, panel } = fake(() => threadNode(extra));
+
+  await expect(panel.resolveThread('example/site', 4, 'PRRT_a')).rejects.toThrow(
+    'Only an open thread on this pull request can be resolved',
+  );
+  expect(calls).toHaveLength(1);
 });
 
 test('converting to draft rechecks state and uses gh ready --undo', async () => {
@@ -710,9 +761,18 @@ test('a pull request detail orders the conversation and leaves out empty reviews
     { name: 'e2e', workflow: undefined, state: 'running', url: undefined },
     { name: 'deploy', state: 'failed', url: 'https://example.com' },
   ]);
-  expect(detail.threads.map((thread) => [thread.path, thread.line, thread.outdated])).toEqual([
-    ['src/a.ts', 12, false],
-    ['src/b.ts', 4, true],
+  expect(
+    detail.threads.map((thread) => [
+      thread.id,
+      thread.path,
+      thread.line,
+      thread.outdated,
+      thread.resolvable,
+    ]),
+  ).toEqual([
+    ['PRRT_a', 'src/a.ts', 12, false, true],
+    // Resolved already, so there's nothing left to resolve.
+    ['PRRT_b', 'src/b.ts', 4, true, false],
   ]);
   expect(detail.editable).toBe(true);
   expect(detail.authorAvatar).toBe('https://avatars.githubusercontent.com/u/9?v=4');

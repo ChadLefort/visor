@@ -73,7 +73,7 @@ export const TodoSchema = z
     id: z.string().check(z.regex(TODO_ID)),
     revision: RevisionSchema,
     completedAt: z.optional(InstantSchema),
-    /** The Board task Start made from this todo, whose run is its conversation. */
+    /** The local task Start made from this todo, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(InstanceUrlSchema),

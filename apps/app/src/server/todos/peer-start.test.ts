@@ -244,12 +244,12 @@ test("Mac refuses a project whose repository it hasn't got", async () => {
   expect(await chatsOf(mac)).toEqual([]);
 });
 
-test('Mac refuses a made-up repository and a Board task on a third instance, asked directly', async () => {
+test('Mac refuses a made-up repository and a local task on a third instance, asked directly', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);
   const tower = await openTower(home);
   const project = await onMac(tower, { project: home });
-  const board = await onMac(tower, { title: 'Ship the site' });
+  const staged = await onMac(tower, { title: 'Ship the site' });
 
   await sync(tower, mac, (value) =>
     'title' in value && value.title === 'Ship the site'
@@ -274,8 +274,8 @@ test('Mac refuses a made-up repository and a Board task on a third instance, ask
   expect(await ask(project, 'github.com/nobody/nothing')).toEqual({
     refused: "It doesn't have this todo's project repository.",
   });
-  expect(await ask(board)).toEqual({
-    refused: "This todo's Board task is on another linked instance. Start it there.",
+  expect(await ask(staged)).toEqual({
+    refused: "This todo's staged work is on another linked instance. Start it there.",
   });
   expect(await chatsOf(mac)).toEqual([]);
   expect((await mac.dashboard()).tickets.filter((item) => item.key !== 'PROJ-1')).toEqual([]);

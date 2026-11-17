@@ -13,7 +13,7 @@ With it on, a conversation can split its work into separate conversations that w
 
 Visor tells agents to propose a split only when you ask for one or agree to one. When the work comes apart and you haven't asked, the agent ends its turn with a suggested reply such as "Split this into 3 conversations?".
 
-- A ticket or Board task splits at its first stage, Research by default. Ask for the split there, and the agent reports the stage with the split. The work then goes on through the split lane instead of the stages it would have done itself. In Manual, Visor waits for your approval before the Split stage, as before any stage. Approving doesn't start any runs.
+- A ticket or local task splits at its first stage, Research by default. Ask for the split there, and the agent reports the stage with the split. The work then goes on through the split lane instead of the stages it would have done itself. In Manual, Visor waits for your approval before the Split stage, as before any stage. Approving doesn't start any runs.
 - A chat splits when you ask in plain words. Its agent proposes the split with `propose_split`, and the chat takes on its workflow's split stages. That's its project's workflow, or Research only for a chat with no project.
 
 Past its first stage, staged work can't split. A sandboxed conversation can't split either, because each run needs a worktree of its own. Nor can a [memory review](/docs/using/memory/), which only reads. The conversation's header shows an **Orchestrator** badge once it has split.
@@ -37,7 +37,7 @@ When you press Start, Visor starts a run for each line and moves the orchestrato
 
 ## Runs
 
-Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or Board task that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
+Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or local task that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
 
 A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. It always runs in Auto. It does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. A run never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together.
 
@@ -107,7 +107,7 @@ The stages after the lane can go back to Run and Combine. In Default, Review can
 
 A chat with no project splits on Research only, so its lane is Split, Run and Report. Each run does that workflow's one read-only stage, Research, for its part. A line can still name a project. A line with neither a project nor a repository in the orchestrator can only follow a workflow that changes no files. Otherwise the card names the line and says it "has no project, so it can only follow a workflow that changes no files."
 
-A ticket or Board task without a repository can split only when every stage of its split lane is read-only.
+A ticket or local task without a repository can split only when every stage of its split lane is read-only.
 
 ## Runs on other instances
 

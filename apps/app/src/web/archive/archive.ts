@@ -32,31 +32,24 @@ export const archiveApi = hc<ArchiveApp>('/api').conversations;
 /** The sidebar's Archived list, a page at a time. Every archived read sits under `['archived']`. */
 export const ARCHIVED_KEY = ['archived'] as const;
 
-/** The Board's Archived list, which holds tickets only. */
-const ARCHIVED_TICKETS_KEY = ['archived', 'tickets'] as const;
-
 type ArchivedPages = InfiniteData<ArchivedPage, string>;
 
 type ArchivedFilter = {
   q?: string;
   keys?: string[];
   linked?: string;
-  kind?: 'tickets';
   limit?: string;
 };
 
 const readArchived = (query: ArchivedFilter & { cursor?: string }, signal: AbortSignal) =>
   call(archiveApi.archived.$get({ query }, { init: { signal } }));
 
-/** The archived list a page at a time; `kind` keeps the Board's to tickets. */
-export const archivedListOptions = (kind?: 'tickets') =>
+/** The archived list a page at a time. */
+export const archivedListOptions = () =>
   infiniteQueryOptions({
-    queryKey: kind ? ARCHIVED_TICKETS_KEY : ARCHIVED_KEY,
+    queryKey: ARCHIVED_KEY,
     queryFn: ({ pageParam, signal }) =>
-      readArchived(
-        { ...(pageParam ? { cursor: pageParam } : {}), ...(kind ? { kind } : {}) },
-        signal,
-      ),
+      readArchived(pageParam ? { cursor: pageParam } : {}, signal),
     // The first page has no cursor.
     initialPageParam: '',
     getNextPageParam: (page: ArchivedPage) => page.next,
@@ -248,7 +241,6 @@ const intoDashboard = (dashboard: Dashboard, item: Ticket, archived: boolean): D
     tickets: isChat(item) ? without(dashboard.tickets) : placed(dashboard.tickets),
     chats: isChat(item) ? placed(dashboard.chats ?? []) : without(dashboard.chats ?? []),
     archivedCount: dashboard.archivedCount + step,
-    archivedTickets: dashboard.archivedTickets + (isChat(item) ? 0 : step),
   };
 };
 
@@ -261,8 +253,10 @@ const moveConversation = (client: QueryClient, item: Ticket) => {
 
   updateDashboard(client, (dashboard) => intoDashboard(dashboard, item, archived));
 
-  for (const key of isChat(item) ? [ARCHIVED_KEY] : [ARCHIVED_KEY, ARCHIVED_TICKETS_KEY])
-    client.setQueryData<ArchivedPages>(key, (pages) => pages && intoPages(pages, item, archived));
+  client.setQueryData<ArchivedPages>(
+    ARCHIVED_KEY,
+    (pages) => pages && intoPages(pages, item, archived),
+  );
 
   client.setQueryData<ConversationSnapshot>(
     snapshotKey(item.key),

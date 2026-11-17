@@ -1,20 +1,12 @@
 import type { Project } from '@visor/shared/types';
-import { Input } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Search } from 'lucide-react';
 import type { ComponentType, FC } from 'react';
-import {
-  Radio,
-  RadioGroup,
-  SearchField,
-  ToggleButton,
-  ToggleButtonGroup,
-} from 'react-aria-components';
+import { Radio, RadioGroup } from 'react-aria-components';
 
 import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
 import { useDashboardPart } from '@/web/data/dashboard';
 import { FilterMenu, type MenuOption } from '@/web/shared/filters/FilterMenu';
-import { useFilterShortcut } from '@/web/shared/filters/useFilterShortcut';
+import { SidebarSearch } from '@/web/shared/SidebarSearch';
 
 import type { WorkState } from './todo-filters';
 import { TODO_SEARCH, type TodoFilterControls } from './useTodoFilters';
@@ -35,38 +27,6 @@ type TodoFilterCounts = {
 };
 
 type BarProps = { controls: TodoFilterControls; counts?: TodoFilterCounts };
-
-const Count: FC<{ value?: number }> = ({ value }) =>
-  value === undefined ? null : <span className="filter-chip-count">{value}</span>;
-
-// One state at a time. Finished shows once an open todo has finished work, or the address asks.
-const StateChips: FC<BarProps> = ({ controls: { filters, setState }, counts }) => (
-  <ToggleButtonGroup
-    className="filter-chips todo-states"
-    aria-label="State"
-    selectionMode="single"
-    disallowEmptySelection
-    selectedKeys={[filters.state ?? 'all']}
-    onSelectionChange={(keys) => {
-      const [picked] = [...keys];
-
-      setState(STATES.find(({ id }) => id === picked)?.id);
-    }}
-  >
-    <ToggleButton id="all" className="filter-chip">
-      All
-      <Count value={counts?.open} />
-    </ToggleButton>
-    {STATES.filter(
-      ({ id }) => id !== 'finished' || Boolean(counts?.states.finished) || filters.state === id,
-    ).map(({ id, label }) => (
-      <ToggleButton key={id} id={id} className="filter-chip">
-        {label}
-        <Count value={counts?.states[id]} />
-      </ToggleButton>
-    ))}
-  </ToggleButtonGroup>
-);
 
 const icons = new Map<string, ComponentType<{ size?: number }>>();
 
@@ -105,35 +65,60 @@ const projectChoices = (
     return project ? { ...option, icon: projectIconOf(project) } : option;
   });
 
-// One or two picked go by name; more by how many.
-const pickedSummary = (labels: readonly string[]) =>
-  labels.length > 2 ? `${labels.length} projects` : labels.join(', ');
+const GENERAL = 'general';
+const stateId = (state: WorkState) => `state:${state}`;
+const projectId = (path: string) => `project:${path}`;
 
-const WhereFilters: FC<BarProps> = ({ controls, counts }) => {
-  const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
+// One menu holds the states, the projects and General, as ids it tells apart by their prefix.
+const filterOptions = (
+  { filters }: TodoFilterControls,
+  counts: TodoFilterCounts | undefined,
+  projects: readonly Project[],
+): MenuOption[] => [
+  // Finished shows once an open todo has finished work, or the address asks.
+  ...STATES.filter(
+    ({ id }) => id !== 'finished' || Boolean(counts?.states.finished) || filters.state === id,
+  ).map(({ id, label }) => ({
+    id: stateId(id),
+    label,
+    group: 'State',
+    count: counts?.states[id],
+  })),
+  ...projectChoices(counts?.projects ?? [], filters.projects, projects).map((option) => ({
+    ...option,
+    id: projectId(option.id),
+    group: 'Projects',
+  })),
+  { id: GENERAL, label: 'General', group: 'General', count: counts?.general },
+];
 
-  return (
-    <div className="todo-where">
-      <FilterMenu
-        label="Projects"
-        placeholder="Projects"
-        options={projectChoices(counts?.projects ?? [], controls.filters.projects, projects)}
-        value={controls.filters.projects}
-        onChange={controls.setProjects}
-        clearable={false}
-        triggerClassName="filter-chip todo-projects"
-        summary={pickedSummary}
-      />
-      <ToggleButton
-        className="filter-chip"
-        isSelected={controls.filters.show === 'general'}
-        onChange={controls.setGeneral}
-      >
-        General
-        <Count value={counts?.general} />
-      </ToggleButton>
-    </div>
-  );
+const chosenIds = ({ filters }: TodoFilterControls) => [
+  ...(filters.state ? [stateId(filters.state)] : []),
+  ...filters.projects.map(projectId),
+  ...(filters.show === 'general' ? [GENERAL] : []),
+];
+
+/**
+ * Applies one toggle from the menu: a state replaces the one before, and General and project picks
+ * stay alternatives, so picking one lets the other go.
+ */
+const applyChoice = (controls: TodoFilterControls, before: readonly string[], next: string[]) => {
+  const toggled =
+    next.find((id) => !before.includes(id)) ?? before.find((id) => !next.includes(id));
+
+  if (!toggled) return;
+
+  const added = next.includes(toggled);
+
+  if (toggled.startsWith('state:')) {
+    controls.setState(added ? STATES.find(({ id }) => stateId(id) === toggled)?.id : undefined);
+  } else if (toggled === GENERAL) {
+    controls.setGeneral(added);
+  } else {
+    controls.setProjects(
+      next.flatMap((id) => (id.startsWith('project:') ? [id.slice('project:'.length)] : [])),
+    );
+  }
 };
 
 /** When or Project, beside the page's title. */
@@ -157,11 +142,13 @@ export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
 );
 
 /**
- * A compact search, the states, then the project picks and General after a divider, in one line
- * that wraps when narrow: one pane, its controls a row for Vim.
+ * The sidebar's search and filter buttons, at the right of the page's title: the field opens from
+ * the search button and filters as it's typed, and the filter menu holds the states, the projects
+ * and General. One pane, its controls a row for Vim.
  */
 export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
-  const input = useFilterShortcut();
+  const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
+  const chosen = chosenIds(controls);
 
   return (
     <div
@@ -170,23 +157,22 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
       aria-label="Filter todos"
       {...{ [VIM.pane]: true, [VIM.controls]: true }}
     >
-      <SearchField
-        className="search-field search-field-inline todo-search"
-        aria-label="Search todos"
-        value={controls.filters.q}
+      <SidebarSearch
+        label="Search todos"
+        placeholder="Search todos…"
+        shortcut="Search todos"
+        inputId={TODO_SEARCH}
+        value={controls.filters.q ?? ''}
         onChange={controls.search}
       >
-        <Search size={17} />
-        <Input
-          id={TODO_SEARCH}
-          noPasswordManager
-          ref={input}
-          placeholder="Search or a ticket key"
+        <FilterMenu
+          label="Filter todos"
+          options={filterOptions(controls, counts, projects)}
+          value={chosen}
+          onChange={(next) => applyChoice(controls, chosen, next)}
+          iconOnly
         />
-      </SearchField>
-      <StateChips controls={controls} counts={counts} />
-      <span className="todo-filters-divider" aria-hidden="true" />
-      <WhereFilters controls={controls} counts={counts} />
+      </SidebarSearch>
     </div>
   );
 };

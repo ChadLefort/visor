@@ -6,7 +6,6 @@ import { useChatProject } from '@/web/chats/hooks';
 import { ProjectEditSkeleton } from '@/web/chats/projects/ProjectEditSkeleton';
 import { ProjectsHome } from '@/web/chats/projects/ProjectsHome';
 import { RunSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { BoardSkeleton } from '@/web/local-tasks/BoardSkeleton';
 import { chatsWithoutRuns } from '@/web/orchestration/fold';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { ActiveRun } from '@/web/runs/ActiveRun';
@@ -16,11 +15,6 @@ import type { WorkspaceState } from './useWorkspace';
 
 const EditProject = lazy(() =>
   import('@/web/chats/projects/EditProject').then((module) => ({ default: module.EditProject })),
-);
-
-// The Board and its editors load on first visit, keeping the main bundle under budget.
-const Board = lazy(() =>
-  import('@/web/local-tasks/Board').then((module) => ({ default: module.Board })),
 );
 
 type WorkspaceContentProps = { workspace: WorkspaceState };
@@ -78,7 +72,7 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 
   return (
     <Empty title="Choose a task">
-      Refresh assigned tickets beside Tickets, then select Start. Or add a local item on the Board.
+      Refresh assigned tickets beside Tickets, then select Start. Or start a todo from Todos.
     </Empty>
   );
 };
@@ -87,8 +81,6 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
   if (selected)
     return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
-
-  if (view === 'board') return <BoardSkeleton />;
 
   // Development opens the newest ticket, so it's that run on its way.
   if (view === 'conversation')
@@ -110,17 +102,6 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
     return <WorkspaceLoading workspace={workspace} />;
 
   if (dashboard.error && !dashboard.data) return null;
-
-  if (view === 'board' && dashboard.data)
-    return (
-      <Suspense fallback={<BoardSkeleton />}>
-        <Board
-          dashboard={dashboard.data}
-          onSelect={select}
-          onDeleted={workspace.onLocalTaskDeleted}
-        />
-      </Suspense>
-    );
 
   if (!selected) return <WorkspaceHome workspace={workspace} />;
 

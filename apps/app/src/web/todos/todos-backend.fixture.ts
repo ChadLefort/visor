@@ -301,7 +301,7 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     if (path === '/api/link/sign-in') {
       const { url } = z.object({ url: z.string() }).parse(body);
 
-      return Response.json({ url: `${url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fboard` });
+      return Response.json({ url: `${url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Ftodos` });
     }
 
     if (state.fail) return Response.json({ error: 'Fixture save failed.' }, { status: 409 });

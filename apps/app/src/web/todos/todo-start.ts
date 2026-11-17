@@ -16,14 +16,14 @@ export const projectName = (path: string, projects: readonly Named[]) =>
   path.split('/').findLast(Boolean) ??
   path;
 
-// Whether a press opens the finished run the server named: the ticket's own, or the Board task's.
+// Whether a press opens the finished run the server named: the ticket's own, or the local task's.
 const opens = (todo: Pick<Todo, 'workflow' | 'ticket'>, kind: string, finished: string) =>
   kind === 'ticket' ? finished === todo.ticket : Boolean(todo.workflow);
 
 /**
- * What Start says it starts: the ticket, a Board task made before, which runs as its card says,
+ * What Start says it starts: the ticket, a local task made before, which runs as it says,
  * staged work in the project, the workflow chosen for a todo with neither, or a chat. With a
- * finished run the server named, a chat's press makes another chat, and a ticket's or Board task's
+ * finished run the server named, a chat's press makes another chat, and a ticket's or local task's
  * opens that run.
  */
 export const startLabel = (
@@ -42,7 +42,7 @@ export const startLabel = (
 
   if (kind === 'ticket') return `Start ${todo.ticket}`;
 
-  if (todo.workflow) return 'Start Board task';
+  if (todo.workflow) return 'Start task';
 
   if (todo.project) return `Start in ${projectName(todo.project, projects)}`;
 

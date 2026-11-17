@@ -51,7 +51,7 @@ const dueBadge = (page: Page) =>
     });
 
 for (const width of [1280, 390])
-  test(`the rail counts the todos due today on Todos, and has no Board, at ${width}px`, async ({
+  test(`the rail counts the todos due today on Todos, at ${width}px`, async ({
     page,
     openSidebar,
   }) => {
@@ -62,7 +62,6 @@ for (const width of [1280, 390])
 
     await expect(rail.getByRole('button', { name: 'Todos, 1 due today' })).toBeVisible();
     await expect(rail.getByRole('button', { name: 'Development' })).toBeVisible();
-    await expect(rail.getByRole('button', { name: /^Board/ })).toHaveCount(0);
     expect(await dueBadge(page)).toEqual({ text: '1', corner: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

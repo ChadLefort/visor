@@ -26,7 +26,7 @@ const AT = '2099-01-01T00:00:00Z';
 
 const TASK = 'task-12345678-1234-4234-8234-123456789abc';
 
-it('starts a Board task already made, then a chosen chat, the ticket, the project, or a chat', () => {
+it('starts a local task already made, then a chosen chat, the ticket, the project, or a chat', () => {
   const linked = { ticket: 'PROJ-1', project: '/work/app' };
 
   expect(todoStartKind({ ...linked, workflow: TASK, start: { chat: true } })).toBe('project');
@@ -51,6 +51,10 @@ it("says why Start would be refused from the todo and this instance's projects",
   );
   // Another instance's projects are its own to check.
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' })).toBeUndefined();
+  // A local task on another instance starts there, never here.
+  expect(
+    todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
+  ).toBe("This todo's staged work is on another linked instance. Start it there.");
   // A ticket starts in the projects its Jira key links, whatever the todo names.
   expect(
     todoStartRefusal({ ...todo, ticket: 'PROJ-1', project: '/elsewhere' }, projects),
@@ -103,7 +107,7 @@ it('counts a todo as started while the work Start made works or waits on the own
     key: 'chat-0',
   });
   expect(todoProgress(task, [row(TASK, 'approval')])).toEqual({ state: 'needs-you', key: TASK });
-  // A Board task on another instance reads that instance's conversations.
+  // A local task on another instance reads that instance's conversations.
   expect(todoWorkOn({ workflow: TASK, workflowOn: 'https://cake.example' })).toBe(
     'https://cake.example',
   );

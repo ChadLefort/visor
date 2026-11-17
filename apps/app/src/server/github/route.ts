@@ -7,6 +7,7 @@ import {
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
   GithubReviewInputSchema,
+  GithubThreadResolveSchema,
 } from '@visor/shared/github';
 import { Hono } from 'hono';
 import * as z from 'zod';
@@ -212,6 +213,13 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
       const { repository, number } = c.req.valid('param');
 
       await github.changeReviewer(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/threads/resolve`, pull, jsonBody(GithubThreadResolveSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.resolveThread(repository, number, c.req.valid('json').thread);
 
       return c.json(ok);
     });
