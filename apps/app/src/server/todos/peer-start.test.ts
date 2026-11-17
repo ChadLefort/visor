@@ -337,6 +337,20 @@ test('an edit here before sync keeps the run Mac started, and a press again answ
   expect(copy).toMatchObject({ started: { key: started.key, on: MAC } });
   expect(await press(tower, copy ?? edited)).toMatchObject({ key: started.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
+
+  // The merge on Mac is stamped just after the copy it kept, so a later edit here still wins.
+  await Bun.sleep(5);
+  await tower.todos.editTodo(todo.id, {
+    title: 'Tidy the whole site today',
+    notes: '',
+    start: { instance: MAC },
+    revision: copy?.revision ?? 0,
+  });
+  await sync(tower, mac);
+  expect((await mac.todos.listTodos())[0]).toMatchObject({
+    title: 'Tidy the whole site today',
+    started: { key: started.key },
+  });
   await settle(mac, started.key);
 });
 
@@ -368,8 +382,19 @@ test('two instances that start one to-do before syncing keep the later start, an
     (await (await recordsOf(app)).read(url)).find((item) => item.id === todo.id);
 
   expect(await record(mac, MAC)).toEqual(await record(tower, TOWER));
+  expect(here).toMatchObject({ otherStarts: [{ key: first.key }] });
   await settle(tower, first.key);
   await settle(mac, second.key);
+
+  // Once the start that won is archived, a press answers the other, still going here.
+  await asOwner(MAC, '/conversations/archive', {
+    method: 'POST',
+    body: JSON.stringify({ key: second.key, archived: true }),
+  });
+  expect(await press(tower, here ?? todo)).toMatchObject({ key: first.key });
+  expect(await chatsOf(tower)).toHaveLength(1);
+  // Mac's archived run is the only one it has: nothing new started there.
+  expect(await chatsOf(mac)).toEqual([]);
 });
 
 test('a run finished here gives way to the one started on Mac after it', async () => {
@@ -407,4 +432,23 @@ test('a run finished here gives way to the one started on Mac after it', async (
   expect(await press(tower, copy ?? chosen)).toMatchObject({ key: there.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   await settle(mac, there.key);
+});
+
+test("a press from Tower stays word for word even when Mac's own copy has the owner's marker", async () => {
+  const { tower, mac } = await pair();
+  const todo = await onMac(tower, { title: '@workflow:research-only tidy the site' });
+
+  await sync(tower, mac);
+  await mac.root.commit(async (tx) => {
+    const copy = (await tx.doc(TodoListDoc, mac.root.id)).todos[todo.id];
+
+    if (copy) copy.ownerWrote = true;
+  }, context);
+
+  const started = await press(tower, todo);
+  const { item } = await itemOf(mac, started.key);
+
+  expect(item?.description).toBe('@workflow:research-only tidy the site');
+  expect(item).not.toHaveProperty('workflow');
+  await settle(mac, started.key);
 });

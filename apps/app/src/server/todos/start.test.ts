@@ -8,6 +8,7 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Todo } from '@visor/shared/todo-list';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
 
+import { setArchived } from '@/server/archive/archive';
 import { settleChat } from '@/server/runtime/application.fixture';
 import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
 
@@ -623,4 +624,66 @@ it("Start as workflow is refused while the to-do's work is going", async () => {
   expect((await board.json()).error).toBe("This to-do's work is already going. Open it there.");
   expect((await app.dashboard()).localTasks).toEqual([]);
   await settleChat(app, run.key);
+});
+
+it('an archived chat counts as finished, and one that came back to life as going', async () => {
+  const started = await fixture();
+  const { app, create } = started;
+  const todo = await create();
+  const first: Started = await (await press(started, todo)).json();
+
+  await settleChat(app, first.key);
+  await setArchived(app.context, { key: first.key, archived: true });
+  await app.conversations.message(first.key, 'And again.', 'followUp', 'again-1');
+  await settleChat(app, first.key);
+  expect(((await (await press(started, first.todo)).json()) as Started).key).toBe(first.key);
+
+  await setArchived(app.context, { key: first.key, archived: true });
+
+  const fresh: Started = await (await press(started, first.todo)).json();
+
+  expect(fresh.key).not.toBe(first.key);
+  await settleChat(app, fresh.key);
+});
+
+it("an agent's words stay its own through spacing the owner changes, and a reflow", async () => {
+  const { app, request, cookie, owner } = await fixture();
+
+  const agents = await app.todos.createTodo(
+    { title: 'Fix the login', notes: 'Check the form, then the API.\nThen ship it.' },
+    owner,
+  );
+
+  const spacings = [
+    'Check the form, then the API.\n\nThen ship it.',
+    '  Check the form, then the API.\n    Then ship it.',
+    'Check the  form, then the API.\nThen ship it.',
+    'Check the form,\nthen the API. Then\nship it.',
+  ];
+
+  for (const [revision, notes] of spacings.entries()) {
+    const response = await request(`/api/todos/${agents.id}/edit`, cookie, {
+      title: 'Fix  the login',
+      notes,
+      revision,
+    });
+
+    expect(await response.json()).not.toHaveProperty('ownerWrote');
+  }
+});
+
+it('a ticket started for another instance runs guarded, as Visor started it', async () => {
+  const { app, owner } = await fixture();
+
+  const ticket = await app.jira.createTicket(
+    { key: 'PROJ-8', summary: 'Fix the login', description: '' },
+    owner,
+    'host',
+    { peer: true },
+  );
+
+  const item = await itemOf(app, ticket.key);
+
+  expect(item).toMatchObject({ guarded: true, origin: 'agent' });
+  await settleChat(app, ticket.key);
 });

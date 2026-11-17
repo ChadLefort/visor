@@ -80,21 +80,42 @@ const repositoryOf = async (peers: TodoPeers, todo: Todo) => {
   return repository ? { repository } : {};
 };
 
-/** How the work Start made on another linked instance stands there, or nothing when it's here. */
-export const progressElsewhere = async (
-  peers: TodoPeers | undefined,
-  todo: Todo,
-): Promise<TodoProgress | undefined> => {
-  const on = todoWorkOn(todo);
+// The other linked instances a to-do's work is on, where Start ran it or a start made at once.
+const instancesOf = (peers: TodoPeers, todo: Todo, except?: string) =>
+  [...new Set([todoWorkOn(todo), ...(todo.otherStarts ?? []).map(({ on }) => on)])].flatMap(
+    (url) => (url && url !== except && peers.other(url) ? [url] : []),
+  );
 
-  // An instance that left the group can't say, so the work is taken as finished.
-  if (!on || !peers?.other(on)) return undefined;
-
-  const reply = await askPeer(peers, on, { action: 'look', todo: todo.id });
+const lookOn = async (peers: TodoPeers, url: string, todo: Todo) => {
+  const reply = await askPeer(peers, url, { action: 'look', todo: todo.id });
 
   if (!('progress' in reply)) throw invalid(UNREADABLE);
 
   return reply.progress;
+};
+
+// The work going on another instance, by the instance it's on, or nothing going there.
+const goingElsewhere = async (peers: TodoPeers, todo: Todo, except?: string) => {
+  for (const on of instancesOf(peers, todo, except)) {
+    const progress = await lookOn(peers, on, todo);
+
+    if (progress.state !== 'not-started') return { progress, on };
+  }
+
+  return undefined;
+};
+
+/**
+ * How the work Start made on other linked instances stands there, or nothing when it's all here.
+ * An instance that left the group can't say, so its work is taken as finished.
+ */
+export const progressElsewhere = async (
+  peers: TodoPeers | undefined,
+  todo: Todo,
+): Promise<TodoProgress | undefined> => {
+  if (!peers || !instancesOf(peers, todo).length) return undefined;
+
+  return (await goingElsewhere(peers, todo))?.progress ?? { state: 'not-started' };
 };
 
 // The linked instance Start runs on, when it isn't this one: where its Board task is, or the one
@@ -112,15 +133,11 @@ const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
  * so a ticket never runs twice. Nothing when it all happens here.
  */
 export const startElsewhere = async (peers: TodoPeers | undefined, todo: Todo) => {
-  const on = todoWorkOn(todo);
   const target = targetOf(peers, todo);
-
   // Work going on another instance answers there; the instance a press goes to checks its own.
-  if (on && on !== target) {
-    const going = await progressElsewhere(peers, todo);
+  const going = peers && (await goingElsewhere(peers, todo, target));
 
-    if (going && going.state !== 'not-started') return { key: going.key, on };
-  }
+  if (going) return { key: going.progress.key, on: going.on };
 
   if (!target) return undefined;
 
