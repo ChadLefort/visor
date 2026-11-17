@@ -343,7 +343,7 @@ button.next-then:active {
   min-height: 60px;
 }
 
-/* The box's 48 px to tap, with the row's other side opening the to-do. */
+/* The box's 48 px to tap, with the row's other side opening the todo. */
 .todo-check {
   display: inline-flex;
   flex: none;

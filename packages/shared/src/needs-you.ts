@@ -1,4 +1,4 @@
-// What needs the owner besides the agents: events about to start and due to-dos, then Jira
+// What needs the owner besides the agents: events about to start and due todos, then Jira
 // handoffs, their own PRs and review requests, one row per ticket.
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
 import { boardStage, boardStatuses, type JiraBoard, type JiraIssue } from './jira-panel';
@@ -89,7 +89,7 @@ export type NeedsYouInput = {
   board: JiraBoard;
   /** Tickets the agents' rows already show, which keep that one row. */
   shown: ReadonlySet<string>;
-  /** Calendar events and to-dos, where the dashboard has them. */
+  /** Calendar events and todos, where the dashboard has them. */
   calendar?: CalendarNeedsInput;
 };
 

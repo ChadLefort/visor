@@ -397,7 +397,7 @@ describe('the frame API', () => {
     expect((await f.request('/api/frame/stream', { headers: { cookie: owner } })).status).toBe(401);
   });
 
-  test('streams every section, acts on a due to-do, and refuses a revoked frame', async () => {
+  test('streams every section, acts on a due todo, and refuses a revoked frame', async () => {
     const f = await start();
     const owner = await f.signIn();
     const { cookie, device } = await pair(f, owner);

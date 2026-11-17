@@ -481,7 +481,7 @@ it('opens a notification ticket in an existing app window and rejects external t
   expect(client.postMessage).toHaveBeenCalledTimes(2);
 });
 
-it('opens a reminder in Calendar or To-dos through the app, or a new window', async () => {
+it('opens a reminder in Calendar or Todos through the app, or a new window', async () => {
   const { dispatch, openWindow, setWindows } = notificationWorker();
   const event = '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1';
 

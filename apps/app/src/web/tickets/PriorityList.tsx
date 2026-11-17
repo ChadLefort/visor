@@ -30,7 +30,7 @@ import { TicketItem } from './TicketItem';
 type PriorityListProps = {
   items: Pick<ReturnType<typeof priorityItems<Ticket>>, 'waiting' | 'working'>;
   remote: ReturnType<typeof useLinkedItems>;
-  /** Events starting soon and due to-dos before the agents' rows, then Jira handoffs and reviews. */
+  /** Events starting soon and due todos before the agents' rows, then Jira handoffs and reviews. */
   handoffs?: NeedsYouItem[];
   /** What the owner put aside, for Show dismissed. */
   dismissed?: NeedDismissal[];
@@ -81,7 +81,7 @@ const Pending: FC<PendingProps> = ({ pending, shown, more, dismissed }) => {
 
 type Rows = Pick<GroupProps, 'items' | 'remote'> & { handoffs: NeedsYouItem[] };
 
-// The rows that fit in `room`, in their order. An event about to start or a due to-do can't wait
+// The rows that fit in `room`, in their order. An event about to start or a due todo can't wait
 // behind Show more.
 const fitting = ({ handoffs, items, remote }: Rows, room: number) => {
   const timely = handoffs.filter((item) => item.kind === 'event' || item.kind === 'todo');

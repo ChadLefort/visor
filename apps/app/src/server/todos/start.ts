@@ -49,7 +49,7 @@ type TodoStartDeps = FeatureContext & {
 };
 
 type TodoStartOptions = TodoStartDeps & {
-  /** The run each start under way here will be, by its to-do, until it lands. */
+  /** The run each start under way here will be, by its todo, until it lands. */
   starting: Map<string, string>;
 };
 
@@ -63,7 +63,7 @@ type Run = {
 
 type Press = Run & { todo: Todo; start: TaskStart };
 
-const OWNER_REQUIRED = 'Sign in to manage to-dos.';
+const OWNER_REQUIRED = 'Sign in to manage todos.';
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
@@ -88,7 +88,7 @@ const readTodo = async (
   return publicTodo(requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision));
 };
 
-// The owner's to-dos here that `keep` picks, as they read now.
+// The owner's todos here that `keep` picks, as they read now.
 const ownersTodos = async (
   options: TodoStartOptions,
   owner: OwnerPrincipal | undefined,
@@ -130,7 +130,7 @@ const finishedRun = (todo: Todo, tasks: Tasks, rows: readonly { key: string }[])
 };
 
 /**
- * How the work Start made here stands for each to-do, from one read of this instance's own. A start
+ * How the work Start made here stands for each todo, from one read of this instance's own. A start
  * under way counts as going before its run lands.
  */
 const progressHere = (options: TodoStartOptions, todos: readonly Todo[], context: Context) =>
@@ -164,7 +164,7 @@ const progressHere = (options: TodoStartOptions, todos: readonly Todo[], context
 
 const NOT_STARTED = { state: 'not-started' } as const;
 
-/** Work going for a to-do here, read now, never from what the screens were told. */
+/** Work going for a todo here, read now, never from what the screens were told. */
 const workGoing = async (options: TodoStartOptions, todo: Todo, context: Context) => {
   const here = (await progressHere(options, [todo], context))[todo.id] ?? NOT_STARTED;
 
@@ -197,8 +197,8 @@ const onBoard = (options: TodoStartOptions, key: string, context: Context) =>
       context,
     );
 
-// What Start made here goes on this instance's own record of the to-do, so a press again answers
-// it while it goes. It isn't an edit: sync never carries it, so the to-do isn't stamped.
+// What Start made here goes on this instance's own record of the todo, so a press again answers
+// it while it goes. It isn't an edit: sync never carries it, so the todo isn't stamped.
 const recordStart = async (
   tx: Tx,
   options: TodoStartOptions,
@@ -236,12 +236,12 @@ const withoutOldestFinished = async (
   );
 
   if (finished < 0)
-    throw invalid(`This to-do has ${MAX_STARTS} runs going here. Finish or archive one first.`);
+    throw invalid(`This todo has ${MAX_STARTS} runs going here. Finish or archive one first.`);
 
   return started.toSpliced(finished, 1);
 };
 
-// The new conversation records the to-do in the commit that makes it, and only from the revision
+// The new conversation records the todo in the commit that makes it, and only from the revision
 // pressed, so a second press makes nothing.
 const linkFrom =
   (options: TodoStartOptions, press: Press): AdmissionLink =>
@@ -276,7 +276,7 @@ const startChat = async (options: TodoStartOptions, press: Press) => {
 };
 
 const startTicket = async (options: TodoStartOptions, key: string, press: Press) => {
-  // A ticket already on the board answers its conversation, linked to the to-do from now on.
+  // A ticket already on the board answers its conversation, linked to the todo from now on.
   if (await onBoard(options, key, press.context)) {
     await options.root().commit(async (tx) => {
       await linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key);
@@ -308,8 +308,8 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
   }
 };
 
-// The Board task lands with the to-do's link to it, so a second press can't add another, and a
-// press after a failed start starts the task already made. Its run goes on the to-do's record only
+// The Board task lands with the todo's link to it, so a second press can't add another, and a
+// press after a failed start starts the task already made. Its run goes on the todo's record only
 // once it exists, so a start that failed before then leaves nothing that reads as having run.
 const boardTask = (
   options: TodoStartOptions,
@@ -320,7 +320,7 @@ const boardTask = (
     const stored = await storedTodo(options, tx, todo.id, owner);
 
     if (stored.revision !== press.revision || stored.workflow)
-      throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
+      throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
 
     const task = await addLocalTask(
       tx,
@@ -345,7 +345,7 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
   const local = await options.harness().snapshot(LocalTasksDoc, options.root().id, press.context);
   const task = local?.tasks[id];
 
-  if (!task) throw invalid("This to-do's Board task was deleted. Press Start again.");
+  if (!task) throw invalid("This todo's Board task was deleted. Press Start again.");
 
   const run = await underWay(options, press.todo.id, id, () =>
     options.startLocalTask(
@@ -376,7 +376,7 @@ const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskS
   const choices = workflowChoices(await options.readSettings());
 
   if (workflow && todoStartKind(todo) !== 'chat' && !choices.some(({ id }) => id === workflow))
-    throw invalid("This to-do's workflow isn't on this instance. Choose another workflow.");
+    throw invalid("This todo's workflow isn't on this instance. Choose another workflow.");
 
   return {
     ...(model ? { agent: await options.agentFor(model) } : {}),
@@ -384,7 +384,7 @@ const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskS
   };
 };
 
-// A Board task deleted since Start made it leaves the to-do to start again by its links.
+// A Board task deleted since Start made it leaves the todo to start again by its links.
 const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Run) => {
   if (!todo.workflow || todo.workflowOn) return { todo, run };
 
@@ -396,7 +396,7 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
     const stored = await storedTodo(options, tx, todo.id, run.owner);
 
     if (stored.revision !== run.revision)
-      throw new WorkflowControlError('stale', 'The to-do changed. Refresh before trying again.');
+      throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
 
     delete stored.workflow;
     bumpRevision(stored, stamp(options));
@@ -407,7 +407,7 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
   return { todo: fresh, run: { ...run, revision: fresh.revision } };
 };
 
-/** Starts the to-do on this instance, by its own rules: its projects, Jira, models and workflows. */
+/** Starts the todo on this instance, by its own rules: its projects, Jira, models and workflows. */
 const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
   const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
   const folders = await projectFolders(options.harness(), options.root(), run.context);
@@ -423,7 +423,7 @@ const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: R
 };
 
 /**
- * One press of Start: the to-do's ticket, its project's staged work or a chat, whichever it calls
+ * One press of Start: the todo's ticket, its project's staged work or a chat, whichever it calls
  * for. Work already going answers its conversation rather than starting more. The answer says where
  * the work stands now, so the screens show it before they read the list again.
  */
@@ -479,13 +479,13 @@ export const createTodoStart = (
         authorized,
       }),
     ),
-  /** How a to-do's work stands here. */
+  /** How a todo's work stands here. */
   todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
     const todo = await readTodo(options, id, ownerOf(options, OWNER_REQUIRED, owner), context);
 
     return (await progressHere(options, [todo], context))[id] ?? NOT_STARTED;
   },
-  /** How every open to-do's work stands here, by its id. */
+  /** How every open todo's work stands here, by its id. */
   todosProgress: async (owner?: OwnerPrincipal, context = options.context) => {
     const principal = ownerOf(options, OWNER_REQUIRED, owner);
     const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);

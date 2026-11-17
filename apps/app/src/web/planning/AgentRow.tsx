@@ -23,14 +23,14 @@ const CronEditor = preloadable(() =>
 );
 
 type AgentRowProps = {
-  /** The to-do or event a new chat starts linked to. */
+  /** The todo or event a new chat starts linked to. */
   sourceId: string;
-  /** What schedules name it by when that isn't `sourceId`: a repeating to-do's series. */
+  /** What schedules name it by when that isn't `sourceId`: a repeating todo's series. */
   scheduleId?: string;
   /** What a new schedule starts from: its context, name and time. */
   schedule: Omit<ScheduledAgentDialogProps, 'onClose'>;
   isDisabled?: boolean;
-  /** "Do with an agent", a new chat linked to it; a to-do has Start in its place. */
+  /** "Do with an agent", a new chat linked to it; a todo has Start in its place. */
   startsChat?: boolean;
   /** More ways to get it done, as menu items after "Do on a schedule". */
   menu?: ReactNode;
@@ -55,7 +55,7 @@ const MoreWays: FC<MoreWaysProps> = ({ menu, onAction }) => (
 );
 
 /**
- * What an agent can do for a to-do or event, in one row: a chat linked to it, the schedules that
+ * What an agent can do for a todo or event, in one row: a chat linked to it, the schedules that
  * run with it as context, and more behind a menu. Each uses the chats and crons Visor already has.
  */
 export const AgentRow: FC<AgentRowProps> = ({

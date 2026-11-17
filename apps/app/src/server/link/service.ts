@@ -488,7 +488,7 @@ export const createLinkService = (options: LinkOptions) => {
     join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
     receive: (headers: Headers, input: unknown) => receive(state, headers, input),
     setMaster: ({ url }: { url?: string }) => setMaster(state, url),
-    /** Turns the group's to-do or calendar sync on or off, and trades straight away. */
+    /** Turns the group's todo or calendar sync on or off, and trades straight away. */
     setSync: (choice: Partial<LinkSync>) => records.setSwitches(choice).then(() => view(state)),
     records: records.receive,
     heldReminders: records.held,

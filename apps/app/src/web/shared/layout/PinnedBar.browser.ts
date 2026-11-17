@@ -61,7 +61,7 @@ const openHome = async (page: Page, openFixture: OpenFixture) => {
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
 };
 
-test("the new chat's composer steps aside for the To-dos field while the keyboard is up", async ({
+test("the new chat's composer steps aside for the Todos field while the keyboard is up", async ({
   page,
   openFixture,
 }) => {
@@ -69,7 +69,7 @@ test("the new chat's composer steps aside for the To-dos field while the keyboar
 
   const composer = page.locator('.new-chat > .composer-wrap');
   const draft = page.locator('.new-chat .cm-content');
-  const field = page.getByRole('textbox', { name: 'Add a to-do' });
+  const field = page.getByRole('textbox', { name: 'Add a todo' });
 
   await draft.tap();
   await page.keyboard.insertText('Draft for later');
@@ -111,13 +111,13 @@ test("the new chat's composer steps aside for the To-dos field while the keyboar
   await expect(composer).toBeVisible();
 });
 
-test('a wide layout keeps the composer while typing in the To-dos field', async ({
+test('a wide layout keeps the composer while typing in the Todos field', async ({
   page,
   openFixture,
 }) => {
   await openHome(page, openFixture);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('textbox', { name: 'Add a to-do' }).focus();
+  await page.getByRole('textbox', { name: 'Add a todo' }).focus();
   await page.setViewportSize({ width: 1280, height: 500 });
   await expect(page.locator('.new-chat > .composer-wrap')).toBeVisible();
 });

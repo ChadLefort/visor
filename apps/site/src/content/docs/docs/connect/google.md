@@ -39,7 +39,7 @@ Visor turns the saved login into short-lived access tokens and passes only those
 
 With Google connected, Calendar shows the events from every calendar the agent's account sees, each with a Google mark in the legend. Selecting one shows its details with **Open in Google Calendar** and **Do with an agent**. Visor adds events to Google calendars the agent can write to, but doesn't change or delete them.
 
-Settings, Calendars lists each Google calendar with a **Show** switch, and says which are read-only. **New events go to** picks where a new event goes by default: Visor, or a Google calendar the agent's account can add to. See [to-dos and calendar](/docs/using/planning/#google-calendars).
+Settings, Calendars lists each Google calendar with a **Show** switch, and says which are read-only. **New events go to** picks where a new event goes by default: Visor, or a Google calendar the agent's account can add to. See [todos and calendar](/docs/using/planning/#google-calendars).
 
 ![Calendar's month view for March 2036, with today's hourly triage run, release go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
 

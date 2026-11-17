@@ -268,7 +268,7 @@ it('says in one toast when a dismissal fails to save, and keeps the row', async 
   expect(row('Dentist')).toBeDefined();
 });
 
-it("keeps a to-do's mute while the to-do is only done long ago, and prunes it once it's deleted", async () => {
+it("keeps a todo's mute while the todo is only done long ago, and prunes it once it's deleted", async () => {
   for (const state of ['done', 'deleted'] as const) {
     const sidebar = await renderNeedsSidebar({ stale: true, mutedTodo: state });
 

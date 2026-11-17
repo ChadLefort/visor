@@ -39,12 +39,12 @@ it('starts a Board task already made, then a chosen chat, the ticket, the projec
   ).toMatchObject({ ...linked, start: { workflow: 'build', chat: true } });
 });
 
-it("says why Start would be refused from the to-do and this instance's projects", () => {
+it("says why Start would be refused from the todo and this instance's projects", () => {
   const projects = ['/work/app'];
 
   expect(todoStartRefusal(todo, projects)).toBeUndefined();
   expect(todoStartRefusal({ ...todo, completedAt: '2099-01-01T14:00:00Z' }, projects)).toBe(
-    'Reopen this to-do before starting it.',
+    'Reopen this todo before starting it.',
   );
   expect(todoStartRefusal({ ...todo, project: '/elsewhere' }, projects)).toContain(
     "isn't a project",
@@ -52,8 +52,8 @@ it("says why Start would be refused from the to-do and this instance's projects"
   // A Board task on another instance starts there, never here.
   expect(
     todoStartRefusal({ ...todo, workflow: TASK, workflowOn: 'https://cake.example' }, projects),
-  ).toBe("This to-do's Board task is on another linked instance. Start it there.");
-  // A ticket starts in the projects its Jira key links, whatever the to-do names.
+  ).toBe("This todo's Board task is on another linked instance. Start it there.");
+  // A ticket starts in the projects its Jira key links, whatever the todo names.
   expect(
     todoStartRefusal({ ...todo, ticket: 'PROJ-1', project: '/elsewhere' }, projects),
   ).toBeUndefined();
@@ -66,7 +66,7 @@ it("says why Start would be refused from the to-do and this instance's projects"
   expect(todoMessage({ title: 'Call Sam', notes: '  ' })).toBe('Call Sam');
 });
 
-it('counts a to-do as started while the work Start made works or waits on the owner', () => {
+it('counts a todo as started while the work Start made works or waits on the owner', () => {
   const row = (key: string, status: TodoConversation['status'], more = {}): TodoConversation => ({
     key,
     status,

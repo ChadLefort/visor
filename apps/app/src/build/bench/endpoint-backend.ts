@@ -76,7 +76,7 @@ const seed = async (counted: CountedApplication) => {
       json(
         (
           await counted.request('POST', '/api/todos', {
-            title: `To-do ${index}`,
+            title: `Todo ${index}`,
             notes: 'Check the pricing card on a phone.',
           })
         ).text,
@@ -110,7 +110,7 @@ const endpoints = (
   const rename = post(`/api/tickets/${open}/title`, () => ({ title: `Chamber ${toggle()}` }));
   const stored = { ...todo };
 
-  // Checked off, then put back, so each sample finds a to-do to change.
+  // Checked off, then put back, so each sample finds a todo to change.
   const checkOff = async () => {
     const answered = await request(
       'POST',
@@ -171,8 +171,8 @@ const endpoints = (
       name: 'clear notice',
       run: post('/api/notifications/clear', () => ({ ids: [`done:${open}`] })),
     },
-    { name: 'to-do check off', run: checkOff },
-    { name: 'to-do list (300)', run: get('/api/todos') },
+    { name: 'todo check off', run: checkOff },
+    { name: 'todo list (300)', run: get('/api/todos') },
     { name: 'code folders', run: get('/api/code/folders') },
     { name: 'model list', run: get('/api/models/available') },
     // Each sample finds the last check too old, so it checks again: the away one never answers.

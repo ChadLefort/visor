@@ -24,7 +24,7 @@ it.each([
   [{ at, status: 'failed', error: 'Model unavailable' }, true],
   [{ at, status: 'missed' }, true],
   [
-    { at, status: 'skipped', error: 'A linked to-do was completed, removed, or is unavailable.' },
+    { at, status: 'skipped', error: 'A linked todo was completed, removed, or is unavailable.' },
     true,
   ],
   [{ at, status: 'skipped' }, false],

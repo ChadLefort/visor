@@ -26,7 +26,7 @@ Object.assign(window, {
 const loaded = Date.now();
 const minutesFromNow = (minutes: number) => new Date(loaded + minutes * 60_000).toISOString();
 
-// A Home Assistant meeting ten minutes out and a to-do due a minute ago.
+// A Home Assistant meeting ten minutes out and a todo due a minute ago.
 const planned = (switches: Dashboard['reminderNotices']): Dashboard => ({
   ...empty,
   upcoming: {

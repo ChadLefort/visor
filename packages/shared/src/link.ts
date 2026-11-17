@@ -56,7 +56,7 @@ export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 /** An agent hands work to another instance as a chat there, which reports back when it's done. */
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
 export const LINK_REPORT_PATH = '/api/link/peer/report';
-/** Synced to-dos and calendar events, traded with the leader. */
+/** Synced todos and calendar events, traded with the leader. */
 export const LINK_RECORDS_PATH = '/api/link/peer/records';
 /** How the chats a conversation started on another instance are getting on there. */
 export const LINK_CHATS_PATH = '/api/link/peer/chats';
@@ -188,7 +188,7 @@ export const LinkJoinSchema = z.object({ code: text, origin: text });
 /** Choosing a linked instance: to lead, to remove or to sign in to. */
 export const LinkMemberChoiceSchema = z.object({ url: text, next: text });
 
-/** Turning the group's to-do or calendar sync on or off; one left out stays as it is. */
+/** Turning the group's todo or calendar sync on or off; one left out stays as it is. */
 export const LinkSyncChoiceSchema = z.object({
   todos: z.optional(z.boolean()),
   calendar: z.optional(z.boolean()),

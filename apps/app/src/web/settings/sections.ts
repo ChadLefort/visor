@@ -112,7 +112,7 @@ const SECTION_LIST = [
     settings: [
       { id: 'eventReminder', label: 'Default event reminder' },
       { id: 'eventNotifications', label: 'Event reminders' },
-      { id: 'todoNotifications', label: 'To-do reminders' },
+      { id: 'todoNotifications', label: 'Todo reminders' },
     ],
     terms: ['push', 'bell', 'alerts'],
     summary: (settings) =>
@@ -313,7 +313,7 @@ const SECTION_LIST = [
       { id: 'instances.address', label: 'Address' },
       { id: 'instances.links', label: 'Linked instances' },
       { id: 'instances.invite', label: 'Invite code' },
-      { id: 'instances.syncTodos', label: 'Sync to-dos' },
+      { id: 'instances.syncTodos', label: 'Sync todos' },
       { id: 'instances.syncCalendar', label: 'Sync the calendar' },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],

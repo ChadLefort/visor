@@ -39,7 +39,7 @@ Anyone who can speak or type to that assistant reaches an ordinary, unsandboxed 
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
 4. Under Settings, Voice assistants, choose Visor as an assistant's conversation agent.
 
-Each day's requests share one chat. It starts with Home Assistant, to-dos and the calendar ready to use, so a request doesn't wait while Visor finds them. Each request carries the time it was asked, so "what time is it" or "remind me tomorrow" needs no lookup. When a reply asks you something, the assistant keeps listening for your answer, so you don't say the wake word again. For the quickest replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
+Each day's requests share one chat. It starts with Home Assistant, todos and the calendar ready to use, so a request doesn't wait while Visor finds them. Each request carries the time it was asked, so "what time is it" or "remind me tomorrow" needs no lookup. When a reply asks you something, the assistant keeps listening for your answer, so you don't say the wake word again. For the quickest replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
 **New setup code** replaces the old key. **Turn off voice** removes it.
 

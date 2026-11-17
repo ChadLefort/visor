@@ -1,5 +1,5 @@
 // In a real browser: compact rows show a ticket's whole key, however long its project key is, and
-// the rail's To-dos count sits in its button's corner, on a desktop and in a phone's sheet.
+// the rail's Todos count sits in its button's corner, on a desktop and in a phone's sheet.
 import type { Page } from '@playwright/test';
 
 import { capture, expect, openNavigation, sidebarRoot, test } from './sidebar-routes-page.fixture';
@@ -28,11 +28,11 @@ test('a narrow compact sidebar shows the whole of a key longer than two letters'
   await expect(row.locator('.ticket-summary')).toBeVisible();
 });
 
-// The To-dos button's count: what it shows, and whether its badge sits in the button's top right
+// The Todos button's count: what it shows, and whether its badge sits in the button's top right
 // corner, as laid out.
 const dueBadge = (page: Page) =>
   sidebarRoot(page)
-    .getByRole('button', { name: 'To-dos, 1 due today' })
+    .getByRole('button', { name: 'Todos, 1 due today' })
     .evaluate((button) => {
       const badge = button.querySelector('.workspace-nav-count');
       const outer = button.getBoundingClientRect();
@@ -51,7 +51,7 @@ const dueBadge = (page: Page) =>
     });
 
 for (const width of [1280, 390])
-  test(`the rail counts the to-dos due today on To-dos, and has no Board, at ${width}px`, async ({
+  test(`the rail counts the todos due today on Todos, and has no Board, at ${width}px`, async ({
     page,
     openSidebar,
   }) => {
@@ -60,7 +60,7 @@ for (const width of [1280, 390])
 
     const rail = sidebarRoot(page).getByRole('navigation', { name: 'Workspace views' });
 
-    await expect(rail.getByRole('button', { name: 'To-dos, 1 due today' })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Todos, 1 due today' })).toBeVisible();
     await expect(rail.getByRole('button', { name: 'Development' })).toBeVisible();
     await expect(rail.getByRole('button', { name: /^Board/ })).toHaveCount(0);
     expect(await dueBadge(page)).toEqual({ text: '1', corner: true });
@@ -70,7 +70,7 @@ for (const width of [1280, 390])
     await capture(page, `todos-rail-count-${width}`);
   });
 
-test('with Vim, j steps from Development to To-dos, which says its count and opens', async ({
+test('with Vim, j steps from Development to Todos, which says its count and opens', async ({
   page,
   openSidebar,
 }) => {
@@ -80,7 +80,7 @@ test('with Vim, j steps from Development to To-dos, which says its count and ope
 
   await rail.getByRole('button', { name: 'Development' }).focus();
   await page.keyboard.press('j');
-  await expect(rail.getByRole('button', { name: 'To-dos, 1 due today' })).toBeFocused();
+  await expect(rail.getByRole('button', { name: 'Todos, 1 due today' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('output')).toHaveText('/todos');
 });

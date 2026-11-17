@@ -181,7 +181,7 @@ for (const width of [1280, 390]) {
     expect(rows.filter((row) => row.truncated && !row.wrapped)).toEqual([]);
     expect(rows.filter((row) => row.truncated !== row.titleTooWide)).toEqual([]);
 
-    // A short ticket keeps its detail beside it, and the long to-do's goes underneath; on a wide
+    // A short ticket keeps its detail beside it, and the long todo's goes underneath; on a wide
     // screen its title then fits whole.
     expect(rows.find((row) => row.title === 'Fix PROJ-1')).toMatchObject({ wrapped: false });
     expect(
@@ -249,7 +249,7 @@ const layout = (page: Page) =>
       card.getBoundingClientRect(),
     );
 
-    const field = rect('.home-card input[aria-label="Add a to-do"]');
+    const field = rect('.home-card input[aria-label="Add a todo"]');
     const add = rect('.home-card .todo-capture-submit');
 
     return {
@@ -374,7 +374,7 @@ for (const width of [1440, 390])
     }
   });
 
-// Five overdue to-dos whose titles leave no room for their detail beside them, so Needs you is full
+// Five overdue todos whose titles leave no room for their detail beside them, so Needs you is full
 // of its tallest rows: a title over a detail.
 const fullNeeds = Array.from({ length: 5 }, (_, index) => ({
   ...todo,
@@ -529,7 +529,7 @@ for (const width of [390, 1280]) {
     for (const [card, title] of [
       ['Needs you', 'All clear'],
       ['Today', 'Free for the rest of today'],
-      ['To-dos', 'Nothing to do'],
+      ['Todos', 'Nothing to do'],
     ] as const) {
       const section = page.getByRole('region', { name: card });
       const empty = section.locator('.home-empty-state');
@@ -550,7 +550,7 @@ for (const width of [390, 1280]) {
   });
 }
 
-// The clock across the top, then Needs you two columns wide, Working and To-dos.
+// The clock across the top, then Needs you two columns wide, Working and Todos.
 const CUSTOM: HomeCard[] = [
   { id: 'clock', kind: 'clock', width: 3 },
   { id: 'needs', kind: 'needs', width: 2 },
@@ -643,16 +643,16 @@ test('lays a Home saved before the grid on 12 columns, as Home showed it, at 128
 
   const { width, cards } = await placed(page);
 
-  // The clock across the top, three rows tall; Needs you two thirds wide, Working and To-dos a
+  // The clock across the top, three rows tall; Needs you two thirds wide, Working and Todos a
   // third, six rows each, under it.
-  expect(cards.map(({ title }) => title)).toEqual(['Clock', 'Needs you', 'Working', 'To-dos']);
+  expect(cards.map(({ title }) => title)).toEqual(['Clock', 'Needs you', 'Working', 'Todos']);
   expectAt(cards[0], cellsAt(width, [0, 0, 12, 3]));
   expectAt(cards[1], cellsAt(width, [0, 3, 8, 6]));
   expectAt(cards[2], cellsAt(width, [8, 3, 4, 6]));
   expectAt(cards[3], cellsAt(width, [0, 9, 4, 6]));
 });
 
-// A Home laid out on the grid, saved in another order than it reads: To-dos first across the top
+// A Home laid out on the grid, saved in another order than it reads: Todos first across the top
 // right, Needs you to its left, then Today under both.
 const BOXED: HomeCard[] = [
   { id: 'today', kind: 'today', x: 0, y: 6, w: 12, h: 3 },
@@ -668,7 +668,7 @@ test('Tab and Vim go through the cards in reading order, not the order they were
 
   const { width, cards } = await placed(page);
 
-  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'To-dos', 'Today']);
+  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'Todos', 'Today']);
   expectAt(cards[1], cellsAt(width, [6, 0, 6, 6]));
   expectAt(cards[2], cellsAt(width, [0, 6, 12, 3]));
 
@@ -688,9 +688,9 @@ test('Tab and Vim go through the cards in reading order, not the order they were
     if (title && seen.at(-1) !== title) seen.push(title);
   }
 
-  expect(seen).toEqual(['Needs you', 'To-dos', 'Today']);
+  expect(seen).toEqual(['Needs you', 'Todos', 'Today']);
 
-  // Vim: down from Needs you is Today, back up is Needs you, and right of it To-dos. A move lands
+  // Vim: down from Needs you is Today, back up is Needs you, and right of it Todos. A move lands
   // on a card's first row, not the link in its header, which Tab still reaches.
   await page.evaluate('window.vimMode(true)');
   await page.locator('.home-card .home-row').first().focus();
@@ -718,7 +718,7 @@ test('stacks the same layout on a phone in reading order, each card at its phone
 
   const { width, cards } = await placed(page);
 
-  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'To-dos', 'Today']);
+  expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'Todos', 'Today']);
   // Six rows, six rows, then Today's three: no taller than a list's medium.
   expect(cards.map((card) => Math.round(card.height))).toEqual([356, 356, 170]);
   expect(cards.every((card) => card.left === 0 && Math.abs(card.width - width) < 0.6)).toBe(true);
@@ -836,7 +836,7 @@ test.describe('on a touch phone', () => {
   });
 });
 
-test('a full To-dos card still fits once one is checked off', async ({ page, openFixture }) => {
+test('a full Todos card still fits once one is checked off', async ({ page, openFixture }) => {
   const more = Array.from({ length: 6 }, (_, index) => ({
     ...todo,
     id: `todo-more-${index}`,
@@ -853,7 +853,7 @@ test('a full To-dos card still fits once one is checked off', async ({ page, ope
     .filter({ hasText: 'Water the plants' })
     .locator('.todo-check-box')
     .click();
-  await expect(page.getByRole('status').filter({ hasText: 'To-do completed.' })).toBeAttached();
-  await expect(page.getByRole('textbox', { name: 'Add a to-do' })).toBeInViewport();
+  await expect(page.getByRole('status').filter({ hasText: 'Todo completed.' })).toBeAttached();
+  await expect(page.getByRole('textbox', { name: 'Add a todo' })).toBeInViewport();
   expect(await overflowing(page)).toEqual([]);
 });

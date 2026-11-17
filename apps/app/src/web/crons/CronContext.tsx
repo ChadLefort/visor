@@ -13,7 +13,7 @@ type SourceTitleProps = { source: PlanningSource };
 const SourceTitle: FC<SourceTitleProps> = ({ source }) => {
   const { title, error } = useSourceTitle(source);
   const Icon = source.kind === 'todo' ? ListTodo : CalendarDays;
-  const missing = `${source.kind === 'todo' ? 'To-do' : 'Event'} unavailable`;
+  const missing = `${source.kind === 'todo' ? 'Todo' : 'Event'} unavailable`;
 
   return (
     <li>

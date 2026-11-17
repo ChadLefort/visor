@@ -56,7 +56,7 @@ self.addEventListener('notificationclick', (event) => {
   let url;
   try { url = new URL(value, self.location.origin); } catch { return; }
   const page = APP_PAGE.exec(url.pathname);
-  // A reminder opens its event in Calendar or its to-do in To-dos.
+  // A reminder opens its event in Calendar or its todo in Todos.
   const planning = PLANNING_PAGE.test(url.pathname);
   const here = url.origin === self.location.origin;
   if ((!page && !planning) || (!here && url.protocol !== 'https:')) return;

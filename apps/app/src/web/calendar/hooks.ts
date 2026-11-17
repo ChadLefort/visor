@@ -61,7 +61,7 @@ const calendarsOptions = {
 
 export const useCalendars = () => useQuery(calendarsOptions);
 
-// Writes an event back whole, as it reads now, with one chat or to-do linked to it or taken off.
+// Writes an event back whole, as it reads now, with one chat or todo linked to it or taken off.
 const linkEvent = async (
   id: string,
   field: 'conversationKeys' | 'todoIds',
@@ -84,7 +84,7 @@ const linkEvent = async (
 export const linkEventChat = (id: string, key: string, set: boolean) =>
   linkEvent(id, 'conversationKeys', key, set);
 
-/** Links a to-do to an event, or takes it off, by its series, as the event keeps it. */
+/** Links a todo to an event, or takes it off, by its series, as the event keeps it. */
 export const linkEventTodo = (id: string, series: string, set: boolean) =>
   linkEvent(id, 'todoIds', series, set);
 

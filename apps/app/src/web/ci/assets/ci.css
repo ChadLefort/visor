@@ -42,7 +42,7 @@ a.header-link:hover {
   min-width: 0;
 }
 
-/* A to-do's or event's title, cut short so one long name leaves room for the rest. */
+/* A todo's or event's title, cut short so one long name leaves room for the rest. */
 .header-link-title {
   max-width: 18ch;
   overflow: hidden;

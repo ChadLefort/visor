@@ -33,8 +33,8 @@ export const openPlanningFixture = async () => {
       const todo: StoredTodo = {
         id: `todo-${randomUUID()}`,
         revision: 0,
-        title: 'A to-do',
-        notes: 'To-do reference notes',
+        title: 'A todo',
+        notes: 'Todo reference notes',
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
         owner: planningOwner,
@@ -86,7 +86,7 @@ export const openPlanningFixture = async () => {
     }, context);
   };
 
-  // A to-do's or event's stored revision and conversation links.
+  // A todo's or event's stored revision and conversation links.
   const links = async (source: PlanningSource) => {
     if (source.kind === 'todo') {
       const todo = (await harness.snapshot(TodoListDoc, root.id, context))?.todos[source.id];

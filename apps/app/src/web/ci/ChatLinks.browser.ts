@@ -124,13 +124,13 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
   await openFixture(ENTRY);
 
   const add = header(page).getByRole('button', {
-    name: 'Link a to-do, event, ticket or pull request',
+    name: 'Link a todo, event, ticket or pull request',
   });
 
   await expect(header(page).getByRole('link', { name: /PROJ-5334/ })).toContainText('In Review');
   await add.click();
 
-  const dialog = page.getByRole('dialog', { name: 'Link a to-do, event, ticket or pull request' });
+  const dialog = page.getByRole('dialog', { name: 'Link a todo, event, ticket or pull request' });
 
   await expect(dialog.getByRole('searchbox')).toBeFocused();
 
@@ -220,7 +220,7 @@ test('with Vim on, l reaches + Link along the header, and the picker types and p
   await openFixture(ENTRY, { search: '?vim' });
 
   const add = header(page).getByRole('button', {
-    name: 'Link a to-do, event, ticket or pull request',
+    name: 'Link a todo, event, ticket or pull request',
   });
 
   await header(page)
@@ -238,7 +238,7 @@ test('with Vim on, l reaches + Link along the header, and the picker types and p
   await page.keyboard.press('Enter');
 
   const search = page.getByRole('searchbox', {
-    name: 'Search to-dos, events, tickets and pull requests',
+    name: 'Search todos, events, tickets and pull requests',
   });
 
   // Letters Vim moves by are typed into the search, as in other pickers' prompts.
@@ -272,7 +272,7 @@ test.describe('on a phone', () => {
     });
 
     const add = header(page).getByRole('button', {
-      name: 'Link a to-do, event, ticket or pull request',
+      name: 'Link a todo, event, ticket or pull request',
     });
 
     const removeEvent = header(page).getByRole('button', {

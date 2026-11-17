@@ -43,13 +43,13 @@ Settings, Workflow has **Pause automatic runs** and a **Daily spend cap for auto
 
 Chats without a project can manage crons through `cron_list`, `cron_save`, `cron_run` and `cron_delete`. Save creates a cron or changes only supplied fields, including switching it off and where its runs go. You can ask Visor on Discord for a recurring reminder.
 
-To-dos and events can attach current source context to a schedule. Their scheduling form starts off, and ordinary dates and links run nothing. Completed to-dos or unavailable sources skip a linked run with a recorded reason. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly).
+Todos and events can attach current source context to a schedule. Their scheduling form starts off, and ordinary dates and links run nothing. Completed todos or unavailable sources skip a linked run with a recorded reason. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly).
 
 For jobs reading untrusted content, review [sandbox boundaries](/docs/using/agent-tools/#sandbox).
 
 ### Find runs
 
-The Crons page filters by name, prompt, script or project. Option filters include Needs attention, On, Off, Discord, Scripts and In a project, and several can be on at once. Needs attention, On and Off show any of those chosen. Discord, Scripts and In a project narrow them, so On and Scripts shows enabled scripts. Needs attention means enabled with a failed or missed last run, or one skipped because its linked to-do or event is gone or completed.
+The Crons page filters by name, prompt, script or project. Option filters include Needs attention, On, Off, Discord, Scripts and In a project, and several can be on at once. Needs attention, On and Off show any of those chosen. Discord, Scripts and In a project narrow them, so On and Scripts shows enabled scripts. Needs attention means enabled with a failed or missed last run, or one skipped because its linked todo or event is gone or completed.
 
 The Bot sidebar shows this instance's cron conversations. Approvals, blocked chats and failed runs with a chat appear under Needs attention, followed by Recent runs newest first. Search and filters narrow these rows, and selecting one opens the existing chat in Chat or Projects.
 

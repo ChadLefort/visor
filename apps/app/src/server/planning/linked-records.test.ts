@@ -66,7 +66,7 @@ const instance = async (url: string, ownerId: string) => {
 type Instance = Awaited<ReturnType<typeof instance>>;
 
 // Everything one instance has, written to another, as a sync round does through the leader, each
-// to-do changed by `change`.
+// todo changed by `change`.
 const copy = async (from: Instance, to: Instance, change = (value: object) => value) => {
   const todos = (await from.records.todos.read(from.url)).map((record) =>
     record.value && typeof record.value === 'object'
@@ -83,7 +83,7 @@ const pair = async () => ({
   imac: await instance(imacUrl, 'owner-imac'),
 });
 
-test('a synced to-do becomes this owner’s, and a newer edit replaces it with a new revision', async () => {
+test('a synced todo becomes this owner’s, and a newer edit replaces it with a new revision', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
 
@@ -113,7 +113,7 @@ test('a synced to-do becomes this owner’s, and a newer edit replaces it with a
   expect((await macbook.todos.listTodos())[0]?.title).toBe('Water the fern');
 });
 
-test('a deleted to-do or event leaves a tombstone a stale copy can’t bring back', async () => {
+test('a deleted todo or event leaves a tombstone a stale copy can’t bring back', async () => {
   const { macbook, imac } = await pair();
   const todo = await macbook.todos.createTodo({ title: 'Renew the domain', notes: '' });
   const event = await macbook.events.createCalendarEvent(calendarDraft);
@@ -136,7 +136,7 @@ test('a deleted to-do or event leaves a tombstone a stale copy can’t bring bac
   ]);
 });
 
-test('a to-do started as a workflow names the instance its Board task runs on elsewhere', async () => {
+test('a todo started as a workflow names the instance its Board task runs on elsewhere', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Fix the login', notes: '' });
   const task = 'task-12345678-1234-4234-8234-123456789abc';
@@ -170,7 +170,7 @@ const startFields = {
   start: { workflow: 'build', model: { provider: 'fixture', modelId: 'fixture' } },
 };
 
-test("a to-do's ticket, project and start sync, and one without them holds only what it always had", async () => {
+test("a todo's ticket, project and start sync, and one without them holds only what it always had", async () => {
   const { macbook, imac } = await pair();
   const plain = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
 
@@ -180,7 +180,7 @@ test("a to-do's ticket, project and start sync, and one without them holds only 
     ...startFields,
   });
 
-  // A plain to-do's record holds only the fields it always had.
+  // A plain todo's record holds only the fields it always had.
   expect((await macbook.records.todos.read(macbookUrl)).find(({ id }) => id === plain.id)).toEqual({
     id: plain.id,
     at: Date.parse(plain.updatedAt),
@@ -310,7 +310,7 @@ test('a record with a field this build does not know is refused alone', async ()
   expect((await imac.todos.listTodos()).map(({ id }) => id)).toEqual([known.id]);
 });
 
-test('two instances completing the same repeating to-do make one next occurrence', async () => {
+test('two instances completing the same repeating todo make one next occurrence', async () => {
   const { macbook, imac } = await pair();
 
   const made = await macbook.todos.createTodo({
@@ -422,7 +422,7 @@ test('a change made here beats the copy it replaced, even one from an instance w
 
 const DAY = 86_400_000;
 
-// A daily to-do left a month overdue, on both instances.
+// A daily todo left a month overdue, on both instances.
 const overdueDaily = async () => {
   const { macbook, imac } = await pair();
 
@@ -442,12 +442,12 @@ const overdueDaily = async () => {
 const open = async (side: Instance) =>
   (await side.todos.listTodos()).filter((todo) => !todo.completedAt);
 
-// By id, since the list holds open to-dos and this one may be completed.
+// By id, since the list holds open todos and this one may be completed.
 const revision = async (side: Instance, id: string) => ({
   revision: (await side.todos.findTodos([id])).items[0]?.revision ?? -1,
 });
 
-test('instances completing an overdue repeating to-do days apart make one next occurrence', async () => {
+test('instances completing an overdue repeating todo days apart make one next occurrence', async () => {
   const { macbook, imac, made } = await overdueDaily();
 
   await macbook.todos.completeTodo(made.id, { revision: 0 });
@@ -540,7 +540,7 @@ test('a record that reads, names itself and was edited when it says is kept as t
   expect(await macbook.todos.listTodos()).toEqual([{ ...value, revision: 0 }]);
 });
 
-test('a tombstone that can’t be dated or names no to-do is refused, and the rest still go in', async () => {
+test('a tombstone that can’t be dated or names no todo is refused, and the rest still go in', async () => {
   const { macbook } = await pair();
   const id = 'todo-00000000-0000-4000-8000-000000000001';
   const far = 'todo-00000000-0000-4000-8000-000000000002';
@@ -562,7 +562,7 @@ test('a tombstone that can’t be dated or names no to-do is refused, and the re
   expect(await macbook.records.todos.read(macbookUrl)).toEqual([{ id, at, value }]);
 });
 
-test('a to-do completed long ago syncs both ways as completed, never as deleted or new', async () => {
+test('a todo completed long ago syncs both ways as completed, never as deleted or new', async () => {
   const { macbook, imac } = await pair();
   const made = await macbook.todos.createTodo({ title: 'Renew the passport', notes: '' });
 

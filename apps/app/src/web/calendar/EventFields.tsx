@@ -170,13 +170,13 @@ export const EventNotes: FC<EventDraftProps> = ({ draft: { form, pending } }) =>
 
 type EventLinksProps = EventDraftProps & { todos: TodoChoice[]; conversations: Ticket[] };
 
-/** The to-dos, chats and web links an event keeps, as chips with one picker to add more. */
+/** The todos, chats and web links an event keeps, as chips with one picker to add more. */
 export const EventLinks: FC<EventLinksProps> = ({ draft, todos: carried, conversations }) => {
   const { form, pending } = draft;
   const navigate = useNavigate();
   const [, select] = useSelectedTicket();
   const values = useSelector(form.store, (state) => state.values);
-  // A linked to-do the dashboard doesn't carry, as one done long ago, is asked about by id.
+  // A linked todo the dashboard doesn't carry, as one done long ago, is asked about by id.
   const todos = useTodosWith(carried, values.todoIds);
   const urls = webLinks(values.urls);
   const without = (list: string[], id: string) => list.filter((item) => item !== id);

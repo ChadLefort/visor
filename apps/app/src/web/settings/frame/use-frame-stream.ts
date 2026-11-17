@@ -56,7 +56,7 @@ const read = (section: Section, data: string) => {
 
 /**
  * The frame's stream while the layout editor is open, read with the owner's session, so previews
- * show the real thermostat, graphs, events and to-dos. It closes when the editor does.
+ * show the real thermostat, graphs, events and todos. It closes when the editor does.
  */
 export const useFrameStream = () => {
   const [live, setLive] = useState<FrameLive>({});

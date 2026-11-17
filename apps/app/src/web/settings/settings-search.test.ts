@@ -4,10 +4,10 @@ import { SECTIONS } from './sections';
 import { searchSettings } from './settings-search';
 
 it('finds controls by their labels and pages by their search terms', () => {
-  const found = searchSettings(SECTIONS, '  to-do rem  ');
+  const found = searchSettings(SECTIONS, '  todo rem  ');
 
   expect(found.map(({ section }) => section.id)).toEqual(['notifications']);
-  expect(found[0]?.results.map(({ label }) => label)).toEqual(['To-do reminders']);
+  expect(found[0]?.results.map(({ label }) => label)).toEqual(['Todo reminders']);
   expect(searchSettings(SECTIONS, 'cdp').map(({ section }) => section.id)).toEqual(['browser']);
   expect(searchSettings(SECTIONS, '   ')).toEqual([]);
 });

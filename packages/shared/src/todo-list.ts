@@ -12,18 +12,18 @@ export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f
 
 export const RevisionSchema = z.int().check(z.gte(0));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
-/** A to-do repeats on the same schedules a cron uses, except once. */
+/** A todo repeats on the same schedules a cron uses, except once. */
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
 
 /** A conversation Start made here: its key, and when. */
 const StartedSchema = z.strictObject({ key: KeySchema, at: InstantSchema });
 
-/** As many runs as a to-do keeps a record of on one instance; the oldest go first. */
+/** As many runs as a todo keeps a record of on one instance; the oldest go first. */
 export const MAX_STARTS = 50;
 
-/** How Start runs the to-do, chosen ahead of time; unset picks what its links say. */
+/** How Start runs the todo, chosen ahead of time; unset picks what its links say. */
 const TodoStartSchema = z.strictObject({
-  /** A plain chat, whatever the to-do links. */
+  /** A plain chat, whatever the todo links. */
   chat: z.optional(z.literal(true)),
   /** The workflow its staged work follows; unset is the one its ticket or project picks. */
   workflow: z.optional(WorkflowIdSchema),
@@ -62,13 +62,13 @@ export const TodoSchema = z
     id: z.string().check(z.regex(TODO_ID)),
     revision: RevisionSchema,
     completedAt: z.optional(InstantSchema),
-    /** The Board task Start made from this to-do, whose run is its conversation. */
+    /** The Board task Start made from this todo, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(z.url({ protocol: /^https$/ }).check(z.maxLength(300))),
     /**
      * The runs Start made for it on this instance, oldest first. Each instance answers for its own
-     * runs, so sync never carries it; a repeating to-do's next occurrence starts without it.
+     * runs, so sync never carries it; a repeating todo's next occurrence starts without it.
      */
     started: z.optional(z.array(StartedSchema).check(z.maxLength(MAX_STARTS))),
     /**
@@ -77,7 +77,7 @@ export const TodoSchema = z
      * agent or another instance, goes word for word. Sync never carries it.
      */
     ownerWrote: z.optional(z.literal(true)),
-    /** A repeating to-do's first occurrence, which every later one is derived from. */
+    /** A repeating todo's first occurrence, which every later one is derived from. */
     series: z.optional(z.string().check(z.regex(TODO_ID))),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -87,7 +87,7 @@ export const TodoSchema = z
 export type Todo = z.infer<typeof TodoSchema>;
 
 /**
- * Where a to-do's agent work stands, and the conversation that says so. `finished` is work that
+ * Where a todo's agent work stands, and the conversation that says so. `finished` is work that
  * ended, in the conversation a press now opens, or for a chat, follows on from with another.
  */
 export type TodoProgress =
@@ -96,14 +96,14 @@ export type TodoProgress =
   | { state: 'finished'; key: string };
 
 /**
- * A to-do's series: a repeating one's first occurrence, which every later one names, or else its
- * own id. Schedules and links match a to-do by it, so they follow a repeating one to its next
+ * A todo's series: a repeating one's first occurrence, which every later one names, or else its
+ * own id. Schedules and links match a todo by it, so they follow a repeating one to its next
  * occurrence.
  */
 export const todoSeries = (todo: Pick<Todo, 'id' | 'series'>) => todo.series ?? todo.id;
 
 /**
- * The to-do a schedule or link naming `id` means now: that to-do while it's open, or else the open
+ * The todo a schedule or link naming `id` means now: that todo while it's open, or else the open
  * occurrence of its series, found even once the one named is completed or deleted. The server
  * resolves its references the same way.
  */
@@ -120,21 +120,21 @@ export const linkedTodo = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>
   return todos.find((todo) => !todo.completedAt && todoSeries(todo) === series) ?? named;
 };
 
-/** How long a completed to-do stays in the dashboard, beside the open ones. */
+/** How long a completed todo stays in the dashboard, beside the open ones. */
 export const RECENT_DONE_MS = 7 * 24 * 60 * 60_000;
 
-/** Whether a to-do belongs in the dashboard at `now`: open, or completed within the last week. */
+/** Whether a todo belongs in the dashboard at `now`: open, or completed within the last week. */
 export const recentTodo = (todo: Pick<Todo, 'completedAt'>, now: number) =>
   !todo.completedAt || now - Date.parse(todo.completedAt) < RECENT_DONE_MS;
 
 export const TODO_PAGE = 50;
 
-/** As many to-dos as one look-up by id names. */
+/** As many todos as one look-up by id names. */
 export const TODO_LOOKUP_MAX = 50;
 
 export const TodoPageSchema = z.object({
   items: z.array(TodoSchema),
-  /** Every completed to-do, on this page and the others. */
+  /** Every completed todo, on this page and the others. */
   total: z.number(),
   next: z.optional(z.string()),
 });

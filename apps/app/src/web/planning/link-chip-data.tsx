@@ -21,7 +21,7 @@ export const conversationChip = (
   };
 };
 
-// A link to a repeating to-do names its series, and opens the occurrence open now.
+// A link to a repeating todo names its series, and opens the occurrence open now.
 export const todoChip = (
   id: string,
   todos: Pick<Todo, 'id' | 'title' | 'series' | 'completedAt'>[],
@@ -31,7 +31,7 @@ export const todoChip = (
 
   return {
     id,
-    label: todo?.title ?? 'To-do unavailable',
+    label: todo?.title ?? 'Todo unavailable',
     icon: <ListTodo size={14} aria-hidden="true" />,
     onOpen: todo ? () => onOpen(todo.id) : undefined,
   };

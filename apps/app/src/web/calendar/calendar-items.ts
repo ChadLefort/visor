@@ -75,7 +75,7 @@ export const ITEM_LABELS = {
   event: 'Event',
   home: 'Home Assistant',
   google: 'Google',
-  todo: 'Due to-do',
+  todo: 'Due todo',
   snoozed: 'Wakes',
   run: 'Agent run',
 } as const satisfies Record<CalendarItem['kind'], string>;
@@ -205,7 +205,7 @@ export type EventItem = Extract<CalendarItem, { kind: 'event' | 'home' | 'google
 export const externalLook = (item: CalendarItem) =>
   item.kind === 'home' || item.kind === 'google' ? item.look : undefined;
 
-/** An event from any calendar, rather than a to-do, a wake time or an agent run. */
+/** An event from any calendar, rather than a todo, a wake time or an agent run. */
 export const isEventItem = (item: CalendarItem): item is EventItem =>
   item.kind === 'event' || item.kind === 'home' || item.kind === 'google';
 

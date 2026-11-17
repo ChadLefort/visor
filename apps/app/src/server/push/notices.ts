@@ -56,11 +56,11 @@ const calendarInput = (dashboard: Dashboard, now: number) => ({
   off: sidebarLayout(dashboard.sidebar).off,
 });
 
-/** When the next event or to-do comes due for a notice, so a poll with nothing new reads again then. */
+/** When the next event or todo comes due for a notice, so a poll with nothing new reads again then. */
 export const nextNotice = (dashboard: Dashboard, now: number) =>
   nextCalendarNeed(calendarInput(dashboard, now));
 
-// Events and to-dos already notified, so one that leaves and comes back, as when Home Assistant
+// Events and todos already notified, so one that leaves and comes back, as when Home Assistant
 // can't be read for a moment, isn't news again. Synced ones a linked instance holds for the leader
 // wait in the queue.
 const createReminderWatch = () => {
@@ -121,11 +121,11 @@ const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
 
 /**
  * Turns each dashboard into the notices that are new since the last one: events about to start,
- * to-dos that came due, tickets that need the owner or finished, chats that stopped working, unless
+ * todos that came due, tickets that need the owner or finished, chats that stopped working, unless
  * their reply went to the owner where they asked, and runs that fell back to the default model or
  * stopped because their model can't run. A chat another linked instance asked for stays quiet.
  * The first dashboard only sets the baseline. Reminders the dashboard says the leader fires for
- * synced to-dos and events wait.
+ * synced todos and events wait.
  * `quiet` conversations, like a chat on Discord or one the owner has in view, are taken as seen.
  */
 export const createNoticeWatch = () => {

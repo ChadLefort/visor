@@ -1,5 +1,5 @@
 /*
- * Today's details. An event or a to-do is a card over the tab, which stays in view behind the
+ * Today's details. An event or a todo is a card over the tab, which stays in view behind the
  * scrim's tint (no blur, as the frame's base rules); a chat is a full screen, read only, with a
  * bar that starts a voice satellite in place of a composer.
  */

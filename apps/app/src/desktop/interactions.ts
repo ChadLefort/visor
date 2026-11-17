@@ -10,7 +10,7 @@ import type { DesktopMenuAction, MenuKeys } from './menu';
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 
 // Native ids carry the notice id, which the notifier helper hands back when one is clicked. A
-// notice opens its ticket or chat, or a reminder's event in Calendar or to-do in To-dos.
+// notice opens its ticket or chat, or a reminder's event in Calendar or todo in Todos.
 export const DesktopNotificationSchema = z.object({
   id: text(400),
   title: text(200),

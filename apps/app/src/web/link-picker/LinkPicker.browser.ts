@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
 
-// A to-do's Link menu in a real browser: its new kinds picked with real keys, with Vim, and on a
+// A todo's Link menu in a real browser: its new kinds picked with real keys, with Vim, and on a
 // phone's sheet. What it lists for each offer is in LinkSearch.test.tsx.
 
 const ENTRY = new URL('./LinkPicker.fixture.tsx', import.meta.url);

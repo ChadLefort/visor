@@ -9,7 +9,7 @@ import { renderSettings } from '@/web/settings/settings-page.fixture';
 import { fakeSettings } from '@/web/settings/settings-server.fixture';
 import { settingsDashboard } from '@/web/settings/Settings.fixture';
 
-// Two cards with boxes, one with a field a newer build added, and To-dos as saved before the grid.
+// Two cards with boxes, one with a field a newer build added, and Todos as saved before the grid.
 const SAVED: StoredHomeCard[] = [
   { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 0, w: 5, h: 4 },
   { id: 'needs', kind: 'needs', x: 5, y: 0, w: 5, h: 6, title: 'Mine' },

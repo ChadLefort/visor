@@ -24,7 +24,7 @@ afterEach(() => {
 
 type Copies = Record<RecordKind, Map<string, SyncRecord>>;
 
-// Each instance's to-dos and events, kept the way the real stores keep them: newest edit wins, and
+// Each instance's todos and events, kept the way the real stores keep them: newest edit wins, and
 // one that doesn't read is refused.
 const memoryStore = (copies: Map<string, SyncRecord>): RecordStore => ({
   read: async () => [...copies.values()],
@@ -146,7 +146,7 @@ const settle = async (...nodes: Node[]) => {
   for (let pass = 0; pass < 2; pass += 1) for (const node of nodes) await node.service.fire();
 };
 
-test('to-dos and calendars stay on their own instance until the group turns sync on', async () => {
+test('todos and calendars stay on their own instance until the group turns sync on', async () => {
   const { tower, macbook, imac } = await linkedTrio();
 
   macbook.copies.todos.set('todo-macbook', todo('todo-macbook', 1, 'Water the plants'));
@@ -159,7 +159,7 @@ test('to-dos and calendars stay on their own instance until the group turns sync
   expect(titles(imac)).toEqual({});
 });
 
-test('turning to-do sync on combines every member’s list, and leaves the calendar alone', async () => {
+test('turning todo sync on combines every member’s list, and leaves the calendar alone', async () => {
   const { tower, macbook, imac } = await linkedTrio();
 
   tower.copies.todos.set('todo-tower', todo('todo-tower', 1, 'Renew the domain'));
