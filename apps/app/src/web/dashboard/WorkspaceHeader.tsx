@@ -1,13 +1,14 @@
 import type { Project } from '@visor/shared/types';
 import { viewById } from '@visor/shared/views';
 import { Bone } from '@visor/ui/Skeleton';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, PanelTop } from 'lucide-react';
 
 import { useChatProject, useStartNewChat } from '@/web/chats/hooks';
 import { projectStyle } from '@/web/chats/projects/project-style';
 import { ProjectSwitcher } from '@/web/chats/projects/ProjectSwitcher';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { useProjectMenuShape, useRememberProjectMenu } from '@/web/shell/sidebar-shape';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { FocusToggle } from './FocusToggle';
 import { TicketSheet } from './sheet/TicketSheet';
@@ -66,6 +67,8 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
   const { connection, logout } = workspace;
   const projectPath = useChatProject();
 
+  const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
+
   const repository =
     dashboard.data?.chats?.find((chat) => chat.key === selected)?.repository ?? projectPath;
 
@@ -80,6 +83,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
       style={project && projectStyle(project)}
       data-project-colored={Boolean(project?.color && project.color !== 'default') || undefined}
       data-topbar
+      {...jump}
     >
       <div className="breadcrumbs">
         {/* Code hides the top bar and puts the sheet in its own toolbar instead. */}

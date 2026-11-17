@@ -14,6 +14,8 @@ export type Command = {
   leader?: LeaderAction;
   /** The command this stands in for while it's mounted, in the palette and on its keys. */
   replaces?: string;
+  /** Left out of the palette, like a pane jump, which has nowhere to land while the palette is open. */
+  palette?: false;
   run: () => void;
 };
 

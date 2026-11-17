@@ -2,6 +2,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
 import { viewById, type ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { List } from 'lucide-react';
 import { useState } from 'react';
 
 import { ArchivedList } from '@/web/archive/ArchivedList';
@@ -26,6 +27,7 @@ import { PriorityList } from '@/web/tickets/PriorityList';
 import { TicketsPanel } from '@/web/tickets/SidebarTickets';
 import { SnoozedList } from '@/web/tickets/SnoozedList';
 import { useViews } from '@/web/views/useViews';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
@@ -118,11 +120,13 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 
+  const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
+
   return (
     <div className="sidebar-work-list" id={contentId}>
       <SidebarTopRow slot={setSearchSlot} />
       {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
-      <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }}>
+      <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <PriorityList
           items={priority}
           remote={remote}
@@ -136,7 +140,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
           working={false}
         />
       </div>
-      <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }}>
+      <div className="sidebar-route-content" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <SidebarSearchSlot value={searchSlot}>
           <ScopedLists
             {...props}

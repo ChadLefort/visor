@@ -26,6 +26,36 @@
   color: var(--info);
 }
 
+/*
+ * Where Ctrl+H/J/K/L or Space w landed stays as it is and everything around it on the page dims,
+ * until you act. Only beside the panes holding it, never above them, so nothing in it dims twice,
+ * and never what's opened beside the page, like a menu or which-key. Not on a phone's layout.
+ */
+@media (min-width: 761px) {
+  html[data-vim-dimmed]
+    body
+    :has([data-vim-landed])
+    > :not([data-vim-landed], :has([data-vim-landed])) {
+    opacity: 0.7;
+  }
+
+  /* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
+     over the base ring for anything focusable. */
+  [data-vim-quiet]:focus,
+  [data-vim-quiet]:focus:focus-visible {
+    outline: none;
+  }
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  html[data-vim-dimmed]
+    body
+    :has([data-vim-landed])
+    > :not([data-vim-landed], :has([data-vim-landed])) {
+    transition: opacity 120ms ease;
+  }
+}
+
 .which-key {
   position: fixed;
   right: var(--space-4);

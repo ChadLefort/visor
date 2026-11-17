@@ -21,6 +21,7 @@ import {
   FolderGit2,
   Link2,
   Minus,
+  PanelRight,
   Presentation,
   TriangleAlert,
   Undo2,
@@ -36,6 +37,7 @@ import { GENERAL_SCOPE } from '@/web/local-tasks/scopes';
 import { LinkedPlanning } from '@/web/planning/LinkedPlanning';
 import { repositoryName } from '@/web/repositories/RepositoryPicker';
 import { Markdown, TicketDescription } from '@/web/shared/markdown/Markdown';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { StageList } from './Lifecycle';
 import { conciseResult } from './result-summary';
@@ -60,11 +62,14 @@ export const EvidencePanel = ({
 }) => {
   const { ticket } = snapshot;
 
+  const jump = usePaneJump({ leader: 'leader.go-details', icon: PanelRight });
+
   return (
     <aside
       className="evidence-panel"
       aria-label="Run context and evidence"
       {...{ [VIM.list]: 'controls' }}
+      {...jump}
     >
       <header className="evidence-overview">
         <h2>{ticket.summary}</h2>

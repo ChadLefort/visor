@@ -4,13 +4,14 @@ import { railGroups } from '@visor/shared/views';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Settings } from 'lucide-react';
+import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useDashboardView } from '@/web/router/workspace-state';
 import { useViews } from '@/web/views/useViews';
 import { VIEW_ICONS } from '@/web/views/view-icons';
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { useExpandedRail } from './ExpandedNavigation';
 import { SidebarToggle } from './SidebarToggle';
@@ -91,9 +92,10 @@ const FilesToggle = () => {
 
 const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps) => {
   const [view] = useDashboardView();
+  const jump = usePaneJump({ leader: 'leader.go-rail', icon: PanelLeft });
 
   return (
-    <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
+    <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }} {...jump}>
       <div className="sidebar-heading">
         <a className="brand" href="/" aria-label="Visor home">
           <span className="brand-icon">

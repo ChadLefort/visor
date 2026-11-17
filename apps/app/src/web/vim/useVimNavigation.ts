@@ -1,5 +1,10 @@
 import { hasShortcut } from '@visor/ui/commands/registry';
-import { createKeyReader, matchesAction, subscribeKeybindings } from '@visor/ui/keys/keymap';
+import {
+  createKeyReader,
+  isModifierOnly,
+  matchesAction,
+  subscribeKeybindings,
+} from '@visor/ui/keys/keymap';
 import {
   COLLECTION,
   isControlsPane,
@@ -13,7 +18,13 @@ import {
 import { deepActiveElement, isEditable, pressMotion } from '@visor/ui/vim/keys';
 import { createMotionReader, type MotionKey } from '@visor/ui/vim/motions';
 import { useVimPreference } from '@visor/ui/vim/preference';
-import { focusPane, moveAcrossColumns, pageScroller, scrollPage } from '@visor/ui/vim/regions';
+import {
+  focusPane,
+  liftPane,
+  moveAcrossColumns,
+  pageScroller,
+  scrollPage,
+} from '@visor/ui/vim/regions';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { leaveControls, moveInControls } from './controls';
@@ -72,6 +83,9 @@ const resultKey = (event: KeyboardEvent, target: Element) => {
   return matchesAction(event, 'picker.next') || matchesAction(event, 'picker.previous');
 };
 
+// The last key that moved, or started moving, between panes, which keeps the dim where it landed.
+let paneKeyed: Event | undefined;
+
 // Off macOS an app shortcut like Search code's Ctrl+K is the same chord, and it wins.
 const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   const pane =
@@ -80,6 +94,8 @@ const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
       : readers.pane(event);
 
   if (!pane) return false;
+
+  paneKeyed = event;
 
   readers.motion.reset();
 
@@ -201,6 +217,27 @@ const scopeKey = (event: KeyboardEvent, target: Element, readers: Readers) =>
     ? paneKey(event, target, readers)
     : !isEditable(target) && tabKey(event, target, readers);
 
+// Reads a key, false for one that starts the readers over.
+const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
+  if (inVimScope(event)) return scopeKey(event, target, readers);
+
+  // A Vim box in normal mode, like the composer, moves between panes as a Neovim window does. Only
+  // a picker's prompt, above its own tabs, picks one; elsewhere H and L are Vim's.
+  if (isEditable(target))
+    return Boolean(
+      target.closest(VIM_NORMAL) &&
+      (paneKey(event, target, readers) ||
+        (target.closest(PROMPT_NORMAL) && tabKey(event, target, readers))),
+    );
+
+  navigate(event, target, readers);
+
+  return true;
+};
+
+// Clicking, scrolling or focus leaving the pane a pane key landed in lifts the dim around it.
+const lift = (event: Event) => liftPane(event.type === 'focusin' ? event.target : undefined);
+
 /**
  * Vim keys while Vim mode is on: j, k, gg, G, { and } through a pane's rows across its lists and
  * sections, h, j, k and l across a row of controls, motions in menus, trees and the Board's lanes,
@@ -227,28 +264,10 @@ export const useVimNavigation = () => {
 
     if (!enabled || !target) return;
 
-    if (inVimScope(event)) {
-      if (!scopeKey(event, target, readers)) reset();
+    if (!readKey(event, target, readers)) reset();
 
-      return;
-    }
-
-    // A Vim box in normal mode, like the composer, moves between panes as a Neovim window does. Only
-    // a picker's prompt, above its own tabs, picks one; elsewhere H and L are Vim's.
-    if (isEditable(target)) {
-      if (
-        !target.closest(VIM_NORMAL) ||
-        !(
-          paneKey(event, target, readers) ||
-          (target.closest(PROMPT_NORMAL) && tabKey(event, target, readers))
-        )
-      )
-        reset();
-
-      return;
-    }
-
-    navigate(event, target, readers);
+    // Any other key, typed or acting in the pane, lifts the dim; a pane key moves it.
+    if (paneKeyed !== event && !isModifierOnly(event)) liftPane();
   });
 
   // Capture runs before a widget's own type-to-select can take j, k or g.
@@ -259,13 +278,24 @@ export const useVimNavigation = () => {
     window.addEventListener('pointerdown', reset, true);
     window.addEventListener('blur', reset);
 
+    // Only Vim's pane keys dim, so only then is there a dim to lift.
+    if (enabled) {
+      window.addEventListener('focusin', lift);
+      window.addEventListener('pointerdown', lift, true);
+      window.addEventListener('wheel', lift, { passive: true });
+    }
+
     const unsubscribe = subscribeKeybindings(reset);
 
     return () => {
       unsubscribe();
+      liftPane();
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('focusin', reset);
       window.removeEventListener('pointerdown', reset, true);
+      window.removeEventListener('focusin', lift);
+      window.removeEventListener('pointerdown', lift, true);
+      window.removeEventListener('wheel', lift);
       window.removeEventListener('blur', reset);
     };
   }, [enabled]);

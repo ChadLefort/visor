@@ -20,6 +20,7 @@ import {
 } from 'react-aria-components';
 
 import { runHeaderProps } from '@/web/runs/header-pane';
+import type { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { lifecycleSteps } from './lifecycle-steps';
 import './assets/lifecycle.css';
@@ -96,7 +97,9 @@ export const StageList: React.FC<LifecycleProps> = ({ ticket }) => (
   </section>
 );
 
-export const Lifecycle: React.FC<LifecycleProps> = ({ ticket }) => {
+type RunLifecycleProps = LifecycleProps & { jump?: ReturnType<typeof usePaneJump> };
+
+export const Lifecycle: React.FC<RunLifecycleProps> = ({ ticket, jump }) => {
   const steps = lifecycleSteps(ticket);
   const current = steps.find((step) => step.current);
   const label = ticket.status === 'completed' ? 'Completed' : (current?.label ?? 'Progress');
@@ -104,7 +107,7 @@ export const Lifecycle: React.FC<LifecycleProps> = ({ ticket }) => {
   const statusLabel = ticket.status === 'running' ? 'Running' : current?.statusLabel;
 
   return (
-    <section className="lifecycle" aria-label="Development lifecycle" {...runHeaderProps}>
+    <section className="lifecycle" aria-label="Development lifecycle" {...runHeaderProps} {...jump}>
       <div className="lifecycle-desktop">
         <LifecycleSteps steps={steps} />
       </div>
