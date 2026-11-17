@@ -48,25 +48,34 @@ const WEATHER_PRESETS = {
 export const homeCardPresets = (card: Pick<StoredHomeCard, 'kind' | 'shows'>): Presets =>
   card.kind === 'weather' ? WEATHER_PRESETS[card.shows ?? 'now'] : PRESETS[card.kind];
 
-/** A card's box when it has all four of x, y, w and h; a card with fewer is packed instead. */
+/**
+ * A card's box when it has all four of x, y, w and h as numbers; a card with fewer, or one that
+ * isn't a number, is packed instead.
+ */
 export const homeBoxOf = (card: StoredHomeCard): HomeBox | undefined => {
   const { x, y, w, h } = card;
 
   return x === undefined || y === undefined || w === undefined || h === undefined
     ? undefined
-    : { x, y, w, h };
+    : [x, y, w, h].every(Number.isFinite)
+      ? { x, y, w, h }
+      : undefined;
 };
 
 const between = (low: number, value: number, high: number) => Math.min(Math.max(value, low), high);
 
-/** A box moved and shrunk to lie inside the grid. */
+// A whole number of cells, as the drag's arithmetic may not give: one that isn't a number is `low`.
+const whole = (low: number, value: number, high: number) =>
+  Number.isFinite(value) ? between(low, Math.round(value), high) : low;
+
+/** A box in whole cells, moved and shrunk to lie inside the grid, as a save takes it. */
 export const clampHomeBox = ({ x, y, w, h }: HomeBox): HomeBox => {
-  const width = between(1, w, HOME_GRID.columns);
-  const height = between(1, h, HOME_GRID.cardRows);
+  const width = whole(1, w, HOME_GRID.columns);
+  const height = whole(1, h, HOME_GRID.cardRows);
 
   return {
-    x: between(0, x, HOME_GRID.columns - width),
-    y: between(0, y, HOME_GRID.rows - height),
+    x: whole(0, x, HOME_GRID.columns - width),
+    y: whole(0, y, HOME_GRID.rows - height),
     w: width,
     h: height,
   };
@@ -87,19 +96,30 @@ export const overlappingHomeCards = (cards: readonly PlacedHomeCard[]) =>
 const atOrAfter = (spot: Spot, from: Spot) =>
   spot.y > from.y || (spot.y === from.y && spot.x >= from.x);
 
+const scan = (cards: readonly HomeBox[], { w, h }: Size, from: Spot) => {
+  for (let y = from.y; y + h <= HOME_GRID.rows; y++)
+    for (let x = y === from.y ? from.x : 0; x + w <= HOME_GRID.columns; x++)
+      if (!cards.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
+
+  return undefined;
+};
+
 /**
- * The first free spot, row by row from `from`, where a card of this size fits beside the others.
- * The grid runs down as far as it needs, so there's always one under every card.
+ * The first free spot, row by row from `from`, where a card of this size fits beside the others,
+ * inside the grid. The grid has rows for every card stacked at its tallest, so one is free unless
+ * the cards are scattered to its foot: then the first free spot from the top, and failing that the
+ * grid's last rows, where the card overlaps rather than falls off.
  */
 export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x: 0, y: 0 }) => {
-  const w = between(1, size.w, HOME_GRID.columns);
-  const bottom = Math.max(from.y, ...cards.map((card) => card.y + card.h));
+  const fits = {
+    w: whole(1, size.w, HOME_GRID.columns),
+    h: whole(1, size.h, HOME_GRID.cardRows),
+  };
 
-  for (let y = from.y; y <= bottom; y++)
-    for (let x = y === from.y ? from.x : 0; x + w <= HOME_GRID.columns; x++)
-      if (!cards.some((card) => overlaps(card, { x, y, w, h: size.h }))) return { x, y };
-
-  return { x: 0, y: bottom + 1 };
+  return (
+    scan(cards, fits, from) ??
+    scan(cards, fits, { x: 0, y: 0 }) ?? { x: 0, y: HOME_GRID.rows - fits.h }
+  );
 };
 
 /** Cards row by row, then left to right: how a phone stacks them and how the list is kept. */
@@ -168,10 +188,11 @@ export const phoneHeight = (card: PlacedHomeCard) =>
 
 /**
  * Moves a card to `toIndex` in reading order, as a phone reorders, and repacks the grid so the wide
- * layout reads the same way. Cards before both the old and the new place keep their boxes. From
- * there, each card keeps its own box when it's free and still comes after the card before it, and
- * otherwise takes the first free spot after that card, at its own size. Every card is kept, none
- * overlap, and the list comes back boxed, in its new reading order.
+ * layout reads the same way. In the new order each card keeps its own box when it's free and still
+ * comes after the card before it, and otherwise takes the first free spot after that card, at its
+ * own size; the moved card always takes a spot. So the cards before both its old and new place
+ * stay as they were, unless they overlapped, which this mends. Every card is kept, none overlap,
+ * and the list comes back boxed, in its new reading order.
  */
 export const moveInReadingOrder = <Card extends StoredHomeCard>(
   cards: readonly Card[],
@@ -180,19 +201,17 @@ export const moveInReadingOrder = <Card extends StoredHomeCard>(
 ): PlacedHomeCard<Card>[] => {
   const order = phoneOrder(cards);
   const from = order.findIndex((card) => card.id === id);
-  const to = between(0, Math.trunc(toIndex), order.length - 1);
+  const to = whole(0, toIndex, order.length - 1);
   const moving = order[from];
+  const moved = moving && from !== to ? order.toSpliced(from, 1).toSpliced(to, 0, moving) : order;
+  const placed: PlacedHomeCard<Card>[] = [];
+  let cursor: Spot = { x: 0, y: 0 };
 
-  if (!moving || from === to) return order;
-
-  const moved = order.toSpliced(from, 1).toSpliced(to, 0, moving);
-  const placed = moved.slice(0, Math.min(from, to));
-  const last = placed.at(-1);
-  let cursor: Spot = last ? { x: last.x + 1, y: last.y } : { x: 0, y: 0 };
-
-  for (const card of moved.slice(placed.length)) {
+  for (const card of moved) {
     const own =
-      card.id !== id && atOrAfter(card, cursor) && !placed.some((other) => overlaps(other, card));
+      (card !== moving || from === to) &&
+      atOrAfter(card, cursor) &&
+      !placed.some((other) => overlaps(other, card));
 
     const spot = own ? card : findSpot(placed, card, cursor);
 

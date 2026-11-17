@@ -24,13 +24,20 @@ export const HomeCardWidthSchema = z.union([z.literal(1), z.literal(2), z.litera
 
 export type HomeCardWidth = z.infer<typeof HomeCardWidthSchema>;
 
-/**
- * Home's grid: 12 columns across, and rows as far down as the cards go. A card's box is in these
- * cells, at most 12 rows tall and starting no lower than row `rows - 1`.
- */
-export const HOME_GRID = { columns: 12, rows: 1000, cardRows: 12 } as const;
-
 export const HOME_CARDS_MAX = 24;
+
+/** The most rows a card may span. */
+const CARD_ROWS = 12;
+
+/**
+ * Home's grid: 12 columns across, and rows enough for every card stacked at its tallest. A box lies
+ * inside it; `clampHomeBox` moves one that doesn't.
+ */
+export const HOME_GRID = {
+  columns: 12,
+  rows: HOME_CARDS_MAX * CARD_ROWS,
+  cardRows: CARD_ROWS,
+} as const;
 
 /** What a weather card shows, as the frame's weather cards: the weather now, the hours or the days. */
 export const HOME_WEATHER_SHOWS = ['now', 'hourly', 'daily'] as const;
@@ -70,24 +77,18 @@ export const StoredHomeCardSchema = cardSchema(StoredHomeCardKindSchema);
 
 export type StoredHomeCard = z.infer<typeof StoredHomeCardSchema>;
 
-/** What a card shows: two cards of one kind differ by their system or what they show. */
-const contentOf = (card: StoredHomeCard) =>
-  `${card.kind}\n${card.kind === 'server' ? (card.system ?? '') : ''}\n${
-    card.kind === 'weather' ? (card.shows ?? 'now') : ''
-  }`;
-
-const unique = (cards: readonly StoredHomeCard[], key: (card: StoredHomeCard) => string) =>
-  new Set(cards.map(key)).size === cards.length;
-
 /**
  * Home's cards. Their boxes place them on the grid; cards without one keep the reading order of the
- * list. Each card shows something of its own: a kind once, a server once per system, weather once
- * per what it shows.
+ * list. Ids are their only identity: a kind may show more than once, like a server per system or
+ * weather per what it shows, and two alike are allowed, so a card added before it's set up, or
+ * copied before it's changed, saves at once.
  */
 export const HomeCardsSchema = z.array(StoredHomeCardSchema).check(
   z.maxLength(HOME_CARDS_MAX),
-  z.refine((cards) => unique(cards, (card) => card.id), 'Each card needs its own id.'),
-  z.refine((cards) => unique(cards, contentOf), 'A card shows once on Home.'),
+  z.refine(
+    (cards) => new Set(cards.map((card) => card.id)).size === cards.length,
+    'Each card needs its own id.',
+  ),
 );
 
 /** Home before the owner customizes it: what needs you, the rest of today and to-dos. */
@@ -103,20 +104,14 @@ const cardsOf =
   <Card extends StoredHomeCard>(schema: z.ZodMiniType<Card>) =>
   (list: readonly unknown[]): Card[] => {
     const ids = new Set<string>();
-    const contents = new Set<string>();
 
     return list
       .flatMap((item) => {
         const parsed = z.safeParse(schema, item);
 
-        if (!parsed.success) return [];
-
-        const content = contentOf(parsed.data);
-
-        if (ids.has(parsed.data.id) || contents.has(content)) return [];
+        if (!parsed.success || ids.has(parsed.data.id)) return [];
 
         ids.add(parsed.data.id);
-        contents.add(content);
 
         return [parsed.data];
       })
@@ -124,7 +119,7 @@ const cardsOf =
   };
 
 /**
- * The cards of a stored or sent list, each id and content once, so a card from a newer build or a
+ * The cards of a stored or sent list, each id once, so a card from a newer build or a
  * broken one doesn't cost the rest. Settings keeps every kind a layout may hold.
  */
 export const storedHomeCards = cardsOf(StoredHomeCardSchema);
@@ -135,3 +130,22 @@ const knownHomeCards = cardsOf(HomeCardSchema);
 /** Home's cards as saved, or `DEFAULT_HOME_CARDS` while the owner hasn't arranged them. */
 export const homeCardsOf = (value: unknown): HomeCard[] =>
   Array.isArray(value) ? knownHomeCards(value) : DEFAULT_HOME_CARDS;
+
+/**
+ * Home's cards after an edit, with the saved cards of kinds this build doesn't show put back where
+ * they were in the list, so editing Home here never costs a card a newer build added.
+ */
+export const keepUnshownCards = (
+  next: readonly HomeCard[],
+  saved: readonly StoredHomeCard[],
+): StoredHomeCard[] => {
+  const shown = new Set<string>(HOME_CARD_KINDS);
+  const ids = new Set(next.map((card) => card.id));
+  const kept: StoredHomeCard[] = [...next];
+
+  saved.forEach((card, index) => {
+    if (!shown.has(card.kind) && !ids.has(card.id)) kept.splice(index, 0, card);
+  });
+
+  return kept;
+};

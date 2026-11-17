@@ -81,7 +81,7 @@ it('drops sidebar views this build doesn’t know rather than refusing the setti
   ).toMatchObject({ sidebarOrder: ['chat', 'divider'], sidebarOff: ['todos'] });
 });
 
-it('keeps the Home cards this build knows, each once, rather than refusing the settings', () => {
+it('keeps the Home cards this build knows, each id once, rather than refusing the settings', () => {
   expect(
     readStoredSettings({
       ...defaultSettings(),
@@ -89,7 +89,7 @@ it('keeps the Home cards this build knows, each once, rather than refusing the s
         { id: 'clock', kind: 'clock', width: 3 },
         { id: 'radar', kind: 'radar' },
         { id: 'needs', kind: 'needs', width: 4 },
-        { id: 'clock-2', kind: 'clock' },
+        { id: 'clock', kind: 'todos' },
         { id: 'todos', kind: 'todos' },
         { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 6, w: 5, h: 4, title: 'Atlas' },
       ],
