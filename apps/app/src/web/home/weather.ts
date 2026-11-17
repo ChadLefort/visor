@@ -41,6 +41,9 @@ const CONDITIONS: Record<string, { icon: LucideIcon; words: string }> = {
   exceptional: { icon: TriangleAlert, words: 'unusual weather' },
 };
 
+/** A temperature as Home shows it, whole degrees in Home Assistant's unit. */
+export const degrees = (value: number) => `${Math.round(value)}°`;
+
 export const weatherCondition = (condition: string) =>
   CONDITIONS[condition] ?? { icon: Cloud, words: condition.replaceAll('-', ' ') };
 

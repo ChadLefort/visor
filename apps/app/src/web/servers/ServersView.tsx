@@ -20,9 +20,10 @@ import { useStore } from 'zustand';
 
 import { useNow } from '@/web/shared/useNow';
 
-import { ServerMeter, ServerMeterSkeleton, Sparkline } from './charts';
+import { Sparkline } from './charts';
 import { NetworkRate, RangePicker } from './parts';
 import { serversOptions } from './queries';
+import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 import { RANGE_SPANS, systemNotices } from './text';
 
 import '@/web/panels/assets/panels.css';

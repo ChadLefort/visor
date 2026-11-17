@@ -53,58 +53,71 @@
   vertical-align: -3px;
 }
 /*
- * Three equal columns where three cards of 240px fit, else two, else one, by the room around the
- * cards rather than the window, since the sidebar takes its share. A card spans its width, never
- * more columns than there are. Cards fill the rows in order, and a row a card doesn't fit leaves its
- * space empty, so a card hidden with its view moves the ones after it up a place and no card changes
- * width.
+ * Home's grid: 12 columns, rows 46px tall and 16px apart, as home-card-size.ts counts them, each
+ * card in its box (its grid-area and height are set on it). With less than 752px of room for them
+ * (HomeGrid), the cards stack in reading order instead, each as tall as its rows on a phone.
  */
 .home-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   width: 100%;
   margin-top: var(--space-6);
   text-align: start;
 }
-.home-cards > [data-width='2'] {
-  grid-column: span 2;
+.home-cards[data-layout='grid'] {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: 46px;
 }
-.home-cards > [data-width='3'] {
-  grid-column: span 3;
-}
-@container home-cards (width < 752px) {
-  .home-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-cards > [data-width='3'] {
-    grid-column: span 2;
-  }
-}
-@container home-cards (width < 496px) {
-  .home-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .home-cards > [data-width] {
-    grid-column: auto;
-  }
-}
+/* Its rows are counted to fit, so nothing it shows runs past it. */
 .home-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-5);
+  overflow: hidden;
   font-size: var(--text-sm);
 }
-.home-empty-state {
-  display: flex;
+/* One row tall: a list keeps its header and link; a reading takes the header's line, its name read
+   only by screen readers. */
+.home-card[data-rows='1'] {
+  padding-block: var(--space-2);
+}
+.home-card[data-rows='1']:not([data-reading]) > :not(.home-card-header) {
+  display: none;
+}
+.home-card[data-rows='1'][data-reading] {
+  flex-direction: row;
+  align-items: center;
+}
+.home-card[data-rows='1'][data-reading] > :not(.home-card-header) {
   flex: 1;
+  min-width: 0;
+}
+.home-card[data-rows='1'][data-reading] .home-card-header {
+  order: 1;
+}
+.home-card[data-rows='1'][data-reading] h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* It takes what's left of its card, and drops its mark, then its line, then its word where that's
+   too little. */
+.home-empty-state {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 160px;
+  min-height: 0;
+  overflow: hidden;
   color: var(--muted);
   text-align: center;
   outline: none;
@@ -125,6 +138,21 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+@container (height < 136px) {
+  .home-empty-state-mark {
+    display: none;
+  }
+}
+@container (height < 72px) {
+  .home-empty-state > :not(strong) {
+    display: none;
+  }
+}
+@container (height < 26px) {
+  .home-empty-state > strong {
+    display: none;
+  }
+}
 .home-empty-state:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -138,6 +166,8 @@
 }
 .home-card-header h2 {
   display: inline-flex;
+  min-width: 0;
+  white-space: nowrap;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -145,7 +175,20 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+.home-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* What a card counts and doesn't list, like Working's agents that don't fit. */
+.home-card-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Its words stay on one line, so a narrow card shortens its title rather than its link. */
 .home-card-link {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: none;
@@ -218,7 +261,7 @@
 .home-row-still:hover {
   background: none;
 }
-/* One reading in the middle of its card: the weather's or the time. */
+/* One reading in the middle of its card, the weather's or the time, on one line when it's short. */
 .home-reading {
   display: flex;
   flex: 1;
@@ -226,11 +269,23 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 160px;
+  min-height: 0;
   color: var(--muted);
   text-align: center;
 }
-.home-reading > svg {
+.home-reading[data-inline] {
+  flex-direction: row;
+  gap: var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.home-reading-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-reading-lead > svg {
+  flex-shrink: 0;
   color: var(--yellow);
 }
 .home-reading-value {
@@ -238,6 +293,30 @@
   font-size: var(--text-2xl);
   font-weight: 600;
   line-height: 36px;
+}
+.home-reading[data-inline] .home-reading-value {
+  font-size: var(--text-md);
+  line-height: inherit;
+}
+/* Under a full weather card's reading, two to a line. */
+.home-weather-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-6);
+  margin: 0;
+}
+.home-weather-readings > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.home-weather-readings dt {
+  color: var(--muted);
+}
+.home-weather-readings dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 /* Customize Home, in the corner over the greeting. */
 .home-customize {
@@ -255,8 +334,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A Needs you row's detail, like "Needs approval · TEST-428", keeps every word: beside the title when
-   both fit, else whole on a second line that starts under the title, past the icon. The icon stays
+/* A Needs you row's detail, like "Needs approval · TEST-428", sits beside the title when both fit,
+   else on a second line that starts under the title, past the icon. The icon stays
    on the title's line. */
 .home-row:has(> .needs-you-row-body) {
   align-items: flex-start;
@@ -284,10 +363,9 @@
 .needs-you-detail {
   flex: none;
 }
+/* One line under its title at most, so a row is never more than two lines. */
 .home-row-meta.needs-you-detail {
   max-width: 100%;
-  overflow: visible;
-  white-space: normal;
 }
 .needs-you-detail > span {
   white-space: nowrap;
@@ -338,31 +416,21 @@
     inset: -11px calc(-1 * var(--space-2));
   }
 }
+/* "To-do completed." is for screen readers here: the row leaving shows it, and the card's rows are
+   counted to fit without it. */
+.home-card .todo-completion-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .home-todo .todo-completion {
   flex-shrink: 0;
 }
 .home-card .todo-capture {
   margin-top: auto;
-}
-/*
- * Side by side, every card is the height of a full Needs you: its header, then HOME_ROWS rows of a
- * title over a detail, the tallest a row gets. Loading, full or empty, the cards and everything
- * centred above them stay put. The rows are 6px padding around the title's line (1lh) and the
- * detail's (text-xs at the body's 1.55), with the list's gaps between.
- */
-@media (min-width: 761px) {
-  .home-card {
-    height: calc(
-      2 * (var(--space-5) + 1px) + 1lh + var(--space-3) + 5 * (12px + 1lh + var(--text-xs) * 1.55) +
-        4 * var(--space-1)
-    );
-  }
-  /* So a detail takes one line under its title at most, and five rows always fit. */
-  .home-row-meta.needs-you-detail {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 /* A loading row is as tall as a real one. */
 .home-rows .home-row-bone {

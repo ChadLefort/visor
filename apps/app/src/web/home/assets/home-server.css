@@ -1,0 +1,57 @@
+/* A server's readings on Home: a line of percentages when short, meters side by side from three
+   rows, under one another from four, with their sizes and a foot from five, and its OS from six. */
+.home-server-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.home-server-line,
+.home-server-foot,
+.home-server-os {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.home-server-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.home-server-meters[data-row] {
+  flex-direction: row;
+  gap: var(--space-4);
+}
+.home-server-meters:is([data-row], [data-narrow]) .server-meter {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+  min-width: 0;
+}
+.home-server-meters:is([data-row], [data-narrow]) .server-meter-track {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.home-server-foot {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.home-containers .home-container-cpu {
+  flex-shrink: 0;
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.home-container-memory {
+  flex-shrink: 0;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.home-server-meters[data-narrow] .server-meter-detail {
+  grid-column: 1 / -1;
+}

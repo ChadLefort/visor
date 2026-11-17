@@ -1,9 +1,4 @@
-import {
-  type HomeCard,
-  type HomeCardKind,
-  homeCardsOf,
-  storedHomeCards,
-} from '@visor/shared/home-cards';
+import { type HomeCard, type HomeCardKind, homeCardsOf } from '@visor/shared/home-cards';
 import { type ViewId, viewOn } from '@visor/shared/views';
 
 import { useDashboardPart } from '@/web/data/dashboard';
@@ -40,16 +35,13 @@ const useCurrentHomeCards = () =>
 /** Home's cards in order, as this build shows them. */
 export const useHomeCards = () => homeCardsOf(useCurrentHomeCards());
 
-/** Every card saved, those of kinds this build doesn't show included, so an edit keeps them. */
-export const useSavedCards = () => {
-  const saved = useCurrentHomeCards();
-
-  return Array.isArray(saved) ? storedHomeCards(saved) : [];
-};
-
-/** The cards Home shows: its own, but those whose view is off. */
+/** The cards Home shows, and those it hides while their view is off. */
 export const useShownHomeCards = () => {
   const off = useViewsOff();
+  const cards = useHomeCards();
 
-  return useHomeCards().filter((card) => !hiddenBy(card, off));
+  return {
+    shown: cards.filter((card) => !hiddenBy(card, off)),
+    hidden: cards.filter((card) => hiddenBy(card, off)),
+  };
 };
