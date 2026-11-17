@@ -32,6 +32,10 @@ export type TodosSeed = {
   settings?: Partial<SettingsValues>;
   /** Where each to-do's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoProgress>;
+  /** Settings answer only once this settles, to see the page before a ticket has its project. */
+  settingsHeld?: Promise<void>;
+  /** Reads of where the to-dos' work stands fail while this says so. */
+  progressFails?: () => boolean;
   /** Each read of where the to-dos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
   /** Start answers only once this settles, to press again while it's going. */
@@ -45,7 +49,7 @@ type Saved = { path: string; body: unknown };
 const read = async (
   path: string,
   current: () => Dashboard,
-  { instances = [], unanswered, held, settings }: TodosSeed,
+  { instances = [], unanswered, held, settings, settingsHeld }: TodosSeed,
 ) => {
   if (path === '/api/dashboard') {
     await held;
@@ -53,11 +57,14 @@ const read = async (
     return Response.json(current());
   }
 
-  if (path === '/api/settings')
+  if (path === '/api/settings') {
+    await settingsHeld;
+
     return Response.json({
       ...settingsFixture,
       settings: { ...settingsFixture.settings, instances, ...settings },
     });
+  }
 
   if (path === '/api/instances/status') return Response.json({ online: !unanswered });
 
@@ -215,6 +222,8 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
     if (path === '/api/todos/progress') {
       await seed.progressHeld?.();
+
+      if (seed.progressFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
 
       return Response.json({
         items: Object.fromEntries(

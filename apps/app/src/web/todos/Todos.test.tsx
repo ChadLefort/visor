@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo, TodoProgress } from '@visor/shared/todo-list';
 import { toastViews } from '@visor/ui/toast';
 
 import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
@@ -13,11 +13,15 @@ import { filters } from '@/web/router/filter-preferences';
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { PROGRESS_KEY } from './progress-cache';
+import { releaseStarts } from './start-hooks';
 import { todo } from './todo.fixture';
 import { todosBackend, type TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';
 
-const open = async (search = '', seed: TodosSeed = {}) => {
+// Rows, or a line saying why there are none: nothing due, the filters, or no answer for states.
+const SHOWN = '.todo-row, .todos-filtered-empty, .todo-group-empty, .todos-states-failed';
+
+const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
   const backend = todosBackend(seed);
 
   const view = await renderWebComponent(<TodosShell />, {
@@ -30,10 +34,7 @@ const open = async (search = '', seed: TodosSeed = {}) => {
   });
 
   await screen.findByRole('textbox', { name: 'Add a to-do' });
-  // Rows, or the line saying the address's filters leave none.
-  await waitFor(() =>
-    expect(document.querySelector('.todo-row, .todos-filtered-empty')).not.toBeNull(),
-  );
+  await waitFor(() => expect(document.querySelector(shown)).not.toBeNull());
 
   const location = () => document.querySelector<HTMLElement>('.app-shell')?.dataset.location ?? '';
 
@@ -154,7 +155,7 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   await page.user.keyboard('{Escape}');
   await waitFor(() => expect(document.querySelector('.property-editor')).toBeNull());
   await page.click(screen.getByRole('button', { name: /^Link an event/ }));
-  fireEvent.input(await waitFor(() => page.query('.picker-search input')), {
+  fireEvent.input(await screen.findByRole('searchbox', { name: /^Search events/ }), {
     target: { value: 'https://github.com/example/repo/pull/42' },
   });
   // Picking it adds it, without saving the to-do.
@@ -1026,26 +1027,30 @@ it('a refused Start stays in the tab order, described by its reason, and a press
   expect(page.requests).toEqual([]);
 });
 
-// The filters each page remembers outlast a render, so each test starts with none.
-afterEach(() => filters.setState({ lists: {} }));
+// The filters each page remembers, and the hold after a Start, outlast a render, so each test
+// starts without them.
+afterEach(() => {
+  filters.setState({ lists: {} });
+  releaseStarts();
+});
 
 const SITE = '/repos/site';
 
 // A to-do on visor, one on site, a ticket whose Jira project starts in visor, and general ones.
 const backlog = {
   todos: [
-    item('v', { title: 'Split the bundle', project: '/repos/visor' }),
-    item('s', { title: 'Write the launch post', project: SITE }),
-    item('t', { title: 'Fix the login loop', ticket: 'TEST-5394' }),
-    item('g', { title: 'Water the plants', notes: 'The fern too' }),
-    item('h', { title: 'Find a backup schedule' }),
+    item('a', { title: 'Split the bundle', project: '/repos/visor' }),
+    item('b', { title: 'Write the launch post', project: SITE }),
+    item('c', { title: 'Fix the login loop', ticket: 'TEST-5394' }),
+    item('d', { title: 'Water the plants', notes: 'The fern too' }),
+    item('e', { title: 'Find a backup schedule' }),
   ],
   dashboard: { projects: [...projects, { path: SITE, name: 'site' }] },
   settings: { jiraProjects: { AP: ['/repos/visor'] } },
   work: {
-    [item('v').id]: { state: 'in-progress', key: 'chat-1' },
-    [item('t').id]: { state: 'needs-you', key: 'TEST-5394' },
-    [item('h').id]: { state: 'finished', key: 'chat-2' },
+    [item('a').id]: { state: 'in-progress', key: 'chat-1' },
+    [item('c').id]: { state: 'needs-you', key: 'TEST-5394' },
+    [item('e').id]: { state: 'finished', key: 'chat-2' },
   },
 } satisfies TodosSeed;
 
@@ -1160,7 +1165,7 @@ it('says when filters leave nothing, and Clear resets the filters but not the gr
 
 it('a linked view opens as the address says, and the last one comes back without the open todo', async () => {
   const page = await open(
-    `?group=project&state=needs-you&projects=%22%2Frepos%2Fvisor%22&q=loop&todo=${item('t').id}`,
+    `?group=project&state=needs-you&projects=%22%2Frepos%2Fvisor%22&q=loop&todo=${item('c').id}`,
     backlog,
   );
 
@@ -1185,8 +1190,8 @@ it('Completed follows the search and project picks, without a count it cannot kn
     ...backlog,
     todos: [
       ...backlog.todos,
-      item('d', { title: 'Water the lawn', completedAt: '2099-07-13T10:00:00.000Z' }),
-      item('e', { title: 'Renew the passport', completedAt: '2099-07-13T11:00:00.000Z' }),
+      item('1', { title: 'Water the lawn', completedAt: '2099-07-13T10:00:00.000Z' }),
+      item('2', { title: 'Renew the passport', completedAt: '2099-07-13T11:00:00.000Z' }),
     ],
   });
 
@@ -1199,4 +1204,189 @@ it('Completed follows the search and project picks, without a count it cannot kn
   // The state filter leaves them, since only open todos have a state.
   await page.click(stateChip(/^Not started/));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Water the lawn']));
+});
+
+it('under a state filter a Start holds every other Start, and rows stay put as states change', async () => {
+  const held = Promise.withResolvers<void>();
+
+  const page = await open('?state=not-started', {
+    ...backlog,
+    work: { ...backlog.work, [item('b').id]: { state: 'not-started' } },
+    startHeld: held.promise,
+  });
+
+  await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
+  await page.click(screen.getByRole('button', { name: 'Start in site' }));
+  await page.click(screen.getByRole('button', { name: 'Start chat' }));
+  expect(startPaths(page)).toEqual(['/start']);
+
+  // Where the work stands changes under the filter, as a Start or the next answer says.
+  act(() =>
+    page.queryClient.setQueryData(PROGRESS_KEY, {
+      items: { [item('b').id]: { state: 'in-progress', key: 'chat-1' } },
+    }),
+  );
+  expect(titles()).toEqual(['Write the launch post', 'Water the plants']);
+  held.resolve();
+  await waitFor(() => expect(page.location()).toStartWith('/chat/'));
+  expect(startPaths(page)).toEqual(['/start']);
+});
+
+it('under Finished, a Start on one row holds the next one too', async () => {
+  const held = Promise.withResolvers<void>();
+
+  const page = await open('?state=finished', {
+    ...backlog,
+    work: {
+      [item('d').id]: { state: 'finished', key: 'chat-3' },
+      [item('e').id]: { state: 'finished', key: 'chat-2' },
+    },
+    startHeld: held.promise,
+  });
+
+  await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
+
+  const [first, second] = screen.getAllByRole('button', { name: 'Start another chat' });
+
+  if (!first || !second) throw new Error('Both rows should offer Start.');
+
+  await page.click(first);
+  await page.click(second);
+  expect(startPaths(page)).toEqual(['/start']);
+  held.resolve();
+});
+
+it('a progress answer that moves a row out of the state filter leaves it until the filter changes', async () => {
+  const work: Record<string, TodoProgress> = { ...backlog.work };
+  const page = await open('?state=in-progress', { ...backlog, work });
+
+  await waitFor(() => expect(titles()).toEqual(['Split the bundle']));
+  work[item('a').id] = { state: 'needs-you', key: 'chat-1' };
+  work[item('d').id] = { state: 'in-progress', key: 'chat-5' };
+  await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
+  await waitFor(() => expect(stateChip(/^Needs you/).textContent).toBe('Needs you2'));
+  expect(titles()).toEqual(['Split the bundle']);
+  await page.click(stateChip(/^All/));
+  await page.click(stateChip(/^In progress/));
+  await waitFor(() => expect(titles()).toEqual(['Water the plants']));
+});
+
+it('with every todo done and no filters, Today still says nothing is due above Completed', async () => {
+  await open('', { todos: [item('1', { completedAt: '2099-07-13T10:00:00.000Z' })] });
+
+  expect(headings()).toEqual(['Today']);
+  expect(screen.getByText('Nothing due today.')).toBeTruthy();
+  expect(document.querySelector('[aria-controls="todos-completed"]')).not.toBeNull();
+});
+
+it('a state filter with no open todos says so with Clear', async () => {
+  await open('?state=needs-you', {
+    todos: [item('1', { completedAt: '2099-07-13T10:00:00.000Z' })],
+  });
+
+  expect(document.querySelector('.todos-filtered-empty')?.textContent).toBe(
+    'No open todos match these filters.Clear',
+  );
+});
+
+it('says when where the work stands could not be read, offers Try again, and shows no Start', async () => {
+  let fails = true;
+  const page = await open('?state=not-started', { ...backlog, progressFails: () => fails });
+
+  expect(screen.getByRole('alert').textContent).toBe(
+    "Couldn't read where your todos' work stands.Try again",
+  );
+  expect(document.querySelector('.todos-filtered-empty:not(.todos-states-failed)')).toBeNull();
+  expect(screen.queryAllByRole('button', { name: /^Start/ })).toEqual([]);
+  fails = false;
+  await page.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+  await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('waits for settings before grouping by project, so a ticket never jumps sections', async () => {
+  const settings = Promise.withResolvers<void>();
+
+  await open('?group=project', { ...backlog, settingsHeld: settings.promise }, '.todo-filters');
+
+  expect(titles()).toEqual([]);
+  settings.resolve();
+  await waitFor(() => expect(headings()).toEqual(['site', 'visor', 'No project']));
+  expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']);
+});
+
+it('the search follows the address when it changes from elsewhere', async () => {
+  const page = await open('?q=fern', backlog);
+  const search = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' });
+
+  await waitFor(() => expect(titles()).toEqual(['Water the plants']));
+  await act(() => page.router.navigate({ to: '/todos', search: { q: 'login' } }));
+  await waitFor(() => expect(search().value).toBe('login'));
+  expect(titles()).toEqual(['Fix the login loop']);
+});
+
+// Drags a row by keyboard to the drop spot whose label starts with `spot`.
+const dragTo = async (page: Awaited<ReturnType<typeof open>>, title: string, spot: string) => {
+  const focused = () => document.activeElement;
+
+  const row = [...document.querySelectorAll<HTMLElement>('.todo-row')].find((element) =>
+    element.textContent?.includes(title),
+  );
+
+  if (!row) throw new Error(`No row reads ${title}.`);
+
+  act(() => row.focus());
+  await page.user.keyboard('{ArrowLeft}');
+  await waitFor(() => expect(focused()?.getAttribute('aria-label')).toBe(`Drag ${title}`));
+  await page.user.keyboard('{Enter}');
+  await waitFor(() => expect(focused()?.closest('.todo-drop-indicator')).not.toBeNull());
+
+  for (let step = 0; step < 6; step += 1) {
+    if (focused()?.getAttribute('aria-label')?.startsWith(spot)) break;
+
+    await page.user.keyboard('{ArrowDown}');
+  }
+
+  await page.user.keyboard('{Enter}');
+};
+
+const order = (page: Awaited<ReturnType<typeof open>>) =>
+  (page.current().todos ?? []).map((entry) => entry.title);
+
+it('a drag in Project view lands after its neighbour, every other todo keeping its order', async () => {
+  const page = await open('?group=project', backlog);
+
+  await waitFor(() =>
+    expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']),
+  );
+  await dragTo(page, 'Split the bundle', 'Insert after Fix the login loop');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  expect(page.requests[0]?.body).toEqual({ beforeId: item('d').id });
+  await waitFor(() =>
+    expect(rowTitles('visor')).toEqual(['Fix the login loop', 'Split the bundle']),
+  );
+  expect(order(page)).toEqual([
+    'Write the launch post',
+    'Fix the login loop',
+    'Split the bundle',
+    'Water the plants',
+    'Find a backup schedule',
+  ]);
+});
+
+it('a drag in a filtered list keeps the hidden todos in their order', async () => {
+  const page = await open('?show=general', backlog);
+
+  await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Find a backup schedule']));
+  await dragTo(page, 'Find a backup schedule', 'Insert before Water the plants');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  expect(page.requests[0]?.body).toEqual({ beforeId: item('d').id });
+  await waitFor(() => expect(titles()).toEqual(['Find a backup schedule', 'Water the plants']));
+  expect(order(page)).toEqual([
+    'Split the bundle',
+    'Write the launch post',
+    'Fix the login loop',
+    'Find a backup schedule',
+    'Water the plants',
+  ]);
 });
