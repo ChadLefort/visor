@@ -32,7 +32,7 @@ const useDrafts = () => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const hold = usePageHold(true);
 
-  // Each edit holds the page again, as one after a move that let the hold go must.
+  // Any file's unsaved text holds the page.
   useEffect(() => hold(Object.keys(drafts).length > 0), [hold, drafts]);
 
   const set = (key: string, text: string | undefined) =>
@@ -42,7 +42,15 @@ const useDrafts = () => {
       return Object.fromEntries(text === undefined ? rest : [...rest, [key, text]]);
     });
 
-  return { drafts, set };
+  // A save that ends after more typing leaves the newer text unsaved.
+  const saved = (key: string, text: string) =>
+    setDrafts((previous) => {
+      if (previous[key] !== text) return previous;
+
+      return Object.fromEntries(Object.entries(previous).filter(([kept]) => kept !== key));
+    });
+
+  return { drafts, set, saved };
 };
 
 // Only the link to exactly this page is the router's active one; each names its own state.
@@ -108,10 +116,11 @@ type FilesProps = {
   subagents: SubagentFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
+  onSaved: (key: string, text: string) => void;
 };
 
 // The list beside the file the page's `file` names, or the first instructions file without one.
-const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft }) => {
+const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDraft, onSaved }) => {
   const fileId = useSearch({ strict: false, select: (search) => search.file });
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
@@ -160,6 +169,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
           project={project}
           draft={drafts[key]}
           onDraft={(text) => onDraft(key, text)}
+          onSaved={(text) => onSaved(key, text)}
         />
       )}
       {adding && (
@@ -185,7 +195,7 @@ const Files: FC<FilesProps> = ({ project, instructions, subagents, drafts, onDra
  */
 export const InstructionsSettings: FC = () => {
   const { projects, project, instructions, subagents } = useScope();
-  const { drafts, set } = useDrafts();
+  const { drafts, set, saved } = useDrafts();
   const error = instructions.error ?? subagents.error;
 
   useRememberCounts(
@@ -229,6 +239,7 @@ export const InstructionsSettings: FC = () => {
           subagents={subagents.data}
           drafts={drafts}
           onDraft={set}
+          onSaved={saved}
         />
       ) : (
         !error && <InstructionsSkeleton />

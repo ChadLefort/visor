@@ -74,7 +74,7 @@ const fakeFiles = (initial: Backend) => {
   let instructions = initial.instructions;
   let subagents = initial.subagents ?? [];
   const sent: Sent[] = [];
-  const backend = { down: false };
+  const backend: { down: boolean; held?: Promise<void> } = { down: false };
 
   const post = (path: string, body: Record<string, unknown>) => {
     const { name, text, to } = body as { name: string; text: string; to: string };
@@ -131,7 +131,13 @@ const fakeFiles = (initial: Backend) => {
 
     if (backend.down) return Response.json({ error: 'Backend restarting' }, { status: 503 });
 
-    if (request.method === 'POST') return Response.json(post(pathname, await request.json()));
+    if (request.method === 'POST') {
+      const body = await request.json();
+
+      await backend.held;
+
+      return Response.json(post(pathname, body));
+    }
 
     if (pathname === '/api/instructions') return Response.json(instructions);
 
@@ -227,6 +233,44 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   // Saved, the page lets go.
   await goToModels(page);
   await expect.poll(() => page.evaluate('router.state.location.pathname')).toBe('/settings/models');
+});
+
+test('a save that ends after a look away and more typing leaves the newer text unsaved', async ({
+  page,
+  openFixture,
+}) => {
+  const { sent, backend } = await open(page, openFixture, {
+    instructions: [LINKED],
+    subagents: [REVIEWER],
+  });
+
+  let release = () => {};
+
+  backend.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await type(page, 'Prefer short replies. ');
+  await saveButton(page, 'AGENTS.md').click();
+  await expect(page.getByRole('button', { name: 'Saving...' })).toBeAttached();
+
+  await row(page, 'Reviewer').click();
+  await row(page, 'AGENTS.md').click();
+  await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
+  await type(page, 'Be kind. ');
+  await expect(editor(page)).toHaveText('Be kind. Prefer short replies. Use Bun.');
+
+  release();
+  await expect.poll(() => sent.at(-1)?.body.text).toBe('Prefer short replies. Use Bun.');
+  // Once the save's answer is in the cache, its success has run.
+  await expect
+    .poll(() =>
+      page.evaluate(`queryClient.getQueryData(['instructions', 'files', null])?.[0]?.text`),
+    )
+    .toBe('Prefer short replies. Use Bun.');
+
+  await expect(editor(page)).toHaveText('Be kind. Prefer short replies. Use Bun.');
+  await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
+  await expect(row(page, 'AGENTS.md')).toContainText('Unsaved');
 });
 
 test('a failed refetch keeps the editor and its unsaved text', async ({ page, openFixture }) => {

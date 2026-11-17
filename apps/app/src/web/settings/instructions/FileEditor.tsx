@@ -89,10 +89,12 @@ type FileEditorProps = {
   /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
+  /** Clears the draft once `text` is saved, unless it has changed since. */
+  onSaved: (text: string) => void;
 };
 
 /** One instructions file: the AGENTS.md every project gets, or a project's own. */
-export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
+export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft, onSaved }) => {
   const client = useQueryClient();
   const title = useId();
   const about = aboutInstructions(file.name, Boolean(project));
@@ -101,19 +103,20 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
 
   const save = useMutation({
     retry: false,
-    mutationFn: () =>
+    mutationFn: (saving: string) =>
       call(
         project
           ? projectInstructionsApi['project-instructions'].$post({
-              json: { project: project.path, text },
+              json: { project: project.path, text: saving },
             })
-          : instructionsApi.instructions.$post({ json: { name: file.name, text } }),
+          : instructionsApi.instructions.$post({ json: { name: file.name, text: saving } }),
       ),
-    onSuccess: (next) => {
+    // This editor may be gone by now, as after a look at another file and back.
+    onSuccess: (next, saving) => {
       client.setQueryData(instructionsOptions(project?.path).queryKey, (files) =>
         files?.map((it) => (it.name === next.name ? next : it)),
       );
-      onDraft(undefined);
+      onSaved(saving);
     },
     // The text stays in the editor, so Save is there for another go.
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
@@ -161,7 +164,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         <Button
           className="button button-primary"
           isDisabled={draft === undefined || save.isPending || Boolean(problem)}
-          onPress={() => save.mutate()}
+          onPress={() => save.mutate(text)}
         >
           {save.isPending ? 'Saving...' : `Save ${file.name}`}
         </Button>
