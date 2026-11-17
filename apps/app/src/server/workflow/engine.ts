@@ -215,7 +215,12 @@ type EngineOptions = FeatureContext & {
   /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
   /** Tells other instances a split's runs there have nobody to hand back to. */
-  releaseRemote?: (origin: string, runs: readonly StoredRun[]) => Promise<void>;
+  /** Releases, or with `remove` removes, runs on other instances; says which stay where. */
+  releaseRemote?: (
+    origin: string,
+    runs: readonly StoredRun[],
+    remove?: boolean,
+  ) => Promise<string[]>;
   /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
@@ -645,7 +650,7 @@ const approve = async (options: EngineOptions, key: string) => {
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
   const workflow = itemWorkflow(await options.workflows(), item);
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-  const note = splitStageNote(split?.runs ?? [], item, workflow);
+  const note = splitStageNote(split?.runs ?? [], item, workflow, split?.stem);
   const instructions = stageInstructions(stage, workflow, pullRequestsOf(item));
 
   await instruct(
@@ -746,10 +751,14 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
  * the ones still working stop, having nobody to hand back to, and every one stands on its own,
  * in Needs you and notices like any other work. Its split is cleared.
  */
-const releaseRuns = async (options: EngineOptions, key: string, conversation: Conversation) => {
+const releaseRuns = async (
+  options: EngineOptions,
+  key: string,
+  conversation: Conversation,
+  remove = false,
+) => {
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-
-  await options.releaseRemote?.(key, split?.runs ?? []);
+  const stayed = (await options.releaseRemote?.(key, split?.runs ?? [], remove)) ?? [];
 
   for (const run of split?.runs ?? []) {
     const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));
@@ -774,20 +783,27 @@ const releaseRuns = async (options: EngineOptions, key: string, conversation: Co
       stored.runs = [];
       delete stored.proposal;
     }, options.context);
+
+  return stayed;
 };
 
-// Removes the ticket from the board; its conversation and worktree stay on disk.
-const remove = async (options: EngineOptions, key: string) => {
+/**
+ * Removes the ticket from the board; its conversation and worktree stay on disk. With `runs`, its
+ * runs on other instances go too, and it says which stay where.
+ */
+const remove = async (options: EngineOptions, key: string, runs = false) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
+  const stayed = await releaseRuns(options, key, conversation, runs);
 
-  await releaseRuns(options, key, conversation);
   await conversation.abort(context, { background: true });
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);
   await options.root().commit(async (tx) => {
     delete (await tx.doc(BoardDoc, options.root().id)).tickets[key];
   }, context);
+
+  return stayed;
 };
 
 // A general chat moves into a project: Visor carries on in that repository's folder.
@@ -1098,7 +1114,7 @@ export const createEngine = (options: EngineOptions) => {
     sendAllNow: async (key: string, ids: string[]) =>
       send(await conversationFor(options, key), ids, options.context),
     setMode: (key: string, mode: WorkflowMode) => setMode(options, key, mode),
-    remove: (key: string) => remove(options, key),
+    remove: (key: string, runs?: boolean) => remove(options, key, runs),
     moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),

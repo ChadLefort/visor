@@ -85,6 +85,8 @@ type FileListProps = {
   /** Files with unsaved text, by draft key. */
   unsaved: ReadonlySet<string>;
   onNew: () => void;
+  /** Where the subagents every project gets are read from, under their heading. */
+  folder?: ReactNode;
 };
 
 /**
@@ -98,6 +100,7 @@ export const FileList: FC<FileListProps> = ({
   current,
   unsaved,
   onNew,
+  folder,
 }) => {
   const scope = project ? 'project' : 'global';
   const own = subagents.filter((file) => file.scope === scope);
@@ -137,6 +140,7 @@ export const FileList: FC<FileListProps> = ({
           New
         </Button>
       </div>
+      {folder}
       {own.length ? (
         <ul {...{ [VIM.list]: true }}>
           {own.map((file) => (

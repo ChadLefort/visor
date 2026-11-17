@@ -36,6 +36,8 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     model: z.optional(ModelChoiceSchema),
     /** The repository it works in, by its origin remote, to find the checkout here. */
     repository: z.optional(z.string().check(z.maxLength(300))),
+    /** What the run's branch name starts with, when it isn't `origin`; older callers leave it out. */
+    stem: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/))),
     /** A workflow id the calling instance named, which this one uses when it has one by that id. */
     workflow: z.optional(z.string().check(z.maxLength(40))),
     guarded: z.optional(z.literal(true)),
@@ -49,8 +51,11 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
-  /** The conversation that started the run is gone: it stops if it still works, and stands alone. */
-  z.extend(RunRefSchema, { action: z.literal('release') }),
+  /**
+   * The conversation that started the run is gone: it stops if it still works, and stands alone, or
+   * with `remove` is removed as the owner's Remove would. Older instances only release it.
+   */
+  z.extend(RunRefSchema, { action: z.literal('release'), remove: z.optional(z.literal(true)) }),
   z.extend(RunRefSchema, {
     action: z.literal('message'),
     message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
@@ -95,6 +100,8 @@ export const LinkedRunReplySchema = z.union([
     /** The run's page on the instance it runs on. */
     path: z.optional(z.string().check(z.refine(isSafeNext))),
     look: z.optional(LinkedRunLookSchema),
+    /** It removed the run as it was asked to; older instances leave it out, having only released it. */
+    removed: z.optional(z.literal(true)),
   }),
 ]);
 

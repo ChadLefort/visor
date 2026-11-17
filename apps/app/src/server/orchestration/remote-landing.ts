@@ -72,7 +72,7 @@ export const fetchAndLand = async (
   const identity = await dependencies.identity(repository);
   const folder = await mkdtemp(join(dependencies.temp, 'visor-run-landing-'));
   const file = join(folder, 'run.bundle');
-  const local = await freeName(repository, `${item.key}-${slug(branch)}`);
+  const local = await freeName(repository, `${run.stem ?? item.key}-${slug(branch)}`);
 
   const request: LinkedRunBundleRequest = {
     origin: item.key,

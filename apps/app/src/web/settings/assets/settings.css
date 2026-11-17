@@ -216,9 +216,12 @@ body:has(.settings-page),
   flex-shrink: 0;
 }
 
+/* The column fills the page beside the nav, with the page's padding as its gutter, up to a cap. */
 .settings-main > *,
 .settings-outlet > * {
-  max-width: 760px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
 }
 
 .settings-outlet[hidden] {
@@ -2197,13 +2200,6 @@ body:has(.settings-page),
 }
 
 @media (min-width: 1280px) {
-  .settings-main > *,
-  .settings-outlet > * {
-    width: 100%;
-    max-width: 1080px;
-    margin-inline: auto;
-  }
-
   .settings-page-header h1,
   .settings-page-header[data-named-by-card] h1 {
     position: static;

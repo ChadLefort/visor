@@ -13,6 +13,8 @@ import type { StoredItem } from '@/server/workflow/documents';
  */
 export type StoredRun = Run & {
   chat?: true;
+  /** What its branch's name starts with, the split's when it started; else its orchestrator's key. */
+  stem?: string;
   brief?: string;
   watcher?: string;
   reported?: string;
@@ -53,6 +55,11 @@ export const SplitDoc = defineDoc<{
   proposal?: { lines: SplitLine[] };
   runs: StoredRun[];
   used: string[];
+  /**
+   * What its branches' names start with, set once when its first runs start, so a rename doesn't
+   * change them. A split started before it had one names them by its key.
+   */
+  stem?: string;
 }>({
   kind: 'durable.split',
   version: 1,

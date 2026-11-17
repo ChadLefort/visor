@@ -37,7 +37,7 @@ When you press Start, Visor starts a run for each line and moves the orchestrato
 
 ## Runs
 
-Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. Only committed work goes back.
+Each run is a separate conversation. A run in a project works in its own worktree, on its own branch. Visor tells it to name the branch after the orchestrator's key and its part, like `PROJ-123-api`, and to commit before it hands back. A chat or Board task that splits has no ticket key, so its branches start with a few words of its title and four characters of its key instead, like `test-split-runs-f8ff-api`, and keep that start if you rename it. Only committed work goes back.
 
 A staged run follows the line's workflow. Without one, it follows its project's workflow, or the orchestrator's when the line has no project. It always runs in Auto. It does the stages the split lane stands in for and goes on through the stage picked under **A run hands back after**. Then it hands back. In the Default workflow that's Branch, Reproduce, Implement and Validate. A run never publishes. Visor tells it not to open a pull request or move a Jira ticket, and the orchestrator does that for every part together.
 
@@ -121,11 +121,13 @@ When this instance is [linked](/docs/settings/instances/#link-instances) to othe
 | Doesn't answer              | Visor couldn't reach it. You can't pick it.                                                                        |
 | Can't tell                  | The instance turned the question away, as an older version does, or the line has no project with an origin remote. |
 
+A line the agent put on another instance shows that instance's answer under it as well. While Visor asks, the card says "Checking Studio" and **Start** waits. If the instance doesn't answer, or has no checkout and can't clone one, **Start** stays off and the card says why beside the line and beside **Start**, like "Studio hasn't got github.com/acme/site and can't clone it. Add it as a project on Studio, or set a Clone folder in Studio's Settings, Projects. Or pick another instance." Pick another instance for the line, or fix it on Studio. Visor asks again every 15 seconds, so **Start** turns on by itself once the instance answers or has the repository. A line on an instance that will clone says so, like "Studio clones github.com/acme/site first, then starts the run." Pressing **Start** checks again, and starts nothing while any line can't start.
+
 A line on another instance needs a project with an origin remote. Without one, the card says "site has no origin remote, so another instance can't find its own checkout of it."
 
 The other instance runs the part on its own workflow for that project, and the card says so, like "Studio uses its own workflow for this project." A line's workflow counts there only if that instance has a workflow with the same id. The run does the stages that workflow gives a run, even when Orchestrator is off on that instance. It runs on the line's model, or the orchestrator's, and that instance has to be able to use it.
 
-If the other instance doesn't answer when you press Start, the run notes "Studio didn't answer. Start the split again to try once more." An instance that refuses the run fails it with its own reason, like "anthropic/claude-opus-5-5 isn't signed in on this instance." An instance on a version without runs fails it with "Studio turned the run away. It may need updating to run parts of a split."
+If the other instance stops answering after that check, before its run starts, the run notes "Studio didn't answer. Start the split again to try once more." An instance that refuses the run fails it with its own reason, like "anthropic/claude-opus-5-5 isn't signed in on this instance." An instance on a version without runs fails it with "Studio turned the run away. It may need updating to run parts of a split."
 
 A run that has to clone its repository first, or bring a branch with it, shows a note while the other instance gets ready, like "Cloning github.com/acme/site here before the run starts."
 
@@ -133,7 +135,7 @@ Reports and questions come back as they do for a run here, with the instance's n
 
 ### The branch comes home
 
-When a run on another instance hands back, that instance sends its branch as a Git bundle. Visor checks the bundle with Git, takes only the run's branch from it and adds it to the orchestrator's repository as a new branch named after the orchestrator's key, like `PROJ-123-proj-123-api`. It never lands on a branch that exists or on the default branch. A run that committed nothing hands back with no branch.
+When a run on another instance hands back, that instance sends its branch as a Git bundle. Visor checks the bundle with Git, takes only the run's branch from it and adds it to the orchestrator's repository as a new branch named the same way, like `PROJ-123-proj-123-api`. It never lands on a branch that exists or on the default branch. A run that committed nothing hands back with no branch.
 
 The run counts as working until its branch is here, so the Run stage waits for it. While the other instance is slow or away, its note starts "Its branch hasn't come here yet" and Visor keeps trying. A branch that can never come fails the run with "Its branch can't come here:" and the reason. That covers a bundle over 512 MiB, one from another repository and one that fails Git's checks.
 
@@ -174,7 +176,9 @@ Visor clones into a folder named for the repository, like `site` in the clone fo
 
 ## When the orchestrator goes away
 
-Remove the orchestrator or choose **Continue as chat**, and its runs stand on their own. A run still working stops. Every run then shows in Needs you and notifies like any other work. Visor releases runs on other instances the same way, except on an instance that doesn't answer. It then clears the split.
+Choose **Continue as chat**, or remove the orchestrator and leave its runs, and its runs stand on their own. A run still working stops. Every run then shows in Needs you and notifies like any other work. Visor releases runs on other instances the same way, except on an instance that doesn't answer. It then clears the split.
+
+When you remove an orchestrator that has runs, the dialog asks whether they go too, like **Remove its 2 runs too**. The box starts ticked when every run has finished, and off while any run still works or waits on you, since ticking it stops that work. Ticked, each run is removed as removing it yourself would, here and on its instance, and its files, worktree and branch stay on disk. A run on an instance that doesn't answer stays there, and Visor says so, like "Cake isn't answering, so Note from Cake stays there." An instance on an older version only releases its run. Removing several selected rows at once leaves their runs.
 
 Turning Orchestrator off doesn't change a split that's under way. The orchestrator keeps its split lane, waits on its runs and goes on through Combine. A split waiting for Start can still start. The agent can't propose new lines, but it can still message, stop and move the runs it has.
 

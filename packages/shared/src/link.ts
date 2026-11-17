@@ -7,6 +7,7 @@ import {
   LinkedWaitingSchema,
   ModelChoiceSchema,
   RemoteWaitingSchema,
+  RunRowSchema,
   TicketStatusSchema,
 } from './types';
 import { isDateString } from './wire';
@@ -123,6 +124,11 @@ export const LinkedItemSchema = z.object({
   origin: z.catch(z.optional(z.enum(CHAT_ORIGINS)), undefined),
   /** Its latest answer reached the owner where they asked; older instances leave it out. */
   repliedThere: z.optional(z.literal(true)),
+  /**
+   * Its runs, each with the instance it lives on, that one included, and its page there. Older
+   * instances leave it out, and a list this one can't read folds nothing rather than losing the rest.
+   */
+  runs: z.catch(z.optional(z.array(RunRowSchema)), undefined),
   updatedAt: z.string(),
 });
 

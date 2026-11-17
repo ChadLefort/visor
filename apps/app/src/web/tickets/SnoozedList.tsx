@@ -86,7 +86,7 @@ export const SnoozedList: FC<SnoozedListProps> = ({
           />
         ))}
         {remote.map((item) => (
-          <LinkedRow key={linkedRowKey(item)} item={item} />
+          <LinkedRow key={linkedRowKey(item)} item={item} onSelect={onSelect} />
         ))}
       </ConversationList>
     </>

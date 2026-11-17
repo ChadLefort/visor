@@ -36,7 +36,7 @@ const line = (id: string, title: string) => ({
   brief: `${title}, and nothing past it.`,
 });
 
-const lines = (full: boolean) =>
+const lines = (full: boolean, on: string | null) =>
   full
     ? Array.from({ length: 12 }, (_, index) =>
         line(`part-${index + 1}`, `Part ${index + 1} of the loader`),
@@ -44,15 +44,15 @@ const lines = (full: boolean) =>
     : [
         line('modules', 'Split the loader into modules'),
         line('fixtures', 'Port the chamber fixtures to the new loader and its cache'),
-        line('tests', 'Update the loader tests'),
+        { ...line('tests', 'Update the loader tests'), ...(on ? { instance: on } : {}) },
       ];
 
 /**
- * A split the agent proposed, with two runs already under way when `more` is set, and as long as a
- * split gets with `full`.
+ * A split the agent proposed, with two runs already under way when `more` is set, as long as a
+ * split gets with `full`, and its last part on the linked instance `on`.
  */
-const split = (more: boolean, full: boolean): Split => ({
-  proposal: { lines: lines(full) },
+const split = (more: boolean, full: boolean, on: string | null): Split => ({
+  proposal: { lines: lines(full, on) },
   runs: more
     ? [
         {
@@ -78,14 +78,14 @@ const split = (more: boolean, full: boolean): Split => ({
 
 const PROJECT = '/projects/chambers';
 
-const snapshotFor = (more: boolean, full: boolean): ConversationSnapshot => ({
+const snapshotFor = (more: boolean, full: boolean, on: string | null): ConversationSnapshot => ({
   ...base,
   ticket: { ...base.ticket, kind: 'chat', status: 'waiting', lane: 'split', repository: PROJECT },
   messages: [
     { id: 'ask', role: 'user', text: 'Rework the chamber loader. Split it up.' },
     { id: 'plan', role: 'assistant', text: 'Here is a split into three conversations.' },
   ],
-  split: split(more, full),
+  split: split(more, full, on),
 });
 
 const OrchestratorFixture = ({ snapshot }: { snapshot: ConversationSnapshot }) => {
@@ -103,7 +103,7 @@ const root = document.getElementById('root');
 if (root) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const search = new URLSearchParams(location.search);
-  const snapshot = snapshotFor(search.has('more'), search.has('full'));
+  const snapshot = snapshotFor(search.has('more'), search.has('full'), search.get('on'));
 
   client.setQueryData(DASHBOARD_KEY, dashboard);
   client.setQueryData(snapshotKey(snapshot.ticket.key), snapshot);

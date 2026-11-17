@@ -240,6 +240,7 @@
 }
 
 .stage-form {
+  container: stage-form / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -331,6 +332,35 @@
 
 .stage-form-name {
   max-width: 384px;
+}
+
+/* Beside the rules, wide enough that the columns don't wrap (their bases and the gap), the prompt
+   takes the rest of its column, so both columns end together, and scrolls past that. A height the
+   owner dragged still wins. */
+@container stage-form (min-width: 672px) {
+  .stage-form-instructions {
+    flex: 1 1 auto;
+  }
+
+  /* Dragged, it keeps that height and the commands follow it, the room it gives up at the foot. */
+  .stage-form-instructions:has(.markdown-editor[data-resized]) {
+    flex: none;
+  }
+
+  .stage-form-instructions .markdown-editor-field .cm-editor {
+    flex: 1 1 0px;
+    max-height: none;
+  }
+
+  .stage-form-instructions .markdown-editor-stand-in {
+    max-height: none;
+  }
+
+  /* Previewed, the same: the room the column leaves, scrolling inside past it. */
+  .stage-form-instructions .markdown-editor-preview {
+    flex-basis: 0px;
+    min-height: 10rem;
+  }
 }
 
 .stage-form-side {

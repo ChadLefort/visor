@@ -4,7 +4,12 @@ import { isSnoozed } from '@visor/shared/notices';
 import { needsOwner, type Ticket, TICKET_KINDS } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
-import { runsUnder, sidebarRows } from '@/web/orchestration/fold';
+import {
+  type LinkedOrchestratorRow,
+  runsUnder,
+  runsUnderLinked,
+  sidebarRows,
+} from '@/web/orchestration/fold';
 import type { FilterDef } from '@/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
@@ -73,17 +78,22 @@ const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<
  * What a view's sidebar lists, and what its own list leaves out. A run folds under its
  * orchestrator's row wherever this view shows one, and has no row of its own there.
  */
-export const sidebarItems = (dashboard: Dashboard, view?: ViewId) => {
+export const sidebarItems = (
+  dashboard: Dashboard,
+  view?: ViewId,
+  linked: readonly LinkedOrchestratorRow[] = [],
+) => {
   const all = priorityItems(dashboard);
   const conversations = conversationsOf(dashboard);
   const listed = new Set(conversations.map((item) => item.key));
   const prioritised = [...all.waiting, ...all.working, ...all.snoozed].map((item) => item.key);
   const pinned = (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : []));
 
-  const folded = runsUnder(
-    conversations,
-    sidebarRows(dashboard, view, [...prioritised, ...pinned]),
-  );
+  // A run also folds under its orchestrator's row from another instance, wherever that shows.
+  const folded = new Set([
+    ...runsUnder(conversations, sidebarRows(dashboard, view, [...prioritised, ...pinned])),
+    ...runsUnderLinked(conversations, linked),
+  ]);
 
   const priority = {
     waiting: withoutRuns(all.waiting, folded),

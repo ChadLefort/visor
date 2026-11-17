@@ -6,6 +6,7 @@ import { isChat, type Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 import { carriesItem, ITEM_PATHS, type ItemView } from '@visor/shared/web-shell';
 import { useIsMobile } from '@visor/ui/useIsMobile';
+import { useEffect } from 'react';
 
 import { cachedConversation } from '@/web/archive/archive';
 import { DASHBOARD_KEY } from '@/web/data/query-keys';
@@ -38,6 +39,24 @@ export const chatView = (
   if (chat) return chat.repository ? 'projects' : 'chat';
 
   return view === 'projects' ? 'projects' : 'chat';
+};
+
+/**
+ * Where a listed conversation lives now when the view it's open in no longer holds its kind, like a
+ * chat that took on its split stages or staged work continued as a chat; nothing while it fits.
+ */
+export const movedItemView = (
+  dashboard: Dashboard | undefined,
+  key: string | undefined,
+  view: ViewId,
+): ItemView | undefined => {
+  const item = key
+    ? conversationsOf(dashboard).find((candidate) => candidate.key === key)
+    : undefined;
+
+  if (!item || !carriesItem(view) || isChat(item) === (view !== 'conversation')) return undefined;
+
+  return chatView(dashboard, item.key, view, item);
 };
 
 // Moving to another view or item keeps only the layout; one view's filters mean nothing, or
@@ -83,6 +102,23 @@ export const useSelectedTicket = () => {
   };
 
   return [key, select] as const;
+};
+
+/** Follows the open conversation to its new address in place, so its page never leaves it. */
+export const useFollowItem = (key: string | undefined, moved: ItemView | undefined) => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!key || !moved) return;
+
+    void navigate({
+      to: ITEM_PATHS[moved],
+      params: { key },
+      search: layoutOnly,
+      replace: true,
+      resetScroll: false,
+    });
+  }, [key, moved, navigate]);
 };
 
 // Layout state shared by every workspace view, in the search of whichever route is open.

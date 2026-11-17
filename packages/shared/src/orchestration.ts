@@ -116,6 +116,8 @@ export const runWaitingWords = (kind: keyof typeof WAITING_WORDS) => WAITING_WOR
 
 /** Which of the other linked instances could take a run in a project's repository. */
 export const RunInstancesSchema = z.object({
+  /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
+  repository: z.optional(z.string()),
   instances: z.array(
     z.object({
       url: z.string(),

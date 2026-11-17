@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { AgentDoc, type Conversation, type Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { instanceRefusal } from '@visor/shared/instance-refusal';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -26,6 +27,8 @@ import { stageInstructions, workflowContext } from '@/server/workflow/transition
 import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
 import { checkLines } from './lines';
 import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
+import { askInstance } from './run-instances';
+import { branchStem } from './stem';
 
 /** What a run's watcher is started with. */
 export type RunWatchInput = {
@@ -48,6 +51,8 @@ export type SplitDependencies = FeatureContext & {
   /** A chosen model's settings here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
+  /** Drops what's kept of the instances' answers about a repository, once Start asked afresh. */
+  forgetAnswers?: (repository: string) => void;
   /** Starts the run's watcher in the commit unless the stored one still goes, and gives its id. */
   watch: (tx: Tx, stored: string | undefined, input: RunWatchInput) => Promise<string | undefined>;
 };
@@ -120,7 +125,12 @@ export const editSplit = async (dependencies: SplitDependencies, key: string, in
 };
 
 // What every run of a line is, wherever it runs.
-const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined): StoredRun => ({
+const lineRun = (
+  item: StoredItem,
+  line: SplitLine,
+  project: string | undefined,
+  stem: string | undefined,
+): StoredRun => ({
   key: runKey(item.key, line.id, Boolean(line.chat)),
   line: line.id,
   title: line.title,
@@ -129,13 +139,14 @@ const lineRun = (item: StoredItem, line: SplitLine, project: string | undefined)
   ...(project ? { project } : {}),
   ...(line.model ? { model: { ...line.model } } : {}),
   ...(line.chat ? { chat: true as const } : {}),
+  ...(stem ? { stem } : {}),
 });
 
 // What a line's run is: its project, workflow and model, settled once so a retry starts the same.
 const plannedRun = async (
   dependencies: SplitDependencies,
   settings: SettingsValues,
-  item: StoredItem,
+  { item, stem }: { item: StoredItem; stem: string | undefined },
   line: SplitLine,
 ): Promise<StoredRun> => {
   const project = line.project ?? item.sourceRepo;
@@ -143,7 +154,7 @@ const plannedRun = async (
   // On another instance a workflow id is only a hint, which that instance follows if it has it.
   if (line.instance)
     return {
-      ...lineRun(item, line, project),
+      ...lineRun(item, line, project, stem),
       attempt: randomUUID(),
       ...(line.workflow && !line.chat ? { workflow: line.workflow } : {}),
       instance: {
@@ -171,7 +182,36 @@ const plannedRun = async (
               )),
           });
 
-  return { ...lineRun(item, line, project), ...(workflow ? { workflow } : {}) };
+  return { ...lineRun(item, line, project, stem), ...(workflow ? { workflow } : {}) };
+};
+
+// Why a line can't start on its instance now, as the card says beside it; nothing when it can, or
+// when that instance can't tell, which it then says itself.
+const unready = async (dependencies: SplitDependencies, item: StoredItem, line: SplitLine) => {
+  const { peers } = dependencies;
+  const project = line.project ?? item.sourceRepo;
+  const repository = line.instance && project ? await peers.identity(project) : undefined;
+
+  if (!line.instance || !repository) return undefined;
+
+  // The card reads this answer next, not one kept from before.
+  dependencies.forgetAnswers?.(repository);
+
+  const member = { url: line.instance, name: peers.other(line.instance)?.name ?? line.instance };
+
+  return instanceRefusal(await askInstance(peers.repository, member, repository), repository);
+};
+
+// Start starts every line or none, so a line its instance can't take refuses it before anything.
+const refuseUnready = async (
+  dependencies: SplitDependencies,
+  item: StoredItem,
+  lines: readonly SplitLine[],
+) => {
+  const reasons = await Promise.all(lines.map((line) => unready(dependencies, item, line)));
+  const reason = reasons.find(Boolean);
+
+  if (reason) throw new WorkflowControlError('invalid-request', reason);
 };
 
 const lineIdsOf = (lines: readonly SplitLine[]) => lines.map((line) => line.id).join('\n');
@@ -198,14 +238,19 @@ const recordRuns = async (
   // The owner starts the parts they looked at: another proposal since then is theirs to see first.
   if (sent && lineIdsOf(sent) !== lineIdsOf(proposal.lines)) throw changed();
 
-  if (sent) await checkSplitLines(dependencies, item, sent, stored.used);
+  if (sent) {
+    await checkSplitLines(dependencies, item, sent, stored.used);
+    await refuseUnready(dependencies, item, sent);
+  }
 
   const lines = sent ?? proposal.lines;
   const settings = await dependencies.readSettings();
   const workflowOf = workflowLookup(settings);
+  // Named once, as its first runs start; a split under way before stems keeps its key.
+  const stem = stored.stem ?? (stored.runs.length ? undefined : branchStem(item));
 
   const runs = await Promise.all(
-    lines.map((line) => plannedRun(dependencies, settings, item, line)),
+    lines.map((line) => plannedRun(dependencies, settings, { item, stem }, line)),
   );
 
   await conversation.commit(async (tx) => {
@@ -224,6 +269,9 @@ const recordRuns = async (
 
     split.runs.push(...structuredClone(runs));
     split.used.push(...runs.map((run) => run.line));
+
+    if (stem) split.stem = stem;
+
     delete split.proposal;
   }, dependencies.context);
 };
@@ -269,7 +317,7 @@ const admitStaged = async (
       plan: runStages(workflow).map((stage) => stage.id),
       ...(carry ? { carry } : {}),
       mode: 'auto',
-      runOf: { key: item.key, summary: item.summary },
+      runOf: { key: item.key, summary: item.summary, ...(run.stem ? { stem: run.stem } : {}) },
       origin: 'agent',
       ...inheritedBy(item),
       ...(model ? { agent: await dependencies.agentFor(model) } : {}),
@@ -277,8 +325,8 @@ const admitStaged = async (
     item.owner,
   );
 
-const RUN_CHAT_ASIDE = (item: StoredItem) =>
-  `This chat is one part of ${item.key}: ${item.summary}, which split its work into parts that run at the same time. Your answers go back to that conversation as reports. If you make a branch, name it \`${item.key}-\` followed by a short slug for your part, so no two parts pick the same branch.`;
+const RUN_CHAT_ASIDE = (item: StoredItem, run: StoredRun) =>
+  `This chat is one part of ${item.key}: ${item.summary}, which split its work into parts that run at the same time. Your answers go back to that conversation as reports. If you make a branch, name it \`${run.stem ?? item.key}-\` followed by a short slug for your part, so no two parts pick the same branch.`;
 
 const admitChat = async (
   dependencies: SplitDependencies,
@@ -293,7 +341,7 @@ const admitChat = async (
       asides: [
         carry
           ? `This chat carries on one part of ${item.key}: ${item.summary}, from the branch \`${carry}\`, where an earlier run of it left its work. Call \`prepare_workspace\` with exactly that branch and build on it. Your answers go back to that conversation as reports.`
-          : RUN_CHAT_ASIDE(item),
+          : RUN_CHAT_ASIDE(item, run),
       ],
       mode: run.project ? 'worktree' : 'folder',
       ...(run.project ? { folder: run.project } : {}),
@@ -305,8 +353,16 @@ const admitChat = async (
 
   const conversation = await dependencies.engine().conversationFor(run.key);
 
+  // A chat takes its first line for a title, which for a run is its brief; it goes by its part's.
   await conversation.commit(async (tx) => {
-    (await requireItem(tx, conversation.id)).runOf = { key: item.key, summary: item.summary };
+    const started = await requireItem(tx, conversation.id);
+
+    started.runOf = {
+      key: item.key,
+      summary: item.summary,
+      ...(run.stem ? { stem: run.stem } : {}),
+    };
+    started.summary = run.title;
   }, dependencies.context);
 };
 

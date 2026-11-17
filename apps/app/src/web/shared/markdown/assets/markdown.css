@@ -106,8 +106,9 @@
   color: var(--blue);
   text-decoration: underline;
 }
+/* Nerd Font icons come from the glyphs' own face, which has nothing else. */
 .markdown-body code {
-  font-family: var(--mono);
+  font-family: 'Nerd Glyphs', var(--mono);
   font-variant-ligatures: none;
   font-size: 0.875em;
   background: var(--bg-solid);
@@ -217,7 +218,9 @@
   overflow-wrap: anywhere;
   background: var(--bg-solid);
   border-radius: var(--radius-sm);
-  font: 14px/1.6 var(--mono);
+  font:
+    14px/1.6 'Nerd Glyphs',
+    var(--mono);
 }
 
 /*

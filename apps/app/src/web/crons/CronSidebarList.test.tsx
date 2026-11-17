@@ -88,6 +88,10 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
   const row = (text: string) => shared().find((item) => item.textContent?.includes(text));
 
   await expectRows(3, 3);
+  // Needs you settles once the linked instances' read answers, which can come after the rows.
+  await waitFor(() =>
+    expect(screen.queryByRole('status', { name: 'Loading Needs you' })).toBeNull(),
+  );
 
   return {
     ...view,

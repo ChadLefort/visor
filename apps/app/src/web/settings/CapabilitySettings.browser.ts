@@ -10,6 +10,7 @@ import {
   openHeldSection,
   openSettings,
   rememberCounts,
+  settingsScreenshot,
 } from './settings-layout.fixture';
 import { fakeSettings } from './settings-server.fixture';
 
@@ -163,43 +164,51 @@ const onDemandLast: Capabilities = {
   mcpServers: [],
 };
 
-test('the tools, skills and MCP servers load into their bones without a shift at 1440px', async ({
-  page,
-  openFixture,
-}) => {
-  await rememberCounts(page, {
-    tools: 6,
-    'tools:onDemand': 2,
-    skills: 4,
-    'skills:bundled': 2,
-    mcpServers: 0,
-  });
+// Each tab's list while it loads: a head for each group and a bone for each row, or a line where
+// no MCP servers will say so.
+for (const [part, bones, loaded] of [
+  ['', '[aria-label="Reading tools"] .capability-tree > *', 'Sent with every chat'],
+  ['?part=skills', '[aria-label="Reading skills"] .capability-tree > *', 'Bundled with Visor'],
+  ['?part=mcp', 'p[aria-label="Reading mcp servers"]', /^No servers in/],
+] as const)
+  test(`${part || 'Tools'} loads into its bones without a shift at 1440px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await rememberCounts(page, {
+      tools: 6,
+      'tools:onDemand': 2,
+      skills: 4,
+      'skills:bundled': 2,
+      mcpServers: 0,
+    });
 
-  const release = await openHeldSection(page, openFixture, 'tools', (request) =>
-    new URL(request.url).pathname.endsWith('/capabilities')
-      ? Response.json(onDemandLast)
-      : undefined,
-  );
+    const release = await openHeldSection(page, openFixture, `tools${part}`, (request) =>
+      new URL(request.url).pathname.endsWith('/capabilities')
+        ? Response.json(onDemandLast)
+        : undefined,
+    );
 
-  // A head for each group and a bone for each row, and a line where no MCP servers will say so.
-  await expect(page.locator('[aria-label="Reading tools"] .capability-tree > *')).toHaveCount(8);
-  await expect(page.locator('[aria-label="Reading skills"] .capability-tree > *')).toHaveCount(6);
-  await expect(page.locator('p[aria-label="Reading mcp servers"]')).toHaveCount(1);
+    await expect(page.locator(bones)).toHaveCount(
+      part === '' ? 8 : part === '?part=skills' ? 6 : 1,
+    );
+    // Only the tab's own part shows.
+    await expect(page.locator('.settings-group .settings-section')).toHaveCount(1);
 
-  const rows = page.locator('.capability-tree > *');
+    const rows = page.locator('.capability-tree > *');
 
-  const bones = await rows.evaluateAll((items) =>
-    items.map((item) => Math.round(item.getBoundingClientRect().top)),
-  );
-
-  await expectSectionStill(page, release, ['.settings-section', '.settings-panel']);
-  await expect(page.getByText(/^No servers in/)).toBeVisible();
-  expect(
-    await rows.evaluateAll((items) =>
+    const tops = await rows.evaluateAll((items) =>
       items.map((item) => Math.round(item.getBoundingClientRect().top)),
-    ),
-  ).toEqual(bones);
-});
+    );
+
+    await expectSectionStill(page, release, ['.page-tabs', '.settings-section', '.settings-panel']);
+    await expect(page.getByText(loaded).first()).toBeVisible();
+    expect(
+      await rows.evaluateAll((items) =>
+        items.map((item) => Math.round(item.getBoundingClientRect().top)),
+      ),
+    ).toEqual(tops);
+  });
 
 // Every tool Visor lists, as many as the owner has, so the rows are as long as his.
 const visorTools: Capabilities = {
@@ -298,4 +307,157 @@ test.describe('on a phone', () => {
     await row(page, longest.name).locator('.capability-row-name').tap();
     await expect(row(page, longest.name).locator('.capability-inline-detail')).toHaveCount(0);
   });
+});
+
+const tab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Tools, skills and MCP' }).getByRole('link', { name });
+
+const shownLists = (page: Page) =>
+  page
+    .locator('.settings-group [role="treegrid"]')
+    .evaluateAll((lists) => lists.map((list) => list.getAttribute('aria-label')));
+
+const address = (page: Page) => page.evaluate('router.state.location.searchStr');
+
+test('each tab shows only its part, with the folders under all three, and the address keeps it', async ({
+  page,
+  openFixture,
+}) => {
+  await openTools(page, openFixture);
+  await expect(tools(page)).toBeVisible();
+  expect(await shownLists(page)).toEqual(['Tools']);
+  await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toHaveCount(0);
+  await settingsScreenshot(page, 'tools-tabs');
+
+  await tab(page, 'Skills').click();
+  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
+  expect(await shownLists(page)).toEqual(['Skills']);
+  expect(await address(page)).toBe('?part=skills');
+
+  // Where skills are read from heads the Skills card, over the list it fills; agents' folder is on
+  // Instructions and subagents.
+  const skills = page.locator('[data-setting-id="disabledSkills"]');
+
+  await expect(skills.getByRole('textbox', { name: 'Skills directory' })).toBeVisible();
+  expect(
+    await skills.evaluate(
+      (card) =>
+        (card.querySelector('[data-setting-id="skillsRoot"]')?.getBoundingClientRect().bottom ??
+          0) <= (card.querySelector('[role="treegrid"]')?.getBoundingClientRect().top ?? 0),
+    ),
+  ).toBe(true);
+  await expect(page.getByRole('textbox', { name: 'Agents directory' })).toHaveCount(0);
+  await settingsScreenshot(page, 'tools-tabs-skills');
+
+  await tab(page, 'MCP').click();
+  await expect(page.getByRole('treegrid', { name: 'MCP servers' })).toBeVisible();
+  expect(await shownLists(page)).toEqual(['MCP servers']);
+
+  // Back goes to the tab before, and a link to a tab, as a reload or a shared one opens, shows it.
+  await page.evaluate('router.history.back()');
+  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
+  await openSettings(page, openFixture, '/settings/tools?part=mcp', (request) =>
+    new URL(request.url).pathname.endsWith('/capabilities')
+      ? Response.json(capabilitiesFixture)
+      : fakeSettings(settingsFixture).handleRequest(request),
+  );
+  await expect(page.getByRole('treegrid', { name: 'MCP servers' })).toBeVisible();
+  await expect(tab(page, 'MCP')).toHaveAttribute('aria-current', 'page');
+
+  // With Vim, L and H pick the next and previous tab.
+  await page.evaluate('setVimMode(true)');
+  await tab(page, 'MCP').focus();
+  await page.keyboard.press('Shift+H');
+  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
+});
+
+test('a setting found by search opens its tab and takes focus there', async ({
+  page,
+  openFixture,
+}) => {
+  await openTools(page, openFixture);
+  await expect(tools(page)).toBeVisible();
+
+  for (const [label, id] of [
+    ['MCP servers', 'disabledMcpServers'],
+    ['Skills', 'disabledSkills'],
+    ['Skills directory', 'skillsRoot'],
+    ['Web search', 'webSearchProvider'],
+  ] as const) {
+    await page.getByRole('searchbox', { name: 'Search settings' }).fill(label);
+    await page
+      .getByRole('region', { name: 'Search results' })
+      .getByRole('link', { name: label, exact: true })
+      .click();
+    await expect(
+      page.locator(`[data-setting-id="${id}"]:focus-within, [data-setting-id="${id}"]:focus`),
+    ).toHaveCount(1);
+  }
+
+  await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
+});
+
+test('an unsaved skills folder keeps its edit across the tabs, and only leaving Settings asks', async ({
+  page,
+  openFixture,
+}) => {
+  await openTools(page, openFixture);
+  await tab(page, 'Skills').click();
+
+  const folder = page.getByRole('textbox', { name: 'Skills directory' });
+
+  await folder.fill('/elsewhere/skills');
+  await tab(page, 'Tools').click();
+  await expect(tools(page)).toBeVisible();
+  await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await tab(page, 'Skills').click();
+  await expect(folder).toHaveValue('/elsewhere/skills');
+
+  // Still unsaved, so leaving Settings asks, as it did before the tabs.
+  await page.evaluate("void router.navigate({ to: '/chat' })");
+  await expect(page.locator('.settings-leave-modal h2')).toHaveText('Leave Settings?');
+});
+
+test("when the lists can't be read, Skills directory is still there to put right, and search finds it", async ({
+  page,
+  openFixture,
+}) => {
+  const settings = fakeSettings(settingsFixture);
+
+  await openSettings(page, openFixture, '/settings/tools', (request) =>
+    new URL(request.url).pathname.endsWith('/capabilities')
+      ? Response.json({ error: "Visor can't read /missing/skills" }, { status: 500 })
+      : settings.handleRequest(request),
+  );
+  await expect(page.getByText("Visor can't read /missing/skills")).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('Skills directory');
+  await page
+    .getByRole('region', { name: 'Search results' })
+    .getByRole('link', { name: 'Skills directory', exact: true })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Skills directory' })).toBeFocused();
+  await expect(tab(page, 'Skills')).toHaveAttribute('aria-current', 'page');
+});
+
+test("a tab's search, menu choice and open row are as it left them after another tab", async ({
+  page,
+  openFixture,
+}) => {
+  await openTools(page, openFixture);
+
+  const filter = page.getByRole('searchbox', { name: 'Filter tools' });
+
+  await filter.fill('bash');
+  await expect(row(page, 'read')).toHaveCount(0);
+  await row(page, 'bash').locator('.capability-row-name').click();
+  await expect(detail(page)).toBeVisible();
+
+  await tab(page, 'Skills').click();
+  await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
+  await tab(page, 'Tools').click();
+  await expect(filter).toHaveValue('bash');
+  await expect(row(page, 'read')).toHaveCount(0);
+  await expect(detail(page)).toBeVisible();
 });

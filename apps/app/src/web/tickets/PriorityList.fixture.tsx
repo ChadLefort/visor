@@ -5,6 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { LinkedItem } from '@visor/shared/link';
 import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -20,7 +21,7 @@ import '@visor/ui/assets/styles/components.css';
 import '@/web/shell/assets/sidebar.css';
 
 import { priorityItems } from './filters';
-import type { RemoteItem } from './linked-items';
+import { type RemoteItem, remoteItems } from './linked-items';
 import { PriorityList } from './PriorityList';
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
@@ -76,8 +77,66 @@ const linked: RemoteItem[] = [
   },
 ];
 
-const remote = priorityItems({ tickets: linked });
 const search = new URLSearchParams(location.search);
+const HERE = { url: 'https://here.example.test', name: 'MacBook' };
+const CAKE = { url: 'https://cake.example.test', name: 'Cake' };
+
+/**
+ * With `runs`: Cake's orchestrator, still working, with one run on Cake and one here, which waits
+ * on the owner, as Cake sends it.
+ */
+const orchestrator: LinkedItem = {
+  key: 'chat-split',
+  kind: 'chat',
+  summary: 'Split this into two conversations',
+  status: 'running',
+  updatedAt: generalTicket.updatedAt,
+  runs: [
+    {
+      key: 'chat-split-cake',
+      title: 'Note from Cake',
+      state: 'working',
+      instance: { ...CAKE, key: 'chat-on-cake', path: '/chat/chat-on-cake' },
+    },
+    // Named by a buggy instance with an address that isn't linked here.
+    {
+      key: 'chat-split-elsewhere',
+      title: 'Note from nowhere',
+      state: 'working',
+      instance: { url: 'https://elsewhere.example.test', name: 'Elsewhere', key: 'chat-x' },
+    },
+    {
+      key: 'chat-split-mac',
+      title: 'Note from this Mac',
+      state: 'waiting',
+      waiting: 'question',
+      instance: { ...HERE, key: 'chat-on-mac', path: '/chat/chat-on-mac' },
+    },
+  ],
+};
+
+const runHere: Ticket = {
+  ...chat,
+  key: 'chat-on-mac',
+  summary: 'Note from this Mac',
+  status: 'waiting',
+  question: 'Which note?',
+  runOf: {
+    key: 'chat-split',
+    summary: 'Split this into two conversations',
+    instance: { ...CAKE, path: '/chat/chat-split' },
+    state: 'waiting',
+  },
+};
+
+const MEMBERS = [HERE, CAKE, GLADOS];
+const withRuns = search.has('runs');
+
+const remote = priorityItems({
+  tickets: withRuns
+    ? [...linked, ...remoteItems([{ instance: CAKE, items: [orchestrator] }])]
+    : linked,
+});
 
 // The sidebar's list beside its rail, at the width and density the address asks for, and which row
 // opened here.
@@ -111,7 +170,14 @@ const root = document.getElementById('root');
 if (root) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-  client.setQueryData(DASHBOARD_KEY, dashboard);
+  client.setQueryData(DASHBOARD_KEY, withRuns ? { ...dashboard, chats: [runHere] } : dashboard);
+  client.setQueryData(['link'], {
+    linked: true,
+    self: HERE.url,
+    master: HERE.url,
+    members: MEMBERS,
+    sync: { todos: false, calendar: false },
+  });
 
   const router = createRouter({
     routeTree: createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture }),

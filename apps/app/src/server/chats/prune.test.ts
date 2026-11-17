@@ -135,7 +135,9 @@ const prune = (
           messages: options.asking?.includes(key) ? [...messages, QUESTION] : messages,
         };
       },
-      remove: (key) => app.chats.remove(key),
+      remove: async (key) => {
+        await app.chats.remove(key);
+      },
       // Left out, it asks Git.
       ...(dirty === undefined ? {} : { uncommitted: async () => dirty }),
       retained: createPlanningContext({

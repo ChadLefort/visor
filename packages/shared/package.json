@@ -73,6 +73,7 @@
     "./images/attachments": "./src/images/attachments.ts",
     "./images/github-images": "./src/images/github-images.ts",
     "./images/local-images": "./src/images/local-images.ts",
+    "./instance-refusal": "./src/instance-refusal.ts",
     "./instances": "./src/instances.ts",
     "./instructions": "./src/instructions.ts",
     "./subagent-files": "./src/subagent-files.ts",

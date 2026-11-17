@@ -246,7 +246,7 @@ export const runKickoffPrompt = (
     summary: string;
     description: string;
     kind: 'coding' | 'general';
-    runOf: { key: string; summary: string };
+    runOf: { key: string; summary: string; stem?: string };
     /** The branch a run that moved carries on from. */
     carry?: string;
   },
@@ -263,7 +263,7 @@ export const runKickoffPrompt = (
     item.carry
       ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
       : item.kind === 'coding'
-        ? `Name your branch \`${item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
+        ? `Name your branch \`${item.runOf.stem ?? item.runOf.key}-\` followed by a short slug for your part, so no two parts pick the same branch. Commit your work on it before you report your last stage: only what is committed goes back.`
         : undefined,
     workflowRestrictions(workflow),
     ARTIFACT_GUIDANCE,
