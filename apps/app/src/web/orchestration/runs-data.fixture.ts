@@ -16,6 +16,7 @@ const orchestrator: Ticket = {
       key: 'chat-loader-notes',
       title: 'Write the migration notes',
       state: 'working',
+      provider: 'openai',
       instance: {
         url: 'https://tower.example.test',
         name: 'Tower',
@@ -46,6 +47,7 @@ export const orchestratorChats: Ticket[] = [
   orchestrator,
   run('chat-loader-tests', 'Update the loader tests', {
     status: 'waiting',
+    provider: 'anthropic',
     question: 'Keep the snapshot tests?',
     createdAt: '2026-01-01T00:01:00.000Z',
   }),

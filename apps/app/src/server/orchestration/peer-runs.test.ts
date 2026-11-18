@@ -71,6 +71,12 @@ test('a part runs on another instance with its workflow, reports back, and its b
 
   expect(waiting.ticket.runsWaiting?.[0]).toMatchObject({ instance: { url: MAC, key } });
   expect(waiting.ticket.runs?.[0]).toMatchObject({ state: 'waiting', instance: { url: MAC } });
+
+  // Its row on Tower shows the provider it runs on at Mac, as Mac said.
+  const provider = (await mac.conversations.snapshot(key)).ticket.provider;
+
+  expect(provider).toBeTruthy();
+  expect(waiting.ticket.runs?.[0]?.provider).toBe(provider);
   expect(needsOwner(waiting.ticket)).toBe(true);
   expect(needsOwner((await mac.conversations.snapshot(key)).ticket)).toBe(false);
 

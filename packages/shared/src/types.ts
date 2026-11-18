@@ -171,6 +171,8 @@ export const RunRowSchema = z.object({
   state: z.enum(RUN_STATES),
   waiting: z.optional(LinkedWaitingSchema),
   instance: z.optional(RunPeerSchema),
+  /** The provider of the model it runs on, for its mark; older instances leave it out. */
+  provider: z.optional(z.string().check(z.maxLength(100))),
 });
 
 export const RemoteWaitingSchema = z.object({

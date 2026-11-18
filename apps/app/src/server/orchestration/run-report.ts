@@ -68,6 +68,8 @@ export type RunLook = {
   heard?: string[];
   /** What stands in its way, in plain words. */
   note?: string;
+  /** The provider of the model it runs on. */
+  provider?: string;
   /** What changes each time it has something new to say. */
   mark: string;
 };
@@ -134,6 +136,7 @@ export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
       ? { stage: findStage(workflow, ticket.stage)?.name ?? fallbackStageName(ticket.stage) }
       : {}),
     ...(ticket.branch ? { branch: ticket.branch } : {}),
+    ...(ticket.provider ? { provider: ticket.provider } : {}),
     ...(question ? { question } : {}),
     ...(lastAssistantText(messages) ? { answer: lastAssistantText(messages) } : {}),
     ...(heardOf(messages) ? { heard: heardOf(messages) } : {}),
@@ -222,6 +225,8 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
   else delete run.waiting;
 
   if (look.stage) run.stage = look.stage;
+
+  if (look.provider) run.provider = look.provider;
 
   if (look.note) run.note = look.note;
   else delete run.note;

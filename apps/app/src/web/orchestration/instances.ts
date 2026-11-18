@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import type { LinkView } from '@visor/shared/link';
 import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
 import { type RunInstances, RunInstancesSchema } from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
@@ -69,8 +70,28 @@ export const useInstanceChoices = (project: string | undefined) => {
   return { self: link?.linked ? link.self : undefined, choices };
 };
 
-/** A linked instance as Settings shows it, for its badge, by its address. */
+const membersOf = (view: LinkView) => (view.linked ? view.members : []);
+
+/** A linked instance as Settings shows it, this one included, for its badge, by its address. */
 export const useLinkMember = (url: string) =>
-  useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data?.find(
+  useQuery({ ...linkOptions, staleTime: 60_000, select: membersOf }).data?.find(
     (member) => member.url === url,
   );
+
+// This instance as its link lists it, while it's linked to at least one other.
+const linkedSelf = (view: LinkView) =>
+  view.linked && mentionInstances(view).length > 0
+    ? view.members.find((member) => member.url === view.self)
+    : undefined;
+
+type RunPlace = { url: string; name: string };
+
+/**
+ * Where a split's run works, for its mark: its instance, or this one once this one is linked to
+ * another, so every run says where it is. A single instance names none.
+ */
+export const useRunPlace = (instance: RunPlace | undefined): RunPlace | undefined => {
+  const self = useQuery({ ...linkOptions, staleTime: 60_000, select: linkedSelf }).data;
+
+  return instance ?? (self && { url: self.url, name: self.name });
+};

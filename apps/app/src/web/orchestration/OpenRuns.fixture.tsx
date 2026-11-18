@@ -57,6 +57,7 @@ const orchestrator: Ticket = {
       key: 'chat-0c1d2e3f-4a5b-4c6d-8e7f-8091a2b3c4d5',
       title: 'Note from Tower',
       state: 'handed-back',
+      provider: 'openai',
       instance: {
         url: 'https://tower.example.test',
         name: 'Tower',
@@ -74,6 +75,7 @@ const run: Ticket = {
   summary: 'Goal: test split runs across instances',
   repository: '/fixture/chambers',
   status: 'completed',
+  provider: 'anthropic',
   runOf: { key: ORCHESTRATOR, summary: orchestrator.summary, state: 'handed-back' },
   createdAt: '2026-01-01T00:04:00.000Z',
 };

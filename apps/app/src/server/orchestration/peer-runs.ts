@@ -333,6 +333,7 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
     ...(seen.question ? { question: seen.question.slice(0, 2000) } : {}),
     ...(seen.answer ? { answer: seen.answer.slice(0, 20_000) } : {}),
     ...(seen.stage ? { stage: seen.stage } : {}),
+    ...(seen.provider ? { provider: seen.provider } : {}),
     ...(seen.branch ? { branch: seen.branch } : {}),
     ...(head ? { head } : {}),
     ...(seen.heard ? { heard: seen.heard } : {}),

@@ -36,7 +36,7 @@ const needsYou = () => {
 const RUNS = [
   'Update the loader tests, a run of Rework the chamber loader',
   'Split the loader into modules, a run of Rework the chamber loader',
-  'Port the chamber fixtures, a run of Rework the chamber loader, in fixtures',
+  'Port the chamber fixtures, a run of Rework the chamber loader',
   'Write the migration notes on Tower, a run of Rework the chamber loader',
 ];
 
@@ -140,4 +140,29 @@ it('opens a run on another instance there, and never picks it', async () => {
   await view.user.click(remote);
   await view.user.keyboard(`{/${TOGGLE}}`);
   expect(remote.getAttribute('aria-selected')).not.toBe('true');
+});
+
+// The mark just before a row's title, after its status: a provider's, which is an svg, or none.
+const markBeforeTitle = (row: HTMLElement) =>
+  row.querySelector('.ticket-summary')?.previousElementSibling?.tagName.toLowerCase();
+
+it("shows each run's provider and where it runs, this instance included, and no project icon", async () => {
+  await renderSidebar('runs');
+
+  const here = await waitFor(() => within(needsYou()).getByRole('row', { name: RUNS[0] }));
+  const elsewhere = within(needsYou()).getByRole('row', { name: RUNS[2] });
+  const remote = within(needsYou()).getByRole('row', { name: RUNS[3] });
+
+  // This instance is linked to Tower and others, so its own runs say they're on it too.
+  const mark = await waitFor(() => within(here).getByRole('img', { name: 'On MacBook' }));
+
+  expect(here.querySelector('.ticket-summary')?.nextElementSibling).toBe(mark);
+  expect(within(remote).getByRole('img', { name: 'On Tower' })).toBeTruthy();
+
+  // The provider's mark sits after the status, where it has one, and a project never shows.
+  expect(markBeforeTitle(here)).toBe('svg');
+  expect(markBeforeTitle(remote)).toBe('svg');
+  expect(markBeforeTitle(elsewhere)).not.toBe('svg');
+  expect(elsewhere.querySelector('.run-row-project')).toBeNull();
+  expect(within(elsewhere).queryByRole('img', { name: 'fixtures' })).toBeNull();
 });

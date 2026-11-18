@@ -14,7 +14,7 @@ const ORCHESTRATOR = /^Rework the chamber loader/;
 const RUNS = [
   'Update the loader tests, a run of Rework the chamber loader',
   'Split the loader into modules, a run of Rework the chamber loader',
-  'Port the chamber fixtures, a run of Rework the chamber loader, in fixtures',
+  'Port the chamber fixtures, a run of Rework the chamber loader',
   'Write the migration notes on Tower, a run of Rework the chamber loader',
 ];
 

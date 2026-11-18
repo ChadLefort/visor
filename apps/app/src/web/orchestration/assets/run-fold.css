@@ -24,8 +24,8 @@
   white-space: nowrap;
 }
 
-.run-row-project {
-  display: inline-flex;
+/* The provider's mark keeps its size while the title gives way. */
+.ticket-item.run-row > svg {
   flex: none;
 }
 

@@ -26,6 +26,7 @@ const runRows = (dashboard: Dashboard, orchestrator: Ticket, self: Self | undefi
           title: run.summary,
           state: run.runOf?.state ?? 'working',
           ...(waiting ? { waiting } : {}),
+          ...(run.provider ? { provider: run.provider } : {}),
           instance: {
             ...self,
             key: run.key,
