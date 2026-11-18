@@ -386,14 +386,14 @@ const heartbeatSave = ({
         onError: (error) => toast.error("Couldn't save the heartbeat", { error }),
       },
     ),
-  label: save.isPending ? 'Saving...' : 'Save',
+  pending: save.isPending,
   canSave: dirty && !save.isPending && !check.isPending,
   status: save.isSuccess && !dirty ? 'Saved' : undefined,
 });
 
 const EditorFooter: FC<FooterProps> = ({ reset, ...props }) => {
   const busy = props.save.isPending || props.check.isPending;
-  const { run, label, canSave, status } = heartbeatSave(props);
+  const { run, canSave, status } = heartbeatSave(props);
 
   return (
     <footer className="bot-card-footer">
@@ -404,7 +404,7 @@ const EditorFooter: FC<FooterProps> = ({ reset, ...props }) => {
         Discard
       </Button>
       <Button className="button button-primary" isDisabled={!canSave} onPress={run}>
-        {label}
+        {props.save.isPending ? 'Saving...' : 'Save'}
       </Button>
     </footer>
   );

@@ -318,7 +318,7 @@ const useWorkflowSave = ({ form, save, changed, disabled }: WorkflowSaveOptions)
 
   const editor: EditorSave = {
     run: () => submitDraft(form),
-    label: pending ? 'Saving...' : 'Save workflow',
+    pending,
     canSave: canSubmit && !disabled,
     status: shown ? saveStatus(pending, changed) : undefined,
     error: changed ? problem : undefined,
@@ -354,7 +354,7 @@ const WorkflowSaveBar: FC<SaveBarProps> = ({ workflow, changed, onDiscard }) => 
           Discard
         </Button>
         <Button className="button button-primary" type="submit" isDisabled={!editor.canSave}>
-          {editor.label}
+          {editor.pending ? 'Saving...' : 'Save workflow'}
         </Button>
       </div>
     </div>

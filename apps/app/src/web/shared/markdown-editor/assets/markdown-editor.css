@@ -258,6 +258,10 @@
     min-width: 44px;
     min-height: 44px;
   }
+  /* The tabs are 44px here, with the box's 6px around them. */
+  .markdown-editor-controls {
+    --markdown-control: 50px;
+  }
 }
 
 /* Vim's block cursor, its messages and its prompts, as in the composer. Vim sets their red inline. */
@@ -307,12 +311,29 @@
 .markdown-editor-bar .vim-mode + .markdown-editor-controls {
   margin-inline-start: 0;
 }
-.markdown-editor-focus.icon-button {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
-  min-height: 30px;
-  color: var(--muted);
+/* Save and Focus are the app's icon buttons, square and as tall as Write and Preview beside them. */
+/* As tall as Write and Preview's box: its small text's line, the tabs' 3px of padding, and the box's
+   2px of padding and 1px border, each side. The focus test checks they match. */
+.markdown-editor-controls {
+  --markdown-control: 28px;
+}
+.markdown-editor-controls > .icon-button {
+  position: relative;
+  width: var(--markdown-control);
+  min-width: 0;
+  height: var(--markdown-control);
+  min-height: 0;
+  padding: 0;
+}
+/* Unsaved changes, as a file's tab in Code shows them. */
+.markdown-editor-dirty {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
 }
 
 /*
@@ -397,12 +418,8 @@
 .markdown-focus .image-chips {
   padding: var(--space-2) var(--space-4);
 }
-.markdown-editor-save {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
 .markdown-editor-save-status {
+  align-self: center;
   color: var(--muted);
   font-size: var(--text-sm);
   white-space: nowrap;

@@ -133,11 +133,7 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
   </PropertyChips>
 );
 
-type TodoNotesProps = TodoDraftProps & {
-  isNew: boolean;
-  /** The dialog's Save button's words, which the save key runs. */
-  saveLabel: string;
-};
+type TodoNotesProps = TodoDraftProps & { isNew: boolean };
 
 /**
  * The text Start sends, in the app's Markdown editor with `@` for what a todo can mention. A new
@@ -146,7 +142,6 @@ type TodoNotesProps = TodoDraftProps & {
 export const TodoNotes: FC<TodoNotesProps> = ({
   draft: { form, disabled, pending, canSave, error, problem },
   isNew,
-  saveLabel,
 }) => {
   const project = useSelector(form.store, (state) => state.values.project);
   const mentions = useTodoMentions(project);
@@ -175,7 +170,7 @@ export const TodoNotes: FC<TodoNotesProps> = ({
             resizeKey="todo-notes"
             save={{
               run: () => submitDraft(form),
-              label: pending ? 'Saving...' : saveLabel,
+              pending,
               canSave: canSave && !pending,
               error: error ? errorText(error) : problem,
             }}

@@ -25,7 +25,7 @@ const press = (key: string, held: { ctrlKey?: boolean; shiftKey?: boolean } = {}
   return { event, react: event as unknown as KeyboardEvent };
 };
 
-const hostSave = (canSave = true): EditorSave => ({ run: mock(), label: 'Save', canSave });
+const hostSave = (canSave = true): EditorSave => ({ run: mock(), pending: false, canSave });
 
 test('the save key runs the host’s save and keeps the browser’s Save Page away', () => {
   const save = hostSave();

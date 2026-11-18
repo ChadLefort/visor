@@ -45,7 +45,7 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, on
         maxLength={saved.limits.soul}
         placeholder="How Visor talks, what it cares about, and how it treats you."
         defaultPreview={defaultPreview}
-        save={{ run, label: saveLabel, canSave, status }}
+        save={{ run, pending: save.isPending, canSave, status }}
       />
       <footer className="bot-card-footer">
         <span className="bot-count">

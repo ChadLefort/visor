@@ -193,16 +193,16 @@ const useCronForm = (
 type CronForm = ReturnType<typeof useCronForm>;
 
 // The dialog's Save, which the prompt's save key runs, from focus mode too.
-const cronSave = (draft: CronForm, saveLabel: string): EditorSave => ({
+const cronSave = (draft: CronForm): EditorSave => ({
   run: () => submitDraft(draft.form),
-  label: draft.pending ? 'Saving...' : saveLabel,
+  pending: draft.pending,
   canSave: draft.canSave,
   error: draft.error ? errorText(draft.error) : draft.problem,
 });
 
 type CronDraftProps = { draft: CronForm };
 
-const CronFields: FC<CronDraftProps & { saveLabel: string }> = ({ draft, saveLabel }) => {
+const CronFields: FC<CronDraftProps> = ({ draft }) => {
   const { form, pending } = draft;
 
   return (
@@ -233,7 +233,7 @@ const CronFields: FC<CronDraftProps & { saveLabel: string }> = ({ draft, saveLab
             isDisabled={pending}
             maxLength={MAX_MESSAGE_LENGTH}
             placeholder="What should Visor do each time this runs?"
-            save={cronSave(draft, saveLabel)}
+            save={cronSave(draft)}
           />
         )}
       </form.Field>
@@ -506,7 +506,6 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
 export const CronEditor: FC<CronEditorProps> = ({ cron, template, onClose }) => {
   const draft = useCronForm(cron, template, onClose);
   const context = cron?.context ?? template?.context;
-  const saveLabel = context ? 'Save schedule' : 'Save cron';
 
   return (
     <FormModal
@@ -517,14 +516,14 @@ export const CronEditor: FC<CronEditorProps> = ({ cron, template, onClose }) => 
       form={draft.form}
       pending={draft.pending}
       canSave={draft.canSave}
-      saveLabel={saveLabel}
+      saveLabel={context ? 'Save schedule' : 'Save cron'}
       error={draft.error}
       footer={cron && <DeleteCron cron={cron} isDisabled={draft.pending} onDeleted={onClose} />}
       onClose={onClose}
     >
       <div className="cron-editor-content">
         {context && <CronContext context={context} />}
-        <CronFields draft={draft} saveLabel={saveLabel} />
+        <CronFields draft={draft} />
       </div>
       <CronSchedulePanel draft={draft} />
     </FormModal>

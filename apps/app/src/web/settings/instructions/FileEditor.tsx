@@ -150,7 +150,7 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
         placeholder={about.placeholder}
         resizeKey={EDITOR_PLACE}
         defaultPreview={preview}
-        save={{ run: () => save.mutate(), label: saveLabel, canSave }}
+        save={{ run: () => save.mutate(), pending: save.isPending, canSave }}
       />
       <div
         className="settings-actions instructions-actions"

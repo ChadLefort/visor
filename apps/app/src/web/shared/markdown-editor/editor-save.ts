@@ -8,8 +8,8 @@ import type { KeyboardEvent } from 'react';
 export type EditorSave = {
   /** The host's save: its form's submit, with the form's checks and errors. */
   run: () => void;
-  /** The Save button's words, like "Saving..." while it saves. */
-  label: string;
+  /** Saving now. */
+  pending: boolean;
   /** Whether Save can be pressed now: there's something to save and nothing in the way. */
   canSave: boolean;
   /** What the host says about the last save, like "Saved". */
