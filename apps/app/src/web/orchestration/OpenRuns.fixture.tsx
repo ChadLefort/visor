@@ -30,28 +30,46 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// The whole workspace, sidebar, conversation and Runs panel, on a split with a staged run here and
-// one on Tower, as the server lists them, open at `?at=`. `?kind=ticket` makes it a ticket's split,
-// else a project chat's, which stays a chat while its runs are staged work.
+// The whole workspace, sidebar, conversation and Runs panel, on a split with a run here and one on
+// Tower, as the server lists them, open at `?at=`. `?split=` picks whose split it is and its run's
+// kind, from SPLITS.
 const container = document.getElementById('root');
 const params = new URLSearchParams(location.search);
-const ticketSplit = params.get('kind') === 'ticket';
+
+/**
+ * `chat`: a project chat, which stays a chat while its runs are staged work. `staged`: a chat that
+ * took on stages, with a run that's a plain chat. `ticket`: a ticket's split with a staged run.
+ * `ticket-chat`: a ticket's split with a run that's a plain chat.
+ */
+const OPEN_RUN_SPLITS = {
+  chat: { orchestrator: 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f', chat: true, runChat: false },
+  staged: { orchestrator: 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f', chat: false, runChat: true },
+  ticket: { orchestrator: 'TEST-512', chat: false, runChat: false },
+  'ticket-chat': { orchestrator: 'TEST-512', chat: false, runChat: true },
+} as const;
+
+const split =
+  OPEN_RUN_SPLITS[(params.get('split') ?? 'chat') as keyof typeof OPEN_RUN_SPLITS] ??
+  OPEN_RUN_SPLITS.chat;
 
 const base = activitySnapshot('waiting', '');
 
-const ORCHESTRATOR = ticketSplit ? 'TEST-512' : 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f';
-const RUN = 'task-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
+const ORCHESTRATOR = split.orchestrator;
+
+const RUN = split.runChat
+  ? 'chat-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090'
+  : 'task-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
 
 const orchestrator: Ticket = {
   ...base.ticket,
   key: ORCHESTRATOR,
-  source: ticketSplit ? 'jira' : 'local',
-  kind: ticketSplit ? 'coding' : 'chat',
+  source: ORCHESTRATOR.startsWith('TEST-') ? 'jira' : 'local',
+  kind: split.chat ? 'chat' : 'coding',
   summary: 'Split this into two separate notes',
   repository: '/fixture/chambers',
   status: 'waiting',
   unseenCompletion: true,
-  ...(ticketSplit ? { lane: 'split' as const } : {}),
+  ...(split.chat ? {} : { lane: 'split' as const }),
   runs: [
     {
       key: 'chat-0c1d2e3f-4a5b-4c6d-8e7f-8091a2b3c4d5',
@@ -71,10 +89,10 @@ const orchestrator: Ticket = {
 const run: Ticket = {
   ...base.ticket,
   key: RUN,
-  kind: 'coding',
+  kind: split.runChat ? 'chat' : 'coding',
   summary: 'Goal: test split runs across instances',
   repository: '/fixture/chambers',
-  status: 'completed',
+  status: split.runChat ? 'waiting' : 'completed',
   provider: 'anthropic',
   runOf: { key: ORCHESTRATOR, summary: orchestrator.summary, state: 'handed-back' },
   createdAt: '2026-01-01T00:04:00.000Z',
@@ -91,9 +109,11 @@ const runs: Run[] = [
   },
 ];
 
-const listed: Dashboard = ticketSplit
-  ? { ...dashboard, tickets: [orchestrator, run], chats: [] }
-  : { ...dashboard, tickets: [run], chats: [orchestrator] };
+const listed: Dashboard = {
+  ...dashboard,
+  tickets: [orchestrator, run].filter((item) => item.kind !== 'chat'),
+  chats: [orchestrator, run].filter((item) => item.kind === 'chat'),
+};
 
 const snapshotOf = (item: Ticket, split?: ConversationSnapshot['split']): ConversationSnapshot => ({
   ...base,
@@ -115,7 +135,7 @@ if (container) {
   client.setQueryData(DASHBOARD_KEY, listed);
   client.setQueryData(
     snapshotKey(ORCHESTRATOR),
-    snapshotOf(orchestrator, { mode: ticketSplit ? 'orchestrator' : 'chat', runs }),
+    snapshotOf(orchestrator, { mode: split.chat ? 'chat' : 'orchestrator', runs }),
   );
   client.setQueryData(snapshotKey(RUN), snapshotOf(run));
   client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
@@ -153,7 +173,11 @@ if (container) {
     history: createMemoryHistory({ initialEntries: [at] }),
   });
 
-  Object.assign(window, { fixturePath: () => router.state.location.pathname });
+  // Every page the router set out for, so a test sees a press go once and nowhere after.
+  const visited: string[] = [];
+
+  router.subscribe('onBeforeNavigate', ({ toLocation }) => visited.push(toLocation.pathname));
+  Object.assign(window, { fixturePath: () => router.state.location.pathname, visited });
 
   createRoot(container).render(
     <PreferencesProvider>

@@ -90,13 +90,16 @@ export const useDashboardView = () => {
 };
 
 /**
- * The view of the page the router has finished opening. While it opens the next one, the location
- * already has the next path but the params are still the open page's, so a key goes with this view
- * and never with the next one's: a chat's key read under Development looks like a chat that moved.
+ * The view of the page the router shows, from the same matches its params come from. While it
+ * opens the next page, the location already has the next path but the params are still the open
+ * page's, so a key goes with this view and never with the next one's: a chat's key read under
+ * Development looks like a chat that moved.
  */
 export const useOpenView = () =>
   viewFromPath(
-    useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname }),
+    useRouterState({
+      select: (state) => state.matches.at(-1)?.pathname ?? state.location.pathname,
+    }),
   );
 
 // The open chat or ticket comes from the path, under the view it belongs to.

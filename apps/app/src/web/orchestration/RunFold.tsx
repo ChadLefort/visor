@@ -48,7 +48,7 @@ export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
   );
 };
 
-type Orchestrator = Pick<Ticket, 'summary' | 'repository'>;
+type Orchestrator = Pick<Ticket, 'summary'>;
 
 type RunProviderProps = {
   provider?: string;
