@@ -3,7 +3,7 @@ import { deflateSync } from 'node:zlib';
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { LAUNCH_BACKGROUND } from './palette';
-import { SENTINEL_SIZE, sentinelGrid, sentinelSample } from './sentinel';
+import { SENTINEL_SIZE, sentinelCentre, sentinelGrid, sentinelSample } from './sentinel';
 
 // Raster images of Sentinel for places with no theme: launch images, app, web app and extension
 // icons, and the Home Assistant integration's. Each draws the eye in One Dark's accent on its panel.
@@ -49,20 +49,22 @@ const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Til
 };
 
 /**
- * Sentinel as an RGBA PNG: the mark `mark` pixels wide, centred on whole pixels so that at a
- * multiple of 64 each mark pixel stays square and sharp, the way the loader draws it.
+ * Sentinel as an RGBA PNG: the mark `mark` pixels wide with its sphere in the image's middle. At a
+ * multiple of 64 on an even size that lands on whole pixels, so each mark pixel stays square and
+ * sharp, the way the loader draws it.
  */
 export const sentinelPng = ({ width, height, mark = 0, tile }: PngOptions) => {
   const grid = sentinelGrid();
   const background = channels(LAUNCH_BACKGROUND);
-  const left = Math.round((width - mark) / 2);
-  const top = Math.round((height - mark) / 2);
+  const [centreX, centreY] = sentinelCentre();
+  const left = width / 2 - (centreX * mark) / SENTINEL_SIZE;
+  const top = height / 2 - (centreY * mark) / SENTINEL_SIZE;
   const scale = SENTINEL_SIZE / mark;
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
 
   const pixel = (x: number, y: number, behind: number) => {
-    const inMark = x >= left && x < left + mark && y >= top && y < top + mark;
+    const inMark = x + 1 > left && x < left + mark && y + 1 > top && y < top + mark;
 
     const { alpha, color } = inMark
       ? sentinelSample(grid, ONE_DARK.accent, [
@@ -98,8 +100,9 @@ export const sentinelPng = ({ width, height, mark = 0, tile }: PngOptions) => {
 
     for (let y = 0; y < height; y++) panel.copy(rows, y * stride);
 
-    for (let y = Math.max(0, top); y < Math.min(height, top + mark); y++)
-      for (let x = Math.max(0, left); x < Math.min(width, left + mark); x++) pixel(x, y, 1);
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, top + mark); y++)
+      for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, left + mark); x++)
+        pixel(x, y, 1);
   }
 
   const header = Buffer.alloc(13);
