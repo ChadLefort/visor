@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { pickDownloads } from '../apps/site/src/download/release';
 import { LATEST_RELEASE } from '../apps/site/src/links';
+import { RELEASE_SECRETS } from './release-secrets';
 
 const root = join(import.meta.dir, '..');
 const read = (path: string) => Bun.file(join(root, path)).text();
@@ -63,12 +64,21 @@ test("the site's download buttons find each desktop package in the release", () 
   expect(new Set(links).size).toBe(links.length);
 });
 
+const used = [
+  ...new Set([...text.matchAll(/\bsecrets\.([A-Z][A-Z0-9_]+)/g)].map((match) => match[1])),
+];
+
 test('the secrets the header lists are the ones the jobs use', () => {
   const header = text.slice(0, text.indexOf('\nname:'));
   const listed = [...header.matchAll(/^# {3}([A-Z][A-Z0-9_]+) {2}/gm)].map((match) => match[1]);
-  const used = [...text.matchAll(/\bsecrets\.([A-Z][A-Z0-9_]+)/g)].map((match) => match[1]);
 
-  expect(listed.toSorted()).toEqual([...new Set(used)].toSorted());
+  expect(listed.toSorted()).toEqual(used.toSorted());
+});
+
+test('release:secrets sets the secrets the jobs use', () => {
+  const set: string[] = [...RELEASE_SECRETS.developerId, ...RELEASE_SECRETS.frame];
+
+  expect(set.toSorted()).toEqual(used.toSorted());
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {

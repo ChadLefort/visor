@@ -43,8 +43,10 @@
 #   APPLE_APP_PASSWORD          an app-specific password for notarytool
 #   APPLE_TEAM_ID               the ten-character team ID
 #
+# `bun run release:secrets` sets them from a Mac, from the .p12 and the frame's keystore.
+#
 # tooling/release-workflow.test.ts fails when the files here drift from the docs and the site, or
-# these secrets from the ones the jobs use.
+# these secrets from the ones the jobs use or the ones release:secrets sets.
 name: Release
 
 on:

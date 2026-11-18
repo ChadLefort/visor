@@ -64,6 +64,7 @@
     "desktop:install": "bun run --cwd apps/app desktop:install",
     "desktop:open": "bun run --cwd apps/app desktop:open",
     "desktop:release": "bun run --cwd apps/app desktop:release",
+    "release:secrets": "bun tooling/release-secrets.ts",
     "desktop:signing": "bun run --cwd apps/app desktop:signing",
     "desktop:test": "bun test --isolate ./apps/app/src/desktop ./apps/app/desktop",
     "desktop:typecheck": "bun run --cwd apps/app desktop:typecheck",
