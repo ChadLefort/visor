@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
+import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
-import { attentionDetail, openRemote } from './attention';
+import { attentionDetail, attentionPlace, openRemote } from './attention';
 import { priorityItems } from './filters';
 import type { RemoteItem } from './linked-items';
 
@@ -90,4 +91,21 @@ test('on another instance, that chat is still one row saying who is waiting, and
     'https://glados.example.test/chat/chat-remote',
     'https://macbook.example.test/chat/chat-1',
   ]);
+});
+
+test('an item names its place by a ticket key only, never a local task or chat id', () => {
+  const staged: Ticket = {
+    ...chat,
+    kind: 'coding',
+    key: 'chat-f8ff6bcc-1d2e-4f3a-9b8c-0123456789ab',
+  };
+
+  const task: Ticket = { ...staged, key: 'task-0b9e3c1a-5d4f-4a2b-8c6d-0123456789ab' };
+
+  const jira: Ticket = { ...staged, key: 'TEST-428', source: 'jira' };
+
+  expect(attentionPlace(jira)).toBe('TEST-428');
+  expect(attentionPlace(staged)).toBeUndefined();
+  expect(attentionPlace(task)).toBeUndefined();
+  expect(attentionDetail({ ...task, status: 'approval' })).toBe(TICKET_STATUS.approval.label);
 });
