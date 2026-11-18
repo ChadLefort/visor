@@ -2,6 +2,8 @@
 export type FakeHost = {
   load: (view: HTMLElement, url: string) => void;
   run: (view: HTMLElement, js: string) => void;
+  /** Whether a new view gets a browser and reports its first page loaded; it does unless told. */
+  starts?: (view: HTMLElement) => boolean;
 };
 
 /**
@@ -14,6 +16,11 @@ export const defineFakeWebview = (host?: FakeHost) => {
 
   class FakeWebview extends HTMLElement {
     listeners = new Map<string, (event: CustomEvent) => void>();
+    // Whether this view got a browser, decided as it joins the page.
+    started = false;
+    connectedCallback() {
+      this.started = host?.starts?.(this) ?? true;
+    }
     loadURL(url: string) {
       host?.load(this, url);
     }
@@ -34,6 +41,10 @@ export const defineFakeWebview = (host?: FakeHost) => {
     toggleDevTools() {}
     on(event: string, listener: (event: CustomEvent) => void) {
       this.listeners.set(event, listener);
+
+      // A started view's first page has loaded by the time anything asks.
+      if (event === 'dom-ready' && this.started)
+        listener(new CustomEvent('dom-ready', { detail: 'views://internal/index.html' }));
     }
     syncDimensions(force?: boolean) {
       if (force) syncs.push(this.style.left);

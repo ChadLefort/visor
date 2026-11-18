@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   configure,
   type Conversation,
@@ -538,16 +539,16 @@ const admit = async (
 const withEngineAsides = (
   note: SendNote | undefined,
   ticket: Pick<Ticket, 'status' | 'stage'>,
-  servicesFailed: string | undefined,
+  servicesRestarting: boolean,
 ): SendNote | undefined => {
   const asides = [
     ...(note?.asides ?? []),
     ...(ticket.status === 'approval'
       ? [`(The ${ticket.stage} stage is not approved yet. Answer without starting it.)`]
       : []),
-    ...(servicesFailed
+    ...(servicesRestarting
       ? [
-          `(The worktree's dev services didn't start again: ${servicesFailed} Don't rely on them; tell the owner if the work needs them.)`,
+          "(The worktree's dev services are starting again and can take a minute. Check they're up before relying on them, and tell the owner if they don't come up.)",
         ]
       : []),
   ];
@@ -583,21 +584,15 @@ const message = async (
     if (fromOwner) item.ownerReplied = true;
   });
 
-  // The message still goes in when the services don't start, so the owner can talk it through.
-  const servicesFailed =
-    running && ticket.services === undefined && ticket.workspace
-      ? await options
-          .workspaces()
-          .startServices(conversation.id, options.context)
-          .then(
-            () => undefined,
-            (error: unknown) => {
-              logger.warning('Workspace services could not resume before the message was sent.');
+  // The owner's message goes in at once rather than after the worktree's dev services, which can
+  // take half a minute: they start again beside it, and the agent hears they may not be up yet.
+  const servicesRestarting = Boolean(running && ticket.services === undefined && ticket.workspace);
 
-              return error instanceof Error && error.message ? error.message : 'They failed.';
-            },
-          )
-      : undefined;
+  if (servicesRestarting)
+    void options
+      .workspaces()
+      .startServices(conversation.id, BACKGROUND_CONTEXT)
+      .catch(() => logger.warning('Workspace services could not resume after a message.'));
 
   await send(
     options,
@@ -606,7 +601,7 @@ const message = async (
     requestId,
     whenBusy,
     images,
-    withEngineAsides(note, ticket, servicesFailed),
+    withEngineAsides(note, ticket, servicesRestarting),
   );
 
   return ticket;

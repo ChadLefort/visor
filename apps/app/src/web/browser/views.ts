@@ -154,27 +154,11 @@ const isWebview = (element: HTMLElement): element is WebviewElement => 'loadURL'
 const LOAD_CHECK_MS = 1000;
 const LOAD_TRIES = 5;
 
-// Electrobun makes a view, then sends it its HTML 100 ms later. The first view in a profile Chrome
-// hasn't opened yet this session isn't ready by then and stays blank, so the backend never finds its
-// start page. Until the start page reports it loaded, the HTML goes again.
-const loadWhenReady = (element: WebviewElement, html: string) => {
-  let loaded = false;
-  let tries = 0;
-
+// A view whose page loaded reports it: anything but the blank page it starts on.
+const onLoaded = (element: WebviewElement, loaded: () => void) =>
   element.on('dom-ready', ({ detail }) => {
-    if (typeof detail === 'string' && !detail.startsWith('about:')) loaded = true;
+    if (typeof detail === 'string' && !detail.startsWith('about:')) loaded();
   });
-
-  const check = () => {
-    if (loaded || !element.isConnected || tries++ >= LOAD_TRIES) return;
-
-    if (element.webviewId != null) element.loadHTML(html);
-
-    setTimeout(check, LOAD_CHECK_MS);
-  };
-
-  setTimeout(check, LOAD_CHECK_MS);
-};
 
 // Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
 export const desktopBrowserSupport = () =>
@@ -445,7 +429,6 @@ const create = (
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });
   document.body.append(element);
-  loadWhenReady(element, html);
   keepBrowserProfile(key, profile);
   element.on('new-window-open', (event) => {
     const url = newWindowUrl(event);
@@ -464,6 +447,44 @@ const create = (
 };
 
 const theme = () => startTheme(getComputedStyle(document.documentElement));
+
+/**
+ * Electrobun makes the first view in a saved profile before Chrome has opened that profile, gets
+ * no browser back and keeps the view anyway, blank for good: the backend never finds its start
+ * page. Later views in the profile are fine, so a slot whose view hasn't loaded its page in time
+ * gets a new view, over the same place. The dead one is parked, as views are never removed.
+ */
+const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
+  let loaded = false;
+  let tries = 0;
+
+  const done = () => {
+    loaded = true;
+  };
+
+  onLoaded(slot.element, done);
+
+  const check = () => {
+    if (loaded || slot.tab === undefined || tries++ >= LOAD_TRIES) return;
+
+    const dead = slot.element;
+    const html = startPage(slot.tab, latestServers, theme());
+    const fresh = create(key, html, handlers, slot);
+
+    if (!fresh) return;
+
+    const { left, top, width, height } = dead.style;
+
+    Object.assign(fresh.style, { left, top, width, height });
+    park(dead);
+    dead.loadURL('about:blank');
+    slot.element = fresh;
+    onLoaded(fresh, done);
+    setTimeout(check, LOAD_CHECK_MS);
+  };
+
+  setTimeout(check, LOAD_CHECK_MS);
+};
 
 // What a start page shows, so a change to the servers or the theme redraws it.
 const startKey = (servers: StartServer[]) =>
@@ -503,7 +524,10 @@ const assign = (
   const element = create(key, html, handlers, { preload, profile });
   const slot: Slot | undefined = element && { element, preload, profile, tab, start };
 
-  if (slot) ticket.slots.push(slot);
+  if (slot) {
+    ticket.slots.push(slot);
+    replaceDead(key, slot, handlers);
+  }
 
   return slot;
 };

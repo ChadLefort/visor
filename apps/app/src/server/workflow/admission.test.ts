@@ -450,12 +450,9 @@ const settledChat = async (
   return { key, requests };
 };
 
-test("a reply whose worktree services don't start still goes in, and tells the agent", async () => {
-  const f = await fixture({
-    startServices: async () => {
-      throw new Error('Docker is not running.');
-    },
-  });
+test("a reply goes in at once while the worktree's services start again, and tells the agent", async () => {
+  // Services that never finish starting don't hold the reply back.
+  const f = await fixture({ startServices: () => new Promise(() => {}) });
 
   const { key, requests } = await settledChat(f, (item) => {
     item.workspace = f.folder;
@@ -466,7 +463,7 @@ test("a reply whose worktree services don't start still goes in, and tells the a
 
   expect(await lastExchange(f, key, requests)).toEqual({
     model:
-      "Carry on (when you can).\n\n(The worktree's dev services didn't start again: Docker is not running. Don't rely on them; tell the owner if the work needs them.)",
+      "Carry on (when you can).\n\n(The worktree's dev services are starting again and can take a minute. Check they're up before relying on them, and tell the owner if they don't come up.)",
     shown: 'Carry on (when you can).',
   });
 });

@@ -21,10 +21,20 @@ import { defineFakeWebview } from './webview.fixture';
 // Each view's page, by the scripts the pane ran in it.
 const scripts = new Map<HTMLElement, string[]>();
 
+// The next view made gets no browser, as the first in a saved profile can't.
+let deadNext = false;
+
 // Views outlive a page by design, so this file defines the tag once and gives each test a ticket.
 const { FakeWebview } = defineFakeWebview({
   load: () => {},
   run: (view, js) => scripts.set(view, [...(scripts.get(view) ?? []), js]),
+  starts: () => {
+    const starts = !deadNext;
+
+    deadNext = false;
+
+    return starts;
+  },
 });
 
 let tickets = 0;
@@ -489,6 +499,29 @@ it("refuses a frame message to another origin's frame, from a page that isn't a 
   expect(ran(opener, 'frameReply')).toBe(1);
   expect(ran(popup, '.confirm(')).toBe(0);
   expect(frames).toEqual([]);
+});
+
+it('swaps a view that never gets a browser for a new one in its place', () => {
+  jest.useFakeTimers();
+  restoreAfterTest(() => jest.useRealTimers());
+  deadNext = true;
+
+  const before = made();
+  const { key } = open();
+  const dead = viewOf(key, 'tab');
+
+  dead.style.left = '40px';
+  jest.advanceTimersByTime(1000);
+
+  const fresh = viewOf(key, 'tab');
+
+  expect(fresh).not.toBe(dead);
+  expect(fresh.style.left).toBe('40px');
+  expect(made()).toBe(before + 2);
+
+  // The new view loaded, so nothing more is made.
+  jest.advanceTimersByTime(5000);
+  expect(made()).toBe(before + 2);
 });
 
 it("lets Firebase's retry through when an answer is late, counting from the preload's acknowledgement", async () => {
